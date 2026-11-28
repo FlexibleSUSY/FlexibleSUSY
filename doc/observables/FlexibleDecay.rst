@@ -140,7 +140,8 @@ The entries are:
 
 #. Print the loop-induced Higgs couplings to :math:`gg`, :math:`\gamma\gamma`
    and :math:`Z\gamma` in the block ``EFFHIGGSCOUPLINGS`` (0 = no, 1 = yes;
-   default 1).
+   default 1). Switched off, with a warning, in models with a CP-violating
+   Higgs sector.
 #. Calculate the Higgs couplings normalized to those of an SM Higgs boson of the
    same mass, and print them in the blocks ``NORMALIZEDEFFHIGGSCOUPLINGS`` and
    ``IMNORMALIZEDEFFHIGGSCOUPLINGS`` (0 = no, 1 = yes; default 0).
@@ -199,6 +200,12 @@ __ https://github.com/FlexibleSUSY/FlexibleSUSY#mathematica-interface
       }
     ];
 
+The FlexibleDecay settings of a handle are listed by
+:mathematica:`FSSMGetFDSettings[handle]`, and can be changed with
+:mathematica:`FSSMSet`, for example
+:mathematica:`FSSMSet[handle, fdSettings -> { minBRtoPrint -> 1*^-3 }]`.
+Settings that are not given keep their values.
+
 After computing the spectrum via
 
 .. code-block:: mathematica
@@ -249,7 +256,15 @@ SLHA
            25          22          22     3.05976327E-05   # hh-VP-VP
            25          22          23     5.44958649E-05   # hh-VP-VZ
 
-The output conforms to the SLHA standard.
+The output conforms to the SLHA standard.  Warnings of the decay
+calculation are written to ``DCINFO`` entry 3 and errors to entry 4.
+An error that stops the decay calculation leaves the decay table
+incomplete: then the ``DECAY`` blocks and the blocks derived from them
+(effective couplings, HiggsTools, Lilith) are only written with
+``FlexibleSUSY[12] = 1`` (force output), and ``FSSMCalculateDecays``
+returns ``$Failed``.
+A channel whose partial width isn't finite is set to zero and reported
+as an error, but the decays are written as usual.
 
 LibraryLink
 ~~~~~~~~~~~
