@@ -15,6 +15,7 @@ DOC_TMPL     := \
 		$(DIR)/mainpage.dox.in \
 		$(DIR)/extra_u1_gauge_bosons.rst \
 		$(DIR)/model_file.rst \
+		$(DIR)/models.rst \
 		$(DIR)/slha_input.rst
 
 DOC_INSTALL_DIR := $(INSTALL_DIR)/$(DIR)

@@ -294,9 +294,10 @@ Using FlexibleSUSY
 Available models
 ----------------
 
-FlexibleSUSY ships with many pre-generated models.  The following
-table includes an (incomplete) list of models with a detailed
-documentation.
+FlexibleSUSY ships with many pre-generated models.  The `list of
+models`_ gives each of them with a one-sentence description and the
+feature of FlexibleSUSY it illustrates.  The following table includes
+the models with a detailed documentation.
 
 ======================== ====================================
  Model                    Description
@@ -309,6 +310,7 @@ documentation.
 .. _`HSSUSY`: doc/models/HSSUSY.rst
 .. _`MSSMEFTHiggs`: doc/models/MSSMEFTHiggs.rst
 .. _`NUHMSSMNoFVHimalaya`: doc/models/NUHMSSMNoFVHimalaya.rst
+.. _`list of models`: doc/models.rst
 
 
 Command line
