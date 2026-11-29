@@ -288,7 +288,7 @@ depend:  $(ALLDEP)
 	$(Q)$(DEPGEN) $(CPPFLAGS) -MM -MI -o '$@' -MT '$*.o' $<
 
 %.d: %.f90 | $(DEPGEN)
-	$(DEPGEN) $(CPPFLAGS) -MM -o '$@' -MT '$*.o' $^
+	$(Q)$(DEPGEN) $(CPPFLAGS) -MM -MI -o '$@' -MT '$*.o' $<
 
 %.d: %.F | $(DEPGEN)
 	$(Q)$(DEPGEN) $(CPPFLAGS) -MM -MI -o '$@' -MT '$*.o' $<
@@ -306,7 +306,8 @@ depend:  $(ALLDEP)
 	$(Q)$(FC) $(FFLAGS) $(CPPFLAGS) -c $< -o $@
 
 %.o: %.f90
-	$(FC) $(FFLAGS) -c -o $@ $^
+	@$(MSG)
+	$(Q)$(FC) $(FFLAGS) -c $< -o $@
 
 distclean::
 	$(Q)-rm -f Makefile
