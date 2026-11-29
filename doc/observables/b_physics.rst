@@ -253,6 +253,52 @@ calculate all of these: :math:`b \to s`,
 (without :math:`\tau` for :math:`s \to d`, which is kinematically
 forbidden) and of neutrinos.
 
+++++++++++++++++++++++++++++++++++++++++++++
+Leptonic decays of pseudoscalar mesons
+++++++++++++++++++++++++++++++++++++++++++++
+
+``BrPToLNu[{Fu[iu], Fd[id]}, Fe[il], {Vectors, Scalars}]`` calculates
+:math:`\text{BR}(P \to \ell \nu)` of the pseudoscalar meson
+:math:`P = (\bar{u}_{iu} d_{id})` (:math:`\pi, K, D, D_s, B, B_c`), summed
+over the neutrino flavours, e.g. ``BrPToLNu[{Fu[1], Fd[3]}, Fe[3], {Vectors,
+Scalars}]`` for :math:`B \to \tau\nu`. Its first entry (written to
+``FlexibleSUSYLowEnergy``) is the branching ratio, the second the ratio to
+the Standard Model, followed by the new physics coefficients
+:math:`C_{VL}, C_{VR}, C_{SL}, C_{SR}, C_T` of :math:`d \to u \ell \nu_j` for
+the three neutrinos in the flavio basis,
+:math:`\mathcal{L} = -\frac{4 G_F}{\sqrt{2}} V_{ud} \sum_i C_i O_i` with
+:math:`O_{VL} = (\bar{u}_L \gamma^\mu d_L)(\bar{\ell}_L \gamma_\mu \nu_L)`,
+:math:`O_{SR} = (\bar{u}_L d_R)(\bar{\ell}_R \nu_L)` etc. (written to the FLHA
+blocks, e.g. ``02051516 3231`` for :math:`C_{SR}` of
+:math:`(\bar{u} b)(\bar{\tau} \nu_\tau)`, and to ``WC_<model>.json``, e.g.
+``CSR_butaunutau``, from which flavio also predicts e.g. :math:`R(D^{(*)})`).
+The branching ratio is
+
+.. math::
+
+   \text{BR} = \frac{\tau_P G_F^2 |V_{ud}|^2 f_P^2 m_P m_\ell^2}{8\pi}
+   \left(1 - \frac{m_\ell^2}{m_P^2}\right)^2 \sum_{\nu}
+   \left|\delta_{\ell\nu} + C_{VL} - C_{VR} + \frac{m_P^2}{m_\ell (m_u + m_d)}
+   (C_{SR} - C_{SL})\right|^2
+
+with the decay constants, masses and lifetimes of the mesons hard-coded as
+in flavio (FLAG 2019/2021 decay constants, HPQCD for :math:`f_{B_c}`, PDG
+masses and lifetimes, see ``templates/observables/br_p_to_l_nu.cpp.in``).
+The coefficients are calculated at tree level, the leading order (charged
+Higgs bosons, leptoquarks, ...; one-loop corrections to a process with a
+Standard Model tree-level amplitude would be incomplete). The scalar
+coefficients are used at the scale of the model together with the quark
+masses there, as :math:`(m_u + m_d) C_S` doesn't run at leading order in
+QCD. The phases of the coefficients are fixed relative to the Standard
+Model amplitude (W exchange) of the model. Since the new physics amplitude
+contains the CKM matrix of the model at its scale, while the normalization
+uses :math:`|V_{ud}|` of the input, the coefficients contain the ratio of the
+two (e.g. 2% for :math:`V_{ub}` at 2 TeV), a higher-order effect. QED and
+electroweak corrections to the Standard Model prediction (about 2% for
+:math:`\pi \to \ell\nu`) are not included; they cancel in the ratio to the
+Standard Model. All models with a CKM matrix calculate all 16 kinematically
+allowed decays (``FlexibleSUSYLowEnergy`` 51-66).
+
 ++++++++++++++++++++
 Interface to flavio
 ++++++++++++++++++++

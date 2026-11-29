@@ -68,6 +68,16 @@ New features
   ``FSDecayParticles = {hh, Ah, Hpm}`` (with the model's names) in the
   model file.
 
+* New observable ``BrPToLNu``: the branching ratios of the leptonic decays
+  of pseudoscalar mesons, :math:`P \to \ell\nu` (:math:`\pi, K, D, D_s,
+  B, B_c`), and their ratios to the Standard Model at tree level (e.g.
+  charged Higgs bosons in :math:`B \to \tau\nu`, leptoquarks), with the
+  coefficients :math:`C_{VL}, C_{VR}, C_{SL}, C_{SR}, C_T` of
+  :math:`d \to u \ell\nu` in the flavio basis, written to the FLHA blocks and
+  to ``WC_<model>.json`` (so that flavio predicts also e.g.
+  :math:`R(D^{(*)})`).  Enabled for all 16 decays in the models with a CKM
+  matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2, S3).
+
 * The script ``utils/calc_flavio_observables.py`` calculates flavour
   observables with flavio from ``WC_<model>.json`` (by default for each
   sector FlexibleSUSY writes, e.g. BR(B->Xsgamma), BR(Bs->mumu), R_K,

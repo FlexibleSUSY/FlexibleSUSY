@@ -24,6 +24,7 @@
 #include "CMSSMCKM_b_to_s_gamma.hpp"
 #include "CMSSMCKM_slha_io.hpp"
 #include "observables/CMSSMCKM_br_d_l_to_d_l.hpp"
+#include "observables/CMSSMCKM_br_p_to_l_nu.hpp"
 #include "test_CMSSMCKM.hpp"
 
 #include "json.hpp"
@@ -31,8 +32,10 @@
 #include "lowe.h"
 #include "physical_input.hpp"
 #include "wcxf.hpp"
+#include "wrappers.hpp"
 
 #include <array>
+#include <cmath>
 #include <complex>
 #include <fstream>
 #include <sstream>
@@ -530,6 +533,74 @@ BOOST_AUTO_TEST_CASE(test_dipoles_b_to_d)
    const auto C7bs = read_wc(j, "C7_bs");
    BOOST_CHECK_CLOSE(C7bs.real(), bs[1].real(), 1e-10);
    BOOST_CHECK_CLOSE(C7bs.imag(), bs[1].imag(), 1e-10);
+
+   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+}
+
+BOOST_AUTO_TEST_CASE(test_B_to_tau_nu)
+{
+   std::stringstream istr(slha_input);
+
+   CMSSMCKM_slha_io slha_io;
+   slha_io.read_from_stream(istr);
+
+   softsusy::QedQcd qedqcd;
+   CMSSMCKM_input_parameters input;
+   Spectrum_generator_settings settings;
+
+   slha_io.fill(settings);
+   slha_io.fill(qedqcd);
+   slha_io.fill(input);
+
+   settings.set(Spectrum_generator_settings::calculate_observables, 0);
+   Loop_library::set(1);
+
+   const CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
+
+   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+
+   // B -> tau nu: indices of b, u, tau
+   const auto res =
+      CMSSMCKM_br_p_to_l_nu::calculate_FdFu_to_Fe_nu_ListVectorsScalars(
+         2, 0, 2, model, qedqcd);
+
+   // charged Higgs exchange in the type-II two-Higgs doublet sector at tree
+   // level: C_SR = -m_b m_tau tan^2(beta)/M_H+^2 times 2/v^2 V_ub of the model
+   // over 4 G_F/sqrt(2) |V_ub| of the flavio normalization, only for nu_tau,
+   // with C_SL ~ m_u cot(beta) and no vector or tensor coefficients
+   const double tb = model.get_vu() / model.get_vd();
+   const double v2 = Sqr(model.get_vu()) + Sqr(model.get_vd());
+   const double GF = qedqcd.displayFermiConstant();
+   const double mb = model.get_MFd(2);
+   const double mtau = model.get_MFe(2);
+   const double mH = model.get_MHpm(1);
+   // The amplitude contains V_ub of the model at its scale, the
+   // normalization |V_ub| of the low-energy input.
+   const Eigen::Matrix<std::complex<double>, 3, 3> ckm_model =
+      model.get_ZUL() * model.get_ZDL().adjoint();
+   const double V_ratio =
+      std::abs(ckm_model(0, 2)) / std::abs(qedqcd.get_complex_ckm()(0, 2));
+   const double CSR_expected = -mb * mtau * Sqr(tb) / Sqr(mH) * (2. / v2) /
+                               (4. * GF / std::sqrt(2.)) * V_ratio;
+
+   constexpr int nutau = 2 + 5 * 2; // C_VL, C_VR, C_SL, C_SR, C_T for nu_tau
+   BOOST_CHECK_CLOSE(res[nutau + 3].real(), CSR_expected, 1.);
+   BOOST_CHECK_SMALL(std::abs(res[nutau + 0]), 1e-10);
+   BOOST_CHECK_SMALL(std::abs(res[nutau + 1]), 1e-10);
+   BOOST_CHECK_SMALL(std::abs(res[nutau + 2]), 1e-3 * std::abs(res[nutau + 3]));
+   BOOST_CHECK_SMALL(std::abs(res[nutau + 4]), 1e-10);
+   // no lepton flavour violation in the CMSSM
+   BOOST_CHECK_SMALL(std::abs(res[2 + 3]), 1e-10);
+
+   // BR/BR_SM = |1 + m_B^2/(m_tau (m_b + m_u)) C_SR|^2 (destructive)
+   BOOST_CHECK_LT(res[1].real(), 1.);
+   BOOST_CHECK_CLOSE(res[0].real() / res[1].real(), 9.8e-5, 10.);
+
+   // the json file contains the coefficients
+   std::ifstream ifs("WC_CMSSMCKM.json");
+   const auto j = nlohmann::json::parse(ifs);
+   const auto CSR = read_wc(j, "CSR_butaunutau");
+   BOOST_CHECK_CLOSE(CSR.real(), res[nutau + 3].real(), 1e-10);
 
    wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }
