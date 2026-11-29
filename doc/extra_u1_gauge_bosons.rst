@@ -3,7 +3,7 @@ Neutral gauge bosons in models with an extra U(1)
 
 This page describes how FlexibleSUSY, through SARAH, treats the
 neutral gauge bosons of models with an extra U(1) gauge group (Z′
-models such as BLSM, UMSSM, U1xMSSM3G, the E6SSM family or THDM2CF):
+models such as BLSM, UMSSM, U1xMSSM3G or the E6SSM family):
 how their masses and mixing are computed, how the mixing enters the
 couplings, and what this means for model files and for the SLHA
 output used by other programs.
@@ -15,10 +15,10 @@ Mixing of the neutral gauge bosons
 ----------------------------------
 
 In the SARAH model file the neutral gauge bosons are rotated like any
-other mixed fields, e.g. in THDM2CF::
+other mixed fields, e.g. in BLSM (SARAH model ``B-L-SM``)::
 
     DEFINITION[EWSB][GaugeSector] = {
-      {{VB, VWB[3], VBD}, {VP, VZ, VPD}, ZZ},
+      {{VB, VWB[3], VBp}, {VP, VZ, VZp}, ZZ},
       ...
     };
 
@@ -58,9 +58,9 @@ How the masses and the angles are computed
 The angles are not input parameters. In the generated model class
 (``<M>_mass_eigenstates``):
 
-1. ``get_mass_matrix_VPVZVZp()`` (named after the mass eigenstates, e.g.
-   ``get_mass_matrix_VPVZVPD()`` in THDM2CF) returns the 3×3 tree-level
-   mass matrix in the **gauge** basis :math:`(B, W^3, B')`.
+1. ``get_mass_matrix_VPVZVZp()`` returns the 3×3 tree-level mass matrix.
+   Its name lists the mass eigenstates (``VPVZpVZ`` in BLSMlightZp), but
+   the matrix is in the **gauge** basis :math:`(B, W^3, B')`.
 
 2. ``calculate_MVPVZVZp()`` diagonalizes it numerically. The
    eigenvalues are sorted by size, so the photon, :math:`Z` and
@@ -117,8 +117,7 @@ The sign of :math:`\theta'`
 The default ``ArcCos[Abs[ZZ[3,3]]]`` is never negative, while
 :math:`\theta'` has the sign of minus the :math:`Z^0`–:math:`B'` element
 of the mass matrix and can be negative (e.g. in BLSM for a negative
-kinetic mixing ``g11p``, in THDM2CF for
-:math:`g_4 (4\tan^2\beta - 1) > 0`, in models such as UMSSM and the
+kinetic mixing ``g11p``, in models such as UMSSM and the
 E6SSM family depending on the U(1)′ charges of the Higgs doublets and
 on :math:`\tan\beta`). With the wrong sign, the fields
 called :math:`Z` and :math:`Z'` in the vertices are not the mass
@@ -213,7 +212,7 @@ them only when the model file asks for them in
 ``ExtraSLHAOutputBlocks``. SARAH's CalcHEP models read :math:`\theta'`
 from ``ANGLES 10`` (``TWp |slhaVal("ANGLES",Q,1,10)`` in
 ``func1.mdl``); without that entry micrOMEGAs stops. Write the signed
-angle as an expression in ``ZZ``, e.g. in THDM2CF::
+angle as an expression in ``ZZ``::
 
     ExtraSLHAOutputBlocks = {
        ...
