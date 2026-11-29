@@ -571,6 +571,7 @@ SARAH/SPheno. When in doubt about a result or a model definition:
 | Topic | Where |
 |---|---|
 | Model file variables (`FSModelName`, `EWSBOutputParameters`, boundary conditions, `FSDecayParticles`, ...) | `doc/model_file.rst` |
+| Shipped models, each with a one-line description and the feature it illustrates | `doc/models.rst` |
 | SLHA input entries (except `FlexibleDecay`) | `doc/slha_input.rst` |
 | FlexibleDecay: options, LibraryLink use, comparison with NMSSMCALC | `doc/observables/FlexibleDecay.rst` |
 | The Mathematica interface | `doc/librarylink.rst` |
