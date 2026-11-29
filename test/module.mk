@@ -334,6 +334,11 @@ TEST_SRC += \
 		$(DIR)/test_CMSSMCKM_br_d_l_to_d_l.cpp
 endif
 
+ifeq ($(WITH_S3) $(ENABLE_COLLIER) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
+TEST_SRC += \
+		$(DIR)/test_S3_br_d_l_to_d_l.cpp
+endif
+
 ifeq ($(WITH_MRSSM2),yes)
 TEST_SRC += \
 		$(DIR)/test_MRSSM2_amm.cpp \
@@ -1238,6 +1243,8 @@ $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSMCKM_br_d_l_to_d_l.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_S3_br_d_l_to_d_l.x: $(LIBS3)
 
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
 

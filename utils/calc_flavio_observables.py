@@ -7,28 +7,56 @@ Usage:
    calc_flavio_observables.py WC_<model>.json [observable ...]
 
 An observable that depends on arguments, e.g. a q^2 bin, is given as
-name:arg1:arg2, e.g. '<Rmue>(B+->Kll):1.1:6'. Without observables,
-BR(B->Xsgamma), BR(Bs->mumu), R_K, R_K* in 1.1 < q^2 < 6 GeV^2 and
-BR(B+ -> K+ nu nu), BR(B0 -> K*0 nu nu) are calculated. Each observable
-is printed with its Standard Model prediction and the ratio of the two.
+name:arg1:arg2, e.g. '<Rmue>(B+->Kll):1.1:6'. Without observables, one or
+more observables for each sector that FlexibleSUSY writes are calculated
+(see DEFAULT_OBSERVABLES): b -> s gamma, b -> d gamma, b -> s l l',
+b -> d l l', s -> d l l' (including lepton flavour violating final states),
+b -> s nu nu, b -> d nu nu and s -> d nu nu. Each observable is printed
+with its Standard Model prediction and the ratio of the two (if the
+Standard Model prediction isn't zero).
 Requires the flavio and wilson packages.
 
 Coefficients that are missing in the file are taken as zero by flavio:
-R_K and R_K* need the coefficients of b -> s mu mu and b -> s e e, and
-B -> K(*) nu nu (summed over the neutrino flavours) those of b -> s nu nu
-for all three neutrinos.
+R_K and R_K* need the coefficients of b -> s mu mu and b -> s e e, and the
+decays into nu nu (summed over the neutrino flavours) those of all three
+neutrinos.
 """
 
 import argparse
 import sys
 
 DEFAULT_OBSERVABLES = [
+    # b -> s gamma, b -> d gamma
     'BR(B->Xsgamma)',
+    'BR(B->Xdgamma)',
+    # b -> s l l
     'BR(Bs->mumu)',
+    'BR(Bs->tautau)',
     '<Rmue>(B+->Kll):1.1:6',
     '<Rmue>(B0->K*ll):1.1:6',
+    '<BR>(B->Xsmumu):1:6',
+    # b -> s l l' (lepton flavour violating)
+    'BR(Bs->emu,mue)',
+    'BR(B+->Kemu,mue)',
+    'BR(B+->Kmutau,taumu)',
+    # b -> d l l
+    'BR(B0->mumu)',
+    'BR(B0->tautau)',
+    # b -> d l l' (lepton flavour violating)
+    'BR(B0->emu,mue)',
+    # s -> d l l
+    'BR(KL->mumu)',
+    'BR(KS->mumu)',
+    # s -> d l l' (lepton flavour violating)
+    'BR(KL->emu,mue)',
+    # b -> s nu nu
     'BR(B+->Knunu)',
     'BR(B0->K*nunu)',
+    # b -> d nu nu
+    'BR(B+->pinunu)',
+    # s -> d nu nu
+    'BR(K+->pinunu)',
+    'BR(KL->pinunu)',
 ]
 
 
@@ -60,8 +88,9 @@ def main():
         name, obs_args = parse_observable(obs)
         np_value = flavio.np_prediction(name, coeffs, *obs_args)
         sm_value = flavio.sm_prediction(name, *obs_args)
+        ratio = f'{np_value/sm_value:.6f}' if sm_value != 0 else '-'
         print(f'{obs:24s} = {np_value:.6e}   SM: {sm_value:.6e}'
-              f'   ratio: {np_value/sm_value:.6f}')
+              f'   ratio: {ratio}')
 
 
 if __name__ == '__main__':

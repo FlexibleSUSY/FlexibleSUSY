@@ -23,6 +23,7 @@
  * @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
  */
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -168,39 +169,70 @@ Result to_flavio_basis(
 }
 
 /**
- * @brief Writes the Wilson coefficients of the semi-leptonic operators of
- *        b -> s l l or b -> d l l to the json file WC_@ModelName@.json in
- *        the WCxf format [1712.05298] for flavio. The dipole coefficients
- *        C_7 and C_8 are written by the b -> s gamma observable.
+ * @brief Writes the Wilson coefficients of d -> d' l l' or d -> d' nu nu'
+ *        to the json file WC_@ModelName@.json in the WCxf format
+ *        [1712.05298] for flavio, together with the dipole coefficients
+ *        C_7, C_8 of the quark transition. Only coefficients normalized as
+ *        in the flavio basis are written to this file (the b -> s gamma
+ *        observable normalizes with g2^2/(8 mW^2) instead of G_F/sqrt(2)
+ *        and doesn't write to it).
+ *
+ * The names of flavio's sectors start with the heavier quark (bs, bd, sd),
+ * followed by the unbarred and the barred lepton, e.g. C9_bsmue for
+ * (sbar ... b)(ebar ... mu). Their operators are those of the transition
+ * from the heavier to the lighter quark, e.g. (sbar ... b) with
+ * V_tb V_ts^*, except for s, d with neutrinos (sdnunu): (sbar_L gamma^mu
+ * d_L) with V_td V_ts^*, i.e. d -> s. For neutrinos, the coefficients of
+ * the opposite transition are written as their complex conjugates (with
+ * the neutrinos exchanged): the operators of C_L and C_R are hermitian
+ * conjugates of each other (same chirality), and so are the
+ * normalizations. For charged leptons, the coefficients are only written
+ * for the transition of flavio's operators.
  *
  * @param c Wilson coefficients in the flavio basis
- * @param dIn generation index of the incoming quark (2 = b)
- * @param dOut generation index of the outgoing quark (1 = s, 0 = d)
- * @param lep generation index of the leptons
+ * @param dIn generation index of the incoming quark
+ * @param dOut generation index of the outgoing quark
+ * @param lIn generation index of the incoming (unbarred) lepton
+ * @param lOut generation index of the outgoing (barred) lepton
  * @param scale renormalization scale of the coefficients
  * @param neutrinos true for neutrinos in the final state (C_L, C_R)
  */
-void write_flavio_json(const Result& c, int dIn, int dOut, int lep, double scale,
-                       bool neutrinos)
+void write_flavio_json(const Result& c, int dIn, int dOut, int lIn, int lOut,
+                       double scale, bool neutrinos)
 {
-   if (dIn != 2 || (dOut != 0 && dOut != 1) || lep < 0 || lep > 2) {
+   const auto valid = [](int i) { return i >= 0 && i <= 2; };
+
+   if (dIn == dOut || !valid(dIn) || !valid(dOut) || !valid(lIn) || !valid(lOut)) {
       return;
    }
 
    static const std::array<std::string, 3> quarks = {"d", "s", "b"};
+   const int heavy = std::max(dIn, dOut);
+   const int light = std::min(dIn, dOut);
+   const std::string qq = quarks.at(heavy) + quarks.at(light);
 
    if (neutrinos) {
-      static const std::array<std::string, 3> nus = {"nuenue", "numunumu", "nutaunutau"};
-      const std::string name = quarks.at(dIn) + quarks.at(dOut) + nus.at(lep);
+      static const std::array<std::string, 3> nus = {"nue", "numu", "nutau"};
+      const int flavio_in = (heavy == 1 && light == 0) ? light : heavy;
+      const bool conjugate = dIn != flavio_in;
+      const std::string name = qq + (conjugate ? nus.at(lOut) + nus.at(lIn)
+                                               : nus.at(lIn) + nus.at(lOut));
       wcxf::update_json_flavio("WC_@ModelName@.json", scale, {
-         {"CL_" + name, c[CL]},
-         {"CR_" + name, c[CR]}
+         {"CL_" + name, conjugate ? std::conj(c[CL]) : c[CL]},
+         {"CR_" + name, conjugate ? std::conj(c[CR]) : c[CR]}
       });
       return;
    }
 
-   static const std::array<std::string, 3> leptons = {"ee", "mumu", "tautau"};
-   const std::string name = quarks.at(dIn) + quarks.at(dOut) + leptons.at(lep);
+   if (dIn != heavy) {
+      WARNING("@namespace@: the Wilson coefficients of d_" << dIn << " -> d_" << dOut
+              << " l l are not written to WC_@ModelName@.json, as flavio's operators"
+              " are those of d_" << dOut << " -> d_" << dIn << " l l.");
+      return;
+   }
+
+   static const std::array<std::string, 3> leptons = {"e", "mu", "tau"};
+   const std::string name = qq + leptons.at(lIn) + leptons.at(lOut);
 
    wcxf::update_json_flavio("WC_@ModelName@.json", scale, {
       {"C9_" + name,   c[C9]},
@@ -211,6 +243,13 @@ void write_flavio_json(const Result& c, int dIn, int dOut, int lep, double scale
       {"CSp_" + name,  c[CSp]},
       {"CP_" + name,   c[CP]},
       {"CPp_" + name,  c[CPp]}
+   });
+
+   wcxf::update_json_flavio("WC_@ModelName@.json", scale, {
+      {"C7_" + qq,  c[C7]},
+      {"C7p_" + qq, c[C7p]},
+      {"C8_" + qq,  c[C8]},
+      {"C8p_" + qq, c[C8p]}
    });
 }
 
@@ -231,6 +270,17 @@ double element(double x, int /* i */) { return x; }
 
 template <class T>
 double element(const T& a, int i) { return a(i); }
+
+/// DR-bar mass of generation i of a field with at most one (generation) index
+template <class Field>
+double tree_mass(const context_base& context, int i)
+{
+   std::array<int, Field::numberOfFieldIndices> indices{};
+   if constexpr (Field::numberOfFieldIndices > 0) {
+      indices[0] = i;
+   }
+   return context.mass<Field>(indices);
+}
 
 /**
  * Returns the generation index of the SM-like CP-even Higgs boson: the one
@@ -254,7 +304,7 @@ int sm_like_higgs_index(const @ModelName@_mass_eigenstates& model,
    double min_diff = std::numeric_limits<double>::max();
    for (int i = 0; i < Higgs::numberOfGenerations; i++) {
       const double m_pole = element(pole, i);
-      const double m = m_pole > 0. ? m_pole : context.mass<Higgs>({i});
+      const double m = m_pole > 0. ? m_pole : tree_mass<Higgs>(context, i);
       if (std::abs(m - mh) < min_diff) {
          min_diff = std::abs(m - mh);
          index = i;
@@ -301,22 +351,40 @@ Operators embed_photon(
  * @param[in] model Mass eigenstates.
  * @param[in] in    Generation index for incoming quark.
  * @param[in] out   Generation index for outgoing quark.
- * @param[in] g     Generation index for leptons.
+ * @param[in] lIn   Generation index for the incoming lepton.
+ * @param[in] lOut  Generation index for the outgoing lepton.
  * @return Set of four-fermion coefficients for amplitudes without photon
  *         penguins (without overall i; with fixed signs for tensor
  *         operators).
  */
 template <npf_function Name>
 Operators fix_tensors_sign(
-   const @ModelName@_mass_eigenstates& model, int in, int out, int g,
+   const @ModelName@_mass_eigenstates& model, int in, int out, int lIn, int lOut,
    int sm_like_higgs) {
    const auto npf = Name(model,
-         std::array<int,4>{in, g, out, g},
+         std::array<int,4>{in, lIn, out, lOut},
          std::array<Eigen::Vector4d, 0>{}, sm_like_higgs);
    Operators res(npf.data());
    res[8] = - res[8];
    res[9] = - res[9];
    return res;
+}
+
+/// loop levels of the four-fermion coefficients (bit mask)
+constexpr int tree_level = 1;
+constexpr int one_loop = 2;
+constexpr int leading_order = tree_level | one_loop;
+
+/// relative size of a tree-level coefficient (compared with the largest
+/// one-loop coefficient) above which it counts as present
+constexpr double tree_level_threshold = 1e-6;
+
+/// n-point function of a loop level that isn't calculated
+std::array<std::complex<double>, number_of_operators> no_npf(
+   const @ModelName@_mass_eigenstates&, const std::array<int,4>&,
+   const std::array<Eigen::Vector4d,0>&, int)
+{
+   return {};
 }
 
 /**
@@ -347,12 +415,27 @@ Operators fix_tensors_sign(
  * @tparam    Photon   Type of a photon field.
  * @tparam    photon   Function name for photon form factors.
  * @tparam    gluon    Function name for gluon form factors.
- * @tparam    npf      Function name for npf function.
+ * @tparam    npf_tree n-point function at tree level (no_npf if not
+ *                     calculated).
+ * @tparam    npf_loop n-point function at one loop (no_npf if not
+ *                     calculated).
+ * @tparam    levels   tree_level, one_loop or leading_order: the four-fermion
+ *                     coefficients at tree level, at one loop (with a warning
+ *                     if npf_tree gives tree-level contributions) or at the
+ *                     leading order of each coefficient (tree level if it is
+ *                     present, otherwise one loop). The dipole coefficients
+ *                     C7, C8 are calculated at one loop (their leading order)
+ *                     if photon and gluon aren't zero.
  * @param[in] dIn      Generation index for incoming quark.
  * @param[in] dOut     Generation index for outgoing quark.
- * @param[in] lInOut   Generation index for leptons.
+ * @param[in] lIn      Generation index for the incoming lepton.
+ * @param[in] lOut     Generation index for the outgoing lepton.
  * @param[in] model    Mass eigenstates.
  * @param[in] qedqcd   Reference to low-energy data.
+ * @param[in] physical_input SM Higgs mass (to identify the SM-like Higgs).
+ * @param[in] write_json write the coefficients to WC_@ModelName@.json
+ *            (only for the complete set of diagrams, so that each
+ *            coefficient is written once)
  * @return 0 (no observable is calculated) and the new physics Wilson
  *         coefficients C7, C7', C8, C8', C9, C9', C10, C10', CS, CS', CP,
  *         CP' in the flavio basis (see to_flavio_basis()), in the quark
@@ -360,12 +443,14 @@ Operators fix_tensors_sign(
  *         neutrinos in the final state C_L, C_R in the last two entries.
  */
 template<class Down, class Lepton, class Photon, ffv_function photon,
-         ffv_function gluon, npf_function npf>
+         ffv_function gluon, npf_function npf_tree, npf_function npf_loop,
+         int levels>
 Result forge(
-   int dIn, int dOut, int lInOut,
+   int dIn, int dOut, int lIn, int lOut,
    const @ModelName@_mass_eigenstates& model,
    const softsusy::QedQcd& qedqcd,
-   const Physical_input& physical_input) {
+   const Physical_input& physical_input,
+   bool write_json) {
 
    context_base context {model};
 
@@ -376,10 +461,47 @@ Result forge(
    constexpr bool neutrinos = Lepton::electricCharge == 0;
    Operators photon_l = Operators::Zero();
    if constexpr (!neutrinos) {
-      photon_l = embed_photon<Lepton, Photon>(model, form_factors, lInOut);
+      // the photon couples flavour diagonally
+      if (lIn == lOut) {
+         photon_l = embed_photon<Lepton, Photon>(model, form_factors, lIn);
+      }
    }
-   const auto npf_l = fix_tensors_sign<npf>(
-      model, dIn, dOut, lInOut, sm_like_higgs_index(model, physical_input));
+   const int sm_like_higgs = sm_like_higgs_index(model, physical_input);
+   const Operators tree =
+      - fix_tensors_sign<npf_tree>(model, dIn, dOut, lIn, lOut, sm_like_higgs);
+   const Operators loop = - photon_l
+      - fix_tensors_sign<npf_loop>(model, dIn, dOut, lIn, lOut, sm_like_higgs);
+
+   // A tree-level coefficient counts as present if it isn't rounding noise
+   // compared with the one-loop amplitude (e.g. in the MSSM the tree-level
+   // flavour-changing Higgs couplings vanish up to rounding).
+   const double loop_scale = loop.abs().maxCoeff();
+   const auto at_tree_level = [&](int i) {
+      return std::abs(tree[i]) > tree_level_threshold * loop_scale;
+   };
+
+   Operators CXY = Operators::Zero();
+   if constexpr (levels == tree_level) {
+      CXY = tree;
+   } else if constexpr (levels == one_loop) {
+      CXY = loop;
+      // npf_tree is only given to check that there's no tree-level part
+      for (int i = 0; i < number_of_operators; i++) {
+         if (at_tree_level(i)) {
+            WARNING("@namespace@: d_" << dIn << " l_" << lIn << " -> d_" << dOut
+                    << " l_" << lOut << " has tree-level contributions, which are"
+                    " not included at loop level 1: use the loop level {0, 1}.");
+            break;
+         }
+      }
+   } else {
+      // leading order of each coefficient: tree level if present, otherwise
+      // one loop (the one-loop part of a coefficient with a tree-level part
+      // is an incomplete next-to-leading order correction)
+      for (int i = 0; i < number_of_operators; i++) {
+         CXY[i] = at_tree_level(i) ? tree[i] : loop[i];
+      }
+   }
 
    // The quark field phases of the model's mass eigenstates are arbitrary:
    // convert to the convention of the CKM matrix of the low-energy input.
@@ -390,13 +512,15 @@ Result forge(
    const auto DR = - 0.5 * form_factors[3] * phase;
    const auto GL = - 0.5 * form_factors_g[2] * phase;
    const auto GR = - 0.5 * form_factors_g[3] * phase;
-   const Operators CXY = (- photon_l - npf_l) * phase;
+   CXY *= phase;
 
    const auto res = to_flavio_basis(
       DL, DR, GL, GR, CXY, context.mass<Down>({dIn}), unit_charge(context),
       model.get_@g3@(), dIn, dOut, qedqcd, neutrinos);
 
-   write_flavio_json(res, dIn, dOut, lInOut, model.get_scale(), neutrinos);
+   if (write_json) {
+      write_flavio_json(res, dIn, dOut, lIn, lOut, model.get_scale(), neutrinos);
+   }
 
    return res;
 }

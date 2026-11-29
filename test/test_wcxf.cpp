@@ -24,7 +24,6 @@
 #include "json.hpp"
 #include "wcxf.hpp"
 
-#include <cstdio>
 #include <fstream>
 #include <string>
 
@@ -45,7 +44,7 @@ nlohmann::json read(const std::string& name)
 
 BOOST_AUTO_TEST_CASE(test_write_new_file)
 {
-   (void)std::remove(file_name.c_str());
+   wcxf::reset_json_flavio(file_name);
 
    wcxf::update_json_flavio(file_name, 100., {{"C9_bsmumu", {1., -2.}}});
 
@@ -60,7 +59,7 @@ BOOST_AUTO_TEST_CASE(test_write_new_file)
 
 BOOST_AUTO_TEST_CASE(test_merge_same_scale)
 {
-   (void)std::remove(file_name.c_str());
+   wcxf::reset_json_flavio(file_name);
 
    wcxf::update_json_flavio(file_name, 100.,
                             {{"C7_bs", {1., 0.}}, {"C9_bsmumu", {2., 0.}}});
@@ -76,7 +75,7 @@ BOOST_AUTO_TEST_CASE(test_merge_same_scale)
 
 BOOST_AUTO_TEST_CASE(test_overwrite_other_scale)
 {
-   (void)std::remove(file_name.c_str());
+   wcxf::reset_json_flavio(file_name);
 
    wcxf::update_json_flavio(file_name, 100., {{"C7_bs", {1., 0.}}});
    wcxf::update_json_flavio(file_name, 200., {{"C9_bsmumu", {2., 0.}}});
@@ -87,11 +86,33 @@ BOOST_AUTO_TEST_CASE(test_overwrite_other_scale)
    BOOST_CHECK(!j["values"].contains("C7_bs"));
 }
 
-BOOST_AUTO_TEST_CASE(test_overwrite_invalid_file)
+BOOST_AUTO_TEST_CASE(test_reset)
 {
+   wcxf::reset_json_flavio(file_name);
+
+   wcxf::update_json_flavio(file_name, 100., {{"C7_bs", {1., 0.}}});
+   wcxf::reset_json_flavio(file_name);
+
+   // the file is removed
+   BOOST_CHECK(!std::ifstream(file_name).good());
+
+   // the next parameter point at the same scale starts anew
+   wcxf::update_json_flavio(file_name, 100., {{"C9_bsmumu", {2., 0.}}});
+
+   const auto j = read(file_name);
+   BOOST_CHECK_EQUAL(j["values"].size(), 1);
+   BOOST_CHECK(!j["values"].contains("C7_bs"));
+}
+
+BOOST_AUTO_TEST_CASE(test_ignore_existing_file)
+{
+   wcxf::reset_json_flavio(file_name);
+
+   // a file from an earlier run at the same scale isn't merged
    {
       std::ofstream ofs(file_name);
-      ofs << "no json {";
+      ofs << R"({"eft": "WET", "basis": "flavio", "scale": 100.0,
+                 "values": {"C10_bsmumu": {"Re": 5.0, "Im": 0.0}}})";
    }
 
    wcxf::update_json_flavio(file_name, 100., {{"C7_bs", {1., 0.}}});
@@ -100,5 +121,5 @@ BOOST_AUTO_TEST_CASE(test_overwrite_invalid_file)
    BOOST_CHECK_EQUAL(j["values"].size(), 1);
    BOOST_CHECK_EQUAL(j["values"]["C7_bs"]["Re"].get<double>(), 1.);
 
-   (void)std::remove(file_name.c_str());
+   wcxf::reset_json_flavio(file_name);
 }

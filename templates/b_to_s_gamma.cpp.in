@@ -33,7 +33,6 @@
 
 #include "ckm.hpp"
 #include "lowe.h"
-#include "wcxf.hpp"
 #include "wrappers.hpp"
 
 
@@ -48,26 +47,14 @@ using namespace @ModelName@_FFV_form_factors;
 namespace @ModelName@_b_to_s_gamma {
 
 /**
- * @brief Writes the Wilson coefficients into the json file
- *        WC_@ModelName@.json (WCxf format, flavio basis), which the
- *        wilson and flavio packages read
- */
-void write_wilsoncoeffs(const std::complex<double>& C7NP_bs, const std::complex<double>& C7pNP_bs,
-   const std::complex<double>& C8NP_bs, const std::complex<double>& C8pNP_bs,
-   double matching_scale)
-{
-   wcxf::update_json_flavio("WC_@ModelName@.json", matching_scale, {
-      {"C7_bs",  C7NP_bs},
-      {"C7p_bs", C7pNP_bs},
-      {"C8_bs",  C8NP_bs},
-      {"C8p_bs", C8pNP_bs}
-   });
-}
-
-/**
  * @brief Calculates the Wilson coefficients C7, C7p, C8 and C8p
  *        which are required to compute the branching ratio
  *        BR(B->Xs gamma)
+ *
+ * They are normalized with g2^2/(8 mW^2) at the scale of the model
+ * instead of G_F/sqrt(2), so they differ from the flavio basis by a few
+ * percent and are not written to WC_@ModelName@.json (the coefficients
+ * in the flavio basis are written by BrDLToDL).
  */
 std::array<std::complex<double>, 4> calculate_b_to_s_gamma(
    const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd)

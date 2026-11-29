@@ -114,7 +114,6 @@ CreateInterfaceBtoSGamma[matchingOn_] :=
         "const auto C7pNP_bs = normC7 * form_factors_VP[2];\n" <>
         "const auto C8NP_bs = normC8 * form_factors_VG[3];\n" <>
         "const auto C8pNP_bs = normC8 * form_factors_VG[2];\n\n" <>
-        "write_wilsoncoeffs(C7NP_bs, C7pNP_bs, C8NP_bs, C8pNP_bs, model.get_scale());\n\n" <>
         "return {C7NP_bs, C7pNP_bs, C8NP_bs, C8pNP_bs};\n"
         ],
       definition = TextFormatting`IndentText["return {0, 0, 0, 0};"]

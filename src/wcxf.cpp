@@ -21,8 +21,10 @@
 
 #include "json.hpp"
 
+#include <cstdio>
 #include <fstream>
 #include <iomanip>
+#include <map>
 #include <string>
 
 namespace flexiblesusy
@@ -36,35 +38,28 @@ namespace
 constexpr const char* EFT = "WET";
 constexpr const char* BASIS = "flavio";
 
-/// returns the content of the file if it holds WET Wilson coefficients
-/// in the flavio basis at the given scale, an empty object otherwise
-nlohmann::json read_same_scale(const std::string& file_name, double scale)
+/// Wilson coefficients written to each file since its last reset
+std::map<std::string, nlohmann::json>& written_files()
 {
-   std::ifstream ifs(file_name);
-   if (!ifs.good()) {
-      return {};
-   }
-
-   const auto j = nlohmann::json::parse(ifs, nullptr, false);
-
-   if (j.is_discarded() || !j.is_object() || j.value("eft", "") != EFT ||
-       j.value("basis", "") != BASIS || !j.contains("scale") ||
-       !j["scale"].is_number() || j["scale"].get<double>() != scale ||
-       !j.contains("values") || !j["values"].is_object()) {
-      return {};
-   }
-
-   return j;
+   static std::map<std::string, nlohmann::json> files;
+   return files;
 }
 
 } // anonymous namespace
 
+void reset_json_flavio(const std::string& file_name)
+{
+   written_files().erase(file_name);
+   (void)std::remove(file_name.c_str());
+}
+
 void update_json_flavio(const std::string& file_name, double scale,
                         const Values& values)
 {
-   auto j = read_same_scale(file_name, scale);
+   auto& j = written_files()[file_name];
 
-   if (j.empty()) {
+   if (j.empty() || j["scale"].get<double>() != scale) {
+      j = nlohmann::json::object();
       j["eft"] = EFT;
       j["basis"] = BASIS;
       j["scale"] = scale;

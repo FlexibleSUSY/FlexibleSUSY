@@ -68,14 +68,36 @@ New features
   ``FSDecayParticles = {hh, Ah, Hpm}`` (with the model's names) in the
   model file.
 
+* The script ``utils/calc_flavio_observables.py`` calculates flavour
+  observables with flavio from ``WC_<model>.json`` (by default for each
+  sector FlexibleSUSY writes, e.g. BR(B->Xsgamma), BR(Bs->mumu), R_K,
+  BR(B+->Knunu), BR(K+->pinunu)), or any flavio observable given on the
+  command line.  It replaces ``utils/calc_b_to_s_gamma.py``, which only
+  calculated BR(B->Xsgamma) and has been removed.
+
+* New model file MSSMCKM: the MSSM with the CKM matrix of the input
+  (``VCKMIN``), the soft-breaking parameters given at the scale Qin
+  (``EXTPAR 0``) in the super-CKM basis (blocks ``MSQ2IN``, ``TUIN``, ...,
+  SLHA2), as in CMSSMCKM.  All flavour violating observables are enabled:
+  :math:`\ell_i \to \ell_j \gamma`, :math:`\ell_i \to 3\ell`,
+  :math:`\mu \to e` conversion in Al, Au and Ti, :math:`b \to s \gamma`,
+  and the Wilson coefficients of :math:`b \to s \ell\ell`,
+  :math:`b \to d \ell\ell`, :math:`s \to d \ell\ell` and
+  :math:`d_i \to d_j \nu\bar{\nu}` (written to ``WC_MSSMCKM.json`` for
+  flavio).
+
 * ``BrDLToDL`` calculates also :math:`b \to s \nu\bar{\nu}` when the
   lepton is a neutrino: the coefficients :math:`C_L, C_R` of the flavio
   basis are written to ``WC_<model>.json`` (so that flavio predicts e.g.
   :math:`\text{BR}(B \to K^{(*)} \nu\bar{\nu})`) and to the FLHA blocks
   ``FWCOEF``, ``IMFWCOEF``. Enabled for the three neutrino flavours in
-  CMSSMCKM and MRSSM2CKM. ``utils/calc_flavio_observables.py`` calculates
+  CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3. ``utils/calc_flavio_observables.py`` calculates
   :math:`\text{BR}(B^+ \to K^+ \nu\bar{\nu})` and
   :math:`\text{BR}(B^0 \to K^{*0} \nu\bar{\nu})` by default.
+  The same holds for :math:`s \to d \nu\bar{\nu}`, from which flavio predicts
+  :math:`\text{BR}(K^+ \to \pi^+ \nu\bar{\nu})` and
+  :math:`\text{BR}(K_L \to \pi^0 \nu\bar{\nu})` (also calculated by
+  ``utils/calc_flavio_observables.py`` by default).
 
 * New observable ``BrDLToDL``: the 1-loop Wilson coefficients of
   :math:`d_i \ell \to d_j \ell` (e.g. :math:`b \to s \mu\mu`) from box
@@ -87,9 +109,24 @@ New features
   semi-leptonic coefficients are also added to ``WC_<model>.json``, so that
   flavio predicts e.g. BR(Bs->mumu) from it (see
   ``utils/calc_flavio_observables.py``).  It is
-  calculated by default for :math:`b \to s \mu\mu` and
-  :math:`b \to s ee` (needed for :math:`R_K`, :math:`R_{K^*}`) in CMSSMCKM
-  and MRSSM2CKM.  Diagrams with a W boson and a new particle in the loop, such as
+  calculated by default in CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3 for all
+  transitions of down-type quarks (:math:`b \to s`, :math:`b \to d`,
+  :math:`s \to d`) with all charged leptons and neutrinos (e.g.
+  :math:`b \to s \mu\mu` and :math:`b \to s ee` for :math:`R_K`,
+  :math:`R_{K^*}`).  The leptons can have different flavours (e.g.
+  :math:`b \to s e \mu`, :math:`B \to K \mu\tau`, :math:`K_L \to e\mu`,
+  :math:`b \to s \nu_e \bar{\nu}_\mu`), and for :math:`b \to d` and
+  :math:`s \to d` also the dipole coefficients C7, C8 are written to
+  ``WC_<model>.json`` (e.g. for BR(B->Xdgamma)).  ``WC_<model>.json`` now only
+  contains coefficients normalized as in the flavio basis: C7, C8 of
+  :math:`b \to s` are taken from ``BrDLToDL``, as ``bsgamma`` normalizes them
+  with the W mass and :math:`g_2` of the model instead of :math:`G_F`
+  (a difference of a few percent); ``bsgamma`` no longer writes to the file.
+  The loop level can be ``{0, 1}``, the leading order of each coefficient
+  (tree level where a coefficient has a tree-level part, as in the
+  leptoquark model S3, otherwise one loop); only such entries with all
+  contributions are written to ``WC_<model>.json``, which is started anew for
+  each parameter point.  Diagrams with a W boson and a new particle in the loop, such as
   the W-charged Higgs boxes, which change :math:`C_S` and :math:`C_P` by up
   to 10-20% at large tan(beta), are included.  The coefficients contain only the new
   physics part: diagrams with only Standard Model-like fields, including the

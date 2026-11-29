@@ -47,22 +47,29 @@ Create[manyObservables:{__FlexibleSUSYObservable`BrDLToDL}] := {
    StringRiffle[#[[All, 4]], "\n\n"]
 }&[Create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _]]];
 
-Create[obs:FlexibleSUSYObservable`BrDLToDL[{qd_[_], lep_[_]} -> _, contr_, loopN_]] :=
-Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
-   keep, npf, fields, sp, dc, basis},
-   keep = If[Head@contr === List, contr, {contr}];
-   Print["Contributions: ", SymbolName/@keep];
-   Print["Loop level: ", loopN];
+BrDLToDL::errLoop = "BrDLToDL: the loop level must be 0, 1 or {0, 1}, not `1`.";
+BrDLToDL::errContr = "BrDLToDL: no diagrams at loop level `1` for the contributions `2`.";
+
+(* contributions with diagrams at each loop level (see NPointFunctions.m) *)
+contributionsAt[0] = {"Vectors", "Scalars"};
+contributionsAt[1] = {"Vectors", "Scalars", "Boxes"};
+
+(* Generates the n-point function of d l -> d' l' at one loop level and
+   returns {vertices, C++ definition}; the C++ function is called name. *)
+CreateNPF[qd_, lep_, keep_List, level:(0|1), obs_, name_String] :=
+Module[{npf, fields, sp, dc, basis, keepHere},
+   keepHere = Select[keep, MemberQ[contributionsAt[level], SymbolName@#]&];
+   Utils`AssertOrQuit[keepHere =!= {}, BrDLToDL::errContr, level, SymbolName /@ keep];
    npf = NPointFunctions`NPointFunction[
       {qd, lep},
       {qd, lep},
       NPointFunctions`UseCache            -> True,
       NPointFunctions`OnShellFlag         -> True,
       NPointFunctions`ZeroExternalMomenta -> NPointFunctions`ExceptLoops,
-      NPointFunctions`LoopLevel           -> loopN,
+      NPointFunctions`LoopLevel           -> level,
       NPointFunctions`Regularize          -> FlexibleSUSY`FSRenormalizationScheme,
       NPointFunctions`Observable          -> obs,
-      NPointFunctions`KeepProcesses       -> keep
+      NPointFunctions`KeepProcesses       -> keepHere
    ];
    (* Products of external momenta k_i.k_j (FormCalc's abbreviations PairN,
       e.g. from the tensor coefficients of the W-H+ boxes) are of the order
@@ -99,8 +106,42 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
       }
    ];
    npf = WilsonCoeffs`InterfaceToMatching[npf, basis];
-   npfVertices = NPointFunctions`VerticesForNPointFunction@npf;
-   npfDefinition = NPointFunctions`CreateCXXFunctions[npf, "@class@", SARAH`Delta, basis, True][[2]];
+   {
+      NPointFunctions`VerticesForNPointFunction@npf,
+      NPointFunctions`CreateCXXFunctions[npf, name, SARAH`Delta, basis, True][[2]]
+   }
+];
+
+(* The loop level {0, 1} means the leading order of each coefficient: the
+   four-fermion coefficients at tree level where they have a tree-level part,
+   otherwise at one loop (decided numerically in the C++ code), and C7, C8 at
+   one loop.  At loop level 1 the tree-level n-point function is generated
+   too, to warn at run time if a tree-level part is missed. *)
+Create[obs:FlexibleSUSYObservable`BrDLToDL[{qd_[_], lep_[_]} -> _, contr_, loopN_]] :=
+Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
+   keep, levels, className, tree = {{}, ""}, loop = {{}, ""}, treeName, loopName,
+   withTree},
+   keep = If[Head@contr === List, contr, {contr}];
+   Utils`AssertOrQuit[MatchQ[loopN, 0 | 1 | {0, 1}], BrDLToDL::errLoop, loopN];
+   levels = Flatten@{loopN};
+   Print["Contributions: ", SymbolName/@keep];
+   Print["Loop level: ", loopN];
+   className = "@Qd@@Lep@_to_@Qd@@Lep@_@contr@@loopN@";
+   withTree = Select[keep, MemberQ[contributionsAt[0], SymbolName@#]&] =!= {};
+   treeName = "no_npf";
+   loopName = "no_npf";
+   If[MemberQ[levels, 0] || withTree,
+      treeName = className <> "_tree";
+      tree = CreateNPF[qd, lep, keep, 0, obs, treeName];
+      treeName = "npointfunctions::" <> treeName;
+   ];
+   If[MemberQ[levels, 1],
+      loopName = className <> "_loop";
+      loop = CreateNPF[qd, lep, keep, 1, obs, loopName];
+      loopName = "npointfunctions::" <> loopName;
+   ];
+   npfVertices = DeleteDuplicates[Join[tree[[1]], loop[[1]]]];
+   npfDefinition = StringRiffle[Select[{tree[[2]], loop[[2]]}, # =!= ""&], "\n\n"];
    prototype = CConversion`CreateCType@Observables`GetObservableType@obs <>
       " " <> Observables`GetObservablePrototype@obs;
 
@@ -113,9 +154,15 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
             "@G@"     -> CConversion`ToValidCSymbolString@SARAH`Gluon,
             "@loopN@" -> CConversion`ToValidCSymbolString@loopN,
             "@contr@" -> CConversion`ToValidCSymbolString@contr,
-            "@class@" -> "@Qd@@Lep@_to_@Qd@@Lep@_@contr@@loopN@",
-            "@photon_penguin@" -> If[loopN === 1, "calculate_@Qd@_@Qd@_@Ph@_form_factors", "zero"],
-            "@gluon_penguin@" -> If[loopN === 1, "calculate_@Qd@_@Qd@_@G@_form_factors", "zero"]
+            "@photon_penguin@" -> If[MemberQ[levels, 1], "calculate_@Qd@_@Qd@_@Ph@_form_factors", "zero"],
+            "@gluon_penguin@" -> If[MemberQ[levels, 1], "calculate_@Qd@_@Qd@_@G@_form_factors", "zero"],
+            "@levels@" -> Switch[levels, {0}, "tree_level", {1}, "one_loop", _, "leading_order"],
+            (* Only the coefficients at leading order with all contributions
+               go to the json file: an observable with a part of the diagrams
+               (e.g. {Boxes}) or one loop level would overwrite them with an
+               incomplete result. *)
+            "@write_json@" -> If[levels === {0, 1} &&
+               SubsetQ[SymbolName /@ keep, contributionsAt[1]], "true", "false"]
          }
       ]&,
       {
@@ -124,8 +171,10 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
             fields::@Qd@, fields::@Lep@, fields::@Ph@,
             @photon_penguin@,
             @gluon_penguin@,
-            npointfunctions::@class@
-         >(qi, qo, li, model, qedqcd, physical_input);\n}",
+            " <> treeName <> ",
+            " <> loopName <> ",
+            @levels@
+         >(qi, qo, li, lo, model, qedqcd, physical_input, @write_json@);\n}",
          npfDefinition
       }
    ];

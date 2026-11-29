@@ -35,14 +35,16 @@ using Values = std::vector<std::pair<std::string, std::complex<double>>>;
 /**
  * Writes Wilson coefficients of the weak effective theory (WET) in the
  * flavio basis to a file in the Wilson coefficient exchange format
- * (WCxf, arXiv:1712.05298), which flavio and wilson read.
+ * (WCxf, arXiv:1712.05298), which flavio and wilson read. Only
+ * coefficients normalized exactly as in the flavio basis may be written.
  *
- * Several observables (b -> s gamma, b -> s l l) write to the same
- * file. If the file already contains Wilson coefficients in the same
- * EFT and basis at exactly the same scale, i.e. from another observable
- * of the same parameter point, the given values are added to them
- * (values of the same name are replaced). Otherwise the file is
- * overwritten.
+ * Several observables write to the same file. The coefficients written
+ * since the last call of reset_json_flavio() for this file (or since the
+ * start of the program) are collected and written together, if they are
+ * given at exactly the same scale (values of the same name are replaced);
+ * a different scale starts the file anew. An existing file that wasn't
+ * written by this program since then is overwritten, so that it never
+ * contains coefficients of an earlier run.
  *
  * @param file_name name of the file
  * @param scale renormalization scale of the Wilson coefficients
@@ -50,6 +52,15 @@ using Values = std::vector<std::pair<std::string, std::complex<double>>>;
  */
 void update_json_flavio(const std::string& file_name, double scale,
                         const Values& values);
+
+/**
+ * Starts a new set of Wilson coefficients for the file (e.g. for a new
+ * parameter point): forgets the coefficients written to it before and
+ * removes the file.
+ *
+ * @param file_name name of the file
+ */
+void reset_json_flavio(const std::string& file_name);
 
 } // namespace wcxf
 } // namespace flexiblesusy

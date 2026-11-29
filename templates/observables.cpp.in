@@ -28,6 +28,7 @@
 #include "config.h"
 #include "eigen_utils.hpp"
 #include "numerics2.hpp"
+#include "wcxf.hpp"
 #include "wrappers.hpp"
 #include "lowe.h"
 #include "physical_input.hpp"

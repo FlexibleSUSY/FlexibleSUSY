@@ -69,7 +69,11 @@ Create[manyObservables:{__FlexibleSUSYObservable`LToLConversion}] := {
    StringRiffle[#[[All, 2]], "\n\n"],
    StringRiffle[#[[All, 3]], "\n\n"],
    StringRiffle[#[[All, 4]], "\n\n"]
-}&[Create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _]]];
+}&[Create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _] /.
+   (* the nucleus is an argument of the generated C++ functions, so several
+      nuclei share them *)
+   FlexibleSUSYObservable`LToLConversion[lep_, r_, _, con_, loopN_] :>
+      FlexibleSUSYObservable`LToLConversion[lep, r, _, con, loopN]]];
 
 Create[obs:FlexibleSUSYObservable`LToLConversion[in_, __, con_, loopN_]] :=
 Module[{npfVertices, npfDefinition, calculateDefinition, prototype},

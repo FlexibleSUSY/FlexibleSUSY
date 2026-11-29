@@ -587,6 +587,33 @@ WriteSLHABlockEntry[tuple___] :=
 (* key of an FWCOEF/IMFWCOEF entry: fermions, operator, order and model *)
 FLHAEntryKey[entry_String] := Take[StringSplit[entry, ","], UpTo[5]];
 
+(* description of an FWCOEF/IMFWCOEF entry (last string argument), which
+   names the contributions and the loop level *)
+FLHAEntryDescription[entry_String] :=
+   Last[StringCases[entry, "\"" ~~ Shortest[x___] ~~ "\"" :> x], ""];
+
+(* Entries with the same key are written once.  This is intended for
+   identical coefficients, e.g. C7 of b -> s from b -> s mu mu and b -> s e e.
+   Entries with the same key but a different description come from
+   observables with other contributions or loop levels: only the first one
+   is written. *)
+WarnFLHAConflicts[blockName_String, entries_List] :=
+   Module[{groups = GatherBy[entries, FLHAEntryKey]},
+      Scan[
+         With[{desc = DeleteDuplicates[FLHAEntryDescription /@ #]},
+            If[Length[desc] > 1,
+               Utils`FSFancyWarning[
+                  "Block ", blockName, ": the Wilson coefficient ",
+                  StringRiffle[Take[StringCases[StringRiffle[FLHAEntryKey[First[#]], ","], DigitCharacter..], UpTo[2]], " "],
+                  " is requested with different contributions or loop levels (",
+                  StringRiffle[desc, ", "], "). Only the first one (", First[desc],
+                  ") is written."]
+            ]
+         ]&,
+         groups
+      ];
+   ];
+
 WriteSLHABlock[{blockName_, tuples_List}, scale_String:"model.get_scale()"] :=
     Module[{blockNameStr, entries},
            blockNameStr = ToString[blockName];
@@ -595,6 +622,7 @@ WriteSLHABlock[{blockName_, tuples_List}, scale_String:"model.get_scale()"] :=
               e.g. C7 of b -> s mu mu and b -> s e e: write it once, as
               readers of FLHA files add up repeated entries *)
            If[MemberQ[{"FWCOEF", "IMFWCOEF"}, blockNameStr],
+              WarnFLHAConflicts[blockNameStr, entries];
               entries = DeleteDuplicatesBy[entries, FLHAEntryKey];
              ];
            "{\n" <>

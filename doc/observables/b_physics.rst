@@ -38,8 +38,8 @@ NPointFunctions [2402.14630]_ by adding
     ExtraSLHAOutputBlocks = {
         ...
         {FWCOEF, {
-                {1, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]}, {Vectors, Scalars, Boxes}, 1]},
-                {2, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[1]} -> {Fd[2], Fe[1]}, {Vectors, Scalars, Boxes}, 1]}
+                {1, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]}, {Vectors, Scalars, Boxes}, {0, 1}]},
+                {2, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[1]} -> {Fd[2], Fe[1]}, {Vectors, Scalars, Boxes}, {0, 1}]}
             }
         },
         {IMFWCOEF, { (* the same entries *) }}
@@ -51,7 +51,21 @@ coefficients that are missing are taken as zero by flavio.
 
 The first argument gives the incoming and outgoing down-type quark and the
 lepton, the second the contributions to calculate and the third the loop
-order (0 or 1):
+level: 0 (tree level), 1 (one loop) or ``{0, 1}``, the leading order of
+each coefficient. With ``{0, 1}``, a four-fermion coefficient that has a
+tree-level part (e.g. :math:`C_9, C_{10}` from leptoquark exchange in S3) is
+taken at tree level, and one without (e.g. in the MSSM, where the tree-level
+flavour-changing couplings vanish) at one loop. This is decided for each
+chiral operator at each parameter point: a tree-level part counts if it is
+larger than :math:`10^{-6}` times the largest one-loop coefficient (above the
+rounding noise of vanishing couplings). The one-loop part of a coefficient
+with a tree-level part isn't added: it would be an incomplete
+next-to-leading order correction (UV divergent without the counterterms of
+the tree-level couplings, and without the QCD and external-leg corrections).
+:math:`C_7, C_8` are calculated at one loop, their leading order. At loop
+level 1, a run-time warning is printed if a tree-level part is present, as it
+isn't included. The FLHA comments call ``{0, 1}`` "LO". The contributions
+are:
 
 * ``Boxes``: box diagrams, including those with a W boson and a new
   particle (e.g. a charged Higgs boson) in the loop,
@@ -111,14 +125,14 @@ parts) of the Flavour Les Houches Accord (FLHA) [1008.0762]_, e.g. for
          0305     4322   00   1     ...   # C7' 1 loop
          0305     6421   00   1     ...   # C8 1 loop
          0305     6321   00   1     ...   # C8' 1 loop
-     03051313     4133   00   1     ...   # C9 Vectors+Scalars+Boxes 1 loop
-     03051313     4233   00   1     ...   # C9' Vectors+Scalars+Boxes 1 loop
-     03051313     4137   00   1     ...   # C10 Vectors+Scalars+Boxes 1 loop
-     03051313     4237   00   1     ...   # C10' Vectors+Scalars+Boxes 1 loop
-     03051313     3230   00   1     ...   # CS Vectors+Scalars+Boxes 1 loop
-     03051313     3130   00   1     ...   # CS' Vectors+Scalars+Boxes 1 loop
-     03051313     3234   00   1     ...   # CP Vectors+Scalars+Boxes 1 loop
-     03051313     3134   00   1     ...   # CP' Vectors+Scalars+Boxes 1 loop
+     03051313     4133   00   1     ...   # C9 Vectors+Scalars+Boxes LO
+     03051313     4233   00   1     ...   # C9' Vectors+Scalars+Boxes LO
+     03051313     4137   00   1     ...   # C10 Vectors+Scalars+Boxes LO
+     03051313     4237   00   1     ...   # C10' Vectors+Scalars+Boxes LO
+     03051313     3230   00   1     ...   # CS Vectors+Scalars+Boxes LO
+     03051313     3130   00   1     ...   # CS' Vectors+Scalars+Boxes LO
+     03051313     3234   00   1     ...   # CP Vectors+Scalars+Boxes LO
+     03051313     3134   00   1     ...   # CP' Vectors+Scalars+Boxes LO
 
 The fermion code 0305 stands for :math:`\bar{s} \ldots b` and 1313 for
 :math:`\bar{\mu} \ldots \mu`; the operator codes are those of the FLHA
@@ -148,11 +162,11 @@ for the three neutrino flavours
 
    {FWCOEF, {
       ...
-      {3, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[1]} -> {Fd[2], Fv[1]}, {Vectors, Scalars, Boxes}, 1]},
-      {4, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[2]} -> {Fd[2], Fv[2]}, {Vectors, Scalars, Boxes}, 1]},
-      {5, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[3]} -> {Fd[2], Fv[3]}, {Vectors, Scalars, Boxes}, 1]}}}
+      {3, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[1]} -> {Fd[2], Fv[1]}, {Vectors, Scalars, Boxes}, {0, 1}]},
+      {4, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[2]} -> {Fd[2], Fv[2]}, {Vectors, Scalars, Boxes}, {0, 1}]},
+      {5, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[3]} -> {Fd[2], Fv[3]}, {Vectors, Scalars, Boxes}, {0, 1}]}}}
 
-as in CMSSMCKM and MRSSM2CKM. The coefficients are those of the flavio
+as in CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3. The coefficients are those of the flavio
 basis,
 
 .. math::
@@ -170,8 +184,8 @@ whose coefficients are :math:`2 C_L` and :math:`2 C_R`:
 
 .. code-block::
 
-     03051414     4141   00   1     ...   # 2 CL Vectors+Scalars+Boxes 1 loop
-     03051414     4241   00   1     ...   # 2 CR Vectors+Scalars+Boxes 1 loop
+     03051414     4141   00   1     ...   # 2 CL Vectors+Scalars+Boxes LO
+     03051414     4241   00   1     ...   # 2 CR Vectors+Scalars+Boxes LO
 
 The same diagrams are included as for charged leptons (see above), without
 the photon penguin. The Z penguins contribute equally to :math:`C_L` and
@@ -181,21 +195,82 @@ flavio predicts e.g. ``BR(B+->Knunu)`` and ``BR(B0->K*nunu)``, summed over
 the neutrino flavours; flavour-changing coefficients
 (:math:`\nu_i \neq \nu_j`) are not calculated.
 
+The same observable with ``{Fd[2], Fv[i]} -> {Fd[1], Fv[i]}`` gives
+:math:`s \to d \nu\bar{\nu}` (:math:`K^+ \to \pi^+ \nu\bar{\nu}`,
+:math:`K_L \to \pi^0 \nu\bar{\nu}`), calculated by default for the three
+neutrino flavours in CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3 (FLHA fermion code 0103 for
+:math:`\bar{d} \ldots s`), with :math:`V_{tb} V_{ts}^*` replaced by
+:math:`V_{ts} V_{td}^*` in the normalization. The operators of flavio's sector
+``sdnunu`` are those of the opposite transition, :math:`(\bar{s}_L \gamma^\mu
+d_L)(\bar{\nu} \gamma_\mu (1 - \gamma_5) \nu)` with :math:`V_{td} V_{ts}^*`,
+their hermitian conjugates. ``WC_<model>.json`` therefore contains the complex
+conjugates of the coefficients of :math:`s \to d \nu\bar{\nu}`
+(``CL_sdnumunumu``, ...); this matters for
+:math:`K_L \to \pi^0 \nu\bar{\nu}`, which is CP violating and depends on the
+imaginary parts. flavio predicts ``BR(K+->pinunu)`` and ``BR(KL->pinunu)``
+from them.
+
+++++++++++++++++++++++++++++++++++++++++++++
+Lepton flavour violation and other quarks
+++++++++++++++++++++++++++++++++++++++++++++
+
+The leptons of ``BrDLToDL`` can have different flavours,
+``BrDLToDL[{Fd[3], Fe[1]} -> {Fd[2], Fe[2]}, ...]`` gives the coefficients
+of the operators :math:`(\bar{s} \ldots b)(\bar{\mu} \ldots e)`
+(``C9_bsemu`` etc. in ``WC_<model>.json``; flavio's names give the
+unbarred lepton first; FLHA fermion code 03051311). With neutrinos, it gives
+:math:`C_L, C_R` of :math:`(\bar{\nu}_j \ldots \nu_i)` (``CL_bsnuenumu``
+for :math:`i = e, j = \mu`). At one loop in the MSSM they come from box
+diagrams with mixing sleptons or sneutrinos; the photon penguin is flavour
+diagonal. Their phases depend on the arbitrary phases of the lepton mass
+eigenstates, which don't matter for branching ratios (there is no Standard
+Model amplitude to interfere with).
+
+``BrDLToDL`` also writes the dipole coefficients :math:`C_7, C_7', C_8, C_8'`
+of each quark transition to ``WC_<model>.json`` (``C7_bs``, ``C7_bd``,
+``C7_sd``, ...), with :math:`V_{tb} V_{ts}^*`, :math:`V_{tb} V_{td}^*` and
+:math:`V_{ts} V_{td}^*` in the normalization and :math:`m_b`, :math:`m_s` in
+the operators. Only observables with all contributions
+(``{Vectors, Scalars, Boxes}``) at tree level and one loop (``{0, 1}``)
+write to ``WC_<model>.json``; others (e.g. ``{Boxes}`` or one loop only) would
+give incomplete coefficients. They are written to the FLHA blocks only. If
+the same coefficient is requested there several times with different
+contributions or loop levels, only the first entry of the block is written
+(the FLHA can't distinguish them), and the code generation prints a
+warning. ``WC_<model>.json`` is started anew for each parameter point, so it
+only contains coefficients of the last calculation.
+
+Only coefficients normalized exactly as in the flavio basis
+(:math:`4 G_F/\sqrt{2}` with the Fermi constant of the input) are written to
+``WC_<model>.json``. ``bsgamma`` normalizes :math:`C_7, C_8` with
+:math:`g_2^2/(8 m_W^2)` of the model at its scale instead, which differs by a
+few percent; its values are written to ``FlexibleSUSYLowEnergy`` but not to
+the json file.
+
+CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3 (the models with a CKM matrix)
+calculate all of these: :math:`b \to s`,
+:math:`b \to d` and :math:`s \to d` with all pairs of charged leptons
+(without :math:`\tau` for :math:`s \to d`, which is kinematically
+forbidden) and of neutrinos.
+
 ++++++++++++++++++++
 Interface to flavio
 ++++++++++++++++++++
 
 By default, calculation of b-physics observables is enabled only for models with a non-trivial CKM matrix.
-Currently, these are: CMSSMCKM and MRSSM2CKM (by convention all such model names have suffix ``CKM``).
+Currently, these are: CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3.
+They calculate the coefficients of all transitions of down-type quarks (:math:`b \to s`, :math:`b \to d`, :math:`s \to d`) with all charged leptons (except :math:`s \to d \tau\tau`, which is kinematically forbidden) and all neutrinos.
 After a normal ``FlexibleSUSY`` run you'll find in the run directory a file called ``WC_MODELNAME.json``.
 It contains the new physics contributions to the Wilson coefficients in the
-flavio basis of the weak effective theory in the WCxf format [1712.05298]_:
-:math:`C_7, C_7', C_8, C_8'` from ``bsgamma``, and
-:math:`C_9, C_9', C_{10}, C_{10}', C_S, C_S', C_P, C_P'` from ``BrDLToDL``
-for :math:`b \to s \ell\ell` and :math:`b \to d \ell\ell`
-(e.g. ``C9_bsmumu``).
-The file is rewritten in each run (the coefficients of both observables are
-collected if they are calculated at the same scale).
+flavio basis of the weak effective theory in the WCxf format [1712.05298]_,
+all from ``BrDLToDL``: :math:`C_7, C_7', C_8, C_8'`,
+:math:`C_9, C_9', C_{10}, C_{10}', C_S, C_S', C_P, C_P'`
+for :math:`b \to s \ell\ell`, :math:`b \to d \ell\ell` and
+:math:`s \to d \ell\ell` (e.g. ``C9_bsmumu``), and
+:math:`C_L, C_R` for :math:`b \to s \nu\bar{\nu}` and
+:math:`s \to d \nu\bar{\nu}` (e.g. ``CL_bsnumunumu``).
+The file is written anew for each parameter point (the coefficients of all
+``BrDLToDL`` observables of the point are collected).
 This is an input to the flavio_ package by D. Straub.
 To use it, first, install ``flavio`` as expained here_.
 In the ``utils`` directory of ``FlexibleSUSY`` there's a script
@@ -219,8 +294,6 @@ This will result in an output like
 
 Other flavio observables can be given after the file name; arguments such as
 a :math:`q^2` bin are appended with colons, e.g. ``'<Rmue>(B+->Kll):1.1:6'``.
-The older script
-``calc_b_to_s_gamma.py`` only calculates BR(B->Xsgamma).
 
 .. [1008.0762] Flavour Les Houches Accord, `arxiv:1008.0762 <https://arxiv.org/abs/1008.0762>`_
 .. [1712.05298] WCxf, `arxiv:1712.05298 <https://arxiv.org/abs/1712.05298>`_
