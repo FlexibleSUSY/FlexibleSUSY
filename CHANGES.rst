@@ -103,6 +103,24 @@ Fixed bugs
   on-shell and the single off-shell widths, so the widths are continuous.
   They change only from about 6 GeV below to 1.4 GeV above the threshold.
 
+* [commit XXXXXXXXX]: In models with an extra U(1) whose photon-Z-Z'
+  mixing is written with the angles θ_W and θ' (UMSSM, E6SSM, CE6SSM,
+  CSE6SSM, E6SSMEFTHiggs, BLSM, U1xMSSM3G and user models based on
+  SARAH's default definitions), the Z-Z' mixing angle θ' was always
+  taken as positive, as in SARAH's default ``ArcCos[Abs[ZZ[3,3]]]``.
+  Where θ' is negative (e.g. at the example points of UMSSM and E6SSM),
+  the Z and Z' in the couplings were not the mass eigenstates.  This
+  affected the decays whose couplings depend on the Z-Z' mixing (in the
+  UMSSM example point Γ(H± -> W± Z) by 16%, Γ(H -> Z Z) by 3%, in the
+  E6SSM up to tens of percent in neutralino and Higgs decays) and, in
+  UMSSM and the E6SSM family, the weak mixing angle and hence the whole
+  spectrum (at the example points masses by up to 0.1% in UMSSM and
+  0.6% in E6SSM).  θ' now keeps its sign.  Parameters defined through
+  ``DependenceSPheno``, such as ``ThetaWp``, can now be used in
+  ``ExtraSLHAOutputBlocks`` (before, the generated code didn't compile),
+  and UMSSM and E6SSM write θ' to ``ANGLES 10``, which SARAH's CalcHEP
+  models read (e.g. for micrOMEGAs).
+
 * [commit XXXXXXXXX]: When the decay calculation stopped with an error
   (e.g. a failed loop function or diagonalization), the error was written
   to ``DCINFO`` entry 4, but the decays calculated before it were written

@@ -1844,8 +1844,66 @@ GetAllDependenceSPhenoSymbols[] :=
           {parameter_, {___, SARAH`DependenceSPheno -> value:Except[None], ___}} :> parameter];
 
 GetAllDependenceSPhenoRules[] :=
+    MakeMixingAngleSigned /@
     Cases[SARAH`ParameterDefinitions,
           {parameter_, {___, SARAH`DependenceSPheno -> value:Except[None], ___}} :> RuleDelayed[parameter, value]];
+
+(* Returns the symbolic Dependence of the mixing matrix mix, or None. *)
+GetMixingMatrixDependence[mix_Symbol] :=
+    Module[{deps = Cases[SARAH`ParameterDefinitions,
+                         {mix, {___, SARAH`Dependence -> dep_List, ___}} :> dep]},
+           If[deps === {}, None, First[deps]]
+          ];
+
+Utils`MakeUnknownInputDefinition[GetMixingMatrixDependence];
+
+(* Returns True if expr equals angle when the mixing matrix mix is
+   replaced by its Dependence dep, for |angle| < Pi/2 and all other
+   angles in dep between 0 and Pi/2. *)
+IsMixingAngleExpression[expr_, angle_Symbol, mix_Symbol, dep_List] :=
+    Module[{otherAngles, assumptions, exprWithDep},
+           otherAngles = Complement[
+               DeleteDuplicates @ Cases[dep, (Sin | Cos | Tan)[a_Symbol] :> a, {0, Infinity}],
+               {angle}];
+           assumptions = And @@ Join[{-Pi/2 < angle < Pi/2}, (0 < # < Pi/2)& /@ otherAngles];
+           exprWithDep = expr /. mix[i_Integer, j_Integer] :> dep[[i, j]];
+           TrueQ[Simplify[exprWithDep - angle, assumptions] === 0]
+          ];
+
+Utils`MakeUnknownInputDefinition[IsMixingAngleExpression];
+
+(* SARAH's Models/parameters.m defines the Z-Z' mixing angle ThetaWp
+   through DependenceSPheno -> ArcCos[Abs[ZZ[3,3]]], which is never
+   negative, while the Dependence of the photon-Z-Z' mixing matrix ZZ,
+   through which the vertices are written in terms of ThetaWp, allows
+   both signs.  With the wrong sign the Z and Z' of the vertices are
+   not the mass eigenstates.  Replace such an angle by
+   ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]], which keeps the sign and
+   doesn't depend on the signs of the numerical eigenvectors.  The
+   replacement is checked against the Dependence of the mixing matrix;
+   if the check fails, SARAH's definition is kept with a warning.  The
+   result is cached, so the check and the warning happen once. *)
+MakeMixingAngleSigned[rule:RuleDelayed[angle_Symbol, ArcCos[Abs[mix_Symbol[3, 3]]]]] :=
+    MakeMixingAngleSigned[rule] =
+    Module[{dep = GetMixingMatrixDependence[mix], signed},
+           signed = ArcTan[Abs[mix[1, 1]] mix[3, 2]/mix[2, 2]];
+           Which[
+               dep === None || Dimensions[dep] =!= {3, 3} || FreeQ[dep, angle],
+               rule,
+               IsMixingAngleExpression[signed, angle, mix, dep],
+               RuleDelayed @@ {angle, signed},
+               True,
+               Utils`FSFancyWarning[
+                   "The mixing angle " <> ToString[angle] <> " is defined as " <>
+                   ToString[rule[[2]], InputForm] <>
+                   ", which loses its sign, but the Dependence of " <> ToString[mix] <>
+                   " doesn't allow the signed replacement " <> ToString[signed, InputForm] <>
+                   ". Keeping SARAH's definition."];
+               rule
+           ]
+          ];
+
+MakeMixingAngleSigned[rule_] := rule;
 
 GetDependenceSPhenoSymbols[] :=
     Module[{sarahPars = GetSARAHParameters[]},

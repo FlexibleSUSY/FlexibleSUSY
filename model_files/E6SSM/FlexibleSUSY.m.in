@@ -110,6 +110,8 @@ MediumPoleMassPrecision  = {};
 LowPoleMassPrecision     = {};
 
 ExtraSLHAOutputBlocks = {
+   (* Z-Z' mixing angle, read by SARAH's CalcHEP model (micrOMEGAs) *)
+   {ANGLES, {{10, ThetaWp}}},
    {FlexibleSUSYOutput, NoScale,
                {{0, Hold[HighScale]},
                 {1, Hold[SUSYScale]},
