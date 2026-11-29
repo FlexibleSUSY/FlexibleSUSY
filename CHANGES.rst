@@ -163,6 +163,90 @@ Fixed bugs
   enhancement instead of a suppression in the CMSSM with mu > 0 and large
   tan(beta).  In all models they had a spurious imaginary part of about 2%.
 
+* [commit XXXXXXXXX]: When the decay calculation stopped with an error
+  (e.g. a failed loop function or diagonalization), the error was written
+  to ``DCINFO`` entry 4, but the decays calculated before it were written
+  as if the decay table were complete: the particles not yet calculated
+  were written with zero width, and the particle being calculated with
+  only some of its decay channels.  The Mathematica interface returned
+  the incomplete table without a message.  Now such an error counts as a
+  problem, as in the spectrum calculation: the ``DECAY`` blocks are only
+  written with ``FlexibleSUSY[12] = 1`` (force output), ``DCINFO`` with
+  the error is always written, and ``FS<M>CalculateDecays`` reports the
+  error and returns ``$Failed``.  A channel with a NaN or infinite width
+  is still set to zero and reported in ``DCINFO``, and the decays are
+  written as before.
+
+* [commit XXXXXXXXX]: The sfermion mixing matrices in the SLHA output
+  (``USQMIX``, ``DSQMIX``, ``SELMIX``, ``SNUMIX``) were given in the
+  interaction basis of the model, while the Yukawa couplings, trilinear
+  couplings and soft-breaking squared masses in the same output
+  (``Yu``, ``TD``, ``MSQ2``, ...) are given in the super-CKM basis, as
+  SLHA2 prescribes for the mixing matrices too.  This affects models
+  with flavour mixing in the Yukawa couplings, such as CMSSMCKM or
+  MRSSM2CKM: e.g. in CMSSMCKM the squark mixing matrices didn't
+  diagonalize the squark mass matrices built from the SLHA output.  Now
+  the sfermion mixing matrices are written in the super-CKM basis.
+  FlexibleSUSY's own results were not affected.
+
+* [commit XXXXXXXXX]: SLHA blocks of non-square matrices were read and
+  written with swapped elements, and some input entries were lost.  This
+  affects the 3x2 Yukawa couplings ``fu``, ``fd`` and ``hE`` of CSE6SSM
+  (input blocks ``ESIXFUYUKIN``, ``ESIXFDYUKIN``, ``ESIXHEYUKIN`` and the
+  corresponding output blocks) and any user model with a non-square
+  matrix parameter in an SLHA block.  Square matrices were not affected.
+
+* [commit XXXXXXXXX]: FlexibleSUSY now calls Lilith's Python class
+  directly instead of through Lilith's C API, which fixes these problems:
+
+  * An error in Lilith (e.g. a database that can't be read) ended the
+    program, the Mathematica kernel or the Python interpreter with
+    ``exit(1)``.  It is now reported as an error, and the calculation
+    continues.  If Lilith couldn't read the input or compute the
+    likelihood, it only printed a message, and -1 was used as the likelihood.
+  * The memory grew by about 0.6 MB with every call, which mattered for
+    scans with the Mathematica interface.
+  * The likelihoods were returned in single precision, so that
+    ``chi2 - chi2SM`` had only a few significant digits when both are large.
+
+  Lilith is also initialized and its database read only once per
+  database file, which makes a call about 40 times faster.
+
+* [commit XXXXXXXXX]: With SM corrections at NLO (``FlexibleDecay[2]`` =
+  10 or 11), the decays of neutral Higgs bosons into quarks still included
+  the two-loop :math:`O(\alpha\alpha_s)` and top-induced
+  :math:`O(\alpha_s^2)` corrections, because the whole setting instead of
+  its SM digit was compared with 1.  They are now included only from
+  NNLO on (tens digit >= 2).  The default (41) isn't affected.
+
+* [commit XXXXXXXXX]: If FlexibleDecay calculated a NaN or infinite
+  partial width (a failed numerical calculation, e.g. a loop function
+  returning NaN), the spectrum generator aborted with ``Total width of
+  ... is nan`` and a core dump, without writing any output.  Now such a
+  channel is set to zero (also in the total width, the branching ratios
+  and the input to HiggsTools and Lilith), a problem is written to the
+  ``DCINFO`` block, and the spectrum and all other decays are written as
+  usual.  The decays calculated before an exception interrupted the decay
+  calculation are now cleaned up in the same way.
+
+* [commit XXXXXXXXX]: The Mathematica interface wrote the block
+  ``EFFHIGGSCOUPLINGS`` in models with a CP-violating Higgs sector, such as
+  MSSMCPV or CMSSMCPV, where ``run_<M>.x`` switches it off.  It now switches
+  ``printEffCBlock`` off too, with the same warning (printed once per loaded
+  library), and ``FS<M>GetFDSettings[]`` reports ``printEffCBlock -> 0``.
+
+* [commit XXXXXXXXX]: The tests ``test_wrappers``, ``test_SM_FlexibleDecay``
+  and ``test_MRSSM2_FlexibleDecay`` didn't compile with clang >= 16 and
+  Boost < 1.81, so ``make alltest`` failed with these versions.
+
+* [commit 8f0a015b8]: Fixed ``FS<M>Set[]`` of the Mathematica interface in
+  models with decays. Since FlexibleSUSY 2.6.0 it aborted with
+  ``minBRtoPrint is not a numeric input value!``, so the settings and
+  parameters of an open handle couldn't be changed. ``FS<M>Set[]`` now
+  also accepts ``fdSettings``, and the new function
+  ``FS<M>GetFDSettings[handle]`` lists the FlexibleDecay settings of a
+  handle.
+
 * [commit XXXXXXXXX]: In models with complex neutralino (Majorana fermion)
   mixing matrices, such as MSSMCPV or NMSSMCPV, the SLHA output at points
   without CP violation could contain a wrong neutralino: one row of
@@ -185,6 +269,20 @@ Fixed bugs
   real, its masses are positive and its imaginary part is written too,
   as SLHA2 asks for the CP-violating case.  Points without CP violation
   are written as before.
+
+* [commit XXXXXXXXX]: In models with complex sfermion or Higgs mixing
+  matrices, such as CMSSMCKM or MSSMCPV, the SLHA output contained only
+  the real parts of these mixing matrices (``USQMIX``, ``DSQMIX``,
+  ``SELMIX``, ``SNUMIX``, ...), and their rows had arbitrary complex
+  phases.  Many rows were therefore printed as (nearly) zero even
+  without CP violation, e.g. four of the six rows of ``DSQMIX`` in
+  CMSSMCKM at tan(beta) = 40, and programs reading the SLHA output got
+  wrong mixing matrices.  Now the phase of each row of a scalar mixing
+  matrix is chosen such that its largest element is real and positive,
+  which makes the matrix real when CP is conserved.  If a complex
+  mixing matrix still has an imaginary part (CP violation), it is
+  written to the corresponding SLHA2 block (``IMDSQMIX``, ``IMUMIX``,
+  ...).  FlexibleSUSY's own results were not affected.
 
 * [commit XXXXXXXXX]: The mu -> e conversion rates (``LToLConversion``)
   had the photon dipole contribution with the wrong sign relative to the

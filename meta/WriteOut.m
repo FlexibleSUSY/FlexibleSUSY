@@ -70,6 +70,7 @@ ConvertTrilinearCouplingsToSLHA::usage="";
 CreateSLHASoftSquaredMassesDefinition::usage="";
 CreateSLHASoftSquaredMassesGetters::usage="";
 ConvertSoftSquaredMassesToSLHA::usage="";
+ConvertSfermionMixingsToSLHA::usage="converts the sfermion mixing matrices to the super-CKM/PMNS basis of the SLHA output";
 
 CalculateCKMMatrix::usage="";
 CalculatePMNSMatrix::usage="";
@@ -367,8 +368,24 @@ WriteSLHAMatrix[{mixingMatrix_, lesHouchesName_}, head_String, scale_String, set
            "\"" <> If[scale != "", ", " <> scale, ""] <> ");\n"
           ];
 
-WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List] :=
-    Module[{result, mixingMatrices, smMix, susyMix, majoranaMix,
+(* symbols of the mixing matrices with complex elements *)
+GetComplexMixingMatrices[massMatrices_List] :=
+    Flatten[{TreeMasses`GetMixingMatrixSymbol[#]}& /@
+            Select[massMatrices,
+                   (TreeMasses`GetMixingMatrixSymbol[#] =!= Null &&
+                    !CConversion`IsRealType[TreeMasses`GetMixingMatrixType[#]])&]];
+
+(* imaginary part of a complex mixing matrix, if it can't be made real *)
+WriteSLHAMatrixImagPart[{mixingMatrix_, lesHouchesName_}] :=
+    "if (has_imaginary_part(LOCALPHYSICAL(" <>
+    CConversion`ToValidCSymbolString[mixingMatrix] <> "))) {\n" <>
+    TextFormatting`IndentText[
+        WriteSLHAMatrix[{mixingMatrix, Symbol["IM" <> ToString[lesHouchesName]]},
+                        "LOCALPHYSICAL", "", "set_block_imag"]] <>
+    "}\n";
+
+WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :=
+    Module[{result, mixingMatrices, smMix, susyMix, majoranaMix, complexMix,
             smMixStr = "", susyMixStr = "", majoranaMixStr = ""},
            mixingMatrices = GetSLHAMixingMatrices[lesHouchesParameters];
            smMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@ SARAH`SMParticles];
@@ -380,6 +397,14 @@ WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List] :=
            susyMix = Complement[mixingMatrices, smMix];
            (smMixStr = smMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL",""])& /@ smMix;
            (susyMixStr = susyMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL",""])& /@ susyMix;
+           (* imaginary parts of the other complex mixing matrices (SLHA2
+              IMUSQMIX, IMUMIX, ...), written if they can't be made real *)
+           complexMix = GetComplexMixingMatrices[massMatrices];
+           (smMixStr = smMixStr <> WriteSLHAMatrixImagPart[#])& /@
+               Select[smMix, MemberQ[complexMix, #[[1]]]&];
+           (susyMixStr = susyMixStr <> WriteSLHAMatrixImagPart[#])& /@
+               Select[susyMix, (MemberQ[complexMix, #[[1]]] &&
+                                FreeQ[majoranaMix, #[[1]]])&];
            (* imaginary parts: always with positive masses, otherwise if the
               mixing matrix can't be made real (CP violation) *)
            (majoranaMixStr = majoranaMixStr <>
@@ -877,6 +902,14 @@ ConvertMixingsToConvention[massMatrices_List, convention_String] :=
                            eigenstateNameStr <> "), LOCALPHYSICAL(" <>
                            mixingMatrixSymStr <> "));\n";
                  ];
+               (* fix the arbitrary phases of complex scalar mixing matrices *)
+               If[convention === "slha" && TreeMasses`IsScalar[eigenstateName] &&
+                  Head[mixingMatrixSym] === Symbol && mixingMatrixSym =!= Null &&
+                  !CConversion`IsRealType[TreeMasses`GetMixingMatrixType[massMatrices[[i]]]],
+                  result = result <>
+                           "convert_scalar_mixings_to_slha(LOCALPHYSICAL(" <>
+                           CConversion`ToValidCSymbolString[mixingMatrixSym] <> "));\n";
+                 ];
               ];
            Return[result];
           ];
@@ -1154,6 +1187,57 @@ ConvertSoftSquaredMassesToSLHA[] :=
                               ] <> ";\n";
                     ];
            ]& /@ massSq;
+           result
+          ];
+
+(* interaction basis of a mixing matrix, e.g. {SdL, SdR} for ZD *)
+GetSfermionMixingBasis[mix_] :=
+    Module[{sector},
+           sector = SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`MatterSector];
+           If[Head[sector] =!= List, Return[{}]];
+           Replace[Cases[sector, {basis_List, {_, mix}} :> basis], {{b_List} :> b, _ -> {}}]
+          ];
+
+(* sfermion mixing matrix that is defined in the model, has the given
+   dimension and mixes the given number of complex scalar fields with
+   dimension/number generations each *)
+IsConvertibleSfermionMixing[mix_, dim_Integer, numberOfFields_Integer] :=
+    MemberQ[Parameters`GetOutputParameters[], mix] &&
+    SARAH`getDimParameters[mix] === {dim, dim} &&
+    Length[GetSfermionMixingBasis[mix]] === numberOfFields &&
+    FreeQ[GetSfermionMixingBasis[mix], Susyno`LieGroups`conj] &&
+    And @@ (!TreeMasses`IsRealScalar[#]& /@ GetSfermionMixingBasis[mix]);
+
+IsConvertibleFermionMixing[vs_List, dim_Integer] :=
+    And @@ (MemberQ[Parameters`GetOutputParameters[], #] &&
+            SARAH`getDimParameters[#] === {dim, dim}& /@ vs);
+
+ConvertSfermionMixingToSLHA[mix_, vs_List] :=
+    "flexiblesusy::convert_sfermion_mixings_to_slha(PHYSICAL_SLHA(" <>
+    CConversion`ToValidCSymbolString[mix] <> "), " <>
+    Utils`StringJoinWithSeparator[CreateSLHAFermionMixingMatrixName /@ vs, ", "] <>
+    ");\n";
+
+ConvertSfermionMixingsToSLHA[] :=
+    Module[{result = "", sfermions},
+           (* squarks and charged sleptons: interaction basis {f_L, f_R} *)
+           sfermions = {
+               {SARAH`DownSquarkMM, {SARAH`DownMatrixL, SARAH`DownMatrixR}},
+               {SARAH`UpSquarkMM, {SARAH`UpMatrixL, SARAH`UpMatrixR}},
+               {SARAH`SleptonMM, {SARAH`ElectronMatrixL, SARAH`ElectronMatrixR}}
+           };
+           Scan[
+               If[IsConvertibleSfermionMixing[#[[1]], 6, 2] &&
+                  IsConvertibleFermionMixing[#[[2]], 3],
+                  result = result <> ConvertSfermionMixingToSLHA[#[[1]], #[[2]]];
+                 ]&,
+               sfermions];
+           (* left-handed sneutrinos, rotated as the left-handed charged
+              leptons (as the soft-breaking mass m_L^2) *)
+           If[IsConvertibleSfermionMixing[SARAH`SneutrinoMM, 3, 1] &&
+              IsConvertibleFermionMixing[{SARAH`ElectronMatrixL}, 3],
+              result = result <> ConvertSfermionMixingToSLHA[SARAH`SneutrinoMM, {SARAH`ElectronMatrixL}];
+             ];
            result
           ];
 
