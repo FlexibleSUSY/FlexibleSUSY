@@ -75,7 +75,31 @@ The angles are not input parameters. In the generated model class
 
 The vertices then use these angles. The masses come directly from the
 numerical eigenvalues, so they don't depend on how the angles are
-extracted.
+extracted. This is not an approximation: as long as the photon has no
+:math:`B'` component, the two angles describe the tree-level mixing
+exactly, for any :math:`Z'` mass and any size of :math:`\theta'`.
+
+When the angles are recomputed
+``````````````````````````````
+
+``ThetaW()`` and ``ThetaWp()`` are not stored parameters: each call
+evaluates them from the current ``ZZ``. ``ZZ`` itself, like all other
+tree-level masses and mixing matrices, changes only when the tree-level
+spectrum is recalculated (``calculate_DRbar_masses()``), not when the
+model is run to another scale with ``run_to()``. Therefore:
+
+- **Spectrum and SLHA output:** ``ZZ`` and the angles are those of the
+  pole-mass calculation (at the pole-mass scale, by default the SUSY
+  scale). If a different parameter output scale is chosen
+  (``MODSEL 12``), the running parameters are written at that scale but
+  ``ANGLES 10`` still corresponds to the pole-mass scale.
+- **Observables at another scale:** the model is run to that scale
+  without recalculating the tree-level spectrum, so ``ZZ`` and the
+  angles are again those of the pole-mass scale.
+- **Decays:** the decoupling-scheme model built for each decaying
+  particle solves the tree-level EWSB and recalculates the tree-level
+  spectrum at the decay scale, so ``ZZ`` and the angles are recomputed
+  there.
 
 The sign of :math:`\theta'`
 ```````````````````````````
@@ -118,11 +142,16 @@ A Z′ lighter than the Z
 ```````````````````````
 
 The formula above, and the assignment of the second eigenvalue to
-:math:`Z`, assume that :math:`Z'` is heavier than :math:`Z`. If it can
-be lighter, order the fields by mass in the SARAH model and don't use
-the angles: ``sarah/B-L-SM-lightZp`` (FlexibleSUSY model BLSMlightZp)
-rotates to ``{VP, VZp, VZ}`` and sets ``Dependence -> None`` for
-``ZZ``, so its vertices use the numerical matrix ``ZZ`` directly.
+:math:`Z`, assume that :math:`Z'` is heavier than :math:`Z` (not that it
+is much heavier). If it is lighter, the eigenvalues swap: the field
+called ``VZ`` (PDG code 23) becomes the light state, and everything that
+treats ``VZ`` as the SM :math:`Z` (the :math:`M_Z` input, the weak mixing
+angle, the decays) is wrong. For a light :math:`Z'`, order the fields by
+mass in the SARAH model and don't use the angles:
+``sarah/B-L-SM-lightZp`` (FlexibleSUSY model BLSMlightZp) rotates to
+``{VP, VZp, VZ}`` and sets ``Dependence -> None`` for ``ZZ``, so its
+vertices use the numerical matrix ``ZZ`` directly. Such a model is in
+turn only valid for :math:`M_{Z'} < M_Z`.
 
 Loop corrections
 ----------------
@@ -148,10 +177,13 @@ The low-scale constraint usually fixes the electroweak VEVs from
     {vd, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Cos[ArcTan[TanBeta]]}
 
 identifies :math:`M_Z` with the :math:`Z^0` mass before mixing and
-neglects the shift from :math:`Z`–:math:`Z'` mixing, which is of order
-:math:`M_Z^2/M_{Z'}^2` relative. Models in which this matters can
-include the mixing in the constraint (U1xMSSM3G does so for
-:math:`g_Y`).
+neglects the shift from :math:`Z`–:math:`Z'` mixing, of relative order
+:math:`\theta'^2 |M_{Z'}^2 - M_Z^2|/M_Z^2`. For a heavy :math:`Z'` this is
+tiny, but for a light one it can be at the percent level: at the default
+point of BLSMlightZp (:math:`M_{Z'} = 74` GeV), the tree-level
+:math:`M_Z` comes out as 93.6 GeV instead of 91.19 GeV. Models in which
+this matters can include the mixing in the constraint (U1xMSSM3G does
+so for :math:`g_Y`).
 
 Decay scale
 -----------
