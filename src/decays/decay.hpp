@@ -70,6 +70,13 @@ private:
    std::string proc_string;
 };
 
+/// CP property of a neutral Higgs boson
+enum class CP_property {
+   even,     ///< CP-even
+   odd,      ///< CP-odd
+   undefined ///< not a CP eigenstate (CP violation)
+};
+
 class NeutralHiggsEffectiveCouplings {
 public:
    std::string particle {};
@@ -78,7 +85,7 @@ public:
    double width {};
    double width_sm {};
    double invWidth {0.};
-   int CP {};
+   CP_property CP{CP_property::undefined};
    std::pair<std::string, std::complex<double>> dd {};
    std::pair<std::string, std::complex<double>> uu {};
    std::pair<std::string, std::complex<double>> ss {};
@@ -88,9 +95,10 @@ public:
    std::pair<std::string, std::complex<double>> ee {};
    std::pair<std::string, std::complex<double>> mumu {};
    std::pair<std::string, std::complex<double>> tautau {};
-   std::pair<std::string, std::complex<double>> emu {};
-   std::pair<std::string, std::complex<double>> etau {};
-   std::pair<std::string, std::complex<double>> mutau {};
+   // sums of the partial widths of both charge combinations, in GeV
+   double emu_width {0.};
+   double etau_width {0.};
+   double mutau_width {0.};
    std::pair<std::string, double> WW {};
    std::pair<std::string, double> ZZ {};
    std::pair<std::string, double> Zgam {};
@@ -100,12 +108,11 @@ public:
    double undetectedWidth {0.};
 
    double get_undetected_width() const { return undetectedWidth; }
-   void calculate_undetected_br() {
-      undetectedWidth += width - invWidth;
-      if (undetectedWidth < 0 && std::abs(undetectedWidth)/width < 1e-10) {
-         undetectedWidth = 0.;
-      }
-   }
+   /// adds the total width minus the invisible width to the
+   /// undetected width (from which the widths of the channels passed
+   /// to HiggsTools and Lilith were subtracted); a negative result is
+   /// set to 0, with a warning if it is larger than rounding errors
+   void calculate_undetected_br();
 };
 
 class EffectiveCoupling_list {
@@ -124,8 +131,15 @@ public:
       return effective_coupling_list[index];
    }
 
-   void add_coupling(std::string const&, std::array<int, 2> const&, std::pair<std::string, double> const&, double);
-   void add_coupling(std::string const&, std::array<int, 2> const&, std::pair<std::string, std::complex<double>> const&, double);
+   /// adds the effective coupling and the partial width of a decay of
+   /// particle p into the final state fs (PDG codes); for the lepton
+   /// flavour violating final states (e mu, e tau, mu tau) only the
+   /// partial width is used, as HiggsTools takes widths for them
+   void add_coupling(std::string const& p, std::array<int, 2> const& fs,
+                     std::pair<std::string, double> const&, double partialW);
+   void add_coupling(std::string const& p, std::array<int, 2> const& fs,
+                     std::pair<std::string, std::complex<double>> const&,
+                     double partialW);
    void set_invisible_width(std::string const& p, double);
    void push_back(NeutralHiggsEffectiveCouplings&& el) { effective_coupling_list.push_back(el); };
 
@@ -136,6 +150,15 @@ private:
 };
 
 std::size_t hash_decay(const Decay& decay);
+
+/**
+ * Whether a channel has a negative partial width that is more than
+ * rounding noise, i.e. whose branching ratio (relative to the total
+ * width, which is the sum of the absolute partial widths) is below
+ * -1e-11.  Such channels are unphysical and are left out of the
+ * output.
+ */
+bool has_unphysical_negative_width(const Decay&, double total_width);
 
 class Decays_list {
 private:
@@ -188,6 +211,24 @@ public:
    int get_particle_id() const { return initial_pdg; }
    const Decay& get_decay(std::initializer_list<int> products) const;
    double get_total_width() const { return total_width; }
+
+   /**
+    * Sets the partial widths of all channels with an unphysical
+    * negative width (see has_unphysical_negative_width()) to zero and
+    * removes them from the total width.
+    *
+    * @return a warning for each such channel
+    */
+   std::vector<std::string> remove_unphysical_negative_widths();
+
+   /**
+    * Sets the partial widths of all channels with a NaN or infinite
+    * width (a failed numerical calculation) to zero and recalculates
+    * the total width from the remaining channels.
+    *
+    * @return a problem description for each such channel
+    */
+   std::vector<std::string> remove_non_finite_widths();
 
 private:
    int initial_pdg{0};
@@ -339,7 +380,7 @@ double final_state_symmetry_factor(typename cxx_diagrams::field_indices<Field1>:
       return 1.;
    }
    else {
-      if (boost::range::equal(idx1, idx2)) {
+      if (idx1 == idx2) {
          return 0.5;
       }
       else {

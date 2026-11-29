@@ -21,7 +21,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
    static constexpr double color_factor = squared_color_generator<PseudoscalarHiggs, bar<UpTypeQuark>::type, UpTypeQuark>();
 
    // flavour-violating decay
-   if(!boost::range::equal(indexOut1, indexOut2)) {
+   if (indexOut1 != indexOut2) {
       const double muqOS1 = context.physical_mass<UpTypeQuark>(indexOut1);
       const double muqOS2 = context.physical_mass<UpTypeQuark>(indexOut2);
       if (mAhOS > muqOS1 + muqOS2 && (!is_zero(AhQQbarVertexDR.left()) || !is_zero(AhQQbarVertexDR.right()))) {
@@ -111,7 +111,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
 
             double deltaqq_QCDxQED_DR = 0.;
             double deltaPhi2_P = 0.;
-            if (static_cast<int>(flexibledecay_settings.get(FlexibleDecay_settings::include_higher_order_corrections)) > 1) {
+            if (flexibledecay_settings.get_decay_corrections().sm > 1) {
                deltaqq_QCDxQED_DR =
                   deltaqq_QCDxQED*Sqr(UpTypeQuark::electricCharge)*alpha_red*alpha_s_red;
                if ((indexOut1.at(0) < 2 || indexOut2.at(0) < 2)) {

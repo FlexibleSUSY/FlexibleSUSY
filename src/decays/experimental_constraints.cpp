@@ -26,13 +26,13 @@
 #include "config.h"
 
 #ifdef ENABLE_LILITH
-#include <Python.h>
-#include "lilith.h"
-#include "lilith.c"
+#include "decays/lilith_interface.hpp"
 #endif
 
 #include "experimental_constraints.hpp"
+#include "decays/decay.hpp"
 #include "decays/standard_model_decays.hpp"
+#include "error.hpp"
 
 #include <gsl/gsl_min.h>
 #include <gsl/gsl_errno.h>
@@ -57,6 +57,21 @@ namespace flexiblesusy {
 
 namespace {
 
+#ifdef ENABLE_HIGGSTOOLS
+/// converts the CP property to the one of HiggsTools
+HP::CP to_higgstools_cp(CP_property cp)
+{
+   switch (cp) {
+   case CP_property::even:
+      return HP::CP::even;
+   case CP_property::odd:
+      return HP::CP::odd;
+   case CP_property::undefined:
+      return HP::CP::undefined;
+   }
+   throw SetupError("Unknown CP property of a Higgs boson");
+}
+
 /// doesn't throw if the existence of the path can't be determined
 bool path_exists(const std::string& path) noexcept
 {
@@ -76,7 +91,6 @@ constexpr bool calcHgamgam = false;
 // example: 0.03 means 3% uncertainty
 constexpr double relMassError = 0.03;
 
-#ifdef ENABLE_HIGGSTOOLS
 // Ref. model for computing brs and xsections on the HiggsTools side
 constexpr auto refModel = HP::ReferenceModel::SMHiggsInterp;
 
@@ -332,8 +346,8 @@ std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, doub
 
    for (auto const& el : bsm_input) {
       auto effc = HP::NeutralEffectiveCouplings {};
-      // 1 (even), -1 (odd), 0 (undefined)
-      auto& s = pred.addParticle(HP::BsmParticle(el.particle, HP::ECharge::neutral, static_cast<HP::CP>(el.CP)));
+      auto& s = pred.addParticle(HP::BsmParticle(
+         el.particle, HP::ECharge::neutral, to_higgstools_cp(el.CP)));
       s.setMass(el.mass);
       s.setMassUnc(relMassError*el.mass); // set mass uncertainty to 3%
 
@@ -361,12 +375,10 @@ std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, doub
 
       effectiveCouplingInput(s, effc, refModel, calcggH, calcHgamgam);
 
-      // Effective couplings below are defined as sqrt(Gamma CP-even) + I sqrt(Gamma CP-odd)
-      // (note that this is different than couplings like gg, WW etc)
-      // so taking a norm gives a total partial width
-      s.setDecayWidth(HP::Decay::emu,   std::norm(el.emu.second));
-      s.setDecayWidth(HP::Decay::etau,  std::norm(el.etau.second));
-      s.setDecayWidth(HP::Decay::mutau, std::norm(el.mutau.second));
+      // HiggsTools has no effective couplings for these channels, only widths
+      s.setDecayWidth(HP::Decay::emu,   el.emu_width);
+      s.setDecayWidth(HP::Decay::etau,  el.etau_width);
+      s.setDecayWidth(HP::Decay::mutau, el.mutau_width);
 
       // Higgs to LSP decay (if model contains one)
       s.setDecayWidth(HP::Decay::directInv, el.invWidth);
@@ -430,7 +442,7 @@ std::optional<SignalResult> call_lilith(
    for (auto const& el : bsm_input) {
       if (use_in_lilith(el)) {
          higgs_in_range = true;
-         cpEvenHiggs = (el.CP == 1);
+         cpEvenHiggs = (el.CP == CP_property::even);
       }
    }
    if (!higgs_in_range) {
@@ -478,7 +490,8 @@ std::optional<SignalResult> call_lilith(
       XMLinputstring += "<C to=\"mumu\" part=\"im\">" + std::to_string(std::imag(el.mumu.second)) + "</C>\n";
 
       // in the BEST-QCD mode, only the real part of the coupling is taken into account (see 1502.04138)
-      const std::string orderAsStr = (el.CP == 1 ? "BEST-QCD" : "LO");
+      const std::string orderAsStr =
+         (el.CP == CP_property::even ? "BEST-QCD" : "LO");
       XMLinputstring += "<precision>" + orderAsStr + "</precision>\n";
 
       const double BRinv = el.invWidth/el.width;

@@ -37,6 +37,12 @@ of the given particle: 1 for scalars, 0 (tree level only) otherwise.";
 
 CreateCompleteParticleList::usage="";
 GetDecaysForParticle::usage = "Creates 'objects' FSParticleDecay";
+GetFinalStatesForParticle::usage = "GetFinalStatesForParticle[particle, n, allowedFinalStateParticles]
+returns the possible final states of the decays of particle, ordered as in GetDecaysForParticle
+(n as in GetDecaysForParticle).";
+CreateParticleDecay::usage = "CreateParticleDecay[particle, finalState] returns {decay} with the
+FSParticleDecay of particle -> finalState, or {} if no diagram contributes.  GetDecaysForParticle
+calls it for every final state; the code generation calls it in parallel, one task per decay.";
 GetVerticesForDecays::usage="gets required vertices for a list of decays";
 
 CreateBSMParticleAliasList::usage="";
@@ -278,14 +284,13 @@ GetFeynArtsTypeName[p_?TreeMasses`IsGhost] := U;
 IsSupportedDecayParticle[particle_] :=
     (
      !TreeMasses`IsGhost[particle] &&
-     !TreeMasses`IsVector[particle] &&
      !TreeMasses`IsMassless[particle] &&
      TreeMasses`GetDimensionWithoutGoldstones[particle] > 0
     );
 
 (* returns False if state consists only of Goldstones or ghosts, for any set of generation indices *)
 IsPhysicalFinalState[finalState_List] :=
-    Module[{goldstones},
+    Module[{goldstones, isAlwaysGoldstone},
            goldstones = Select[finalState, TreeMasses`IsGoldstone];
            isAlwaysGoldstone = (TreeMasses`GetDimensionWithoutGoldstones[#] == 0)& /@ goldstones;
            (Select[finalState, TreeMasses`IsGhost] === {}) && !(Or @@ isAlwaysGoldstone)
@@ -326,11 +331,90 @@ FinalStateContainsInitialState[initialParticle_, finalState_List] :=
             False
          ]
 
+(* Returns True for the decay of a scalar into a scalar and a massless
+   vector, such as S -> S' gamma or S -> S' g.  Its width is 0 at every
+   order of perturbation theory, for two equivalent reasons:
+
+   - Angular momentum: the initial state has J = 0 and the final
+     scalar has no spin, so along the decay axis the vector must have
+     helicity 0.  A massless vector has only the helicities +1 and -1.
+
+   - Gauge invariance: for S(p) -> S'(k) V(q) with p = k + q, the
+     amplitude is M = eps*_mu(q) M^mu with M^mu = A p^mu + B q^mu.
+     Since eps*.q = 0, only M = A eps*.p contributes.  The Ward identity
+     q_mu M^mu = 0 with q^2 = 0 gives A p.q = A (m_S^2 - m_S'^2)/2 = 0,
+     so A = 0 whenever there is phase space.
+
+   At tree level the photon and gluon couple diagonally (no gamma S S'
+   vertex for S != S'), and at 1 loop the diagrams cancel in the sum,
+   but not one by one.  Decay_amplitude_SSV::square() returns 0 for a
+   massless vector, so these amplitudes would only be dead code.  The
+   decay into a massive vector (S -> S' Z, S -> S' W) is allowed through
+   its longitudinal polarization, and the decay through a virtual photon
+   (S -> S' f fbar) is a 3-body decay. *)
+IsScalarToScalarAndMasslessVector[initialParticle_, finalState_List] :=
+    TreeMasses`IsScalar[initialParticle] &&
+    Length[finalState] === 2 &&
+    Count[finalState, _?TreeMasses`IsScalar] === 1 &&
+    Count[finalState, _?(TreeMasses`IsVector[#] && TreeMasses`IsMassless[#]&)] === 1;
+
+(* CP property of a scalar: 1 (CP-even) or -1 (CP-odd) if all its
+   states are CP eigenstates of this CP property, 0 otherwise.  SARAH
+   lists the real and imaginary parts of the scalars with a VEV as
+   CP-even and CP-odd (SA`ScalarsCPeven, SA`ScalarsCPodd); a mass
+   eigenstate that mixes both (CP-violating Higgs sector) is in both
+   lists. *)
+GetDefiniteCP[particle_] :=
+    Which[MemberQ[SA`ScalarsCPeven, particle] && !MemberQ[SA`ScalarsCPodd, particle], 1,
+          MemberQ[SA`ScalarsCPodd, particle] && !MemberQ[SA`ScalarsCPeven, particle], -1,
+          True, 0];
+
+IsNeutralMassiveVector[particle_] :=
+    TreeMasses`IsVector[particle] && !TreeMasses`IsMassless[particle] &&
+    TreeMasses`FSAntiField[particle] === particle &&
+    PossibleZeroQ[TreeMasses`GetElectricCharge[particle]];
+
+(* Returns True for a decay of a CP-even or CP-odd scalar that violates
+   CP, if the model has no tree-level vertex for it:
+
+   - S -> S1 S2 with CP(S) != CP(S1) CP(S2), such as h -> h A or
+     A -> A A;
+
+   - S -> S1 V with a neutral massive vector V and CP(S) = CP(S1), such
+     as h -> h Z or A -> A Z.  A neutral gauge boson is CP-even, and the
+     final state has L = 1, so CP(S1 V) = -CP(S1).
+
+   Splitting the neutral scalars into CP-even and CP-odd fields assumes
+   that the model conserves CP, so these decays vanish at every order.
+   Their 1-loop amplitudes cancel only numerically (BRs of 1e-17 and
+   below), and some loop functions can give NaN in this cancellation.
+   A non-zero tree-level vertex means that the model violates CP anyway,
+   so then the decay is kept.  (CP phases elsewhere in a model with
+   separate CP-even and CP-odd scalars would also induce the mixing of
+   the two at 1 loop, which such a model leaves out.) *)
+IsCPForbiddenScalarDecay[initialParticle_, finalState:{_, _}] :=
+    Module[{cpIn = GetDefiniteCP[initialParticle], cpOut, violatesCP = False},
+           If[cpIn =!= 0,
+              cpOut = Which[
+                 And @@ (TreeMasses`IsScalar /@ finalState),
+                    Times @@ (GetDefiniteCP /@ finalState),
+                 MatchQ[finalState, {_?TreeMasses`IsScalar, _?IsNeutralMassiveVector} |
+                                    {_?IsNeutralMassiveVector, _?TreeMasses`IsScalar}],
+                    -GetDefiniteCP[First @ Select[finalState, TreeMasses`IsScalar]],
+                 True, 0
+              ];
+              violatesCP = cpOut =!= 0 && cpOut =!= cpIn;
+           ];
+           violatesCP &&
+              !Vertices`IsNonZeroVertex[Join[{TreeMasses`FSAntiField[initialParticle]}, finalState]]
+          ];
+
+IsCPForbiddenScalarDecay[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsCPForbiddenScalarDecay];
+
 IsPossibleNonZeroVertex[fields_List, useDependences_:False] :=
-    Module[{numFields},
-           numFields = Length[fields];
-           Vertices`IsNonZeroVertex[fields, Vertices`GetCachedVertices[numFields, useDependences], useDependences]
-         ];
+    Vertices`IsNonZeroVertex[fields, useDependences];
 
 IsPossibleNonZeroDiagram[diagram_, useDependences_:False] :=
     Module[{vertices},
@@ -418,9 +502,10 @@ GetContributingGraphsForDecay[initialParticle_, finalParticles_List, maxLoops_In
 
 (* The generic 1-loop decay diagrams in
    meta/generic_loop_decay_diagram_classes.m exist only for decays of
-   scalars (S -> FF, SS, SV, VV).  Decays of other particles (fermions)
-   are therefore calculated at tree level only: their channels that
-   exist only at the loop level (e.g. Glu -> Chi VG) are not generated. *)
+   scalars (S -> FF, SS, SV, VV).  Decays of other particles (fermions
+   and vectors) are therefore calculated at tree level only: their
+   channels that exist only at the loop level (e.g. Glu -> Chi VG or
+   VZp -> VP hh) are not generated. *)
 GetMaxLoopOrderForDecay[initialParticle_] :=
     If[TreeMasses`IsScalar[initialParticle], 1, 0];
 
@@ -440,19 +525,22 @@ OrderFinalState[initialParticle_?TreeMasses`IsScalar, finalParticles_List] :=
                 ];
               (* re-order to S bar[F] F *)
               If[TreeMasses`IsFermion[orderedFinalState[[1]]] && TreeMasses`IsFermion[orderedFinalState[[2]]],
-                 If[Head[orderedFinalState[[2]]] === SARAH`bar && !Head[orderedFinalState[[1]]] === SARAH`bar,
+                 If[Head[orderedFinalState[[2]]] === SARAH`bar && Head[orderedFinalState[[1]]] =!= SARAH`bar,
                     orderedFinalState = Reverse[orderedFinalState];
                    ];
                 ];
+              (* re-order to conj[V] V, except for W+ W- *)
               If[TreeMasses`IsVector[orderedFinalState[[1]]] && TreeMasses`IsVector[orderedFinalState[[2]]],
-                 If[Head[orderedFinalState[[2]]] === Susyno`LieGroups`conj && !Head[orderedFinalState[[1]]] === Susyno`LieGroups`conj,
-                    If[
-                     {If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]],
-                        Susyno`LieGroups`conj[If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]]]} =!= orderedFinalState,
-                    orderedFinalState = Reverse[orderedFinalState];
-                    ]
-                 ];
-              ];
+                 If[Head[orderedFinalState[[2]]] === Susyno`LieGroups`conj && Head[orderedFinalState[[1]]] =!= Susyno`LieGroups`conj,
+                    With[{wPlus = If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0,
+                                     Susyno`LieGroups`conj[TreeMasses`GetWBoson[]],
+                                     TreeMasses`GetWBoson[]]},
+                         If[orderedFinalState =!= {wPlus, Susyno`LieGroups`conj[wPlus]},
+                            orderedFinalState = Reverse[orderedFinalState];
+                           ];
+                        ];
+                   ];
+                ];
            ];
             orderedFinalState
           ];
@@ -480,42 +568,13 @@ OrderFinalState[initialParticle_, finalParticles_List] :=
            Drop[orderedFinalState, First[Position[orderedFinalState, initialParticle]]]
           ];
 
-GetDecaysForParticle[particle_, Infinity, allowedFinalStateParticles_List] :=
-    (
-     Print["Error: number of final state particles must be finite."];
-     Quit[1];
-    );
-
-GetDecaysForParticle[particle_, {Infinity}, allowedFinalStateParticles_List] :=
-    (
-     Print["Error: number of final state particles must be finite."];
-     Quit[1];
-    );
-
-GetDecaysForParticle[particle_, {n_, Infinity}, allowedFinalStateParticles_List] :=
-    (
-     Print["Error: number of final state particles must be finite."];
-     Quit[1];
-    );
-
-GetDecaysForParticle[particle_, {Infinity, n_}, allowedFinalStateParticles_List] :=
-    (
-     Print["Error: number of final state particles must be finite."];
-     Quit[1];
-    );
-
-GetDecaysForParticle[particle_, {Infinity, Infinity}, allowedFinalStateParticles_List] :=
-    (
-     Print["Error: number of final state particles must be finite."];
-     Quit[1];
-    );
-
 GetDecaysForParticle[particle_, maxNumberOfProducts_Integer /; maxNumberOfProducts >= 2,
                      allowedFinalStateParticles_List] :=
     GetDecaysForParticle[particle, {2, maxNumberOfProducts}, allowedFinalStateParticles];
 
-GetDecaysForParticle[particle_, {minNumberOfProducts_Integer /; minNumberOfProducts >= 2,
-                                 maxNumberOfProducts_Integer /; maxNumberOfProducts >= 2},
+(* the condition is on the list: a condition on one element can't refer to another element *)
+GetDecaysForParticle[particle_, {minNumberOfProducts_Integer, maxNumberOfProducts_Integer} /;
+                                2 <= minNumberOfProducts <= maxNumberOfProducts,
                                 allowedFinalStateParticles_List] :=
     Module[{finalStateSizes},
            finalStateSizes = Table[{i}, {i, minNumberOfProducts, maxNumberOfProducts}];
@@ -525,7 +584,7 @@ GetDecaysForParticle[particle_, {minNumberOfProducts_Integer /; minNumberOfProdu
 (* Deletes diagrams from FSParticleDecay which are 0 because of color algebra.
    If all diagrams for a given topology are deleted, the topology is also removed *)
 DeleteDiagramsVanishingDueToColor[decay_FSParticleDecay /; GetDecayTopologiesAndDiagramsAtLoopOrder[decay, 0] === {} ]  :=
-    Module[{wrong, topoAndinsertions, emptyTopos = {}},
+    Module[{i, j, wrong, topoAndinsertions, emptyTopos = {}},
 
         topoAndinsertions = GetDecayTopologiesAndDiagramsAtLoopOrder[decay, 1];
 
@@ -553,10 +612,18 @@ DeleteDiagramsVanishingDueToColor[decay_FSParticleDecay /; GetDecayTopologiesAnd
     ];
 DeleteDiagramsVanishingDueToColor[decay_FSParticleDecay/; GetDecayTopologiesAndDiagramsAtLoopOrder[decay, 0] =!= {}] := decay;
 
-(* outputs list of FSParticleDecay objects *)
-GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalStateParticles_List] :=
-    Module[{genericFinalStates,
-            isPossibleDecay, concreteFinalStates, decays, temp},
+GetFinalStatesForParticle[particle_, maxNumberOfProducts_Integer /; maxNumberOfProducts >= 2,
+                          allowedFinalStateParticles_List] :=
+    GetFinalStatesForParticle[particle, {2, maxNumberOfProducts}, allowedFinalStateParticles];
+
+GetFinalStatesForParticle[particle_, {minNumberOfProducts_Integer, maxNumberOfProducts_Integer} /;
+                                     2 <= minNumberOfProducts <= maxNumberOfProducts,
+                          allowedFinalStateParticles_List] :=
+    Join @@ (GetFinalStatesForParticle[particle, {#}, allowedFinalStateParticles]& /@
+                Range[minNumberOfProducts, maxNumberOfProducts]);
+
+GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalStateParticles_List] :=
+    Module[{genericFinalStates, isPossibleDecay, concreteFinalStates},
 
            Utils`AssertWithMessage[exactNumberOfProducts === 2,
               "decays with " <> ToString@exactNumberOfProducts <>
@@ -570,9 +637,31 @@ GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalSta
            isPossibleDecay[finalState_] := (IsPhysicalFinalState[finalState] &&
                                             IsElectricChargeConservingDecay[particle, finalState] &&
                                             IsColorInvariantDecay[particle, finalState] &&
-                                            !FinalStateContainsInitialState[particle, finalState]);
+                                            !FinalStateContainsInitialState[particle, finalState] &&
+                                            !IsScalarToScalarAndMasslessVector[particle, finalState] &&
+                                            !IsCPForbiddenScalarDecay[particle, finalState] &&
+                                            (* e.g. R-parity: skips searching diagrams that can't exist *)
+                                            !Vertices`ViolatesGlobalSymmetryQ[Join[{TreeMasses`FSAntiField[particle]}, finalState]]);
            concreteFinalStates = Join @@ (GetParticleCombinationsOfType[#, allowedFinalStateParticles, isPossibleDecay]& /@ genericFinalStates);
-           concreteFinalStates = OrderFinalState[particle, #] & /@ concreteFinalStates;
+           OrderFinalState[particle, #] & /@ concreteFinalStates
+    ];
+
+Utils`MakeUnknownInputDefinition[GetFinalStatesForParticle];
+
+CreateParticleDecay[particle_, finalState_List] :=
+    Module[{decay = FSParticleDecay[particle, finalState, GetContributingGraphsForDecay[particle, finalState]]},
+           If[GetDecayTopologiesAndDiagrams[decay] === {},
+              {},
+              {DeleteDiagramsVanishingDueToColor[decay]}
+           ]
+    ];
+
+Utils`MakeUnknownInputDefinition[CreateParticleDecay];
+
+(* outputs list of FSParticleDecay objects *)
+GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalStateParticles_List] :=
+    Module[{concreteFinalStates, decays},
+           concreteFinalStates = GetFinalStatesForParticle[particle, {exactNumberOfProducts}, allowedFinalStateParticles];
 
            If[!FlexibleSUSY`FSEnableParallelism,
               Print[""];
@@ -584,20 +673,20 @@ GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalSta
                     If[!FlexibleSUSY`FSEnableParallelism,
                        WriteString["stdout", StringPadRight["   - Creating amplitude for " <> ToString@particle <> " -> " <> ToString@#, 64, "."]];
                     ];
-                    temp = FSParticleDecay[particle, #, GetContributingGraphsForDecay[particle, #]];
-                    If[!FlexibleSUSY`FSEnableParallelism, Print[" Done."]];
-                    temp
+                    With[{decay = CreateParticleDecay[particle, #]},
+                       If[!FlexibleSUSY`FSEnableParallelism, Print[" Done."]];
+                       decay
+                    ]
                  )&,
                  concreteFinalStates
               ];
-
-           decays = Select[decays, GetDecayTopologiesAndDiagrams[#] =!= {}&];
-           DeleteDiagramsVanishingDueToColor /@ decays
+           Join @@ decays
     ];
 
 GetDecaysForParticle[particle_, n_, allowedFinalStateParticles_List] :=
     (
-     Print["Error: invalid number of final state particles: ", n];
+     Print["Error: invalid number of final state particles: ", n,
+           ". Expected an integer n >= 2, {n} or {min, max} with 2 <= min <= max."];
      Quit[1];
     );
 
@@ -637,7 +726,7 @@ NextMulticombination[n_, combination_] :=
           ];
 
 NextMulticombinationsList[setSizes_List, combinations_List] :=
-    Module[{numCombinations = Length[combinations], next},
+    Module[{i, numCombinations = Length[combinations], next, nextCombination},
            next = combinations;
            For[i = numCombinations, i > 0, i--,
                nextCombination = NextMulticombination[setSizes[[i]], combinations[[i]]];
@@ -838,7 +927,7 @@ CallPartialWidthCalculation[decay_FSParticleDecay] :=
               If[
                 CheckOffShellDecay[TreeMasses`GetHiggsBoson[], TreeMasses`GetWBoson[]] || CheckOffShellDecay[TreeMasses`GetHiggsBoson[], TreeMasses`GetZBoson[]] || CheckOffShellDecay[TreeMasses`GetHiggsBoson[], First@TreeMasses`GetSMUpQuarks[]] || CheckOffShellDecay[TreeMasses`GetPseudoscalarHiggsBoson[], First@TreeMasses`GetSMUpQuarks[]], "",
 
-              "if (context.physical_mass<" <> CXXNameOfField[initialState] <> ">(std::array<int, " <> If[initialStateDim > 1, "1", "0"] <> ">{" <> If[initialStateDim > 1, "gI1", ""] <> "}) < " <>
+              "if (context.physical_mass<" <> CXXNameOfField[initialState] <> ">(std::array<int, " <> If[initialStateDim > 1, "1", "0"] <> ">{" <> If[initialStateDim > 1, "gI1", ""] <> "}) <= " <>
                StringRiffle[
                   MapIndexed[
                      With[{idx = First[#2]},
@@ -915,13 +1004,15 @@ CreateDecaysCalculationFunction[decaysList_] :=
            particleDim = TreeMasses`GetDimension[particle];
            particleStart = TreeMasses`GetDimensionStartSkippingGoldstones[particle];
 
+           (* The decays of each particle use their own copy of the model, run
+              from the scale of the spectrum to the decay scale of the particle
+              (get_decay_scale: its mass, but not below MZ), so that the result
+              doesn't depend on the order of the decaying particles.  The SM
+              part and the loop functions use the same scale. *)
            runToScale =
               "auto decay_mass = PHYSICAL(" <>
                  CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
-                 "if (decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> " > qedqcd.displayPoleMZ()) {\n" <>
-                 TextFormatting`IndentText[
-                    "model.run_to(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <>  ");\n"
-                 ] <> "}\n";
+                 "particle_model.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n";
 
            body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
@@ -933,7 +1024,7 @@ CreateDecaysCalculationFunction[decaysList_] :=
                  "switch (flag) {\n" <> TextFormatting`IndentText[
                  "case 1: {\n" <>
                  TextFormatting`IndentText[
-                    "auto dm = std::make_unique<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_decoupling_scheme>(model.get_input());\n" <>
+                    "auto dm = std::make_unique<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_decoupling_scheme>(particle_model.get_input());\n" <>
                     If[
                        MemberQ[
                           DeleteCases[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[], TreeMasses`GetChargedHiggsBoson[] /. Susyno`LieGroups`conj->Identity}, Null],
@@ -944,20 +1035,16 @@ CreateDecaysCalculationFunction[decaysList_] :=
                     ] <>
                     "// fill_from BSM model has to be called before fill_from SM\n" <>
                     "// both calls are required\n" <>
-                    "dm->fill_from(model);\n" <>
-                    "standard_model::Standard_model sm{};\n" <>
-                    "sm.initialise_from_input(qedqcd);\n" <>
+                    "dm->fill_from(particle_model);\n" <>
+                    "standard_model::Standard_model sm = get_initialised_sm();\n" <>
                     "// set loop level for RGE running to match RGE setting\n" <>
                     "// of BSM model\n" <>
-                    "sm.set_loops(model.get_loops());\n" <>
+                    "sm.set_loops(particle_model.get_loops());\n" <>
                     "if (run_to_decay_particle_scale) {\n" <>
                     TextFormatting`IndentText[
                        "auto decay_mass = PHYSICAL(" <>
                           CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle  /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
-                       "if (decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> " > qedqcd.displayPoleMZ()) {\n" <>
-                       TextFormatting`IndentText[
-                          "sm.run_to(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <>  ");\n"
-                       ] <> "}\n"
+                       "sm.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n"
                     ] <>
                     "}\n" <>
                     "sm.solve_ewsb_tree_level();\n" <>
@@ -969,13 +1056,13 @@ CreateDecaysCalculationFunction[decaysList_] :=
                  "}\n" <>
                  "case 2: {\n" <>
                  TextFormatting`IndentText[
-                    "model.solve_ewsb_tree_level();\n" <>
-                    "model.calculate_DRbar_masses();\n" <>
+                    "particle_model.solve_ewsb_tree_level();\n" <>
+                    "particle_model.calculate_DRbar_masses();\n" <>
                     "// decoupling scheme automatically reorders Goldstones to first\n" <>
                     "// positions in tree-level mass and mixing matrices. The\n" <>
                     "// non-decoupled model does not.\n" <>
-                    "model.reorder_DRbar_masses();\n" <>
-                    "return std::make_unique<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates>(model);\n" <>
+                    "particle_model.reorder_DRbar_masses();\n" <>
+                    "return std::make_unique<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates>(particle_model);\n" <>
                     "break;\n"
                   ] <>
                   "}\ndefault:\n" <>
@@ -989,7 +1076,7 @@ CreateDecaysCalculationFunction[decaysList_] :=
               "context_base context {dec_model.get()};\n" <>
               body;
 
-           body = IndentText["\nif (run_to_decay_particle_scale) {\n" <>
+           body = IndentText["\nauto particle_model = model;\nif (run_to_decay_particle_scale) {\n" <>
                   TextFormatting`IndentText[runToScale] <> "}\n\n" <> body ]<>
                   If[MemberQ[Join[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}], particle],
                   TextFormatting`IndentText["if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) || flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) || flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc)) {\n" <>
@@ -999,8 +1086,7 @@ CreateDecaysCalculationFunction[decaysList_] :=
                   "found->width = decays.get_total_width();\n" <>
                   "found->mass = context.physical_mass<" <> ToString@particle <> ">({" <> If[particleDim > 1, "gI1", ""] <> "});\n" <>
                   "found->calculate_undetected_br();\n" <>
-                  (* 1 == even, -1 == odd, 0 == undefined - see test/test_HiggsTools_CP.cpp *)
-                  "found->CP = " <> ToString@If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], 0, 1], -1] <> ";\n" <>
+                  "found->CP = CP_property::" <> If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], "undefined", "even"], "odd"] <> ";\n" <>
                   "found->pdgid = boost::hana::unpack(" <> ToString@particle <> "::pdgids, _to_array<" <> ToString@particle <> "::numberOfGenerations>).at(" <> If[particleDim > 1, "gI1", "0"] <> ");\n"] <>
                   "const auto _indices = concatenate(" <> StringRiffle[Table["typename cxx_diagrams::field_indices<" <> ToString@particle <> ">::type {" <> If[particleDim > 1, "gI1", ""] <> "}", {i, 4}], ", "] <> ");\n" <>
                   "const auto h4vertex = Vertex<" <> StringRiffle[Table[ToString@particle, {i, 4}], ", "] <> ">::evaluate(_indices, context);\n" <>
@@ -1058,6 +1144,19 @@ GetDecayAmplitudeType[initialParticle_?TreeMasses`IsFermion, finalState_List] :=
            Switch[{vertexType, GetFeynArtsTypeName@Last@finalState},
                   {ChiralVertex, S}, "Decay_amplitude_FFS",
                   {ChiralVertex, V}, "Decay_amplitude_FFV",
+                  _, Utils`FSFancyWarning["decay " <> ToString[initialParticle] <> " -> " <> ToString[finalState] <> " is not supported."];
+                     "Unknown_amplitude_type"
+                 ]
+          ];
+
+GetDecayAmplitudeType[initialParticle_?TreeMasses`IsVector, finalState_List] :=
+    Module[{vertexType},
+           vertexType = CXXDiagrams`VertexTypeForFields[Join[{initialParticle}, finalState]];
+           Switch[{vertexType, Sort[GetFeynArtsTypeName /@ finalState]},
+                  {MomentumDifferenceVertex, {S, S}}, "Decay_amplitude_VSS",
+                  {ChiralVertex, {F, F}}, "Decay_amplitude_VFF",
+                  {InverseMetricVertex, {S, V}}, "Decay_amplitude_VVS",
+                  {TripleVectorVertex, {V, V}}, "Decay_amplitude_VVV",
                   _, Utils`FSFancyWarning["decay " <> ToString[initialParticle] <> " -> " <> ToString[finalState] <> " is not supported."];
                      "Unknown_amplitude_type"
                  ]
@@ -1198,6 +1297,52 @@ FillFFVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
            assignments
           ];
 
+(* mass of a vector boson in the final state, as in FillSVVDecayAmplitudeMasses *)
+CreateVectorMassString[vector_, idx_String, paramsStruct_] :=
+    Which[TreeMasses`IsMassless[vector], "0.",
+          TreeMasses`IsZBoson[vector], "qedqcd.displayPoleMZ()",
+          True, paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[vector] <> ">(" <> idx <> ")"
+    ];
+
+(* decaying vector boson, idx_1; the same mass as in the phase space *)
+FillInitialVectorMass[decay_FSParticleDecay, structName_, paramsStruct_] :=
+    structName <> ".m_decay = " <> paramsStruct <> ".physical_mass<" <>
+    CXXDiagrams`CXXNameOfField[GetInitialState[decay]] <> ">(idx_1);\n";
+
+FillVSSDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
+    FillInitialVectorMass[decay, structName, paramsStruct] <>
+    structName <> ".m_scalar_1 = " <> paramsStruct <> ".physical_mass<" <>
+    CXXDiagrams`CXXNameOfField[First[GetFinalState[decay]]] <> ">(idx_2);\n" <>
+    structName <> ".m_scalar_2 = " <> paramsStruct <> ".physical_mass<" <>
+    CXXDiagrams`CXXNameOfField[Last[GetFinalState[decay]]] <> ">(idx_3);\n";
+
+FillVFFDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
+    FillInitialVectorMass[decay, structName, paramsStruct] <>
+    structName <> ".m_fermion_1 = " <> paramsStruct <> ".physical_mass<" <>
+    CXXDiagrams`CXXNameOfField[First[GetFinalState[decay]]] <> ">(idx_2);\n" <>
+    structName <> ".m_fermion_2 = " <> paramsStruct <> ".physical_mass<" <>
+    CXXDiagrams`CXXNameOfField[Last[GetFinalState[decay]]] <> ">(idx_3);\n";
+
+FillVVSDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
+    Module[{finalState = GetFinalState[decay], scalar, scalarPos, vector, vectorPos},
+           scalar = First[Select[finalState, TreeMasses`IsScalar]];
+           scalarPos = First[First[Position[finalState, scalar]]];
+           vector = First[Select[finalState, TreeMasses`IsVector]];
+           vectorPos = First[First[Position[finalState, vector]]];
+           FillInitialVectorMass[decay, structName, paramsStruct] <>
+           structName <> ".m_vector = " <>
+           CreateVectorMassString[vector, "idx_" <> ToString[vectorPos + 1], paramsStruct] <> ";\n" <>
+           structName <> ".m_scalar = " <> paramsStruct <> ".physical_mass<" <>
+           CXXDiagrams`CXXNameOfField[scalar] <> ">(idx_" <> ToString[scalarPos + 1] <> ");\n"
+          ];
+
+FillVVVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
+    FillInitialVectorMass[decay, structName, paramsStruct] <>
+    structName <> ".m_vector_1 = " <>
+    CreateVectorMassString[First[GetFinalState[decay]], "idx_2", paramsStruct] <> ";\n" <>
+    structName <> ".m_vector_2 = " <>
+    CreateVectorMassString[Last[GetFinalState[decay]], "idx_3", paramsStruct] <> ";\n";
+
 FillDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
     Switch[GetDecayAmplitudeType[decay],
            "Decay_amplitude_SSS", FillSSSDecayAmplitudeMasses[decay, modelName, structName, paramsStruct],
@@ -1206,6 +1351,10 @@ FillDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, paramsS
            "Decay_amplitude_SVV", FillSVVDecayAmplitudeMasses[decay, modelName, structName, paramsStruct],
            "Decay_amplitude_FFS", FillFFSDecayAmplitudeMasses[decay, modelName, structName, paramsStruct],
            "Decay_amplitude_FFV", FillFFVDecayAmplitudeMasses[decay, modelName, structName, paramsStruct],
+           "Decay_amplitude_VSS", FillVSSDecayAmplitudeMasses[decay, modelName, structName, paramsStruct],
+           "Decay_amplitude_VFF", FillVFFDecayAmplitudeMasses[decay, modelName, structName, paramsStruct],
+           "Decay_amplitude_VVS", FillVVSDecayAmplitudeMasses[decay, modelName, structName, paramsStruct],
+           "Decay_amplitude_VVV", FillVVVDecayAmplitudeMasses[decay, modelName, structName, paramsStruct],
            _, ""
           ];
 FillMasses[decay_FSParticleDecay] :=
@@ -1216,6 +1365,10 @@ FillMasses[decay_FSParticleDecay] :=
       "Decay_amplitude_SVV", "result.m_decay, result.m_vector_1, result.m_vector_2",
       "Decay_amplitude_FFS", "result.m_decay, result.m_fermion, result.m_scalar",
       "Decay_amplitude_FFV", "result.m_decay, result.m_fermion, result.m_vector",
+      "Decay_amplitude_VSS", "result.m_decay, result.m_scalar_1, result.m_scalar_2",
+      "Decay_amplitude_VFF", "result.m_decay, result.m_fermion_1, result.m_fermion_2",
+      "Decay_amplitude_VVS", "result.m_decay, result.m_vector, result.m_scalar",
+      "Decay_amplitude_VVV", "result.m_decay, result.m_vector_1, result.m_vector_2",
       _, ""
    ];
 
@@ -1340,6 +1493,39 @@ FillFFVTreeLevelDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, str
            "// tree-level amplitude\n" <> indices <> vertex <> "\n" <> assignments
           ];
 
+(* Tree-level form factors of decays of vector bosons.  Only the absolute
+   value of each coupling enters the squared amplitude, so the momentum
+   routing and the orientation of the vertex don't matter. *)
+FillVectorTreeLevelDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, structName_, paramsStruct_, assignments_String] :=
+    Module[{fieldsList, indices, vertex, sortedFieldsList},
+           fieldsList = Join[{GetInitialState[decay]}, TreeMasses`FSAntiField /@ GetFinalState[decay]];
+           sortedFieldsList = SortFieldsInCp[fieldsList];
+           indices = "const auto indices = concatenate(" <>
+                     Utils`StringJoinWithSeparator[
+                        Permute[("idx_" <> ToString[#])& /@ Range[Length[fieldsList]], FindPermutation[fieldsList, sortedFieldsList]],
+                        ", "
+                     ] <> ");\n";
+           vertex = EvaluateTreeLevelTwoBodyDecayVertex[decay, modelName, "indices", paramsStruct];
+           "// tree-level amplitude\n" <> indices <> vertex <> "\n" <> assignments
+          ];
+
+FillVSSTreeLevelDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
+    FillVectorTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct,
+       structName <> ".form_factor += vertex.value(vertex.incoming_index(), vertex.outgoing_index());\n"];
+
+FillVFFTreeLevelDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
+    FillVectorTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct,
+       structName <> ".form_factor_left += vertex.left();\n" <>
+       structName <> ".form_factor_right += vertex.right();\n"];
+
+FillVVSTreeLevelDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
+    FillVectorTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct,
+       structName <> ".form_factor += vertex.value();\n"];
+
+FillVVVTreeLevelDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
+    FillVectorTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct,
+       structName <> ".form_factor += vertex.value(cxx_diagrams::TripleVectorVertex::even_permutation{});\n"];
+
 FillTreeLevelDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
     Switch[GetDecayAmplitudeType[decay],
            "Decay_amplitude_SSS", FillSSSTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct],
@@ -1348,11 +1534,16 @@ FillTreeLevelDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, struct
            "Decay_amplitude_SVV", FillSVVTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct],
            "Decay_amplitude_FFS", FillFFSTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct],
            "Decay_amplitude_FFV", FillFFVTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct],
+           "Decay_amplitude_VSS", FillVSSTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct],
+           "Decay_amplitude_VFF", FillVFFTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct],
+           "Decay_amplitude_VVS", FillVVSTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct],
+           "Decay_amplitude_VVV", FillVVVTreeLevelDecayAmplitudeFormFactors[decay, modelName, structName, paramsStruct],
            _, ""
           ];
 
 (* the order of lists a and b might be different *)
 Compare[aIn_List, bIn_List] := Module[{
+  i,
   a = SortBy[aIn, First],
   b = SortBy[bIn, First]
 },
@@ -1419,7 +1610,12 @@ FieldFromDiagram[diagram_, {i_, j_}] :=
    {vertex1, vertex2} -> concrete particle connecting vertex1 and 2 (e.g. Fe)
    This is the core function that allows matching between diagram at mathematica and C++
    level. *)
-(* @todo: not clear about the conjugation of particle *)
+(* The orientation (particle or antiparticle) of the fields on the edges
+   is fixed together with GetFieldsAssociations.  Checked numerically: all
+   decay widths of MSSMCPV (complex couplings) are invariant under a
+   rephasing of the fields (to 1e-8), the Ward identity of S -> gamma gamma
+   and S -> gamma Z holds there too, and each generated diagram, with its
+   charge-flow orientation, exists in FeynArts (PR #705). *)
 InsertionsOnEdgesForDiagram[topology_, insertion_] :=
    Module[{sortedVertexCombinations, connectedVertices, res},
 
@@ -1455,6 +1651,13 @@ InsertionsOnEdgesForDiagram[topology_, insertion_] :=
 ];
 
 (* returns vertex needed by FA generated routines, but in terms of SortCp'ed vertex *)
+(* IsParticle builds the list of particles on every call, which takes
+   about 1 ms.  ConvertCouplingToCPP asks it for every field of every
+   coupling of every diagram (most of the time of writing the decay
+   C++ code), and the particles don't change during the decay code
+   generation, so remember the result. *)
+IsParticleCached[f_] := IsParticleCached[f] = IsParticle[f];
+
 ConvertCouplingToCPP[Decays`Private`FACp[particles__][lor_], fieldAssociation_, vertices_, indices_] :=
    Module[{vertexEdges, res, pos, globalMinus = 1, vertex, lorSorted, temp},
 
@@ -1470,7 +1673,7 @@ ConvertCouplingToCPP[Decays`Private`FACp[particles__][lor_], fieldAssociation_, 
       not LorentzProduct[gamma[lt], PL|PR] *)
    lorSorted = lorSorted /. LorentzProduct[gamma[_], lr_:PL|PR] :> lr;
    vertex =
-      SARAH`Cp[Sequence@@(vertexEdges /. -f_[n_] /; !IsParticle[f] :> SARAH`AntiField[Field[n] /. fieldAssociation] /. f_[n_] /; !IsParticle[f] && f =!= Susyno`LieGroups`conj && f =!= SARAH`bar :> (Field[n] /. fieldAssociation))][lorSorted];
+      SARAH`Cp[Sequence@@(vertexEdges /. -f_[n_] /; !IsParticleCached[f] :> SARAH`AntiField[Field[n] /. fieldAssociation] /. f_[n_] /; !IsParticleCached[f] && f =!= Susyno`LieGroups`conj && f =!= SARAH`bar :> (Field[n] /. fieldAssociation))][lorSorted];
    temp =
       SortCp[vertex];
    temp = temp /. -SARAH`Cp[y___][x___] :> (globalMinus*=-1;{{y}, x}) /. SARAH`Cp[y___][x___] :> {{y}, x};
@@ -1488,7 +1691,11 @@ ConvertCouplingToCPP[Decays`Private`FACp[particles__][lor_], fieldAssociation_, 
          LorentzProduct[_, PL] -> "left()",
          LorentzProduct[_, PR] -> "right()",
 
-         (* @todo: rules below need checking! *)
+         (* The rules below are checked by the Ward identity of the 1-loop
+            amplitudes S -> gamma gamma and S -> gamma Z with consistent
+            tree-level masses (test_MSSM_FlexibleDecay_ward), which use
+            triple- and four-vector, momentum-difference, ghost and
+            scalar-scalar-vector-vector vertices in Feynman gauge. *)
          (* momentum difference vertices *)
          Mom[i1_Integer] - Mom[i2_Integer] :>
             "value(" <> ToString[i1-1] <> ", " <> ToString[i2-1] <> ")",
@@ -1559,10 +1766,12 @@ ConvertCouplingToCPP[Decays`Private`FACp[particles__][lor_], fieldAssociation_, 
    GetFieldsAssociations returns translation in the form
    {Field[1] -> hh, Field[2] -> SRdp, Field[3] -> VWm, Field[4] -> SRdp, Field[5] -> Hpm, Field[6] -> VZ}
 
-   @todo: There is an ambiguity whether Field[n] -> somefield or Field[n] -> AntiField[somefield]
+   Whether Field[n] is the field or its antifield is fixed by the orientation
+   of the edge (see InsertionsOnEdgesForDiagram), checked by the rephasing
+   invariance of the MSSMCPV decays.
 *)
 GetFieldsAssociations[concreteFieldOnEdgeBetweenVertices_, fieldNumberOnEdgeBetweenVertices_, fieldTypes_, diagram_, verticesInFieldTypesForFACp_] :=
-   Module[{temp = {}, concreteFieldOnEdgeBetweenVerticesLocal},
+   Module[{i, temp = {}, concreteFieldOnEdgeBetweenVerticesLocal},
 
       concreteFieldOnEdgeBetweenVerticesLocal = concreteFieldOnEdgeBetweenVertices;
       temp = SortBy[Reverse /@ fieldNumberOnEdgeBetweenVertices, Last];
@@ -1608,6 +1817,16 @@ FeynArtsTopologyName[topology_] :=
       _, Print["Error: Cannot map topology to FeynArts name"]; Quit[1]
    ];
 
+(* Evaluates the vertex with the given index in its own loop, after the
+   index checks of that loop, and skips the inner loops if it is zero.
+   Its value depends only on its own indices, so evaluating it in the
+   innermost loop would repeat it for every combination of the inner
+   indices (MRSSM2: 22% of the decay run time). *)
+EvaluateVertexInLoop[index_String] :=
+   "auto const vertex" <> index <> "Val = vertex" <> index <> "::evaluate(index" <> index <> ", context);\n" <>
+   "if (vertex" <> index <> "Val.isZero())\n" <>
+   TextFormatting`IndentText["continue;\n"];
+
 (* checks[[i]] is placed at the top of the i-th loop, so that it skips all inner loops if it fails *)
 WrapCodeInLoop[indices_, checks_, code_] :=
    (
@@ -1628,13 +1847,46 @@ WrapCodeInLoop[indices_, checks_, code_] :=
          #-1
          ]& /@ Reverse@Range@Length[indices]));
 
+(* Symmetry factor S_gen/S_class of a diagram with the given internal lines.
+
+   The generic expressions contain 1/S_gen, the symmetry factor of the generic
+   diagram, which counts two lines between the same vertices, or a line that
+   closes on one vertex, as interchangeable. Whether they are depends on the
+   fields: S_class is 2 only if they are identical self-conjugate fields.
+   This reproduces RelativeCF of FeynArts.
+
+   edges            - list of {vertex1, vertex2} -> Field[n] of the generic diagram
+   fieldAssociation - list of Field[n] -> field rules of the insertion *)
+SymmetryFactorForInsertion[edges_List, fieldAssociation_List] :=
+   Module[{internal, baseField, selfConjugateQ, selfLoops, bubbles, l1, l2},
+      (* vertices 1, 2 and 3 are the external ones *)
+      internal = Cases[edges, ({a_, b_} -> f_) /; a > 3 && b > 3 :> {{a, b}, f}];
+      baseField[f_] := (f /. fieldAssociation) /. SARAH`bar | Susyno`LieGroups`conj -> Identity;
+      selfConjugateQ[f_] := SARAH`AntiField[baseField[f]] === baseField[f];
+      selfLoops = Cases[internal, {{a_, a_}, f_} :> f];
+      bubbles = Select[GatherBy[internal, Sort[First[#]]&], Length[#] === 2&];
+      Which[
+         selfLoops =!= {},
+            If[selfConjugateQ[First[selfLoops]], 1, 2],
+         bubbles =!= {},
+            l1 = bubbles[[1, 1, 2]];
+            l2 = bubbles[[1, 2, 2]];
+            Which[
+               GetFeynArtsTypeName[baseField[l1]] =!= GetFeynArtsTypeName[baseField[l2]], 1,
+               baseField[l1] === baseField[l2] && selfConjugateQ[l1], 1,
+               True, 2
+            ],
+         True, 1
+      ]
+   ];
+
 WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
    Module[{(*vertices, *)indices, cppVertices,
       mass = {}, translation, fieldAssociation,
       externalEdges,
       indexChecks, addIndexCheck, functionBody = "",
       verticesInFieldTypesForFACp, verticesForFACp, colorFac = "colorFac", symmetryFac = "symmetryFac", FinitePart = False,
-      verticesForFACp2,
+      verticesForFACp2, verticesInFieldTypesForFACpCpSorted,
       (* colour triplet fermions *)
       quarkLike = Select[GetColoredParticles[], IsFermion[#] && (GetColorRepresentation[#] == T || GetColorRepresentation[#] == -T) &]
    },
@@ -1791,14 +2043,9 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
       ] /. SARAH`bar|Susyno`LieGroups`conj -> Identity]
 
                },
+         (* the vertices are evaluated in the index loops, see EvaluateVertexInLoop *)
          functionBody =
-                     StringJoin[(
-                        "auto const vertex" <> # <> "Val = " <>
-                        "vertex" <> # <> "::evaluate(index" <>
-                           #  <> ", context);\n"
-                     )& /@ indices] <>
-                  "\nif (" <> StringRiffle[("!vertex" <> # <> "Val.isZero()")& /@ indices, " && "] <> ") {\n" <>
-                  TextFormatting`IndentText[
+                  (
                   "// internal masses\n" <>
                   mass <> "\n" <>
                   (* in some cases, we apply higher order corrections at the amplitude level *)
@@ -1822,14 +2069,25 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
                                  ])&, verticesForFACp]," &&\n"]
                               ] <>
                               ") {\n" <>
-                              "const auto correction_S = 1. + get_alphas(context)/Pi * delta_hAA_2loopQCD_for_quark_loop(result.m_decay, mInternal1, ren_scale);\n" <>
-                              "const auto correction_P = 1. + get_alphas(context)/Pi * delta_AhAA_2loopQCD_for_quark_loop(result.m_decay, mInternal1, ren_scale);\n" <>
-                              "temp_result.form_factor_g   = correction_S * temp_result.form_factor_g;\n" <>
-                              "temp_result.form_factor_11  = correction_S * temp_result.form_factor_11;\n" <>
-                              "temp_result.form_factor_12  = correction_S * temp_result.form_factor_12;\n" <>
-                              "temp_result.form_factor_21  = correction_S * temp_result.form_factor_21;\n" <>
-                              "temp_result.form_factor_22  = correction_S * temp_result.form_factor_22;\n" <>
-                              "temp_result.form_factor_eps = correction_P * temp_result.form_factor_eps;\n"
+                              (* the CP-even (CP-odd) correction only applies to the
+                                 CP-even (CP-odd) form factors, so a pure CP-even
+                                 (CP-odd) scalar needs only one of them; this also
+                                 avoids the A -> gamma gamma threshold warning in the
+                                 decays of CP-even scalars *)
+                              With[{initial = GetInitialState[decay] /. Susyno`LieGroups`conj|SARAH`bar -> Identity},
+                                 If[MemberQ[SA`ScalarsCPodd, initial] && !MemberQ[SA`ScalarsCPeven, initial], "",
+                                    "const auto correction_S = 1. + get_alphas(context)/Pi * delta_hAA_2loopQCD_for_quark_loop(result.m_decay, mInternal1, ren_scale);\n" <>
+                                    "temp_result.form_factor_g   = correction_S * temp_result.form_factor_g;\n" <>
+                                    "temp_result.form_factor_11  = correction_S * temp_result.form_factor_11;\n" <>
+                                    "temp_result.form_factor_12  = correction_S * temp_result.form_factor_12;\n" <>
+                                    "temp_result.form_factor_21  = correction_S * temp_result.form_factor_21;\n" <>
+                                    "temp_result.form_factor_22  = correction_S * temp_result.form_factor_22;\n"
+                                 ] <>
+                                 If[MemberQ[SA`ScalarsCPeven, initial] && !MemberQ[SA`ScalarsCPodd, initial], "",
+                                    "const auto correction_P = 1. + get_alphas(context)/Pi * delta_AhAA_2loopQCD_for_quark_loop(result.m_decay, mInternal1, ren_scale);\n" <>
+                                    "temp_result.form_factor_eps = correction_P * temp_result.form_factor_eps;\n"
+                                 ]
+                              ]
                            ] <> "}\n" <>
                            "result += temp_result;\n",
                            (* colored scalar loop *)
@@ -1905,7 +2163,7 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
                         ],
                         "result += " <> ampCall <> ";\n"
                   ]
-            ]] <> "}\n"
+            ])
      ];
 
       {FinitePart,
@@ -1922,15 +2180,7 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
          (* diagram symmetry factor *)
           "\nstatic constexpr double " <> ToString@symmetryFac <> " {" <>
              ToString @
-               N[With[{topoName = FeynArtsTopologyName[topology]},
-
-                (* weird FA factor *)
-                If[MemberQ[{"T2", "T3", "T4", "T5", "T8", "T9", "T10"}, topoName], 2, 1] *
-                If[topoName === "T9" || topoName === "T8",
-                   If[(Field[5] /. fieldAssociation) === (SARAH`AntiField[Field[6] /. fieldAssociation]), 1, 1/2],
-                   1
-                ]
-               ],16] <>
+               N[SymmetryFactorForInsertion[translation[[3]], fieldAssociation], 16] <>
          "};\n" <>
 
          (* color factor *)
@@ -1947,7 +2197,7 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
                   ToString @ N[cf, 16] <> "}"
             ]
          ] <> ";\n" <>
-         WrapCodeInLoop[indices, indexChecks, functionBody]
+         WrapCodeInLoop[indices, MapThread[#1 <> EvaluateVertexInLoop[#2]&, {indexChecks, indices}], functionBody]
                ] <>
          "}\n"
       }
@@ -2004,7 +2254,7 @@ CreateTotalAmplitudeSpecializationDef[decay_FSParticleDecay, modelName_] :=
            body = body <> FillDecayAmplitudeMasses[decay, modelName, returnVar, paramsStruct];
 
            If[IsPossibleTreeLevelDecay[decay, True],
-              body = body <> "\n// @todo correct prefactors\n" <> FillTreeLevelDecayAmplitudeFormFactors[decay, modelName, returnVar, paramsStruct] <> "\n";
+              body = body <> "\n" <> FillTreeLevelDecayAmplitudeFormFactors[decay, modelName, returnVar, paramsStruct] <> "\n";
              ];
 
            If[!IsPossibleTreeLevelDecay[decay, True] && IsPossibleOneLoopDecay[decay],
@@ -2013,7 +2263,7 @@ CreateTotalAmplitudeSpecializationDef[decay_FSParticleDecay, modelName_] :=
                   body = body <> "\n// FormCalc's Finite variable\n";
                   body = body <>"static constexpr double Finite {1.};\n"
                 ];
-                body = body <>"\nconst double ren_scale {result.m_decay};\n";
+                body = body <>"\n// the scale of the parameters of the model (see get_decay_scale)\nconst double ren_scale {get_decay_scale(result.m_decay)};\n";
                 body = body <> Last@res <> "\n";
              ]
            ];
@@ -2129,93 +2379,6 @@ SelectZZFinalState[decays_List] :=
            result
           ];
 
-CreateHiggsToGluonGluonTotalAmplitudeFunction[hggDecay_FSParticleDecay, modelName_] :=
-    Module[{initialParticle = GetInitialState[hggDecay], finalState = GetFinalState[hggDecay],
-            fieldsList, returnType = "", args = "", templatePars = "", body = ""},
-           fieldsList = Join[{initialParticle}, finalState];
-           returnType = GetDecayAmplitudeType[initialParticle, finalState];
-           args = "const " <> modelName <> "_cxx_diagrams::context_base&, " <>
-                  Utils`StringJoinWithSeparator[("const " <> CreateFieldIndices[SimplifiedName[#]] <> "&")& /@ fieldsList, ", "];
-           templatePars = "<" <> Utils`StringJoinWithSeparator[SimplifiedName /@ fieldsList, ", "] <> ">";
-           body = returnType <> " result;\nreturn result;\n";
-           "template<>\n" <> returnType <> " CLASSNAME::" <> CreateTotalAmplitudeFunctionName[] <>
-           templatePars <> "(" <> args <> ") const\n{\n" <>
-           TextFormatting`IndentText[body] <> "}\n"
-          ];
-
-CreateHiggsToGluonGluonTotalAmplitude[particleDecays_List, modelName_] :=
-    Module[{higgsDecays, hggDecay, prototype = "", function = ""},
-           higgsDecays = GetHiggsBosonDecays[particleDecays];
-           If[higgsDecays =!= {},
-              higgsDecays = First[higgsDecays];
-              hggDecay = SelectGluonGluonFinalState[Last[higgsDecays]];
-              If[hggDecay =!= {},
-                 hggDecay = First[hggDecay];
-                 prototype = CreateTotalAmplitudeSpecializationDecl[hggDecay, modelName];
-                 function  = CreateHiggsToGluonGluonTotalAmplitudeFunction[hggDecay, modelName]
-                ];
-             ];
-           {prototype, function}
-          ];
-
-CreateHiggsToPhotonPhotonTotalAmplitudeFunction[hgamgamDecay_FSParticleDecay, modelName_] :=
-    Module[{initialParticle = GetInitialState[hgamgamDecay], finalState = GetFinalState[hgamgamDecay],
-            fieldsList, returnType = "", args = "", templatePars = "", body = ""},
-           fieldsList = Join[{initialParticle}, finalState];
-           returnType = GetDecayAmplitudeType[initialParticle, finalState];
-           args = "const " <> modelName <> "_cxx_diagrams::context_base&, " <>
-                  Utils`StringJoinWithSeparator[("const " <> CreateFieldIndices[SimplifiedName[#]] <> "&")& /@ fieldsList, ", "];
-           templatePars = "<" <> Utils`StringJoinWithSeparator[SimplifiedName /@ fieldsList, ", "] <> ">";
-           body = returnType <> " result;\nreturn result;\n";
-           "template<>\n" <> returnType <> " CLASSNAME::" <> CreateTotalAmplitudeFunctionName[] <>
-           templatePars <> "(" <> args <> ") const\n{\n" <>
-           TextFormatting`IndentText[body] <> "}\n"
-          ];
-
-CreateHiggsToPhotonPhotonTotalAmplitude[particleDecays_List, modelName_] :=
-    Module[{higgsDecays, hgamgamDecay, prototype = "", function = ""},
-           higgsDecays = GetHiggsBosonDecays[particleDecays];
-           If[higgsDecays =!= {},
-              higgsDecays = First[higgsDecays];
-              hgamgamDecay = SelectPhotonPhotonFinalState[Last[higgsDecays]];
-              If[hgamgamDecay =!= {},
-                 hgamgamDecay = First[hgamgamDecay];
-                 prototype = CreateTotalAmplitudeSpecializationDecl[hgamgamDecay, modelName];
-                 function  = CreateHiggsToPhotonPhotonTotalAmplitudeFunction[hgamgamDecay, modelName]
-                ];
-             ];
-           {prototype, function}
-          ];
-
-CreateHiggsToPhotonZTotalAmplitudeFunction[hgamgamDecay_FSParticleDecay, modelName_] :=
-    Module[{initialParticle = GetInitialState[hgamgamDecay], finalState = GetFinalState[hgamgamDecay],
-            fieldsList, returnType = "", args = "", templatePars = "", body = ""},
-           fieldsList = Join[{initialParticle}, finalState];
-           returnType = GetDecayAmplitudeType[initialParticle, finalState];
-           args = "const " <> modelName <> "_cxx_diagrams::context_base&, " <>
-                  Utils`StringJoinWithSeparator[("const " <> CreateFieldIndices[SimplifiedName[#]] <> "&")& /@ fieldsList, ", "];
-           templatePars = "<" <> Utils`StringJoinWithSeparator[SimplifiedName /@ fieldsList, ", "] <> ">";
-           body = returnType <> " result;\nreturn result;\n";
-           "template<>\n" <> returnType <> " CLASSNAME::" <> CreateTotalAmplitudeFunctionName[] <>
-           templatePars <> "(" <> args <> ") const\n{\n" <>
-           TextFormatting`IndentText[body] <> "}\n"
-          ];
-
-CreateHiggsToPhotonZTotalAmplitude[particleDecays_List, modelName_] :=
-    Module[{higgsDecays, hgamgamDecay, prototype = "", function = ""},
-           higgsDecays = GetHiggsBosonDecays[particleDecays];
-           If[higgsDecays =!= {},
-              higgsDecays = First[higgsDecays];
-              hgamgamDecay = SelectPhotonPhotonFinalState[Last[higgsDecays]];
-              If[hgamgamDecay =!= {},
-                 hgamgamDecay = First[hgamgamDecay];
-                 prototype = CreateTotalAmplitudeSpecializationDecl[hgamgamDecay, modelName];
-                 function  = CreateHiggsToPhotonZTotalAmplitudeFunction[hgamgamDecay, modelName]
-                ];
-             ];
-           {prototype, function}
-          ];
-
 CreateTotalAmplitudeSpecialization[decay_FSParticleDecay, modelName_] :=
     Module[{decl = "", def = ""},
            decl = CreateTotalAmplitudeSpecializationDecl[decay, modelName];
@@ -2294,186 +2457,57 @@ CreateIncludedPartialWidthSpecialization[decay_FSParticleDecay, modelName_] :=
            {declaration, includeStatement}
           ];
 
-CreateHiggsToZZPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectZZFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
+(* final states of the CP-even Higgs boson decays with hand-written
+   partial widths in src/decays/specializations/H/ *)
+higgsSpecializedFinalStates = {
+    SelectZZFinalState,
+    SelectWWFinalState,
+    SelectGluonGluonFinalState,
+    SelectAAFinalState,
+    SelectAZFinalState,
+    SelectUpQuarkUpQuarkFinalState,
+    SelectDownQuarkDownQuarkFinalState,
+    SelectChargedLeptonChargedLeptonFinalState
+};
+
+(* final states of the CP-odd Higgs boson decays with hand-written
+   partial widths in src/decays/specializations/Ah/ *)
+pseudoscalarHiggsSpecializedFinalStates = {
+    SelectDownQuarkDownQuarkFinalState,
+    SelectUpQuarkUpQuarkFinalState,
+    SelectGluonGluonFinalState,
+    SelectAAFinalState,
+    SelectAZFinalState,
+    SelectChargedLeptonChargedLeptonFinalState
+};
+
+(* returns {declaration, include statement} for the decay selected by
+   selectFinalState, or {"", ""} if there is no such decay *)
+CreateSelectedPartialWidthSpecialization[decaysList_List, selectFinalState_, modelName_] :=
+    Module[{decay = selectFinalState[decaysList]},
+           If[decay === {},
+              {"", ""},
+              CreateIncludedPartialWidthSpecialization[First[decay], modelName]
+             ]
           ];
 
-CreateHiggsToWWPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectWWFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreateHiggsToGluonGluonPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectGluonGluonFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              declaration = CreatePartialWidthSpecializationDecl[decay, modelName];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreateHiggsToAAPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectAAFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              declaration = CreatePartialWidthSpecializationDecl[decay, modelName];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreateHiggsToAZPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectAZFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              declaration = CreatePartialWidthSpecializationDecl[decay, modelName];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreatePseudoscalarHiggsToGluonGluonPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectGluonGluonFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreatePseudoscalarHiggsToAAPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectAAFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreatePseudoscalarHiggsToAZPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectAZFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreateHiggsToUpQuarkUpQuarkPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectUpQuarkUpQuarkFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreatePseudoscalarHiggsToUpQuarkUpQuarkPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectUpQuarkUpQuarkFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreateHiggsToDownQuarkDownQuarkPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectDownQuarkDownQuarkFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-CreatePseudoscalarHiggsToDownQuarkDownQuarkPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-           decay = SelectDownQuarkDownQuarkFinalState[decaysList];
-           If[decay =!= {},
-              decay = First[decay];
-              {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-             ];
-           {declaration, function}
-          ];
-
-CreateHiggsToChargedLeptonChargedLeptonPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-       decay = SelectChargedLeptonChargedLeptonFinalState[decaysList];
-       If[decay =!= {},
-          decay = First[decay];
-          {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-       ];
-       {declaration, function}
-    ];
-CreatePseudoscalarHiggsToChargedLeptonChargedLeptonPartialWidth[{higgsSymbol_, decaysList_}, modelName_] :=
-    Module[{decay, declaration = "", function = ""},
-       decay = SelectChargedLeptonChargedLeptonFinalState[decaysList];
-       If[decay =!= {},
-          decay = First[decay];
-          {declaration, function} = CreateIncludedPartialWidthSpecialization[decay, modelName];
-       ];
-       {declaration, function}
-    ];
-
-CreateHiggsDecayPartialWidthSpecializations[particleDecays_, modelName_] :=
-    Module[{higgsDecays, specializations = {}},
-           higgsDecays = GetHiggsBosonDecays[particleDecays];
-           If[higgsDecays =!= {},
-              higgsDecays = First[higgsDecays];
-              specializations = {CreateHiggsToZZPartialWidth[higgsDecays, modelName],
-                                 CreateHiggsToWWPartialWidth[higgsDecays, modelName],
-                                 CreateHiggsToGluonGluonPartialWidth[higgsDecays, modelName],
-                                 CreateHiggsToAAPartialWidth[higgsDecays, modelName],
-                                 CreateHiggsToAZPartialWidth[higgsDecays, modelName],
-                                 CreateHiggsToUpQuarkUpQuarkPartialWidth[higgsDecays, modelName],
-                                 CreateHiggsToDownQuarkDownQuarkPartialWidth[higgsDecays, modelName],
-                                 CreateHiggsToChargedLeptonChargedLeptonPartialWidth[higgsDecays, modelName]};
-             ];
-           specializations
-          ];
-
-CreatePseudoscalarHiggsDecayPartialWidthSpecializations[particleDecays_, modelName_] :=
-    Module[{pseudoscalarHiggsDecays, specializations = {}},
-           pseudoscalarHiggsDecays = GetPseudoscalarHiggsBosonDecays[particleDecays];
-           If[pseudoscalarHiggsDecays =!= {},
-              pseudoscalarHiggsDecays = First[pseudoscalarHiggsDecays];
-              specializations =
-                 {
-                     CreatePseudoscalarHiggsToDownQuarkDownQuarkPartialWidth[pseudoscalarHiggsDecays, modelName],
-                     CreatePseudoscalarHiggsToUpQuarkUpQuarkPartialWidth[pseudoscalarHiggsDecays, modelName],
-                     CreatePseudoscalarHiggsToGluonGluonPartialWidth[pseudoscalarHiggsDecays, modelName],
-                     CreatePseudoscalarHiggsToAAPartialWidth[pseudoscalarHiggsDecays, modelName],
-                     CreatePseudoscalarHiggsToAZPartialWidth[pseudoscalarHiggsDecays, modelName],
-                     CreatePseudoscalarHiggsToChargedLeptonChargedLeptonPartialWidth[pseudoscalarHiggsDecays, modelName]
-                 }
-              ];
-           specializations
+(* getParticleDecays returns {} or {{particle, decaysList}} *)
+CreateParticleDecayPartialWidthSpecializations[particleDecays_List, getParticleDecays_, selectors_List, modelName_] :=
+    Module[{decays = getParticleDecays[particleDecays]},
+           If[decays === {},
+              {},
+              CreateSelectedPartialWidthSpecialization[Last[First[decays]], #, modelName]& /@ selectors
+             ]
           ];
 
 CreatePartialWidthSpecializations[particleDecays_List, modelName_] :=
     Module[{specializations},
-           specializations = CreateHiggsDecayPartialWidthSpecializations[particleDecays, modelName];
-           specializations = Join[specializations, CreatePseudoscalarHiggsDecayPartialWidthSpecializations[particleDecays, modelName]];
+           specializations = Join[
+               CreateParticleDecayPartialWidthSpecializations[particleDecays, GetHiggsBosonDecays,
+                                                              higgsSpecializedFinalStates, modelName],
+               CreateParticleDecayPartialWidthSpecializations[particleDecays, GetPseudoscalarHiggsBosonDecays,
+                                                              pseudoscalarHiggsSpecializedFinalStates, modelName]
+           ];
            specializations = Select[specializations, (# =!= {} && # =!= {"", ""})&];
            If[specializations =!= {}, specializations = Utils`StringJoinWithSeparator[#, "\n"]& /@ Transpose[specializations]];
            specializations
@@ -2577,7 +2611,7 @@ CreateDecayTableGetterFunctions[decayParticles_List, scope_:"CLASSNAME"] :=
           ];
 
 CreateDecayTableInitialization[decayParticles_List] :=
-    Module[{dims, dimsWithoutGoldstones, starts, pdgCodes, initializerList = ""},
+    Module[{i, dims, dimsWithoutGoldstones, starts, pdgCodes, initializerList = ""},
            dims = TreeMasses`GetDimension /@ decayParticles;
            dimsWithoutGoldstones = TreeMasses`GetDimensionWithoutGoldstones /@ decayParticles;
            starts = TreeMasses`GetDimensionStartSkippingGoldstones /@ decayParticles;
