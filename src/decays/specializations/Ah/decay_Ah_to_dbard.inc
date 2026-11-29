@@ -20,7 +20,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
 
    static constexpr double color_factor = squared_color_generator<PseudoscalarHiggs, bar<DownTypeQuark>::type, DownTypeQuark>();
 
-   if(!boost::range::equal(indexOut1, indexOut2)) {
+   if (indexOut1 != indexOut2) {
       if (!is_zero(HQQbarVertexDR.left()) || !is_zero(HQQbarVertexDR.right())) {
          const double mdqOS1 = context.physical_mass<DownTypeQuark>(indexOut1);
          const double mdqOS2 = context.physical_mass<DownTypeQuark>(indexOut2);
@@ -112,7 +112,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
          double deltaPhi2_P = 0.;
          double deltaqq_QCDxQED_DR = 0.;
 
-         if (static_cast<int>(flexibledecay_settings.get(FlexibleDecay_settings::include_higher_order_corrections)) > 1) {
+         if (flexibledecay_settings.get_decay_corrections().sm > 1) {
             deltaqq_QCDxQED_DR =
                deltaqq_QCDxQED*Sqr(DownTypeQuark::electricCharge)*alpha_red*alpha_s_red;
             if (!is_zero(gbHoVEV_P)) {

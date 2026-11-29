@@ -18,6 +18,7 @@
 
 #include "decay.hpp"
 #include "error.hpp"
+#include "logger.hpp"
 #include "wrappers.hpp"
 
 #include <boost/functional/hash.hpp>
@@ -27,6 +28,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <ios>
 #include <memory>
 #include <sstream>
 
@@ -129,6 +131,67 @@ std::vector<Decay> sort_decays_list(const Decays_list& decays_list) {
    );
 
    return decays_list_as_vector;
+}
+
+bool has_unphysical_negative_width(const Decay& decay, double total_width)
+{
+   static constexpr double negative_br_tolerance = 1e-11;
+   const double width = decay.get_width();
+
+   if (width >= 0.) {
+      return false;
+   }
+
+   // with total_width = 0 every negative width is significant
+   return total_width <= 0. || -width / total_width > negative_br_tolerance;
+}
+
+std::vector<std::string> Decays_list::remove_unphysical_negative_widths()
+{
+   std::vector<std::string> warnings;
+   const double width = total_width;
+
+   for (auto& el : decays) {
+      auto& decay = el.second;
+      if (has_unphysical_negative_width(decay, width)) {
+         std::ostringstream ostr;
+         ostr << decay.get_proc_string() << ": partial width is negative ("
+              << std::scientific << decay.get_width()
+              << " GeV), the channel is set to zero";
+         warnings.push_back(ostr.str());
+         total_width -= std::abs(decay.get_width());
+         decay.set_width(0.);
+      }
+   }
+
+   return warnings;
+}
+
+std::vector<std::string> Decays_list::remove_non_finite_widths()
+{
+   std::vector<std::string> problems;
+
+   for (auto& el : decays) {
+      auto& decay = el.second;
+      if (!std::isfinite(decay.get_width())) {
+         std::ostringstream ostr;
+         ostr << decay.get_proc_string() << ": partial width is "
+              << decay.get_width() << ", the channel is set to zero";
+         problems.push_back(ostr.str());
+         decay.set_width(0.);
+      }
+   }
+
+   // a non-finite partial width makes the total width non-finite, so
+   // it must be recalculated rather than corrected
+   if (!problems.empty()) {
+      total_width = 0.;
+      for (const auto& el : decays) {
+         total_width += std::abs(el.second.get_width());
+      }
+   }
+
+   return problems;
 }
 
 std::string strip_field_namespace(std::string const& s) {
@@ -239,6 +302,24 @@ HVV_4body_result hVV_4body(double mH, double mV, double GammaV)
    }
 
    return result;
+}
+
+void NeutralHiggsEffectiveCouplings::calculate_undetected_br()
+{
+   undetectedWidth += width - invWidth;
+
+   if (undetectedWidth < 0.) {
+      // The subtracted channels are part of the total width, so only
+      // rounding errors can make the undetected width negative.  A larger
+      // negative value points to an inconsistency in the bookkeeping;
+      // don't pass it on to HiggsTools or Lilith.
+      if (std::abs(undetectedWidth) > 1e-10 * std::abs(width)) {
+         WARNING("Negative undetected width " << undetectedWidth << " GeV of "
+                                              << particle << " (total width "
+                                              << width << " GeV), set to 0.");
+      }
+      undetectedWidth = 0.;
+   }
 }
 
 void EffectiveCoupling_list::set_invisible_width(std::string const& p, double c) {
@@ -367,18 +448,15 @@ void EffectiveCoupling_list::add_coupling(std::string const& p, std::array<int, 
          effC.undetectedWidth -= partialW;
       }
       else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::emu]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::emu]))) {
-         effC.emu.first = c.first;
-         effC.emu.second += c.second;
+         effC.emu_width += partialW;
          effC.undetectedWidth -= partialW;
       }
       else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::etau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::etau]))) {
-         effC.etau.first = c.first;
-         effC.etau.second += c.second;
+         effC.etau_width += partialW;
          effC.undetectedWidth -= partialW;
       }
       else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mutau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::mutau]))) {
-         effC.mutau.first = c.first;
-         effC.mutau.second = c.second;
+         effC.mutau_width += partialW;
          effC.undetectedWidth -= partialW;
       }
       else {
@@ -424,18 +502,15 @@ void EffectiveCoupling_list::add_coupling(std::string const& p, std::array<int, 
          found->undetectedWidth -= partialW;
       }
       else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::emu]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::emu]))) {
-         found->emu.first = c.first;
-         found->emu.second += c.second;
+         found->emu_width += partialW;
          found->undetectedWidth -= partialW;
       }
       else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::etau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::etau]))) {
-         found->etau.first = c.first;
-         found->etau.second += c.second;
+         found->etau_width += partialW;
          found->undetectedWidth -= partialW;
       }
       else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mutau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::mutau]))) {
-         found->mutau.first = c.first;
-         found->mutau.second += c.second;
+         found->mutau_width += partialW;
          found->undetectedWidth -= partialW;
       }
       else {
