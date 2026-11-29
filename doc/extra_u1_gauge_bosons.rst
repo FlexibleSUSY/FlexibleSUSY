@@ -93,13 +93,23 @@ model is run to another scale with ``run_to()``. Therefore:
   scale). If a different parameter output scale is chosen
   (``MODSEL 12``), the running parameters are written at that scale but
   ``ANGLES 10`` still corresponds to the pole-mass scale.
-- **Observables at another scale:** the model is run to that scale
-  without recalculating the tree-level spectrum, so ``ZZ`` and the
-  angles are again those of the pole-mass scale.
+- **Observables:** the spectrum generator (``run_<M>.x``, the
+  Mathematica interface) evaluates them at the pole-mass scale, where
+  ``ZZ`` is current. The lepton anomalous magnetic moments and the
+  lepton-flavour-violating observables (:math:`l \to l'\gamma`,
+  :math:`l \to 3l'`, :math:`\mu`–:math:`e` conversion) run a copy of
+  the model to their own scale and recalculate the tree-level spectrum
+  there, so ``ZZ`` and the angles are recomputed at that scale.
+  (``calculate_observables()`` called directly with a different scale
+  runs the model without recalculating the spectrum.)
 - **Decays:** the decoupling-scheme model built for each decaying
   particle solves the tree-level EWSB and recalculates the tree-level
   spectrum at the decay scale, so ``ZZ`` and the angles are recomputed
   there.
+
+Wherever the angles are recomputed at a scale other than the one where
+the triangular kinetic-mixing basis was imposed, the parametrization of
+``ZZ`` by two angles is no longer exact (see the decay scale below).
 
 The sign of :math:`\theta'`
 ```````````````````````````
