@@ -1,0 +1,357 @@
+// ====================================================================
+// This file is part of FlexibleSUSY.
+//
+// FlexibleSUSY is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published
+// by the Free Software Foundation, either version 3 of the License,
+// or (at your option) any later version.
+//
+// FlexibleSUSY is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with FlexibleSUSY.  If not, see
+// <http://www.gnu.org/licenses/>.
+// ====================================================================
+
+/**
+ * @file @ModelName@_@filename@.cpp
+ *
+ * This file was generated at @DateAndTime@ with FlexibleSUSY
+ * @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
+ */
+
+#include <array>
+#include <cmath>
+#include <complex>
+#include <limits>
+#include <string>
+
+#include "@ModelName@_mass_eigenstates.hpp"
+#include "cxx_qft/@ModelName@_qft.hpp"
+
+#include "@ModelName@_@filename@.hpp"
+#include "logger.hpp"
+#include "lowe.h"
+#include "numerics2.hpp"
+#include "physical_input.hpp"
+#include "wcxf.hpp"
+#include "wrappers.hpp"
+
+@npf_headers@
+
+namespace flexiblesusy {
+
+namespace @ModelName@_cxx_diagrams {
+namespace npointfunctions {
+
+@npf_definitions@
+
+} // namespace npointfunctions
+} // namespace @ModelName@_cxx_diagrams
+
+namespace {
+
+/// number of four-fermion operators: S_XY (4), V_XY (4), T_XX (2)
+constexpr int number_of_operators = 10;
+
+using Operators = Eigen::Array<std::complex<double>, number_of_operators, 1>;
+
+/// operators (ubar Gamma d)(lbar Gamma nu_L) of the flavio basis in the
+/// basis of the n-point function: S_XY = (ubar P_X d)(lbar P_Y nu),
+/// V_XY = (ubar gamma^mu P_X d)(lbar gamma_mu P_Y nu),
+/// T_XX = (ubar sigma^munu P_X d)(lbar sigma_munu P_X nu)
+enum Npf_operator : int {
+   S_LL = 0, S_RL = 2, V_LL = 4, V_RL = 6, T_LL = 8
+};
+
+/// entries of the result
+enum Entry : int {
+   BR = 0,        ///< BR(P -> l nu), summed over the neutrino flavours
+   BR_ratio = 1,  ///< BR(P -> l nu)/BR(P -> l nu)_SM
+   first_coefficient = 2 ///< C_VL, C_VR, C_SL, C_SR, C_T for nu_e, nu_mu, nu_tau
+};
+
+constexpr int number_of_coefficients = 5;
+constexpr int number_of_entries = first_coefficient + 3 * number_of_coefficients;
+
+using Result = Eigen::Array<std::complex<double>, number_of_entries, 1>;
+
+/// reduced Planck constant in GeV s (PDG 2024)
+constexpr double hbar = 6.582119569e-25;
+
+/// data of a pseudoscalar meson
+struct Meson {
+   const char* name;
+   double f;   ///< decay constant in GeV
+   double m;   ///< mass in GeV
+   double tau; ///< lifetime in s
+};
+
+/**
+ * Pseudoscalar mesons (ubar_iu d_id) or (u_iu dbar_id), indexed by the
+ * generations of the up-type and the down-type quark (no mesons with a top
+ * quark).  The values are those of flavio 2.x:
+ *
+ * - decay constants: FLAG 2021 (f_pi, f_K, N_f = 2+1 and 2+1+1), FLAG 2019
+ *   N_f = 2+1+1 (f_D, f_Ds, f_B, with an uncertainty for strong isospin
+ *   breaking for f_B), HPQCD [1503.05762] eq. (20) (f_Bc);
+ * - masses and lifetimes: PDG 2022.
+ */
+const Meson* get_meson(int iu, int id)
+{
+   static const Meson pi {"pi+", 0.1302, 0.13957039, 2.6033e-8};
+   static const Meson K  {"K+",  0.1554, 0.493677,   1.2380e-8};
+   static const Meson D  {"D+",  0.2120, 1.86966,    1.033e-12};
+   static const Meson Ds {"Ds",  0.2499, 1.96835,    5.04e-13};
+   static const Meson B  {"B+",  0.1880, 5.27934,    1.638e-12};
+   static const Meson Bc {"Bc",  0.434,  6.27447,    5.098e-13};
+   static const std::array<std::array<const Meson*, 3>, 2> mesons {{
+      {&pi, &K, &B},
+      {&D, &Ds, &Bc}
+   }};
+
+   if (iu < 0 || iu > 1 || id < 0 || id > 2) {
+      return nullptr;
+   }
+
+   return mesons[iu][id];
+}
+
+/**
+ * @brief Writes the Wilson coefficients of d -> u l nu to the json file
+ *        WC_@ModelName@.json in the WCxf format [1712.05298] for flavio.
+ *
+ * The names of flavio's sectors (e.g. ubtaunu) contain the down-type
+ * quark, the up-type quark, the charged lepton and the neutrino, e.g.
+ * CVL_butaunumu for (ubar_L gamma^mu b_L)(taubar_L gamma_mu nu_mu), the
+ * operators of the transition d -> u l nu.
+ */
+void write_flavio_json(const Result& c, int id, int iu, int il, double scale)
+{
+   static const std::array<std::string, 3> down = {"d", "s", "b"};
+   static const std::array<std::string, 3> up = {"u", "c", "t"};
+   static const std::array<std::string, 3> leptons = {"e", "mu", "tau"};
+   static const std::array<std::string, 3> nus = {"nue", "numu", "nutau"};
+   static const std::array<std::string, number_of_coefficients> names = {
+      "CVL_", "CVR_", "CSL_", "CSR_", "CT_"};
+
+   wcxf::Values values;
+
+   for (int j = 0; j < 3; j++) {
+      const std::string sector = down.at(id) + up.at(iu) + leptons.at(il) + nus.at(j);
+      for (int k = 0; k < number_of_coefficients; k++) {
+         values.emplace_back(names.at(k) + sector,
+                             c[first_coefficient + number_of_coefficients * j + k]);
+      }
+   }
+
+   wcxf::update_json_flavio("WC_@ModelName@.json", scale, values);
+}
+
+} // anonymous namespace
+
+using namespace @ModelName@_cxx_diagrams;
+
+namespace @namespace@ {
+
+/// n-point function without the Standard Model diagrams
+using npf_function = std::array<std::complex<double>, number_of_operators> (*)
+   (const @ModelName@_mass_eigenstates&, const std::array<int,4>&, const std::array<Eigen::Vector4d,0>&, int);
+
+/// n-point function with all diagrams
+using npf_full_function = std::array<std::complex<double>, number_of_operators> (*)
+   (const @ModelName@_mass_eigenstates&, const std::array<int,4>&, const std::array<Eigen::Vector4d,0>&);
+
+double element(double x, int /* i */) { return x; }
+
+template <class T>
+double element(const T& a, int i) { return a(i); }
+
+/// DR-bar mass of generation i of a field with at most one (generation) index
+template <class Field>
+double tree_mass(const context_base& context, int i)
+{
+   std::array<int, Field::numberOfFieldIndices> indices{};
+   if constexpr (Field::numberOfFieldIndices > 0) {
+      indices[0] = i;
+   }
+   return context.mass<Field>(indices);
+}
+
+/**
+ * Returns the generation index of the SM-like CP-even Higgs boson: the one
+ * whose pole mass is closest to the SM Higgs mass of the input
+ * (FlexibleSUSYInput[1]).  Its DR-bar masses are used if the pole masses
+ * haven't been calculated.
+ */
+int sm_like_higgs_index(const @ModelName@_mass_eigenstates& model,
+                        const Physical_input& physical_input)
+{
+   using Higgs = fields::@HiggsBoson@;
+   const double mh = physical_input.get(Physical_input::mh_pole);
+   const auto& pole = model.get_physical().M@HiggsBoson@;
+   context_base context {model};
+   int index = 0;
+   double min_diff = std::numeric_limits<double>::max();
+   for (int i = 0; i < Higgs::numberOfGenerations; i++) {
+      const double m_pole = element(pole, i);
+      const double m = m_pole > 0. ? m_pole : tree_mass<Higgs>(context, i);
+      if (std::abs(m - mh) < min_diff) {
+         min_diff = std::abs(m - mh);
+         index = i;
+      }
+   }
+   return index;
+}
+
+/**
+ * Coefficients of the effective Lagrangian of d nu_j -> u l from the
+ * n-point function, L = sum_XY C_XY [ubar ... d][lbar ... nu_j] (with the
+ * same signs as in BrDLToDL: G4 = i npf = -i C_XY).
+ */
+Operators to_coefficients(const std::array<std::complex<double>, number_of_operators>& values)
+{
+   Operators res(values.data());
+   res[8] = - res[8];
+   res[9] = - res[9];
+   return - res;
+}
+
+template <npf_function npf>
+Operators coefficients(
+   const @ModelName@_mass_eigenstates& model, int id, int iu, int il, int j,
+   int sm_like_higgs) {
+   return to_coefficients(npf(model, std::array<int,4>{id, j, iu, il},
+                              std::array<Eigen::Vector4d, 0>{}, sm_like_higgs));
+}
+
+template <npf_full_function npf>
+Operators coefficients_full(
+   const @ModelName@_mass_eigenstates& model, int id, int iu, int il, int j) {
+   return to_coefficients(npf(model, std::array<int,4>{id, j, iu, il},
+                              std::array<Eigen::Vector4d, 0>{}));
+}
+
+/**
+ * Calculates BR(P -> l nu) of the pseudoscalar meson P = (ubar_iu d_id) at
+ * tree level, summed over the neutrino flavours, and the new physics Wilson
+ * coefficients of d -> u l nu in the flavio basis [WET.flavio],
+ *
+ *    L = -4 G_F/sqrt(2) V_ud sum_i C_i O_i,
+ *    O_VL = (ubar_L gamma^mu d_L)(lbar_L gamma_mu nu_L),
+ *    O_VR = (ubar_R gamma^mu d_R)(lbar_L gamma_mu nu_L),
+ *    O_SL = (ubar_R d_L)(lbar_R nu_L),
+ *    O_SR = (ubar_L d_R)(lbar_R nu_L),
+ *    O_T  = (ubar_R sigma^munu d_L)(lbar_R sigma_munu nu_L),
+ *
+ * with C_VL = 1 in the Standard Model (for nu = nu_l), so that
+ *
+ *    BR = tau G_F^2 |V_ud|^2 f^2 m_P m_l^2 (1 - m_l^2/m_P^2)^2/(8 Pi)
+ *         sum_nu |delta_{l nu} + C_VL - C_VR + m_P^2/(m_l (m_u + m_d)) (C_SR - C_SL)|^2.
+ *
+ * The leading order of P -> l nu is the tree level: the Standard Model
+ * amplitude is the W exchange (and the Goldstone boson in Feynman gauge),
+ * new physics enters e.g. through charged Higgs bosons or leptoquarks.
+ *
+ * The phases of the quark and lepton fields of the model's mass
+ * eigenstates are arbitrary.  The coefficients are therefore normalized
+ * with the Standard Model amplitude of the model, A_SM (the coefficient of
+ * O_VL of the W exchange): C_i = A_i (A_SM/|A_SM|)^* / (4 G_F/sqrt(2)
+ * |V_ud|), which is the definition above in the convention where the
+ * Standard Model coefficient is real and positive.  The same phase is used
+ * for the neutrino flavours nu != nu_l, which don't interfere with the
+ * Standard Model.
+ *
+ * The scalar coefficients are taken at the scale of the model together
+ * with the quark masses there: (m_u + m_d) C_S doesn't run at leading
+ * order in QCD.  QED and electroweak corrections, e.g. in pi -> l nu and
+ * K -> l nu, are not included in the Standard Model prediction; they
+ * cancel in BR/BR_SM.
+ *
+ * @return BR, BR/BR_SM and C_VL, C_VR, C_SL, C_SR, C_T for nu_e, nu_mu,
+ *         nu_tau (see Entry)
+ */
+template<class Up, class Down, npf_function npf_np, npf_full_function npf_full>
+Result forge(
+   int id, int iu, int il,
+   const @ModelName@_mass_eigenstates& model,
+   const softsusy::QedQcd& qedqcd,
+   const Physical_input& physical_input) {
+
+   Result res = Result::Zero();
+
+   const Meson* meson = get_meson(iu, id);
+   if (!meson || il < 0 || il > 2) {
+      WARNING("@namespace@: no pseudoscalar meson with quarks u_" << iu
+              << " and d_" << id << " or lepton l_" << il << ".");
+      return res;
+   }
+
+   const std::array<double, 3> lepton_masses = {
+      qedqcd.displayPoleMel(), qedqcd.displayPoleMmuon(), qedqcd.displayPoleMtau()};
+   const double ml = lepton_masses.at(il);
+
+   if (ml >= meson->m) {
+      WARNING("@namespace@: " << meson->name << " -> l_" << il << " nu is kinematically forbidden.");
+      return res;
+   }
+
+   context_base context {model};
+   const int sm_like_higgs = sm_like_higgs_index(model, physical_input);
+
+   // Standard Model amplitude of the model (W and Goldstone exchange)
+   const auto A_np_l = coefficients<npf_np>(model, id, iu, il, il, sm_like_higgs);
+   const auto A_full_l = coefficients_full<npf_full>(model, id, iu, il, il);
+   const std::complex<double> A_SM = A_full_l[V_LL] - A_np_l[V_LL];
+
+   if (is_zero(std::abs(A_SM))) {
+      WARNING("@namespace@: the Standard Model amplitude of " << meson->name
+              << " -> l_" << il << " nu vanishes.");
+      return res;
+   }
+
+   const double GF = qedqcd.displayFermiConstant();
+   const double Vud = std::abs(qedqcd.get_complex_ckm()(iu, id));
+   const std::complex<double> norm = std::conj(A_SM/std::abs(A_SM)) / (4.*GF/std::sqrt(2.)*Vud);
+
+   // chiral enhancement of the scalar operators, with the quark masses at
+   // the scale of the model (as the scalar coefficients)
+   const double mq = tree_mass<Up>(context, iu) + tree_mass<Down>(context, id);
+   const double chi = Sqr(meson->m)/(ml*mq);
+
+   double sum = 0.;
+
+   for (int j = 0; j < 3; j++) {
+      const Operators A = j == il ? A_np_l : coefficients<npf_np>(model, id, iu, il, j, sm_like_higgs);
+      const std::complex<double> CVL = A[V_LL] * norm;
+      const std::complex<double> CVR = A[V_RL] * norm;
+      const std::complex<double> CSL = A[S_LL] * norm;
+      const std::complex<double> CSR = A[S_RL] * norm;
+      const std::complex<double> CT  = A[T_LL] * norm;
+      const int k = first_coefficient + number_of_coefficients * j;
+      res[k + 0] = CVL;
+      res[k + 1] = CVR;
+      res[k + 2] = CSL;
+      res[k + 3] = CSR;
+      res[k + 4] = CT;
+      sum += std::norm((j == il ? 1. : 0.) + CVL - CVR + chi*(CSR - CSL));
+   }
+
+   const double br_sm = meson->tau/hbar * Sqr(GF) * Sqr(Vud) * Sqr(meson->f)
+      * meson->m * Sqr(ml) * Sqr(1. - Sqr(ml/meson->m)) / (8.*Pi);
+
+   res[BR] = br_sm * sum;
+   res[BR_ratio] = sum;
+
+   write_flavio_json(res, id, iu, il, model.get_scale());
+
+   return res;
+}
+
+@calculate_definitions@
+
+} // namespace @namespace@
+} // namespace flexiblesusy
