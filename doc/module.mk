@@ -13,6 +13,7 @@ DOC_TMPL     := \
 		$(DIR)/librarylink.rst \
 		$(DIR)/meta_code.rst \
 		$(DIR)/mainpage.dox.in \
+		$(DIR)/extra_u1_gauge_bosons.rst \
 		$(DIR)/model_file.rst \
 		$(DIR)/slha_input.rst
 
