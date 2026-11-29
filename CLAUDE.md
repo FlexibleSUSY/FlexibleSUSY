@@ -486,12 +486,15 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   cached in `Output/<SARAH model>/<eigenstates>/NPointFunctions/`, keyed by the newest file time of
   the observable's directory.
 - **Mixing angles derived from mixing matrices lose their sign:** if a SARAH model gives an angle
-  (e.g. `ThetaWp`) neither `DependenceNum` nor `DependenceSPheno`, SARAH falls back to `ArcCos[Abs[ZZ[3,3]]]`. FS's
-  `ThetaWp()` and SARAH's SPheno (`TWp`) then use this value, which is never negative, while the vertices are written with
-  `ThetaW`, `ThetaWp` through the `Dependence` of `ZZ` (Z = cos θ' Z0 + sin θ' Z'_gauge). For `ThetaW` that is right, but θ'
-  has the sign of -(Z0-Z' mass-matrix element), so with the wrong sign the vertices' Z, Z' aren't mass eigenstates (THDM2CF:
-  suppressed channels such as H -> Z A off by up to 20%). Give such angles a signed `DependenceSPheno`, e.g.
-  `ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]]`, which doesn't depend on the eigenvector signs. To check, D^T M² D must be diagonal.
+  neither `DependenceNum` nor `DependenceSPheno`, SARAH falls back to a default such as `ArcCos[Abs[ZZ[3,3]]]`
+  for `ThetaWp`, which is never negative, while the vertices are written with `ThetaW`, `ThetaWp` through the
+  `Dependence` of `ZZ` (Z = cos θ' Z0 + sin θ' Z'_gauge). θ' has the sign of -(Z0-Z' mass-matrix element), so
+  with the wrong sign the vertices' Z, Z' aren't mass eigenstates (THDM2CF: suppressed channels such as
+  H -> Z A off by up to 20%). `Parameters`MakeMixingAngleSigned` replaces exactly this default by
+  `ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]]` (independent of the eigenvector signs) after checking it against
+  the `Dependence` of `ZZ`; other unsigned definitions (e.g. `ArcSin[Abs[ZZ[3,3]]]` in SARAH's
+  `Stueckelberg/MSSM`) are not touched. SARAH's SPheno and CalcHEP outputs keep the default. To check, D^T M² D
+  must be diagonal.
 - **Eigen comma initialization:** it assigns in order, so `a << a[0] + a[1], a[0];` uses
   the new `a[0]` for the second element.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive

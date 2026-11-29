@@ -71,7 +71,8 @@ The angles are not input parameters. In the generated model class
    using the parameter's ``DependenceSPheno`` in the SARAH model (not
    its ``DependenceNum``). The default from SARAH's global parameter file
    is ``ArcCos[Abs[ZZ[1,1]]]`` for :math:`\theta_W` and
-   ``ArcCos[Abs[ZZ[3,3]]]`` for :math:`\theta'`.
+   ``ArcCos[Abs[ZZ[3,3]]]`` for :math:`\theta'`, which FlexibleSUSY
+   replaces by a signed definition (see below).
 
 The vertices then use these angles. The masses come directly from the
 numerical eigenvalues, so they don't depend on how the angles are
@@ -114,7 +115,7 @@ the triangular kinetic-mixing basis was imposed, the parametrization of
 The sign of :math:`\theta'`
 ```````````````````````````
 
-The default ``ArcCos[Abs[ZZ[3,3]]]`` is never negative, while
+SARAH's default ``ArcCos[Abs[ZZ[3,3]]]`` is never negative, while
 :math:`\theta'` has the sign of minus the :math:`Z^0`–:math:`B'` element
 of the mass matrix and can be negative (e.g. in BLSM for a negative
 kinetic mixing ``g11p``, in models such as UMSSM and the
@@ -124,27 +125,25 @@ called :math:`Z` and :math:`Z'` in the vertices are not the mass
 eigenstates: suppressed couplings (e.g. :math:`H \to Z A`,
 :math:`Z' \to Z h`, spin-dependent dark matter scattering through
 :math:`Z`–:math:`Z'` interference) are wrong, while the masses are
-unaffected. Models whose weak-mixing-angle calculation uses
-:math:`\theta'` (UMSSM's tree-level :math:`\hat\rho`) are affected as
-well.
+unaffected.
 
-A signed definition that doesn't depend on the arbitrary signs of the
-numerical eigenvectors is
+FlexibleSUSY therefore replaces SARAH's default by a signed definition
+that doesn't depend on the arbitrary signs of the numerical
+eigenvectors,
 
 .. math::
 
-   \theta' = \arctan\frac{|ZZ_{11}|\, ZZ_{32}}{ZZ_{22}} .
+   \theta' = \arctan\frac{|ZZ_{11}|\, ZZ_{32}}{ZZ_{22}} ,
 
-To use it, give ``ThetaWp`` this ``DependenceSPheno`` in the SARAH
-model's ``parameters.m``::
-
-    {ThetaWp, { Description -> "Theta'",
-                DependenceNum -> None,
-                DependenceSPheno -> ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]] }},
-
-and regenerate the model. To check the angles at a parameter point,
-build the matrix ``ZZ`` above from ``ThetaW()`` and ``ThetaWp()`` and
-verify that :math:`ZZ^T M^2 ZZ` is diagonal, with :math:`M^2` from
+after checking during the code generation that it reproduces
+:math:`\theta'` when ``ZZ`` is replaced by its ``Dependence``. If the
+check fails (a model with a different parametrization of ``ZZ``),
+FlexibleSUSY keeps SARAH's definition and prints a warning. A
+``DependenceSPheno`` defined in the model's own ``parameters.m`` is used
+as it is. SARAH's own outputs (SPheno, the CalcHEP model) still use the
+unsigned default. To check the angles at a parameter point, build the
+matrix ``ZZ`` above from ``ThetaW()`` and ``ThetaWp()`` and verify that
+:math:`ZZ^T M^2 ZZ` is diagonal, with :math:`M^2` from
 ``get_mass_matrix_VPVZVZp()``.
 
 A Z′ lighter than the Z
@@ -211,17 +210,17 @@ The angles aren't part of the SLHA standard, so FlexibleSUSY writes
 them only when the model file asks for them in
 ``ExtraSLHAOutputBlocks``. SARAH's CalcHEP models read :math:`\theta'`
 from ``ANGLES 10`` (``TWp |slhaVal("ANGLES",Q,1,10)`` in
-``func1.mdl``); without that entry micrOMEGAs stops. Write the signed
-angle as an expression in ``ZZ``::
+``func1.mdl``); without that entry micrOMEGAs stops. Write the angle
+with the model's getter::
 
     ExtraSLHAOutputBlocks = {
        ...
        {ANGLES, {
-             {10, ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]]} (* ThetaWp *)
+             {10, ThetaWp}
           }
        }
     };
 
-``{10, ThetaWp}`` doesn't work at present: parameters defined through
-``DependenceSPheno`` aren't converted to their getter in
-``ExtraSLHAOutputBlocks``, and the generated code doesn't compile.
+Parameters defined through ``DependenceSPheno``, such as ``ThetaW`` and
+``ThetaWp``, can be used in ``ExtraSLHAOutputBlocks`` like other
+parameters.

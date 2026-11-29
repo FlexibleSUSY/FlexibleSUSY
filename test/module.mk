@@ -579,6 +579,11 @@ TEST_SH += \
 		$(DIR)/test_BLSMlightZp_ZZp_mixing.sh
 endif
 
+ifeq ($(WITH_UMSSM),yes)
+TEST_SRC += \
+		$(DIR)/test_UMSSM_ThetaWp_sign.cpp
+endif
+
 ifeq ($(WITH_MSSM),yes)
 TEST_SH += \
 		$(DIR)/test_standalone.sh
@@ -1434,6 +1439,8 @@ $(DIR)/test_CE6SSM_amm.x: $(LIBCE6SSM)
 $(DIR)/test_CE6SSM_semi_analytic_solutions.x: $(LIBCE6SSM)
 
 $(DIR)/test_CE6SSM_consistent_solutions.x: $(LIBCE6SSM) $(LIBE6SSM)
+
+$(DIR)/test_UMSSM_ThetaWp_sign.x: $(LIBUMSSM)
 
 $(DIR)/test_lowNMSSM_spectrum.sh: $(RUN_SOFTPOINT_EXE)
 

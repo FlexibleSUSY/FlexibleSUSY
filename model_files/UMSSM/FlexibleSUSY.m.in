@@ -97,5 +97,10 @@ HighPoleMassPrecision    = {hh, Ah, Hpm};
 MediumPoleMassPrecision  = {};
 LowPoleMassPrecision     = {};
 
+(* Z-Z' mixing angle, read by SARAH's CalcHEP model (micrOMEGAs) *)
+ExtraSLHAOutputBlocks = {
+   {ANGLES, {{10, ThetaWp}}}
+};
+
 FSCalculateDecays = True;
 

@@ -547,10 +547,19 @@ Module[{obstype, maxlength, numbered},
    numbered
 ];
 
+(* Wraps the preprocessor macros around the parameters in expr, including
+   DERIVEDPARAMETER around parameters defined through DependenceSPheno
+   (e.g. ThetaWp), which WrapPreprocessorMacroAround leaves bare. *)
+WrapSLHAEntryValue[expr_] :=
+    Module[{derived = Parameters`GetDependenceSPhenoSymbols[]},
+           Parameters`WrapPreprocessorMacroAround[expr] /.
+               s_Symbol /; MemberQ[derived, s] :> Global`DERIVEDPARAMETER[s]
+          ];
+
 WriteSLHABlockEntry[blockName_, {par_, idx1_?NumberQ, idx2_?NumberQ, idx3_?NumberQ}, comment_String:""] :=
     Module[{parStr, parVal, idx1Str, idx2Str, idx3Str, commentStr},
            parStr = CConversion`RValueToCFormString[Parameters`IncreaseIndexLiterals[par]];
-           parVal = CConversion`RValueToCFormString[Parameters`WrapPreprocessorMacroAround[par]];
+           parVal = CConversion`RValueToCFormString[WrapSLHAEntryValue[par]];
            idx1Str = ToString[idx1];
            idx2Str = ToString[idx2];
            idx3Str = ToString[idx3];
@@ -563,7 +572,7 @@ WriteSLHABlockEntry[blockName_, {par_, idx1_?NumberQ, idx2_?NumberQ, idx3_?Numbe
 WriteSLHABlockEntry[blockName_, {par_, idx1_?NumberQ, idx2_?NumberQ}, comment_String:""] :=
     Module[{parStr, parVal, idx1Str, idx2Str, commentStr},
            parStr = CConversion`RValueToCFormString[Parameters`IncreaseIndexLiterals[par]];
-           parVal = CConversion`RValueToCFormString[Parameters`WrapPreprocessorMacroAround[par]];
+           parVal = CConversion`RValueToCFormString[WrapSLHAEntryValue[par]];
            idx1Str = ToString[idx1];
            idx2Str = ToString[idx2];
            commentStr = If[comment == "", parStr, comment];
@@ -575,7 +584,7 @@ WriteSLHABlockEntry[blockName_, {par_, idx1_?NumberQ, idx2_?NumberQ}, comment_St
 WriteSLHABlockEntry[blockName_, {par_, pdg_?NumberQ}, comment_String:""] :=
     Module[{parStr, parVal, pdgStr, commentStr},
            parStr = CConversion`RValueToCFormString[Parameters`IncreaseIndexLiterals[par]];
-           parVal = CConversion`RValueToCFormString[Parameters`WrapPreprocessorMacroAround[par]];
+           parVal = CConversion`RValueToCFormString[WrapSLHAEntryValue[par]];
            (* print unnormalized gauge couplings *)
            If[ToUpperCase[blockName] == "GAUGE" &&
               Parameters`IsGaugeCoupling[par] &&
@@ -597,7 +606,7 @@ WriteSLHABlockEntry[blockName_, {par_, pdg_?NumberQ}, comment_String:""] :=
 WriteSLHABlockEntry[_, {par_}, comment_String:""] :=
     Module[{parStr, parVal, commentStr},
            parStr = CConversion`RValueToCFormString[Parameters`IncreaseIndexLiterals[par]];
-           parVal = CConversion`RValueToCFormString[Parameters`WrapPreprocessorMacroAround[par]];
+           parVal = CConversion`RValueToCFormString[WrapSLHAEntryValue[par]];
            commentStr = If[comment == "", parStr, comment];
            (* result *)
            "      << FORMAT_NUMBER((" <> parVal <> "), \"" <> commentStr <> "\")\n"
