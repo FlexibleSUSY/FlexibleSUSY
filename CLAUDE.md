@@ -18,6 +18,7 @@ module, is part of it.
 | `model_specific/` | Higher-order corrections from the literature, shared by several models (SM, MSSM, NMSSM, ...) |
 | `models/<M>/` | A created model: inputs `FlexibleSUSY.m` and `start.m`, and the **generated** C++ code |
 | `test/` | Tests: Boost.Test `.cpp`, Mathematica `.m`, shell `.sh`; registered in `test/module.mk` |
+| `test/model_files/<M>/` | Model files used only by tests (e.g. `CMSSMMassWInput`, `CMSSMLowPrecision`); `createmodel --name=<M>` finds them too. CI builds only the models listed in `.github/workflows/tests.yml`, so tests of other models can rot unnoticed |
 | `utils/` | Reusable scripts for developers and users (SLHA processing, scans, static analysis, ...); new reusable scripts go here |
 | `utils/loop_decays/` | FeynArts/FormCalc scripts that produced the generic 1-loop decay diagrams (`make` regenerates `meta/generic_loop_decay_diagram_classes.m` and `src/decays/one_loop_decay_diagrams.*`; it needs FormCalc <= 9.6, because it relies on FormCalc's internal representation of the amplitudes, which changed after 9.6) |
 | `doc/` | Documentation (see "Further documentation" below) |
@@ -299,6 +300,11 @@ The code:
   - `one_loop_decay_diagrams.cpp`: generated generic diagrams.
   - `decay.cpp`: decay tables and effective couplings.
   - `experimental_constraints.cpp`: HiggsTools and Lilith.
+  - `lilith_interface.cpp`: calls Lilith's Python class `lilith.Lilith` directly (functions
+    named as in Lilith's C API `lilith/c-api/lilith.c`, which isn't used: it calls `exit(1)`
+    and leaks). Errors throw; one `Lilith` object per database is cached and never released.
+    Lilith's root comes from `-DFLEXIBLESUSY_LILITH_DIR`, derived from `LILITHFLAGS` in
+    `src/module.mk`. Test: `test_lilith_interface` (default database, no environment needed).
   - `specializations/`: hand-written channels such as H -> qq, gg, gamma gamma.
 - **Couplings and masses:** decays use the `*_mass_eigenstates_decoupling_scheme` class
   (`flag = 1`). It solves EWSB at tree level and, with FlexibleDecay[9] = 1, replaces
@@ -479,6 +485,13 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   that the C++ conversion doesn't handle (set them to 0 at zero external momenta). The results are
   cached in `Output/<SARAH model>/<eigenstates>/NPointFunctions/`, keyed by the newest file time of
   the observable's directory.
+- **Mixing angles derived from mixing matrices lose their sign:** if a SARAH model gives an angle
+  (e.g. `ThetaWp`) neither `DependenceNum` nor `DependenceSPheno`, SARAH falls back to `ArcCos[Abs[ZZ[3,3]]]`. FS's
+  `ThetaWp()` and SARAH's SPheno (`TWp`) then use this value, which is never negative, while the vertices are written with
+  `ThetaW`, `ThetaWp` through the `Dependence` of `ZZ` (Z = cos θ' Z0 + sin θ' Z'_gauge). For `ThetaW` that is right, but θ'
+  has the sign of -(Z0-Z' mass-matrix element), so with the wrong sign the vertices' Z, Z' aren't mass eigenstates (THDM2CF:
+  suppressed channels such as H -> Z A off by up to 20%). Give such angles a signed `DependenceSPheno`, e.g.
+  `ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]]`, which doesn't depend on the eigenvector signs. To check, D^T M² D must be diagonal.
 - **Eigen comma initialization:** it assigns in order, so `a << a[0] + a[1], a[0];` uses
   the new `a[0]` for the second element.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
@@ -574,11 +587,13 @@ SARAH/SPheno. When in doubt about a result or a model definition:
 | Topic | Where |
 |---|---|
 | Model file variables (`FSModelName`, `EWSBOutputParameters`, boundary conditions, `FSDecayParticles`, ...) | `doc/model_file.rst` |
+| Shipped models, each with a one-line description and the feature it illustrates | `doc/models.rst` |
 | SLHA input entries (except `FlexibleDecay`) | `doc/slha_input.rst` |
 | FlexibleDecay: options, LibraryLink use, comparison with NMSSMCALC | `doc/observables/FlexibleDecay.rst` |
 | The Mathematica interface | `doc/librarylink.rst` |
 | FlexibleEFTHiggs | `doc/FlexibleEFTHiggs.rst` |
 | Adding a loop library | `doc/add_loop_library.rst` |
+| Neutral gauge bosons of extra-U(1) models (mixing angles, sign of ThetaWp, light Z', loops, `ANGLES` output) | `doc/extra_u1_gauge_bosons.rst` |
 | Reusable meta code packages (loop functions, RGE integrator, SM/MSSM beta functions) | `doc/meta_code.rst` |
 | Observables | `doc/observables.rst` |
 | Wiki: code formatting, development build profile, debugging, profiling, unit tests, Wolfram Language coding guide, SARAH pitfalls | https://github.com/FlexibleSUSY/FlexibleSUSY/wiki |

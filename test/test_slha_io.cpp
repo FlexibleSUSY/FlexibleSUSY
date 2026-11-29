@@ -4,14 +4,15 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "linalg2.hpp"
+#include "mixings.hpp"
 #include "slha_io.hpp"
 #include "slhaea.h"
-#include "mixings.hpp"
-#include "linalg2.hpp"
 #include "stopwatch.hpp"
 #include "wrappers.hpp"
-#include <string>
 #include <Eigen/Core>
+#include <complex>
+#include <string>
 
 using namespace flexiblesusy;
 
@@ -238,6 +239,50 @@ BOOST_AUTO_TEST_CASE( test_write_read_matrix )
    BOOST_CHECK_EQUAL(matrix(0,1), new_matrix(0,1));
    BOOST_CHECK_EQUAL(matrix(1,0), new_matrix(1,0));
    BOOST_CHECK_EQUAL(matrix(1,1), new_matrix(1,1));
+}
+
+// non-square matrices: the element (i,k) must be written as entry "i k" and
+// read back to (i,k)
+BOOST_AUTO_TEST_CASE(test_write_read_matrix_non_square)
+{
+   using C = std::complex<double>;
+   Eigen::Matrix<double, 3, 2> m32;
+   m32 << 11, 12, 21, 22, 31, 32;
+   Eigen::Matrix<C, 2, 3> m23;
+   m23 << C(11, -11), C(12, -12), C(13, -13), C(21, -21), C(22, -22),
+      C(23, -23);
+
+   SLHA_io slha_io;
+   slha_io.set_block("M32", m32, "M32");
+   slha_io.set_block("M23", m23, "M23");
+   slha_io.set_block_imag("IMM23", m23, "M23");
+
+   // entry "i k" must hold 10*i + k (or its negative for IMM23)
+   const auto check_entries = [&slha_io](const std::string& name, int rows,
+                                         int cols, double sign) {
+      const auto& block = slha_io.get_data().at(name);
+      for (int i = 1; i <= rows; i++) {
+         for (int k = 1; k <= cols; k++) {
+            const auto& line = block.at({std::to_string(i), std::to_string(k)});
+            BOOST_CHECK_EQUAL(std::stod(line.at(2)), sign * (10 * i + k));
+         }
+      }
+   };
+
+   check_entries("M32", 3, 2, 1.);
+   check_entries("M23", 2, 3, 1.);
+   check_entries("IMM23", 2, 3, -1.);
+
+   Eigen::Matrix<double, 3, 2> m32_read = Eigen::Matrix<double, 3, 2>::Zero();
+   slha_io.read_block("M32", m32_read);
+   BOOST_CHECK(m32_read == m32);
+
+   Eigen::Matrix<double, 2, 3> m23_re = Eigen::Matrix<double, 2, 3>::Zero();
+   Eigen::Matrix<double, 2, 3> m23_im = Eigen::Matrix<double, 2, 3>::Zero();
+   slha_io.read_block("M23", m23_re);
+   slha_io.read_block("IMM23", m23_im);
+   BOOST_CHECK(m23_re == m23.real());
+   BOOST_CHECK(m23_im == m23.imag());
 }
 
 BOOST_AUTO_TEST_CASE( test_write_read_matrix_complex )
@@ -606,6 +651,151 @@ BOOST_AUTO_TEST_CASE(test_slha_mixing_matrix_convention_cp_violation)
    Eigen::Matrix<C, 2, 2> noisy = Eigen::Matrix<C, 2, 2>::Identity();
    noisy(0, 1) = C(0., 1e-15);
    BOOST_CHECK(!has_imaginary_part(noisy));
+}
+
+// The rows of a complex scalar mixing matrix have arbitrary phases.  For a
+// real mass matrix, convert_scalar_mixings_to_slha() must make them real
+// (otherwise the real part in the SLHA output isn't the mixing matrix), and
+// for a complex hermitian mass matrix the matrix must still diagonalize it.
+BOOST_AUTO_TEST_CASE(test_slha_scalar_mixing_matrix_convention)
+{
+   using C = std::complex<double>;
+
+   const auto check_diagonalizes = [](const Eigen::Matrix<C, 3, 3>& mass_matrix,
+                                      const Eigen::Array<double, 3, 1>& m2,
+                                      const Eigen::Matrix<C, 3, 3>& Z) {
+      // M = Z^dagger m2 Z
+      const Eigen::Matrix<C, 3, 3> reconstructed =
+         Z.adjoint() * m2.matrix().cast<C>().asDiagonal() * Z;
+      for (int i = 0; i < 3; i++) {
+         for (int k = 0; k < 3; k++) {
+            BOOST_CHECK_SMALL(std::abs(reconstructed(i, k) - mass_matrix(i, k)),
+                              1e-8);
+         }
+      }
+   };
+
+   // real mass matrix, diagonalized with random phases of the rows
+   Eigen::Matrix<C, 3, 3> mass_matrix;
+   // clang-format off
+   mass_matrix << C(9.e4),  C(-3.e3), C(0.),
+                  C(-3.e3), C(4.e5),  C(2.e4),
+                  C(0.),    C(2.e4),  C(2.5e5);
+   // clang-format on
+
+   Eigen::Array<double, 3, 1> m2;
+   Eigen::Matrix<C, 3, 3> Z;
+   fs_diagonalize_hermitian(mass_matrix, m2, Z);
+   for (int i = 0; i < 3; i++) {
+      Z.row(i) *= std::polar(1., 0.7 + 1.3 * i);
+   }
+   BOOST_REQUIRE(has_imaginary_part(Z));
+
+   convert_scalar_mixings_to_slha(Z);
+
+   BOOST_CHECK(!has_imaginary_part(Z));
+   check_diagonalizes(mass_matrix, m2, Z);
+   for (int i = 0; i < 3; i++) {
+      Eigen::Index k = 0;
+      Z.row(i).cwiseAbs().maxCoeff(&k);
+      BOOST_CHECK_GT(std::real(Z(i, k)), 0.);
+   }
+
+   // complex hermitian mass matrix (CP violation): Z stays complex
+   mass_matrix(0, 1) = C(-3.e3, 2.e3);
+   mass_matrix(1, 0) = std::conj(mass_matrix(0, 1));
+   fs_diagonalize_hermitian(mass_matrix, m2, Z);
+   convert_scalar_mixings_to_slha(Z);
+   BOOST_CHECK(has_imaginary_part(Z));
+   check_diagonalizes(mass_matrix, m2, Z);
+
+   // a real matrix is left unchanged
+   Eigen::Matrix<double, 2, 2> Zr;
+   Zr << 0.6, -0.8, -0.8, -0.6;
+   const auto Zr_orig = Zr;
+   convert_scalar_mixings_to_slha(Zr);
+   BOOST_CHECK(Zr == Zr_orig);
+}
+
+// The sfermion mixing matrix in the super-CKM basis must diagonalize the
+// sfermion mass matrix written with the soft-breaking parameters in SLHA
+// convention (m_Q^2 -> vL m_Q^2 vL^dagger, m_d^2 -> vR^* m_d^2 vR^T,
+// T_d -> vR^* T_d vL^dagger).
+BOOST_AUTO_TEST_CASE(test_slha_sfermion_mixing_super_ckm_basis)
+{
+   using C = std::complex<double>;
+   using M3 = Eigen::Matrix<C, 3, 3>;
+   using M6 = Eigen::Matrix<C, 6, 6>;
+
+   // hermitian soft masses and a trilinear coupling with flavour mixing
+   M3 mq2, md2, Td;
+   // clang-format off
+   mq2 << C(1.0e6),        C(2.0e4, 1.0e4), C(-3.0e3, 5.0e2),
+          C(2.0e4, -1.0e4), C(1.1e6),       C(4.0e4, -2.0e3),
+          C(-3.0e3, -5.0e2), C(4.0e4, 2.0e3), C(0.9e6);
+   md2 << C(8.0e5),        C(-1.0e4, 3.0e3), C(2.0e3),
+          C(-1.0e4, -3.0e3), C(8.5e5),       C(5.0e3, 1.0e3),
+          C(2.0e3),         C(5.0e3, -1.0e3), C(7.0e5);
+   Td  << C(10., 1.), C(2., -3.), C(-5.),
+          C(1., 2.),  C(30.),     C(4., 1.),
+          C(-2.),     C(3., 3.),  C(500., -20.);
+   // clang-format on
+
+   // rotations of the left- and right-handed fermions (as from fs_svd)
+   M3 vL, vR;
+   Eigen::Array<double, 3, 1> w;
+   fs_diagonalize_hermitian(M3(mq2 * 1e-6 + M3::Identity()), w, vL);
+   fs_diagonalize_hermitian(M3(md2.conjugate() * 1e-6 + 2. * M3::Identity()), w,
+                            vR);
+
+   // sfermion mass matrix in the interaction basis (f_L, f_R)
+   const double v = 20.;
+   M6 mass_matrix;
+   mass_matrix << mq2, v * Td.adjoint(), v * Td, md2;
+
+   Eigen::Array<double, 6, 1> m2;
+   M6 Z;
+   fs_diagonalize_hermitian(mass_matrix, m2, Z);
+
+   convert_sfermion_mixings_to_slha(Z, vL, vR);
+
+   // mass matrix with the parameters in SLHA convention
+   const M3 mq2_slha = vL * mq2 * vL.adjoint();
+   const M3 md2_slha = vR.conjugate() * md2 * vR.transpose();
+   const M3 Td_slha = vR.conjugate() * Td * vL.adjoint();
+   M6 mass_matrix_slha;
+   mass_matrix_slha << mq2_slha, v * Td_slha.adjoint(), v * Td_slha, md2_slha;
+
+   const M6 diag = Z * mass_matrix_slha * Z.adjoint();
+   for (int i = 0; i < 6; i++) {
+      for (int k = 0; k < 6; k++) {
+         BOOST_CHECK_SMALL(std::abs(diag(i, k) - (i == k ? C(m2(i)) : C(0.))),
+                           1e-6 * m2.maxCoeff());
+      }
+   }
+
+   // left-handed sfermions only (sneutrinos)
+   M3 ZV;
+   Eigen::Array<double, 3, 1> mv2;
+   fs_diagonalize_hermitian(mq2, mv2, ZV);
+   convert_sfermion_mixings_to_slha(ZV, vL);
+   const M3 diag_v = ZV * mq2_slha * ZV.adjoint();
+   for (int i = 0; i < 3; i++) {
+      for (int k = 0; k < 3; k++) {
+         BOOST_CHECK_SMALL(
+            std::abs(diag_v(i, k) - (i == k ? C(mv2(i)) : C(0.))),
+            1e-6 * mv2.maxCoeff());
+      }
+   }
+
+   // a real mixing matrix with real rotations stays real
+   Eigen::Matrix<double, 2, 2> Zr;
+   Zr << 0.6, -0.8, 0.8, 0.6;
+   Eigen::Matrix<double, 1, 1> one;
+   one << -1.;
+   convert_sfermion_mixings_to_slha(Zr, one, one);
+   BOOST_CHECK_EQUAL(Zr(0, 0), -0.6);
+   BOOST_CHECK_EQUAL(Zr(1, 1), -0.6);
 }
 
 template<int N>
