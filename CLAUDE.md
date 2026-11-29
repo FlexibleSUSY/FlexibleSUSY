@@ -476,6 +476,13 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   that the C++ conversion doesn't handle (set them to 0 at zero external momenta). The results are
   cached in `Output/<SARAH model>/<eigenstates>/NPointFunctions/`, keyed by the newest file time of
   the observable's directory.
+- **Mixing angles derived from mixing matrices lose their sign:** if a SARAH model gives an angle
+  (e.g. `ThetaWp`) neither `DependenceNum` nor `DependenceSPheno`, SARAH falls back to `ArcCos[Abs[ZZ[3,3]]]`. FS's
+  `ThetaWp()` and SARAH's SPheno (`TWp`) then use this value, which is never negative, while the vertices are written with
+  `ThetaW`, `ThetaWp` through the `Dependence` of `ZZ` (Z = cos θ' Z0 + sin θ' Z'_gauge). For `ThetaW` that is right, but θ'
+  has the sign of -(Z0-Z' mass-matrix element), so with the wrong sign the vertices' Z, Z' aren't mass eigenstates (THDM2CF:
+  suppressed channels such as H -> Z A off by up to 20%). Give such angles a signed `DependenceSPheno`, e.g.
+  `ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]]`, which doesn't depend on the eigenvector signs. To check, D^T M² D must be diagonal.
 - **Eigen comma initialization:** it assigns in order, so `a << a[0] + a[1], a[0];` uses
   the new `a[0]` for the second element.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
@@ -576,6 +583,7 @@ SARAH/SPheno. When in doubt about a result or a model definition:
 | The Mathematica interface | `doc/librarylink.rst` |
 | FlexibleEFTHiggs | `doc/FlexibleEFTHiggs.rst` |
 | Adding a loop library | `doc/add_loop_library.rst` |
+| Neutral gauge bosons of extra-U(1) models (mixing angles, sign of ThetaWp, light Z', loops, `ANGLES` output) | `doc/extra_u1_gauge_bosons.rst` |
 | Reusable meta code packages (loop functions, RGE integrator, SM/MSSM beta functions) | `doc/meta_code.rst` |
 | Observables | `doc/observables.rst` |
 | Wiki: code formatting, development build profile, debugging, profiling, unit tests, Wolfram Language coding guide, SARAH pitfalls | https://github.com/FlexibleSUSY/FlexibleSUSY/wiki |
