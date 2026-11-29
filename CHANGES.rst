@@ -173,6 +173,21 @@ Fixed bugs
   enhancement instead of a suppression in the CMSSM with mu > 0 and large
   tan(beta).  In all models they had a spurious imaginary part of about 2%.
 
+* [commit XXXXXXXXX]: The widths of :math:`H \to WW` and :math:`H \to ZZ`
+  jumped at the :math:`VV` threshold, :math:`m_H = 2 m_V`.  With
+  ``FlexibleDecay[4] = 2`` (the default) the width dropped there from the
+  double off-shell value to the on-shell one, which vanishes at the
+  threshold: in the SM from 84 to 22 MeV for :math:`WW` and from 61 to
+  25 MeV for :math:`ZZ`.  The two only agreed again 1.2 GeV (:math:`WW`)
+  and 1.4 GeV (:math:`ZZ`) above the threshold.  With
+  ``FlexibleDecay[4] = 1`` the single off-shell width, which diverges at
+  the threshold, was used below it: 1 GeV below the threshold the widths
+  were 1.4 (:math:`WW`) and 1.5 (:math:`ZZ`) times the double off-shell
+  ones.  At exactly :math:`m_H = 2 m_V` the width was 0.  The double
+  off-shell width is now used near the threshold, up to where it meets the
+  on-shell and the single off-shell widths, so the widths are continuous.
+  They change only from about 6 GeV below to 1.4 GeV above the threshold.
+
 * [commit XXXXXXXXX]: When the decay calculation stopped with an error
   (e.g. a failed loop function or diagonalization), the error was written
   to ``DCINFO`` entry 4, but the decays calculated before it were written
