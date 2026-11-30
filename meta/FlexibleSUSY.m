@@ -2209,6 +2209,12 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
 
            numberOfDecayParticles = Plus @@ (TreeMasses`GetDimensionWithoutGoldstones /@ decayParticles);
 
+           (* prints the exact global symmetries (used to skip final states)
+              before the decays are created *)
+           Vertices`GetExactGlobalSymmetries[];
+
+           Print["Creating two-body decays ..."];
+
            (* in parallel model decay of every particle is computed in a separate theread
               but if we have only one particle then turning parallelism on only introduces
               an overhead with no speed up *)
@@ -2283,17 +2289,16 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                     ];
               ]
            ];
-           Print[""];
-           Print["Creation of decay amplitudes took", FSRound[First@decaysLists, 1], "s"];
+           Print["Creation of two-body decay amplitudes took", FSRound[First@decaysLists, 1], "s"];
            decaysLists = Last@decaysLists;
 
-           (* tree-level three-body decays of fermions (F -> F F F) and scalars (S -> S F F) *)
+           (* tree-level three-body decays of fermions (F -> F F F) and scalars (S -> S F F, S -> F F V) *)
            threeBodyDecays = If[FlexibleSUSY`FSEnableThreeBodyDecays === True,
               Print["Creating three-body decays ..."];
               With[{res = AbsoluteTiming[
                        {#, ThreeBodyDecays`GetThreeBodyDecaysForParticle[#, finalStateParticles]}& /@
                           Select[decayParticles, TreeMasses`IsFermion[#] || TreeMasses`IsScalar[#]&]]},
-                   Print["Creation of three-body decays took", FSRound[First[res], 1], "s"];
+                   Print["Creation of three-body decay amplitudes took", FSRound[First[res], 1], "s"];
                    Last[res]],
               {}
            ];
