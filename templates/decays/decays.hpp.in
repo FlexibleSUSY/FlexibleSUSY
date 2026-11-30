@@ -39,6 +39,7 @@
 #include "decays/flexibledecay_settings.hpp"
 #include "decays/decay_amplitudes.hpp"
 #include "decays/decay.hpp"
+#include "decays/three_body_decays.hpp"
 #include "logger.hpp"
 #include "lowe.h"
 #include "physical_input.hpp"
@@ -46,6 +47,7 @@
 
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "boost/mpl/contains.hpp"

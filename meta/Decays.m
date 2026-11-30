@@ -1043,7 +1043,9 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 
-CreateDecaysCalculationFunction[decaysList_] :=
+(* extraCode: further decays of the particle (e.g. three-body decays), in
+   the scope where context and decays are defined *)
+CreateDecaysCalculationFunction[decaysList_, extraCode_String:""] :=
     Module[{particle = First[decaysList], particleDim, particleStart,
             decayChannels = Last[decaysList],
             runToScale = "", body = ""},
@@ -1061,7 +1063,7 @@ CreateDecaysCalculationFunction[decaysList_] :=
                  CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
                  "particle_model.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n";
 
-           body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
+           body = StringJoin[CallPartialWidthCalculation /@ decayChannels] <> extraCode;
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                   "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
            body =
@@ -1158,8 +1160,9 @@ CreateDecaysCalculationFunction[decaysList_] :=
            <> body <> "\n}\n"
           ];
 
-CreateDecaysCalculationFunctions[particleDecays_List] :=
-    Utils`StringJoinWithSeparator[CreateDecaysCalculationFunction /@ particleDecays, "\n"];
+CreateDecaysCalculationFunctions[particleDecays_List, extraCode_Association:<||>] :=
+    Utils`StringJoinWithSeparator[
+       CreateDecaysCalculationFunction[#, Lookup[extraCode, Key[First[#]], ""]]& /@ particleDecays, "\n"];
 
 CallDecaysFunction[particle_, arg_:"model", obj_:""] :=
     obj <> CreateDecaysCalculationFunctionName[particle] <> "();\n";

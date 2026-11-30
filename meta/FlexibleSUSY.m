@@ -51,6 +51,7 @@ BeginPackage["FlexibleSUSY`",
               "CXXDiagrams`",
               "AMM`",
               "Decays`",
+              "ThreeBodyDecays`",
               "EDM`",
               "FFVFormFactors`",
               "BtoSGamma`",
@@ -215,6 +216,8 @@ IMMINPAR = {};
 IMEXTPAR = {};
 FSCalculateDecays = False;
 FSDecayParticles = Automatic;
+(* tree-level 3-body decays F -> F F F and S -> S F F of the particles in FSDecayParticles (in development) *)
+FSEnableThreeBodyDecays = False;
 FSEnableParallelism = True;
 FSUnitarityConstraints = True;
 FSEnableCompile;
@@ -2193,7 +2196,8 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
             partialWidthCalculationPrototypes = "", partialWidthCalculationFunctions = "",
             calcAmplitudeSpecializationDecls = "", calcAmplitudeSpecializationDefs = {},
             partialWidthSpecializationDecls = "", partialWidthSpecializationDefs = "",
-            solverIncludes = "", solver = "", contentOfPath = $Path, modelName, bsmParticleAliasList},
+            solverIncludes = "", solver = "", contentOfPath = $Path, modelName, bsmParticleAliasList,
+            threeBodyDecays = {}},
 
             modelName =
                If[SARAH`submodeldir =!= False,
@@ -2283,8 +2287,21 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            Print["Creation of decay amplitudes took", FSRound[First@decaysLists, 1], "s"];
            decaysLists = Last@decaysLists;
 
+           (* tree-level three-body decays of fermions (F -> F F F) and scalars (S -> S F F) *)
+           threeBodyDecays = If[FlexibleSUSY`FSEnableThreeBodyDecays === True,
+              Print["Creating three-body decays ..."];
+              With[{res = AbsoluteTiming[
+                       {#, ThreeBodyDecays`GetThreeBodyDecaysForParticle[#, finalStateParticles]}& /@
+                          Select[decayParticles, TreeMasses`IsFermion[#] || TreeMasses`IsScalar[#]&]]},
+                   Print["Creation of three-body decays took", FSRound[First[res], 1], "s"];
+                   Last[res]],
+              {}
+           ];
+
            (* get from generated FSParticleDecay 'objects' vertices needed in decay calculation *)
            decaysVertices = DeleteDuplicates[Flatten[Decays`GetVerticesForDecays[Last[#]]& /@ decaysLists, 1]];
+           decaysVertices = Join[decaysVertices,
+              ThreeBodyDecays`GetVerticesForThreeBodyDecays[Join @@ (Last /@ threeBodyDecays)]];
            decaysVertices = SortFieldsInCp /@ decaysVertices;
            With[{Wm = If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], Susyno`LieGroups`conj[TreeMasses`GetWBoson[]]]},
               AppendTo[decaysVertices, {TreeMasses`GetHiggsBoson[], Susyno`LieGroups`conj[Wm], Wm}]
@@ -2295,9 +2312,12 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            enableDecaysCalculationThreads = True;
            callAllDecaysFunctionsInThreads = Decays`CallDecaysCalculationFunctions[decayParticles, enableDecaysCalculationThreads];
            decaysCalculationPrototypes = Decays`CreateDecaysCalculationPrototypes[decaysLists];
-           decaysCalculationFunctions = Decays`CreateDecaysCalculationFunctions[decaysLists];
-           partialWidthCalculationPrototypes = Decays`CreatePartialWidthCalculationPrototypes[decaysLists];
-           partialWidthCalculationFunctions = Decays`CreatePartialWidthCalculationFunctions[decaysLists, FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"];
+           decaysCalculationFunctions = Decays`CreateDecaysCalculationFunctions[decaysLists,
+              Association[(#[[1]] -> ThreeBodyDecays`CallThreeBodyDecays[#[[2]]])& /@ threeBodyDecays]];
+           partialWidthCalculationPrototypes = Decays`CreatePartialWidthCalculationPrototypes[decaysLists] <> "\n" <>
+              ThreeBodyDecays`CreateThreeBodyWidthPrototypes[Join @@ (Last /@ threeBodyDecays)];
+           partialWidthCalculationFunctions = Decays`CreatePartialWidthCalculationFunctions[decaysLists, FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> "\n" <>
+              ThreeBodyDecays`CreateThreeBodyWidthFunctions[Join @@ (Last /@ threeBodyDecays)];
            decaysGetters = Decays`CreateDecaysGetterFunctions[decayParticles];
            decaysListGettersPrototypes = Decays`CreateDecayTableGetterPrototypes[decayParticles];
            decaysListGettersFunctions = Decays`CreateDecayTableGetterFunctions[decayParticles, FlexibleSUSY`FSModelName <> "_decay_table"];
