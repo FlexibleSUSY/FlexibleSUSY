@@ -467,7 +467,12 @@ void @ModelName@_slha_io::set_decay_block(const Decays_list& decays_list, Flexib
          const auto final_state = channel.get_final_state_particle_ids();
          std::string comment = "BR(" + name + " ->";
          for (auto id : final_state) {
-            comment += " " + @ModelName@_info::get_particle_name_from_pdg(id);
+            std::string particle = @ModelName@_info::get_particle_name_from_pdg(id);
+            // hadrons in the final state are not fields of the model
+            if (particle.empty()) {
+               particle = id == 211 ? "pi+" : (id == -211 ? "pi-" : std::to_string(id));
+            }
+            comment += " " + particle;
          }
          comment += ")";
 

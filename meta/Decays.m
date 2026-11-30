@@ -44,6 +44,8 @@ CreateParticleDecay::usage = "CreateParticleDecay[particle, finalState] returns 
 FSParticleDecay of particle -> finalState, or {} if no diagram contributes.  GetDecaysForParticle
 calls it for every final state; the code generation calls it in parallel, one task per decay.";
 GetVerticesForDecays::usage="gets required vertices for a list of decays";
+GetVerticesForPionDecays::usage="GetVerticesForPionDecays[particles] returns the vertices
+needed by the decays of the given particles into a neutral fermion and a charged pion.";
 
 CreateBSMParticleAliasList::usage="";
 
@@ -1032,6 +1034,94 @@ CallPartialWidthCalculation[decay_FSParticleDecay] :=
              ]
           ];
 
+(* Decays of a charged fermion F into a neutral fermion F' and a charged
+   pion, F -> F' W* -> F' pi, for small mass differences (e.g. charginos
+   into neutralinos), see fermion_to_fermion_pion_width() in
+   src/decays/decay_functions.cpp: the F'-F-W couplings over the SU(2)
+   coupling of the model give the mixing factors, the W exchange at low
+   energy is normalized by G_F and V_ud of the SM inputs.  The F'-F-W vertex is used for the chain
+   [ubar(F') ... u(F)], i.e. Cp[anti(F'), F, W], with the first fermion
+   barred; the generated code evaluates it with the fields sorted as
+   CXXDiagrams generates them and maps the couplings back with
+   (L, R) -> (-R, -L) if the sorting swaps the fermions. *)
+
+(* the W boson label w (W or conj[W]) for which the vertex fields conserve charge *)
+PionDecayWLabel[fields_List] :=
+    Module[{w = TreeMasses`GetWBoson[], labels},
+           labels = Select[{w, TreeMasses`FSAntiField[w]},
+                           PossibleZeroQ[Total[TreeMasses`GetElectricCharge /@ Append[fields, #]]]&];
+           If[labels === {}, Null, First[labels]]
+          ];
+
+(* {neutral fermion, W label} of the pion decays of a particle *)
+PionDecayPartners[particle_] :=
+    Module[{neutral, candidates},
+           If[!TreeMasses`IsFermion[particle] || TreeMasses`GetWBoson[] === Null ||
+              !ValueQ[SARAH`leftCoupling] ||
+              !PossibleZeroQ[Abs[TreeMasses`GetElectricCharge[particle]] - 1],
+              Return[{}]];
+           neutral = Select[TreeMasses`GetParticles[],
+                            TreeMasses`IsFermion[#] && !TreeMasses`IsGhost[#] &&
+                            PossibleZeroQ[TreeMasses`GetElectricCharge[#]]&];
+           neutral = DeleteDuplicates[Join[neutral, TreeMasses`FSAntiField /@ neutral]];
+           candidates = {#, PionDecayWLabel[{TreeMasses`FSAntiField[#], particle}]}& /@ neutral;
+           Select[candidates,
+                  (#[[2]] =!= Null &&
+                   Vertices`IsNonZeroVertex[{TreeMasses`FSAntiField[#[[1]]], particle, #[[2]]}])&]
+          ];
+
+(* sorts the fields of a vertex as SortFieldsInCp and returns {sorted
+   fields, index names in sorted order, whether the fermions are swapped} *)
+SortPionDecayVertex[fields_List, indices_List] :=
+    Module[{sorted = Vertices`SortFieldsInCp[fields], perm},
+           perm = Flatten[Position[fields, #, {1}, 1, Heads -> False]& /@ sorted];
+           {sorted, indices[[perm]], First[Select[perm, (# <= 2)&]] === 2}
+          ];
+
+GetVerticesForPionDecays[particles_List] :=
+    Join @@ (Function[p, {TreeMasses`FSAntiField[#[[1]]], p, #[[2]]}& /@ PionDecayPartners[p]] /@ particles);
+
+PionIndexArray[field_, idx_String] :=
+    "typename cxx_diagrams::field_indices<" <> CXXNameOfField[field] <> ">::type" <>
+    If[TreeMasses`GetDimension[field] > 1, "{{" <> idx <> "}}", "{}"];
+
+CallPionDecay[particle_, {neutral_, w_}] :=
+    Module[{chi, dimOut = TreeMasses`GetDimension[neutral],
+            pionPDG, body, strip = (# /. {SARAH`bar -> Identity, Susyno`LieGroups`conj -> Identity})&},
+           chi = SortPionDecayVertex[{TreeMasses`FSAntiField[neutral], particle, w}, {"out_idx", "in_idx", "w_idx"}];
+           pionPDG = If[TreeMasses`GetElectricCharge[particle] - TreeMasses`GetElectricCharge[neutral] > 0, "211", "-211"];
+           body =
+              "const auto in_idx = " <> PionIndexArray[particle, "gI1"] <> ";\n" <>
+              "const auto out_idx = " <> PionIndexArray[neutral, "gO1"] <> ";\n" <>
+              "const double m_in = context.physical_mass<" <> CXXNameOfField[strip[particle]] <> ">(in_idx);\n" <>
+              "const double m_out = context.physical_mass<" <> CXXNameOfField[strip[neutral]] <> ">(out_idx);\n" <>
+              "if (m_in - m_out > pion_charged_mass && m_in - m_out < pion_decay_max_mass_difference) {\n" <>
+              TextFormatting`IndentText[
+                 "const typename cxx_diagrams::field_indices<" <> CXXNameOfField[w] <> ">::type w_idx{};\n" <>
+                 "const auto v_chi = Vertex<" <> StringRiffle[CXXNameOfField /@ chi[[1]], ", "] <>
+                    ">::evaluate(concatenate(" <> StringRiffle[chi[[2]], ", "] <> "), context);\n" <>
+                 If[chi[[3]],
+                    "const std::complex<double> cL = -v_chi.right();\nconst std::complex<double> cR = -v_chi.left();\n",
+                    "const std::complex<double> cL = v_chi.left();\nconst std::complex<double> cR = v_chi.right();\n"] <>
+                 "/* W exchange at q^2 = m_pi^2: G_F, V_ud of the SM inputs */\n" <>
+                 "const double g = context.model.get_" <> CConversion`ToValidCSymbolString[SARAH`leftCoupling] <> "();\n" <>
+                 "const double G_F = qedqcd.displayFermiConstant();\n" <>
+                 "const double V_ud = std::abs(qedqcd.get_complex_ckm()(0, 0));\n" <>
+                 "decays.set_decay(fermion_to_fermion_pion_width(m_in, m_out, cL, cR, g, G_F, V_ud), {" <>
+                    CallPDGCodeGetter[neutral, If[dimOut > 1, "gO1", ""], FlexibleSUSY`FSModelName <> "_info"] <>
+                    ", " <> pionPDG <> "}, field_as_string<" <> CXXNameOfField[particle] <> ">(in_idx) + \" -> \" + field_as_string<" <>
+                    CXXNameOfField[neutral] <> ">(out_idx) + \" " <> If[pionPDG === "211", "pi+", "pi-"] <> "\");\n"
+              ] <> "}\n";
+           "// " <> ToString[particle] <> " -> " <> ToString[neutral] <> " pi\n" <>
+           If[dimOut > 1,
+              "for (int gO1 = " <> ToString[TreeMasses`GetDimensionStartSkippingGoldstones[neutral] - 1] <> "; gO1 < " <>
+                 ToString[dimOut] <> "; ++gO1) {\n" <> TextFormatting`IndentText[body] <> "}\n",
+              "{\n" <> TextFormatting`IndentText[body] <> "}\n"]
+          ];
+
+CallPionDecays[particle_] :=
+    StringJoin[CallPionDecay[particle, #]& /@ PionDecayPartners[particle]];
+
 CreateDecaysCalculationFunctionName[particle_, scope_:""] :=
     scope <> If[scope =!= "", "::", ""] <> "calculate_" <> CConversion`ToValidCSymbolString[particle] <> "_decays";
 
@@ -1061,7 +1151,7 @@ CreateDecaysCalculationFunction[decaysList_] :=
                  CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
                  "particle_model.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n";
 
-           body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
+           body = StringJoin[CallPartialWidthCalculation /@ decayChannels] <> CallPionDecays[particle];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                   "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
            body =

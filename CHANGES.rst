@@ -4,6 +4,13 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* FlexibleDecay calculates the decay of a charged fermion into a nearly
+  degenerate neutral one and a charged pion, e.g. chargino -> neutralino
+  pi+ for wino- or higgsino-like charginos with a mass difference between
+  the pion mass and 1.5 GeV (with the Fermi constant, |V_ud| and f_pi).
+  Before, such charginos usually had no open decay.  E.g. for a wino-like
+  chargino with a mass difference of 166 MeV it gives c tau = 5.4 cm.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
