@@ -11,6 +11,7 @@
 #include "logger.hpp"
 #include "ew_input.hpp"
 #include "wrappers.hpp"
+#include "mssm_twoloophiggs.hpp"
 #include "conversion.hpp"
 #include "two_scale_solver.hpp"
 #include "two_scale_running_precision.hpp"
@@ -451,12 +452,25 @@ void compare_tadpoles_2loop(NUTNMSSM<Two_scale> fs, NmssmSoftsusy ss)
 
    const auto two_loop_tadpole(fs.tadpole_hh_2loop());
 
+   // SOFTSUSY (nmssmsoftsusy.cpp) obtains the O(alpha_b alpha_s) singlet
+   // tadpole by rescaling the H_d tadpole with (vu/vs)^2.  The sbottom sector
+   // depends on vd and vS*vu only, so FlexibleSUSY rescales the H_u tadpole.
+   // The difference (Tu/vu - Td/vd) (vu/vs)^2 is added to the SOFTSUSY value.
+   double msb_1, msb_2, theta_b;
+   fs.calculate_MSd_3rd_generation(msb_1, msb_2, theta_b);
+   const auto ab_as = mssm_twoloophiggs::tadpole_higgs_2loop_ab_as_mssm(
+      Sqr(fs.get_MFd(2)), fs.get_MGlu(), Sqr(msb_1), Sqr(msb_2), Sin(theta_b),
+      Cos(theta_b), Sqr(fs.get_scale()), -fs.get_vS() * fs.get_Lambdax() / Sqrt(2.),
+      vd / vu, Sqr(vd) + Sqr(vu), fs.get_g3());
+   const double ts_ab_as_difference = (ab_as(1) - ab_as(0)) * Sqr(vu / vs);
+
    // check equality of 1-loop tadpoles again
    // works only if amu = the lightest CP-even Higgs,
    // but not the goldstone boson
    BOOST_CHECK_CLOSE_FRACTION(two_loop_tadpole[0] / vd, td_1_and_2loop_ss - td_ss, 1.0e-10);
    BOOST_CHECK_CLOSE_FRACTION(two_loop_tadpole[1] / vu, tu_1_and_2loop_ss - tu_ss, 1.0e-11);
-   BOOST_CHECK_CLOSE_FRACTION(two_loop_tadpole[2] / vs, ts_1_and_2loop_ss - ts_ss, 1.0e-11);
+   BOOST_CHECK_CLOSE_FRACTION(two_loop_tadpole[2] / vs,
+                              ts_1_and_2loop_ss - ts_ss + ts_ab_as_difference, 1.0e-11);
 }
 
 BOOST_AUTO_TEST_CASE( test_NUTNMSSM_spectrum )

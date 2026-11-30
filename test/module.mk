@@ -4,7 +4,7 @@ include test/SOFTSUSY/module.mk
 DIR      := test
 MODNAME  := test
 WITH_$(MODNAME) := yes
-MODtest_MOD := SM SM_thresholds SplitMSSM MSSM_higgs MSSM_thresholds NMSSM_higgs
+MODtest_MOD := SM SM_thresholds SplitMSSM NMSSM_higgs MSSM_higgs MSSM_thresholds
 MODtest_DEP := $(patsubst %,model_specific/%,$(MODtest_MOD))
 MODtest_INC := $(patsubst %,-Imodel_specific/%,$(MODtest_MOD))
 MODtest_LIB := $(foreach M,$(MODtest_MOD),model_specific/$M/libmodel_specific_$M$(MODULE_LIBEXT))
@@ -76,6 +76,7 @@ TEST_SRC := \
 		$(DIR)/test_mssm_twoloophiggs.cpp \
 		$(DIR)/test_MSSM_2L_limits.cpp \
 		$(DIR)/test_NMSSM_twoloophiggs.cpp \
+		$(DIR)/test_NMSSM_twoloophiggs_reference.cpp \
 		$(DIR)/test_multiindex.cpp \
 		$(DIR)/test_numerics.cpp \
 		$(DIR)/test_observable_problems.cpp \

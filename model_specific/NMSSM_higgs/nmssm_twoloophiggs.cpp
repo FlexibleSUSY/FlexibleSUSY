@@ -68,8 +68,9 @@ Eigen::Matrix<double, 3, 1> tadpole_higgs_2loop_ab_as_nmssm(
 
    Eigen::Matrix<double, 3, 1> result;
    result.head<2>() = t_mssm;
-   // rescale T1 to get TS
-   result(2) = t_mssm(0) * sqr(vu/vs);
+   // rescale the H_u tadpole to get TS: the sbottom sector depends on vd and
+   // vS*vu only (mu_eff = lambda vS/sqrt(2)), so TS/vS = (vu/vS)^2 Tu/vu
+   result(2) = t_mssm(1) * sqr(vu/vs);
 
    return result;
 }
