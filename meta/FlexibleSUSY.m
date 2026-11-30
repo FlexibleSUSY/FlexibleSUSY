@@ -2132,15 +2132,66 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                           } ];
           ];
 
-WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List] :=
-    Module[{maxFinalStateParticles = 2, decaysLists = {}, decayTasks = {}, decaysVertices, numberOfDecayParticles = 0,
+(* Splits a list of strings into consecutive groups with at most maxLines
+   lines each (counting a separating newline between the strings).  A
+   string longer than maxLines forms a group of its own. *)
+GroupStringsByLines[strings:{___String}, maxLines_Integer /; maxLines > 0] :=
+    Module[{groups = {}, current = {}, currentLines = 0, lines},
+           Do[
+              lines = StringCount[str, "\n"] + 1;
+              If[current =!= {} && currentLines + lines > maxLines,
+                 AppendTo[groups, current];
+                 current = {};
+                 currentLines = 0;
+              ];
+              AppendTo[current, str];
+              currentLines += lines;
+              ,
+              {str, strings}
+           ];
+           If[current =!= {}, AppendTo[groups, current]];
+           groups
+          ];
+Utils`MakeUnknownInputDefinition[GroupStringsByLines];
+
+(* The decay amplitudes are written to several files with at most this
+   number of lines each (a single larger amplitude gets a file of its
+   own), because compiling the amplitudes of a large model in one file
+   needs several GB of memory. *)
+$decayAmplitudesMaxLines = 20000;
+
+(* Writes the amplitude definitions (a list of strings) to the files
+   <outputDir>/<M>_decay_amplitudes_<k>.cpp, created from the template,
+   and returns the names of these files. *)
+WriteDecayAmplitudesFiles[amplitudeDefs:{___String}, template_String, outputDir_String] :=
+    Module[{chunks, fileNames},
+           (* remove the files of an earlier code generation, which may
+              have had more files *)
+           DeleteFile /@ FileNames[FlexibleSUSY`FSModelName <> "_decay_amplitudes_*.cpp", outputDir];
+           chunks = GroupStringsByLines[amplitudeDefs, $decayAmplitudesMaxLines];
+           fileNames = Table[FlexibleSUSY`FSModelName <> "_decay_amplitudes_" <> ToString[k] <> ".cpp",
+                             {k, Length[chunks]}];
+           MapThread[
+              WriteOut`ReplaceInFiles[{{template, FileNameJoin[{outputDir, #1}]}},
+                 { "@decayAmplitudesDefs@" -> Utils`StringJoinWithSeparator[#2, "\n"],
+                   Sequence @@ GeneralReplacementRules[]
+                 }]&,
+              {fileNames, chunks}
+           ];
+           fileNames
+          ];
+Utils`MakeUnknownInputDefinition[WriteDecayAmplitudesFiles];
+
+WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
+                 amplitudesTemplate_String, amplitudesOutputDir_String] :=
+    Module[{amplitudesFiles = {}, maxFinalStateParticles = 2, decaysLists = {}, decayTasks = {}, decaysVertices, numberOfDecayParticles = 0,
             enableDecaysCalculationThreads,
             callAllDecaysFunctions = "", callAllDecaysFunctionsInThreads = "",
             decaysListGettersPrototypes = "", decaysListGettersFunctions = "",
             decaysGetters = "", initDecayTable = "",
             decaysCalculationPrototypes = "", decaysCalculationFunctions = "",
             partialWidthCalculationPrototypes = "", partialWidthCalculationFunctions = "",
-            calcAmplitudeSpecializationDecls = "", calcAmplitudeSpecializationDefs = "",
+            calcAmplitudeSpecializationDecls = "", calcAmplitudeSpecializationDefs = {},
             partialWidthSpecializationDecls = "", partialWidthSpecializationDefs = "",
             solverIncludes = "", solver = "", contentOfPath = $Path, modelName, bsmParticleAliasList},
 
@@ -2254,6 +2305,8 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List] :=
 
            {calcAmplitudeSpecializationDecls, calcAmplitudeSpecializationDefs}
                = Decays`CreateTotalAmplitudeSpecializations[decaysLists, FlexibleSUSY`FSModelName];
+           amplitudesFiles = WriteDecayAmplitudesFiles[calcAmplitudeSpecializationDefs,
+                                                       amplitudesTemplate, amplitudesOutputDir];
            With[{temp = Decays`CreatePartialWidthSpecializations[decaysLists, FlexibleSUSY`FSModelName]},
               If[temp =!= {},
                  {partialWidthSpecializationDecls, partialWidthSpecializationDefs}
@@ -2274,7 +2327,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List] :=
                             "@partialWidthCalculationPrototypes@" -> TextFormatting`IndentText[partialWidthCalculationPrototypes],
                             "@partialWidthCalculationFunctions@" -> partialWidthCalculationFunctions,
                             "@calcAmplitudeSpecializationDecls@" -> calcAmplitudeSpecializationDecls,
-                            "@calcAmplitudeSpecializationDefs@" -> calcAmplitudeSpecializationDefs,
+                            "@decayAmplitudesSources@" -> StringJoin[(" \\\n\t\t$(DIR)/decays/" <> #)& /@ amplitudesFiles],
                             "@partialWidthSpecializationDecls@" -> partialWidthSpecializationDecls,
                             "@partialWidthSpecializationDefs@" -> partialWidthSpecializationDefs,
                             "@decaysListGettersPrototypes@" -> IndentText[decaysListGettersPrototypes],
@@ -5459,13 +5512,12 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                                                     {FileNameJoin[{$flexiblesusyTemplateDir, "decays", "decays.cpp.in"}],
                                                      FileNameJoin[{FSOutputDir, "decays", FlexibleSUSY`FSModelName <> "_decays.cpp"}]},
                                                     {FileNameJoin[{$flexiblesusyTemplateDir, "run_decays.cpp.in"}],
-                                                     FileNameJoin[{FSOutputDir,  "run_decays_" <> FlexibleSUSY`FSModelName <> ".cpp"}]}
-
-                                                   }];
-                 WriteOut`ReplaceInFiles[{{FileNameJoin[{$flexiblesusyTemplateDir, "decays", "FlexibleDecay.mk.in"}],
-                                           FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]}},
-                                         {Sequence @@ GeneralReplacementRules[]}
-                 ];
+                                                     FileNameJoin[{FSOutputDir,  "run_decays_" <> FlexibleSUSY`FSModelName <> ".cpp"}]},
+                                                    {FileNameJoin[{$flexiblesusyTemplateDir, "decays", "FlexibleDecay.mk.in"}],
+                                                     FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]}
+                                                   },
+                                                   FileNameJoin[{$flexiblesusyTemplateDir, "decays", "decay_amplitudes_.cpp.in"}],
+                                                   FileNameJoin[{FSOutputDir, "decays"}]];
                  ,
                  Print["Skipping calculating decays as no particles to calculate decays for were found."];
                 ];

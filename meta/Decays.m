@@ -61,7 +61,10 @@ CreateDecaysGetterFunctions::usage="create getters for specific particle decays"
 CreateDecayTableGetterPrototypes::usage="create getter prototypes for C++ decay table.";
 CreateDecayTableGetterFunctions::usage="create getter definitions for C++ decay table.";
 CreateDecayTableInitialization::usage="create C++ initializer for decay table.";
-CreateTotalAmplitudeSpecializations::usage="creates specialized functions for higher-order decays.";
+CreateTotalAmplitudeSpecializations::usage="creates specialized functions for higher-order decays.
+Returns {declarations, definitions}: the declarations as one string, and
+the definitions as a list of strings, one for each decay, so that they can
+be distributed over several files.";
 CreatePartialWidthSpecializations::usage="creates specialized functions for particular decays.";
 
 Begin["`Private`"];
@@ -2483,7 +2486,10 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
            Print["The creation of C++ code for decays took", FSRound[First@specializations, 1], "s"];
            specializations = Last@specializations;
            specializations = Select[specializations, (# =!= {} && # =!= {"", ""})&];
-           Utils`StringJoinWithSeparator[#, "\n"]& /@ Transpose[specializations]
+           If[specializations === {},
+              {"", {}},
+              {Utils`StringJoinWithSeparator[specializations[[All, 1]], "\n"], specializations[[All, 2]]}
+           ]
    ];
 
 CreatePartialWidthSpecializationDecl[decay_FSParticleDecay, modelName_] :=

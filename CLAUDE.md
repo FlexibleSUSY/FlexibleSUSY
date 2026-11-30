@@ -80,9 +80,10 @@ make -j4                               # runs the meta code, then compiles
   LoopTools' `clooptools.h` addresses its cache relative to a common-block array, which
   UBSan reports as out of bounds (suppress `bounds:clooptools.h`). Tests with tolerances
   near 1e-16 can fail at `-O1` by rounding.
-- **Memory:** large generated files such as `models/MRSSM2/decays/MRSSM2_decays.cpp`
-  (about 185k lines) need several GB each to compile, so choose `-j` with the available
-  memory in mind.
+- **Memory:** large generated files can need several GB each to compile with g++, so choose
+  `-j` with the available memory in mind. The decay amplitudes are therefore split into files
+  of at most about 20k lines (see "The decay module" below); a single MRSSM2 decay file of 306k
+  lines took 4 min and 4.2 GB with g++ (74 s, 2.0 GB with clang++).
 - **Mathematica kernels:** depending on the licence, the number of concurrent kernels
   can be limited. When it's exhausted, code generation or a Mathematica test can fail
   with "Invalid password" or SARAH not loading. The meta code also starts parallel
@@ -291,6 +292,13 @@ The code:
   - Topologies are named T1 to T10 as in FeynArts.
   - Each insertion is multiplied by `S_gen/S_class` (FeynArts' `RelativeCF`), as the
     generic expressions contain `1/S_gen`.
+  - Generated files: the `calculate_amplitude` specializations (most of the code) go to
+    `models/<M>/decays/<M>_decay_amplitudes_<n>.cpp`, grouped to at most
+    `$decayAmplitudesMaxLines` (20000) lines each by `WriteDecayAmplitudesFiles`
+    (`meta/FlexibleSUSY.m`, template `templates/decays/decay_amplitudes_.cpp.in`), and listed
+    in the generated `decays/FlexibleDecay.mk`; everything else stays in `<M>_decays.cpp`. All
+    specializations are declared in `<M>_decays.hpp`, which each file includes, so the split
+    can't silently instantiate the primary template instead of a specialization.
 - **Fixed part (`src/decays/`):**
   - `decay_amplitudes.cpp`: squared amplitudes per Lorentz structure (`SSS`, `SSV`,
     `SVV`, `SFF`, `FFS`, `FFV`); `SVV` has a Ward identity check. They are spin-averaged
