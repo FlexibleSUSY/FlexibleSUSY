@@ -33,7 +33,9 @@
 #include <clooptools.h>
 #endif
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 
 namespace softsusy {
 
@@ -342,7 +344,108 @@ double b22(double p,  double m1, double m2, double q) noexcept
        m12 + m22 - p2 / 3.0);
 }
 
-double d0(double m1, double m2, double m3, double m4) noexcept
+namespace
+{
+
+/// kernels of the zero-momentum loop functions as divided differences
+enum class Kernel { x_log_x, x2_log_x };
+
+double kernel(Kernel k, double x) noexcept
+{
+   if (x == 0.) {
+      return 0.;
+   }
+   return k == Kernel::x_log_x ? x * std::log(x) : x * x * std::log(x);
+}
+
+/// Taylor coefficient f^(n)(c)/n! of the kernel at c > 0
+double taylor_coefficient(Kernel k, int n, double c, double log_c) noexcept
+{
+   const double sgn = (n % 2 == 0) ? 1. : -1.;
+   if (k == Kernel::x_log_x) {
+      switch (n) {
+      case 0:
+         return c * log_c;
+      case 1:
+         return log_c + 1.;
+      default:
+         return sgn / (n * (n - 1.) * std::pow(c, n - 1));
+      }
+   }
+   switch (n) {
+   case 0:
+      return c * c * log_c;
+   case 1:
+      return 2. * c * log_c + c;
+   case 2:
+      return log_c + 1.5;
+   default:
+      return -2. * sgn / (n * (n - 1.) * (n - 2.) * std::pow(c, n - 2));
+   }
+}
+
+/**
+ * Divided difference f[x_lo, ..., x_hi] of a kernel over the sorted nodes
+ * x[lo..hi], numerically stable for (nearly) coincident nodes: nodes within
+ * a relative spread of 1e-2 are expanded in a Taylor series around their
+ * centre (the divided difference of (x - c)^n is the complete homogeneous
+ * symmetric polynomial h_{n-r} of the x_i - c), otherwise the recursion
+ * f[x_lo..x_hi] = (f[x_lo+1..x_hi] - f[x_lo..x_hi-1])/(x_hi - x_lo) is
+ * used, which divides by the largest difference.
+ */
+double divided_difference(Kernel k, const double* x, int lo, int hi) noexcept
+{
+   if (lo == hi) {
+      return kernel(k, x[lo]);
+   }
+
+   const double spread = x[hi] - x[lo];
+
+   if (x[lo] > 0. && spread <= 1e-2 * x[lo]) {
+      constexpr int n_terms = 16;
+      const int order = hi - lo;
+      const double c = 0.5 * (x[lo] + x[hi]);
+      const double log_c = std::log(c);
+      // complete homogeneous symmetric polynomials h_0..h_{n_terms-1}
+      std::array<double, n_terms> h{};
+      h[0] = 1.;
+      for (int i = lo; i <= hi; i++) {
+         const double y = x[i] - c;
+         for (int m = 1; m < n_terms; m++) {
+            h[m] += y * h[m - 1];
+         }
+      }
+      double sum = 0.;
+      for (int m = 0; m < n_terms; m++) {
+         sum += taylor_coefficient(k, order + m, c, log_c) * h[m];
+      }
+      return sum;
+   }
+
+   return (divided_difference(k, x, lo + 1, hi) -
+           divided_difference(k, x, lo, hi - 1)) /
+          spread;
+}
+
+template <std::size_t N>
+double divided_difference(Kernel k, std::array<double, N> x) noexcept
+{
+   std::sort(x.begin(), x.end());
+   return divided_difference(k, x.data(), 0, static_cast<int>(N) - 1);
+}
+
+template <class... T>
+int count_zero(T... m) noexcept
+{
+   return ((m == 0. ? 1 : 0) + ...);
+}
+
+} // anonymous namespace
+
+/// the original implementations, used for two or more vanishing masses
+double c0_degenerate_zero(double m1, double m2, double m3) noexcept;
+
+double d0_degenerate_zero(double m1, double m2, double m3, double m4) noexcept
 {
    const double m1sq = sqr(m1);
    const double m2sq = sqr(m2);
@@ -379,21 +482,23 @@ double d0(double m1, double m2, double m3, double m4) noexcept
           m3sq / sqr(m2sq - m3sq) * std::log(m3sq / m2sq) -
           m3sq / (m2sq * (m2sq - m3sq))) / (m3sq - m4sq);
    }
-   return (c0(m1, m3, m4) - c0(m2, m3, m4)) / (m1sq - m2sq);
+   return (c0_degenerate_zero(m1, m3, m4) - c0_degenerate_zero(m2, m3, m4)) /
+          (m1sq - m2sq);
 }
 
-double d27(double m1, double m2, double m3, double m4) noexcept
+double d27_degenerate_zero(double m1, double m2, double m3, double m4) noexcept
 {
    if (is_close(m1, m2, EPSTOL))
       m1 += TOL * 0.01;
 
    const double m12 = sqr(m1), m22 = sqr(m2);
 
-   return (m12 * c0(m1, m3, m4) - m22 * c0(m2, m3, m4))
-      / (4.0 * (m12 - m22));
+   return (m12 * c0_degenerate_zero(m1, m3, m4) -
+           m22 * c0_degenerate_zero(m2, m3, m4)) /
+          (4.0 * (m12 - m22));
 }
 
-double c0(double m1, double m2, double m3) noexcept
+double c0_degenerate_zero(double m1, double m2, double m3) noexcept
 {
 #ifdef USE_LOOPTOOLS
    double q = 100.;
@@ -448,6 +553,50 @@ double c0(double m1, double m2, double m3) noexcept
 
    return (m22 / (m12 - m22) * std::log(m22 / m12) -
            m32 / (m12 - m32) * std::log(m32 / m12)) / (m22 - m32);
+}
+
+/**
+ * C0 at zero momenta, C0(m1, m2, m3) = -g[m1^2, m2^2, m3^2] with g(x) = x log x
+ * (divided difference), numerically stable for nearly degenerate masses.
+ * With two or more vanishing masses the special cases of
+ * c0_degenerate_zero() apply.
+ */
+double c0(double m1, double m2, double m3) noexcept
+{
+   if (count_zero(m1, m2, m3) >= 2) {
+      return c0_degenerate_zero(m1, m2, m3);
+   }
+   return -divided_difference(Kernel::x_log_x,
+                              std::array<double, 3>{sqr(m1), sqr(m2), sqr(m3)});
+}
+
+/**
+ * D0 at zero momenta, D0(m1, .., m4) = -g[m1^2, .., m4^2] with g(x) = x log x,
+ * numerically stable for nearly degenerate masses (needed e.g. for the GIM
+ * cancellation in flavour-changing box diagrams).
+ */
+double d0(double m1, double m2, double m3, double m4) noexcept
+{
+   if (count_zero(m1, m2, m3, m4) >= 2) {
+      return d0_degenerate_zero(m1, m2, m3, m4);
+   }
+   return -divided_difference(
+      Kernel::x_log_x,
+      std::array<double, 4>{sqr(m1), sqr(m2), sqr(m3), sqr(m4)});
+}
+
+/**
+ * D00 (D27) at zero momenta, D00(m1, .., m4) = -k[m1^2, .., m4^2]/4 with
+ * k(x) = x^2 log x, numerically stable for nearly degenerate masses.
+ */
+double d27(double m1, double m2, double m3, double m4) noexcept
+{
+   if (count_zero(m1, m2, m3, m4) >= 2) {
+      return d27_degenerate_zero(m1, m2, m3, m4);
+   }
+   return -0.25 * divided_difference(
+                     Kernel::x2_log_x,
+                     std::array<double, 4>{sqr(m1), sqr(m2), sqr(m3), sqr(m4)});
 }
 
 /**

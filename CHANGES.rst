@@ -95,6 +95,16 @@ New features
 Fixed bugs
 ----------
 
+* The zero-momentum loop functions C0, D0 and D00 of the softsusy loop
+  library (``FlexibleSUSY[31] = 0``), which are also used in the threshold
+  corrections and the box contributions to the muon decay (Delta r), lost
+  all digits for nearly degenerate masses (e.g. squarks or sleptons split
+  only by the fermion masses): D0 and D00 were wrong by up to 100%, C0 by
+  orders of magnitude.  They are now calculated as numerically stable
+  divided differences (relative precision better than 1e-13).  This matters
+  most for flavour-changing box diagrams, whose GIM cancellation needs these
+  functions to high precision.
+
 * [commit XXXXXXXXX]: The widths of :math:`H \to WW` and :math:`H \to ZZ`
   jumped at the :math:`VV` threshold, :math:`m_H = 2 m_V`.  With
   ``FlexibleDecay[4] = 2`` (the default) the width dropped there from the
