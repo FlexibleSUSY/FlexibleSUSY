@@ -173,7 +173,8 @@ endif
 
 ifeq ($(WITH_MSSM), yes)
 TEST_META += \
-		$(DIR)/test_MSSM_unsupported_vertices.m
+		$(DIR)/test_MSSM_unsupported_vertices.m \
+		$(DIR)/test_MSSM_three_body_decays.m
 endif
 
 ifneq ($(OPERATING_SYSTEM),Darwin)

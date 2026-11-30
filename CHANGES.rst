@@ -4,6 +4,16 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* FlexibleDecay can calculate tree-level three-body decays of fermions
+  and scalars (``FSEnableThreeBodyDecays = True`` in the model file; off by
+  default, in development): F -> F f f' (e.g. neutralino, chargino and
+  gluino decays in compressed spectra), S -> S' f f' (e.g. stop -> b
+  sneutrino l) and S -> f f' V with a massive vector (e.g. stop -> b W
+  neutralino), with all diagrams with one propagator and their
+  interference.  As in CalcHEP, a particle gets three-body decays only if
+  all its tree-level two-body decays are closed.  In the MSSM the widths
+  agree with CalcHEP at the same parameters within 2e-4.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
