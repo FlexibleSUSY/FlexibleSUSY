@@ -29,6 +29,14 @@ New features
   HiggsSignals and Lilith. Previously available 2D p-values are marked
   accordingly.
 
+* The code generation now checks the PDG codes of the model, which
+  FlexibleSUSY uses to identify particles in the SLHA output and in the
+  decay tables: it stops if a physical mass eigenstate has the PDG code 0
+  or if two particles or antiparticles share a code, and it warns if a
+  Goldstone boson has a non-zero code.  All models shipped with
+  FlexibleSUSY pass; LRLR prints the warning, because SARAH's model file
+  gives one of the three neutral Goldstone bosons the code 36.
+
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
 
