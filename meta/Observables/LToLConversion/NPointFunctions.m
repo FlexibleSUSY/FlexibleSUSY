@@ -54,15 +54,14 @@ amplitudes[1, Present] = {
 
 order[] = {3, 1, 4, 2};
 
+(* all boxes in D dimensions (see BrDLToDL) *)
 regularization[1] = {
-   boxS -> D,
-   boxU -> D
+   boxAll -> D
 };
 
 momenta[1] = {
    penguinT -> 2,
-   boxS -> 2,
-   boxU -> 2
+   boxAll -> 2
 };
 
 sum[1] = {

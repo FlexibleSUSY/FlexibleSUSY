@@ -24,6 +24,7 @@
 #include "S3_slha_io.hpp"
 #include "S3_two_scale_spectrum_generator.hpp"
 #include "observables/S3_br_d_l_to_d_l.hpp"
+#include "observables/S3_delta_f2.hpp"
 
 #include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
@@ -157,6 +158,63 @@ BOOST_AUTO_TEST_CASE(test_tree_level_leptoquark)
    BOOST_CHECK_GT(std::abs(lfv[5]), 1e-3);
    BOOST_CHECK_CLOSE(lfv[7].real(), -lfv[5].real(), 1.);
    BOOST_CHECK_SMALL(std::abs(other[5]), 1e-2 * std::abs(lfv[5]));
+
+   wcxf::reset_json_flavio("WC_S3.json");
+}
+
+BOOST_AUTO_TEST_CASE(test_leptoquark_boxes_meson_mixing)
+{
+   std::stringstream istr(slha_input);
+
+   S3_slha_io slha_io;
+   slha_io.read_from_stream(istr);
+
+   softsusy::QedQcd qedqcd;
+   S3_input_parameters input;
+   Spectrum_generator_settings settings;
+
+   slha_io.fill(settings);
+   slha_io.fill(qedqcd);
+   slha_io.fill(input);
+
+   settings.set(Spectrum_generator_settings::calculate_observables, 0);
+   Loop_library::set(1);
+
+   S3_spectrum_generator<Two_scale> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.run(qedqcd, input);
+
+   BOOST_REQUIRE(!spectrum_generator.get_problems().have_problem());
+
+   const auto& model = spectrum_generator.get_model();
+
+   wcxf::reset_json_flavio("WC_S3.json");
+
+   // B_s mixing (b -> s) from the boxes with two leptoquarks and two
+   // leptons, whose Dirac chains contain charge-conjugation matrices (the
+   // leptoquark couples q l): with massless leptons
+   //    C_VLL = -(sum_j Y_bj Y_sj^*)^2/(128 Pi^2) (4/m_phi43^2 + 1/m_phi13^2)
+   // (charged leptons with phi43, whose coupling is sqrt(2) times that of
+   // the neutrinos with phi13; 5/(128 Pi^2 m^2) for degenerate masses)
+   const auto res =
+      S3_delta_f2::calculate_Fd_DeltaF2_ListVectorsScalarsBoxes_List01(
+         2, 1, model, qedqcd);
+
+   std::complex<double> lambda = 0.;
+   for (int j = 0; j < 3; j++) {
+      lambda += model.get_YS3L(2, j) * std::conj(model.get_YS3L(1, j));
+   }
+   const double expected =
+      std::norm(lambda) / (128. * Sqr(Pi)) *
+      (4. / Sqr(model.get_Mphi43()) + 1. / Sqr(model.get_Mphi13()));
+
+   BOOST_CHECK_GT(expected, 0.);
+   BOOST_CHECK_CLOSE(std::abs(res[0]), expected, 1.);
+   BOOST_CHECK_LT(res[0].real(), 0.);
+   // only left-handed currents
+   for (int i = 1; i < 8; i++) {
+      BOOST_CHECK_SMALL(std::abs(res[i]), 1e-3 * std::abs(res[0]));
+   }
 
    wcxf::reset_json_flavio("WC_S3.json");
 }

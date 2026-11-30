@@ -22,23 +22,6 @@ diagrams[0, Absent] = {
    }
 };
 
-(* Leptoquark-like scalars with a fermion-number violating coupling to a
-   coloured fermion and the external lepton (see BrDLToDL): their boxes have
-   Dirac chains with charge-conjugation matrices, which aren't mapped to the
-   operator basis yet; they are removed. *)
-fieldClassLP[f_] := (f /. -x_ :> x) /. (h:FeynArts`F | FeynArts`S | FeynArts`V)[n_, ___] :> h[n];
-colouredQLP[f_] := !FreeQ[FeynArts`Indices@fieldClassLP@f, c_Symbol /; SymbolName@c === "Colour"];
-fermionNumberViolatingScalarsLP[lepton_] :=
-   fermionNumberViolatingScalarsLP[lepton] =
-   DeleteDuplicates@Cases[List @@@ FeynArts`M$CouplingMatrices[[All, 1]],
-      {a_, b_, s_} /;
-         MatchQ[{a, b}, {FeynArts`F[__], FeynArts`F[__]} | {-FeynArts`F[__], -FeynArts`F[__]}] &&
-         MatchQ[fieldClassLP@s, FeynArts`S[_]] &&
-         Count[colouredQLP /@ {a, b}, True] === 1 &&
-         MemberQ[fieldClassLP /@ {a, b}, fieldClassLP@lepton] :>
-         First[fieldClassLP@s]
-   ];
-
 diagrams[1, Present] = {
    Vectors -> {
       penguinT -> {"remove external leptons", FreeQ[LoopFields@##, FieldPattern[#, 1|3]]&},
@@ -51,10 +34,7 @@ diagrams[1, Present] = {
    Boxes -> {
       boxAll -> {"remove external fermions", FreeQ[LoopFields@##, FieldPattern[#, 1|2|3|4]]&},
       boxAll -> {"remove massless loop vectors", FreeQ[LoopFields@##, v:FeynArts`V[__] /; FeynArts`TheMass[v] === 0]&},
-      boxAll -> {"remove boxes with two loop vectors", Count[LoopFields@##, FeynArts`V[__], Infinity] < 2&},
-      boxAll -> {"remove fermion-number violating",
-         FreeQ[LoopFields@##, FeynArts`S[Alternatives @@
-            fermionNumberViolatingScalarsLP[Field[#, 1]], ___]]&}
+      boxAll -> {"remove boxes with two loop vectors", Count[LoopFields@##, FeynArts`V[__], Infinity] < 2&}
    }
 };
 
@@ -82,7 +62,7 @@ amplitudes[1, Present] = {
 order[] = {3, 1, 4, 2};
 
 (* boxes in D dimensions: FormCalc's Fierz rearrangement is wrong with
-   Dimension -> 4 (see DeltaF2) *)
+   Dimension -> 4 (see BrDLToDL, DeltaF2) *)
 regularization[1] = {
    boxAll -> D
 };

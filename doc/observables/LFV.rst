@@ -56,9 +56,8 @@ of the running of the coefficients (about 1%). Not included: the dipole
 coefficients in the json file (needed by flavio for e.g.
 :math:`\tau \to \rho \ell` and :math:`\mu \to e` conversion), decays into
 :math:`\eta, \eta'` (no prediction in flavio; they need the strange-quark
-coefficients, which are given, and the :math:`\eta`-:math:`\eta'` mixing),
-and boxes with fermion-number violating scalars (e.g. leptoquarks, as in
-``BrDLToDL``). All models with a CKM matrix calculate
+coefficients, which are given, and the :math:`\eta`-:math:`\eta'` mixing). All models with a CKM matrix
+calculate
 :math:`\tau \to e \pi^0, \mu \pi^0` (``FlexibleSUSYLowEnergy`` 67, 68,
 FWCOEF 70-72 including :math:`\mu \to e`) and :math:`s \to d \tau \ell`
 (FWCOEF 73, 74).

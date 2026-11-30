@@ -86,6 +86,13 @@ New features
   predicts :math:`\Delta M_s, \Delta M_d, \epsilon_K` etc.  Enabled in the
   models with a CKM matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2, S3).
 
+* ``BrDLToDL``, ``BrLToLP``: the box diagrams with scalars that couple
+  fermion-number violating to a quark and a lepton (leptoquarks such as S3)
+  are included; they give e.g. the primed and scalar coefficients of
+  :math:`b \to s \ell\ell` in S3, which have no tree-level part.  All box
+  diagrams of ``BrDLToDL``, ``BrLToLP`` and ``LToLConversion`` are calculated
+  in D dimensions (results in the MSSM unchanged).
+
 * New observable ``BrLToLP``: the branching ratios of
   :math:`\tau \to e \pi^0, \mu \pi^0` and the lepton-quark Wilson
   coefficients of :math:`\ell \to \ell' q \bar{q}` (:math:`q = u, d, s`),
