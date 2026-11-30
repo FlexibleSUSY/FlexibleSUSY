@@ -269,6 +269,20 @@ std::string create_process_string(
    return process_string;
 }
 
+template <typename FieldIn, typename FieldOut1, typename FieldOut2,
+          typename FieldOut3>
+std::string create_process_string(
+   std::array<int, FieldIn::numberOfFieldIndices> const in,
+   std::array<int, FieldOut1::numberOfFieldIndices> const out1,
+   std::array<int, FieldOut2::numberOfFieldIndices> const out2,
+   std::array<int, FieldOut3::numberOfFieldIndices> const out3)
+{
+   return field_as_string<FieldIn>(in) + " -> " +
+          field_as_string<FieldOut1>(out1) + " " +
+          field_as_string<FieldOut2>(out2) + " " +
+          field_as_string<FieldOut3>(out3);
+}
+
 // returns a squared color generator for a 3 point amplitude with FieldIn, FieldOut1 and FieldOut2
 // averaged over inital state colors
 // the generator is guessed from color representations of FieldIn, FieldOut1 and FieldOut2

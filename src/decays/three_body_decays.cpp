@@ -1,0 +1,390 @@
+// ====================================================================
+// This file is part of FlexibleSUSY.
+//
+// FlexibleSUSY is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published
+// by the Free Software Foundation, either version 3 of the License,
+// or (at your option) any later version.
+//
+// FlexibleSUSY is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with FlexibleSUSY.  If not, see
+// <http://www.gnu.org/licenses/>.
+// ====================================================================
+
+#include "three_body_decays.hpp"
+
+#include <gsl/gsl_errno.h>
+#include <gsl/gsl_integration.h>
+#include <gsl/gsl_math.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <complex>
+#include <cstddef>
+#include <memory>
+#include <numbers>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace flexiblesusy
+{
+namespace three_body
+{
+
+namespace
+{
+
+constexpr std::size_t max_intervals = 200;
+
+/// relative mass difference below which a decay is treated as closed
+constexpr double degenerate_threshold = 1e-6;
+
+double sqr(double x) { return x * x; }
+
+/// generated coefficients of a class of decays (FFFF or SFFS)
+using Coefficients = Polynomial (*)(const std::array<double, 4>&,
+                                    const Diagram&, const Diagram&);
+
+/**
+ * |M|^2 summed over spins, prepared for a fixed set of masses and diagrams:
+ * the polynomial coefficients of all pairs of diagrams are calculated once.
+ */
+class Squared_amplitude
+{
+public:
+   Squared_amplitude(Coefficients coefficients, std::size_t n_monomials,
+                     const std::array<double, 4>& masses,
+                     std::span<const Diagram> diagrams,
+                     const Colour_matrix& colour)
+      : m_sq_sum(sqr(masses[0]) + sqr(masses[1]) + sqr(masses[2]) +
+                 sqr(masses[3])),
+        n_monomials(n_monomials), diagrams(diagrams),
+        inverse_denominators(diagrams.size())
+   {
+      for (std::size_t i = 0; i < diagrams.size(); ++i) {
+         for (std::size_t j = i; j < diagrams.size(); ++j) {
+            // interference terms count twice (2 Re[M_D M_E^*])
+            const double c = colour_factor(colour, diagrams[i], diagrams[j]);
+            if (c != 0.) {
+               terms.push_back({coefficients(masses, diagrams[i], diagrams[j]),
+                                i, j, (i == j ? 1. : 2.) * c});
+            }
+         }
+      }
+   }
+
+   double operator()(double s12, double s23)
+   {
+      const double s13 = m_sq_sum - s12 - s23;
+
+      // inverse propagator denominators 1/(q^2 - M^2 + i M Gamma), written
+      // out to avoid the slow general complex division
+      for (std::size_t i = 0; i < diagrams.size(); ++i) {
+         const auto& d = diagrams[i];
+         const double q_sq =
+            d.pairing == 1 ? s23 : (d.pairing == 2 ? s13 : s12);
+         const double re = q_sq - sqr(d.mass);
+         const double im = d.mass * d.width;
+         const double abs_sq = re * re + im * im;
+         inverse_denominators[i] =
+            std::complex<double>(re / abs_sq, -im / abs_sq);
+      }
+
+      // monomials 1, s12, s23, s12^2, s12 s23, s23^2, s12^3, s12^2 s23,
+      // s12 s23^2, s23^3 (only the first n_monomials are used)
+      const std::array<double, 10> mono{1.,
+                                        s12,
+                                        s23,
+                                        s12 * s12,
+                                        s12 * s23,
+                                        s23 * s23,
+                                        s12 * s12 * s12,
+                                        s12 * s12 * s23,
+                                        s12 * s23 * s23,
+                                        s23 * s23 * s23};
+
+      double result = 0.;
+
+      // real arithmetic: std::complex multiplication checks for NaN and inf
+      for (const auto& t : terms) {
+         double p_re = 0., p_im = 0.;
+         for (std::size_t k = 0; k < n_monomials; ++k) {
+            p_re += t.c[k].real() * mono[k];
+            p_im += t.c[k].imag() * mono[k];
+         }
+         // w = 1/den_i * conj(1/den_j)
+         const auto& a = inverse_denominators[t.i];
+         const auto& b = inverse_denominators[t.j];
+         const double w_re = a.real() * b.real() + a.imag() * b.imag();
+         const double w_im = a.imag() * b.real() - a.real() * b.imag();
+         result += t.factor * (p_re * w_re - p_im * w_im);
+      }
+
+      return result;
+   }
+
+private:
+   static double colour_factor(const Colour_matrix& colour, const Diagram& a,
+                               const Diagram& b)
+   {
+      if (colour.empty()) {
+         return 1.;
+      }
+      return colour.at(a.colour).at(b.colour);
+   }
+
+   struct Term {
+      Polynomial c;
+      std::size_t i{}, j{};
+      double factor{};
+   };
+
+   double m_sq_sum{};
+   std::size_t n_monomials{};
+   std::span<const Diagram> diagrams;
+   std::vector<Term> terms;
+   std::vector<std::complex<double>> inverse_denominators;
+};
+
+struct Integration_parameters {
+   std::array<double, 4> masses{};
+   Squared_amplitude* squared_amplitude{nullptr};
+   gsl_integration_workspace* inner_workspace{nullptr};
+   double rel_tolerance{};
+   double s23_min{}, s23_max{};
+   double s23{};
+};
+
+/// limits of s12 at fixed s23
+std::array<double, 2> s12_limits(const std::array<double, 4>& m, double s23)
+{
+   const double sq = std::sqrt(s23);
+   // energies of particles 2 and 1 in the rest frame of (2 3)
+   const double E2 = (s23 - sqr(m[3]) + sqr(m[2])) / (2. * sq);
+   const double E1 = (sqr(m[0]) - s23 - sqr(m[1])) / (2. * sq);
+   const double p2 = std::sqrt(std::max(0., sqr(E2) - sqr(m[2])));
+   const double p1 = std::sqrt(std::max(0., sqr(E1) - sqr(m[1])));
+   const double s = sqr(E1 + E2);
+   return {s - sqr(p1 + p2), s - sqr(p1 - p2)};
+}
+
+double inner_integrand(double s12, void* params)
+{
+   const auto* p = static_cast<const Integration_parameters*>(params);
+   return (*p->squared_amplitude)(s12, p->s23);
+}
+
+/**
+ * Integrand of the integral over phi in [0, pi/2] with
+ * s23 = s23_min + (s23_max - s23_min) sin^2(phi): the inner integral
+ * vanishes like a square root at both ends of the s23 range, which the
+ * substitution removes.
+ */
+double outer_integrand(double phi, void* params)
+{
+   auto* p = static_cast<Integration_parameters*>(params);
+   const double sin_phi = std::sin(phi);
+   const double cos_phi = std::cos(phi);
+   const double range = p->s23_max - p->s23_min;
+   const double s23 = p->s23_min + range * sin_phi * sin_phi;
+   const double jacobian = 2. * range * sin_phi * cos_phi;
+   p->s23 = s23;
+
+   const auto [lo, hi] = s12_limits(p->masses, s23);
+   if (!(hi > lo)) {
+      return 0.;
+   }
+
+   gsl_function inner;
+   inner.function = &inner_integrand;
+   inner.params = params;
+
+   double result = 0.;
+   double error = 0.;
+   gsl_integration_qag(&inner, lo, hi, 0., p->rel_tolerance / 3., max_intervals,
+                       GSL_INTEG_GAUSS21, p->inner_workspace, &result, &error);
+
+   return jacobian * result;
+}
+
+/**
+ * Integrates the squared amplitude over the Dalitz plot,
+ * Gamma = 1/(256 pi^3 m0^3) int ds23 ds12 sum_spins |M|^2 / n_spin,
+ * with n_spin the number of spin states of the decaying particle.
+ */
+Width_result width(const char* name, Coefficients coefficients,
+                   std::size_t n_monomials, int n_spin,
+                   const std::array<double, 4>& masses,
+                   std::span<const Diagram> diagrams,
+                   const Colour_matrix& colour, double rel_tolerance)
+{
+   Width_result result;
+
+   const double m0 = masses[0];
+   const double s23_min = sqr(masses[2] + masses[3]);
+   const double s23_max = sqr(m0 - masses[1]);
+
+   // Nearly degenerate states: the width ~ (m0 - m1 - m2 - m3)^5 is
+   // negligible, and the Dalitz limits suffer from rounding.
+   if (!(s23_max > s23_min) ||
+       m0 - masses[1] - masses[2] - masses[3] <= degenerate_threshold * m0) {
+      return result;
+   }
+
+   // diagrams whose couplings vanish at one vertex don't contribute (e.g.
+   // flavour-violating ones in a model without flavour violation)
+   std::vector<Diagram> contributing;
+   contributing.reserve(diagrams.size());
+   for (const auto& d : diagrams) {
+      const bool zero_a = d.aL == 0. && d.aR == 0.;
+      const bool zero_b = d.bL == 0. && d.bR == 0.;
+      if (!zero_a && !zero_b) {
+         contributing.push_back(d);
+      }
+   }
+
+   if (contributing.empty()) {
+      return result;
+   }
+
+   for (const auto& d : diagrams) {
+      if (d.pairing < 1 || d.pairing > 3) {
+         throw std::invalid_argument(std::string(name) + ": invalid pairing " +
+                                     std::to_string(d.pairing));
+      }
+      if (d.width <= 0. && is_resonant(masses, d)) {
+         throw std::invalid_argument(
+            std::string(name) + ": the propagator with mass " +
+            std::to_string(d.mass) + " can be on shell, but has no width");
+      }
+   }
+
+   using Workspace = std::unique_ptr<gsl_integration_workspace,
+                                     decltype(&gsl_integration_workspace_free)>;
+   const Workspace outer_workspace(
+      gsl_integration_workspace_alloc(max_intervals),
+      &gsl_integration_workspace_free);
+   const Workspace inner_workspace(
+      gsl_integration_workspace_alloc(max_intervals),
+      &gsl_integration_workspace_free);
+
+   Squared_amplitude sq(coefficients, n_monomials, masses, contributing,
+                        colour);
+   Integration_parameters params{masses,        &sq,     inner_workspace.get(),
+                                 rel_tolerance, s23_min, s23_max};
+
+   gsl_function outer;
+   outer.function = &outer_integrand;
+   outer.params = &params;
+
+   // By default, GSL aborts if the requested precision is not reached.
+   // The error estimate is returned instead.
+   gsl_error_handler_t* error_handler = gsl_set_error_handler_off();
+   const int status = gsl_integration_qag(
+      &outer, 0., 0.5 * std::numbers::pi, 0., rel_tolerance, max_intervals,
+      GSL_INTEG_GAUSS21, outer_workspace.get(), &result.value, &result.error);
+   gsl_set_error_handler(error_handler);
+
+   if (status != GSL_SUCCESS) {
+      result.error = std::max(result.error, std::abs(result.value));
+   }
+
+   const double norm =
+      1. / (256. * n_spin * std::pow(std::numbers::pi, 3) * m0 * m0 * m0);
+   result.value *= norm;
+   result.error *= norm;
+
+   return result;
+}
+
+} // anonymous namespace
+
+std::complex<double> evaluate(const Polynomial& c, double s12, double s23)
+{
+   return c[0] + c[1] * s12 + c[2] * s23 + c[3] * (s12 * s12) +
+          c[4] * (s12 * s23) + c[5] * (s23 * s23) + c[6] * (s12 * s12 * s12) +
+          c[7] * (s12 * s12 * s23) + c[8] * (s12 * s23 * s23) +
+          c[9] * (s23 * s23 * s23);
+}
+
+/**
+ * Checks whether the propagator of a diagram can be on shell inside the
+ * Dalitz region, i.e. whether the 2-body decay into the propagator and the
+ * particle at the vertex of the decaying particle is open (and the
+ * propagator can decay into the other two).
+ */
+bool is_resonant(const std::array<double, 4>& m, const Diagram& d)
+{
+   // particles at the other end of the propagator, and the one at the vertex
+   // of the decaying particle
+   const std::array<std::array<int, 3>, 3> legs{
+      {{2, 3, 1}, {1, 3, 2}, {1, 2, 3}}};
+   const auto& l = legs.at(d.pairing - 1);
+   const double q_sq_min = sqr(m[l[0]] + m[l[1]]);
+   const double q_sq_max = sqr(m[0] - m[l[2]]);
+   const double M_sq = sqr(d.mass);
+   return M_sq >= q_sq_min && M_sq <= q_sq_max;
+}
+
+double FFFF_squared_amplitude(const std::array<double, 4>& masses, double s12,
+                              double s23, std::span<const Diagram> diagrams,
+                              const Colour_matrix& colour)
+{
+   Squared_amplitude sq(&FFFF_coefficients, 6, masses, diagrams, colour);
+   return sq(s12, s23);
+}
+
+double SFFS_squared_amplitude(const std::array<double, 4>& masses, double s12,
+                              double s23, std::span<const Diagram> diagrams,
+                              const Colour_matrix& colour)
+{
+   Squared_amplitude sq(&SFFS_coefficients, 6, masses, diagrams, colour);
+   return sq(s12, s23);
+}
+
+Width_result FFFF_width(const std::array<double, 4>& masses,
+                        std::span<const Diagram> diagrams,
+                        const Colour_matrix& colour, double rel_tolerance)
+{
+   return width("FFFF_width", &FFFF_coefficients, 6, 2, masses, diagrams,
+                colour, rel_tolerance);
+}
+
+Width_result SFFS_width(const std::array<double, 4>& masses,
+                        std::span<const Diagram> diagrams,
+                        const Colour_matrix& colour, double rel_tolerance)
+{
+   return width("SFFS_width", &SFFS_coefficients, 6, 1, masses, diagrams,
+                colour, rel_tolerance);
+}
+
+double SFFV_squared_amplitude(const std::array<double, 4>& masses, double s12,
+                              double s23, std::span<const Diagram> diagrams,
+                              const Colour_matrix& colour)
+{
+   Squared_amplitude sq(&SFFV_coefficients, 10, masses, diagrams, colour);
+   return sq(s12, s23);
+}
+
+Width_result SFFV_width(const std::array<double, 4>& masses,
+                        std::span<const Diagram> diagrams,
+                        const Colour_matrix& colour, double rel_tolerance)
+{
+   if (!(masses[3] > 0.)) {
+      throw std::invalid_argument(
+         "SFFV_width: the vector boson must be massive");
+   }
+   return width("SFFV_width", &SFFV_coefficients, 10, 1, masses, diagrams,
+                colour, rel_tolerance);
+}
+
+} // namespace three_body
+} // namespace flexiblesusy
