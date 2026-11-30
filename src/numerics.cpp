@@ -28,6 +28,7 @@
 // #define USE_LOOPTOOLS
 
 #include "numerics.h"
+#include "divided_difference.hpp"
 #include "numerics2.hpp"
 #ifdef USE_LOOPTOOLS
 #include <clooptools.h>
@@ -35,7 +36,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
 
 namespace softsusy {
 
@@ -113,6 +113,20 @@ double fB(const std::complex<double>& xp, const std::complex<double>& xm) noexce
 
    return std::real(-2.0 + fast_log((1.0 - xp)*(1.0 - xm))
       - xp*fast_log(1.0 - 1.0/xp) - xm*fast_log(1.0 - 1.0/xm));
+}
+
+} // anonymous namespace
+
+namespace
+{
+
+using flexiblesusy::divided_difference;
+using flexiblesusy::Log_kernel;
+
+template <class... T>
+int count_zero(T... m) noexcept
+{
+   return ((m == 0. ? 1 : 0) + ...);
 }
 
 } // anonymous namespace
@@ -207,18 +221,11 @@ double b0(double p, double m1, double m2, double q) noexcept
       return -2.0*std::log(p/q) - fB(xp, xm);
    }
 
-   if (is_close(m1, m2, EPSTOL)) {
-      return -2.0*std::log(m1/q);
-   }
-
-   if (m1 < 1.0e-15) {
-      return 1.0 - 2.0*std::log(m2/q);
-   }
-
-   const double m12 = sqr(m1), m22 = sqr(m2);
-
-   return 1.0 - 2.0 * std::log(m2/q)
-        + 2.0 * m12 * std::log(m2/m1) / (m12 - m22);
+   // p = 0: B0 = 1 - g[y1, y2] with g(y) = y log y, y = m^2/q^2
+   // (divided difference, numerically stable for nearly degenerate masses)
+   return 1.0 -
+          divided_difference(Log_kernel::x_log_x,
+                             std::array<double, 2>{sqr(m1 / q), sqr(m2 / q)});
 }
 
 /**
@@ -238,10 +245,12 @@ double db0(double /* s */, double x, double y) noexcept
       return (x + y)/(2*sqr(x - y));
    } else if ((std::abs(x) < 0.0001) && (std::abs(y) < 0.0001)) {
       return 0;
-   } else if (std::abs(y - x) < 0.001) {
-      return (1./12*(1 - y/x) + 1./6)/x;
    }
-   return ((x - y)*(x + y) + 2*x*y*std::log(y/x))/(2*pow3(x - y));
+   // dB0/dp^2 at p = 0: k[x, x, y, y]/2 with k(x) = x^2 log x
+   x = std::abs(x);
+   y = std::abs(y);
+   return 0.5 * divided_difference(Log_kernel::x2_log_x,
+                                   std::array<double, 4>{x, x, y, y});
 }
 
 /// Note that b1 is NOT symmetric in m1 <-> m2!!!
@@ -318,19 +327,13 @@ double b22(double p,  double m1, double m2, double q) noexcept
    const double pTolerance = 1.0e-10;
 
    if (p2 < pTolerance * std::max(m12, m22)) {
-      // m1 == m2 with good accuracy
-      if (is_close(m1, m2, EPSTOL)) {
-         return -m12 * std::log(m1/q) + m12 * 0.5;
-      }
-      // p == 0 limit
-      if (m1 > EPSTOL && m2 > EPSTOL) {
-         return 0.375 * (m12 + m22) - 0.5 *
-            (sqr(m22) * std::log(m2/q) -
-             sqr(m12) * std::log(m1/q)) / (m22 - m12);
-      }
-      return (m1 < EPSTOL)
-         ? 0.375 * m22 - 0.5 * m22 * std::log(m2/q)
-         : 0.375 * m12 - 0.5 * m12 * std::log(m1/q);
+      // p = 0: B22 = 3/8 (m1^2 + m2^2) - q^2 k[y1, y2]/4 with
+      // k(y) = y^2 log y, y = m^2/q^2 (numerically stable divided difference)
+      const double q2 = sqr(q);
+      return 0.375 * (m12 + m22) -
+             0.25 * q2 *
+                divided_difference(Log_kernel::x2_log_x,
+                                   std::array<double, 2>{m12 / q2, m22 / q2});
    }
 
    const double b0Save = b0(p, m1, m2, q);
@@ -344,103 +347,6 @@ double b22(double p,  double m1, double m2, double q) noexcept
        m12 + m22 - p2 / 3.0);
 }
 
-namespace
-{
-
-/// kernels of the zero-momentum loop functions as divided differences
-enum class Kernel { x_log_x, x2_log_x };
-
-double kernel(Kernel k, double x) noexcept
-{
-   if (x == 0.) {
-      return 0.;
-   }
-   return k == Kernel::x_log_x ? x * std::log(x) : x * x * std::log(x);
-}
-
-/// Taylor coefficient f^(n)(c)/n! of the kernel at c > 0
-double taylor_coefficient(Kernel k, int n, double c, double log_c) noexcept
-{
-   const double sgn = (n % 2 == 0) ? 1. : -1.;
-   if (k == Kernel::x_log_x) {
-      switch (n) {
-      case 0:
-         return c * log_c;
-      case 1:
-         return log_c + 1.;
-      default:
-         return sgn / (n * (n - 1.) * std::pow(c, n - 1));
-      }
-   }
-   switch (n) {
-   case 0:
-      return c * c * log_c;
-   case 1:
-      return 2. * c * log_c + c;
-   case 2:
-      return log_c + 1.5;
-   default:
-      return -2. * sgn / (n * (n - 1.) * (n - 2.) * std::pow(c, n - 2));
-   }
-}
-
-/**
- * Divided difference f[x_lo, ..., x_hi] of a kernel over the sorted nodes
- * x[lo..hi], numerically stable for (nearly) coincident nodes: nodes within
- * a relative spread of 1e-2 are expanded in a Taylor series around their
- * centre (the divided difference of (x - c)^n is the complete homogeneous
- * symmetric polynomial h_{n-r} of the x_i - c), otherwise the recursion
- * f[x_lo..x_hi] = (f[x_lo+1..x_hi] - f[x_lo..x_hi-1])/(x_hi - x_lo) is
- * used, which divides by the largest difference.
- */
-double divided_difference(Kernel k, const double* x, int lo, int hi) noexcept
-{
-   if (lo == hi) {
-      return kernel(k, x[lo]);
-   }
-
-   const double spread = x[hi] - x[lo];
-
-   if (x[lo] > 0. && spread <= 1e-2 * x[lo]) {
-      constexpr int n_terms = 16;
-      const int order = hi - lo;
-      const double c = 0.5 * (x[lo] + x[hi]);
-      const double log_c = std::log(c);
-      // complete homogeneous symmetric polynomials h_0..h_{n_terms-1}
-      std::array<double, n_terms> h{};
-      h[0] = 1.;
-      for (int i = lo; i <= hi; i++) {
-         const double y = x[i] - c;
-         for (int m = 1; m < n_terms; m++) {
-            h[m] += y * h[m - 1];
-         }
-      }
-      double sum = 0.;
-      for (int m = 0; m < n_terms; m++) {
-         sum += taylor_coefficient(k, order + m, c, log_c) * h[m];
-      }
-      return sum;
-   }
-
-   return (divided_difference(k, x, lo + 1, hi) -
-           divided_difference(k, x, lo, hi - 1)) /
-          spread;
-}
-
-template <std::size_t N>
-double divided_difference(Kernel k, std::array<double, N> x) noexcept
-{
-   std::sort(x.begin(), x.end());
-   return divided_difference(k, x.data(), 0, static_cast<int>(N) - 1);
-}
-
-template <class... T>
-int count_zero(T... m) noexcept
-{
-   return ((m == 0. ? 1 : 0) + ...);
-}
-
-} // anonymous namespace
 
 /// the original implementations, used for two or more vanishing masses
 double c0_degenerate_zero(double m1, double m2, double m3) noexcept;
@@ -566,7 +472,7 @@ double c0(double m1, double m2, double m3) noexcept
    if (count_zero(m1, m2, m3) >= 2) {
       return c0_degenerate_zero(m1, m2, m3);
    }
-   return -divided_difference(Kernel::x_log_x,
+   return -divided_difference(Log_kernel::x_log_x,
                               std::array<double, 3>{sqr(m1), sqr(m2), sqr(m3)});
 }
 
@@ -581,7 +487,7 @@ double d0(double m1, double m2, double m3, double m4) noexcept
       return d0_degenerate_zero(m1, m2, m3, m4);
    }
    return -divided_difference(
-      Kernel::x_log_x,
+      Log_kernel::x_log_x,
       std::array<double, 4>{sqr(m1), sqr(m2), sqr(m3), sqr(m4)});
 }
 
@@ -595,7 +501,7 @@ double d27(double m1, double m2, double m3, double m4) noexcept
       return d27_degenerate_zero(m1, m2, m3, m4);
    }
    return -0.25 * divided_difference(
-                     Kernel::x2_log_x,
+                     Log_kernel::x2_log_x,
                      std::array<double, 4>{sqr(m1), sqr(m2), sqr(m3), sqr(m4)});
 }
 
@@ -619,15 +525,14 @@ double d1_b0(double /* p2 */, double m2a, double m2b) noexcept
       return (m2a - m2b) * (m2a + m2b) / (2 * pow3(m2a - m2b));
    } else if (m2a < 0.0001 && m2b < 0.0001) {
       return 0.;
-   } else if (std::abs(m2b - m2a) < 0.001) {
-      return 1. / (6 * m2a) + (m2a - m2b) / (12 * sqr(m2a));
    }
 
-   return ((m2a - m2b) * (m2a + m2b) + 2 * m2a * m2b * std::log(m2b / m2a)) /
-          (2 * pow3(m2a - m2b));
+   // k[m2a, m2a, m2b, m2b]/2 with k(x) = x^2 log x (see db0)
+   return 0.5 * divided_difference(Log_kernel::x2_log_x,
+                                   std::array<double, 4>{m2a, m2a, m2b, m2b});
 }
 
-double c00(double m1, double m2, double m3, double q) noexcept
+double c00_degenerate_zero(double m1, double m2, double m3, double q) noexcept
 {
   // taken from Package X
   const double m12 = sqr(m1), m22 = sqr(m2), m32 = sqr(m3), q2 = sqr(q);
@@ -681,6 +586,24 @@ double c00(double m1, double m2, double m3, double q) noexcept
   }
 
   return ans;
+}
+
+/**
+ * C00 at zero momenta, C00 = 3/8 - k[y1, y2, y3]/4 with k(y) = y^2 log y,
+ * y = m^2/q^2 (the UV-divergent part 1/(4 eps) is subtracted), numerically
+ * stable for nearly degenerate masses.  With two or more vanishing masses
+ * the special cases of c00_degenerate_zero() apply.
+ */
+double c00(double m1, double m2, double m3, double q) noexcept
+{
+   if (count_zero(m1, m2, m3) >= 2) {
+      return c00_degenerate_zero(m1, m2, m3, q);
+   }
+   const double q2 = sqr(q);
+   return 0.375 - 0.25 * divided_difference(
+                            Log_kernel::x2_log_x,
+                            std::array<double, 3>{sqr(m1) / q2, sqr(m2) / q2,
+                                                  sqr(m3) / q2});
 }
 
 } // namespace softsusy
