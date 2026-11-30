@@ -680,6 +680,188 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g10n22_VVV(double, double, double,
    double, double, double, const std::complex<double>&, const std::complex<
    double>&, const std::complex<double>&, const std::complex<double>&, double);
 
+Decay_amplitude_FFS calculate_diagram_FFS_t1g1n1_SFF(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t1g2n2_FSS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t1g3n3_VFF(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t1g4n4_FSV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t1g5n5_FVS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t1g6n6_FVV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t2g1n7_SS(double, double, double,
+   double, double, const std::complex<double>&, const std::complex<double>&,
+   const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t2g2n8_SV(double, double, double,
+   double, double, const std::complex<double>&, const std::complex<double>&,
+   const std::complex<double>&, double, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g1n9_SFF(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g2n10_SSS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g3n11_SUU(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g4n12_SSV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g5n13_SVV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double,
+   double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g6n14_VFF(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g7n15_VSS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g8n16_VUU(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g9n17_VSV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t3g10n18_VVV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t4g1n19_FFS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t4g2n20_FFV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t5g1n21_FFS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFS calculate_diagram_FFS_t5g2n22_FFV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t1g1n1_SFF(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t1g2n2_FSS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t1g3n3_VFF(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t1g4n4_FSV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t1g5n5_FVS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t1g6n6_FVV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, double, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t2g1n7_VS(double, double, double,
+   double, double, const std::complex<double>&, const std::complex<double>&,
+   const std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t2g2n8_VV(double, double, double,
+   double, double, const std::complex<double>&, const std::complex<double>&,
+   const std::complex<double>&, const std::complex<double>&, const std::complex
+   <double>&, double, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t3g6n14_VFF(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t3g7n15_VSS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t3g8n16_VUU(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t3g9n17_VSV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t3g10n18_VVV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, double,
+   double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t4g1n19_FFS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t4g2n20_FFV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t5g1n21_FFS(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double);
+
+Decay_amplitude_FFV calculate_diagram_FFV_t5g2n22_FFV(double, double, double,
+   double, double, double, const std::complex<double>&, const std::complex<
+   double>&, const std::complex<double>&, const std::complex<double>&, const
+   std::complex<double>&, const std::complex<double>&, double, double);
+
 } // namespace flexiblesusy
 
 #endif

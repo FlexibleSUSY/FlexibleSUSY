@@ -58,8 +58,9 @@ New features
   sfermions, neutralinos, charginos and the gluino in the MSSM, and Z'
   bosons in U(1)' models.  BSM states that share a multiplet with SM
   particles (e.g. heavy neutrinos mixing with the light ones) aren't
-  included.  Scalars decay at tree level or, if a decay doesn't exist at
-  tree level, at 1 loop; fermions and vector bosons decay at tree level.
+  included.  Scalars and fermions decay at tree level or, if a decay
+  doesn't exist at tree level, at 1 loop (see below); vector bosons decay
+  at tree level.
   The tree-level widths agree with CalcHEP at the same parameters (e.g.
   the MSSM and the B-L-SM within 1e-4, except channels with a final-state
   Z boson, for which FlexibleDecay uses the Z pole mass).  The generated
@@ -67,6 +68,24 @@ New features
   restrict the decays to the Higgs bosons as before, set
   ``FSDecayParticles = {hh, Ah, Hpm}`` (with the model's names) in the
   model file.
+
+* FlexibleDecay now calculates loop-induced decays of fermions at 1 loop, as
+  for scalars: decays of a fermion that don't exist at tree level get the
+  1-loop amplitude.  In the MSSM these are the radiative decays
+  Chi(j) -> Chi(i) gamma and Cha(2) -> Cha(1) gamma and the decays
+  Glu -> Chi(i) g (and Chi(i) -> Glu g); in the MRSSM also
+  Glu -> Chi(i) + sgluon.  Before, these channels were missing from the
+  output, except Cha(2) -> Cha(1) gamma, which had width 0.  The widths of
+  decays into a photon or gluon are calculated from the gauge-invariant
+  (dipole) part of the amplitude; the Ward identity of the amplitudes is
+  checked in the tests.  Compared with SARAH's SPheno at the same parameters,
+  the widths agree within 40% when the same (pole) masses are used inside
+  the loops; with FlexibleDecay's running masses at the scale of the
+  decaying particle they differ by up to a factor 3 in channels where the
+  top mass enters through the higgsino couplings, a difference of higher
+  order.  SARAH's SPheno gives a larger Cha(2) -> Cha(1) gamma width (a
+  factor 3 at our test point), because it calculates the width from the
+  gauge-dependent part of its amplitude.
 
 * The generated decay code is now split into several files of at most
   about 20000 lines, so that large models compile faster in parallel and

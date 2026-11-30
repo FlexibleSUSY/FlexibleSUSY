@@ -293,38 +293,29 @@ double Decay_amplitude_FFS::square() const
 //
 // Massless vector: not given in arXiv:1703.09237; the massive formula can't
 // be evaluated at m_vector = 0, as its p terms are divided by m_vector^2.
-// The polarization sum is -g_{mu nu}, with p = momentum of the decaying
-// fermion; this is only correct for amplitudes that fulfil the Ward
-// identity, as loop-induced decays like Chi(2) -> Chi(1) gamma, and then
-// it is the m_vector -> 0 limit of the massive result.  All six
-// coefficients were checked against Tr[(p2/ + m) G^mu (p1/ + M) Gbar^nu]
-// (-g_{mu nu}) / 2 with explicit Dirac matrices; c6 is -M^3 m (it was
-// -M m (M^2 + m^2)/2 before, a slip without effect so far, as the p terms
-// only appear in loop-induced decays).
+// A massless vector (photon, gluon) couples to a conserved current, so the
+// amplitude fulfils the Ward identity q.M = 0, which fixes the gamma form
+// factors in terms of the p (dipole) form factors (p = momentum of the
+// decaying fermion, M = m_decay, m = m_fermion):
+//    form_factor_gam_left  = -(m form_factor_p_1 + M form_factor_p_2)/2,
+//    form_factor_gam_right = -(M form_factor_p_1 + m form_factor_p_2)/2.
+// Inserting this into the squared amplitude with the polarization sum
+// -g_{mu nu} gives (M^2 - m^2)^2 (|p_1|^2 + |p_2|^2)/4.  As for S -> V V
+// (form_factor_21), only this gauge-invariant part is used, so that the
+// width doesn't depend on a partial cancellation of the gamma form
+// factors (checked with explicit Dirac matrices).  A tree-level coupling to
+// a massless vector, which has no p form factors, gives 0.
 //
-// Both cases agree with SquareAmp_FtoFV of SARAH 4.15.5, whose p terms
-// have the opposite sign.
+// The massive case agrees with SquareAmp_FtoFV of SARAH 4.15.5, whose p
+// terms have the opposite sign.
 double Decay_amplitude_FFV::square() const
 {
    const double m_in_sq = Sqr(m_decay);
    const double m_f_sq = Sqr(m_fermion);
 
    if (m_vector <= massless_vector_threshold) {
-      const double c1 = m_in_sq + m_f_sq;
-      const double c2 = -0.5 * m_in_sq * (m_in_sq + m_f_sq);
-      const double c3 = -4. * m_decay * m_fermion;
-      const double c4 = -m_in_sq * m_fermion;
-      const double c5 = -0.5 * m_decay * (m_in_sq + m_f_sq);
-      const double c6 = -m_in_sq * m_decay * m_fermion;
-
-      return c1 * (AbsSqr(form_factor_gam_left) + AbsSqr(form_factor_gam_right))
-         + c2 * (AbsSqr(form_factor_p_1) + AbsSqr(form_factor_p_2))
-         + 2. * c3 * Re(form_factor_gam_left * Conj(form_factor_gam_right))
-         + 2. * c4 * (Re(form_factor_gam_left * Conj(form_factor_p_1))
-                      + Re(form_factor_gam_right * Conj(form_factor_p_2)))
-         + 2. * c5 * (Re(form_factor_gam_left * Conj(form_factor_p_2))
-                      + Re(form_factor_gam_right * Conj(form_factor_p_1)))
-         + 2. * c6 * Re(form_factor_p_1 * Conj(form_factor_p_2));
+      return 0.25 * Sqr(m_in_sq - m_f_sq) *
+             (AbsSqr(form_factor_p_1) + AbsSqr(form_factor_p_2));
    }
 
    const double m_in_4 = Power4(m_decay);

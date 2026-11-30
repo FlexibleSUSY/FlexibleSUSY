@@ -29,6 +29,20 @@
  * loops scalar-scalar-vector-vector vertices, so the test checks their
  * translation to the CXXDiagrams vertex methods (meta/Decays.m,
  * ConvertCouplingToCPP).
+ *
+ * Ward identity of the generated 1-loop amplitudes Chi(j) -> Chi(i) gamma,
+ * Cha(1) -> Cha(0) gamma and Glu -> Chi(i) g.  For
+ *
+ *    M = ubar(k) [eps*.gamma (gam_left PL + gam_right PR)
+ *                 + eps*.p (p_1 PL + p_2 PR)] u(p)
+ *
+ * with p^2 = M^2, k^2 = m^2 and a massless vector, q.M = 0 requires
+ *
+ *    gam_left  = -(m p_1 + M p_2)/2,   gam_right = -(M p_1 + m p_2)/2 ,
+ *
+ * which checks the generic F -> F V diagrams, including those with the
+ * self-energy on an external fermion leg, and their Majorana fermion
+ * flow.
  */
 
 #define BOOST_TEST_DYN_LINK
@@ -44,6 +58,7 @@
 #include "cxx_qft/MSSM_fields.hpp"
 #include "decays/MSSM_decays.hpp"
 
+#include "decays/decay_amplitudes.hpp"
 #include "decays/flexibledecay_settings.hpp"
 #include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
@@ -67,9 +82,14 @@ double ward_violation(const Amplitude& amp, double p1p2)
    return std::abs(amp.form_factor_g / (-p1p2 * amp.form_factor_21) - 1.);
 }
 
-} // anonymous namespace
+/// MSSM point with tree-level EWSB and tree-level masses everywhere
+struct Tree_level_point {
+   MSSM_mass_eigenstates model;
+   softsusy::QedQcd qedqcd;
+   Physical_input physical_input;
+};
 
-BOOST_AUTO_TEST_CASE(test_ward_identity_S_to_gamma_gamma_and_gamma_Z)
+Tree_level_point make_tree_level_point()
 {
    Loop_library::set(-1);
 
@@ -109,13 +129,27 @@ BOOST_AUTO_TEST_CASE(test_ward_identity_S_to_gamma_gamma_and_gamma_Z)
    model.calculate_DRbar_masses();
    auto physical = model.get_physical();
    physical.Mhh = model.get_Mhh();
+   physical.MChi = model.get_MChi();
+   physical.MCha = model.get_MCha();
+   physical.MGlu = model.get_MGlu();
    model.set_physical(physical);
 
    // the external Z of S -> gamma Z has the pole mass of qedqcd
    auto qedqcd_tree = qedqcd;
    qedqcd_tree.setPoleMZ(model.get_MVZ());
 
-   const MSSM_decays decays(model, qedqcd_tree, physical_input,
+   return {
+      .model = model, .qedqcd = qedqcd_tree, .physical_input = physical_input};
+}
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE(test_ward_identity_S_to_gamma_gamma_and_gamma_Z)
+{
+   const auto point = make_tree_level_point();
+   const MSSM_mass_eigenstates& model = point.model;
+
+   const MSSM_decays decays(model, point.qedqcd, point.physical_input,
                             FlexibleDecay_settings());
    const context_base context{&model};
 
@@ -138,5 +172,83 @@ BOOST_AUTO_TEST_CASE(test_ward_identity_S_to_gamma_gamma_and_gamma_Z)
 
       BOOST_CHECK_SMALL(ward_violation(aa, 0.5 * mh * mh), 1e-8);
       BOOST_CHECK_SMALL(ward_violation(az, 0.5 * (mh * mh - mz * mz)), 1e-6);
+   }
+}
+
+namespace
+{
+
+/// relative violation of the Ward identity of F -> F gamma/g
+double ward_violation_FFV(const Decay_amplitude_FFV& amp)
+{
+   const double M = amp.m_decay;
+   const double m = amp.m_fermion;
+   const auto gl = -0.5 * (m * amp.form_factor_p_1 + M * amp.form_factor_p_2);
+   const auto gr = -0.5 * (M * amp.form_factor_p_1 + m * amp.form_factor_p_2);
+   return (std::abs(amp.form_factor_gam_left - gl) +
+           std::abs(amp.form_factor_gam_right - gr)) /
+          (std::abs(gl) + std::abs(gr));
+}
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE(test_ward_identity_F_to_F_gamma_and_F_g)
+{
+   const auto point = make_tree_level_point();
+   const MSSM_mass_eigenstates& model = point.model;
+
+   const MSSM_decays decays(model, point.qedqcd, point.physical_input,
+                            FlexibleDecay_settings());
+   const context_base context{&model};
+
+   for (int j = 1; j < 4; j++) {
+      for (int i = 0; i < j; i++) {
+         const auto amp =
+            decays.calculate_amplitude<fields::Chi, fields::Chi, fields::VP>(
+               context, {j}, {i}, {});
+         BOOST_TEST_MESSAGE(
+            "Chi(" << j << ") -> Chi(" << i << ") gamma: M = " << amp.m_decay
+                   << ", m = " << amp.m_fermion << ", p_1 = "
+                   << amp.form_factor_p_1 << ", p_2 = " << amp.form_factor_p_2
+                   << ", gam_left = " << amp.form_factor_gam_left
+                   << ", gam_right = " << amp.form_factor_gam_right);
+         BOOST_REQUIRE_GT(
+            std::abs(amp.form_factor_p_1) + std::abs(amp.form_factor_p_2), 0.);
+         // 1e-12 typically; Chi(3) -> Chi(2) gamma (M - m = 2.4 GeV) gives
+         // 1e-7, as the Passarino-Veltman reduction of the 3-point
+         // functions loses digits for small Gram determinants ~ (M^2 - m^2)^2
+         BOOST_CHECK_SMALL(ward_violation_FFV(amp), 1e-6);
+      }
+   }
+
+   {
+      const auto amp =
+         decays.calculate_amplitude<fields::Cha, fields::Cha, fields::VP>(
+            context, {1}, {0}, {});
+      BOOST_TEST_MESSAGE("Cha(1) -> Cha(0) gamma: M = "
+                         << amp.m_decay << ", m = " << amp.m_fermion
+                         << ", p_1 = " << amp.form_factor_p_1
+                         << ", p_2 = " << amp.form_factor_p_2
+                         << ", gam_left = " << amp.form_factor_gam_left
+                         << ", gam_right = " << amp.form_factor_gam_right);
+      // the photon also couples to the external charginos, so this
+      // checks the diagrams with self-energies on the external legs
+      BOOST_REQUIRE_GT(
+         std::abs(amp.form_factor_p_1) + std::abs(amp.form_factor_p_2), 0.);
+      BOOST_CHECK_SMALL(ward_violation_FFV(amp), 1e-10);
+   }
+
+   for (int i = 0; i < 4; i++) {
+      const auto amp =
+         decays.calculate_amplitude<fields::Glu, fields::Chi, fields::VG>(
+            context, {}, {i}, {});
+      BOOST_TEST_MESSAGE("Glu -> Chi(" << i << ") g: M = " << amp.m_decay
+                                       << ", m = " << amp.m_fermion
+                                       << ", p_1 = " << amp.form_factor_p_1
+                                       << ", p_2 = " << amp.form_factor_p_2);
+      BOOST_REQUIRE_GT(
+         std::abs(amp.form_factor_p_1) + std::abs(amp.form_factor_p_2), 0.);
+      BOOST_TEST_MESSAGE("Ward violation: " << ward_violation_FFV(amp));
+      BOOST_CHECK_SMALL(ward_violation_FFV(amp), 1e-8);
    }
 }
