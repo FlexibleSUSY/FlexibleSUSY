@@ -80,6 +80,7 @@ TEST_SRC := \
 		$(DIR)/test_NMSSM_twoloophiggs.cpp \
 		$(DIR)/test_multiindex.cpp \
 		$(DIR)/test_numerics.cpp \
+		$(DIR)/test_oblique_parameters.cpp \
 		$(DIR)/test_observable_problems.cpp \
 		$(DIR)/test_pmns.cpp \
 		$(DIR)/test_problems.cpp \
@@ -173,6 +174,8 @@ endif
 ifeq ($(WITH_MSSM), yes)
 TEST_META += \
 		$(DIR)/test_MSSM_unsupported_vertices.m
+TEST_SRC += \
+		$(DIR)/test_MSSM_oblique_parameters.cpp
 endif
 
 ifneq ($(OPERATING_SYSTEM),Darwin)
@@ -427,6 +430,21 @@ ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
 		$(DIR)/test_THDMII_FlexibleDecay.cpp
 endif
+endif
+
+ifeq ($(WITH_THDMII),yes)
+TEST_SRC += \
+		$(DIR)/test_THDMII_oblique_parameters.cpp
+endif
+
+ifeq ($(WITH_SM),yes)
+TEST_SRC += \
+		$(DIR)/test_SM_oblique_parameters.cpp
+endif
+
+ifeq ($(WITH_SSM),yes)
+TEST_SRC += \
+		$(DIR)/test_SSM_oblique_parameters.cpp
 endif
 
 ifeq ($(ENABLE_GM2CALC) $(WITH_THDMII),yes yes)
@@ -1469,6 +1487,14 @@ $(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.x: $(LIBSSMSemiAnalytic)
 $(DIR)/test_SSMSemiAnalytic_consistent_solutions.x: $(LIBSSMSemiAnalytic) $(LIBSSM)
 
 $(DIR)/test_THDMII_FlexibleDecay.x: $(LIBTHDMII)
+
+$(DIR)/test_THDMII_oblique_parameters.x: $(LIBTHDMII)
+
+$(DIR)/test_MSSM_oblique_parameters.x: $(LIBMSSM)
+
+$(DIR)/test_SM_oblique_parameters.x: $(LIBSM)
+
+$(DIR)/test_SSM_oblique_parameters.x: $(LIBSSM)
 
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_ewsb.x: $(LIBTHDMIIEWSBAtMZSemiAnalytic)
 

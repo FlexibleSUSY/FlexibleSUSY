@@ -66,3 +66,12 @@ MediumPoleMassPrecision  = {};
 LowPoleMassPrecision     = {};
 
 FSCalculateDecays = True;
+
+ExtraSLHAOutputBlocks = {
+   {FlexibleSUSYLowEnergy,
+           {{81, FlexibleSUSYObservable`ObliqueParameters[S]},
+            {82, FlexibleSUSYObservable`ObliqueParameters[T]},
+            {83, FlexibleSUSYObservable`ObliqueParameters[U]}
+           }
+   }
+};

@@ -47,6 +47,7 @@ LIBFLEXI_SRC := \
 		$(wildcard $(DIR)/observables/*/*.cpp) \
 		$(DIR)/numerics.cpp \
 		$(DIR)/numerics2.cpp \
+		$(DIR)/oblique_parameters.cpp \
 		$(DIR)/observables.cpp \
 		$(DIR)/observable_problems.cpp \
 		$(DIR)/observable_problems_format.cpp \
@@ -143,6 +144,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/names.hpp \
 		$(DIR)/numerics.h \
 		$(DIR)/numerics2.hpp \
+		$(DIR)/oblique_parameters.hpp \
 		$(DIR)/observables.hpp \
 		$(DIR)/observable_problems.hpp \
 		$(DIR)/observable_problems_format.hpp \

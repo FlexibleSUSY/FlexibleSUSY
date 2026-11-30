@@ -1279,6 +1279,49 @@ the CP-violating MSSM, add the following to the FlexibleSUSY model file::
                 {25, FlexibleSUSYObservable``EDM[Fe[3]]} } }
     };
 
+Oblique parameters S, T, U
+``````````````````````````
+
+FlexibleSUSY can calculate the oblique parameters :math:`S`, :math:`T`
+and :math:`U` of new physics at the 1-loop level in any model whose
+electroweak symmetry is broken by Higgs doublets.
+
+=================================== ====================================================
+ Observable                          Symbol
+=================================== ====================================================
+ :math:`S`                           ``FlexibleSUSYObservable`ObliqueParameters[S]``
+ :math:`T`                           ``FlexibleSUSYObservable`ObliqueParameters[T]``
+ :math:`U`                           ``FlexibleSUSYObservable`ObliqueParameters[U]``
+=================================== ====================================================
+
+They are calculated from the transverse W, Z, photon and photon-Z
+self-energies of the model minus those of a Standard Model reference,
+with the definitions of the PDG review "Electroweak model and
+constraints on new physics" (self-energies at :math:`p^2 = M_Z^2` and
+:math:`M_W^2`, as in SARAH/SPheno).  The SM reference has the same
+gauge couplings, running W and Z masses, fermion masses and CKM matrix
+as the model, and a Higgs boson with the running mass of the CP-even
+scalar of the model with the largest coupling to Z bosons.  Therefore
+the SM contributions cancel exactly, the result is UV finite and does
+not depend on the renormalization scale, and a light Higgs boson with
+SM couplings gives no contribution.  All masses and couplings are the
+tree-level running ones at the scale at which the observables are
+calculated (the pole mass scale), in the 't Hooft-Feynman gauge.
+
+Models in which the W and Z masses don't fulfil :math:`M_W = M_Z
+\cos\theta_W` at tree level (e.g. Higgs triplets) or in which the Z
+mixes with further neutral gauge bosons have additional tree-level
+contributions, which are not included.
+
+Example::
+
+    ExtraSLHAOutputBlocks = {
+       {FlexibleSUSYLowEnergy,
+               {{81, FlexibleSUSYObservable``ObliqueParameters[S]},
+                {82, FlexibleSUSYObservable``ObliqueParameters[T]},
+                {83, FlexibleSUSYObservable``ObliqueParameters[U]} } }
+    };
+
 
 Output blocks
 -------------

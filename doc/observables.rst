@@ -18,6 +18,9 @@ List of observables computed by ``FlexibleSUSY``
 
   - :math:`$b \to s \gamma$`
 
+- oblique parameters :math:`$S$`, :math:`$T$`, :math:`$U$` of new physics
+  (see ``doc/model_file.rst``)
+
 - `FlexibleDecay <observables/FlexibleDecay.rst>`_
 
   - SM decays of Higgs scalars with relevant higher order corrections

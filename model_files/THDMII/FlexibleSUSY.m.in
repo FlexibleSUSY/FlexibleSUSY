@@ -70,7 +70,10 @@ ExtraSLHAOutputBlocks = {
          {21, FlexibleSUSYObservable`AMM[Fe[2]]},
          {22, FlexibleSUSYObservable`AMMUncertainty[Fe[2]]},
          {26, FlexibleSUSYObservable`aMuonGM2Calc},
-         {27, FlexibleSUSYObservable`aMuonGM2CalcUncertainty}
+         {27, FlexibleSUSYObservable`aMuonGM2CalcUncertainty},
+         {81, FlexibleSUSYObservable`ObliqueParameters[S]},
+         {82, FlexibleSUSYObservable`ObliqueParameters[T]},
+         {83, FlexibleSUSYObservable`ObliqueParameters[U]}
       }
    }
 };
