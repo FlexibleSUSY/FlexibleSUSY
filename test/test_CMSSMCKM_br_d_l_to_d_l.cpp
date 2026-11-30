@@ -25,6 +25,7 @@
 #include "CMSSMCKM_slha_io.hpp"
 #include "observables/CMSSMCKM_br_d_l_to_d_l.hpp"
 #include "observables/CMSSMCKM_br_p_to_l_nu.hpp"
+#include "observables/CMSSMCKM_delta_f2.hpp"
 #include "test_CMSSMCKM.hpp"
 
 #include "json.hpp"
@@ -34,6 +35,7 @@
 #include "wcxf.hpp"
 #include "wrappers.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -601,6 +603,63 @@ BOOST_AUTO_TEST_CASE(test_B_to_tau_nu)
    const auto j = nlohmann::json::parse(ifs);
    const auto CSR = read_wc(j, "CSR_butaunutau");
    BOOST_CHECK_CLOSE(CSR.real(), res[nutau + 3].real(), 1e-10);
+
+   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+}
+
+BOOST_AUTO_TEST_CASE(test_meson_mixing)
+{
+   std::stringstream istr(slha_input);
+
+   CMSSMCKM_slha_io slha_io;
+   slha_io.read_from_stream(istr);
+
+   softsusy::QedQcd qedqcd;
+   CMSSMCKM_input_parameters input;
+   Spectrum_generator_settings settings;
+
+   slha_io.fill(settings);
+   slha_io.fill(qedqcd);
+   slha_io.fill(input);
+
+   settings.set(Spectrum_generator_settings::calculate_observables, 0);
+   Loop_library::set(1);
+
+   const CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
+
+   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+
+   const auto ckm = qedqcd.get_complex_ckm();
+
+   // B_s (b -> s) and B_d (b -> d) mixing
+   for (const int qo : {1, 0}) {
+      const auto res =
+         CMSSMCKM_delta_f2::calculate_Fd_DeltaF2_ListVectorsScalarsBoxes_List01(
+            2, qo, model, qedqcd);
+      const auto CVLL = res[0];
+
+      // In the CMSSM the flavour violation comes from the CKM matrix only
+      // (minimal flavour violation): the boxes (charginos with up-type
+      // squarks, charged Higgs bosons with top quarks) give C_VLL
+      // proportional to (V_tb V_tq^*)^2, in the phase convention of the
+      // CKM matrix of the input, and the right-handed operators are
+      // suppressed by the down-type quark masses.
+      const std::complex<double> lambda = ckm(2, 2) * std::conj(ckm(2, qo));
+      const auto ratio = CVLL / Sqr(lambda);
+      BOOST_CHECK_GT(std::abs(CVLL), 0.);
+      // phase of C_VLL relative to lambda^2: 0 or Pi
+      const double phase = std::abs(std::arg(ratio));
+      BOOST_CHECK_SMALL(std::min(phase, Pi - phase), 1e-3);
+      BOOST_CHECK_SMALL(std::abs(res[1]), 1e-3 * std::abs(CVLL)); // C_VRR
+      BOOST_CHECK_SMALL(std::abs(res[2]), 1e-2 * std::abs(CVLL)); // C_VLR
+
+      // the json file contains the coefficients
+      std::ifstream ifs("WC_CMSSMCKM.json");
+      const auto j = nlohmann::json::parse(ifs);
+      const auto CVLL_json = read_wc(j, qo == 1 ? "CVLL_bsbs" : "CVLL_bdbd");
+      BOOST_CHECK_CLOSE(CVLL_json.real(), CVLL.real(), 1e-10);
+      BOOST_CHECK_CLOSE(CVLL_json.imag(), CVLL.imag(), 1e-10);
+   }
 
    wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }

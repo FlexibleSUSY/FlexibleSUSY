@@ -12,7 +12,8 @@ more observables for each sector that FlexibleSUSY writes are calculated
 (see DEFAULT_OBSERVABLES): b -> s gamma, b -> d gamma, b -> s l l',
 b -> d l l', s -> d l l' (including lepton flavour violating final states),
 b -> s nu nu, b -> d nu nu, s -> d nu nu and the charged currents
-d -> u l nu (P -> l nu, R(D), R(D*)). Each observable is printed
+d -> u l nu (P -> l nu, R(D), R(D*)) and meson mixing (Delta M_s,
+Delta M_d, S_psiphi, S_psiK, eps_K, x_D). Each observable is printed
 with its Standard Model prediction and the ratio of the two (if the
 Standard Model prediction isn't zero).
 Requires the flavio and wilson packages.
@@ -68,6 +69,13 @@ DEFAULT_OBSERVABLES = [
     'BR(B+->taunu)',
     'Rtaul(B->Dlnu)',
     'Rtaul(B->D*lnu)',
+    # meson mixing (Delta F = 2)
+    'DeltaM_s',
+    'DeltaM_d',
+    'S_psiphi',
+    'S_psiK',
+    'eps_K',
+    'x_D',
 ]
 
 

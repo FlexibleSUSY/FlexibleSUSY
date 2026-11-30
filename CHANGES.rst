@@ -78,6 +78,14 @@ New features
   :math:`R(D^{(*)})`).  Enabled for all 16 decays in the models with a CKM
   matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2, S3).
 
+* New observable ``DeltaF2``: the new physics Wilson coefficients of
+  meson mixing (:math:`B_s, B_d, K, D`), :math:`C_{VLL}, C_{VRR}, C_{VLR},
+  C_{SLL}, C_{SRR}, C_{SLR}, C_{TLL}, C_{TRR}` in the flavio basis, at tree
+  level (flavour-changing neutral bosons) or from the one-loop box diagrams,
+  written to the FLHA blocks and to ``WC_<model>.json``, so that flavio
+  predicts :math:`\Delta M_s, \Delta M_d, \epsilon_K` etc.  Enabled in the
+  models with a CKM matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2, S3).
+
 * The script ``utils/calc_flavio_observables.py`` calculates flavour
   observables with flavio from ``WC_<model>.json`` (by default for each
   sector FlexibleSUSY writes, e.g. BR(B->Xsgamma), BR(Bs->mumu), R_K,

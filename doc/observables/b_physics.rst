@@ -348,3 +348,51 @@ a :math:`q^2` bin are appended with colons, e.g. ``'<Rmue>(B+->Kll):1.1:6'``.
 .. _flavio: https://flav-io.github.io/
 
 .. _here: https://flav-io.github.io/docs/installation.html
+++++++++++++++++++++++++++++++++++++++++++++
+Meson mixing (:math:`\Delta F = 2`)
+++++++++++++++++++++++++++++++++++++++++++++
+
+``DeltaF2[Fd[3] -> Fd[2], {Vectors, Scalars, Boxes}, {0, 1}]`` calculates the
+new physics Wilson coefficients of the :math:`\Delta F = 2` operators of
+:math:`B_s` mixing (``Fd[3] -> Fd[1]`` for :math:`B_d`, ``Fd[2] -> Fd[1]`` for
+:math:`K`, ``Fu[1] -> Fu[2]`` for :math:`D` mixing) in the flavio basis,
+:math:`\mathcal{L} = \sum_i C_i O_i` (in :math:`\text{GeV}^{-2}`, without a
+normalization factor) with
+
+.. math::
+
+   O_{VLL} &= (\bar{q}_j \gamma^\mu P_L q_i)(\bar{q}_j \gamma_\mu P_L q_i), &
+   O_{VLR} &= (\bar{q}_j \gamma^\mu P_L q_i)(\bar{q}_j \gamma_\mu P_R q_i), \\
+   O_{SLL} &= (\bar{q}_j P_L q_i)(\bar{q}_j P_L q_i), &
+   O_{SLR} &= (\bar{q}_j P_L q_i)(\bar{q}_j P_R q_i), \\
+   O_{TLL} &= (\bar{q}_j \sigma^{\mu\nu} P_L q_i)(\bar{q}_j \sigma_{\mu\nu} P_L q_i),
+
+and :math:`O_{VRR}, O_{SRR}, O_{TRR}` with :math:`P_L \leftrightarrow P_R`
+(colour-singlet currents), for :math:`q_i \to q_j`. The entries are
+:math:`C_{VLL}, C_{VRR}, C_{VLR}, C_{SLL}, C_{SRR}, C_{SLR}, C_{TLL},
+C_{TRR}`, written to the FLHA blocks (e.g. ``03050305 4141`` for
+:math:`C_{VLL}` of :math:`(\bar{s} b)(\bar{s} b)`) and to ``WC_<model>.json``
+(e.g. ``CVLL_bsbs``), from which flavio predicts :math:`\Delta M_s`,
+:math:`\Delta M_d`, :math:`\epsilon_K`, :math:`S_{\psi\phi}`, ... (it adds the
+Standard Model part itself).
+
+The amplitude of :math:`q_i q_i \to q_j q_j` is calculated at zero external
+momenta with NPointFunctions: at tree level the exchange of bosons with
+flavour-changing neutral couplings, at one loop the box diagrams (in the
+MSSM: chargino-squark, neutralino- and gluino-squark, charged Higgs-top and
+W-charged Higgs boxes). FormCalc brings all Dirac chains, also those of the
+crossed and Majorana-fermion boxes, into the order :math:`[\bar{3}\,
+\Gamma\, 1][\bar{4}\, \Gamma'\, 2]` with Fierz identities, and the colour
+factor of each diagram is split into the structures
+:math:`\delta_{31}\delta_{42}` and :math:`\delta_{32}\delta_{41}`. The
+coefficients follow from the first structure; the second one must agree
+with them (a warning is printed otherwise), which checks the colour factors
+and the Fierz rearrangement. With the loop level ``{0, 1}`` (leading order)
+the tree level is used if it is present, otherwise the boxes. Diagrams with
+only Standard Model fields (W, Goldstone bosons, up-type quarks, the SM-like
+Higgs) are removed. Not included: double penguins (two-loop order, but
+enhanced at large :math:`\tan\beta` in the MSSM), QCD corrections to the
+matching, and boxes with the external quarks in the loop. The coefficients
+are given at the scale of the model; flavio runs them down. The quark
+phases are converted to the convention of the CKM matrix of the input. All
+models with a CKM matrix calculate the four mixings (FWCOEF 66-69).

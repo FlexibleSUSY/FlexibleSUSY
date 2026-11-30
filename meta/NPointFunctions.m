@@ -33,13 +33,15 @@ GetParticleName;
 NPointFunction;
 IsNPointFunction;
 ApplySubexpressions;
+ExternalColour::usage = "ExternalColour[i] is the colour index of the i-th external \
+field in the colour factors of an n-point function (incoming fields first).";
 
 SetAttributes[
    {
       LoopLevel, Regularize, UseCache, ZeroExternalMomenta, OnShellFlag,
       OperatorsOnly, ExceptLoops, KeepProcesses, Irreducible, Triangles,
       GenericS, GenericF, GenericV, GenericU, GenericSum, GenericIndex,
-      LorentzIndex, Mat, DiracChain, Observable
+      LorentzIndex, Mat, DiracChain, Observable, ExternalColour
    },
    {Protected}
 ];
@@ -66,7 +68,12 @@ IsClassFields[list_] := MatchQ[list, {{__}..}];
 
 IsCombinatoricalFactors[list_] := MatchQ[list, {__Integer}];
 
-IsColorProjector[function_] := MatchQ[function, Identity|SARAH`Delta];
+(* A colour projector is Identity, SARAH`Delta (every colour factor is a
+   number times a Kronecker delta of the two external colours) or a function
+   that maps a colour factor to a number, e.g. the coefficient of one colour
+   structure of four external coloured fields, written with
+   ExternalColour[i]. *)
+IsColorProjector[function_] := MatchQ[function, Identity|SARAH`Delta|_Function];
 
 IsColorFactors[list_] := MatchQ[list, {__}];
 
@@ -664,9 +671,14 @@ Module[{projectedFactors},
    projectedFactors = Switch[projection,
       Identity,
          colorfactors,
+      _Function,
+         Map[projection, colorfactors, {2}],
       _,
          Utils`AssertOrQuit[
-            And@@Flatten[MatchQ[#, _projection]&/@#&/@ RemoveNumbers@colorfactors],
+            (* the indices of ExternalColour are kept: Delta[i, i] would
+               evaluate *)
+            And@@Flatten[MatchQ[#, _projection]&/@#&/@ RemoveNumbers[colorfactors /.
+               ExternalColour[i_] :> Symbol["NPointFunctions`Private`externalColour" <> ToString@i]]],
             ExtractColorFactor::errMultipleStructures,
             colorfactors,
             projection
@@ -680,6 +692,18 @@ Module[{projectedFactors},
    ];
    projectedFactors
 ];
+(* Colour factor of a diagram (in the main kernel, where SARAH and
+   CXXDiagrams are loaded), with the colour indices of the external fields
+   (the first nExternal fields of the indexed diagram) named
+   ExternalColour[i], so that colour projectors can distinguish them. *)
+ColourFactorWithExternalIndices[indexed_List, graph_, nExternal_Integer] :=
+Module[{colourIndices, rules},
+   colourIndices[k_] := Cases[indexed[[k]],
+      s_Symbol /; StringStartsQ[SymbolName@s, "ct"], {0, Infinity}];
+   rules = Flatten@Table[Thread[colourIndices[k] -> ExternalColour[k]], {k, nExternal}];
+   CXXDiagrams`ColourFactorForIndexedDiagramFromGraph[indexed, graph] /. rules
+];
+
 ExtractColorFactor::errMultipleStructures = "Some color factors in `1` have no head `2`.";
 ExtractColorFactor::errNotNumber = "Some color factors in `1` are not numbers.";
 ExtractColorFactor // secure;

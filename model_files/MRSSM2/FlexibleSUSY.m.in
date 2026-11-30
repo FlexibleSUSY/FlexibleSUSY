@@ -199,7 +199,11 @@ ExtraSLHAOutputBlocks = {
            {62, FlexibleSUSYObservable`BrPToLNu[{Fu[1], Fd[3]}, Fe[3], {Vectors, Scalars}]},
            {63, FlexibleSUSYObservable`BrPToLNu[{Fu[2], Fd[3]}, Fe[1], {Vectors, Scalars}]},
            {64, FlexibleSUSYObservable`BrPToLNu[{Fu[2], Fd[3]}, Fe[2], {Vectors, Scalars}]},
-           {65, FlexibleSUSYObservable`BrPToLNu[{Fu[2], Fd[3]}, Fe[3], {Vectors, Scalars}]}}},
+           {65, FlexibleSUSYObservable`BrPToLNu[{Fu[2], Fd[3]}, Fe[3], {Vectors, Scalars}]},
+           {66, FlexibleSUSYObservable`DeltaF2[Fd[3] -> Fd[2], {Vectors, Scalars, Boxes}, {0, 1}]},
+           {67, FlexibleSUSYObservable`DeltaF2[Fd[3] -> Fd[1], {Vectors, Scalars, Boxes}, {0, 1}]},
+           {68, FlexibleSUSYObservable`DeltaF2[Fd[2] -> Fd[1], {Vectors, Scalars, Boxes}, {0, 1}]},
+           {69, FlexibleSUSYObservable`DeltaF2[Fu[1] -> Fu[2], {Vectors, Scalars, Boxes}, {0, 1}]}}},
    {IMFWCOEF, {{1, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]}, {Vectors, Scalars, Boxes}, {0, 1}]},
              {2, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[1]} -> {Fd[2], Fe[1]}, {Vectors, Scalars, Boxes}, {0, 1}]},
              {3, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[1]} -> {Fd[2], Fv[1]}, {Vectors, Scalars, Boxes}, {0, 1}]},
@@ -264,7 +268,11 @@ ExtraSLHAOutputBlocks = {
              {62, FlexibleSUSYObservable`BrPToLNu[{Fu[1], Fd[3]}, Fe[3], {Vectors, Scalars}]},
              {63, FlexibleSUSYObservable`BrPToLNu[{Fu[2], Fd[3]}, Fe[1], {Vectors, Scalars}]},
              {64, FlexibleSUSYObservable`BrPToLNu[{Fu[2], Fd[3]}, Fe[2], {Vectors, Scalars}]},
-             {65, FlexibleSUSYObservable`BrPToLNu[{Fu[2], Fd[3]}, Fe[3], {Vectors, Scalars}]}}}
+             {65, FlexibleSUSYObservable`BrPToLNu[{Fu[2], Fd[3]}, Fe[3], {Vectors, Scalars}]},
+             {66, FlexibleSUSYObservable`DeltaF2[Fd[3] -> Fd[2], {Vectors, Scalars, Boxes}, {0, 1}]},
+             {67, FlexibleSUSYObservable`DeltaF2[Fd[3] -> Fd[1], {Vectors, Scalars, Boxes}, {0, 1}]},
+             {68, FlexibleSUSYObservable`DeltaF2[Fd[2] -> Fd[1], {Vectors, Scalars, Boxes}, {0, 1}]},
+             {69, FlexibleSUSYObservable`DeltaF2[Fu[1] -> Fu[2], {Vectors, Scalars, Boxes}, {0, 1}]}}}
 };
 
 FSCalculateDecays = True;
