@@ -86,6 +86,14 @@ New features
   predicts :math:`\Delta M_s, \Delta M_d, \epsilon_K` etc.  Enabled in the
   models with a CKM matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2, S3).
 
+* New observable ``BrLToLP``: the branching ratios of
+  :math:`\tau \to e \pi^0, \mu \pi^0` and the lepton-quark Wilson
+  coefficients of :math:`\ell \to \ell' q \bar{q}` (:math:`q = u, d, s`),
+  written to the FLHA blocks and to ``WC_<model>.json``, so that flavio
+  predicts also e.g. :math:`\tau \to K^0 \ell` (with the new
+  :math:`s \to d \tau \ell` entries of ``BrDLToDL``).  Enabled in the
+  models with a CKM matrix.
+
 * The script ``utils/calc_flavio_observables.py`` calculates flavour
   observables with flavio from ``WC_<model>.json`` (by default for each
   sector FlexibleSUSY writes, e.g. BR(B->Xsgamma), BR(Bs->mumu), R_K,

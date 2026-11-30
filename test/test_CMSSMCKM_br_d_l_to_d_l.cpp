@@ -24,6 +24,7 @@
 #include "CMSSMCKM_b_to_s_gamma.hpp"
 #include "CMSSMCKM_slha_io.hpp"
 #include "observables/CMSSMCKM_br_d_l_to_d_l.hpp"
+#include "observables/CMSSMCKM_br_l_to_l_p.hpp"
 #include "observables/CMSSMCKM_br_p_to_l_nu.hpp"
 #include "observables/CMSSMCKM_delta_f2.hpp"
 #include "test_CMSSMCKM.hpp"
@@ -660,6 +661,80 @@ BOOST_AUTO_TEST_CASE(test_meson_mixing)
       BOOST_CHECK_CLOSE(CVLL_json.real(), CVLL.real(), 1e-10);
       BOOST_CHECK_CLOSE(CVLL_json.imag(), CVLL.imag(), 1e-10);
    }
+
+   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+}
+
+BOOST_AUTO_TEST_CASE(test_tau_to_mu_pi0)
+{
+   // the same point with mu-tau slepton mixing
+   std::string input(slha_input);
+   const auto replace = [&input](const std::string& from,
+                                 const std::string& to) {
+      const auto pos = input.find(from);
+      BOOST_REQUIRE(pos != std::string::npos);
+      input.replace(pos, from.size(), to);
+   };
+   replace("  2  3     0.00000000E+00   # ml2(2,3)",
+           "  2  3     2.50000000E+04   # ml2(2,3)");
+   replace("  3  2     0.00000000E+00   # ml2(3,2)",
+           "  3  2     2.50000000E+04   # ml2(3,2)");
+   std::stringstream istr(input);
+
+   CMSSMCKM_slha_io slha_io;
+   slha_io.read_from_stream(istr);
+
+   softsusy::QedQcd qedqcd;
+   CMSSMCKM_input_parameters input_parameters;
+   Spectrum_generator_settings settings;
+
+   slha_io.fill(settings);
+   slha_io.fill(qedqcd);
+   slha_io.fill(input_parameters);
+
+   settings.set(Spectrum_generator_settings::calculate_observables, 0);
+   Loop_library::set(1);
+
+   const CMSSMCKM_slha model =
+      setup_CMSSMCKM(input_parameters, qedqcd, settings);
+
+   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+
+   const auto mu =
+      CMSSMCKM_br_l_to_l_p::calculate_Fe_to_Fe_P_ListVectorsScalarsBoxes_List01(
+         2, 1, model, qedqcd);
+   const auto e =
+      CMSSMCKM_br_l_to_l_p::calculate_Fe_to_Fe_P_ListVectorsScalarsBoxes_List01(
+         2, 0, model, qedqcd);
+
+   // entries: 0 BR, then S_LL, S_LR, S_RL, S_RR, V_LL, V_LR, V_RL, V_RR,
+   // T_LL, T_RR for u (1-10), d (11-20), s (21-30)
+   constexpr int u = 1, d = 11, s = 21;
+   constexpr int SLR = 1, SRL = 2, VLL = 4;
+
+   BOOST_CHECK_GT(mu[0].real(), 0.);
+   // no tau-e mixing
+   BOOST_CHECK_SMALL(e[0].real(), 1e-30);
+
+   // The vector coefficients come from flavour-universal penguins and boxes
+   // with degenerate squarks: equal for d and s.
+   BOOST_CHECK_CLOSE(mu[d + VLL].real(), mu[s + VLL].real(), 0.1);
+   // The scalar coefficients come from the Higgs penguins: proportional to
+   // the quark masses.
+   const double ratio = model.get_MFd(1) / model.get_MFd(0);
+   BOOST_CHECK_CLOSE(mu[s + SRL].real() / mu[d + SRL].real(), ratio, 5.);
+
+   // the json file contains the coefficients in flavio's names
+   std::ifstream ifs("WC_CMSSMCKM.json");
+   const auto j = nlohmann::json::parse(ifs);
+   const auto CVLL = read_wc(j, "CVLL_taumuuu");
+   BOOST_CHECK_CLOSE(CVLL.real(), mu[u + VLL].real(), 1e-10);
+   BOOST_CHECK_CLOSE(CVLL.imag(), mu[u + VLL].imag(), 1e-10);
+   // (taubar_L mu_R)(dbar_R d_L) is the conjugate of (mubar P_L tau)(dbar P_R
+   // d)
+   const auto CSRL = read_wc(j, "CSRL_mutaudd");
+   BOOST_CHECK_CLOSE(CSRL.real(), mu[d + SLR].real(), 1e-10);
+   BOOST_CHECK_CLOSE(CSRL.imag(), -mu[d + SLR].imag(), 1e-10);
 
    wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }

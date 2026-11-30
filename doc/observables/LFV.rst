@@ -19,3 +19,46 @@ Lepton
 +++++++++++++++++++++
 
 ...
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+:math:`\tau \to \pi^0 \ell` and lepton-quark Wilson coefficients
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+``BrLToLP[Fe[3] -> Fe[2], {Vectors, Scalars, Boxes}, {0, 1}]`` calculates
+:math:`\text{BR}(\tau \to \mu \pi^0)` (``Fe[3] -> Fe[1]`` for
+:math:`\tau \to e \pi^0`) and the coefficients of the lepton-quark operators
+of :math:`\ell \to \ell' q \bar{q}` for :math:`q = u, d, s`,
+
+.. math::
+
+   \mathcal{L} = \sum_{X,Y} C^q_{S,XY} (\bar{\ell}' P_X \ell)(\bar{q} P_Y q)
+   + C^q_{V,XY} (\bar{\ell}' \gamma^\mu P_X \ell)(\bar{q} \gamma_\mu P_Y q)
+   + C^q_{T,XX} (\bar{\ell}' \sigma^{\mu\nu} P_X \ell)(\bar{q} \sigma_{\mu\nu} P_X q)
+
+(in :math:`\text{GeV}^{-2}`). The first entry (written to
+``FlexibleSUSYLowEnergy``) is the branching ratio, followed by
+:math:`C_{S,LL}, C_{S,LR}, C_{S,RL}, C_{S,RR}, C_{V,LL}, C_{V,LR}, C_{V,RL},
+C_{V,RR}, C_{T,LL}, C_{T,RR}` for u, d and s (written to the FLHA blocks,
+e.g. ``13150202 4141`` for :math:`C^u_{V,LL}` of
+:math:`(\bar{\mu} \ldots \tau)(\bar{u} \ldots u)`). The coefficients are also
+written to ``WC_<model>.json`` in flavio's names (sectors ``mutau``, ``taue``,
+``mue``, e.g. ``CVLL_taumuuu``), from which flavio predicts e.g.
+:math:`\text{BR}(\tau \to \pi^0 \ell)` and, together with the coefficients
+of :math:`s \to d \tau \ell` from ``BrDLToDL``, :math:`\text{BR}(\tau \to K^0
+\ell)`. The amplitude of :math:`\ell q \to \ell' q` is calculated at zero
+external momenta at the leading order of each coefficient: tree-level
+exchange of vector and scalar bosons where present, otherwise one loop
+(photon penguin from the lepton-photon form factors, Z and Higgs penguins,
+boxes). The branching ratio uses the formula of flavio with
+:math:`f_\pi = 130.2` MeV, the :math:`\tau` lifetime of the PDG and the
+scalar coefficients combined with the quark masses at the scale of the
+model; it agrees with flavio's result from the json file within the effect
+of the running of the coefficients (about 1%). Not included: the dipole
+coefficients in the json file (needed by flavio for e.g.
+:math:`\tau \to \rho \ell` and :math:`\mu \to e` conversion), decays into
+:math:`\eta, \eta'` (no prediction in flavio; they need the strange-quark
+coefficients, which are given, and the :math:`\eta`-:math:`\eta'` mixing),
+and boxes with fermion-number violating scalars (e.g. leptoquarks, as in
+``BrDLToDL``). All models with a CKM matrix calculate
+:math:`\tau \to e \pi^0, \mu \pi^0` (``FlexibleSUSYLowEnergy`` 67, 68,
+FWCOEF 70-72 including :math:`\mu \to e`) and :math:`s \to d \tau \ell`
+(FWCOEF 73, 74).

@@ -1,0 +1,341 @@
+// ====================================================================
+// This file is part of FlexibleSUSY.
+//
+// FlexibleSUSY is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published
+// by the Free Software Foundation, either version 3 of the License,
+// or (at your option) any later version.
+//
+// FlexibleSUSY is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with FlexibleSUSY.  If not, see
+// <http://www.gnu.org/licenses/>.
+// ====================================================================
+
+
+/**
+ * @file @ModelName@_@filename@.cpp
+ *
+ * This file was generated at @DateAndTime@ with FlexibleSUSY
+ * @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
+ */
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <complex>
+#include <string>
+#include <valarray>
+
+#include "@ModelName@_mass_eigenstates.hpp"
+#include "cxx_qft/@ModelName@_qft.hpp"
+
+#include "@ModelName@_@filename@.hpp"
+#include "@ModelName@_FFV_form_factors.hpp"
+#include "logger.hpp"
+#include "lowe.h"
+#include "numerics2.hpp"
+#include "wcxf.hpp"
+#include "wrappers.hpp"
+
+@npf_headers@
+
+namespace flexiblesusy {
+
+namespace @ModelName@_cxx_diagrams {
+namespace npointfunctions {
+
+@npf_definitions@
+
+} // namespace npointfunctions
+} // namespace @ModelName@_cxx_diagrams
+
+namespace {
+
+/// number of four-fermion operators: S_XY (4), V_XY (4), T_XX (2)
+constexpr int number_of_operators = 10;
+
+using Operators = Eigen::Array<std::complex<double>, number_of_operators, 1>;
+
+/// Dirac structures [3 X 1][4 Y 2] = (lbar' ... l)(qbar ... q), P_X on l, P_Y on q
+enum Structure : int { S_LL, S_LR, S_RL, S_RR, V_LL, V_LR, V_RL, V_RR, T_LL, T_RR };
+
+/// number of entries of the result: BR and 10 coefficients for u, d, s
+constexpr int number_of_results = 1 + 3 * number_of_operators;
+
+using Result = Eigen::Array<std::complex<double>, number_of_results, 1>;
+
+std::valarray<std::complex<double>> zero(
+   int /* generationIndex1 */,
+   int /* generationIndex2 */,
+   const @ModelName@_mass_eigenstates&,
+   bool){
+   std::valarray<std::complex<double>> res {0.0, 0.0, 0.0, 0.0};
+   return res;
+}
+
+/**
+ * @brief BR(l -> l' pi0) from the coefficients of u and d, as in flavio
+ *        (flavio/physics/taudecays/taupl.py; Pich et al.): the amplitude
+ *        ubar_l' (g_L P_L + g_R P_R) u_l with
+ *
+ *    v_L = f_pi ((C^u_VLR - C^u_VLL) - (C^d_VLR - C^d_VLL))/(2 sqrt 2),
+ *    v_R = f_pi ((C^u_VRR - C^u_VRL) - (C^d_VRR - C^d_VRL))/(2 sqrt 2),
+ *    s_X = f_pi m_pi^2/(m_u + m_d) (...)/(2 sqrt 2) (the same with S),
+ *    g_L = s_L - v_L m_l' + v_R m_l,  g_R = s_R - v_R m_l' + v_L m_l.
+ *
+ * The scalar coefficients are combined with the quark masses at the scale of
+ * the model, as (m_u + m_d) C_S doesn't run at leading order in QCD.
+ *
+ * @param cu coefficients of u
+ * @param cd coefficients of d
+ * @param ml mass of the decaying lepton
+ * @param mlp mass of the final lepton
+ * @param mu up-quark mass (at the scale of the coefficients)
+ * @param md down-quark mass (at the scale of the coefficients)
+ * @param width_l total width of the decaying lepton
+ *
+ * @return branching ratio (0 if the decay isn't kinematically allowed)
+ */
+double br_l_to_l_pi0(const Operators& cu, const Operators& cd, double ml, double mlp,
+                     double mu, double md, double width_l)
+{
+   // flavio's values (FLAG 2019 decay constant, PDG mass)
+   constexpr double f_pi = 0.1302;
+   constexpr double m_pi = 0.1349768;
+
+   if (ml <= mlp + m_pi || width_l <= 0.) {
+      return 0.;
+   }
+
+   const double norm = f_pi / (2. * std::sqrt(2.));
+   const double norm_s = norm * m_pi * m_pi / (mu + md);
+
+   const auto vL = norm * ((cu[V_LR] - cu[V_LL]) - (cd[V_LR] - cd[V_LL]));
+   const auto vR = norm * ((cu[V_RR] - cu[V_RL]) - (cd[V_RR] - cd[V_RL]));
+   const auto sL = norm_s * ((cu[S_LR] - cu[S_LL]) - (cd[S_LR] - cd[S_LL]));
+   const auto sR = norm_s * ((cu[S_RR] - cu[S_RL]) - (cd[S_RR] - cd[S_RL]));
+   const auto gL = sL - vL * mlp + vR * ml;
+   const auto gR = sR - vR * mlp + vL * ml;
+
+   const double amp2 = ((std::norm(gL) + std::norm(gR)) * (ml * ml + mlp * mlp - m_pi * m_pi)
+                        + 4. * ml * mlp * (gL.real() * gR.real() + gL.imag() * gR.imag())) / 2.;
+   const double lambda = (ml * ml - Sqr(mlp + m_pi)) * (ml * ml - Sqr(mlp - m_pi));
+   const double width = std::sqrt(std::max(lambda, 0.)) / (16. * Pi * ml * ml * ml) * amp2;
+
+   return width / width_l;
+}
+
+/**
+ * @brief Writes the lepton-quark coefficients of l_i -> l_o q qbar to the
+ *        json file WC_@ModelName@.json in the WCxf format [1712.05298] for
+ *        flavio (sectors mutau, taue, mue; dimension GeV^-2, L = sum C O).
+ *
+ * flavio's names, e.g. for tau -> mu: CVLL_taumuuu = (mubar_L gamma tau_L)
+ * (ubar_L gamma u_L), CVLR_uutaumu = (ubar_L gamma u_L)(mubar_R gamma tau_R),
+ * CSRL_taumuuu = (mubar_L tau_R)(ubar_R u_L); the scalar and tensor operators
+ * with the other lepton chirality are given for the opposite transition,
+ * CSRL_mutauuu = (taubar_L mu_R)(ubar_R u_L), i.e. the complex conjugates of
+ * the coefficients of their hermitian conjugates.
+ *
+ * @param c coefficients for u, d, s (entries 1-30 of the result)
+ * @param li generation index of the incoming lepton
+ * @param lo generation index of the outgoing lepton
+ * @param scale renormalization scale of the coefficients
+ */
+void write_flavio_json(const Result& c, int li, int lo, double scale)
+{
+   static const std::array<std::string, 3> leptons = {"e", "mu", "tau"};
+   static const std::array<std::string, 3> quarks = {"uu", "dd", "ss"};
+
+   if (li == lo || li < 0 || li > 2 || lo < 0 || lo > 2 || li < lo) {
+      return;
+   }
+
+   const std::string io = leptons.at(li) + leptons.at(lo);
+   const std::string oi = leptons.at(lo) + leptons.at(li);
+
+   wcxf::Values values;
+   for (int q = 0; q < 3; q++) {
+      const auto C = [&](int i) { return c[1 + q * number_of_operators + i]; };
+      const std::string& qq = quarks.at(q);
+      values.push_back({"CVLL_" + io + qq, C(V_LL)});
+      values.push_back({"CVRR_" + io + qq, C(V_RR)});
+      values.push_back({"CVLR_" + io + qq, C(V_LR)});
+      values.push_back({"CVLR_" + qq + io, C(V_RL)});
+      values.push_back({"CSRL_" + io + qq, C(S_RL)});
+      values.push_back({"CSRR_" + io + qq, C(S_RR)});
+      values.push_back({"CTRR_" + io + qq, C(T_RR)});
+      values.push_back({"CSRL_" + oi + qq, std::conj(C(S_LR))});
+      values.push_back({"CSRR_" + oi + qq, std::conj(C(S_LL))});
+      values.push_back({"CTRR_" + oi + qq, std::conj(C(T_LL))});
+   }
+
+   wcxf::update_json_flavio("WC_@ModelName@.json", scale, values);
+}
+
+} // anonymous namespace
+
+using namespace @ModelName@_cxx_diagrams;
+using namespace @ModelName@_FFV_form_factors;
+
+namespace @namespace@ {
+
+using ffv_function = std::valarray<std::complex<double>> (*)
+   (int, int, const @ModelName@_mass_eigenstates&, bool);
+
+using npf_function = std::array<std::complex<double>, number_of_operators> (*)
+   (const @ModelName@_mass_eigenstates&, const std::array<int,4>&, const std::array<Eigen::Vector4d,0>&);
+
+/// n-point function of a loop level that isn't calculated
+std::array<std::complex<double>, number_of_operators> no_npf(
+   const @ModelName@_mass_eigenstates&, const std::array<int,4>&,
+   const std::array<Eigen::Vector4d,0>&)
+{
+   return {};
+}
+
+/**
+ * @return four-fermion coefficients from the photon penguin of the lepton
+ *         line (lepton-photon form factors ff, see BrDLToDL) for the quark
+ *         Q of generation g (without overall i)
+ */
+template <class Q, class A, class T>
+Operators embed_photon(const @ModelName@_mass_eigenstates& model, const T& ff, int g)
+{
+   context_base context {model};
+   using vertex = Vertex<typename Q::lorentz_conjugate, Q, A>;
+   const auto value = vertex::evaluate({g, g}, context);
+   const auto qL = value.left();
+   const auto qR = value.right();
+
+   Operators res = Operators::Zero();
+   res[V_LL] = - ff[0] * qL;
+   res[V_LR] = - ff[0] * qR;
+   res[V_RL] = - ff[1] * qL;
+   res[V_RR] = - ff[1] * qR;
+   return res;
+}
+
+/**
+ * @return four-fermion coefficients of the n-point function (without
+ *         overall i; tensor operators with sigma^munu, see BrDLToDL)
+ */
+template <npf_function Name>
+Operators fix_tensors_sign(const @ModelName@_mass_eigenstates& model, int li, int lo, int g)
+{
+   const auto npf = Name(model, std::array<int,4>{li, g, lo, g}, std::array<Eigen::Vector4d, 0>{});
+   Operators res(npf.data());
+   res[T_LL] = - res[T_LL];
+   res[T_RR] = - res[T_RR];
+   return res;
+}
+
+/// loop levels of the coefficients (bit mask)
+constexpr int tree_level = 1;
+constexpr int one_loop = 2;
+constexpr int leading_order = tree_level | one_loop;
+
+/// relative size of a tree-level coefficient (compared with the largest
+/// one-loop coefficient) above which it counts as present
+constexpr double tree_level_threshold = 1e-6;
+
+/**
+ * Coefficients of L = sum C_XY (lbar' Gamma_X l)(qbar Gamma_Y q) for one
+ * quark: -npf (see the G4 convention in BrDLToDL), plus the photon penguin
+ * at one loop; at the leading order the tree level is used for each
+ * coefficient where it is present, otherwise one loop.
+ */
+template <class Q, class Photon, npf_function npf_tree, npf_function npf_loop, int levels>
+Operators coefficients(const @ModelName@_mass_eigenstates& model, int li, int lo, int g,
+                       const std::valarray<std::complex<double>>& form_factors)
+{
+   const Operators tree = - fix_tensors_sign<npf_tree>(model, li, lo, g);
+   Operators loop = - fix_tensors_sign<npf_loop>(model, li, lo, g);
+   if constexpr ((levels & one_loop) != 0) {
+      loop -= embed_photon<Q, Photon>(model, form_factors, g);
+   }
+
+   if constexpr (levels == tree_level) {
+      return tree;
+   } else if constexpr (levels == one_loop) {
+      return loop;
+   }
+
+   const double loop_scale = loop.abs().maxCoeff();
+   Operators res;
+   for (int i = 0; i < number_of_operators; i++) {
+      res[i] = std::abs(tree[i]) > tree_level_threshold * loop_scale ? tree[i] : loop[i];
+   }
+   return res;
+}
+
+/**
+ * @tparam Lepton, Up, Down, Photon fields
+ * @tparam photon lepton-photon form factors (zero if not calculated)
+ * @tparam tree_u, tree_d, loop_u, loop_d n-point functions of l q -> l' q at
+ *         tree level and one loop for up- and down-type quarks (no_npf if
+ *         not calculated)
+ * @tparam levels tree_level, one_loop or leading_order
+ * @param li generation index of the incoming lepton
+ * @param lo generation index of the outgoing lepton
+ * @param model mass eigenstates
+ * @param qedqcd low-energy data (lepton masses)
+ * @param write_json write the coefficients to WC_@ModelName@.json
+ *
+ * @return BR(l -> l' pi0) and the coefficients C_XY for u, d, s (see
+ *         WriteOut.m) at the scale of the model
+ */
+template <class Lepton, class Up, class Down, class Photon, ffv_function photon,
+          npf_function tree_u, npf_function tree_d, npf_function loop_u, npf_function loop_d,
+          int levels>
+Result forge(int li, int lo,
+             const @ModelName@_mass_eigenstates& model,
+             const softsusy::QedQcd& qedqcd,
+             bool write_json)
+{
+   Result res = Result::Zero();
+
+   if (li == lo) {
+      WARNING("@namespace@: l_" << li << " -> l_" << lo << " is not lepton flavour violating.");
+      return res;
+   }
+
+   context_base context {model};
+
+   const auto form_factors = photon(li, lo, model, false);
+
+   const Operators cu = coefficients<Up, Photon, tree_u, loop_u, levels>(model, li, lo, 0, form_factors);
+   const Operators cd = coefficients<Down, Photon, tree_d, loop_d, levels>(model, li, lo, 0, form_factors);
+   const Operators cs = coefficients<Down, Photon, tree_d, loop_d, levels>(model, li, lo, 1, form_factors);
+
+   res.segment<number_of_operators>(1) = cu;
+   res.segment<number_of_operators>(1 + number_of_operators) = cd;
+   res.segment<number_of_operators>(1 + 2 * number_of_operators) = cs;
+
+   // only tau -> e pi0, tau -> mu pi0 are kinematically allowed
+   if (li == 2) {
+      static const std::array<softsusy::EMass, 3> lepton_masses = {
+         softsusy::mElectron, softsusy::mMuon, softsusy::mTau};
+      const double ml = qedqcd.displayMass(lepton_masses.at(li));
+      const double mlp = qedqcd.displayMass(lepton_masses.at(lo));
+      // tau lifetime 290.3e-15 s (PDG), as in flavio
+      constexpr double width_tau = 6.582119569e-25 / 290.3e-15;
+      res[0] = br_l_to_l_pi0(cu, cd, ml, mlp, context.mass<Up>({0}), context.mass<Down>({0}), width_tau);
+   }
+
+   if (write_json) {
+      write_flavio_json(res, li, lo, model.get_scale());
+   }
+
+   return res;
+}
+
+@calculate_definitions@
+
+} // namespace @namespace@
+} // namespace flexiblesusy
