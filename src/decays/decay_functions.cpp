@@ -17,6 +17,7 @@
 // ====================================================================
 
 #include <cmath>
+#include <complex>
 #include <limits>
 
 #include "decay_functions.hpp"
@@ -291,6 +292,62 @@ unsigned int number_of_active_flavours(softsusy::QedQcd const& qedqcd, double m)
    if (m > qedqcd.displayMass(softsusy::mTop)) { nf++; }
 
    return nf;
+}
+
+/**
+ * Width of the decay of a charged fermion F into a neutral fermion F' and
+ * a charged pion through a virtual W boson, F -> F' W* -> F' pi, for
+ * mass differences of the order of the pion mass (hep-ph/9607421).
+ *
+ * The F'-F-W vertex is i gamma^mu (cL PL + cR PR) for the chain
+ * [ubar(F') ... u(F)], with g the SU(2) gauge coupling, so that cL/g and
+ * cR/g are the mixing factors.  The W is exchanged at q^2 = m_pi^2, so the
+ * four-fermion coupling is the Fermi constant, g^2/(8 m_W^2) -> G_F/sqrt(2),
+ * with the quark current (g/sqrt(2)) V_ud ubar gamma_mu PL d.  With
+ * <0|A_mu|pi(p)> = i f_pi p_mu and the Dirac equation the amplitude is that
+ * of a scalar coupling S_L PL + S_R PR with
+ *
+ *    S_L = A (m_in cR - m_out cL),   S_R = A (m_in cL - m_out cR),
+ *    A = 2 G_F V_ud f_pi / g.
+ *
+ * In the limit of a pure wino (cL = cR = g, m_in ~ m_out) the width is
+ * 2 G_F^2 |V_ud|^2 f_pi^2 Delta m^3/pi sqrt(1 - m_pi^2/Delta m^2).
+ *
+ * @param m_in mass of the decaying fermion
+ * @param m_out mass of the neutral fermion
+ * @param cL left-handed coupling of the F'-F-W vertex
+ * @param cR right-handed coupling of the F'-F-W vertex
+ * @param g SU(2) gauge coupling (the normalization of cL and cR)
+ * @param G_F Fermi constant
+ * @param V_ud modulus of the CKM matrix element V_ud
+ *
+ * @return partial width, 0 if the decay is closed
+ */
+double fermion_to_fermion_pion_width(double m_in, double m_out,
+                                     std::complex<double> cL,
+                                     std::complex<double> cR, double g,
+                                     double G_F, double V_ud) noexcept
+{
+   const double m_pi = pion_charged_mass;
+
+   if (m_in <= m_out + m_pi || g == 0.) {
+      return 0.;
+   }
+
+   const double A = 2. * G_F * V_ud * pion_decay_constant / g;
+   const std::complex<double> S_L = A * (m_in * cR - m_out * cL);
+   const std::complex<double> S_R = A * (m_in * cL - m_out * cR);
+
+   // sum over spins of |M|^2 of F -> F' S with the scalar couplings S_L, S_R
+   const double sum_sq =
+      (std::norm(S_L) + std::norm(S_R)) * (Sqr(m_in) + Sqr(m_out) - Sqr(m_pi)) +
+      4. * std::real(S_L * std::conj(S_R)) * m_in * m_out;
+
+   const double p =
+      0.5 * std::sqrt(KallenLambda(Sqr(m_in), Sqr(m_out), Sqr(m_pi))) / m_in;
+
+   // average over the 2 spin states of F
+   return p / (8. * Pi * Sqr(m_in)) * 0.5 * sum_sq;
 }
 
 } // namespace flexiblesusy

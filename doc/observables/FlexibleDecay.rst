@@ -72,6 +72,23 @@ Higgs bosons and the squarks in SARAH's MSSM:
 
 A shorter list makes the code generation and compilation faster.
 
+Decays into pions
+~~~~~~~~~~~~~~~~~
+
+A charged fermion that is nearly degenerate with a neutral one, e.g. a
+wino- or higgsino-like chargino, decays into the neutral fermion and a
+charged pion, :math:`\tilde\chi^\pm \to \tilde\chi^0 \pi^\pm` (PDG code
+:math:`\pm 211` in the decay table), through a virtual W boson
+[hep-ph/9607421].  This channel is calculated for mass differences between
+:math:`m_{\pi^\pm}` and 1.5 GeV; above, decays into several hadrons dominate.
+The W is exchanged at low energy, so the width is normalized with
+:math:`G_F` and :math:`|V_{ud}|` of the SM inputs and
+:math:`f_\pi = 130.2` MeV; the couplings of the neutral and charged
+fermion to the W enter through their ratio to the SU(2) gauge coupling of
+the model (the mixing factors).  For a pure wino this gives
+:math:`\Gamma = 2 G_F^2 |V_{ud}|^2 f_\pi^2 \Delta m^3/\pi \sqrt{1 - m_\pi^2/\Delta m^2}`.
+The decays into a lepton and a neutrino are not calculated yet.
+
 Configuration
 +++++++++++++
 

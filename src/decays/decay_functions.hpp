@@ -58,6 +58,26 @@ std::complex<double> f(double x) noexcept;
 
 unsigned int number_of_active_flavours(softsusy::QedQcd const&, double m) noexcept;
 
+/// mass of the charged pion in GeV (PDG 2024)
+static constexpr double pion_charged_mass = 0.13957039;
+
+/// pion decay constant in GeV, <0|A_mu|pi(p)> = i f_pi p_mu (PDG 2024, f_pi =
+/// 130.2 MeV)
+static constexpr double pion_decay_constant = 0.1302;
+
+/**
+ * Mass difference in GeV up to which the decay of a charged fermion into a
+ * neutral one and a single charged pion is calculated.  Above it, decays
+ * into several hadrons dominate, which are described by the decays into
+ * quarks.
+ */
+static constexpr double pion_decay_max_mass_difference = 1.5;
+
+double fermion_to_fermion_pion_width(double m_in, double m_out,
+                                     std::complex<double> cL,
+                                     std::complex<double> cR, double g,
+                                     double G_F, double V_ud) noexcept;
+
 static constexpr double deltaqq_QCDxQED = 691/24. - 6*zeta3 - Sqr(Pi);
 
 } // namespace flexiblesusy
