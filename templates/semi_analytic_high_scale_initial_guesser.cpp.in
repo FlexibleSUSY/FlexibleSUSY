@@ -20,6 +20,7 @@
 #include "@ModelName@_semi_analytic_initial_guesser.hpp"
 #include "@ModelName@_semi_analytic_model.hpp"
 #include "@ModelName@_semi_analytic_susy_convergence_tester.hpp"
+#include "ckm.hpp"
 #include "lowe.h"
 #include "error.hpp"
 #include "ew_input.hpp"

@@ -256,8 +256,54 @@ ApplyConstraint[p_, _] :=
           Quit[1];
          ];
 
-ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
-    Module[{result, noMacros, noTemp},
+(* The quark rotations that SuperCKM[m] may refer to.  SuperCKM[m] is the
+   rotation m in the super-CKM convention of SLHA2, calculated from the
+   Yukawa couplings at the current scale as in the SLHA output (see
+   CKM_parameters::calculate_super_ckm_rotations), e.g.
+   {mq2, MatMul[Adj[SuperCKM[ZDL]], LHInput[mq2], SuperCKM[ZDL]]}.
+   The model's own mixing matrices (e.g. ZDL) have arbitrary phases and are
+   taken from the last mass calculation, so they don't define the super-CKM
+   basis. *)
+SuperCKMMatrices[] := {SARAH`UpMatrixL, SARAH`DownMatrixL, SARAH`UpMatrixR, SARAH`DownMatrixR};
+
+SuperCKMSymbol[m_] := Symbol["Global`" <> CConversion`ToValidCSymbolString[m] <> "SuperCKM"];
+
+CheckSuperCKM[m_] :=
+    Which[
+        !MemberQ[SuperCKMMatrices[], m],
+        Print["Error: SuperCKM[", m, "]: the argument must be one of ", SuperCKMMatrices[], "."];
+        Quit[1],
+        !And @@ (MemberQ[Parameters`GetOutputParameters[], #] && SARAH`getDimParameters[#] === {3,3}& /@ SuperCKMMatrices[]) ||
+        !And @@ (Parameters`IsModelParameter /@ {SARAH`UpYukawa, SARAH`DownYukawa}),
+        Print["Error: SuperCKM[", m, "] needs 3x3 quark mixing matrices ", SuperCKMMatrices[],
+              " and the Yukawa couplings ", {SARAH`UpYukawa, SARAH`DownYukawa}, "."];
+        Quit[1]
+    ];
+
+(* Conj[SuperCKM[m]] arrives as Conj[SuperCKM][m] (Conj is moved into the
+   head, as for Conj[Yu][i,j]) *)
+ReplaceSuperCKM[settings_] :=
+    settings /. {
+        SARAH`Conj[FlexibleSUSY`SuperCKM][m_] :> (CheckSuperCKM[m]; SARAH`Conj[SuperCKMSymbol[m]]),
+        FlexibleSUSY`SuperCKM[m_] :> (CheckSuperCKM[m]; SuperCKMSymbol[m])
+    };
+
+CalculateSuperCKMRotations[settings_, modelPrefix_String] :=
+    Module[{names, yukawa},
+           If[FreeQ[settings, FlexibleSUSY`SuperCKM], Return[""]];
+           names = CConversion`RValueToCFormString[SuperCKMSymbol[#]]& /@ SuperCKMMatrices[];
+           yukawa = modelPrefix <> "get_" <> CConversion`ToValidCSymbolString[#] <>
+                    "().template cast<std::complex<double> >()"&;
+           "// quark rotations of the super-CKM basis (SLHA2)\n" <>
+           "Eigen::Matrix<std::complex<double>,3,3> " <>
+           Utils`StringJoinWithSeparator[names, ", "] <> ";\n" <>
+           "CKM_parameters::calculate_super_ckm_rotations(" <>
+           yukawa[SARAH`UpYukawa] <> ", " <> yukawa[SARAH`DownYukawa] <> ", " <>
+           Utils`StringJoinWithSeparator[names, ", "] <> ");\n"
+          ];
+
+ApplyConstraints[settingsIn_List, modelPrefix_String:"MODEL->"] :=
+    Module[{result, noMacros, noTemp, settings = ReplaceSuperCKM[settingsIn]},
            noMacros = DeleteCases[
                settings,
                FlexibleSUSY`FSMinimize[__] | \
@@ -273,7 +319,8 @@ ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
                FlexibleSUSY`FSRestrictParameter[__] | \
                FlexibleSUSY`FSInitialSetting[__]
            ];
-           result = Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
+           result = CalculateSuperCKMRotations[settingsIn, modelPrefix];
+           result = result <> Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
            result = result <> AddBetas[noMacros, modelPrefix];
            result = result <> "\n";
            (result = result <> ApplyConstraint[#, modelPrefix])& /@ RemoveRepeatedYukawaSettings[noTemp];

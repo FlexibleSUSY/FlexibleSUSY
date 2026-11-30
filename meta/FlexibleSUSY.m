@@ -172,6 +172,7 @@ FSInitialSetting;    (* set parameter before calculating masses *)
 FSSolveEWSBFor;
 FSSolveEWSBTreeLevelFor = {};
 FSTemporary;
+SuperCKM;            (* quark rotation in the super-CKM convention of SLHA2 *)
 MZ;
 MT;
 MZDRbar;

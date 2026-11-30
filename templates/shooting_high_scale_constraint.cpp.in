@@ -21,6 +21,7 @@
 #include "@ModelName@_shooting_high_scale_constraint.hpp"
 #include "@ModelName@_shooting_model.hpp"
 #include "@ModelName@_info.hpp"
+#include "ckm.hpp"
 #include "config.h"
 #include "wrappers.hpp"
 #include "logger.hpp"

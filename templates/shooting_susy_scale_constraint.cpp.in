@@ -20,6 +20,7 @@
 
 #include "@ModelName@_shooting_susy_scale_constraint.hpp"
 #include "@ModelName@_shooting_model.hpp"
+#include "ckm.hpp"
 #include "config.h"
 #include "wrappers.hpp"
 #include "logger.hpp"
