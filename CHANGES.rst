@@ -96,8 +96,10 @@ New features
 * New observable ``BrLToLP``: the branching ratios of
   :math:`\tau \to e \pi^0, \mu \pi^0` and the lepton-quark Wilson
   coefficients of :math:`\ell \to \ell' q \bar{q}` (:math:`q = u, d, s`),
-  written to the FLHA blocks and to ``WC_<model>.json``, so that flavio
-  predicts also e.g. :math:`\tau \to K^0 \ell` (with the new
+  written to the FLHA blocks and to ``WC_<model>.json`` together with the
+  dipole coefficients :math:`C_\gamma`, so that flavio predicts also e.g.
+  :math:`\mu \to e` conversion, :math:`\tau \to \rho\ell` and
+  :math:`\tau \to K^0 \ell` (with the new
   :math:`s \to d \tau \ell` entries of ``BrDLToDL``).  Enabled in the
   models with a CKM matrix.
 

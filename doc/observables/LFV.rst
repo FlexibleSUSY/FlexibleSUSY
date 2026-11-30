@@ -52,9 +52,14 @@ boxes). The branching ratio uses the formula of flavio with
 :math:`f_\pi = 130.2` MeV, the :math:`\tau` lifetime of the PDG and the
 scalar coefficients combined with the quark masses at the scale of the
 model; it agrees with flavio's result from the json file within the effect
-of the running of the coefficients (about 1%). Not included: the dipole
-coefficients in the json file (needed by flavio for e.g.
-:math:`\tau \to \rho \ell` and :math:`\mu \to e` conversion), decays into
+of the running of the coefficients (about 1%). The dipole coefficients of
+the same transition, :math:`C_\gamma` of :math:`(\bar{\ell}'_L
+\sigma^{\mu\nu} \ell_R) F_{\mu\nu}` and of :math:`(\bar{\ell}_L
+\sigma^{\mu\nu} \ell'_R) F_{\mu\nu}` (e.g. ``Cgamma_taumu``,
+``Cgamma_mutau``, from the lepton-photon form factors with the lepton mass at
+the scale of the model), are written to the json file too, so that flavio
+also predicts :math:`\ell \to \ell'\gamma`, :math:`\tau \to \rho\ell` and
+:math:`\mu \to e` conversion from it. Not included: decays into
 :math:`\eta, \eta'` (no prediction in flavio; they need the strange-quark
 coefficients, which are given, and the :math:`\eta`-:math:`\eta'` mixing). All models with a CKM matrix
 calculate

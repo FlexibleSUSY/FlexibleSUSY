@@ -142,12 +142,17 @@ double br_l_to_l_pi0(const Operators& cu, const Operators& cd, double ml, double
  * CSRL_mutauuu = (taubar_L mu_R)(ubar_R u_L), i.e. the complex conjugates of
  * the coefficients of their hermitian conjugates.
  *
+ * The dipole coefficients (sectors' Cgamma) are written too.
+ *
  * @param c coefficients for u, d, s (entries 1-30 of the result)
  * @param li generation index of the incoming lepton
  * @param lo generation index of the outgoing lepton
  * @param scale renormalization scale of the coefficients
+ * @param dipole_R coefficient of (lbar_o sigma^munu P_R l_i) F_munu in L
+ * @param dipole_L coefficient of (lbar_o sigma^munu P_L l_i) F_munu in L
  */
-void write_flavio_json(const Result& c, int li, int lo, double scale)
+void write_flavio_json(const Result& c, int li, int lo, double scale,
+                       std::complex<double> dipole_R, std::complex<double> dipole_L)
 {
    static const std::array<std::string, 3> leptons = {"e", "mu", "tau"};
    static const std::array<std::string, 3> quarks = {"uu", "dd", "ss"};
@@ -159,7 +164,13 @@ void write_flavio_json(const Result& c, int li, int lo, double scale)
    const std::string io = leptons.at(li) + leptons.at(lo);
    const std::string oi = leptons.at(lo) + leptons.at(li);
 
-   wcxf::Values values;
+   // dipole: Cgamma_io = (lbar_o,L sigma^munu l_i,R) F_munu and
+   // Cgamma_oi = (lbar_i,L sigma^munu l_o,R) F_munu, the hermitian
+   // conjugate of the operator with P_L
+   wcxf::Values values = {
+      {"Cgamma_" + io, dipole_R},
+      {"Cgamma_" + oi, std::conj(dipole_L)}
+   };
    for (int q = 0; q < 3; q++) {
       const auto C = [&](int i) { return c[1 + q * number_of_operators + i]; };
       const std::string& qq = quarks.at(q);
@@ -329,7 +340,12 @@ Result forge(int li, int lo,
    }
 
    if (write_json) {
-      write_flavio_json(res, li, lo, model.get_scale());
+      // L contains -A2_X/2 m_l (lbar' sigma^munu P_X l) F_munu with the
+      // form factors A2_L, A2_R (see BrDLToDL) and the mass of the incoming
+      // lepton
+      const double ml = context.mass<Lepton>({li});
+      write_flavio_json(res, li, lo, model.get_scale(),
+                        -0.5 * form_factors[3] * ml, -0.5 * form_factors[2] * ml);
    }
 
    return res;

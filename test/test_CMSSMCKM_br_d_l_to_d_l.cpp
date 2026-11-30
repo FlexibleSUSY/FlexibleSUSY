@@ -21,6 +21,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "CMSSMCKM_FFV_form_factors.hpp"
 #include "CMSSMCKM_b_to_s_gamma.hpp"
 #include "CMSSMCKM_slha_io.hpp"
 #include "observables/CMSSMCKM_br_d_l_to_d_l.hpp"
@@ -737,6 +738,19 @@ BOOST_AUTO_TEST_CASE(test_tau_to_mu_pi0)
    BOOST_CHECK_CLOSE(CVLL.imag(), mu[u + VLL].imag(), 1e-10);
    // (taubar_L mu_R)(dbar_R d_L) is the conjugate of (mubar P_L tau)(dbar P_R
    // d)
+   // the dipole coefficients: L contains -A2_X/2 m_tau (mubar sigma^munu
+   // P_X tau) F_munu with the form factors A2_L, A2_R of tau -> mu gamma;
+   // Cgamma_mutau belongs to the hermitian conjugate of the operator with P_L
+   const auto ff = CMSSMCKM_FFV_form_factors::calculate_Fe_Fe_VP_form_factors(
+      2, 1, model, false);
+   const double mtau = model.get_MFe(2);
+   const auto Cgamma_taumu = read_wc(j, "Cgamma_taumu");
+   const auto Cgamma_mutau = read_wc(j, "Cgamma_mutau");
+   BOOST_CHECK_GT(std::abs(Cgamma_taumu) + std::abs(Cgamma_mutau), 0.);
+   BOOST_CHECK_CLOSE(Cgamma_taumu.real(), (-0.5 * ff[3] * mtau).real(), 1e-10);
+   BOOST_CHECK_CLOSE(Cgamma_mutau.real(), std::conj(-0.5 * ff[2] * mtau).real(),
+                     1e-10);
+
    const auto CSRL = read_wc(j, "CSRL_mutaudd");
    BOOST_CHECK_CLOSE(CSRL.real(), mu[d + SLR].real(), 1e-10);
    BOOST_CHECK_CLOSE(CSRL.imag(), -mu[d + SLR].imag(), 1e-10);
