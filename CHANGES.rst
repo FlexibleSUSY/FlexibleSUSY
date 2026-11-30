@@ -95,6 +95,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: A model with complex Yukawa couplings or
+  trilinear couplings (e.g. with the CKM phase) and
+  ``UseMSSM3LoopRGEs = True`` didn't compile: the 3-loop beta functions of
+  the soft squark and slepton masses gave a compiler error.  No shipped
+  model was affected, as none of them used the 3-loop RGEs with complex
+  parameters.  CMSSMCKM now uses the 3-loop MSSM RGEs, as CMSSM does.
+  With ``FlexibleSUSY[6] = 3`` this changes its spectrum as in CMSSM
+  (e.g. for m0 = 125 GeV, m1/2 = 500 GeV, tan(beta) = 10: squarks and
+  the gluino by about -2%, heavy Higgs bosons and higgsinos by -1%); before,
+  CMSSMCKM ran with 2-loop RGEs in this case.
+
 * [commit XXXXXXXXX]: The widths of :math:`H \to WW` and :math:`H \to ZZ`
   jumped at the :math:`VV` threshold, :math:`m_H = 2 m_V`.  With
   ``FlexibleDecay[4] = 2`` (the default) the width dropped there from the
