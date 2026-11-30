@@ -1307,8 +1307,24 @@ with the proton tensor charges :math:`g_T^u = 0.784`, :math:`g_T^d =
 [1902.08191], PNDME [1808.07597]) and the QCD sum rule result for the
 chromo-EDMs [hep-ph/0010037], which assumes the Peccei-Quinn mechanism
 (the strange chromo-EDM then doesn't contribute directly) and has an
-uncertainty of about 50%.  The Weinberg operator and CP-odd four-quark
-operators are not included.  Example::
+uncertainty of about 50%.
+
+The result is the 1-loop dipole approximation.  Not included are:
+
+- 2-loop contributions to the quark (C)EDMs, in particular the Barr-Zee
+  diagrams with charginos or third-generation sfermions.  The 1-loop
+  dipoles decouple with the masses of the first-generation squarks and
+  the 2-loop ones don't, so with heavy first-generation squarks the 2-loop
+  contributions dominate and the result can be much too small.
+- the Weinberg operator (three gluon field strengths), from 2-loop
+  gluino-squark diagrams.
+- CP-odd four-quark operators, from the exchange of Higgs bosons with
+  CP-violating mixing (relevant at large :math:`\tan\beta`, see
+  [hep-ph/0208257]) and from box diagrams (suppressed by the light quark
+  Yukawa couplings in the MSSM).  Their hadronic matrix elements are
+  poorly known.
+
+Example::
 
     ExtraSLHAOutputBlocks = {
        {FlexibleSUSYLowEnergy,
