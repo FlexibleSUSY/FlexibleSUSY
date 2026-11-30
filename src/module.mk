@@ -44,6 +44,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/sfermions.cpp \
 		$(DIR)/mixings.cpp \
 		$(DIR)/model.cpp \
+		$(DIR)/neutron_edm.cpp \
 		$(wildcard $(DIR)/observables/*/*.cpp) \
 		$(DIR)/numerics.cpp \
 		$(DIR)/numerics2.cpp \
@@ -141,6 +142,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/multiindex.hpp \
 		$(wildcard $(DIR)/observables/*/*.hpp) \
 		$(DIR)/names.hpp \
+		$(DIR)/neutron_edm.hpp \
 		$(DIR)/numerics.h \
 		$(DIR)/numerics2.hpp \
 		$(DIR)/observables.hpp \

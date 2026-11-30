@@ -4,6 +4,17 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* New observable ``FlexibleSUSYObservable`NeutronEDM``: the electric
+  dipole moment of the neutron (in e cm) from the 1-loop electric and
+  chromo-electric dipole moments of the u, d and s quarks.  These are run
+  with QCD at leading order to the hadronic scale and combined with the
+  nucleon tensor charges from lattice QCD (FLAG) and the QCD sum rule
+  result of Pospelov and Ritz for the chromo-EDMs, assuming the
+  Peccei-Quinn mechanism.  The hadronic uncertainty of the chromo-EDM
+  part is about 50%.  The Weinberg operator and CP-odd four-quark
+  operators are not included.  It is enabled in MSSMCPV, CMSSMCPV,
+  CMSSMCPVSemiAnalytic and NMSSMCPV (``FlexibleSUSYLowEnergy`` entry 28).
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied

@@ -1279,6 +1279,42 @@ the CP-violating MSSM, add the following to the FlexibleSUSY model file::
                 {25, FlexibleSUSYObservable``EDM[Fe[3]]} } }
     };
 
+Electric dipole moment of the neutron
+`````````````````````````````````````
+
+``FlexibleSUSYObservable`NeutronEDM`` calculates the EDM of the neutron,
+:math:`d_n/e` in cm, from the BSM contributions to the electric and
+chromo-electric dipole moments :math:`d_q` and :math:`\tilde{d}_q` of the
+u, d and s quarks,
+
+.. math::
+
+   \mathcal{L} = -\frac{i}{2} d_q \bar{q} \sigma^{\mu\nu}\gamma_5 q F_{\mu\nu}
+   -\frac{i}{2} \tilde{d}_q g_s \bar{q} \sigma^{\mu\nu} T^a \gamma_5 q G^a_{\mu\nu} .
+
+The quark dipole moments are calculated at 1-loop level at the scale at
+which the observables are calculated, and then run with QCD at leading
+order, including the mixing of :math:`\tilde{d}_q` into :math:`d_q`, to
+2 GeV (quark EDMs) and 1 GeV (chromo-EDMs).  The neutron EDM is then
+
+.. math::
+
+   d_n = g_T^u d_d + g_T^d d_u + g_T^s d_s
+         + e \left(1.1\, \tilde{d}_d + 0.55\, \tilde{d}_u\right),
+
+with the proton tensor charges :math:`g_T^u = 0.784`, :math:`g_T^d =
+-0.204`, :math:`g_T^s = -0.0027` at 2 GeV from lattice QCD (FLAG
+[1902.08191], PNDME [1808.07597]) and the QCD sum rule result for the
+chromo-EDMs [hep-ph/0010037], which assumes the Peccei-Quinn mechanism
+(the strange chromo-EDM then doesn't contribute directly) and has an
+uncertainty of about 50%.  The Weinberg operator and CP-odd four-quark
+operators are not included.  Example::
+
+    ExtraSLHAOutputBlocks = {
+       {FlexibleSUSYLowEnergy,
+               {{28, FlexibleSUSYObservable``NeutronEDM} } }
+    };
+
 
 Output blocks
 -------------

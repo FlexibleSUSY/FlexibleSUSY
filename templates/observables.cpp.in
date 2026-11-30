@@ -53,6 +53,7 @@
 #define Pole(p) model.get_physical().p
 #define EDM0(p) edm_ ## p
 #define EDM1(p,idx) edm_ ## p ## _ ## idx
+#define EDMNEUTRON edm_neutron
 #define BSGAMMA b_to_s_gamma
 
 #define ALPHA_EM_MZ qedqcd.displayAlpha(softsusy::ALPHA)

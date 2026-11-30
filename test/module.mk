@@ -79,6 +79,7 @@ TEST_SRC := \
 		$(DIR)/test_MSSM_2L_limits.cpp \
 		$(DIR)/test_NMSSM_twoloophiggs.cpp \
 		$(DIR)/test_multiindex.cpp \
+		$(DIR)/test_neutron_edm.cpp \
 		$(DIR)/test_numerics.cpp \
 		$(DIR)/test_observable_problems.cpp \
 		$(DIR)/test_pmns.cpp \
