@@ -4,6 +4,14 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The loop libraries Collier and LoopTools can change the UV divergence
+  :math:`\Delta_{\text{UV}}` at run time
+  (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
+  the softsusy library).  New tests use it to check that the observables of
+  several models (MSSM, MSSMCPV, NMSSM, MRSSM2, DiracGauginos, S3,
+  ScalarLeptoquarks, GrimusNeufeld) don't depend on
+  :math:`\Delta_{\text{UV}}`.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
