@@ -68,6 +68,13 @@ New features
   ``FSDecayParticles = {hh, Ah, Hpm}`` (with the model's names) in the
   model file.
 
+* The generated decay code is now split into several files of at most
+  about 20000 lines, so that large models compile faster in parallel and
+  with less memory.  In the MRSSM2, the largest decay file took 4 minutes
+  and 4.2 GB of memory to compile with g++ (74 s and 2.0 GB with
+  clang++); now the largest takes 17 s and 1.3 GB (9 s and 0.6 GB with
+  clang++).  The results don't change.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
