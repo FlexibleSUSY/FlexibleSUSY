@@ -53,6 +53,23 @@ struct CKM_parameters {
                                  Eigen::Matrix<std::complex<double>,3,3>&,
                                  Eigen::Matrix<std::complex<double>,3,3>&);
 
+   /**
+    * Calculates the quark rotations of the super-CKM basis (SLHA2) from
+    * the Yukawa couplings, as the SLHA output does: singular value
+    * decompositions Yu = ZUR^T diag(yu) ZUL and Yd = ZDR^T diag(yd) ZDL
+    * (fs_svd), with the quark phases chosen such that the CKM matrix
+    * ZUL ZDL^dagger is in PDG convention.  Soft-breaking parameters
+    * given in the super-CKM basis are then e.g. mq2 = ZDL^dagger
+    * mq2_SCKM ZDL and TYd = ZDR^T TYd_SCKM ZDL.
+    */
+   static void calculate_super_ckm_rotations(
+      const Eigen::Matrix<std::complex<double>, 3, 3>& Yu,
+      const Eigen::Matrix<std::complex<double>, 3, 3>& Yd,
+      Eigen::Matrix<std::complex<double>, 3, 3>& ZUL,
+      Eigen::Matrix<std::complex<double>, 3, 3>& ZDL,
+      Eigen::Matrix<std::complex<double>, 3, 3>& ZUR,
+      Eigen::Matrix<std::complex<double>, 3, 3>& ZDR);
+
    double theta_12{0.}, theta_13{0.}, theta_23{0.}, delta{0.};
 };
 

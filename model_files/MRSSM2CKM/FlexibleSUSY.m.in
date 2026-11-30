@@ -20,9 +20,9 @@ SUSYScale = Ms;
 SUSYScaleFirstGuess = Ms;
 
 SUSYScaleInput = {
-    {mq2   , MatMul[Adj[ZDL], LHInput[mq2], ZDL]},
-    {mu2   , MatMul[Tp[ZUR], LHInput[mu2], Conj[ZUR]]},
-    {md2   , MatMul[Tp[ZDR], LHInput[md2], Conj[ZDR]]},
+    {mq2   , MatMul[Adj[SuperCKM[ZDL]], LHInput[mq2], SuperCKM[ZDL]]},
+    {mu2   , MatMul[Tp[SuperCKM[ZUR]], LHInput[mu2], Conj[SuperCKM[ZUR]]]},
+    {md2   , MatMul[Tp[SuperCKM[ZDR]], LHInput[md2], Conj[SuperCKM[ZDR]]]},
     {ml2   , MatMul[Adj[ZEL], LHInput[ml2], ZEL]},
     {me2   , MatMul[Tp[ZER], LHInput[me2], Conj[ZER]]},
     {mS2   , LHInput[mS2]},
@@ -58,9 +58,9 @@ LowScaleInput = {
 };
 
 InitialGuessAtSUSYScale = {
-    {mq2   , MatMul[Adj[ZDL], LHInput[mq2], ZDL]},
-    {mu2   , MatMul[Tp[ZUR], LHInput[mu2], Conj[ZUR]]},
-    {md2   , MatMul[Tp[ZDR], LHInput[md2], Conj[ZDR]]},
+    {mq2   , MatMul[Adj[SuperCKM[ZDL]], LHInput[mq2], SuperCKM[ZDL]]},
+    {mu2   , MatMul[Tp[SuperCKM[ZUR]], LHInput[mu2], Conj[SuperCKM[ZUR]]]},
+    {md2   , MatMul[Tp[SuperCKM[ZDR]], LHInput[md2], Conj[SuperCKM[ZDR]]]},
     {ml2   , MatMul[Adj[ZEL], LHInput[ml2], ZEL]},
     {me2   , MatMul[Tp[ZER], LHInput[me2], Conj[ZER]]},
     {mS2   , LHInput[mS2]},

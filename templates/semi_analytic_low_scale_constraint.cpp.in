@@ -21,6 +21,7 @@
 #include "@ModelName@_semi_analytic_model.hpp"
 #include "@ModelName@_info.hpp"
 #include "@ModelName@_weinberg_angle.hpp"
+#include "ckm.hpp"
 #include "wrappers.hpp"
 #include "logger.hpp"
 #include "ew_input.hpp"

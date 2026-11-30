@@ -4,6 +4,11 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* New model file symbol ``SuperCKM[m]`` for boundary conditions: the quark
+  rotation ``m`` (e.g. ``ZDL``) to the super-CKM basis of SLHA2, calculated
+  from the Yukawa couplings at the current scale as for the SLHA output.
+  See ``doc/model_file.rst``.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
@@ -94,6 +99,16 @@ New features
 
 Fixed bugs
 ----------
+
+* [commit XXXXXXXXX]: CMSSMCKM and MRSSM2CKM converted the squark
+  soft-breaking parameters given in the super-CKM basis (``MSQ2IN``,
+  ``MSU2IN``, ``MSD2IN``, ``TUIN``, ``TDIN``) with quark mixing matrices
+  whose phases were arbitrary (and taken from the last mass calculation),
+  instead of the super-CKM rotations with the CKM matrix in PDG convention.
+  With off-diagonal squark inputs each run could thus correspond to a
+  different physical point, e.g. the result changed with the precision
+  goal.  Inputs without off-diagonal entries are hardly affected.  The
+  models now use ``SuperCKM[...]``, the same rotations as the SLHA output.
 
 * [commit XXXXXXXXX]: A model with complex Yukawa couplings or
   trilinear couplings (e.g. with the CKM phase) and

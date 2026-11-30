@@ -19,6 +19,7 @@
 #include "ckm.hpp"
 #include "error.hpp"
 #include "ew_input.hpp"
+#include "linalg2.hpp"
 
 #include <cmath>
 #include <limits>
@@ -306,6 +307,20 @@ void CKM_parameters::to_pdg_convention(Eigen::Matrix<std::complex<double>,3,3>& 
    Uu.transpose() *= (l * o).diagonal().conjugate().asDiagonal();
    Ud.transpose() *= r;
    ckm = Vu * Vd.adjoint();
+}
+
+void CKM_parameters::calculate_super_ckm_rotations(
+   const Eigen::Matrix<std::complex<double>, 3, 3>& Yu,
+   const Eigen::Matrix<std::complex<double>, 3, 3>& Yd,
+   Eigen::Matrix<std::complex<double>, 3, 3>& ZUL,
+   Eigen::Matrix<std::complex<double>, 3, 3>& ZDL,
+   Eigen::Matrix<std::complex<double>, 3, 3>& ZUR,
+   Eigen::Matrix<std::complex<double>, 3, 3>& ZDR)
+{
+   Eigen::Array<double, 3, 1> yu, yd;
+   fs_svd(Yu, yu, ZUR, ZUL);
+   fs_svd(Yd, yd, ZDR, ZDL);
+   to_pdg_convention(ZUL, ZDL, ZUR, ZDR);
 }
 
 } // namespace flexiblesusy

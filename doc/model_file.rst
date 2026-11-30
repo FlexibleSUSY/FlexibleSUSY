@@ -915,6 +915,30 @@ are used in every calculation performed at the SUSY scale.  This
 includes the calculation of ``x1`` and ``x2`` as well as solving the EWSB
 conditions.
 
+Input in the super-CKM basis
+''''''''''''''''''''''''''''
+
+SLHA2 gives the soft-breaking parameters of the squarks in the
+super-CKM basis, where the quark Yukawa couplings are diagonal and the
+quark phases are fixed by the CKM matrix in PDG convention.  In a
+boundary condition, ``SuperCKM[m]`` is the quark rotation ``m``
+(``ZUL``, ``ZDL``, ``ZUR`` or ``ZDR`` in SARAH's MSSM) to this basis,
+calculated from the up- and down-type Yukawa couplings at the current
+scale, as for the SLHA output.  Example from ``CMSSMCKM``::
+
+    HighScaleInput = {
+       {T[Yd], MatMul[Tp[SuperCKM[ZDR]], LHInput[T[Yd]], SuperCKM[ZDL]]},
+       {T[Yu], MatMul[Tp[SuperCKM[ZUR]], LHInput[T[Yu]], SuperCKM[ZUL]]},
+       {mq2, MatMul[Adj[SuperCKM[ZDL]], LHInput[mq2], SuperCKM[ZDL]]},
+       {md2, MatMul[Tp[SuperCKM[ZDR]], LHInput[md2], Conj[SuperCKM[ZDR]]]},
+       {mu2, MatMul[Tp[SuperCKM[ZUR]], LHInput[mu2], Conj[SuperCKM[ZUR]]]},
+       ...
+    };
+
+The model's own mixing matrices (``ZDL`` etc.) are not suitable here:
+their phases are arbitrary, and they are those of the last mass
+calculation, which may have been done at a different scale.
+
 Imposing the electroweak symmetry breaking conditions
 '''''''''''''''''''''''''''''''''''''''''''''''''''''
 
