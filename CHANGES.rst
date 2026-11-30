@@ -95,6 +95,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The default ``FSHimalayaInput``, used when a model
+  file calls ``FSHimalayaMh23L`` (the 3-loop correction to the quartic Higgs
+  coupling from Himalaya) without setting its own ``FSHimalayaInput``, passed
+  wrong parameters to Himalaya: the sfermion mixing matrices instead of the
+  soft-breaking squark and slepton masses, the trilinear couplings
+  :math:`T_f` instead of :math:`A_f = T_f / Y_f`, and it added the
+  conversion from the DR-bar' to the MS-bar scheme although the input is
+  DR-bar.  Its CP-odd Higgs mass was the vector of all CP-odd masses, so such
+  a model didn't compile with Himalaya.  No shipped model was affected
+  (HSSUSY sets its own input).
+
 * [commit XXXXXXXXX]: The widths of :math:`H \to WW` and :math:`H \to ZZ`
   jumped at the :math:`VV` threshold, :math:`m_H = 2 m_V`.  With
   ``FlexibleDecay[4] = 2`` (the default) the width dropped there from the
