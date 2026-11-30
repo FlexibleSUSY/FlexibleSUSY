@@ -13,7 +13,9 @@ tree level; for scalars, a decay without a tree-level amplitude is calculated
 at one loop with all particles of the model in the loop (e.g.
 :math:`h \to \gamma\gamma, gg, Z\gamma`). Known higher-order SM QED, QCD and
 electroweak corrections are added where possible. Decays of fermions and
-vectors are calculated at tree level only.
+vectors are calculated at tree level only.  Optionally, tree-level
+three-body decays of fermions and scalars are calculated for particles
+without open two-body decays (see `Three-body decays`_).
 
 The decays are calculated in a modified :math:`\overline{\text{MS}}` scheme in
 which heavy BSM particles decouple: the SM-like couplings are fixed by the SM
@@ -71,6 +73,63 @@ Higgs bosons and the squarks in SARAH's MSSM:
   FSDecayParticles = {hh, Ah, Hpm, Su, Sd};
 
 A shorter list makes the code generation and compilation faster.
+
+Three-body decays
+~~~~~~~~~~~~~~~~~
+
+Tree-level three-body decays (in development) are enabled in the model file with
+
+.. code-block:: mathematica
+
+  FSEnableThreeBodyDecays = True;
+
+(default :mathematica:`False`).  With :mathematica:`True` they are created
+for all fermions and scalars in :mathematica:`FSDecayParticles`.  They can
+also be enabled for some particles only, e.g.
+
+.. code-block:: mathematica
+
+  FSEnableThreeBodyDecays = {Chi, Cha, Glu};
+
+where each particle must be a fermion or scalar in
+:mathematica:`FSDecayParticles` (others are removed with a warning).  This
+makes the code generation and compilation faster.  The three-body decays
+are created in three classes of final states, with all tree-level diagrams
+with one propagator and their interference:
+
+* fermions into three fermions, :math:`F \to F f f'` (e.g.
+  :math:`\tilde\chi^0_2 \to \tilde\chi^0_1 f\bar f`,
+  :math:`\tilde\chi^\pm_1 \to \tilde\chi^0_1 f\bar f'`,
+  :math:`\tilde g \to \tilde\chi q\bar q'`), through scalars and massive vectors;
+* scalars into a scalar and two fermions, :math:`S \to S' f\bar f'` (e.g.
+  :math:`\tilde t \to b\,\tilde\nu\,\ell^+`, :math:`H \to A f\bar f`), through
+  scalars, massive vectors and fermions;
+* scalars into two fermions and a massive vector, :math:`S \to f\bar f' V` (e.g.
+  :math:`\tilde t \to b W^+ \tilde\chi^0_1`, :math:`H^+ \to b\bar b W^+`), through
+  fermions, scalars and massive vectors.
+
+Massive vectors propagate in unitary gauge; Goldstone bosons, ghosts and
+massless vectors are not used as propagators, and photons and gluons are not
+used as final-state vectors.  The squared amplitudes are generic expressions
+(``utils/three_body_decays/``); the widths are integrated numerically over
+the Dalitz plot.  The final-state particles have their pole masses, the
+couplings are those of the two-body decays.
+
+As in CalcHEP/micrOMEGAs, the three-body decays of a particle are calculated
+only if the widths of its tree-level two-body decays add up to zero, i.e. if
+all of them are kinematically closed (or vanish).  Loop-induced two-body
+decays (e.g. :math:`h \to \gamma\gamma`) don't count.  Final states with
+:math:`m_0 - m_1 - m_2 - m_3 < 10^{-6} m_0` are treated as closed.
+In the MSSM the three-body widths agree with CalcHEP at the same parameters
+to :math:`2\cdot 10^{-4}`.
+
+Known limitations: the width of a particle jumps at the threshold where its
+first two-body decay opens, since the three-body decays are then dropped
+(no propagator widths are used yet); loop-induced two-body decays of
+fermions (e.g. :math:`\tilde\chi^0_2 \to \tilde\chi^0_1\gamma`) are not
+calculated; for small mass differences (:math:`\lesssim 1` GeV) the decays
+into quarks should be replaced by hadronic final states
+(e.g. :math:`\tilde\chi^\pm \to \tilde\chi^0\pi^\pm`).
 
 Configuration
 +++++++++++++

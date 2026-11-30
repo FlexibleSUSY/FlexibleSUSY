@@ -943,10 +943,13 @@ CallPDGCodeGetter[particle_, idx_String, namespace_] :=
            result <> ")"
           ];
 
-CallPartialWidthCalculation[decay_FSParticleDecay] :=
+(* treeWidthVar: name of a C++ variable to which the widths of tree-level
+   decays are added (e.g. to decide whether three-body decays are needed) *)
+CallPartialWidthCalculation[decay_FSParticleDecay, treeWidthVar_String:""] :=
     Module[{initialState = GetInitialState[decay], initialStateDim,
             finalState = GetFinalState[decay], finalStateDims, functionArgs = "",
-            pdgsList = "", loopIndices, body = "", finalStateStarts, skip},
+            pdgsList = "", loopIndices, body = "", finalStateStarts, skip,
+            countWidth, widthCall},
            initialStateDim = TreeMasses`GetDimension[initialState];
            finalStateDims = TreeMasses`GetDimension /@ finalState;
            finalStateStarts = TreeMasses`GetDimensionStartSkippingGoldstones /@ finalState;
@@ -986,7 +989,9 @@ CallPartialWidthCalculation[decay_FSParticleDecay] :=
               ] <> ") {\n" <> TextFormatting`IndentText["continue;\n"] <> "}\n"
                 ];
            (* call decay *)
-                      body = "decays.set_decay(" <> CreatePartialWidthCalculationName[decay] <> "(" <> functionArgs <> "), " <> pdgsList <>
+           countWidth = treeWidthVar =!= "" && IsPossibleTreeLevelDecay[decay, True];
+           widthCall = CreatePartialWidthCalculationName[decay] <> "(" <> functionArgs <> ")";
+                      body = "decays.set_decay(" <> If[countWidth, "width", widthCall] <> ", " <> pdgsList <>
                ", create_process_string<" <> CXXNameOfField[initialState] <> ", " <> StringRiffle[CXXNameOfField/@finalState, ", "] <> ">(" <>
                   If[initialStateDim > 1, "{gI1}", "{}"] <> "," <>
                   StringRiffle[
@@ -998,6 +1003,11 @@ CallPartialWidthCalculation[decay_FSParticleDecay] :=
                   ], ","] <>
                   ")" <>
            ");\n";
+           If[countWidth,
+              body = "{\n" <> TextFormatting`IndentText[
+                        "const double width = " <> widthCall <> ";\n" <>
+                        treeWidthVar <> " += width;\n" <> body] <> "}\n";
+             ];
 
            loopIndices = Reverse[Select[MapIndexed[With[{idx = First[#2]},
                                                         If[#1 > 1,
@@ -1043,7 +1053,9 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 
-CreateDecaysCalculationFunction[decaysList_] :=
+(* extraCode: further decays of the particle (e.g. three-body decays), in
+   the scope where context and decays are defined *)
+CreateDecaysCalculationFunction[decaysList_, extraCode_String:""] :=
     Module[{particle = First[decaysList], particleDim, particleStart,
             decayChannels = Last[decaysList],
             runToScale = "", body = ""},
@@ -1061,7 +1073,13 @@ CreateDecaysCalculationFunction[decaysList_] :=
                  CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
                  "particle_model.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n";
 
-           body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
+           body = If[extraCode === "",
+                     StringJoin[CallPartialWidthCalculation /@ decayChannels],
+                     (* as CalcHEP: three-body decays only if no tree-level two-body decay is open *)
+                     "double tree_level_2body_width = 0.;\n" <>
+                     StringJoin[CallPartialWidthCalculation[#, "tree_level_2body_width"]& /@ decayChannels] <>
+                     "\nif (tree_level_2body_width == 0.) {\n" <> TextFormatting`IndentText[extraCode] <> "}\n"
+                    ];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                   "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
            body =
@@ -1158,8 +1176,9 @@ CreateDecaysCalculationFunction[decaysList_] :=
            <> body <> "\n}\n"
           ];
 
-CreateDecaysCalculationFunctions[particleDecays_List] :=
-    Utils`StringJoinWithSeparator[CreateDecaysCalculationFunction /@ particleDecays, "\n"];
+CreateDecaysCalculationFunctions[particleDecays_List, extraCode_Association:<||>] :=
+    Utils`StringJoinWithSeparator[
+       CreateDecaysCalculationFunction[#, Lookup[extraCode, Key[First[#]], ""]]& /@ particleDecays, "\n"];
 
 CallDecaysFunction[particle_, arg_:"model", obj_:""] :=
     obj <> CreateDecaysCalculationFunctionName[particle] <> "();\n";
