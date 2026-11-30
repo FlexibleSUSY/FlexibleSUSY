@@ -83,9 +83,19 @@ Tree-level three-body decays (in development) are enabled in the model file with
 
   FSEnableThreeBodyDecays = True;
 
-(default :mathematica:`False`).  They are created for the particles in
-:mathematica:`FSDecayParticles` in three classes of final states, with all
-tree-level diagrams with one propagator and their interference:
+(default :mathematica:`False`).  With :mathematica:`True` they are created
+for all fermions and scalars in :mathematica:`FSDecayParticles`.  They can
+also be enabled for some particles only, e.g.
+
+.. code-block:: mathematica
+
+  FSEnableThreeBodyDecays = {Chi, Cha, Glu};
+
+where each particle must be a fermion or scalar in
+:mathematica:`FSDecayParticles` (others are removed with a warning).  This
+makes the code generation and compilation faster.  The three-body decays
+are created in three classes of final states, with all tree-level diagrams
+with one propagator and their interference:
 
 * fermions into three fermions, :math:`F \to F f f'` (e.g.
   :math:`\tilde\chi^0_2 \to \tilde\chi^0_1 f\bar f`,

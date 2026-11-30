@@ -216,7 +216,8 @@ IMMINPAR = {};
 IMEXTPAR = {};
 FSCalculateDecays = False;
 FSDecayParticles = Automatic;
-(* tree-level 3-body decays F -> F F F and S -> S F F of the particles in FSDecayParticles (in development) *)
+(* tree-level 3-body decays of fermions and scalars (in development): False, True (all fermions and
+   scalars in FSDecayParticles) or a list of particles from FSDecayParticles *)
 FSEnableThreeBodyDecays = False;
 FSEnableParallelism = True;
 FSUnitarityConstraints = True;
@@ -465,6 +466,7 @@ ReplaceSymbolsInUserInput[rules_] :=
            FlexibleSUSY`FSCalculateDecays        = FlexibleSUSY`FSCalculateDecays        /. rules;
            FlexibleSUSY`FSUnitarityConstraints   = FlexibleSUSY`FSUnitarityConstraints   /. rules;
            FlexibleSUSY`FSDecayParticles         = FlexibleSUSY`FSDecayParticles         /. rules;
+           FlexibleSUSY`FSEnableThreeBodyDecays  = FlexibleSUSY`FSEnableThreeBodyDecays  /. rules;
            FlexibleSUSY`FSExtraInputParameters   = FlexibleSUSY`FSExtraInputParameters   /. rules;
            FlexibleSUSY`FSAuxiliaryParameterInfo = FlexibleSUSY`FSAuxiliaryParameterInfo /. rules;
            FlexibleSUSY`FSLesHouchesList         = FlexibleSUSY`FSLesHouchesList         /. rules;
@@ -619,7 +621,48 @@ CheckDecaysOptions[] :=
             ]
          ]
       ];
+      CheckThreeBodyDecaysOption[]
    ];
+
+(* FSEnableThreeBodyDecays: False, True or a list of particles from FSDecayParticles *)
+CheckThreeBodyDecaysOption[] :=
+   Which[
+      BooleanQ[FlexibleSUSY`FSEnableThreeBodyDecays], Null,
+      ListQ[FlexibleSUSY`FSEnableThreeBodyDecays],
+      FlexibleSUSY`FSEnableThreeBodyDecays =
+         DeleteDuplicates[FlexibleSUSY`FSEnableThreeBodyDecays /. SARAH`bar|Susyno`LieGroups`conj -> Identity];
+      With[{notDecaying = Complement[FlexibleSUSY`FSEnableThreeBodyDecays, FlexibleSUSY`FSDecayParticles],
+            unsupported = Select[FlexibleSUSY`FSEnableThreeBodyDecays, !(TreeMasses`IsFermion[#] || TreeMasses`IsScalar[#])&]},
+         If[notDecaying =!= {},
+            Utils`FSFancyWarning[
+               "Requested three-body decays of ", notDecaying,
+               ", which are not in FSDecayParticles. Removing them."]
+         ];
+         If[unsupported =!= {},
+            Utils`FSFancyWarning[
+               "Three-body decays are only supported for fermions and scalars. Removing ",
+               unsupported, " from FSEnableThreeBodyDecays."]
+         ];
+         FlexibleSUSY`FSEnableThreeBodyDecays =
+            Select[FlexibleSUSY`FSEnableThreeBodyDecays,
+                   !MemberQ[Join[notDecaying, unsupported], #]&];
+      ],
+      True,
+      Utils`FSFancyWarning[
+         "Allowed values for FSEnableThreeBodyDecays are True, False or a",
+         " list of particles. Got ", FlexibleSUSY`FSEnableThreeBodyDecays,
+         ". Disabling three-body decays."];
+      FlexibleSUSY`FSEnableThreeBodyDecays = False
+   ];
+
+(* the particles in decayParticles whose three-body decays are created *)
+ThreeBodyDecayParticles[decayParticles_List] :=
+   Select[decayParticles,
+      (TreeMasses`IsFermion[#] || TreeMasses`IsScalar[#]) &&
+      Switch[FlexibleSUSY`FSEnableThreeBodyDecays,
+         True, True,
+         _List, MemberQ[FlexibleSUSY`FSEnableThreeBodyDecays, #],
+         _, False]&];
 
 (* sets model file variables to default values, after SARAH`Start[] has been called *)
 FSSetDefaultModelFileSettings[] :=
@@ -2293,11 +2336,11 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            decaysLists = Last@decaysLists;
 
            (* tree-level three-body decays of fermions (F -> F F F) and scalars (S -> S F F, S -> F F V) *)
-           threeBodyDecays = If[FlexibleSUSY`FSEnableThreeBodyDecays === True,
-              Print["Creating three-body decays ..."];
+           threeBodyDecays = If[ThreeBodyDecayParticles[decayParticles] =!= {},
+              Print["Creating three-body decays of ", ThreeBodyDecayParticles[decayParticles], " ..."];
               With[{res = AbsoluteTiming[
                        {#, ThreeBodyDecays`GetThreeBodyDecaysForParticle[#, finalStateParticles]}& /@
-                          Select[decayParticles, TreeMasses`IsFermion[#] || TreeMasses`IsScalar[#]&]]},
+                          ThreeBodyDecayParticles[decayParticles]]},
                    Print["Creation of three-body decay amplitudes took", FSRound[First[res], 1], "s"];
                    Last[res]],
               {}

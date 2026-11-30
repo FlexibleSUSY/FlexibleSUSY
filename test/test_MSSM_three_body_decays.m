@@ -147,4 +147,30 @@ With[{code = Decays`Private`CreateDecaysCalculationFunction[{Chi, {}}]},
    TestEquality[StringContainsQ[code, "tree_level_2body_width"], False];
 ];
 
+Print["testing the per-particle switch FSEnableThreeBodyDecays ..."];
+
+Block[{FlexibleSUSY`FSDecayParticles = {Chi, Cha, Glu, Su, VZ},
+       FlexibleSUSY`FSEnableThreeBodyDecays},
+   FlexibleSUSY`FSEnableThreeBodyDecays = True;
+   FlexibleSUSY`Private`CheckThreeBodyDecaysOption[];
+   TestEquality[FlexibleSUSY`FSEnableThreeBodyDecays, True];
+   (* only fermions and scalars *)
+   TestEquality[FlexibleSUSY`Private`ThreeBodyDecayParticles[{Chi, Cha, Glu, Su, VZ}], {Chi, Cha, Glu, Su}];
+
+   FlexibleSUSY`FSEnableThreeBodyDecays = False;
+   FlexibleSUSY`Private`CheckThreeBodyDecaysOption[];
+   TestEquality[FlexibleSUSY`Private`ThreeBodyDecayParticles[{Chi, Cha, Glu, Su, VZ}], {}];
+
+   (* conjugates are mapped to the particle; particles that don't decay and vectors are removed *)
+   FlexibleSUSY`FSEnableThreeBodyDecays = {bar[Cha], Chi, Sd, VZ, Chi};
+   FlexibleSUSY`Private`CheckThreeBodyDecaysOption[];
+   TestEquality[FlexibleSUSY`FSEnableThreeBodyDecays, {Cha, Chi}];
+   (* in the order of the decaying particles *)
+   TestEquality[FlexibleSUSY`Private`ThreeBodyDecayParticles[{Chi, Cha, Glu, Su, VZ}], {Chi, Cha}];
+
+   FlexibleSUSY`FSEnableThreeBodyDecays = Chi;
+   FlexibleSUSY`Private`CheckThreeBodyDecaysOption[];
+   TestEquality[FlexibleSUSY`FSEnableThreeBodyDecays, False];
+];
+
 PrintTestSummary[];
