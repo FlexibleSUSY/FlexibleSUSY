@@ -246,8 +246,8 @@ template <std::size_t N>
 double taylor_series(const std::array<double, N>& c, double y) noexcept
 {
    double res = 0.;
-   for (std::size_t i = N; i-- > 0;) {
-      res = res * y + c[i];
+   for (std::size_t i = N; i > 0; --i) {
+      res = res * y + c[i - 1];
    }
    return res;
 }
