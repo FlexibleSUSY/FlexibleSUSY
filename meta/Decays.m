@@ -33,7 +33,7 @@ where the topology is encoded as the relevant adjacency matrix.
 
 IsSupportedDecayParticle::usage="returns True if decays for the given particle are supported.";
 GetMaxLoopOrderForDecay::usage="returns the maximum loop order of the amplitudes generated for decays
-of the given particle: 1 for scalars, 0 (tree level only) otherwise.";
+of the given particle: 1 for scalars and fermions, 0 (tree level only) otherwise.";
 
 CreateCompleteParticleList::usage="";
 GetDecaysForParticle::usage = "Creates 'objects' FSParticleDecay";
@@ -541,13 +541,15 @@ RemoveUnsupportedDiagrams[graphs_List] :=
     {#[[1]], With[{toposAndDiags = #[[2]]}, {#[[1]], Select[#[[2]], IsSupportedDiagram]}& /@ toposAndDiags]}& /@ graphs;
 
 (* The generic 1-loop decay diagrams in
-   meta/generic_loop_decay_diagram_classes.m exist only for decays of
-   scalars (S -> FF, SS, SV, VV).  Decays of other particles (fermions
-   and vectors) are therefore calculated at tree level only: their
-   channels that exist only at the loop level (e.g. Glu -> Chi VG or
-   VZp -> VP hh) are not generated. *)
+   meta/generic_loop_decay_diagram_classes.m exist for decays of scalars
+   (S -> FF, SS, SV, VV) and of fermions (F -> FS, FV), so their channels
+   that exist only at the loop level (e.g. h -> gamma gamma,
+   Chi(2) -> Chi(1) gamma or Glu -> Chi VG) get a 1-loop amplitude.
+   Decays of vectors are calculated at tree level only: their channels
+   that exist only at the loop level (e.g. VZp -> VP hh) are not
+   generated. *)
 GetMaxLoopOrderForDecay[initialParticle_] :=
-    If[TreeMasses`IsScalar[initialParticle], 1, 0];
+    If[TreeMasses`IsScalar[initialParticle] || TreeMasses`IsFermion[initialParticle], 1, 0];
 
 GetContributingGraphsForDecay[initialParticle_, finalParticles_List] :=
     GetContributingGraphsForDecay[initialParticle, finalParticles, GetMaxLoopOrderForDecay[initialParticle]];
@@ -688,9 +690,26 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
 
 Utils`MakeUnknownInputDefinition[GetFinalStatesForParticle];
 
+(* Returns True for the decay of a fermion into a fermion of the same
+   field and a massless vector, such as Cha(2) -> Cha(1) gamma or
+   Fu(3) -> Fu(2) g.  A massless vector is the gauge boson of an unbroken
+   symmetry, whose generators commute with the mass matrices, so its
+   tree-level couplings are diagonal in the mass eigenstates: the
+   tree-level vertex of the field exists (for equal indices), but the
+   amplitude vanishes for different ones.  These decays are therefore
+   loop-induced (a dipole transition). *)
+IsFermionToSameFermionAndMasslessVector[initialParticle_, finalState_List] :=
+    TreeMasses`IsFermion[initialParticle] &&
+    Length[finalState] === 2 &&
+    Count[finalState, _?(TreeMasses`IsVector[#] && TreeMasses`IsMassless[#]&)] === 1 &&
+    MemberQ[finalState, initialParticle | TreeMasses`FSAntiField[initialParticle]];
+
 CreateParticleDecay[particle_, finalState_List] :=
     Module[{allGraphs, decay},
            allGraphs = GetAllContributingGraphsForDecay[particle, finalState, GetMaxLoopOrderForDecay[particle]];
+           If[IsFermionToSameFermionAndMasslessVector[particle, finalState],
+              allGraphs = DeleteCases[allGraphs, {0, _}];
+             ];
            decay = FSParticleDecay[particle, finalState, RemoveUnsupportedDiagrams[allGraphs]];
            (* The 1-loop diagrams are only used without a tree-level amplitude. *)
            If[!IsPossibleTreeLevelDecay[decay, True],

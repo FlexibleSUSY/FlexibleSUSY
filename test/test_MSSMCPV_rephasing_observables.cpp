@@ -37,6 +37,11 @@
  * lepton observables unchanged (the Wilson coefficients of l -> 3 l' and
  * mu -> e conversion then change by a common phase).
  *
+ * A third test checks the Ward identity of the loop-induced decays
+ * Chi(j) -> Chi(i) gamma, Cha(1) -> Cha(0) gamma and Glu -> Chi(i) g at the
+ * CP-violating point, where the couplings of the 1-loop amplitudes are
+ * complex (test_MSSM_FlexibleDecay_ward checks it with real parameters).
+ *
  * When a new observable is added to FlexibleSUSY, add it here too.
  */
 
@@ -49,8 +54,10 @@
 #include "MSSMCPV_edm.hpp"
 #include "MSSMCPV_input_parameters.hpp"
 #include "MSSMCPV_two_scale_spectrum_generator.hpp"
+#include "cxx_qft/MSSMCPV_context_base.hpp"
 #include "cxx_qft/MSSMCPV_fields.hpp"
 #include "decays/MSSMCPV_decays.hpp"
+#include "decays/decay_amplitudes.hpp"
 #include "decays/flexibledecay_settings.hpp"
 #include "lowe.h"
 #include "observables/MSSMCPV_br_l_to_3l.hpp"
@@ -299,6 +306,36 @@ std::map<std::vector<int>, double> collect_widths(const Table& table)
    return widths;
 }
 
+/// number of non-zero loop-induced decays of neutralinos, charginos and the
+/// gluino into a photon or gluon (Chi(j) -> Chi(i) gamma, Cha(2) -> Cha(1)
+/// gamma, Glu -> Chi(i) g), whose 1-loop amplitudes are complex
+int count_loop_induced_widths(const std::map<std::vector<int>, double>& widths)
+{
+   const auto is_susy_fermion = [](int pdg) {
+      const int a = std::abs(pdg);
+      return a == 1000021 || a == 1000022 || a == 1000023 || a == 1000024 ||
+             a == 1000025 || a == 1000035 || a == 1000037;
+   };
+   int n_loop = 0;
+   for (const auto& [key, width] : widths) {
+      if (key.size() != 3 || !is_susy_fermion(key[0])) {
+         continue;
+      }
+      const bool has_massless_vector =
+         std::find(key.begin() + 1, key.end(), 22) != key.end() ||
+         std::find(key.begin() + 1, key.end(), 21) != key.end();
+      const bool has_susy_fermion =
+         is_susy_fermion(key[1]) || is_susy_fermion(key[2]);
+      if (has_massless_vector && has_susy_fermion && width > 1e-15) {
+         n_loop++;
+         BOOST_TEST_MESSAGE("loop-induced width {" << key[0] << ' ' << key[1]
+                                                   << ' ' << key[2]
+                                                   << "}: " << width);
+      }
+   }
+   return n_loop;
+}
+
 } // anonymous namespace
 
 BOOST_AUTO_TEST_CASE(test_MSSMCPV_observables_rephasing)
@@ -359,6 +396,13 @@ BOOST_AUTO_TEST_CASE(test_MSSMCPV_observables_rephasing)
    }
    BOOST_TEST_MESSAGE("widths compared: " << n_checked
                                           << ", differing: " << n_failed);
+
+   // make sure that the loop-induced F -> F' gamma/g decays are part of the
+   // comparison above
+   const int n_loop = count_loop_induced_widths(wA);
+   BOOST_TEST_MESSAGE(
+      "loop-induced F -> F' gamma/g widths compared: " << n_loop);
+   BOOST_CHECK_GT(n_loop, 0);
 }
 
 /// The decays aren't checked here: the decoupling scheme sets Ye to the
@@ -380,4 +424,74 @@ BOOST_AUTO_TEST_CASE(test_MSSMCPV_lepton_rephasing)
    }
 
    check_lepton_observables(mA, mB, qedqcd, settings, Compare::abs_values);
+}
+
+namespace
+{
+
+/// relative violation of the Ward identity of F -> F gamma/g: for
+/// M = ubar(k) [eps*.gamma (gam_left PL + gam_right PR)
+///              + eps*.p (p_1 PL + p_2 PR)] u(p) with a massless vector,
+/// gam_left = -(m p_1 + M p_2)/2 and gam_right = -(M p_1 + m p_2)/2
+double ward_violation_FFV(const Decay_amplitude_FFV& amp)
+{
+   const double M = amp.m_decay;
+   const double m = amp.m_fermion;
+   const auto gl = -0.5 * (m * amp.form_factor_p_1 + M * amp.form_factor_p_2);
+   const auto gr = -0.5 * (M * amp.form_factor_p_1 + m * amp.form_factor_p_2);
+   return (std::abs(amp.form_factor_gam_left - gl) +
+           std::abs(amp.form_factor_gam_right - gr)) /
+          (std::abs(gl) + std::abs(gr));
+}
+
+} // anonymous namespace
+
+/// Ward identity of the loop-induced F -> F gamma/g amplitudes with complex
+/// couplings.  It holds exactly only if all masses are the tree-level
+/// masses after tree-level EWSB, as in test_MSSM_FlexibleDecay_ward.
+BOOST_AUTO_TEST_CASE(test_MSSMCPV_ward_identity_F_to_F_gamma_and_F_g)
+{
+   const softsusy::QedQcd qedqcd;
+   auto model = run_point(qedqcd, make_settings());
+
+   model.solve_ewsb_tree_level();
+   model.calculate_DRbar_masses();
+   auto physical = model.get_physical();
+   physical.Mhh = model.get_Mhh();
+   physical.MChi = model.get_MChi();
+   physical.MCha = model.get_MCha();
+   physical.MGlu = model.get_MGlu();
+   model.set_physical(physical);
+
+   const MSSMCPV_decays decays(model, qedqcd, Physical_input(),
+                               FlexibleDecay_settings());
+   const MSSMCPV_cxx_diagrams::context_base context{&model};
+   using namespace MSSMCPV_cxx_diagrams::fields;
+
+   const auto check = [](const Decay_amplitude_FFV& amp, const char* name,
+                         double tol) {
+      BOOST_TEST_MESSAGE(name
+                         << ": M = " << amp.m_decay << ", m = " << amp.m_fermion
+                         << ", p_1 = " << amp.form_factor_p_1
+                         << ", p_2 = " << amp.form_factor_p_2
+                         << ", Ward violation = " << ward_violation_FFV(amp));
+      BOOST_REQUIRE_GT(
+         std::abs(amp.form_factor_p_1) + std::abs(amp.form_factor_p_2), 0.);
+      BOOST_CHECK_SMALL(ward_violation_FFV(amp), tol);
+   };
+
+   for (int j = 1; j < 4; j++) {
+      for (int i = 0; i < j; i++) {
+         check(decays.calculate_amplitude<Chi, Chi, VP>(context, {j}, {i}, {}),
+               "Chi -> Chi gamma", 1e-8);
+      }
+   }
+
+   check(decays.calculate_amplitude<Cha, Cha, VP>(context, {1}, {0}, {}),
+         "Cha -> Cha gamma", 1e-8);
+
+   for (int i = 0; i < 4; i++) {
+      check(decays.calculate_amplitude<Glu, Chi, VG>(context, {}, {i}, {}),
+            "Glu -> Chi g", 1e-8);
+   }
 }

@@ -20,7 +20,7 @@ module, is part of it.
 | `test/` | Tests: Boost.Test `.cpp`, Mathematica `.m`, shell `.sh`; registered in `test/module.mk` |
 | `test/model_files/<M>/` | Model files used only by tests (e.g. `CMSSMMassWInput`, `CMSSMLowPrecision`); `createmodel --name=<M>` finds them too. CI builds only the models listed in `.github/workflows/tests.yml`, so tests of other models can rot unnoticed |
 | `utils/` | Reusable scripts for developers and users (SLHA processing, scans, static analysis, ...); new reusable scripts go here |
-| `utils/loop_decays/` | FeynArts/FormCalc scripts that produced the generic 1-loop decay diagrams (`make` regenerates `meta/generic_loop_decay_diagram_classes.m` and `src/decays/one_loop_decay_diagrams.*`; it needs FormCalc <= 9.6, because it relies on FormCalc's internal representation of the amplitudes, which changed after 9.6) |
+| `utils/loop_decays/` | FeynArts/FormCalc scripts that produced the generic 1-loop decay diagrams (`make` regenerates `meta/generic_loop_decay_diagram_classes.m` and `src/decays/one_loop_decay_diagrams.*`; tested with FormCalc 9.5, 9.6 and 9.10; 9.10 gives equivalent but differently written expressions, so check a regeneration numerically by calling every `calculate_diagram_*` of the old and the new file with the same inputs) |
 | `doc/` | Documentation (see "Further documentation" below) |
 
 **Never edit the generated C++ files in `models/<M>/` to fix a bug.** They are
@@ -339,7 +339,24 @@ The code:
   it are dropped. `CreateParticleDecay` warns ("The 1-loop decay ... is incomplete") when a
   decay without a tree-level amplitude loses such a diagram, unless it's a massless tadpole
   (A0(0) = 0). Test: `test/test_MSSM_unsupported_vertices.m`.
-- **Decays of fermions and vectors** are tree level only (`GetMaxLoopOrderForDecay`).
+- **Loop-induced decays of fermions:** fermion decays without a tree-level amplitude get the 1-loop
+  amplitude from the generic F -> F S and F -> F V diagrams (e.g. Chi(2) -> Chi(1) gamma,
+  Glu -> Chi g). With a massless vector, `Decay_amplitude_FFV::square()` uses only the dipole form
+  factors `form_factor_p_1/2` (the gamma form factors follow from the Ward identity, checked by
+  `test_MSSM_FlexibleDecay_ward`), as `form_factor_21` for S -> V V.
+- **Generic diagrams with external fermions (`utils/loop_decays`):** they are calculated with SM classes on
+  the external lines (to get on-shell spinors), whose masses and fields are then replaced by generic ones;
+  the replacement must also cover the fields inside `Mom[...]` of the couplings, otherwise a momentum refers
+  to a field that isn't in the vertex (`First::nofirst` in the decay code generation, wrong triple-vector
+  vertices). FormCalc writes the projector of a chiral chain first: `DiracChain[s1, 6, mu, s2]` is
+  ubar gamma^mu PL u (6 = omega_+ = PR stands left of gamma^mu). The Ward identity of F -> F gamma
+  (`test_MSSM_FlexibleDecay_ward`) checks each diagram class together with its partners, but not the
+  relative sign of the two fermion-flow orientations of a Majorana decay; compare with SARAH's SPheno for that.
+- **Comparing loop-induced decays with SARAH's SPheno:** for loop-induced decays SARAH's SPheno uses on-shell
+  masses inside the loops (`MFuOS`, `MSuOS`, ... in `Wrapper_LoopDecay_*.f90`, whatever the DECAYOPTIONS),
+  FlexibleSUSY running masses at the decay scale. Channels where m_t enters (higgsino couplings) differ by
+  factors up to 3 for that reason alone.
+- **Decays of vectors** are tree level only (`GetMaxLoopOrderForDecay`).
   Vector decays use `Decay_amplitude_{VSS,VFF,VVS,VVV}`; their `square()` matches
   SPheno's `VectorBosonTo*` routines in `DecayFunctions.f90`. They aren't advertised yet,
   but can be enabled for testing (e.g. `VZp`, `Fv` in `FSDecayParticles`): in BLSM,

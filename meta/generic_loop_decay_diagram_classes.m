@@ -1,4 +1,4 @@
-(* Generated at Wed 2 Jun 2021 20:27:47 *)
+(* Generated at Mon 30 Nov 2026 17:36:31 *)
 {{"diagram_SSS_t1g1n1_FFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
    {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
    {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
@@ -350,9 +350,9 @@
    {5, 6} -> Field[6]}, {Field[1] -> S, Field[2] -> S, Field[3] -> S, 
    Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
   {FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], S[Index[Generic, 3]]][
     PL], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
      S[Index[Generic, 3]]][PR], FACp[S[Index[Generic, 1]], 
@@ -502,9 +502,9 @@
    {5, 6} -> Field[6]}, {Field[1] -> S, Field[2] -> S, Field[3] -> S, 
    Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
   {FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], S[Index[Generic, 2]]][
     PL], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
      S[Index[Generic, 2]]][PR], FACp[S[Index[Generic, 1]], 
@@ -653,9 +653,9 @@
    {4, 6} -> Field[6]}, {Field[1] -> S, Field[2] -> S, Field[3] -> S, 
    Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
   {FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], S[Index[Generic, 1]]][
     PL], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
      S[Index[Generic, 1]]][PR], FACp[S[Index[Generic, 2]], 
@@ -1334,9 +1334,9 @@
    {4, 6} -> Field[6]}, {Field[1] -> S, Field[2] -> V, Field[3] -> V, 
    Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
   {FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], S[Index[Generic, 1]]][
     PL], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
      S[Index[Generic, 1]]][PR], FACp[V[Index[Generic, 2]], 
@@ -1878,9 +1878,9 @@
    {5, 6} -> Field[6]}, {Field[1] -> S, Field[2] -> S, Field[3] -> V, 
    Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
   {FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], S[Index[Generic, 2]]][
     PL], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
      S[Index[Generic, 2]]][PR], FACp[S[Index[Generic, 1]], 
@@ -2026,9 +2026,9 @@
    {4, 6} -> Field[6]}, {Field[1] -> S, Field[2] -> S, Field[3] -> V, 
    Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
   {FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], S[Index[Generic, 1]]][
     PL], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
      S[Index[Generic, 1]]][PR], FACp[S[Index[Generic, 2]], 
@@ -2134,9 +2134,9 @@
    {5, 6} -> Field[6]}, {Field[1] -> S, Field[2] -> F, Field[3] -> F, 
    Field[4] -> F, Field[5] -> F, Field[6] -> V}, 
   {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[-F[Index[Generic, 4]], -F[Index[Generic, 5]], S[Index[Generic, 1]]][
     PL], FACp[-F[Index[Generic, 4]], -F[Index[Generic, 5]], 
      S[Index[Generic, 1]]][PR], FACp[F[Index[Generic, 5]], 
@@ -2159,10 +2159,10 @@
      PL]], FACp[F[Index[Generic, 6]], F[Index[Generic, 3]], 
      V[Index[Generic, 5]]][LorentzProduct[gamma[lt3], PR]], 
    FACp[S[Index[Generic, 1]], -S[Index[Generic, 4]], -V[Index[Generic, 5]]][
-    Mom[S[1]] - Mom[-S[Index[Generic, 4]]]]}, {Field[1], Field[2], Field[3], 
-   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
-    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
-    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+    Mom[S[Index[Generic, 1]]] - Mom[-S[Index[Generic, 4]]]]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[4], Field[5]}, 
+   {AntiField[Field[2]], AntiField[Field[4]], Field[6]}, 
+   {AntiField[Field[3]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
  {"diagram_SFF_t1g5n5_VSF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
    {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
    {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
@@ -2170,17 +2170,17 @@
    {5, 6} -> Field[6]}, {Field[1] -> S, Field[2] -> F, Field[3] -> F, 
    Field[4] -> V, Field[5] -> S, Field[6] -> F}, 
   {FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], V[Index[Generic, 4]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[F[Index[Generic, 6]], F[Index[Generic, 3]], S[Index[Generic, 5]]][
     PL], FACp[F[Index[Generic, 6]], F[Index[Generic, 3]], 
      S[Index[Generic, 5]]][PR], FACp[S[Index[Generic, 1]], 
      -S[Index[Generic, 5]], -V[Index[Generic, 4]]][
-    Mom[S[1]] - Mom[-S[Index[Generic, 5]]]]}, {Field[1], Field[2], Field[3], 
-   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
-    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
-    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+    Mom[S[Index[Generic, 1]]] - Mom[-S[Index[Generic, 5]]]]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[4], Field[5]}, 
+   {AntiField[Field[2]], AntiField[Field[4]], Field[6]}, 
+   {AntiField[Field[3]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
  {"diagram_SFF_t1g6n6_VVF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
    {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
    {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
@@ -2352,7 +2352,7 @@
     PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 3]], 
      -S[Index[Generic, 4]]][PR], FACp[S[Index[Generic, 1]], 
      -S[Index[Generic, 5]], -V[Index[Generic, 6]]][
-    Mom[S[1]] - Mom[-S[Index[Generic, 5]]]], 
+    Mom[S[Index[Generic, 1]]] - Mom[-S[Index[Generic, 5]]]], 
    FACp[S[Index[Generic, 4]], S[Index[Generic, 5]], V[Index[Generic, 6]]][
     Mom[S[Index[Generic, 4]]] - Mom[S[Index[Generic, 5]]]]}, 
   {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[5], Field[6]}, 
@@ -2384,9 +2384,9 @@
    FACp[F[Index[Generic, 2]], F[Index[Generic, 3]], -V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PR]], 
    FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
-    LorentzProduct[gamma[lt3], PR]], 
-   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
    FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], S[Index[Generic, 1]]][
     PL], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
      S[Index[Generic, 1]]][PR]}, {Field[1], Field[2], Field[3], 
@@ -2437,7 +2437,7 @@
    FACp[F[Index[Generic, 2]], F[Index[Generic, 3]], -V[Index[Generic, 4]]][
     LorentzProduct[gamma[lt3], PR]], 
    FACp[S[Index[Generic, 1]], -S[Index[Generic, 5]], -V[Index[Generic, 6]]][
-    Mom[S[1]] - Mom[-S[Index[Generic, 5]]]], 
+    Mom[S[Index[Generic, 1]]] - Mom[-S[Index[Generic, 5]]]], 
    FACp[S[Index[Generic, 5]], V[Index[Generic, 4]], V[Index[Generic, 6]]][
     g[lt2, lt3]]}, {Field[1], Field[2], Field[3], 
    {AntiField[Field[1]], Field[5], Field[6]}, {AntiField[Field[2]], 
@@ -2461,4 +2461,729 @@
        Mom[V[Index[Generic, 6]]])]}, {Field[1], Field[2], Field[3], 
    {AntiField[Field[1]], Field[5], Field[6]}, {AntiField[Field[2]], 
     AntiField[Field[3]], Field[4]}, {AntiField[Field[5]], 
-    AntiField[Field[6]], AntiField[Field[4]]}}, True}}
+    AntiField[Field[6]], AntiField[Field[4]]}}, True}, 
+ {"diagram_FFS_t1g1n1_SFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> S, Field[5] -> F, Field[6] -> F}, 
+  {FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], S[Index[Generic, 4]]][
+    PL], FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], 
+     S[Index[Generic, 4]]][PR], FACp[-F[Index[Generic, 5]], 
+     F[Index[Generic, 1]], -S[Index[Generic, 4]]][PL], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -S[Index[Generic, 4]]][
+    PR], FACp[F[Index[Generic, 6]], F[Index[Generic, 5]], 
+     S[Index[Generic, 3]]][PL], FACp[F[Index[Generic, 6]], 
+     F[Index[Generic, 5]], S[Index[Generic, 3]]][PR]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[4], Field[5]}, 
+   {AntiField[Field[2]], AntiField[Field[4]], Field[6]}, 
+   {AntiField[Field[3]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t1g2n2_FSS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> F, Field[5] -> S, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -S[Index[Generic, 6]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], 
+     -S[Index[Generic, 6]]][PR], FACp[-F[Index[Generic, 4]], 
+     F[Index[Generic, 1]], -S[Index[Generic, 5]]][PL], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], -S[Index[Generic, 5]]][
+    PR], FACp[S[Index[Generic, 3]], S[Index[Generic, 5]], 
+     S[Index[Generic, 6]]][1]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
+    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t1g3n3_VFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
+  {FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 6]], F[Index[Generic, 5]], S[Index[Generic, 3]]][
+    PL], FACp[F[Index[Generic, 6]], F[Index[Generic, 5]], 
+     S[Index[Generic, 3]]][PR]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
+    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, False}, 
+ {"diagram_FFS_t1g4n4_FSV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> F, Field[5] -> S, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], -S[Index[Generic, 5]]][
+    PL], FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 5]]][PR], FACp[S[Index[Generic, 3]], 
+     S[Index[Generic, 5]], V[Index[Generic, 6]]][Mom[S[Index[Generic, 3]]] - 
+     Mom[S[Index[Generic, 5]]]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
+    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t1g5n5_FVS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> F, Field[5] -> V, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -S[Index[Generic, 6]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], 
+     -S[Index[Generic, 6]]][PR], FACp[-F[Index[Generic, 4]], 
+     F[Index[Generic, 1]], -V[Index[Generic, 5]]][LorentzProduct[gamma[lt3], 
+     PL]], FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], 
+     -V[Index[Generic, 5]]][LorentzProduct[gamma[lt3], PR]], 
+   FACp[S[Index[Generic, 3]], S[Index[Generic, 6]], V[Index[Generic, 5]]][
+    Mom[S[Index[Generic, 3]]] - Mom[S[Index[Generic, 6]]]]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[4], Field[5]}, 
+   {AntiField[Field[2]], AntiField[Field[4]], Field[6]}, 
+   {AntiField[Field[3]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t1g6n6_FVV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> F, Field[5] -> V, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], -V[Index[Generic, 5]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], -V[Index[Generic, 5]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[S[Index[Generic, 3]], V[Index[Generic, 5]], V[Index[Generic, 6]]][
+    g[lt2, lt3]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
+    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t2g1n7_SS", {{0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 1}, {1, 1, 0, 0, 1}, {0, 0, 1, 1, 1}}, 
+  {{1, 4} -> Field[1], {2, 4} -> Field[2], {3, 5} -> Field[3], 
+   {4, 5} -> Field[4], {5, 5} -> Field[5]}, {Field[1] -> F, Field[2] -> F, 
+   Field[3] -> S, Field[4] -> S, Field[5] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -S[Index[Generic, 4]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 4]]][PR], FACp[S[Index[Generic, 3]], 
+     S[Index[Generic, 4]], -S[Index[Generic, 5]], S[Index[Generic, 5]]][1]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], AntiField[Field[4]], Field[5]}}, True}, 
+ {"diagram_FFS_t2g2n8_SV", {{0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 1}, {1, 1, 0, 0, 1}, {0, 0, 1, 1, 1}}, 
+  {{1, 4} -> Field[1], {2, 4} -> Field[2], {3, 5} -> Field[3], 
+   {4, 5} -> Field[4], {5, 5} -> Field[5]}, {Field[1] -> F, Field[2] -> F, 
+   Field[3] -> S, Field[4] -> S, Field[5] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -S[Index[Generic, 4]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 4]]][PR], FACp[S[Index[Generic, 3]], 
+     S[Index[Generic, 4]], -V[Index[Generic, 5]], V[Index[Generic, 5]]][
+    g[lt3, lt4]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], AntiField[Field[4]], Field[5]}}, False}, 
+ {"diagram_FFS_t3g1n9_SFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> S, Field[5] -> F, Field[6] -> F}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -S[Index[Generic, 4]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 4]]][PR], FACp[F[Index[Generic, 5]], 
+     F[Index[Generic, 6]], S[Index[Generic, 4]]][PL], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], S[Index[Generic, 4]]][
+    PR], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
+     S[Index[Generic, 3]]][PL], FACp[-F[Index[Generic, 6]], 
+     -F[Index[Generic, 5]], S[Index[Generic, 3]]][PR]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t3g2n10_SSS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> S, Field[5] -> S, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -S[Index[Generic, 4]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 4]]][PR], FACp[S[Index[Generic, 3]], 
+     -S[Index[Generic, 5]], -S[Index[Generic, 6]]][1], 
+   FACp[S[Index[Generic, 4]], S[Index[Generic, 5]], S[Index[Generic, 6]]][
+    1]}, {Field[1], Field[2], Field[3], {AntiField[Field[1]], 
+    AntiField[Field[2]], Field[4]}, {AntiField[Field[3]], Field[5], 
+    Field[6]}, {AntiField[Field[4]], AntiField[Field[5]], 
+    AntiField[Field[6]]}}, True}, {"diagram_FFS_t3g3n11_SUU", 
+  {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, {0, 0, 0, 1, 2, 0}}, 
+  {{1, 4} -> Field[1], {2, 4} -> Field[2], {3, 5} -> Field[3], 
+   {4, 6} -> Field[4], {5, 6} -> Field[5], {5, 6} -> Field[6]}, 
+  {Field[1] -> F, Field[2] -> F, Field[3] -> S, Field[4] -> S, Field[5] -> U, 
+   Field[6] -> U}, {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 4]]][PL], FACp[F[Index[Generic, 2]], 
+     F[Index[Generic, 1]], -S[Index[Generic, 4]]][PR], 
+   FACp[S[Index[Generic, 3]], -U[Index[Generic, 6]], -U[Index[Generic, 5]]][
+    1], FACp[S[Index[Generic, 4]], U[Index[Generic, 5]], 
+     U[Index[Generic, 6]]][1]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t3g4n12_SSV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> S, Field[5] -> S, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -S[Index[Generic, 4]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 4]]][PR], FACp[S[Index[Generic, 3]], 
+     -S[Index[Generic, 5]], -V[Index[Generic, 6]]][
+    Mom[S[Index[Generic, 3]]] - Mom[-S[Index[Generic, 5]]]], 
+   FACp[S[Index[Generic, 4]], S[Index[Generic, 5]], V[Index[Generic, 6]]][
+    Mom[S[Index[Generic, 4]]] - Mom[S[Index[Generic, 5]]]]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t3g5n13_SVV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> S, Field[5] -> V, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -S[Index[Generic, 4]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 4]]][PR], FACp[S[Index[Generic, 3]], 
+     -V[Index[Generic, 5]], -V[Index[Generic, 6]]][g[lt2, lt3]], 
+   FACp[S[Index[Generic, 4]], V[Index[Generic, 5]], V[Index[Generic, 6]]][
+    g[lt2, lt3]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, False}, 
+ {"diagram_FFS_t3g6n14_VFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], S[Index[Generic, 3]]][
+    PL], FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], 
+     S[Index[Generic, 3]]][PR]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t3g7n15_VSS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> V, Field[5] -> S, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[S[Index[Generic, 3]], -S[Index[Generic, 5]], -S[Index[Generic, 6]]][
+    1], FACp[S[Index[Generic, 5]], S[Index[Generic, 6]], 
+     V[Index[Generic, 4]]][Mom[S[Index[Generic, 5]]] - 
+     Mom[S[Index[Generic, 6]]]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t3g8n16_VUU", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> V, Field[5] -> U, Field[6] -> U}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[S[Index[Generic, 3]], -U[Index[Generic, 6]], -U[Index[Generic, 5]]][
+    1], FACp[U[Index[Generic, 5]], U[Index[Generic, 6]], 
+     V[Index[Generic, 4]]][Mom[U[Index[Generic, 5]]]]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t3g9n17_VSV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> V, Field[5] -> S, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[S[Index[Generic, 3]], -S[Index[Generic, 5]], -V[Index[Generic, 6]]][
+    Mom[S[Index[Generic, 3]]] - Mom[-S[Index[Generic, 5]]]], 
+   FACp[S[Index[Generic, 5]], V[Index[Generic, 4]], V[Index[Generic, 6]]][
+    g[lt2, lt3]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t3g10n18_VVV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> V, Field[5] -> V, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[S[Index[Generic, 3]], -V[Index[Generic, 5]], -V[Index[Generic, 6]]][
+    g[lt2, lt3]], FACp[V[Index[Generic, 4]], V[Index[Generic, 5]], 
+     V[Index[Generic, 6]]][g[lt1, lt2]*(-Mom[V[Index[Generic, 4]]] + 
+       Mom[V[Index[Generic, 5]]]) + g[lt1, lt3]*(Mom[V[Index[Generic, 4]]] - 
+       Mom[V[Index[Generic, 6]]]) + g[lt2, lt3]*(-Mom[V[Index[Generic, 5]]] + 
+       Mom[V[Index[Generic, 6]]])]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t4g1n19_FFS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 1, 0, 0}, {1, 0, 1, 0, 0, 1}, {0, 1, 0, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 4} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> F, Field[5] -> F, Field[6] -> S}, 
+  {FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], S[Index[Generic, 3]]][
+    PL], FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], 
+     S[Index[Generic, 3]]][PR], FACp[F[Index[Generic, 2]], 
+     -F[Index[Generic, 5]], -S[Index[Generic, 6]]][PL], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 5]], -S[Index[Generic, 6]]][
+    PR], FACp[F[Index[Generic, 5]], F[Index[Generic, 4]], 
+     S[Index[Generic, 6]]][PL], FACp[F[Index[Generic, 5]], 
+     F[Index[Generic, 4]], S[Index[Generic, 6]]][PR]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[3]], 
+    Field[4]}, {AntiField[Field[2]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFS_t4g2n20_FFV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 1, 0, 0}, {1, 0, 1, 0, 0, 1}, {0, 1, 0, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 4} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> F, Field[5] -> F, Field[6] -> V}, 
+  {FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], S[Index[Generic, 3]]][
+    PL], FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], 
+     S[Index[Generic, 3]]][PR], FACp[F[Index[Generic, 2]], 
+     -F[Index[Generic, 5]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 5]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 4]], V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 4]], V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[3]], Field[4]}, 
+   {AntiField[Field[2]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, False}, 
+ {"diagram_FFS_t5g1n21_FFS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 0, 0, 0, 0, 2}, {0, 1, 1, 0, 0, 1}, 
+   {0, 0, 0, 2, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 5} -> Field[3], {5, 6} -> Field[4], {4, 6} -> Field[5], 
+   {4, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> F, Field[5] -> F, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], -F[Index[Generic, 4]], S[Index[Generic, 3]]][
+    PL], FACp[F[Index[Generic, 2]], -F[Index[Generic, 4]], 
+     S[Index[Generic, 3]]][PR], FACp[F[Index[Generic, 4]], 
+     F[Index[Generic, 5]], S[Index[Generic, 6]]][PL], 
+   FACp[F[Index[Generic, 4]], F[Index[Generic, 5]], S[Index[Generic, 6]]][
+    PR], FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 6]]][PL], FACp[-F[Index[Generic, 5]], 
+     F[Index[Generic, 1]], -S[Index[Generic, 6]]][PR]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[5], Field[6]}, 
+   {AntiField[Field[2]], AntiField[Field[3]], Field[4]}, 
+   {AntiField[Field[5]], AntiField[Field[6]], AntiField[Field[4]]}}, True}, 
+ {"diagram_FFS_t5g2n22_FFV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 0, 0, 0, 0, 2}, {0, 1, 1, 0, 0, 1}, 
+   {0, 0, 0, 2, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 5} -> Field[3], {5, 6} -> Field[4], {4, 6} -> Field[5], 
+   {4, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> S, 
+   Field[4] -> F, Field[5] -> F, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], -F[Index[Generic, 4]], S[Index[Generic, 3]]][
+    PL], FACp[F[Index[Generic, 2]], -F[Index[Generic, 4]], 
+     S[Index[Generic, 3]]][PR], FACp[F[Index[Generic, 4]], 
+     F[Index[Generic, 5]], V[Index[Generic, 6]]][LorentzProduct[gamma[lt3], 
+     PL]], FACp[F[Index[Generic, 4]], F[Index[Generic, 5]], 
+     V[Index[Generic, 6]]][LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[5], Field[6]}, {AntiField[Field[2]], 
+    AntiField[Field[3]], Field[4]}, {AntiField[Field[5]], 
+    AntiField[Field[6]], AntiField[Field[4]]}}, False}, 
+ {"diagram_FFV_t1g1n1_SFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> S, Field[5] -> F, Field[6] -> F}, 
+  {FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], S[Index[Generic, 4]]][
+    PL], FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], 
+     S[Index[Generic, 4]]][PR], FACp[-F[Index[Generic, 5]], 
+     F[Index[Generic, 1]], -S[Index[Generic, 4]]][PL], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -S[Index[Generic, 4]]][
+    PR], FACp[F[Index[Generic, 6]], F[Index[Generic, 5]], 
+     V[Index[Generic, 3]]][LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 6]], F[Index[Generic, 5]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PR]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
+    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t1g2n2_FSS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> F, Field[5] -> S, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -S[Index[Generic, 6]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], 
+     -S[Index[Generic, 6]]][PR], FACp[-F[Index[Generic, 4]], 
+     F[Index[Generic, 1]], -S[Index[Generic, 5]]][PL], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], -S[Index[Generic, 5]]][
+    PR], FACp[S[Index[Generic, 5]], S[Index[Generic, 6]], 
+     V[Index[Generic, 3]]][Mom[S[Index[Generic, 5]]] - 
+     Mom[S[Index[Generic, 6]]]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
+    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t1g3n3_VFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
+  {FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 6]], F[Index[Generic, 5]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 6]], F[Index[Generic, 5]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PR]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
+    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, False}, 
+ {"diagram_FFV_t1g4n4_FSV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> F, Field[5] -> S, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], -S[Index[Generic, 5]]][
+    PL], FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], 
+     -S[Index[Generic, 5]]][PR], FACp[S[Index[Generic, 5]], 
+     V[Index[Generic, 3]], V[Index[Generic, 6]]][g[lt2, lt3]]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[4], Field[5]}, 
+   {AntiField[Field[2]], AntiField[Field[4]], Field[6]}, 
+   {AntiField[Field[3]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t1g5n5_FVS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> F, Field[5] -> V, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -S[Index[Generic, 6]]][
+    PL], FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], 
+     -S[Index[Generic, 6]]][PR], FACp[-F[Index[Generic, 4]], 
+     F[Index[Generic, 1]], -V[Index[Generic, 5]]][LorentzProduct[gamma[lt3], 
+     PL]], FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], 
+     -V[Index[Generic, 5]]][LorentzProduct[gamma[lt3], PR]], 
+   FACp[S[Index[Generic, 6]], V[Index[Generic, 3]], V[Index[Generic, 5]]][
+    g[lt2, lt3]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[4], Field[5]}, {AntiField[Field[2]], 
+    AntiField[Field[4]], Field[6]}, {AntiField[Field[3]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t1g6n6_FVV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 1}, {0, 1, 0, 1, 0, 1}, 
+   {0, 0, 1, 1, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 6} -> Field[3], {4, 5} -> Field[4], {4, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> F, Field[5] -> V, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 4]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], -V[Index[Generic, 5]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], -V[Index[Generic, 5]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[V[Index[Generic, 3]], V[Index[Generic, 5]], V[Index[Generic, 6]]][
+    g[lt1, lt2]*(-Mom[V[Index[Generic, 3]]] + Mom[V[Index[Generic, 5]]]) + 
+     g[lt1, lt3]*(Mom[V[Index[Generic, 3]]] - Mom[V[Index[Generic, 6]]]) + 
+     g[lt2, lt3]*(-Mom[V[Index[Generic, 5]]] + Mom[V[Index[Generic, 6]]])]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[4], Field[5]}, 
+   {AntiField[Field[2]], AntiField[Field[4]], Field[6]}, 
+   {AntiField[Field[3]], AntiField[Field[5]], AntiField[Field[6]]}}, False}, 
+ {"diagram_FFV_t2g1n7_VS", {{0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 1}, {1, 1, 0, 0, 1}, {0, 0, 1, 1, 1}}, 
+  {{1, 4} -> Field[1], {2, 4} -> Field[2], {3, 5} -> Field[3], 
+   {4, 5} -> Field[4], {5, 5} -> Field[5]}, {Field[1] -> F, Field[2] -> F, 
+   Field[3] -> V, Field[4] -> V, Field[5] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-S[Index[Generic, 5]], S[Index[Generic, 5]], V[Index[Generic, 3]], 
+     V[Index[Generic, 4]]][g[lt3, lt4]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], AntiField[Field[4]], Field[5]}}, True}, 
+ {"diagram_FFV_t2g2n8_VV", {{0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 1}, {1, 1, 0, 0, 1}, {0, 0, 1, 1, 1}}, 
+  {{1, 4} -> Field[1], {2, 4} -> Field[2], {3, 5} -> Field[3], 
+   {4, 5} -> Field[4], {5, 5} -> Field[5]}, {Field[1] -> F, Field[2] -> F, 
+   Field[3] -> V, Field[4] -> V, Field[5] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[V[Index[Generic, 3]], V[Index[Generic, 4]], -V[Index[Generic, 5]], 
+     V[Index[Generic, 5]]][g[lt1, lt2]*g[lt3, lt4]], 
+   FACp[V[Index[Generic, 3]], V[Index[Generic, 4]], -V[Index[Generic, 5]], 
+     V[Index[Generic, 5]]][g[lt1, lt4]*g[lt2, lt3]], 
+   FACp[V[Index[Generic, 3]], V[Index[Generic, 4]], -V[Index[Generic, 5]], 
+     V[Index[Generic, 5]]][g[lt1, lt3]*g[lt2, lt4]]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], AntiField[Field[4]], Field[5]}}, False}, 
+ {"diagram_FFV_t3g1n9_SFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> S, Field[5] -> F, Field[6] -> F}, {}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g2n10_SSS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> S, Field[5] -> S, Field[6] -> S}, {}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g3n11_SUU", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> S, Field[5] -> U, Field[6] -> U}, {}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g4n12_SSV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> S, Field[5] -> S, Field[6] -> V}, {}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g5n13_SVV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> S, Field[5] -> V, Field[6] -> V}, {}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g6n14_VFF", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> V, Field[5] -> F, Field[6] -> F}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 6]], V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 6]], -F[Index[Generic, 5]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PR]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g7n15_VSS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> V, Field[5] -> S, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-S[Index[Generic, 5]], -S[Index[Generic, 6]], V[Index[Generic, 3]]][
+    Mom[-S[Index[Generic, 5]]] - Mom[-S[Index[Generic, 6]]]], 
+   FACp[S[Index[Generic, 5]], S[Index[Generic, 6]], V[Index[Generic, 4]]][
+    Mom[S[Index[Generic, 5]]] - Mom[S[Index[Generic, 6]]]]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g8n16_VUU", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> V, Field[5] -> U, Field[6] -> U}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[U[Index[Generic, 5]], U[Index[Generic, 6]], V[Index[Generic, 4]]][
+    Mom[U[Index[Generic, 5]]]], FACp[-U[Index[Generic, 6]], 
+     -U[Index[Generic, 5]], V[Index[Generic, 3]]][
+    Mom[-U[Index[Generic, 6]]]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g9n17_VSV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> V, Field[5] -> S, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-S[Index[Generic, 5]], V[Index[Generic, 3]], -V[Index[Generic, 6]]][
+    g[lt2, lt3]], FACp[S[Index[Generic, 5]], V[Index[Generic, 4]], 
+     V[Index[Generic, 6]]][g[lt2, lt3]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[2]], Field[4]}, 
+   {AntiField[Field[3]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, True}, 
+ {"diagram_FFV_t3g10n18_VVV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 1, 0, 0, 0, 1}, {0, 0, 1, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 4} -> Field[2], 
+   {3, 5} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> V, Field[5] -> V, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], F[Index[Generic, 1]], -V[Index[Generic, 4]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[V[Index[Generic, 3]], -V[Index[Generic, 5]], -V[Index[Generic, 6]]][
+    g[lt1, lt2]*(-Mom[V[Index[Generic, 3]]] + Mom[-V[Index[Generic, 5]]]) + 
+     g[lt1, lt3]*(Mom[V[Index[Generic, 3]]] - Mom[-V[Index[Generic, 6]]]) + 
+     g[lt2, lt3]*(-Mom[-V[Index[Generic, 5]]] + Mom[-V[Index[Generic, 6]]])], 
+   FACp[V[Index[Generic, 4]], V[Index[Generic, 5]], V[Index[Generic, 6]]][
+    g[lt1, lt2]*(-Mom[V[Index[Generic, 4]]] + Mom[V[Index[Generic, 5]]]) + 
+     g[lt1, lt3]*(Mom[V[Index[Generic, 4]]] - Mom[V[Index[Generic, 6]]]) + 
+     g[lt2, lt3]*(-Mom[V[Index[Generic, 5]]] + Mom[V[Index[Generic, 6]]])]}, 
+  {Field[1], Field[2], Field[3], {AntiField[Field[1]], AntiField[Field[2]], 
+    Field[4]}, {AntiField[Field[3]], Field[5], Field[6]}, 
+   {AntiField[Field[4]], AntiField[Field[5]], AntiField[Field[6]]}}, False}, 
+ {"diagram_FFV_t4g1n19_FFS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 1, 0, 0}, {1, 0, 1, 0, 0, 1}, {0, 1, 0, 0, 0, 2}, 
+   {0, 0, 0, 1, 2, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 4} -> Field[3], {4, 6} -> Field[4], {5, 6} -> Field[5], 
+   {5, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> F, Field[5] -> F, Field[6] -> S}, 
+  {FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 5]], -S[Index[Generic, 6]]][
+    PL], FACp[F[Index[Generic, 2]], -F[Index[Generic, 5]], 
+     -S[Index[Generic, 6]]][PR], FACp[F[Index[Generic, 5]], 
+     F[Index[Generic, 4]], S[Index[Generic, 6]]][PL], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 4]], S[Index[Generic, 6]]][
+    PR]}, {Field[1], Field[2], Field[3], {AntiField[Field[1]], 
+    AntiField[Field[3]], Field[4]}, {AntiField[Field[2]], Field[5], 
+    Field[6]}, {AntiField[Field[4]], AntiField[Field[5]], 
+    AntiField[Field[6]]}}, True}, {"diagram_FFV_t4g2n20_FFV", 
+  {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 1, 0, 0}, 
+   {1, 0, 1, 0, 0, 1}, {0, 1, 0, 0, 0, 2}, {0, 0, 0, 1, 2, 0}}, 
+  {{1, 4} -> Field[1], {2, 5} -> Field[2], {3, 4} -> Field[3], 
+   {4, 6} -> Field[4], {5, 6} -> Field[5], {5, 6} -> Field[6]}, 
+  {Field[1] -> F, Field[2] -> F, Field[3] -> V, Field[4] -> F, Field[5] -> F, 
+   Field[6] -> V}, {FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], 
+     V[Index[Generic, 3]]][LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 4]], F[Index[Generic, 1]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 5]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 5]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 4]], V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 5]], F[Index[Generic, 4]], V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], AntiField[Field[3]], Field[4]}, 
+   {AntiField[Field[2]], Field[5], Field[6]}, {AntiField[Field[4]], 
+    AntiField[Field[5]], AntiField[Field[6]]}}, False}, 
+ {"diagram_FFV_t5g1n21_FFS", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 0, 0, 0, 0, 2}, {0, 1, 1, 0, 0, 1}, 
+   {0, 0, 0, 2, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 5} -> Field[3], {5, 6} -> Field[4], {4, 6} -> Field[5], 
+   {4, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> F, Field[5] -> F, Field[6] -> S}, 
+  {FACp[F[Index[Generic, 2]], -F[Index[Generic, 4]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 4]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 4]], F[Index[Generic, 5]], S[Index[Generic, 6]]][
+    PL], FACp[F[Index[Generic, 4]], F[Index[Generic, 5]], 
+     S[Index[Generic, 6]]][PR], FACp[-F[Index[Generic, 5]], 
+     F[Index[Generic, 1]], -S[Index[Generic, 6]]][PL], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -S[Index[Generic, 6]]][
+    PR]}, {Field[1], Field[2], Field[3], {AntiField[Field[1]], Field[5], 
+    Field[6]}, {AntiField[Field[2]], AntiField[Field[3]], Field[4]}, 
+   {AntiField[Field[5]], AntiField[Field[6]], AntiField[Field[4]]}}, True}, 
+ {"diagram_FFV_t5g2n22_FFV", {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, 
+   {0, 0, 0, 0, 1, 0}, {1, 0, 0, 0, 0, 2}, {0, 1, 1, 0, 0, 1}, 
+   {0, 0, 0, 2, 1, 0}}, {{1, 4} -> Field[1], {2, 5} -> Field[2], 
+   {3, 5} -> Field[3], {5, 6} -> Field[4], {4, 6} -> Field[5], 
+   {4, 6} -> Field[6]}, {Field[1] -> F, Field[2] -> F, Field[3] -> V, 
+   Field[4] -> F, Field[5] -> F, Field[6] -> V}, 
+  {FACp[F[Index[Generic, 2]], -F[Index[Generic, 4]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 2]], -F[Index[Generic, 4]], V[Index[Generic, 3]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[F[Index[Generic, 4]], F[Index[Generic, 5]], V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[F[Index[Generic, 4]], F[Index[Generic, 5]], V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PL]], 
+   FACp[-F[Index[Generic, 5]], F[Index[Generic, 1]], -V[Index[Generic, 6]]][
+    LorentzProduct[gamma[lt3], PR]]}, {Field[1], Field[2], Field[3], 
+   {AntiField[Field[1]], Field[5], Field[6]}, {AntiField[Field[2]], 
+    AntiField[Field[3]], Field[4]}, {AntiField[Field[5]], 
+    AntiField[Field[6]], AntiField[Field[4]]}}, False}}

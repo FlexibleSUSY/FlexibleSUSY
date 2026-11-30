@@ -4,11 +4,16 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "test_MRSSM2.hpp"
+#include "MRSSM2_slha_io.hpp"
 #include "MRSSM2_two_scale_model.hpp"
 #include "MRSSM2_two_scale_spectrum_generator.hpp"
+#include "cxx_qft/MRSSM2_context_base.hpp"
+#include "cxx_qft/MRSSM2_fields.hpp"
 #include "decays/MRSSM2_decays.hpp"
-#include "MRSSM2_slha_io.hpp"
+#include "decays/decay_amplitudes.hpp"
+#include "test_MRSSM2.hpp"
+
+#include <complex>
 
 using namespace flexiblesusy;
 
@@ -768,5 +773,53 @@ Block IMVCKM Q= 1.00000000E+03
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_sigmaO_to_barFuFu(&m, 2, 2), 9.057611234446413e-05, 2e-14);
 
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_Su_to_GluFu(&m, 3, 0), 56.21133546983561, 1e-16);
+
+   // ------------ crossing of loop-induced F -> F S and S -> F F ------------
+
+   // Glu -> Chi(i) + sgluon (generic F -> F S diagrams) and
+   // sgluon -> bar[Glu] Chi(i) (generic S -> F F diagrams, generated
+   // independently) are the same vertex function at the same on-shell
+   // invariants, so their form factors must agree, up to the sign from the
+   // order of the fermions, whether or not the decays are kinematically open.
+   {
+      using namespace MRSSM2_cxx_diagrams::fields;
+      const MRSSM2_cxx_diagrams::context_base context{&m};
+
+      for (int i = 0; i < 4; i++) {
+         // scalar sgluon: couples to the squarks in the loop
+         const auto ffs = decays_without_HO.calculate_amplitude<Glu, Chi, phiO>(
+            context, {}, {i}, {});
+         const auto sff =
+            decays_without_HO
+               .calculate_amplitude<phiO, typename bar<Glu>::type, Chi>(
+                  context, {}, {}, {i});
+         BOOST_REQUIRE_GT(std::abs(ffs.form_factor_left), 0.);
+         BOOST_REQUIRE_GT(std::abs(ffs.form_factor_right), 0.);
+         BOOST_CHECK_SMALL(
+            std::abs(ffs.form_factor_left + sff.form_factor_left) /
+               std::abs(ffs.form_factor_left),
+            1e-10);
+         BOOST_CHECK_SMALL(
+            std::abs(ffs.form_factor_right + sff.form_factor_right) /
+               std::abs(ffs.form_factor_right),
+            1e-10);
+
+         // pseudoscalar sgluon: its coupling to squarks is proportional to
+         // Im(MDGoc), so both vanish for real parameters
+         const auto ffs_p =
+            decays_without_HO.calculate_amplitude<Glu, Chi, sigmaO>(context, {},
+                                                                    {i}, {});
+         const auto sff_p =
+            decays_without_HO
+               .calculate_amplitude<sigmaO, typename bar<Glu>::type, Chi>(
+                  context, {}, {}, {i});
+         BOOST_CHECK_EQUAL(std::abs(ffs_p.form_factor_left) +
+                              std::abs(ffs_p.form_factor_right),
+                           0.);
+         BOOST_CHECK_EQUAL(std::abs(sff_p.form_factor_left) +
+                              std::abs(sff_p.form_factor_right),
+                           0.);
+      }
+   }
 }
 

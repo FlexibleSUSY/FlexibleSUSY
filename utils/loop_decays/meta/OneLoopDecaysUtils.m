@@ -18,16 +18,23 @@ CollectLorentzStructures::missterms="Missing terms from form factor decompositio
 ExtractFormFactors::missterms="Could not associate the following terms with a matrix element: ``";
 CheckFormCalcVersion::usage="";
 
+MatchMomentaToCouplingFields::usage="writes the field in each SARAH`Mom[field] of a
+coupling SARAH`Cp[fields][lorentz] as it appears in fields (the same generic field
+with the same sign).  The replacement of class-level external fields by generic ones
+renames the fields of the coupling, but not the ones inside SARAH`Mom, which then
+refer to a field that isn't in the coupling (e.g. Mom[-V[3]] in Cp[V[3], V[5], V[6]]).";
+
 Begin["`Private`"];
 
 CheckFormCalcVersion[fcver_String] :=
-    With[{version = Read[StringToStream[StringSplit[fcver][[2]]], Number]},
-      If[!NumericQ[version],
+    With[{version = StringSplit[fcver][[2]]},
+      If[!StringMatchQ[version, DigitCharacter.. ~~ "." ~~ DigitCharacter..],
         Print["Error: Could not identify the version of FormCalc"];
         Quit[1]
       ];
-      If[!MemberQ[{9.5, 9.6}, version],
-        Print["Error: This script only works with FormCalc version 9.5 or 9.6"];
+      (* tested versions; 9.10 is not 9.1 *)
+      If[!MemberQ[{"9.5", "9.6", "9.10"}, version],
+        Print["Error: This script only works with FormCalc version 9.5, 9.6 or 9.10"];
         Quit[1]
       ];
     ];
@@ -212,7 +219,13 @@ RemoveFieldLineSpecifiers[] :=
      RuleDelayed[field_[indices__, FeynArts`Internal] /; IsFeynArtsField[field], field[indices]]
     };
 
-ToSARAHCouplings[expr_] := expr /. CouplingToSARAHCpRules[] /. RemoveFieldLineSpecifiers[];
+(* FeynArts >= 3.10 writes momenta in couplings as FourVector[p, KI1[i]],
+   older versions as p alone *)
+StripFourVectors[expr_] :=
+    expr /. RuleDelayed[FeynArts`G[s_][o_][fields__][lor_],
+                        FeynArts`G[s][o][fields][lor /. Global`FourVector[p_, FeynArts`KI1[_]] :> p]];
+
+ToSARAHCouplings[expr_] := StripFourVectors[expr] /. CouplingToSARAHCpRules[] /. RemoveFieldLineSpecifiers[];
 
 LoopFunctionToFSNotationRules[] :=
     {
@@ -256,6 +269,22 @@ GetAdjacencyMatrix[FeynArts`Topology[s_][propagators__], undirected_:True] :=
            propList = List[propagators];
            edgeList = {#[[1]], #[[2]]}& /@ propList;
            Normal[GetAdjacencyMatrix[edgeList, undirected]]
+          ];
+
+StripFieldSign[-f_] := f;
+StripFieldSign[f_] := f;
+
+MatchMomentaToCouplingFields[expr_] :=
+    expr /. RuleDelayed[SARAH`Cp[fields__][lor_],
+                        SARAH`Cp[fields][lor /. SARAH`Mom[f_] :> SARAH`Mom[MatchFieldInCoupling[f, {fields}]]]];
+
+MatchFieldInCoupling[f_, fields_List] :=
+    Module[{matches = Select[fields, (StripFieldSign[#] === StripFieldSign[f])&]},
+           If[Length[matches] =!= 1,
+              Print["Error: momentum of ", f, " doesn't match exactly one field of the coupling ", fields];
+              Quit[1];
+             ];
+           First[matches]
           ];
 
 End[];

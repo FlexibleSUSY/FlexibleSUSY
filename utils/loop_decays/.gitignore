@@ -1,3 +1,5 @@
 output/*
+# temporary FORM files of FormCalc
+fc-amp-*.frm
 
 !Makefile
