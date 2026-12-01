@@ -103,6 +103,20 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The 2-loop QCD correction to
+  :math:`h \to \gamma\gamma` from loops of coloured scalars (e.g. squarks
+  or leptoquarks), applied in models with a CP-conserving Higgs sector,
+  was wrong in two ways.  Its renormalization scale dependent part was
+  ten times too large: at the example points of the MSSM and MRSSM2 this
+  increased :math:`\Gamma(h \to \gamma\gamma)` by 0.3%, and the error
+  grows with the mass of the coloured scalars.  For Higgs bosons heavier
+  than about 0.8 times the mass of a coloured scalar in the loop, the
+  correction to that loop was set to zero or taken from an expansion
+  outside its range of validity, which gave an unphysical imaginary
+  part.  The correction is now calculated exactly for all masses, except
+  within 1% of the threshold :math:`m_h = 2 m`, where it is singular and
+  switched off.
+
 * [commit XXXXXXXXX]: A model with complex Yukawa couplings or
   trilinear couplings (e.g. with the CKM phase) and
   ``UseMSSM3LoopRGEs = True`` didn't compile: the 3-loop beta functions of
