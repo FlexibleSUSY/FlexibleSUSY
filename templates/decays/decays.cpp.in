@@ -27,9 +27,9 @@
  * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ and SARAH @SARAHVersion@ .
  */
 
+#include <algorithm>
 #include <cmath>
 
-#include <boost/range/algorithm.hpp>
 #define BOOST_MPL_CFG_NO_PREPROCESSED_HEADERS
 #define BOOST_MPL_LIMIT_LIST_SIZE 50
 #include <boost/mpl/for_each.hpp>
@@ -79,11 +79,49 @@ void CLASSNAME::clear()
 {
    clear_problems();
    decay_table.clear();
+   neutral_higgs_effc = {};
+   effhiggscouplings_block_input.clear();
+   initialised_sm.reset();
+}
+
+/**
+ * Returns the SM initialised from qedqcd, which the decays of every
+ * particle copy and run to the decay scale.  It depends only on
+ * qedqcd, and initialise_from_input() (W, Z and fermion pole masses)
+ * takes about half of the decay calculation if repeated for every
+ * decaying particle, so it is done once.
+ */
+standard_model::Standard_model const& CLASSNAME::get_initialised_sm()
+{
+   if (!initialised_sm) {
+      auto sm = std::make_shared<standard_model::Standard_model>();
+      sm->initialise_from_input(qedqcd);
+      initialised_sm = std::move(sm);
+   }
+   return *initialised_sm;
+}
+
+/**
+ * Returns the renormalization scale of the decays of a particle with
+ * the given mass: the parameters of the model and of the SM are run to
+ * it, and the loop functions are evaluated at it.  The models are not
+ * run below MZ, so for lighter particles it is MZ.
+ */
+double CLASSNAME::get_decay_scale(double mass) const
+{
+   return std::max(mass, qedqcd.displayPoleMZ());
 }
 
 void CLASSNAME::calculate_decays()
 {
+   // start from scratch, so that a repeated calculation doesn't add
+   // up effective couplings or undetected widths
+   clear();
+
 try {
+   // initialise the SM before the decays of the particles are
+   // calculated (possibly in parallel)
+   get_initialised_sm();
 #ifdef ENABLE_THREADS
 @callAllDecaysFunctionsInThreads@
 #else
@@ -91,8 +129,21 @@ try {
 #endif
 }
 catch (std::exception& e) {
-   problems.add_error(e.what());
+   problems.add_fatal_error(e.what());
 }
+
+   // Set NaN or infinite and unphysical negative partial widths to
+   // zero.  This is done also if the calculation was interrupted by an
+   // exception, as the decays calculated until then are written out
+   // with force output.
+   for (auto& decays_list : decay_table) {
+      for (const auto& problem : decays_list.remove_non_finite_widths()) {
+         problems.add_error(problem);
+      }
+      for (const auto& warning : decays_list.remove_unphysical_negative_widths()) {
+         problems.add_warning(warning);
+      }
+   }
 }
 
 double CLASSNAME::get_alphas(@ModelName@_cxx_diagrams::context_base const&  context) const
@@ -105,13 +156,6 @@ double CLASSNAME::get_alpha(@ModelName@_cxx_diagrams::context_base const&  conte
    return Sqr(unit_charge(context))/(4.*Pi);
 }
 
-/* 1-loop BSM amplitudes
- *
- * Notes:
- *    - Since FS removes a factor of i from every vertex we reintroduce it
- *      calls to one loop amplitudes
- */
-
 template <int N>
 constexpr auto _to_array = [](auto&& ...x) {
    return std::array<int, N>{std::forward<decltype(x)>(x)...};
@@ -122,7 +166,8 @@ int fieldPDG(const typename field_indices<Field>::type indx) {
    return boost::hana::unpack(Field::pdgids, _to_array<boost::hana::size(Field::pdgids)>).at(indx.size() > 0 ? indx.at(0) : 0);
 }
 
-@calcAmplitudeSpecializationDefs@
+// The specializations of calculate_amplitude() are in
+// @ModelName@_decay_amplitudes_<n>.cpp.
 
 // -------- specializations for decays needing higher order SM corrections --------
 

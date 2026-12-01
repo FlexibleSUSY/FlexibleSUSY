@@ -18,7 +18,7 @@
 
 LIB@ModelName@_SRC += \
 		$(DIR)/decays/@ModelName@_decay_table.cpp \
-		$(DIR)/decays/@ModelName@_decays.cpp
+		$(DIR)/decays/@ModelName@_decays.cpp@decayAmplitudesSources@
 
 LIB@ModelName@_HDR += \
 		$(DIR)/decays/@ModelName@_decay_table.hpp \

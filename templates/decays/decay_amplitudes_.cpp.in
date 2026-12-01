@@ -1,0 +1,59 @@
+// ====================================================================
+// This file is part of FlexibleSUSY.
+//
+// FlexibleSUSY is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published
+// by the Free Software Foundation, either version 3 of the License,
+// or (at your option) any later version.
+//
+// FlexibleSUSY is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with FlexibleSUSY.  If not, see
+// <http://www.gnu.org/licenses/>.
+// ====================================================================
+
+
+/**
+ * @file @ModelName@_decay_amplitudes_<n>.cpp
+ * @brief decay amplitudes of the @ModelName@
+ *
+ * Contains a part of the specializations of
+ * @ModelName@_decays::calculate_amplitude(), the tree-level or 1-loop
+ * amplitudes of the decays.  They are distributed over several files,
+ * because compiling all of them in one file needs too much memory in
+ * large models.  All specializations are declared in
+ * @ModelName@_decays.hpp.
+ *
+ * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ and SARAH @SARAHVersion@ .
+ */
+
+#include <complex>
+
+#include "@ModelName@_decays.hpp"
+#include "decays/decay_functions.hpp"
+#include "decays/one_loop_decay_diagrams.hpp"
+#include "concatenate.hpp"
+#include "wrappers.hpp"
+
+namespace flexiblesusy {
+
+#define CLASSNAME @ModelName@_decays
+
+using namespace @ModelName@_cxx_diagrams;
+using namespace @ModelName@_cxx_diagrams::fields;
+using namespace std::complex_literals;
+
+/* 1-loop BSM amplitudes
+ *
+ * Notes:
+ *    - Since FS removes a factor of i from every vertex we reintroduce it
+ *      calls to one loop amplitudes
+ */
+
+@decayAmplitudesDefs@
+
+} // namespace flexiblesusy

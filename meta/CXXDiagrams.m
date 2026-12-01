@@ -103,6 +103,8 @@ Begin["`Private`"];
 LeftChiralVertex::usage="A left projector part of a vertex";
 RightChiralVertex::usage="A right projector part of a vertex";
 TwoMetricVertex::usage="A g[l1,l2] * g[l3,l4] part of a vertex";
+CompositeQuadrupleVectorVertex::usage="A VVVV vertex whose g[l1,l2] * g[l3,l4] \
+parts have different colour structures (e.g. the four-gluon vertex); not supported";
 
 (** \brief Returns a list of the different Lorentz structures that
  * are currently implemented by CXXDiagrams.
@@ -405,7 +407,7 @@ FeynmanDiagramsOfType[adjacencyMatrix_List,externalFields_List, bothLoopOrientat
 	Utils`AssertWithMessage[adjacencyMatrix === Transpose[adjacencyMatrix],
 		"CXXDiagrams`FeynmanDiagramsOfType[]: The given adjacency matrix is \
 not symmetric"];
-	LoadVerticesIfNecessary[];
+	Vertices`LoadVerticesIfNecessary[];
 
 	internalVertices = Complement[Table[k,{k,Length[adjacencyMatrix]}],externalVertices];
 	externalRules = Flatten @ ({{_,#,_} :> (# /. externalFields)} & /@
@@ -774,7 +776,7 @@ SortedVertex[fields_List, OptionsPattern[{ApplyGUTNormalization -> False}]] :=
 	Module[{sortedFields, indexedSortedFields, vertexList, vertex, types,
 			similarVertexList, similarVertex, fieldReplacementRules,
 			indexReplacementRules},
-    LoadVerticesIfNecessary[];
+    Vertices`LoadVerticesIfNecessary[];
 	 sortedFields = Vertices`SortFieldsInCp[fields];
 
     vertexList = Switch[Length[fields],
@@ -947,7 +949,7 @@ GaugeStructureOfVertexLorentzPart[
 	scalar_ sum[j1_, 1, 8, SARAH`fSU3[c1__] SARAH`fSU3[c2__]] -
      scalar_ sum[j2_, 1, 8, SARAH`fSU3[c3__] SARAH`fSU3[c4__]] /;
          MemberQ[{c1}, j1] && MemberQ[{c2}, j1] && MemberQ[{c3}, j2] && MemberQ[{c4}, j2]
-] := Expand @ fullExpr /. scalar_ sum[j1_, 1, 8, SARAH`fSU3[c1__] SARAH`fSU3[c2__]] +
+] := Expand @ fullExpr /. scalar_ sum[j1_, 1, 8, SARAH`fSU3[c1__] SARAH`fSU3[c2__]] -
 		scalar_ sum[j2_, 1, 8, SARAH`fSU3[c3__] SARAH`fSU3[c4__]] :>
 {scalar, AdjointlyColouredVertex[c1] AdjointlyColouredVertex[c2] - AdjointlyColouredVertex[c3] AdjointlyColouredVertex[c4], lorentzStructure} /;
 		FreeQ[scalar, atom_ /; Vertices`SarahColorIndexQ[atom], -1];
@@ -1176,8 +1178,23 @@ GaugeStructureOfVertex[vertex_] :=
 			LabelLorentzPart /@ Rest[vertex]];
 
 		gaugeStructures = GaugeStructureOfVertexLorentzPart /@ lorentzParts;
-		FullGaugeStructureFromParts[gaugeStructures]
+
+		If[IsCompositeQuadrupleVectorVertex[gaugeStructures],
+			{gaugeStructures, UnsupportedColouredVertex, CompositeQuadrupleVectorVertex},
+			FullGaugeStructureFromParts[gaugeStructures]
+		]
 	]
+
+(** \brief Returns True if the `TwoMetricVertex[]` parts of a vertex
+ * have different colour structures, as the four-gluon vertex
+ * `f f (g g - g g) + ...` does.  Such a vertex is not of the form
+ * `colour structure * Lorentz structure`, which CXXDiagrams assumes,
+ * so it is reported as `CompositeQuadrupleVectorVertex`, which is not
+ * among `VertexTypes[]`.
+ **)
+IsCompositeQuadrupleVectorVertex[gaugeParts_List] :=
+	Length[DeleteDuplicates[Cases[gaugeParts,
+		{_, colour:Except[ZeroColouredVertex], _TwoMetricVertex} :> colour]]] > 1;
 
 (** \brief Creates c++ code that makes functions available that
  * numerically evaluate any of the given vertices.
@@ -1305,10 +1322,12 @@ CreateVertex[fields_List] :=
   ];
 
 (** \brief Returns the Lorentz structure of a given vertex.
+ * The result is remembered: the decays ask for the same vertices in
+ * thousands of diagrams.
  * param fields a vertex given as a list of fields
  * \returns the Lorentz structure of a given vertex.
  **)
-VertexTypeForFields[fields_List] :=
+VertexTypeForFields[fields_List] := VertexTypeForFields[fields] =
 	AtomHead[GaugeStructureOfVertex[SortedVertex[fields]][[3]]];
 
 (** \brief Creates the c++ code containing the actual numerical
@@ -1630,19 +1649,6 @@ IndexBoundsForField[field_] :=
        Transpose[Prepend[
          {1,#[[2]]} & /@ DeleteCases[fieldInfo[[5]],{SARAH`generation,_}],
          {fieldInfo[[2]],fieldInfo[[3]]}]]]]
-
-(** \brief If the SARAH vertices are not yet available, force SARAH to
- * reread its vertex files.
- **)
-LoadVerticesIfNecessary[] :=
-   If[Head[SARAH`VertexList3] === Symbol || Length[SARAH`VertexList3] === 0,
-        SA`CurrentStates = FlexibleSUSY`FSEigenstates;
-        SARAH`InitVertexCalculation[FlexibleSUSY`FSEigenstates, False];
-        SARAH`partDefinition = ParticleDefinitions[FlexibleSUSY`FSEigenstates];
-        SARAH`Particles[SARAH`Current] = SARAH`Particles[FlexibleSUSY`FSEigenstates];
-        SARAH`ReadVertexList[FlexibleSUSY`FSEigenstates, False, False, True];
-        SARAH`MakeCouplingLists;
-   ]
 
 (** \brief Remove any Lorentz and colour indices of a given field
  * \param p the given field
