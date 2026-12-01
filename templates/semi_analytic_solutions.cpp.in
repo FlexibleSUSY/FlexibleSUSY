@@ -27,6 +27,7 @@
 #include "@ModelName@_semi_analytic_solutions.hpp"
 #include "@ModelName@_mass_eigenstates.hpp"
 
+#include "raii.hpp"
 #include "wrappers.hpp"
 
 namespace flexiblesusy {

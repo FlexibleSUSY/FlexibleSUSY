@@ -379,6 +379,11 @@ TEST_SRC += \
 		$(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
+ifeq ($(WITH_CMSSMSemiAnalyticTemporary), yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.cpp
+endif
+
 ifeq ($(WITH_CMSSMCPVSemiAnalytic), yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMCPVSemiAnalytic_ewsb.cpp \
@@ -1429,6 +1434,8 @@ $(DIR)/test_CMSSMSemiAnalytic_consistent_solutions.x: $(LIBCMSSMSemiAnalytic) $(
 $(DIR)/test_CMSSMSemiAnalytic_ewsb_solution.x: $(LIBCMSSMSemiAnalytic) $(LIBCMSSM)
 
 $(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMSemiAnalytic)
+
+$(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.x: $(LIBCMSSMSemiAnalyticTemporary)
 
 $(DIR)/test_CMSSMCPVSemiAnalytic_ewsb.x: $(LIBCMSSMCPVSemiAnalytic)
 

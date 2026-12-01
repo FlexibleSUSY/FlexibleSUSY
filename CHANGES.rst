@@ -125,6 +125,14 @@ New features
 Fixed bugs
 ----------
 
+* Models with the semi-analytic solver (``FSBVPSolvers = {
+  SemiAnalyticSolver}``) ignored temporary settings (``FSTemporary[]``) in
+  the boundary conditions of the soft-breaking parameters: the semi-analytic
+  solutions were calculated with the boundary conditions evaluated without
+  the temporary values, so the resulting soft parameters didn't satisfy the
+  boundary conditions that were imposed.  Such models also failed to
+  compile.  No shipped model is affected.
+
 * The zero-momentum loop functions C0, D0 and D00 of the softsusy loop
   library (``FlexibleSUSY[31] = 0``), which are also used in the threshold
   corrections and the box contributions to the muon decay (Delta r), lost
