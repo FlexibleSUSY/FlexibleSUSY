@@ -4677,7 +4677,6 @@ Decay_amplitude_SVV CLASSNAME::calculate_amplitude<hh, VZ, VZ>(
    result.form_factor_21 = std::complex<double>(0., 0.);
    result.form_factor_22 = std::complex<double>(0., 0.);
    result.form_factor_eps = std::complex<double>(0., 0.);
-   // @todo correct prefactors
    // tree-level amplitude
    const auto indices = concatenate(idx_1, idx_2, idx_3);
    const auto vertex =  Vertex<hh, VZ, VZ>::evaluate(indices, context);
@@ -4711,7 +4710,6 @@ Decay_amplitude_SVV CLASSNAME::calculate_amplitude<hh, VWp, typename conj<VWp>::
    result.form_factor_21 = std::complex<double>(0., 0.);
    result.form_factor_22 = std::complex<double>(0., 0.);
    result.form_factor_eps = std::complex<double>(0., 0.);
-   // @todo correct prefactors
    // tree-level amplitude
    const auto indices = concatenate(idx_1, idx_2, idx_3);
    const auto vertex =  Vertex<hh, VWp, typename conj<VWp>::type>::evaluate(indices, context);
@@ -5673,7 +5671,6 @@ Decay_amplitude_SFF CLASSNAME::calculate_amplitude<hh, typename bar<Fd>::type, F
    // set the initial value of an amplitude to 0
    result.form_factor_left = std::complex<double>(0., 0.);
    result.form_factor_right = std::complex<double>(0., 0.);
-   // @todo correct prefactors
    // tree-level amplitude
    const auto indices = concatenate(idx_3, idx_2, idx_1);
    const auto vertex =  Vertex<typename bar<Fd>::type, Fd, hh>::evaluate(indices, context);
@@ -5703,7 +5700,6 @@ Decay_amplitude_SFF CLASSNAME::calculate_amplitude<hh, typename bar<Fu>::type, F
    // set the initial value of an amplitude to 0
    result.form_factor_left = std::complex<double>(0., 0.);
    result.form_factor_right = std::complex<double>(0., 0.);
-   // @todo correct prefactors
    // tree-level amplitude
    const auto indices = concatenate(idx_3, idx_2, idx_1);
    const auto vertex =  Vertex<typename bar<Fu>::type, Fu, hh>::evaluate(indices, context);

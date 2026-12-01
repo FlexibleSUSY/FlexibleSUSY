@@ -176,6 +176,7 @@ endif
 
 ifeq ($(WITH_MSSM), yes)
 TEST_META += \
+		$(DIR)/test_MSSM_colour_factors.m \
 		$(DIR)/test_MSSM_unsupported_vertices.m
 endif
 

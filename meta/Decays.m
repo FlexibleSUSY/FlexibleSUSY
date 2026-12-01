@@ -20,7 +20,6 @@
 
 *)
 
-(* @todo: rename diagram to insertion *)
 BeginPackage["Decays`",
    {"SARAH`", "CConversion`", "CXXDiagrams`", "TreeMasses`", "TextFormatting`", "Utils`", "Vertices`"}
 ];
@@ -305,7 +304,10 @@ IsElectricChargeConservingDecay[initialParticle_, finalState_List] :=
            PossibleZeroQ[chargeSum]
           ];
 
-(* @todo handle more than 2 particles in final state and non-SM color representations *)
+(* Handles 2-body final states with the colour representations S, T, -T
+   and O; other representations (e.g. sextets, or epsilon_ijk couplings
+   T -> -T -T) are treated as colour-violating, so these channels are not
+   generated. *)
 IsColorInvariantDecay[initialParticle_, finalState_List] :=
     Module[{initialStateRep, finalStateReps, result = True},
            If[Length[finalState] == 2,
@@ -316,8 +318,7 @@ IsColorInvariantDecay[initialParticle_, finalState_List] :=
                                   (finalStateReps === Sort[{-T, T}]) ||
                                   (finalStateReps === {O, O}));,
                      T|-T, result = ((finalStateReps === Sort[{initialStateRep, S}]) ||
-                                     (finalStateReps === Sort[{O, T}]) ||
-                                     (finalStateReps === Sort[{O, -T}]));,
+                                     (finalStateReps === Sort[{initialStateRep, O}]));,
                      O, result = ((finalStateReps === Sort[{O, S}]) ||
                                   (finalStateReps === Sort[{-T, T}])
                                   (* for now we only handle octet decays to symmetric final state *)
@@ -552,8 +553,9 @@ GetMaxLoopOrderForDecay[initialParticle_] :=
 GetContributingGraphsForDecay[initialParticle_, finalParticles_List] :=
     GetContributingGraphsForDecay[initialParticle, finalParticles, GetMaxLoopOrderForDecay[initialParticle]];
 
-(* defines a fixed ordering for final state particles  *)
-(* @todo decide on what this ordering actually will be *)
+(* defines a fixed ordering for final state particles: the order of
+   Vertices`SortCp, then S V (not V S), bar[F] F and conj[V] V (except
+   W+ W-), which is the order the decay amplitudes expect *)
 OrderFinalState[initialParticle_?TreeMasses`IsScalar, finalParticles_List] :=
     Module[{orderedFinalState},
            orderedFinalState = First[Vertices`SortCp[SARAH`Cp[Join[{initialParticle}, finalParticles]]]];
@@ -673,7 +675,6 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
            (* list with {S, S}, {V,V}, etc *)
            genericFinalStates = GetAllowedGenericFinalStates[particle, exactNumberOfProducts];
 
-           (* @todo checks on colour and Lorentz structure *)
            isPossibleDecay[finalState_] := (IsPhysicalFinalState[finalState] &&
                                             IsElectricChargeConservingDecay[particle, finalState] &&
                                             IsColorInvariantDecay[particle, finalState] &&

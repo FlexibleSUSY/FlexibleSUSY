@@ -43,7 +43,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
    const auto xOS = Sqr(mdqOS/mAOS);
    const auto xDR = Sqr(mdqDR/mAOS);
 
-   // TODO: add off-shell decays?
+   // below the threshold the decay into a quark pair is closed
    if (4.*std::max(xDR, xOS) > 1.) {
       return 0.;
    }
