@@ -560,6 +560,19 @@ double FF_over_mS2(double mF2, double mS2)
    return over_mS2(mF2, mS2, FF, xFF);
 }
 
+double mF_FF_over_mS2(double mF, double mS2)
+{
+   const double mF2 = Power2(mF);
+
+   // massless fermion, or mF2/mS2 below the smallest double: the
+   // product behaves like mF log(mF) and vanishes
+   if (mF2 == 0. || mF2 / mS2 == 0.) {
+      return 0.;
+   }
+
+   return mF * FF_over_mS2(mF2, mS2);
+}
+
 } // namespace one_loop
 } // namespace ffv_loop_functions
 } // namespace flexiblesusy

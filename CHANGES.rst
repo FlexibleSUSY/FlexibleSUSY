@@ -154,7 +154,11 @@ Fixed bugs
   the finite limit of the loop functions for a scalar much lighter than the
   fermion.  Only the monopole form factor with the photon emitted from a
   massless charged scalar stays divergent, as it is infrared divergent at
-  this order.
+  this order.  The dipole form factors (anomalous magnetic and electric
+  dipole moments, :math:`\ell \to \ell'\gamma`) were also NaN when a
+  charged fermion that emits the photon in a loop with a scalar is exactly
+  massless (e.g. with a vanishing Yukawa coupling); they are now finite.
+  The monopole form factor of such a diagram is infrared divergent too.
 
 * [commit XXXXXXXXX]: The default ``FSHimalayaInput``, used when a model
   file calls ``FSHimalayaMh23L`` (the 3-loop correction to the quartic Higgs

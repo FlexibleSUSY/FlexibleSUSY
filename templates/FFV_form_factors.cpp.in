@@ -394,7 +394,8 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
          const auto mS2 = Power2(mS);
          const auto LoopFunctionD = FD_over_mS2(mF2, mS2);
          const auto LoopFunctionE = FE_over_mS2(mF2, mS2);
-         const auto LoopFunctionF = FF_over_mS2(mF2, mS2);
+         // mF FF(x), finite for mF -> 0
+         const auto mF_LoopFunctionF = mF_FF_over_mS2(mF, mS2);
 
          const std::complex<double> vector_boson_coupling{vertexEmit.left()};
 
@@ -404,14 +405,14 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
          // eq. 19 of hep-ph/9510309 (possibly with different sign)
          const std::complex<double> A2L =
             - vertexOut.left() * vertexIn.right() * LoopFunctionE/12.0
-            - vertexOut.left()* vertexIn.left() * mF/mj * LoopFunctionF * 2./3.
+            - vertexOut.left()* vertexIn.left() * mF_LoopFunctionF/mj * 2./3.
             - mi/mj * vertexOut.right() * vertexIn.left() * LoopFunctionE/12.0;
          // eq. 18 & 18 of hep-ph/9510309 after replacement L <-> R (possibly with different sign)
          const std::complex<double> A1R =
             - 1./18. * vertexOut.left() * vertexIn.right() * LoopFunctionD;
          const std::complex<double> A2R =
             - vertexOut.right() * vertexIn.left() * LoopFunctionE/12.0
-            - vertexOut.right()* vertexIn.right() * mF/mj * LoopFunctionF * 2./3.
+            - vertexOut.right()* vertexIn.right() * mF_LoopFunctionF/mj * 2./3.
             - mi/mj * vertexOut.left() * vertexIn.right() * LoopFunctionE/12.0;
 
          res += oneOver32PiSqr * vector_boson_coupling

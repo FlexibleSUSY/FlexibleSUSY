@@ -54,6 +54,16 @@ double FD_over_mS2(double mF2, double mS2);
 double FE_over_mS2(double mF2, double mS2);
 double FF_over_mS2(double mF2, double mS2);
 
+/**
+ * mF FF(mF2/mS2)/mS2, the dipole term of the FFS diagram with the
+ * chirality flip on the loop fermion.  FF diverges like
+ * -3 log(mF2/mS2) for mF -> 0, but the product vanishes there.
+ *
+ * @param mF mass of the fermion in the loop
+ * @param mS2 squared mass of the scalar in the loop
+ */
+double mF_FF_over_mS2(double mF, double mS2);
+
 } // namespace one_loop
 } // namespace ffv_loop_functions
 } // namespace flexiblesusy

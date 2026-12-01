@@ -25,6 +25,7 @@
 
 #include <array>
 #include <cmath>
+#include <initializer_list>
 
 using namespace flexiblesusy::ffv_loop_functions::one_loop;
 
@@ -174,4 +175,34 @@ BOOST_AUTO_TEST_CASE(test_over_mS2)
    BOOST_CHECK_CLOSE_FRACTION(FB_over_mS2(0., mS2), FB(0.) / mS2, 1e-15);
    BOOST_CHECK_CLOSE_FRACTION(FC_over_mS2(0., mS2), FC(0.) / mS2, 1e-15);
    BOOST_CHECK_CLOSE_FRACTION(FE_over_mS2(0., mS2), FE(0.) / mS2, 1e-15);
+}
+
+/**
+ * mF FF(mF2/mS2)/mS2 vanishes for a massless fermion in the loop,
+ * where FF itself diverges (bug: the FFS dipole form factor was NaN).
+ */
+BOOST_AUTO_TEST_CASE(test_mF_FF_over_mS2)
+{
+   const double mS2 = 9.0;
+
+   for (const double mF : {0.1, 1.0, 3.0, 30.0}) {
+      BOOST_CHECK_CLOSE_FRACTION(mF_FF_over_mS2(mF, mS2),
+                                 mF * FF_over_mS2(mF * mF, mS2), 1e-15);
+   }
+
+   // massless scalar
+   BOOST_CHECK_CLOSE_FRACTION(mF_FF_over_mS2(2.0, 0.), 1.5 / 2.0, 1e-15);
+
+   // massless fermion
+   BOOST_CHECK(std::isinf(FF(0.)));
+   BOOST_CHECK_EQUAL(mF_FF_over_mS2(0., mS2), 0.);
+
+   // very light fermions: mF FF ~ -3 mF log(mF^2/mS2) / mS2 -> 0
+   for (const double mF : {1e-10, 1e-100, 1e-150, 1e-200, 1e-320}) {
+      const double r = mF_FF_over_mS2(mF, mS2);
+      BOOST_TEST_MESSAGE("mF = " << mF << ": mF FF/mS2 = " << r);
+      BOOST_CHECK(std::isfinite(r));
+      BOOST_CHECK_GE(r, 0.);
+      BOOST_CHECK_LE(r, 1e-8);
+   }
 }
