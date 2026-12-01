@@ -91,6 +91,13 @@ New features
   ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
   50% longer to compile.
 
+* Faster calculation of the weak mixing angle: the BSM vertex and box
+  corrections to the muon decay (Δr) now calculate each coupling and
+  loop function once instead of in every iteration of the innermost
+  sum.  This makes the Δr calculation about 1.8 times faster and a
+  spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
+  MRSSM2).  The results don't change.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
