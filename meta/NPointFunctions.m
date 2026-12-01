@@ -780,7 +780,7 @@ Module[{modifiedExpr = expr,
       couplings,couplingDefine,codeCoupling,couplingRules,sortedCpl,
       loopRules,loopArrayDefine,loopArraySet,loopIdentifiers,loopItems,
       cxxExpr,updatingVars,sumIndices,nLevels,levelOf,massLevel,cplLevel,
-      items,skipFactors,levelCode
+      items,skipFactors,levelCode,nestedLoops
    },
    sumIndices = CXXIndex[First@#]& /@ summation;
    nLevels = Length@summation;
@@ -824,6 +824,20 @@ Module[{modifiedExpr = expr,
 
    levelCode[k_Integer] := StringRiffle[Last /@ SortBy[Cases[items, {k, __}], #[[2]]&], "\n"];
 
+   (* loop k with its statements and, indented inside it, loop k + 1;
+      the contributions inside the innermost loop *)
+   nestedLoops[k_Integer] := If[k > nLevels,
+      Utils`StringJoinWithSeparator[updatingVars, "\n"],
+      Module[{head, body},
+         {head, body} = CXXGenericSumBeginLevel[summation[[k]]];
+         head <> "\n" <> TextFormatting`IndentText[StringRiffle[DeleteCases[{
+            body,
+            If[k === nLevels, CXXSkipSM@summation, ""],
+            levelCode[k],
+            nestedLoops[k + 1]}, ""], "\n"]] <> "\n}"
+      ]
+   ];
+
    TextFormatting`ReplaceCXXTokens["
       // Shorter aliases for large types
       @fieldAliases@
@@ -836,11 +850,7 @@ Module[{modifiedExpr = expr,
 
       @level0@
       // Start of summation over generic fields.
-      @Summation@
-
-         @ChangeOutputValues@
-
-      @EndSum@",
+      @Summation@ // End of summation over generic fields",
       {
          "@loopIdentifiers@" -> loopIdentifiers,
          "@fieldAliases@" -> CXXSetFieldAliases@couplings,
@@ -848,13 +858,7 @@ Module[{modifiedExpr = expr,
          "@defineCouplings@" -> couplingDefine,
          "@defineLoopFunctions@" -> loopArrayDefine,
          "@level0@" -> levelCode[0],
-         "@Summation@" -> StringRiffle[Table[
-               CXXGenericSumBeginLevel[summation[[k]]] <> "\n" <>
-               If[k === nLevels, CXXSkipSM@summation <> "\n", ""] <>
-               levelCode[k],
-               {k, nLevels}], "\n"],
-         "@ChangeOutputValues@" -> Utils`StringJoinWithSeparator[updatingVars,"\n"],
-         "@EndSum@" -> CXXGenericSumEnd@GetGenericFields@summation
+         "@Summation@" -> nestedLoops[1]
       }
    ]
 ];
@@ -1041,22 +1045,14 @@ Utils`StringJoinWithSeparator[
 ];
 CXXGenericAbbreviations // secure;
 
-CXXGenericSumBeginLevel[{genericField_?IsGenericParticle, rule_}] :=
+(* {head of the loop over the indices of a generic field, first statements in it} *)
+CXXGenericSumBeginLevel[{genericField_?IsGenericParticle, rule_}] := {
    "for( const auto &"<>CXXIndex[genericField]<>" : "<>
-      "index_range<"<> CXXFullFieldName[genericField]<>">() ) {\n"<>
-      "at_key<"<>CXXGenericKey@genericField<>">( index_map ) = "<>
-      CXXIndex[genericField]<>";"<>parseRestrictionRule[{genericField, rule}];
+      "index_range<"<> CXXFullFieldName[genericField]<>">() ) {",
+   "at_key<"<>CXXGenericKey@genericField<>">( index_map ) = "<>
+      CXXIndex[genericField]<>";"<>parseRestrictionRule[{genericField, rule}]
+};
 CXXGenericSumBeginLevel // secure;
-
-CXXGenericSumBegin[summation_?IsSummation] :=
-Module[{beginsOfFor},
-   beginsOfFor = "for( const auto &"<>CXXIndex[#[[1]]]<>" : "<>
-      "index_range<"<> CXXFullFieldName[#[[1]]]<>">() ) {\n"<>
-      "at_key<"<>CXXGenericKey@#[[1]]<>">( index_map ) = "<>
-      CXXIndex[#[[1]]]<>";"<>parseRestrictionRule[#] &/@summation;
-   Utils`StringJoinWithSeparator[beginsOfFor, "\n"]
-];
-CXXGenericSumBegin // secure;
 
 CXXSkipSM[summation_?IsSummation] :=
 Module[{fields, indices, conditions},
@@ -1096,13 +1092,6 @@ Module[{f1,f2,GetIndexOfExternalField,OrTwoDifferent},
          Utils`AssertOrQuit[False, parseRestrictionRule::errUnknownRule, rule]]];
 parseRestrictionRule::errUnknownRule = "Unknown restriction rule `1`: only Or[f1, f2] and False are implemented.";
 parseRestrictionRule // secure;
-
-CXXGenericSumEnd[genFields:{__?IsGenericParticle}] :=
-StringJoin[
-   Array["}"&,Length@genFields],
-   " // End of summation over generic fields"
-];
-CXXGenericSumEnd // secure;
 
 CXXCalculateFunction[genSumNames:{__String}] :=
 Module[{
