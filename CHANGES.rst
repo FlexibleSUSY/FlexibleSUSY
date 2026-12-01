@@ -507,6 +507,16 @@ Fixed bugs
   error in the calculation of the 3-loop contributions occurs in
   FlexibleEFTHiggs.
 
+* [commit ceee684fc]: The 2-loop QCD corrections to the decays of Higgs
+  bosons into two photons were wrong for quarks lighter than half the
+  Higgs mass (e.g. the bottom and charm quarks), when the higher-order
+  corrections are switched on (FlexibleDecay[2] > 9).  This mainly
+  affected CP-odd Higgs bosons: at the example points
+  :math:`\Gamma(A \to \gamma\gamma)` decreases by 8% in the MSSM and by
+  18% in the THDM-II, and the normalized effective coupling to photons of
+  a neutral Higgs boson of the MRSSM2 by 1.7%.  The decay of the SM-like
+  Higgs boson changes by less than :math:`10^{-5}`.
+
 * [commit 87728f8]: Fixed swapped up- and down-quark entries in the blocks
   ``NORMALIZEDEFFHIGGSCOUPLINGS`` and ``IMNORMALIZEDEFFHIGGSCOUPLINGS``.
 
