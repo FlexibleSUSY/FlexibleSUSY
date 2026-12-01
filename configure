@@ -2249,6 +2249,16 @@ check_lilith() {
    else
        enable_lilith=no
    fi
+
+   # Lilith is the only user of the embedded Python interpreter.  Without
+   # it, don't link libpython into the programs: loading it costs about
+   # 0.5 ms per program start, and a static link would need a static
+   # libpython.
+   if test ! "x$enable_lilith" = "xyes" ; then
+       PYTHONFLAGS=""
+       PYTHONLIBS=""
+       logmsg "Lilith disabled: not linking the Python library"
+   fi
 }
 
 #_____________________________________________________________________
