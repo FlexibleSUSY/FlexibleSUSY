@@ -22,6 +22,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include "decays/decay_functions.hpp"
+#include "wrappers.hpp"
 
 #include <cmath>
 #include <complex>
@@ -96,6 +97,94 @@ BOOST_AUTO_TEST_CASE(test_delta_hAA_2loopQCD_for_squark_loop)
       BOOST_TEST_MESSAGE("r = " << ref.r << ", mu = " << mu << ": " << delta);
       BOOST_CHECK_SMALL(std::real(delta) - ref.re, eps);
       BOOST_CHECK_SMALL(std::imag(delta) - ref.im, eps);
+   }
+}
+
+namespace
+{
+
+// Expansions of hep-ph/0611266, App. A.1, for r = mH^2/m^2 << 1 and
+// r >> 1, as used before the exact result was implemented.
+// log_m2_mu2 = ln(m^2/mu^2).  Both converge for |r| < 4 and |r| > 4,
+// respectively (branch point at the threshold r = 4).
+
+std::complex<double> delta_small_r(double r, double log_m2_mu2)
+{
+   const double F01l = -1. / 3. - 2. / 45 * r - 1. / 140. * Sqr(r) -
+                       2. / 1575 * Cube(r) - 1. / 4158 * Power4(r);
+   const double F02la = -3. / 4. - 29. / 216. * r - 4973. / 226800. * Sqr(r) -
+                        3137. / 882000. * Cube(r) -
+                        1180367. / 2095632000. * Power4(r);
+   const double F02lb = -1. / 4. - 1. / 15. * r - 9. / 560. * Sqr(r) -
+                        2. / 525. * Cube(r) - 5. / 5544. * Power4(r);
+   const double F02lc = -3. / 4. * F01l;
+   return (F02la + (F02lb + F02lc) * log_m2_mu2) / F01l;
+}
+
+std::complex<double> delta_large_r(double r, double log_m2_mu2)
+{
+   // ln(-r) with mH^2 -> mH^2 + i0
+   const std::complex<double> L(std::log(r), -Pi);
+   const std::complex<double> F01l = 4. / r + Sqr(2. * L / r);
+   const std::complex<double> F02la =
+      (14. - 3. * L) / r +
+      (6. - 72. / 5 * Sqr(zeta2) - 24. * zeta3 -
+       8. * (1. - zeta2 - 4. * zeta3) * L + (17. - 8 * zeta2) * Sqr(L) -
+       5. / 3. * Cube(L) - 1. / 6. * Power4(L)) /
+         Sqr(r);
+   const std::complex<double> F02lb = (6. * L - 3. * Sqr(L)) / Sqr(r);
+   const std::complex<double> F02lc = -3. / 4. * F01l;
+   return (F02la + (F02lb + F02lc) * log_m2_mu2) / F01l;
+}
+
+struct Expansion_point {
+   double r;   ///< mH^2/m^2
+   double tol; ///< relative tolerance (truncation error of the expansion)
+};
+
+void check_against_expansion(const Expansion_point& point,
+                             std::complex<double> (*expansion)(double, double))
+{
+   const double mH = 1000.;
+   const double msq = mH / std::sqrt(point.r);
+
+   for (const double mu : {msq, mH}) {
+      const auto exact = delta_hAA_2loopQCD_for_squark_loop(mH, msq, mu);
+      const auto approx = expansion(point.r, std::log(Sqr(msq / mu)));
+      BOOST_TEST_MESSAGE("r = " << point.r << ", mu = " << mu << ": " << exact
+                                << " vs. expansion " << approx);
+      BOOST_CHECK_SMALL(std::abs(exact - approx), point.tol * std::abs(exact));
+   }
+}
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE(test_delta_hAA_2loopQCD_for_squark_loop_small_r_expansion)
+{
+   // the truncation error grows like (r/4)^5; measured: 5e-9 (r = 0.1),
+   // 6e-7 (0.3), 4e-6 (0.5), 5e-5 (1), 1e-2 (2)
+   const Expansion_point points[] = {
+      {0.1, 2e-8}, {0.3, 2e-6}, {0.5, 1.2e-5}, {1., 1.5e-4}, {2., 3e-2},
+   };
+
+   for (const auto& p : points) {
+      check_against_expansion(p, delta_small_r);
+   }
+}
+
+BOOST_AUTO_TEST_CASE(test_delta_hAA_2loopQCD_for_squark_loop_large_r_expansion)
+{
+   // the truncation error falls like (4/r)^3 up to logarithms; measured:
+   // 2e-2 (r = 30), 3e-3 (100), 4e-5 (1000), 8e-7 (10000)
+   const Expansion_point points[] = {
+      {30., 6e-2},
+      {100., 8e-3},
+      {1000., 1.5e-4},
+      {10000., 3e-6},
+   };
+
+   for (const auto& p : points) {
+      check_against_expansion(p, delta_large_r);
    }
 }
 
