@@ -24,6 +24,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/decays/decay_corrections.cpp \
 		$(DIR)/eta.cpp \
 		$(DIR)/factorial.cpp \
+		$(DIR)/divided_difference.cpp \
 		$(DIR)/ffv_loop_functions.cpp \
 		$(DIR)/global_thread_pool.cpp \
 		$(DIR)/gm2calc_interface.cpp \
@@ -107,6 +108,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/ew_input.hpp \
 		$(DIR)/ewsb_solver.hpp \
 		$(DIR)/factorial.hpp \
+		$(DIR)/divided_difference.hpp \
 		$(DIR)/ffv_loop_functions.hpp \
 		$(DIR)/fixed_point_iterator.hpp \
 		$(DIR)/for_each.hpp \

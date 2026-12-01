@@ -16,13 +16,14 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-#include <limits>
-#include <cmath>
 #include "derivative.hpp"
-#include "pv.hpp"
-#include "wrappers.hpp"
-#include "stopwatch.hpp"
 #include "numerics.h"
+#include "pv.hpp"
+#include "stopwatch.hpp"
+#include "wrappers.hpp"
+#include <array>
+#include <cmath>
+#include <limits>
 
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_pv
@@ -303,3 +304,61 @@ BOOST_AUTO_TEST_CASE(test_negative_m2)
 }
 
 #endif
+
+// C0, D0, D00 at zero momenta for nearly degenerate masses (e.g. squarks
+// split by quark masses, needed for the GIM cancellation of flavour-changing
+// boxes), against the divided differences C0 = -g[m1^2, m2^2, m3^2],
+// D0 = -g[m1^2, .., m4^2] (g = x log x), D00 = -k[m1^2, .., m4^2]/4
+// (k = x^2 log x) evaluated with 80 digits (mpmath)
+BOOST_AUTO_TEST_CASE(test_zero_momentum_nearly_degenerate)
+{
+   struct Data {
+      std::array<double, 4> m;
+      double c0, d0, d00;
+   };
+   const Data data[] = {
+      {{1000., 1000.000004, 2000., 3000.},
+       -2.8279749325185581e-7,
+       1.9762557475993052e-14,
+       -2.6233618991979588e-8},
+      {{1000., 1000.0004, 1500., 1500.00001},
+       -3.6773942670481492e-7,
+       6.9387855938163225e-14,
+       -5.2904187190577993e-8},
+      {{1000., 1000.000000001, 1000.000000002, 1200.},
+       -4.99999999999e-7,
+       1.3751310613937842e-13,
+       -7.5495281789573767e-8},
+      {{1000., 1000.000004, 1000.000008, 1000.000012},
+       -4.9999999600000002e-7,
+       1.6666666266666673e-13,
+       -8.3333332333333342e-8},
+      {{0., 100., 1000., 1000.000001},
+       -4.6516870565536276e-6,
+       3.6885727779560425e-12,
+       -2.4077856780510989e-7},
+      {{1.7, 1000., 1000.000001, 80.},
+       -9.9996602900114526e-7,
+       4.1068474594070824e-12,
+       -2.4342055131523498e-7},
+   };
+
+   for (const auto& d : data) {
+      BOOST_TEST_MESSAGE("masses " << d.m[0] << ", " << d.m[1] << ", " << d.m[2]
+                                   << ", " << d.m[3]);
+      BOOST_CHECK_CLOSE_FRACTION(softsusy::c0(d.m[0], d.m[1], d.m[2]), d.c0,
+                                 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(softsusy::d0(d.m[0], d.m[1], d.m[2], d.m[3]),
+                                 d.d0, 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(softsusy::d27(d.m[0], d.m[1], d.m[2], d.m[3]),
+                                 d.d00, 1e-12);
+   }
+
+   // exactly degenerate masses
+   const double m = 1000.;
+   BOOST_CHECK_CLOSE_FRACTION(softsusy::c0(m, m, m), -0.5 / (m * m), 1e-14);
+   BOOST_CHECK_CLOSE_FRACTION(softsusy::d0(m, m, m, m),
+                              1. / (6. * std::pow(m, 4)), 1e-14);
+   BOOST_CHECK_CLOSE_FRACTION(softsusy::d27(m, m, m, m), -1. / (12. * m * m),
+                              1e-14);
+}

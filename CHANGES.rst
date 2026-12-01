@@ -118,6 +118,27 @@ New features
 Fixed bugs
 ----------
 
+* The zero-momentum loop functions C0, D0 and D00 of the softsusy loop
+  library (``FlexibleSUSY[31] = 0``), which are also used in the threshold
+  corrections and the box contributions to the muon decay (Delta r), lost
+  all digits for nearly degenerate masses (e.g. squarks or sleptons split
+  only by the fermion masses): D0 and D00 were wrong by up to 100%, C0 by
+  orders of magnitude.  They are now calculated as numerically stable
+  divided differences (relative precision better than 1e-13).  This matters
+  most for flavour-changing box diagrams, whose GIM cancellation needs these
+  functions to high precision.  The same applies to B0, B22, C00 and the
+  derivative of B0 at zero momentum.
+
+* The one-loop functions FA, FD, FH, FI, FJ, FK, FL, FM and FN of the FFV form
+  factors (used for :math:`\ell \to \ell'\gamma`, the anomalous magnetic
+  and electric dipole moments, :math:`b \to s\gamma` and the photon
+  penguins) lost digits for mass ratios close to 1 (relative error
+  :math:`10^{-16}/(1 - r)^4`, i.e. 100% at :math:`|1 - r| = 10^{-4}`); they
+  are now expanded in a Taylor series for :math:`|1 - r| < 0.2`, and
+  FN(r, s) is calculated as a numerically stable divided difference.  This
+  affected the monopole (photon penguin) form factors when a fermion and a
+  scalar in the loop have nearly equal masses.
+
 * [commit XXXXXXXXX]: The default ``FSHimalayaInput``, used when a model
   file calls ``FSHimalayaMh23L`` (the 3-loop correction to the quartic Higgs
   coupling from Himalaya) without setting its own ``FSHimalayaInput``, passed
