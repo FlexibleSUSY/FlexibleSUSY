@@ -91,6 +91,13 @@ New features
   ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
   50% longer to compile.
 
+* Faster calculation of the weak mixing angle: the BSM vertex and box
+  corrections to the muon decay (Δr) now calculate each coupling and
+  loop function once instead of in every iteration of the innermost
+  sum.  This makes the Δr calculation about 1.8 times faster and a
+  spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
+  MRSSM2).  The results don't change.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
@@ -110,6 +117,31 @@ New features
 
 Fixed bugs
 ----------
+
+* [commit XXXXXXXXX]: The default ``FSHimalayaInput``, used when a model
+  file calls ``FSHimalayaMh23L`` (the 3-loop correction to the quartic Higgs
+  coupling from Himalaya) without setting its own ``FSHimalayaInput``, passed
+  wrong parameters to Himalaya: the sfermion mixing matrices instead of the
+  soft-breaking squark and slepton masses, the trilinear couplings
+  :math:`T_f` instead of :math:`A_f = T_f / Y_f`, and it added the
+  conversion from the DR-bar' to the MS-bar scheme although the input is
+  DR-bar.  Its CP-odd Higgs mass was the vector of all CP-odd masses, so such
+  a model didn't compile with Himalaya.  No shipped model was affected
+  (HSSUSY sets its own input).
+
+* [commit XXXXXXXXX]: The 2-loop QCD correction to
+  :math:`h \to \gamma\gamma` from loops of coloured scalars (e.g. squarks
+  or leptoquarks), applied in models with a CP-conserving Higgs sector,
+  was wrong in two ways.  Its renormalization scale dependent part was
+  ten times too large: at the example points of the MSSM and MRSSM2 this
+  increased :math:`\Gamma(h \to \gamma\gamma)` by 0.3%, and the error
+  grows with the mass of the coloured scalars.  For Higgs bosons heavier
+  than about 0.8 times the mass of a coloured scalar in the loop, the
+  correction to that loop was set to zero or taken from an expansion
+  outside its range of validity, which gave an unphysical imaginary
+  part.  The correction is now calculated exactly for all masses, except
+  within 1% of the threshold :math:`m_h = 2 m`, where it is singular and
+  switched off.
 
 * [commit XXXXXXXXX]: A model with complex Yukawa couplings or
   trilinear couplings (e.g. with the CKM phase) and

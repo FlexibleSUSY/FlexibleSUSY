@@ -310,6 +310,20 @@ BOOST_AUTO_TEST_CASE( test_Delta )
    BOOST_CHECK_EQUAL(Delta(-2,0), 0);
 }
 
+BOOST_AUTO_TEST_CASE(test_KroneckerDelta)
+{
+   static_assert(KroneckerDelta(1, 1) == 1 && KroneckerDelta(1, 2) == 0 &&
+                    Delta(2, 2) == 1,
+                 "KroneckerDelta and Delta must be usable at compile time");
+
+   for (int i = -2; i <= 2; i++) {
+      for (int j = -2; j <= 2; j++) {
+         BOOST_CHECK_EQUAL(KroneckerDelta(i, j), i == j ? 1 : 0);
+         BOOST_CHECK_EQUAL(KroneckerDelta(i, j), Delta(i, j));
+      }
+   }
+}
+
 BOOST_AUTO_TEST_CASE( test_UnitStep )
 {
    BOOST_CHECK_EQUAL(UnitStep(-1  ), 0);

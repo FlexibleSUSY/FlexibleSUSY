@@ -203,7 +203,7 @@ double Csc(double x) noexcept;
 
 // Delta ///////////////////////////////////////////////////////////////
 
-int Delta(int i, int j) noexcept;
+constexpr int Delta(int i, int j) noexcept { return i == j; }
 
 // Flag a pre-defined problem //////////////////////////////////////////
 
@@ -247,7 +247,7 @@ bool IsFinite(const Eigen::DenseBase<Derived>& m)
 
 // KroneckerDelta //////////////////////////////////////////////////////
 
-int KroneckerDelta(int, int) noexcept;
+constexpr int KroneckerDelta(int i, int j) noexcept { return i == j; }
 
 // Diag ////////////////////////////////////////////////////////////////
 
