@@ -98,6 +98,14 @@ New features
   spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
   MRSSM2).  The results don't change.
 
+* Faster lepton flavour violating observables calculated with
+  NPointFunctions (``BrLTo3L``, ``LToLConversion``): couplings, masses
+  and loop functions are calculated in the outermost loop over the
+  particles in which they are fixed, and contributions with a vanishing
+  coupling are skipped as early as possible.  In the MRSSM2, mu -> e
+  conversion is calculated about 1.9 times faster and mu -> 3e 1.6
+  times faster.  The results don't change.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
