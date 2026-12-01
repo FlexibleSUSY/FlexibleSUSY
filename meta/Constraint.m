@@ -44,6 +44,7 @@ CheckPerturbativityForParameters::usage="";
 GetSMMatchingScale::usage="returns SM matching scale from low-energy data set";
 
 InitialApplyConstraint::usage="apply constaints before calculating the mass spectrum";
+SetTemporarily::usage="SetTemporarily[settings, modelPrefix, capture] sets the FSTemporary[] parameters of the\nsettings and restores their old values when the enclosing C++ scope is left";
 
 Begin["`Private`"];
 
@@ -712,30 +713,34 @@ CheckPerturbativityForParameters[pars_List, thresh_] :=
     Parameters`CreateLocalConstRefs[pars] <> "\n" <>
     StringJoin[CheckPerturbativityForParameter[#,thresh]& /@ pars];
 
-SaveValue[par_[idx__]] :=
+(* Saves the value of the model parameter par and restores it when the
+   enclosing C++ scope is left.  modelPrefix is the prefix of the model
+   object (e.g. "MODEL->", "model.") and capture the lambda capture that
+   makes it available in the guard (e.g. "this", "&model"). *)
+SaveValue[par_[idx__], modelPrefix_String, capture_String] :=
     Module[{parStr = CConversion`ToValidCSymbolString[par],
             parStrIdx = CConversion`ToValidCSymbolString[par[idx]], oldVal},
            oldVal = "old_" <> parStrIdx;
            "const auto " <> oldVal <> " = MODELPARAMETER(" <> parStr <> ")" <>
            "(" <> Utils`StringJoinWithSeparator[ToString /@ {idx},","] <> ");\n" <>
-           "const auto save_" <> parStrIdx <> " = make_raii_guard([this," <> oldVal <> "]{ " <>
-           Parameters`SetParameter[par[idx], oldVal, "MODEL->"] <> " });\n"
+           "const auto save_" <> parStrIdx <> " = make_raii_guard([" <> capture <> "," <> oldVal <> "]{ " <>
+           Parameters`SetParameter[par[idx], oldVal, modelPrefix] <> " });\n"
           ];
 
-SaveValue[par_] :=
+SaveValue[par_, modelPrefix_String, capture_String] :=
     Module[{parStr = CConversion`ToValidCSymbolString[par], oldVal},
            oldVal = "old_" <> parStr;
            "const auto " <> oldVal <> " = MODELPARAMETER(" <> parStr <> ");\n" <>
-           "const auto save_" <> parStr <> " = make_raii_guard([this," <> oldVal <> "]{ " <>
-           Parameters`SetParameter[par, oldVal, "MODEL->"] <> " });\n"
+           "const auto save_" <> parStr <> " = make_raii_guard([" <> capture <> "," <> oldVal <> "]{ " <>
+           Parameters`SetParameter[par, oldVal, modelPrefix] <> " });\n"
           ];
 
-SetTemporarily[settings_List] :=
+SetTemporarily[settings_List, modelPrefix_String:"MODEL->", capture_String:"this"] :=
     Module[{tempSettings = Cases[settings, {FlexibleSUSY`FSTemporary[p_], v_} :> {p,v}],
             set, savedVals},
            If[tempSettings === {}, Return[""];];
-           set = ApplyConstraints[tempSettings];
-           savedVals = Utils`StringJoinWithSeparator[SaveValue[#[[1]]]& /@ tempSettings, "\n"];
+           set = ApplyConstraints[tempSettings, modelPrefix];
+           savedVals = Utils`StringJoinWithSeparator[SaveValue[#[[1]], modelPrefix, capture]& /@ tempSettings, "\n"];
            "// temporary parameter re-definitons\n" <>
            savedVals <> "\n{\n" <> IndentText[set] <> "}"
           ];

@@ -106,6 +106,14 @@ New features
   (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
   results change only at the level of rounding errors.
 
+* Faster lepton flavour violating observables calculated with
+  NPointFunctions (``BrLTo3L``, ``LToLConversion``): couplings, masses
+  and loop functions are calculated in the outermost loop over the
+  particles in which they are fixed, and contributions with a vanishing
+  coupling are skipped as early as possible.  In the MRSSM2, mu -> e
+  conversion is calculated about 1.9 times faster and mu -> 3e 1.6
+  times faster.  The results don't change.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
@@ -132,6 +140,14 @@ New features
 
 Fixed bugs
 ----------
+
+* Models with the semi-analytic solver (``FSBVPSolvers = {
+  SemiAnalyticSolver}``) ignored temporary settings (``FSTemporary[]``) in
+  the boundary conditions of the soft-breaking parameters: the semi-analytic
+  solutions were calculated with the boundary conditions evaluated without
+  the temporary values, so the resulting soft parameters didn't satisfy the
+  boundary conditions that were imposed.  Such models also failed to
+  compile.  No shipped model is affected.
 
 * The zero-momentum loop functions C0, D0 and D00 of the softsusy loop
   library (``FlexibleSUSY[31] = 0``), which are also used in the threshold

@@ -29,6 +29,8 @@
 #include <array>
 
 #include "cxx_qft/fields.hpp"
+#include "multiindex.hpp"
+#include "type_list.hpp"
 
 namespace flexiblesusy {
 namespace standard_model_cxx_diagrams::fields {
@@ -42,12 +44,9 @@ struct VG {
    static constexpr auto particleType = ParticleType::vector;
    static constexpr auto colorRep = ParticleColorRep::octet;
    static constexpr auto massless = true;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{21};
@@ -60,12 +59,9 @@ struct gG {
    static constexpr auto particleType = ParticleType::ghost;
    static constexpr auto colorRep = ParticleColorRep::octet;
    static constexpr auto massless = true;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{0};
@@ -78,12 +74,9 @@ struct Hp {
    static constexpr auto particleType = ParticleType::scalar;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
    static constexpr std::array<int, 1> pdgids{0};
@@ -96,12 +89,9 @@ struct Fv {
    static constexpr auto particleType = ParticleType::fermion;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = true;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int, 0>,
-     boost::mpl::vector_c<int, 3>
-   >;
+   static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
-   using sm_flags = boost::mpl::vector_c<bool, true, true, true>;
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 3> pdgids{12, 14, 16};
@@ -114,12 +104,9 @@ struct Ah {
    static constexpr auto particleType = ParticleType::scalar;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{0};
@@ -132,12 +119,9 @@ struct hh {
    static constexpr auto particleType = ParticleType::scalar;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{25};
@@ -150,12 +134,9 @@ struct VP {
    static constexpr auto particleType = ParticleType::vector;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = true;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{22};
@@ -168,12 +149,9 @@ struct VZ {
    static constexpr auto particleType = ParticleType::vector;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{23};
@@ -186,12 +164,9 @@ struct gP {
    static constexpr auto particleType = ParticleType::ghost;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = true;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{0};
@@ -204,12 +179,9 @@ struct gZ {
    static constexpr auto particleType = ParticleType::ghost;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{0};
@@ -222,12 +194,9 @@ struct gWp {
    static constexpr auto particleType = ParticleType::ghost;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
    static constexpr std::array<int, 1> pdgids{0};
@@ -240,12 +209,9 @@ struct gWpC {
    static constexpr auto particleType = ParticleType::ghost;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = -1;
    static constexpr std::array<int, 1> pdgids{0};
@@ -258,12 +224,9 @@ struct Fd {
    static constexpr auto particleType = ParticleType::fermion;
    static constexpr auto colorRep = ParticleColorRep::triplet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int, 0>,
-     boost::mpl::vector_c<int, 3>
-   >;
+   static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
-   using sm_flags = boost::mpl::vector_c<bool, true, true, true>;
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = -0.3333333333333333;
    static constexpr std::array<int, 3> pdgids{1, 3, 5};
@@ -276,12 +239,9 @@ struct Fu {
    static constexpr auto particleType = ParticleType::fermion;
    static constexpr auto colorRep = ParticleColorRep::triplet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int, 0>,
-     boost::mpl::vector_c<int, 3>
-   >;
+   static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
-   using sm_flags = boost::mpl::vector_c<bool, true, true, true>;
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = 0.6666666666666666;
    static constexpr std::array<int, 3> pdgids{2, 4, 6};
@@ -294,12 +254,9 @@ struct Fe {
    static constexpr auto particleType = ParticleType::fermion;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int, 0>,
-     boost::mpl::vector_c<int, 3>
-   >;
+   static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
-   using sm_flags = boost::mpl::vector_c<bool, true, true, true>;
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = -1;
    static constexpr std::array<int, 3> pdgids{11, 13, 15};
@@ -312,12 +269,9 @@ struct VWp {
    static constexpr auto particleType = ParticleType::vector;
    static constexpr auto colorRep = ParticleColorRep::singlet;
    static constexpr auto massless = false;
-   using index_bounds = boost::mpl::pair<
-     boost::mpl::vector_c<int>,
-     boost::mpl::vector_c<int>
-   >;
+   static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
    static constexpr std::array<int, 1> pdgids{24};
@@ -329,10 +283,10 @@ static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<VWp>,
 // Named fields
 using Electron = Fe;
 
-using scalars = boost::mpl::vector<Hp, Ah, hh>;
-using fermions = boost::mpl::vector<Fv, Fd, Fu, Fe>;
-using vectors = boost::mpl::vector<VG, VP, VZ, VWp>;
-using ghosts = boost::mpl::vector<gG, gP, gZ, gWp, gWpC>;
+using scalars = type_list<Hp, Ah, hh>;
+using fermions = type_list<Fv, Fd, Fu, Fe>;
+using vectors = type_list<VG, VP, VZ, VWp>;
+using ghosts = type_list<gG, gP, gZ, gWp, gWpC>;
 
 } // namespace standard_model_cxx_diagrams::fields
 

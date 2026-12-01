@@ -103,6 +103,7 @@ TEST_SRC := \
 		$(DIR)/test_string_utils.cpp \
 		$(DIR)/test_threshold_corrections.cpp \
 		$(DIR)/test_threshold_loop_functions.cpp \
+		$(DIR)/test_type_list.cpp \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_hh_deriv.cpp \
@@ -377,6 +378,11 @@ ifeq ($(WITH_CMSSMSemiAnalytic), yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMSemiAnalytic_ewsb.cpp \
 		$(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.cpp
+endif
+
+ifeq ($(WITH_CMSSMSemiAnalyticTemporary), yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.cpp
 endif
 
 ifeq ($(WITH_CMSSMCPVSemiAnalytic), yes)
@@ -976,11 +982,12 @@ $(DIR)/test_amm_loop_functions.x: CPPFLAGS += -DTEST_DATA_DIR="\"test/data/amm_l
 $(DIR)/test_lilith_interface.d $(DIR)/test_lilith_interface.x: CPPFLAGS += $(PYTHONFLAGS)
 
 # libflexisusy (experimental_constraints.o) and the SM library in
-# HIGGSTOOLSLIBS need each other, so libflexisusy is repeated after it
+# HIGGSTOOLSLIBS need each other, so libflexisusy is repeated after it,
+# followed by the archives it needs (loop library wrappers, Fortran utils)
 $(DIR)/test_lilith_interface.x: $(DIR)/test_lilith_interface.o
 		@$(MSG)
 		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
-		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI)) \
+		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
 		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
 
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) distclean-$(MODNAME) \
@@ -1432,6 +1439,8 @@ $(DIR)/test_CMSSMSemiAnalytic_consistent_solutions.x: $(LIBCMSSMSemiAnalytic) $(
 $(DIR)/test_CMSSMSemiAnalytic_ewsb_solution.x: $(LIBCMSSMSemiAnalytic) $(LIBCMSSM)
 
 $(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMSemiAnalytic)
+
+$(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.x: $(LIBCMSSMSemiAnalyticTemporary)
 
 $(DIR)/test_CMSSMCPVSemiAnalytic_ewsb.x: $(LIBCMSSMCPVSemiAnalytic)
 

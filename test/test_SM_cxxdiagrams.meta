@@ -147,7 +147,7 @@ nonzeroVertexPairs = {
 	}
 };
 
-cxxZeroVertices = "boost::mpl::vector<\n" <> TextFormatting`IndentText[
+cxxZeroVertices = "type_list<\n" <> TextFormatting`IndentText[
 	StringJoin[Riffle[CXXDiagrams`CXXNameOfVertex /@ zeroVertices, ",\n"]]] <>
 	"\n>";
 
@@ -172,9 +172,9 @@ cxxVertexWrappers = StringJoin[Riffle[
 		] <> "\n}"
 	] & /@ nonzeroVertexPairs, "\n\n"]];
 
-cxxNonzeroVertexPairs = "boost::mpl::vector<\n" <> TextFormatting`IndentText[
+cxxNonzeroVertexPairs = "type_list<\n" <> TextFormatting`IndentText[
 	StringJoin[Riffle[
-	"boost::mpl::pair<" <> #[[1]] <> ", " <> #[[2]] <> ">" & /@
+	"type_list<" <> #[[1]] <> ", " <> #[[2]] <> ">" & /@
 		Transpose[{
 			CXXDiagrams`CXXNameOfVertex /@ nonzeroVertexPairs[[All, 1]],
 			StringReplace[#, "Vertex" -> "FSVertexWrapper"] & /@

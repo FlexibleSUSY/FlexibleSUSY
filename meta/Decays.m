@@ -261,15 +261,15 @@ CreateBSMParticleAliasList[namespace_:""] :=
       {
          Join[bsmForZdecay, bsmForWdecay],
          "// List of potential Z boson decay products excluding pure SM decays\n" <>
-         "typedef boost::mpl::list<\n" <>
+         "using BSMForZdecay = type_list<\n" <>
          TextFormatting`IndentText@StringRiffle[
-            ("boost::mpl::list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForZdecay), ",\n"
-         ] <> If[Length@bsmForZdecay > 0, "\n", ""] <> "> BSMForZdecay;\n\n" <>
+            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForZdecay), ",\n"
+         ] <> If[Length@bsmForZdecay > 0, "\n", ""] <> ">;\n\n" <>
          "// List of potential W boson decay products excluding pure SM decays\n" <>
-         "typedef boost::mpl::list<\n" <>
+         "using BSMForWdecay = type_list<\n" <>
          TextFormatting`IndentText@StringRiffle[
-            ("boost::mpl::list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForWdecay), ",\n"
-         ] <> If[Length@bsmForWdecay > 0, "\n", ""] <> "> BSMForWdecay;"
+            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForWdecay), ",\n"
+         ] <> If[Length@bsmForWdecay > 0, "\n", ""] <> ">;"
       }
    ];
 
