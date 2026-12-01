@@ -406,6 +406,8 @@ Lepton, Fermion, Scalar
 
       const auto scalarMass = context.mass<Scalar>(scalarIndices);
 
+      // both fermion propagators of the inner loop carry the same indices,
+      // since the photon couples diagonally
       for (const auto& fermionIndices: index_range<Fermion>()) {
          if (cxx_diagrams::isSMField<Fermion>(fermionIndices) &&
              cxx_diagrams::isSMField<Scalar>(scalarIndices)) {
@@ -494,6 +496,11 @@ Lepton, Fermion, Scalar
 
       const auto scalarMass = context.mass<Scalar>(scalarIndices);
 
+      // Approximation: both fermion propagators of the inner loop carry the
+      // same indices, i.e. only the flavour-diagonal Z couplings of the loop
+      // fermion are taken into account (the loop functions BarrZeeLoopFSZ
+      // and BarrZeeLoopFPZ depend on a single fermion mass).  Off-diagonal
+      // Z couplings, e.g. Z-Cha(1)-Cha(2), are neglected.
       for (const auto& fermionIndices: index_range<Fermion>()) {
          if (cxx_diagrams::isSMField<Fermion>(fermionIndices) &&
              cxx_diagrams::isSMField<Scalar>(scalarIndices)) {
