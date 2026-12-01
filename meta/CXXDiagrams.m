@@ -1378,7 +1378,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " result = " <>
 			Parameters`ExpressionToString[expr] <> ";\n\n" <>
 			"return {result};",
@@ -1395,7 +1395,7 @@ VertexFunctionBodyForFields[fields_List] :=
 				indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[{exprL, exprR}] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[{exprL, exprR}] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " left = " <>
 				Parameters`ExpressionToString[exprL] <> ";\n\n" <>
 			"const " <> GetComplexScalarCType[] <> " right = " <>
@@ -1409,7 +1409,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " result = " <>
 			Parameters`ExpressionToString[expr] <> ";\n\n" <>
 			"return {result, " <>
@@ -1425,7 +1425,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " result = " <>
       Parameters`ExpressionToString[expr] <> ";\n\n" <>
       "return {result, " <>
@@ -1464,7 +1464,7 @@ VertexFunctionBodyForFields[fields_List] :=
 					SARAH`g[lIndex1, lIndex4] * SARAH`g[lIndex2, lIndex3]]] /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[{expr1, expr2, expr3}] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[{expr1, expr2, expr3}] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " part1 = " <>
       Parameters`ExpressionToString[expr1] <> ";\n\n" <>
       "const " <> GetComplexScalarCType[] <> " part2 = " <>
@@ -1484,7 +1484,7 @@ VertexFunctionBodyForFields[fields_List] :=
       "int subtrahend_index = " <>
         ToString@Utils`MathIndexToCPP[Position[indexedFields, outgoingScalar, {1}][[1,1]]] <> ";\n\n" <>
       DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " result = " <>
       Parameters`ExpressionToString[expr] <> ";\n\n" <>
       "return {result, minuend_index, subtrahend_index};",
