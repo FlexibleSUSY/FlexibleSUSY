@@ -37,6 +37,23 @@ double FL(double);
 double FM(double);
 double FN(double, double);
 
+/**
+ * FA(mF2/mS2)/mS2, ..., FF(mF2/mS2)/mS2: the loop functions of the
+ * FFV form factors times the scalar mass factor of the diagram, also
+ * for a massless scalar (mS2 -> 0), where FB, ..., FF have a finite
+ * limit.  FA (photon emitted from the scalar) diverges like
+ * log(mF2/mS2) for mS2 -> 0.
+ *
+ * @param mF2 squared mass of the fermion in the loop
+ * @param mS2 squared mass of the scalar in the loop
+ */
+double FA_over_mS2(double mF2, double mS2);
+double FB_over_mS2(double mF2, double mS2);
+double FC_over_mS2(double mF2, double mS2);
+double FD_over_mS2(double mF2, double mS2);
+double FE_over_mS2(double mF2, double mS2);
+double FF_over_mS2(double mF2, double mS2);
+
 } // namespace one_loop
 } // namespace ffv_loop_functions
 } // namespace flexiblesusy
