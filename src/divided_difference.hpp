@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <span>
 
 namespace flexiblesusy
 {
@@ -30,26 +31,25 @@ namespace flexiblesusy
 enum class Log_kernel { log_x, x_log_x, x2_log_x };
 
 /**
- * Divided difference f[x_0, ..., x_n] of f(x) = x^p log(x) over the
- * sorted nodes x[0..n-1] (n >= 1; nodes may coincide), numerically stable
+ * Divided difference f[x_0, ..., x_{n-1}] of f(x) = x^p log(x) over the
+ * n sorted nodes x (n >= 1; nodes may coincide), numerically stable
  * for (nearly) coincident nodes.  Many zero-momentum loop functions are
  * such divided differences of the squared masses, e.g. C0(0; x1, x2, x3) =
  * -[x log x](x1, x2, x3).
  *
  * @param k kernel
  * @param x sorted nodes, x[0] <= ... <= x[n-1], all >= 0 (> 0 for log x)
- * @param n number of nodes
  *
  * @return divided difference of order n - 1
  */
-double divided_difference(Log_kernel k, const double* x, int n) noexcept;
+double divided_difference(Log_kernel k, std::span<const double> x) noexcept;
 
 /// divided difference of x^p log(x) over the (unsorted) nodes x
 template <std::size_t N>
 double divided_difference(Log_kernel k, std::array<double, N> x) noexcept
 {
    std::sort(x.begin(), x.end());
-   return divided_difference(k, x.data(), static_cast<int>(N));
+   return divided_difference(k, std::span<const double>(x));
 }
 
 } // namespace flexiblesusy
