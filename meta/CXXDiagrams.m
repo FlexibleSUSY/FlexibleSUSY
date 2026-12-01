@@ -279,14 +279,9 @@ CreateFields[potentialLSPParticles_List] :=
               "static constexpr auto particleType = ParticleType::" <> ParticleTypeAsString[#] <> ";\n" <>
               "static constexpr auto colorRep = ParticleColorRep::" <> ParticleColorRepAsString[#] <> ";\n" <>
               "static constexpr auto massless = " <> CConversion`CreateCBoolValue @ TreeMasses`IsMassless[#] <> ";\n" <>
-              "using index_bounds = boost::mpl::pair<\n" <>
-              "  boost::mpl::vector_c<int" <>
-                   StringJoin[", " <> ToString[#] & /@
-                     (IndexBoundsForField[#][[1]] - 1)] <> ">,\n" <>
-              "  boost::mpl::vector_c<int" <>
-                   StringJoin[", " <> ToString[#] & /@
-                     IndexBoundsForField[#][[2]]] <> ">\n" <>
-              ">;\n" <>
+              "static constexpr Index_bounds<" <> ToString @ Length @ IndexBoundsForField[#][[1]] <>
+                   "> index_bounds{{" <> StringRiffle[ToString /@ (IndexBoundsForField[#][[1]] - 1), ", "] <>
+                   "}, {" <> StringRiffle[ToString /@ IndexBoundsForField[#][[2]], ", "] <> "}};\n" <>
               "static constexpr int numberOfGenerations = " <>
                    ToString @ TreeMasses`GetDimension[#] <> ";\n" <>
               "static constexpr std::array<bool, " <> ToString @ TreeMasses`GetDimension[#] <>

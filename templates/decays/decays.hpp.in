@@ -50,6 +50,7 @@
 
 #include "boost/mpl/contains.hpp"
 #include <boost/mpl/for_each.hpp>
+#include <boost/mpl/size.hpp>
 
 namespace flexiblesusy {
 

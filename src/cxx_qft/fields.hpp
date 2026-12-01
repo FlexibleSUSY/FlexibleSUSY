@@ -22,16 +22,9 @@
 #include <array>
 #include <concepts>
 #include <cstddef>
+#include <tuple>
 
-#include <boost/mpl/erase.hpp>
-#include <boost/mpl/fold.hpp>
-#include <boost/mpl/int.hpp>
-#include <boost/mpl/joint_view.hpp>
-#include <boost/mpl/pair.hpp>
-#include <boost/mpl/placeholders.hpp>
-#include <boost/mpl/plus.hpp>
-#include <boost/mpl/vector.hpp>
-#include <boost/mpl/vector_c.hpp>
+#include "multiindex.hpp"
 
 namespace flexiblesusy::cxx_diagrams {
    /** @brief Declare a type that can hold the field indices for any given field.
@@ -50,37 +43,39 @@ namespace flexiblesusy::cxx_diagrams {
    };
 
    namespace detail {
-      /** @brief Declare a metafunction that gives the int value for Field
-       * during compilation time or `int_<int N>` typename of this index.
-       * @returns `::value` gives compile time integer value.
-       * @returns `::type` gives `int_<int N>` typename.
-       */
-      template <class Field>
-      struct number_of_field_indices {
-         static constexpr int value =
-            std::tuple_size_v<typename field_indices<Field>::type>;
-         using type = boost::mpl::int_<value>;
-      };
-      /*
-       * @param FieldSequence a Forward Sequence, e.g vector<type1,typ2,...>
-       * (see https://www.boost.org/doc/libs/1_69_0/libs/mpl/doc/refmanual/forward-sequence.html).
-       * @returns `::type` which accomodates `mpl::int_<N>` with `int N` being the
-       * sum of @b number of indices of fields inside FieldSequence.
-       * @returns `::value` which represents `N` where `N` being the `int`
-       * sum of @b number of indices of fields inside FieldSequence
-       */
-      template <class FieldSequence>
-      struct total_number_of_field_indices {
-         using type = typename boost::mpl::fold<
-            FieldSequence,
-            boost::mpl::int_<0>,
-            boost::mpl::plus<boost::mpl::_1,
-                             number_of_field_indices<boost::mpl::_2>
-                            >
-            >::type;
-         static constexpr int value = type::value;
-      };
+   /// number of indices of a field
+   template <class Field>
+   struct number_of_field_indices {
+      static constexpr int value =
+         std::tuple_size_v<typename field_indices<Field>::type>;
+   };
    } // namespace detail
+
+   /// total number of indices of the given fields
+   template <class... Fields>
+   constexpr int total_number_of_field_indices =
+      (detail::number_of_field_indices<Fields>::value + ... + 0);
+
+   /// index bounds of the given fields, one after the other
+   template <class... Fields>
+   constexpr auto concatenate_index_bounds()
+   {
+      static_assert(((Fields::index_bounds.lower.size() ==
+                      static_cast<std::size_t>(
+                         detail::number_of_field_indices<Fields>::value)) &&
+                     ...),
+                    "index bounds and number of field indices differ");
+      Index_bounds<total_number_of_field_indices<Fields...>> result{};
+      std::size_t pos = 0;
+      const auto append = [&result, &pos](const auto& bounds) {
+         for (std::size_t i = 0; i < bounds.lower.size(); ++i, ++pos) {
+            result.lower[pos] = bounds.lower[i];
+            result.upper[pos] = bounds.upper[i];
+         }
+      };
+      (append(Fields::index_bounds), ...);
+      return result;
+   }
 
    /// whether the field with the given indices is an SM field (all
    /// field indices belong to the same generation, the first one decides)
@@ -154,7 +149,7 @@ namespace flexiblesusy::cxx_diagrams {
 
    template<class Field>
    struct bar {
-      using index_bounds = typename Field::index_bounds;
+      static constexpr auto index_bounds = Field::index_bounds;
       static constexpr auto sm_flags = Field::sm_flags;
       using lorentz_conjugate = Field;
       using type = bar<Field>;
@@ -170,7 +165,7 @@ namespace flexiblesusy::cxx_diagrams {
 
    template<class Field>
    struct conj {
-      using index_bounds = typename Field::index_bounds;
+      static constexpr auto index_bounds = Field::index_bounds;
       static constexpr auto sm_flags = Field::sm_flags;
       using lorentz_conjugate = Field;
       using type = conj<Field>;

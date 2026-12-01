@@ -22,6 +22,9 @@
 #include <string>
 #include <iterator>
 
+#include <boost/core/demangle.hpp>
+#include <boost/mpl/pair.hpp>
+
 #include "cxx_qft/SM_qft.hpp"
 #include "SM_mass_eigenstates.hpp"
 
