@@ -28,10 +28,9 @@
 
 #include <array>
 
-#include <boost/mpl/vector.hpp>
-
 #include "cxx_qft/fields.hpp"
 #include "multiindex.hpp"
+#include "type_list.hpp"
 
 namespace flexiblesusy {
 namespace standard_model_cxx_diagrams::fields {
@@ -284,10 +283,10 @@ static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<VWp>,
 // Named fields
 using Electron = Fe;
 
-using scalars = boost::mpl::vector<Hp, Ah, hh>;
-using fermions = boost::mpl::vector<Fv, Fd, Fu, Fe>;
-using vectors = boost::mpl::vector<VG, VP, VZ, VWp>;
-using ghosts = boost::mpl::vector<gG, gP, gZ, gWp, gWpC>;
+using scalars = type_list<Hp, Ah, hh>;
+using fermions = type_list<Fv, Fd, Fu, Fe>;
+using vectors = type_list<VG, VP, VZ, VWp>;
+using ghosts = type_list<gG, gP, gZ, gWp, gWpC>;
 
 } // namespace standard_model_cxx_diagrams::fields
 

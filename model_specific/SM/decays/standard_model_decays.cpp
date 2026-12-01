@@ -16,7 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-
 /**
  * @file standard_model_decays.cpp
  * @brief implementation of particle decays in the SM
@@ -29,12 +28,7 @@
 
 #include <cmath>
 
-#define BOOST_MPL_CFG_NO_PREPROCESSED_HEADERS
-#define BOOST_MPL_LIMIT_LIST_SIZE 50
-#include <boost/mpl/for_each.hpp>
-#include <boost/mpl/int.hpp>
-#include <boost/mpl/at.hpp>
-#include <boost/mpl/list.hpp>
+#include "type_list.hpp"
 
 #include "standard_model_decays.hpp"
 #include "standard_model.hpp"
@@ -5723,22 +5717,20 @@ Decay_amplitude_SFF CLASSNAME::calculate_amplitude<hh, typename bar<Fu>::type, F
 // -------- specializations for decays needing higher order SM corrections --------
 
 // List of potential Z boson decay products excluding pure SM decays
-typedef boost::mpl::list<
-> BSMForZdecay;
+using BSMForZdecay = type_list<>;
 
 // List of potential W boson decay products excluding pure SM decays
-typedef boost::mpl::list<
-> BSMForWdecay;
+using BSMForWdecay = type_list<>;
 
 template <typename DecayProds, typename V>
 bool check_3body_Vff_decay(const context_base& context, double  mHOS, const typename field_indices<V>::type& idx)  {
    bool found_problem = false;
    const double mVOS {context.physical_mass<V>(idx)};
-   boost::mpl::for_each<DecayProds>(
+   for_each_type<DecayProds>(
       [mHOS, mVOS, &idx, &context, &found_problem](auto arg) {
-         using T = decltype(arg);
-         using Field1 = typename boost::mpl::at<T, boost::mpl::int_<0>>::type;
-         using Field2 = typename boost::mpl::at<T, boost::mpl::int_<1>>::type;
+         using T = typename decltype(arg)::type;
+         using Field1 = type_list_element_t<0, T>;
+         using Field2 = type_list_element_t<1, T>;
          using vertexId1 = Vertex<V, Field1, Field2>;
          for (const auto& indexId1: index_range<vertexId1>()) {
             const auto externalFieldIndicesIn1 = vertexId1::template indices_of_field<0>(indexId1);
@@ -5756,8 +5748,7 @@ bool check_3body_Vff_decay(const context_base& context, double  mHOS, const type
                found_problem = true;
             }
          }
-      }
-   );
+      });
    return found_problem;
 }
 
@@ -5989,6 +5980,5 @@ double CLASSNAME::partial_width_hh_to_barFeFe(Standard_model const& model, int g
 
    return get_partial_width<hh, typename bar<Fe>::type, Fe>(context, in_indices, out_1_indices, out_2_indices);
 }
-
 
 } // namespace flexiblesusy
