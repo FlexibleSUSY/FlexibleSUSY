@@ -237,7 +237,7 @@ ParticleTypeAsString[part_] := Module[
  * the following field:
  * - Electron
  * Furthermore create the necessary boilerplate code to conjugate any
- * given c++ field as well as convenience `boost::mpl::vector<>`
+ * given c++ field as well as convenience `type_list<>`
  * containers for the following field types:
  * - scalars
  * - fermions
@@ -308,15 +308,15 @@ CreateFields[potentialLSPParticles_List] :=
        "// Named fields\n" <>
        "using Electron = " <> CXXNameOfField[AtomHead @ TreeMasses`GetSMElectronLepton[]] <> ";\n\n" <>
 
-       "using scalars = boost::mpl::vector<" <>
+       "using scalars = type_list<" <>
          StringRiffle[CXXNameOfField /@ scalars, ", "] <> ">;\n" <>
-       "using fermions = boost::mpl::vector<" <>
+       "using fermions = type_list<" <>
          StringRiffle[CXXNameOfField /@ fermions, ", "] <> ">;\n" <>
-       "using vectors = boost::mpl::vector<" <>
+       "using vectors = type_list<" <>
          StringRiffle[CXXNameOfField /@ vectors, ", "] <> ">;\n" <>
-       "using ghosts = boost::mpl::vector<" <>
+       "using ghosts = type_list<" <>
          StringRiffle[CXXNameOfField /@ ghosts, ", "] <> ">;\n" <>
-       "using potentialLSPparticles = boost::mpl::vector<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;",
+       "using potentialLSPparticles = type_list<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;",
        "// Fields that are their own Lorentz conjugates.\n" <>
        StringRiffle[
          ("template<> struct " <> LorentzConjugateOperation[#] <> "<" <> CXXNameOfField[#, prefixNamespace -> "flexiblesusy::" <> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">" <>

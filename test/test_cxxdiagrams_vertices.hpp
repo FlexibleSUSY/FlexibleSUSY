@@ -21,14 +21,15 @@
 
 #include <string>
 #include <iterator>
+#include <type_traits>
 
 #include <boost/core/demangle.hpp>
-#include <boost/mpl/pair.hpp>
 
 #include "cxx_qft/SM_qft.hpp"
 #include "SM_mass_eigenstates.hpp"
 
 #include "test_complex_equality.hpp"
+#include "type_list.hpp"
 
 namespace flexiblesusy
 {
@@ -66,7 +67,7 @@ struct test_zero_vertex
 	test_zero_vertex( const SM_mass_eigenstates &model )
 	: context( model ) {}
 	
-	template<class Vertex> void operator()( Vertex )
+	template<class Vertex> void operator()( std::type_identity<Vertex> )
 	{
 		BOOST_TEST_CONTEXT( "Vertex: " <<
 			boost::core::demangle( typeid(Vertex).name() ) )
@@ -123,13 +124,13 @@ struct test_vertex_equality
 	test_vertex_equality( const SM_mass_eigenstates &model )
 	: context( model ) {}
 	
-	template<class VertexPair> void operator()( VertexPair )
+	template<class VertexPair> void operator()( std::type_identity<VertexPair> )
 	{
 		BOOST_TEST_CONTEXT( "VertexPair: " <<
 			boost::core::demangle( typeid(VertexPair).name() ) )
 		{
-		using first = typename boost::mpl::first<VertexPair>::type;
-		using second = typename boost::mpl::second<VertexPair>::type;
+		using first = type_list_element_t<0, VertexPair>;
+		using second = type_list_element_t<1, VertexPair>;
 		
 		static_assert( std::is_same_v<
 			decltype( index_range<first>() ),

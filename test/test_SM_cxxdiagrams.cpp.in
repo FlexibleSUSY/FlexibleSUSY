@@ -122,7 +122,7 @@ BOOST_DATA_TEST_CASE( test_zero_vertices,
 	{
 		using namespace SM_cxx_diagrams;
 		using vertices = @ZeroVertices@;
-		boost::mpl::for_each<vertices>(
+		for_each_type<vertices>(
 			boost_test_tools::test_zero_vertex{ model } );
 	} else
 		BOOST_TEST( true );
@@ -145,7 +145,7 @@ BOOST_DATA_TEST_CASE( test_nonzero_vertices,
 	{
 		using namespace SM_cxx_diagrams;
 		using vertex_pairs = @NonzeroVertexPairs@;
-		boost::mpl::for_each<vertex_pairs>(
+		for_each_type<vertex_pairs>(
 			boost_test_tools::test_vertex_equality{ model } );
 	} else
 		BOOST_TEST( true );
