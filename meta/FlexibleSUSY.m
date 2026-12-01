@@ -5479,12 +5479,6 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            Utils`PrintHeadline["Creating observables"];
 
-           (* @todo: should all FlexibleDecay tests be moved into FlexibleDecay.mk
-              instead of just a variable that controlls wheter we call them or not? *)
-           With[{f = FileNameJoin[{"test", "FlexibleDecay.mk"}]},
-              If[FileExistsQ[f], DeleteFile[f]];
-              WriteString[f, "ENABLE_FLEXIBLEDECAY := no"]
-           ];
            With[{f = FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]},
               If[FileExistsQ[f], DeleteFile[f]]
            ];
@@ -5516,10 +5510,6 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                  Print["Skipping calculating decays as no particles to calculate decays for were found."];
                 ];
 
-              With[{f = FileNameJoin[{"test", "FlexibleDecay.mk"}]},
-                 If[FileExistsQ[f], DeleteFile[f]];
-                 WriteString[f, "ENABLE_FLEXIBLEDECAY := yes"]
-              ];
               ,
               (* create an empty file (release/generate-models.sh requires this file to exist) *)
               CreateFile[FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]];

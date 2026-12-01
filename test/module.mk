@@ -1,5 +1,4 @@
 include test/SOFTSUSY/module.mk
--include test/FlexibleDecay.mk
 
 DIR      := test
 MODNAME  := test
@@ -352,7 +351,7 @@ TEST_SRC += \
 		$(DIR)/test_MRSSM2_mw_calculation.cpp \
 		$(DIR)/test_MRSSM2_l_to_lgamma.cpp
 endif
-ifeq ($(WITH_MRSSM2) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_MRSSM2) $(FLEXIBLEDECAY_MRSSM2), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_MRSSM2_FlexibleDecay.cpp \
@@ -428,7 +427,7 @@ TEST_SRC += \
 		$(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
-ifeq ($(WITH_THDMII) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_THDMII) $(FLEXIBLEDECAY_THDMII), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_THDMII_FlexibleDecay.cpp
@@ -604,7 +603,7 @@ ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
 TEST_SH += \
 		$(DIR)/test_MSSM_br_l_to_3l.sh
 endif
-ifeq ($(WITH_MSSM) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_MSSM) $(FLEXIBLEDECAY_MSSM), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_MSSM_FlexibleDecay.cpp \
@@ -666,7 +665,7 @@ ifeq ($(WITH_SM) $(ENABLE_META),yes yes)
 TEST_SRC += \
 		$(DIR)/test_SM_cxxdiagrams.cpp
 endif
-ifeq ($(WITH_SM) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_SM) $(FLEXIBLEDECAY_SM), yes yes)
 TEST_SRC += \
 		$(DIR)/test_SM_cxxvertices.cpp
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
@@ -772,7 +771,7 @@ ifeq ($(ENABLE_COLLIER),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSMCPV_mu_e_conversion.cpp
 endif
-ifeq ($(ENABLE_FLEXIBLEDECAY), yes)
+ifeq ($(FLEXIBLEDECAY_MSSMCPV), yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_MSSMCPV_FlexibleDecay.cpp \
