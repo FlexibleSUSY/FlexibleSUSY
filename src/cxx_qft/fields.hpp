@@ -23,23 +23,15 @@
 #include <concepts>
 #include <cstddef>
 
-#include <boost/array.hpp>
-#include <boost/version.hpp>
-
 #include <boost/mpl/erase.hpp>
+#include <boost/mpl/fold.hpp>
+#include <boost/mpl/int.hpp>
 #include <boost/mpl/joint_view.hpp>
 #include <boost/mpl/pair.hpp>
+#include <boost/mpl/placeholders.hpp>
+#include <boost/mpl/plus.hpp>
 #include <boost/mpl/vector.hpp>
 #include <boost/mpl/vector_c.hpp>
-
-#include <boost/fusion/adapted/boost_array.hpp>
-#include <boost/fusion/adapted/mpl.hpp>
-
-#if BOOST_VERSION >= 105800
-#include <boost/fusion/include/move.hpp>
-#else
-#include <boost/fusion/include/copy.hpp>
-#endif
 
 namespace flexiblesusy::cxx_diagrams {
    /** @brief Declare a type that can hold the field indices for any given field.
@@ -90,27 +82,15 @@ namespace flexiblesusy::cxx_diagrams {
       };
    } // namespace detail
 
-   /* @note Is defined by compiler only if the number of generation for a field
-    * is not 1.
-    */
+   /// whether the field with the given indices is an SM field (all
+   /// field indices belong to the same generation, the first one decides)
    template <class Field>
-   requires (Field::numberOfGenerations != 1)
    bool isSMField(const typename field_indices<Field>::type& indices) {
-      boost::array<bool, Field::numberOfGenerations> sm_flags;
-
-      #if BOOST_VERSION >= 105800
-      boost::fusion::move(typename Field::sm_flags(), sm_flags); /**< Making copy of the information from Field to sm_flags */
-      #else
-      boost::fusion::copy(typename Field::sm_flags(), sm_flags);
-      #endif
-
-      return sm_flags[indices.front()]; /**< front() accesses the first element. Either all are SM indices or none. */
-   }
-
-   template <class Field>
-   requires (Field::numberOfGenerations == 1)
-   bool isSMField(const typename field_indices<Field>::type&) {
-      return boost::mpl::at_c<typename Field::sm_flags, 0>::type::value;
+      if constexpr (Field::numberOfGenerations == 1) {
+         return Field::sm_flags[0];
+      } else {
+         return Field::sm_flags[indices.front()];
+      }
    }
 
    namespace fields
@@ -175,7 +155,7 @@ namespace flexiblesusy::cxx_diagrams {
    template<class Field>
    struct bar {
       using index_bounds = typename Field::index_bounds;
-      using sm_flags = typename Field::sm_flags;
+      static constexpr auto sm_flags = Field::sm_flags;
       using lorentz_conjugate = Field;
       using type = bar<Field>;
 
@@ -191,7 +171,7 @@ namespace flexiblesusy::cxx_diagrams {
    template<class Field>
    struct conj {
       using index_bounds = typename Field::index_bounds;
-      using sm_flags = typename Field::sm_flags;
+      static constexpr auto sm_flags = Field::sm_flags;
       using lorentz_conjugate = Field;
       using type = conj<Field>;
 
