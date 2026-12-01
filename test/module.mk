@@ -49,6 +49,7 @@ endif
 
 TEST_SRC := \
 		$(DIR)/test_amm_loop_functions.cpp \
+		$(DIR)/test_ffv_loop_functions.cpp \
 		$(DIR)/test_command_line_options.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
 		$(DIR)/test_decay_functions.cpp \
@@ -97,6 +98,7 @@ TEST_SRC := \
 		$(DIR)/test_standard_model_mw_calculation.cpp \
 		$(DIR)/test_string_conversion.cpp \
 		$(DIR)/test_string_format.cpp \
+		$(DIR)/test_index_table.cpp \
 		$(DIR)/test_sum.cpp \
 		$(DIR)/test_string_utils.cpp \
 		$(DIR)/test_threshold_corrections.cpp \
@@ -589,6 +591,8 @@ endif
 ifeq ($(WITH_MSSM),yes)
 TEST_SH += \
 		$(DIR)/test_standalone.sh
+TEST_SRC += \
+		$(DIR)/test_MSSM_self_energy_matrices.cpp
 endif
 ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
 TEST_SH += \
@@ -1108,7 +1112,7 @@ $(DIR)/test_pv_looptools.x: $(DIR)/test_pv_crosschecks.cpp $(LIBPV)
 		@$(MSG)
 		$(Q)$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $(call abspathx,$^) $(LOOPFUNCLIBS) $(THREADLIBS) $(BOOSTTESTLIBS) $(FLIBS)
 
-$(DIR)/test_pv_softsusy.x: $(DIR)/test_pv_crosschecks.cpp src/numerics.o $(LIBPV)
+$(DIR)/test_pv_softsusy.x: $(DIR)/test_pv_crosschecks.cpp src/numerics.o src/divided_difference.o $(LIBPV)
 		@$(MSG)
 		$(Q)$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $(call abspathx,$^) $(LOOPFUNCLIBS) $(BOOSTTESTLIBS) $(GSLLIBS) $(FLIBS)
 endif
@@ -1214,6 +1218,8 @@ endif
 endif
 
 $(DIR)/test_MSSM_FlexibleDecay.x: $(LIBMSSM)
+
+$(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
 

@@ -257,6 +257,13 @@ ParticleColorRepAsString[part_] :=
       ]
    ];
 
+(* in SARAH particles.m PDG is sometimes a list of integers, and sometimes just an integer;
+   that there is one code per generation is checked by the C++ compiler (has_one_pdgid_per_generation) *)
+PDGIdsOfField[field_] :=
+   Module[{pdgs = SARAH`getPDGList[field]},
+      If[IntegerQ[pdgs], {pdgs}, pdgs]
+   ];
+
 CreateFields[potentialLSPParticles_List] :=
   Module[{fields, scalars, fermions, vectors, ghosts},
        fields = TreeMasses`GetParticles[];
@@ -293,12 +300,14 @@ CreateFields[potentialLSPParticles_List] :=
                    ToString @ NumberOfFieldIndices[#] <> ";\n" <>
               "static constexpr double electricCharge = " <>
                    CConversion`RValueToCFormString[TreeMasses`GetElectricCharge[#]] <> ";\n" <>
-              "static constexpr auto pdgids = boost::hana::make_tuple(" <>
-                   (* in SARAH particles.m PDG is sometimes a list of integers, and sometimes just an integer *)
-                   ToString@If[IntegerQ[SARAH`getPDGList[#]], SARAH`getPDGList[#], StringRiffle[SARAH`getPDGList[#], ","]] <> ");\n" <>
+              "static constexpr std::array<int, " <> ToString@Length@PDGIdsOfField[#] <>
+                   "> pdgids{" <> StringRiffle[ToString /@ PDGIdsOfField[#], ", "] <> "};\n" <>
               "using lorentz_conjugate = " <>
                    CXXNameOfField[LorentzConjugate[#]] <> ";\n"] <>
-              "};")& /@ fields, "\n\n"] <> "\n\n" <>
+              "};\n" <>
+              "static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<" <> CXXNameOfField[#] <>
+                   ">, \"" <> CXXNameOfField[#] <> ": one PDG code per generation required\");")& /@ fields,
+         "\n\n"] <> "\n\n" <>
 
        "// Named fields\n" <>
        "using Electron = " <> CXXNameOfField[AtomHead @ TreeMasses`GetSMElectronLepton[]] <> ";\n\n" <>

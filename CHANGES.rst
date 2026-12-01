@@ -83,6 +83,21 @@ New features
   clang++); now the largest takes 17 s and 1.3 GB (9 s and 0.6 GB with
   clang++).  The results don't change.
 
+* Faster calculation of the pole masses: the 1-loop self-energy matrices
+  now calculate each loop function and each coupling once per matrix
+  instead of once per matrix element.  A spectrum point (without decays)
+  is calculated about 3 times faster in the MSSMCPV, 2 times faster in
+  the MRSSM2 and 25% faster in the MSSM.  The results don't change.  The generated
+  ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
+  50% longer to compile.
+
+* Faster calculation of the weak mixing angle: the BSM vertex and box
+  corrections to the muon decay (Δr) now calculate each coupling and
+  loop function once instead of in every iteration of the innermost
+  sum.  This makes the Δr calculation about 1.8 times faster and a
+  spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
+  MRSSM2).  The results don't change.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
@@ -100,8 +115,47 @@ New features
   (`#104 <https://github.com/FlexibleSUSY/FlexibleSUSY/issues/104>`_).
   The counter is switched off with ``make PROGRESS=0``.
 
+* FlexibleDecay writes the warning about a violated Ward identity in
+  loop-induced decays into two vectors (e.g. ``h -> gamma gamma``,
+  ``h -> gamma Z``, ``h -> g g``) into the ``DCINFO`` block of the SLHA
+  output, with the decay channel, e.g. ``hh(1) -> VP VP: Ward identity
+  violated by 18% due to higher-order effects``.  Before, it was only
+  printed on the terminal and didn't name the decay.
+
 Fixed bugs
 ----------
+
+* The zero-momentum loop functions C0, D0 and D00 of the softsusy loop
+  library (``FlexibleSUSY[31] = 0``), which are also used in the threshold
+  corrections and the box contributions to the muon decay (Delta r), lost
+  all digits for nearly degenerate masses (e.g. squarks or sleptons split
+  only by the fermion masses): D0 and D00 were wrong by up to 100%, C0 by
+  orders of magnitude.  They are now calculated as numerically stable
+  divided differences (relative precision better than 1e-13).  This matters
+  most for flavour-changing box diagrams, whose GIM cancellation needs these
+  functions to high precision.  The same applies to B0, B22, C00 and the
+  derivative of B0 at zero momentum.
+
+* The one-loop functions FA, FD, FH, FI, FJ, FK, FL, FM and FN of the FFV form
+  factors (used for :math:`\ell \to \ell'\gamma`, the anomalous magnetic
+  and electric dipole moments, :math:`b \to s\gamma` and the photon
+  penguins) lost digits for mass ratios close to 1 (relative error
+  :math:`10^{-16}/(1 - r)^4`, i.e. 100% at :math:`|1 - r| = 10^{-4}`); they
+  are now expanded in a Taylor series for :math:`|1 - r| < 0.2`, and
+  FN(r, s) is calculated as a numerically stable divided difference.  This
+  affected the monopole (photon penguin) form factors when a fermion and a
+  scalar in the loop have nearly equal masses.
+
+* [commit XXXXXXXXX]: The default ``FSHimalayaInput``, used when a model
+  file calls ``FSHimalayaMh23L`` (the 3-loop correction to the quartic Higgs
+  coupling from Himalaya) without setting its own ``FSHimalayaInput``, passed
+  wrong parameters to Himalaya: the sfermion mixing matrices instead of the
+  soft-breaking squark and slepton masses, the trilinear couplings
+  :math:`T_f` instead of :math:`A_f = T_f / Y_f`, and it added the
+  conversion from the DR-bar' to the MS-bar scheme although the input is
+  DR-bar.  Its CP-odd Higgs mass was the vector of all CP-odd masses, so such
+  a model didn't compile with Himalaya.  No shipped model was affected
+  (HSSUSY sets its own input).
 
 * [commit XXXXXXXXX]: The 2-loop QCD correction to
   :math:`h \to \gamma\gamma` from loops of coloured scalars (e.g. squarks

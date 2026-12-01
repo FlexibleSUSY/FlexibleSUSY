@@ -16,11 +16,13 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-#include <iomanip>
-
 #include "decay_amplitudes.hpp"
 #include "wrappers.hpp"
 #include "src/numerics2.hpp"
+
+#include <array>
+#include <cmath>
+#include <optional>
 
 namespace flexiblesusy {
 
@@ -47,6 +49,66 @@ double Decay_amplitude_SSV::square() const
       * AbsSqr(form_factor) / m_v_sq;
 }
 
+namespace
+{
+
+/**
+ * The two forms of the squared amplitude of S -> V V with at least one
+ * massless vector, from the Ward identity used to eliminate form_factor_g
+ * (first) or form_factor_21 (second), if both form factors are non-zero
+ * (loop-induced decays); eq. B.38 of http://etheses.dur.ac.uk/2301
+ */
+std::optional<std::array<double, 2>>
+ward_identity_forms(const Decay_amplitude_SVV& a)
+{
+   if (is_zero(a.form_factor_21) || is_zero(a.form_factor_g)) {
+      return std::nullopt;
+   }
+
+   const double fgSqr = AbsSqr(a.form_factor_g);
+   const double f21Sqr = AbsSqr(a.form_factor_21);
+   const double fepsSqr = AbsSqr(a.form_factor_eps);
+
+   if (a.m_vector_1 <= a.massless_vector_threshold &&
+       a.m_vector_2 <= a.massless_vector_threshold) {
+      return std::array<double, 2>{0.5 * Power4(a.m_decay) * (f21Sqr + fepsSqr),
+                                   2. * fgSqr +
+                                      0.5 * Power4(a.m_decay) * fepsSqr};
+   }
+
+   if (a.m_vector_1 <= a.massless_vector_threshold ||
+       a.m_vector_2 <= a.massless_vector_threshold) {
+      const double m_s_sq = Sqr(a.m_decay);
+      const double m_vec_sq = a.m_vector_1 <= a.massless_vector_threshold
+                                 ? Sqr(a.m_vector_2)
+                                 : Sqr(a.m_vector_1);
+      const double prefactor = 0.25 * Sqr(m_s_sq - m_vec_sq);
+      return std::array<double, 2>{2. * prefactor * (f21Sqr + fepsSqr),
+                                   2. * (fgSqr + prefactor * fepsSqr)};
+   }
+
+   return std::nullopt;
+}
+
+} // anonymous namespace
+
+/**
+ * Relative violation |1 - res1/res2| of the Ward identity between the two
+ * forms of the squared amplitude (see ward_identity_forms()); 0 if the
+ * check doesn't apply (no massless vector, or a tree-level amplitude
+ * with form_factor_g or form_factor_21 equal to zero).  A violation comes
+ * from higher-order effects, e.g. from the different renormalization of
+ * the masses in the loops and of the external masses.
+ */
+double Decay_amplitude_SVV::ward_identity_violation() const
+{
+   const auto forms = ward_identity_forms(*this);
+   if (!forms || (*forms)[1] == 0.) {
+      return 0.;
+   }
+   return std::abs(1. - std::abs((*forms)[0] / (*forms)[1]));
+}
+
 // Vectors lighter than massless_vector_threshold are treated as massless.
 // Massless gauge bosons (photon, gluon) have an exact 0 as pole mass in the
 // generated code, also where they come from diagonalizing a mass matrix.
@@ -59,75 +121,34 @@ double Decay_amplitude_SVV::square() const
       return 0.;
    }
 
-   // eq. B.38 of http://etheses.dur.ac.uk/2301
-   if (m_vector_1 <= massless_vector_threshold &&
+   if (m_vector_1 <= massless_vector_threshold ||
        m_vector_2 <= massless_vector_threshold) {
+      // loop-induced decays: use the form with form_factor_g eliminated,
+      // since form_factor_21 is not sensitive to the renormalization
+      // scheme in which the Higgs mass is defined (the violation of the
+      // Ward identity is reported by the decay calculation, see
+      // ward_identity_violation())
+      if (const auto forms = ward_identity_forms(*this)) {
+         return (*forms)[0];
+      }
 
+      // full expression for tree-level decays where one of the form factors
+      // might be 0
       const double fgSqr = AbsSqr(form_factor_g);
       const double f21Sqr = AbsSqr(form_factor_21);
       const double fepsSqr = AbsSqr(form_factor_eps);
 
-      if (!is_zero(form_factor_21) && !is_zero(form_factor_g)) {
-         // use Ward identity to eliminate form_factor_g
-         const double res1 =
-            0.5*Power4(m_decay)*(f21Sqr + fepsSqr);
-         // use Ward identity to eliminate form_factor_21
-         const double res2 =
-            2.*fgSqr + 0.5*Power4(m_decay)*fepsSqr;
-         const double WI_violation = std::abs(1. - std::abs(res1/res2));
-         if (WI_violation > 0.1) {
-            std::stringstream ss1;
-            ss1 << std::fixed << std::setprecision(0) << 100.*WI_violation;
-            std::stringstream ss2;
-            ss2 << std::fixed << std::setprecision(1) << m_decay;
-            WARNING("Warning: Ward identity violated in decay of scalar with mass " + ss2.str() + " Gev to massless vectors by " + ss1.str() + "% due to higher order effects");
-         }
-         // use res1 since form_factor_21 is not sensitive to the renormalization
-         // scheme in which the Higgs mass is defined
-         return res1;
-      }
-      // use full expression for tree-level decays where one of the form factors might be 0
-      else {
+      if (m_vector_1 <= massless_vector_threshold &&
+          m_vector_2 <= massless_vector_threshold) {
          const double Refgf21 = Re(form_factor_g * Conj(form_factor_21));
-         const double res3 = 4.*fgSqr + Sqr(m_decay)*Refgf21 + 0.5*Power4(m_decay)*fepsSqr;
-         return res3;
+         return 4. * fgSqr + Sqr(m_decay) * Refgf21 +
+                0.5 * Power4(m_decay) * fepsSqr;
       }
-   } else if (m_vector_1 <= massless_vector_threshold || m_vector_2 <= massless_vector_threshold) {
 
       const double m_s_sq = Sqr(m_decay);
       const double m_vec_sq = m_vector_1 <= massless_vector_threshold ? Sqr(m_vector_2) : Sqr(m_vector_1);
-
-      const double fgSqr = AbsSqr(form_factor_g);
-      const double f21Sqr = AbsSqr(form_factor_21);
-      const double fepsSqr = AbsSqr(form_factor_eps);
       const double prefactor = 0.25*Sqr(m_s_sq - m_vec_sq);
-
-      if (!is_zero(form_factor_21) && !is_zero(form_factor_g)) {
-         // use Ward identity to eliminate form_factor_g
-         const double res1 =
-            2.*prefactor*(f21Sqr + fepsSqr);
-         // use Ward identity to eliminate form_factor_21
-         const double res2 =
-            2.*(fgSqr + prefactor*fepsSqr);
-         // compare two results
-         const double WI_violation = std::abs(1. - std::abs(res1/res2));
-         if (WI_violation > 0.1) {
-            std::stringstream ss1;
-            ss1 << std::fixed << std::setprecision(0) << 100.*WI_violation;
-            std::stringstream ss2;
-            ss2 << std::fixed << std::setprecision(1) << m_decay;
-            WARNING("Warning: Ward identity violated in decay of scalar with mass " + ss2.str() + " GeV to massless and massive vector by " + ss1.str() + "% due to higher order effects");
-         }
-         // use res1 since form_factor_21 is not sensitive to the renormalization
-         // scheme in which the Higgs mass is defined
-         return res1;
-      }
-      // use full expression for tree-level decays where one of the form factors might be 0
-      else {
-         const double res3 =
-            3.*fgSqr + prefactor*(2.*fepsSqr-f21Sqr);
-         return res3;
-      }
+      return 3. * fgSqr + prefactor * (2. * fepsSqr - f21Sqr);
    }
 
    // massive vectors: physical (on-shell) vector masses on purpose; this

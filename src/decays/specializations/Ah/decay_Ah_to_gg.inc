@@ -10,6 +10,8 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, Gluon, Gluon>(
    }
 
    const auto amp = calculate_amplitude<PseudoscalarHiggs, Gluon, Gluon>(context, in_idx, out1_idx, out2_idx);
+   check_ward_identity<PseudoscalarHiggs, Gluon, Gluon>(amp, in_idx, out1_idx,
+                                                        out2_idx);
    const double mAh = context.physical_mass<PseudoscalarHiggs>(in_idx);
    static constexpr double ps {1/(8.*Pi)};
    static constexpr double ps_symmetry {0.5};

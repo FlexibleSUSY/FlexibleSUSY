@@ -20,6 +20,7 @@
 #include "@ModelName@_mass_eigenstates.hpp"
 #include "@ModelName@_weinberg_angle.hpp"
 #include "@ModelName@_info.hpp"
+#include "index_table.hpp"
 #include "wrappers.hpp"
 #include "logger.hpp"
 #include "numerics2.hpp"
