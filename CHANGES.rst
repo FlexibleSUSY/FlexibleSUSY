@@ -115,6 +115,13 @@ New features
   (`#104 <https://github.com/FlexibleSUSY/FlexibleSUSY/issues/104>`_).
   The counter is switched off with ``make PROGRESS=0``.
 
+* FlexibleDecay writes the warning about a violated Ward identity in
+  loop-induced decays into two vectors (e.g. ``h -> gamma gamma``,
+  ``h -> gamma Z``, ``h -> g g``) into the ``DCINFO`` block of the SLHA
+  output, with the decay channel, e.g. ``hh(1) -> VP VP: Ward identity
+  violated by 18% due to higher-order effects``.  Before, it was only
+  printed on the terminal and didn't name the decay.
+
 Fixed bugs
 ----------
 

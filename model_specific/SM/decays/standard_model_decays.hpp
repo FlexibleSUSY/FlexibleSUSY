@@ -42,8 +42,12 @@
 #include "config.h"
 
 #include <cmath>
+#include <iomanip>
+#include <ios>
+#include <sstream>
 #include <string>
 #include <tuple>
+#include <type_traits>
 #include <vector>
 
 namespace flexiblesusy {
@@ -114,6 +118,19 @@ private:
                   typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
                   typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2) const;
 
+   /// relative violation of the Ward identity above which a warning is added
+   static constexpr double ward_identity_tolerance{0.1};
+
+   /// adds a warning to problems if an S -> V V amplitude violates the Ward
+   /// identity
+   template <typename FieldIn, typename FieldOut1, typename FieldOut2,
+             typename Amplitude>
+   void check_ward_identity(
+      const Amplitude& amplitude,
+      typename cxx_diagrams::field_indices<FieldIn>::type const& indexIn,
+      typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
+      typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2);
+
    template<typename FieldIn, typename FieldOut1, typename FieldOut2>
    double get_partial_width(
       const standard_model_cxx_diagrams::context_base&,
@@ -163,6 +180,34 @@ Standard_model_decays::amplitude_squared(standard_model_cxx_diagrams::context_ba
    return mat_elem.square();
 }
 
+/**
+ * Adds a warning to the problems if the two forms of the squared amplitude
+ * of a loop-induced decay S -> V V with a massless vector, related by the
+ * Ward identity, differ by more than ward_identity_tolerance (from
+ * higher-order effects).  Other amplitudes are not checked.
+ */
+template <typename FieldIn, typename FieldOut1, typename FieldOut2,
+          typename Amplitude>
+void Standard_model_decays::check_ward_identity(
+   const Amplitude& amplitude,
+   typename cxx_diagrams::field_indices<FieldIn>::type const& indexIn,
+   typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
+   typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2)
+{
+   if constexpr (std::is_same_v<Amplitude, Decay_amplitude_SVV>) {
+      const double violation = amplitude.ward_identity_violation();
+      if (violation > ward_identity_tolerance) {
+         std::ostringstream msg;
+         msg << create_process_string<FieldIn, FieldOut1, FieldOut2>(
+                   indexIn, indexOut1, indexOut2)
+             << ": Ward identity violated by " << std::fixed
+             << std::setprecision(0) << 100. * violation
+             << "% due to higher-order effects";
+         problems.add_warning(msg.str());
+      }
+   }
+}
+
 // generic decay of FieldIn -> FieldOut1 FieldOut2
 template<typename FieldIn, typename FieldOut1, typename FieldOut2>
 double Standard_model_decays::get_partial_width(
@@ -195,8 +240,11 @@ double Standard_model_decays::get_partial_width(
    constexpr double color_factor = squared_color_generator<FieldIn, FieldOut1, FieldOut2>();
 
    // matrix element squared
-   const auto mat_elem_sq = amplitude_squared<FieldIn, FieldOut1, FieldOut2>(
+   const auto mat_elem = calculate_amplitude<FieldIn, FieldOut1, FieldOut2>(
       context, indexIn, indexOut1, indexOut2);
+   check_ward_identity<FieldIn, FieldOut1, FieldOut2>(mat_elem, indexIn,
+                                                      indexOut1, indexOut2);
+   const auto mat_elem_sq = mat_elem.square();
 
    // flux * phase space factor * symmetry factor * color factor * |matrix element|^2
    const auto result = 0.5/mIn * ps * ps_symmetry * color_factor * mat_elem_sq;
