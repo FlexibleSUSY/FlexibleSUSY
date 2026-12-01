@@ -57,11 +57,12 @@ public:
       for (std::size_t n = 0; n < size; n++) {
          data[n] = std::apply(f, idx);
          // increment the multi-index, last index fastest
-         for (std::size_t k = rank; k-- > 0;) {
-            if (++idx[k] <= hi[k]) {
+         for (std::size_t k = rank; k > 0; k--) {
+            const std::size_t j = k - 1;
+            if (++idx[j] <= hi[j]) {
                break;
             }
-            idx[k] = lo[k];
+            idx[j] = lo[j];
          }
       }
    }
