@@ -98,6 +98,16 @@ New features
   spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
   MRSSM2).  The results don't change.
 
+* Faster calculation of the anomalous magnetic moments a_l: they are
+  calculated at the mass of the lightest charged BSM particle, and the
+  model is now run to this scale once and shared among all a_l and their
+  uncertainties, instead of once per a_l.  In the MSSM (a_e, a_mu,
+  a_tau) this saves 2 of 3 identical RG runs.  The results don't
+  change.  The new functions ``<Model>_amm::run_to_amm_scale()``,
+  ``calculate_amm_at_amm_scale()`` and
+  ``calculate_amm_uncertainty_at_amm_scale()`` calculate several a_l
+  from one run model.
+
 * Faster lepton flavour violating observables calculated with
   NPointFunctions (``BrLTo3L``, ``LToLConversion``): couplings, masses
   and loop functions are calculated in the outermost loop over the

@@ -177,17 +177,17 @@ CreateClearObservablesFunction[observables_List] :=
 
 CalculateObservable[FlexibleSUSYObservable`AMM[p_], structName_String] :=
     structName <> ".AMM0(" <> CConversion`ToValidCSymbolString[p] <> ") = " <>
-      FlexibleSUSY`FSModelName <> "_amm::calculate_amm<" <> CXXDiagrams`CXXNameOfField[p, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">(MODEL, qedqcd, settings);";
+      "amm_model_is_valid ? " <> FlexibleSUSY`FSModelName <> "_amm::calculate_amm_at_amm_scale<" <> CXXDiagrams`CXXNameOfField[p, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">(amm_model, qedqcd, settings) : std::numeric_limits<double>::quiet_NaN();";
 
 CalculateObservable[FlexibleSUSYObservable`AMM[p_[idx_]], structName_String] :=
     structName <> ".AMM1(" <> CConversion`ToValidCSymbolString[p] <> ", " <> ToString[idx] <> ") = " <>
-      FlexibleSUSY`FSModelName <> "_amm::calculate_amm<" <> CXXDiagrams`CXXNameOfField[p, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">(MODEL, qedqcd, settings," <> ToString[idx] <> ");";
+      "amm_model_is_valid ? " <> FlexibleSUSY`FSModelName <> "_amm::calculate_amm_at_amm_scale<" <> CXXDiagrams`CXXNameOfField[p, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">(amm_model, qedqcd, settings," <> ToString[idx] <> ") : std::numeric_limits<double>::quiet_NaN();";
 
 CalculateObservable[FlexibleSUSYObservable`AMMUncertainty[p_], structName_String] :=
-    structName <> ".AMMUNCERTAINTY0(" <> CConversion`ToValidCSymbolString[p] <> ") = " <> FlexibleSUSY`FSModelName <> "_amm::calculate_amm_uncertainty<" <> CXXDiagrams`CXXNameOfField[p, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">(MODEL, qedqcd, settings);";
+    structName <> ".AMMUNCERTAINTY0(" <> CConversion`ToValidCSymbolString[p] <> ") = amm_model_is_valid ? " <> FlexibleSUSY`FSModelName <> "_amm::calculate_amm_uncertainty_at_amm_scale<" <> CXXDiagrams`CXXNameOfField[p, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">(amm_model, qedqcd, settings) : std::numeric_limits<double>::quiet_NaN();";
 
 CalculateObservable[FlexibleSUSYObservable`AMMUncertainty[p_[idx_]], structName_String] :=
-    structName <> ".AMMUNCERTAINTY1(" <> CConversion`ToValidCSymbolString[p] <> ", " <> ToString[idx] <> ") = " <> FlexibleSUSY`FSModelName <> "_amm::calculate_amm_uncertainty<" <> CXXDiagrams`CXXNameOfField[p, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">(MODEL, qedqcd, settings, " <> ToString[idx] <> ");";
+    structName <> ".AMMUNCERTAINTY1(" <> CConversion`ToValidCSymbolString[p] <> ", " <> ToString[idx] <> ") = amm_model_is_valid ? " <> FlexibleSUSY`FSModelName <> "_amm::calculate_amm_uncertainty_at_amm_scale<" <> CXXDiagrams`CXXNameOfField[p, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">(amm_model, qedqcd, settings, " <> ToString[idx] <> ") : std::numeric_limits<double>::quiet_NaN();";
 
 CalculateObservable[obs_ /; obs === FlexibleSUSYObservable`aMuonGM2Calc, structName_String] :=
     "#ifdef ENABLE_GM2CALC\n" <>
@@ -227,10 +227,22 @@ FillInterfaceData[obs_List] :=
            filled
           ];
 
+(* runs the model once to the scale of the a_l calculation (the mass of
+   the lightest charged BSM particle), shared by all a_l and their
+   uncertainties *)
+RunToAMMScale[obs_List] :=
+    If[MemberQ[obs, FlexibleSUSYObservable`AMM[_] | FlexibleSUSYObservable`AMMUncertainty[_]],
+       "// model at the scale of the a_l calculation, shared by all a_l\n" <>
+       FlexibleSUSY`FSModelName <> "_mass_eigenstates amm_model(MODEL);\n" <>
+       "const bool amm_model_is_valid = " <> FlexibleSUSY`FSModelName <> "_amm::run_to_amm_scale(amm_model);\n",
+       ""
+      ];
+
 CalculateObservables[something_, structName_String] :=
     Module[{observables},
            observables = Cases[something, a_?IsObservable :> a, {0, Infinity}];
            FillInterfaceData[observables] <> "\n" <>
+           RunToAMMScale[observables] <>
            Utils`StringJoinWithSeparator[CalculateObservable[#,structName]& /@ observables, "\n"]
           ];
 
