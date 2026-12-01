@@ -166,8 +166,6 @@ private:
  * converges slowly.  In this case subsequent steps are very close to
  * each other, but \f$x_n\f$ might not be close to the true fixed
  * point.
- *
- * @todo implement check for no progress towards solution
  */
 template <std::size_t dimension, class Convergence_tester = fixed_point_iterator::Convergence_tester_relative<dimension>>
 class Fixed_point_iterator : public EWSB_solver {

@@ -516,7 +516,8 @@ ConvertColourStructureToColorMathConvention[fields_List,
 
 ConvertColourStructureToColorMathConvention[fields_List,
 	GellMannVertex[cIndex1_, cIndex2_, cIndex3_]] :=
-	(* FIXME: Factor of two? *)
+	(* SARAH`Lam is the Gell-Mann matrix lambda = 2 t, ColorMath's CMt is t
+	   (checked in test/test_MSSM_colour_factors.m) *)
 	2 ColorMath`CMt[{cIndex1}, cIndex2, cIndex3];
 
 ConvertColourStructureToColorMathConvention[fields_List,
@@ -553,7 +554,9 @@ ConvertColourStructureToColorMathConvention[indexedFields_List,
                       ToString[{colouredField1, colourRep1}] <> ", Field2 = " <>
                       ToString[{colouredField2, colourRep2}];
 
-    (* FIXME: Are these orderings correct? *)
+    (* The index of a triplet goes into the second (lower) slot of CMdelta, the
+       index of an anti-triplet into the first (upper) one, as in
+       CMt[{a}, i, j] for Lam[a, i, j] (checked in test/test_MSSM_colour_factors.m) *)
     Switch[{colourRep1, colourRep2},
        {SARAH`T, SARAH`T},
           (* 2 is conjugated, 1 is not *)
@@ -615,7 +618,8 @@ ConvertColourStructureToColorMathConvention[fields_List,
    UnsupportedColouredVertex] :=
    (Print["Error! Cannot convert a colour structure to ColorMath convention for fiedls: ", fields]; Quit[1]);
 
-(* FIXME: Are these correct? *)
+(* inverse of ConvertColourStructureToColorMathConvention: CMt = Lam/2,
+   with TR = 1/2 and Nc = 3 *)
 ColorMathToSARAHConvention[expr_] :=
 	expr /. {
 		Subscript[Superscript[CM\[Delta], cIndex1_], cIndex2_] :>
@@ -975,12 +979,11 @@ GaugeStructureOfVertexLorentzPart[
 	scalar_ SARAH`Delta[cIndex1_, cIndex4_] SARAH`Delta[cIndex2_, cIndex3_] :>
 	{scalar, KroneckerDeltaColourVertex[cIndex1, cIndex4] KroneckerDeltaColourVertex[cIndex2, cIndex3], lorentzStructure};
 
-(* @todo:
-      This case catches vertices with sum of products of 2 Kronecker deltas.
-      Currently, if scalar1 and scalar2 coefficients would be equal in principle
-      we could handle this vertex. The case of scalar1 != scalar2 we cannot.
-      For the moment therefore we only print a warning message, similar to
-      the generic catch all case *)
+(* Vertices with a sum of two products of Kronecker deltas (e.g. four
+   squarks) have two colour structures with different coefficients, so they
+   are not of the form colour * Lorentz.  They are marked as unsupported,
+   and diagrams with them are dropped (see RemoveUnsupportedDiagrams in
+   Decays.m). *)
 GaugeStructureOfVertexLorentzPart[
 	{fullExpr_, lorentzStructure_}] /;
    MatchQ[
@@ -1706,7 +1709,6 @@ ColorFactorForDiagram[topology_, diagram_] :=
       CXXDiagrams`IndexDiagramFromGraph[diagram, topology], topology
    ];
 
-(* TODO: generalize the Extraction *)
 ExtractColourFactor[colourfactor_ * SARAH`Lam[ctIndex1_, ctIndex2_, ctIndex3_] /; NumericQ[colourfactor]] := 2*colourfactor;
 ExtractColourFactor[SARAH`Lam[ctIndex1_, ctIndex2_, ctIndex3_]] := 2;
 ExtractColourFactor[colourfactor_ * SARAH`Delta[ctIndex1_, ctIndex2_] /; NumericQ[colourfactor]] := colourfactor;
