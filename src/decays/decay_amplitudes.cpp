@@ -16,10 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-/**
- * @todo implement formulas for most general forms of amplitudes
- */
-
 #include <iomanip>
 
 #include "decay_amplitudes.hpp"
@@ -51,11 +47,11 @@ double Decay_amplitude_SSV::square() const
       * AbsSqr(form_factor) / m_v_sq;
 }
 
-// @todo In future versions handle tricky corner cases where e.g. the photon
-//       mass is obtained from diagonalisation of a mass matrix and is
-//       numerically non-zero. Currently would be treated as a massive vector.
-// @todo Numerically validate decays of generic scalar to two massive on-shell
-//       vectors. So far we have not studied an example like this.
+// Vectors lighter than massless_vector_threshold are treated as massless.
+// Massless gauge bosons (photon, gluon) have an exact 0 as pole mass in the
+// generated code, also where they come from diagonalizing a mass matrix.
+// The massive case below is the spin sum of
+// eps1*_mu eps2*_nu (g g^{mu nu} + f21 p2^mu p1^nu + i feps eps^{mu nu p1 p2}).
 double Decay_amplitude_SVV::square() const
 {
    if (m_decay < m_vector_1 + m_vector_2) {

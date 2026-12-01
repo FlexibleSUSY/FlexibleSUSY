@@ -1025,7 +1025,8 @@ Module[{f1,f2,GetIndexOfExternalField,OrTwoDifferent},
       False,
          "",
       _,
-         "@todo This rule is not implemented yet!";Quit[1]]];
+         Utils`AssertOrQuit[False, parseRestrictionRule::errUnknownRule, rule]]];
+parseRestrictionRule::errUnknownRule = "Unknown restriction rule `1`: only Or[f1, f2] and False are implemented.";
 parseRestrictionRule // secure;
 
 CXXGenericSumEnd[genFields:{__?IsGenericParticle}] :=
