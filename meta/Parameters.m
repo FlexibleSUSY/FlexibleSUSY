@@ -196,6 +196,12 @@ DecreaseSumIndices::usage="";
 
 ExpressionToString::usage="Converts an expression to a valid C++
 string.";
+SimplifyForCConversion::usage="SimplifyForCConversion[expr] and
+SimplifyForCConversion[expr, heads] return the simplified expression with indices starting at 0, which
+ExpressionToString[expr] and ExpressionToString[expr, heads] convert
+to a C++ string, e.g.
+ExpressionToString[expr, heads] ===
+CConversion`RValueToCFormString[SimplifyForCConversion[expr, heads]].";
 
 GetEffectiveMu::usage="";
 GetEffectiveMASqr::usage="";
@@ -1587,12 +1593,18 @@ ReplaceThetaStep[expr_] :=
 
 (* Converts an expression to a valid C++ string. *)
 ExpressionToString[expr_] :=
-    CConversion`RValueToCFormString[
-        Simplify[Parameters`DecreaseIndexLiterals[Parameters`DecreaseSumIndices[ReplaceThetaStep[expr]]]]];
+    CConversion`RValueToCFormString[SimplifyForCConversion[expr]];
 
 ExpressionToString[expr_, heads_] :=
-    CConversion`RValueToCFormString[
-        Simplify[Parameters`DecreaseIndexLiterals[Parameters`DecreaseSumIndices[ReplaceThetaStep[expr]], heads]]];
+    CConversion`RValueToCFormString[SimplifyForCConversion[expr, heads]];
+
+(* The expression that ExpressionToString[expr] or
+   ExpressionToString[expr, heads] converts to C++. *)
+SimplifyForCConversion[expr_] :=
+    Simplify[Parameters`DecreaseIndexLiterals[Parameters`DecreaseSumIndices[ReplaceThetaStep[expr]]]];
+
+SimplifyForCConversion[expr_, heads_] :=
+    Simplify[Parameters`DecreaseIndexLiterals[Parameters`DecreaseSumIndices[ReplaceThetaStep[expr]], heads]];
 
 GetEffectiveMu[] :=
     Module[{},
