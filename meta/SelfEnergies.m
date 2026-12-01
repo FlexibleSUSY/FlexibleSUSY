@@ -448,7 +448,7 @@ CreateCouplingFunction[coupling_, expr_, inModelClass_] :=
            definition = typeStr <> " CLASSNAME::" <> cFunctionName <> " const\n{\n";
            body = If[inModelClass,
                      Parameters`CreateLocalConstRefsForInputParameters[expr, "LOCALINPUT"],
-                     Parameters`CreateLocalConstRefs[expr]
+                     Parameters`CreateLocalConstRefsNoCopy[expr]
                     ] <> "\n" <>
                   "const " <> typeStr <> " result = " <>
                   Parameters`ExpressionToString[expr] <> ";\n\n" <>
