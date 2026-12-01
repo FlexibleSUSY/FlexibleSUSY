@@ -4,6 +4,22 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The 1-loop dipole contributions to the lepton anomalous magnetic
+  moments a_l, the electric dipole moments, l -> l' gamma, the dipole
+  parts of l -> 3l' and mu -> e conversion, and b -> s gamma now keep the
+  full dependence on the mass of the external fermion when both particles
+  in the loop are light, i.e. when m_ext^2 > 10^-3 * max(m_F^2, m_B^2),
+  for example a scalar or a Z' lighter than the muon.  Before, these
+  contributions were always calculated for a negligible external mass,
+  which is wrong by a factor of order one in this case (in BLSMlightZp
+  with M_Z' = 52 MeV, a_mu was 2.65e-3 instead of 3.86e-3, and a_tau
+  3.6e-3 instead of 9.8e-3).  This applies to diagrams with a scalar, or
+  with a massive vector boson together with a fermion, in the loop;
+  diagrams in which the photon is emitted from a W boson still neglect
+  the external mass.  FlexibleSUSY prints a warning whenever this happens,
+  because this regime has not yet been tested within a full model.
+  Results for heavy loop particles are unchanged.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied

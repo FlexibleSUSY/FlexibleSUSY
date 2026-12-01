@@ -512,6 +512,13 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   photon penguins) is dF₁/dq² at q² = 0, which LoopTools/Collier can't give (derivatives of B functions only); A2 is the
   dipole. They don't apply with a light fermion and a massless boson (photon/gluon exchange) or for A1 from a massless
   charged scalar (IR divergent).
+- **FFV form factors with light loop particles:** the loop functions of hep-ph/9510309 in
+  `templates/FFV_form_factors.cpp.in` (a_l, EDMs, l -> l' gamma, photon penguins, b -> s gamma) neglect the
+  external fermion mass. For SSF, FFS and FFV (massive vector) diagrams with m_ext^2 > 1e-3 max(m_F^2, m_B^2),
+  the dipole form factors A2L, A2R are instead taken from the exact Feynman-parameter integrals in
+  `src/ffv_dipole_exact.cpp` (A1L, A1R stay expanded), with a warning on each use. Above threshold
+  (m_ext >= m_F + m_B) the expansion is still used, with a warning. Checked against Leveille's formulas
+  (scalars, pseudoscalars, charged scalars, vectors with Goldstone) in `test/test_ffv_dipole_exact.cpp`.
 - **Sign of the photon coupling:** in the generated models the electron's photon vertex is +e
   (`unit_charge(context) > 0`, i.e. D = ∂ + i Q e A), while many papers use D = ∂ - i Q e A
   (e.g. Kitano et al. for mu -> e conversion). Coefficients from photon exchange (∝ e²) don't depend

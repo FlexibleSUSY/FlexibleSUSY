@@ -26,6 +26,7 @@
 #include "@ModelName@_mass_eigenstates.hpp"
 #include "concatenate.hpp"
 #include "cxx_qft/@ModelName@_qft.hpp"
+#include "ffv_dipole_exact.hpp"
 #include "ffv_loop_functions.hpp"
 #include "wrappers.hpp"
 
@@ -34,6 +35,7 @@
 
 using namespace flexiblesusy;
 using namespace flexiblesusy::ffv_loop_functions::one_loop;
+namespace exact_dipole = flexiblesusy::ffv_loop_functions::exact_dipole;
 using namespace @ModelName@_cxx_diagrams;
 using namespace @ModelName@_cxx_diagrams::fields;
 
@@ -316,8 +318,18 @@ std::valarray<std::complex<double>> FFV_SSF<Fj, Fi, V, SA, SB, F>::value(
 
          const std::complex<double> massFactor = Power2(1.0/mS);
 
-         res += oneOver32PiSqr * vector_boson_coupling * massFactor
-            * std::valarray<std::complex<double>> {A1L, A1R, A2L, A2R};
+         // light loop particles: dipole form factors with the exact
+         // dependence on the external masses (A1L, A1R from the expansion)
+         const exact_dipole::Couplings a{vertexIn.left(), vertexIn.right()};
+         const exact_dipole::Couplings b{vertexOut.left(), vertexOut.right()};
+         if (exact_dipole::use_exact(a, b, mj, mi, mF, mS)) {
+            const auto A2 = exact_dipole::A2_SSF(a, b, mj, mi, mF, mS);
+            res += oneOver32PiSqr * vector_boson_coupling
+               * std::valarray<std::complex<double>> {massFactor*A1L, massFactor*A1R, A2[0], A2[1]};
+         } else {
+            res += oneOver32PiSqr * vector_boson_coupling * massFactor
+               * std::valarray<std::complex<double>> {A1L, A1R, A2L, A2R};
+         }
       }
    }
 
@@ -414,8 +426,18 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
 
          const std::complex<double> massFactor = Power2(1.0/mS);
 
-         res += oneOver32PiSqr * vector_boson_coupling * massFactor
-            * std::valarray<std::complex<double>> {A1L, A1R, A2L, A2R};
+         // light loop particles: dipole form factors with the exact
+         // dependence on the external masses (A1L, A1R from the expansion)
+         const exact_dipole::Couplings a{vertexIn.left(), vertexIn.right()};
+         const exact_dipole::Couplings b{vertexOut.left(), vertexOut.right()};
+         if (exact_dipole::use_exact(a, b, mj, mi, mF, mS)) {
+            const auto A2 = exact_dipole::A2_FFS(a, b, mj, mi, mF, mS);
+            res += oneOver32PiSqr * vector_boson_coupling
+               * std::valarray<std::complex<double>> {massFactor*A1L, massFactor*A1R, A2[0], A2[1]};
+         } else {
+            res += oneOver32PiSqr * vector_boson_coupling * massFactor
+               * std::valarray<std::complex<double>> {A1L, A1R, A2L, A2R};
+         }
       }
    }
 
@@ -617,7 +639,17 @@ std::valarray<std::complex<double>> FFV_FFV<Fj, Fi, P, FA, FB, V>::value(
             massFactor = Power2(1.0/mV);
          }
 
-         res += oneOver32PiSqr * vector_boson_coupling * massFactor * std::valarray<std::complex<double>> {A1L,A1R,A2L,A2R};
+         // light loop particles: dipole form factors with the exact
+         // dependence on the external masses (A1L, A1R from the expansion)
+         const exact_dipole::Couplings a{vertexIn.left(), vertexIn.right()};
+         const exact_dipole::Couplings b{vertexOut.left(), vertexOut.right()};
+         if (mV != 0. && exact_dipole::use_exact(a, b, mj, mi, mF, mV)) {
+            const auto A2 = exact_dipole::A2_FFV(a, b, mj, mi, mF, mV);
+            res += oneOver32PiSqr * vector_boson_coupling
+               * std::valarray<std::complex<double>> {massFactor*A1L, massFactor*A1R, A2[0], A2[1]};
+         } else {
+            res += oneOver32PiSqr * vector_boson_coupling * massFactor * std::valarray<std::complex<double>> {A1L,A1R,A2L,A2R};
+         }
       }
    }
 

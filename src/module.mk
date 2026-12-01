@@ -25,6 +25,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/eta.cpp \
 		$(DIR)/factorial.cpp \
 		$(DIR)/divided_difference.cpp \
+		$(DIR)/ffv_dipole_exact.cpp \
 		$(DIR)/ffv_loop_functions.cpp \
 		$(DIR)/global_thread_pool.cpp \
 		$(DIR)/gm2calc_interface.cpp \
@@ -109,6 +110,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/ewsb_solver.hpp \
 		$(DIR)/factorial.hpp \
 		$(DIR)/divided_difference.hpp \
+		$(DIR)/ffv_dipole_exact.hpp \
 		$(DIR)/ffv_loop_functions.hpp \
 		$(DIR)/fixed_point_iterator.hpp \
 		$(DIR)/for_each.hpp \
