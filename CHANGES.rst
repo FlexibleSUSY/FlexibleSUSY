@@ -116,6 +116,13 @@ New features
   conversion is calculated about 1.9 times faster and mu -> 3e 1.6
   times faster.  The results don't change.
 
+* Faster loop function B0 of the softsusy loop library
+  (``FlexibleSUSY[31] = 0``) at non-zero momentum: it now needs complex
+  arithmetic only between the two thresholds, |m1 - m2| < p < m1 + m2.
+  B0 is about 2.7 times faster, and a spectrum point about 12% faster in
+  the SM and about 9% faster in the MSSM.  B0 is also more precise now (see
+  "Fixed bugs").
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
@@ -161,6 +168,17 @@ Fixed bugs
   most for flavour-changing box diagrams, whose GIM cancellation needs these
   functions to high precision.  The same applies to B0, B22, C00 and the
   derivative of B0 at zero momentum.
+
+* The loop function B0 of the softsusy loop library (``FlexibleSUSY[31] =
+  0``, used by the shipped SLHA input files) lost precision at non-zero
+  momentum exactly at the threshold p = m1 + m2, which occurs in the photon
+  and gluon contributions to the pole masses of the SM fermions (relative
+  error 5e-4 for the electron, 1e-4 for the up quark, 2e-8 for the top
+  quark), and for momenta much larger than the masses (up to a few percent
+  for p/m ~ 1e8).  It is now precise to about 1e-13 everywhere.  As a
+  result, the pole masses of the light SM fermions change, by up to 7e-5
+  (relative) for the up quark and 2e-5 for the electron; other outputs
+  change only at the level of 1e-8.
 
 * The one-loop functions FA, FD, FH, FI, FJ, FK, FL, FM and FN of the FFV form
   factors (used for :math:`\ell \to \ell'\gamma`, the anomalous magnetic
