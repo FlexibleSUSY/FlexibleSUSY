@@ -108,6 +108,13 @@ New features
   ``calculate_amm_uncertainty_at_amm_scale()`` calculate several a_l
   from one run model.
 
+* The programs are no longer linked with the Python library when Lilith
+  is not enabled (Lilith is the only part of FlexibleSUSY that embeds
+  Python).  This saves about 0.5 ms and 1.6 MiB per program start (about
+  10% of the run time of ``run_SM.x`` for one point), and a static link
+  (``--enable-static``) no longer needs a static Python library unless
+  Lilith is used.
+
 * Faster lepton flavour violating observables calculated with
   NPointFunctions (``BrLTo3L``, ``LToLConversion``): couplings, masses
   and loop functions are calculated in the outermost loop over the
