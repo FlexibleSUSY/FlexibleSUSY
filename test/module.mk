@@ -51,6 +51,7 @@ TEST_SRC := \
 		$(DIR)/test_amm_loop_functions.cpp \
 		$(DIR)/test_command_line_options.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
+		$(DIR)/test_decay_functions.cpp \
 		$(DIR)/test_flexibledecay_problems.cpp \
 		$(DIR)/test_decay_corrections.cpp \
 		$(DIR)/test_negative_width.cpp \
@@ -96,6 +97,7 @@ TEST_SRC := \
 		$(DIR)/test_standard_model_mw_calculation.cpp \
 		$(DIR)/test_string_conversion.cpp \
 		$(DIR)/test_string_format.cpp \
+		$(DIR)/test_index_table.cpp \
 		$(DIR)/test_sum.cpp \
 		$(DIR)/test_string_utils.cpp \
 		$(DIR)/test_threshold_corrections.cpp \
@@ -587,6 +589,8 @@ endif
 ifeq ($(WITH_MSSM),yes)
 TEST_SH += \
 		$(DIR)/test_standalone.sh
+TEST_SRC += \
+		$(DIR)/test_MSSM_self_energy_matrices.cpp
 endif
 ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
 TEST_SH += \
@@ -1212,6 +1216,8 @@ endif
 endif
 
 $(DIR)/test_MSSM_FlexibleDecay.x: $(LIBMSSM)
+
+$(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
 

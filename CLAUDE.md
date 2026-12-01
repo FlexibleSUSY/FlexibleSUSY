@@ -323,6 +323,10 @@ The code:
 - **PDG codes:** each physical field has a unique PDG code; 0 marks unphysical fields (Goldstone
   bosons, ghosts), which never appear in decay tables. Decay channels are identified by their PDG
   codes (`Decays_list::set_decay`), so (i, j) and (j, i) of identical fields replace each other.
+  `Parameters`CheckPDGCodes` enforces this at code generation (right after `SetupMassMatrices`):
+  a physical state with code 0 or a duplicate code (particles and antiparticles counted, Majorana
+  fermions and real fields self-conjugate) stops it; a Goldstone boson with a non-zero code only
+  warns, as SARAH's LRLR gives one of its three neutral Goldstones the code 36.
 - **No threads with Collier or LoopTools:** these loop libraries keep global state (e.g. the
   renormalization scale), so they aren't thread safe, and `configure` disables threads
   (`ENABLE_THREADS`) when either is enabled. As the decays need one of them, the threaded decay

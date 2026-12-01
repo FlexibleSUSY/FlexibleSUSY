@@ -29,6 +29,14 @@ New features
   HiggsSignals and Lilith. Previously available 2D p-values are marked
   accordingly.
 
+* The code generation now checks the PDG codes of the model, which
+  FlexibleSUSY uses to identify particles in the SLHA output and in the
+  decay tables: it stops if a physical mass eigenstate has the PDG code 0
+  or if two particles or antiparticles share a code, and it warns if a
+  Goldstone boson has a non-zero code.  All models shipped with
+  FlexibleSUSY pass; LRLR prints the warning, because SARAH's model file
+  gives one of the three neutral Goldstone bosons the code 36.
+
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
 
@@ -75,6 +83,21 @@ New features
   clang++); now the largest takes 17 s and 1.3 GB (9 s and 0.6 GB with
   clang++).  The results don't change.
 
+* Faster calculation of the pole masses: the 1-loop self-energy matrices
+  now calculate each loop function and each coupling once per matrix
+  instead of once per matrix element.  A spectrum point (without decays)
+  is calculated about 3 times faster in the MSSMCPV, 2 times faster in
+  the MRSSM2 and 25% faster in the MSSM.  The results don't change.  The generated
+  ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
+  50% longer to compile.
+
+* Faster calculation of the weak mixing angle: the BSM vertex and box
+  corrections to the muon decay (Δr) now calculate each coupling and
+  loop function once instead of in every iteration of the innermost
+  sum.  This makes the Δr calculation about 1.8 times faster and a
+  spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
+  MRSSM2).  The results don't change.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
@@ -105,6 +128,31 @@ Fixed bugs
   DR-bar.  Its CP-odd Higgs mass was the vector of all CP-odd masses, so such
   a model didn't compile with Himalaya.  No shipped model was affected
   (HSSUSY sets its own input).
+
+* [commit XXXXXXXXX]: The 2-loop QCD correction to
+  :math:`h \to \gamma\gamma` from loops of coloured scalars (e.g. squarks
+  or leptoquarks), applied in models with a CP-conserving Higgs sector,
+  was wrong in two ways.  Its renormalization scale dependent part was
+  ten times too large: at the example points of the MSSM and MRSSM2 this
+  increased :math:`\Gamma(h \to \gamma\gamma)` by 0.3%, and the error
+  grows with the mass of the coloured scalars.  For Higgs bosons heavier
+  than about 0.8 times the mass of a coloured scalar in the loop, the
+  correction to that loop was set to zero or taken from an expansion
+  outside its range of validity, which gave an unphysical imaginary
+  part.  The correction is now calculated exactly for all masses, except
+  within 1% of the threshold :math:`m_h = 2 m`, where it is singular and
+  switched off.
+
+* [commit XXXXXXXXX]: A model with complex Yukawa couplings or
+  trilinear couplings (e.g. with the CKM phase) and
+  ``UseMSSM3LoopRGEs = True`` didn't compile: the 3-loop beta functions of
+  the soft squark and slepton masses gave a compiler error.  No shipped
+  model was affected, as none of them used the 3-loop RGEs with complex
+  parameters.  CMSSMCKM now uses the 3-loop MSSM RGEs, as CMSSM does.
+  With ``FlexibleSUSY[6] = 3`` this changes its spectrum as in CMSSM
+  (e.g. for m0 = 125 GeV, m1/2 = 500 GeV, tan(beta) = 10: squarks and
+  the gluino by about -2%, heavy Higgs bosons and higgsinos by -1%); before,
+  CMSSMCKM ran with 2-loop RGEs in this case.
 
 * [commit XXXXXXXXX]: The widths of :math:`H \to WW` and :math:`H \to ZZ`
   jumped at the :math:`VV` threshold, :math:`m_H = 2 m_V`.  With

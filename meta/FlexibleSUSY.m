@@ -4756,6 +4756,8 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            {massMatrices, Lat$massMatrices} = SetupMassMatrices[allParameters];
 
+           Parameters`CheckPDGCodes[DeleteDuplicates @ Flatten[TreeMasses`GetMassEigenstate /@ massMatrices]];
+
            allInputParameterIndexReplacementRules = Parameters`CreateIndexReplacementRules[
                Parameters`GetInputParameters[]
             ];
