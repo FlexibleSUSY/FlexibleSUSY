@@ -149,7 +149,7 @@ libstdc++ >= 10; on macOS Apple clang with libc++ (CI job `no-meta-macos`, #748)
 the standard library has `<concepts>`, `<span>` and `<numbers>`
 (`check_cxx_std_library`). The classic Intel compiler icpc isn't supported (only a
 warning); Intel's icpx is detected as clang. Libraries: Boost >= 1.62 except 1.64
-(Hana, Boost.Math with C++20; 1.64's odeint doesn't compile), Eigen >= 3.3
+(Boost.Math with C++20; 1.64's odeint doesn't compile), Eigen >= 3.3
 (`Eigen::Index`), GSL >= 2.0, all checked by `configure`.
 
 Before using a newer standard library feature, check it against these minimum
@@ -388,6 +388,11 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   changelog.
 - **Tests with fixes:** add a test with a bug fix where possible, as a Boost.Test
   `.cpp` registered in `test/module.mk`.
+- **Compile-time data (CXXDiagrams, decays, NPointFunctions):** use the standard library
+  (`constexpr std::array`, parameter packs, fold expressions) wherever it suffices, and Boost.Hana only for
+  heterogeneous maps keyed by type, where std would need hand-written machinery. Don't add new Boost.MPL or
+  Fusion code: they are being replaced (MPL and Hana were mixed because CXXDiagrams was written for C++11,
+  issue #239).
 - **C++ style:** C++ code follows `.clang-format`
   (`clang-format -style=file -i <file>` from the root). Don't run it on templates:
   it breaks the `@placeholders@`.

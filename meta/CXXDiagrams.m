@@ -257,6 +257,17 @@ ParticleColorRepAsString[part_] :=
       ]
    ];
 
+PDGIdsOfField::errLength = "The PDG codes `2` of `1` must be a list of `3` integers, one per generation.";
+
+(* in SARAH particles.m PDG is sometimes a list of integers, and sometimes just an integer *)
+PDGIdsOfField[field_] :=
+   Module[{pdgs = SARAH`getPDGList[field], dim = TreeMasses`GetDimension[field]},
+      pdgs = If[IntegerQ[pdgs], {pdgs}, pdgs];
+      Utils`AssertOrQuit[VectorQ[pdgs, IntegerQ] && Length[pdgs] === dim,
+         PDGIdsOfField::errLength, field, pdgs, dim];
+      pdgs
+   ];
+
 CreateFields[potentialLSPParticles_List] :=
   Module[{fields, scalars, fermions, vectors, ghosts},
        fields = TreeMasses`GetParticles[];
@@ -293,9 +304,8 @@ CreateFields[potentialLSPParticles_List] :=
                    ToString @ NumberOfFieldIndices[#] <> ";\n" <>
               "static constexpr double electricCharge = " <>
                    CConversion`RValueToCFormString[TreeMasses`GetElectricCharge[#]] <> ";\n" <>
-              "static constexpr auto pdgids = boost::hana::make_tuple(" <>
-                   (* in SARAH particles.m PDG is sometimes a list of integers, and sometimes just an integer *)
-                   ToString@If[IntegerQ[SARAH`getPDGList[#]], SARAH`getPDGList[#], StringRiffle[SARAH`getPDGList[#], ","]] <> ");\n" <>
+              "static constexpr std::array<int, " <> ToString@Length@PDGIdsOfField[#] <>
+                   "> pdgids{" <> StringRiffle[ToString /@ PDGIdsOfField[#], ", "] <> "};\n" <>
               "using lorentz_conjugate = " <>
                    CXXNameOfField[LorentzConjugate[#]] <> ";\n"] <>
               "};")& /@ fields, "\n\n"] <> "\n\n" <>

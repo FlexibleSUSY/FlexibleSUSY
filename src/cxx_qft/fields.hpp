@@ -19,8 +19,9 @@
 #ifndef CXXQFT_FIELDS_H
 #define CXXQFT_FIELDS_H
 
-#include <array> /**< Only for field_indices and isSMField*/
+#include <array>
 #include <concepts>
+#include <cstddef>
 
 #include <boost/array.hpp>
 #include <boost/version.hpp>
@@ -33,10 +34,6 @@
 
 #include <boost/fusion/adapted/boost_array.hpp>
 #include <boost/fusion/adapted/mpl.hpp>
-
-#include <boost/hana/config.hpp>
-#include <boost/hana/equal.hpp>
-#include <boost/hana/fwd/transform.hpp>
 
 #if BOOST_VERSION >= 105800
 #include <boost/fusion/include/move.hpp>
@@ -158,6 +155,17 @@ namespace flexiblesusy::cxx_diagrams {
       }
    }
 
+   /// PDG codes of the antiparticles
+   template <std::size_t N>
+   constexpr std::array<int, N> negated_pdgids(const std::array<int, N>& pdgids)
+   {
+      std::array<int, N> result{};
+      for (std::size_t i = 0; i < N; ++i) {
+         result[i] = -pdgids[i];
+      }
+      return result;
+   }
+
    template<class Field>
    struct bar {
       using index_bounds = typename Field::index_bounds;
@@ -171,7 +179,7 @@ namespace flexiblesusy::cxx_diagrams {
       static constexpr auto particleType = Field::particleType;
       static constexpr auto colorRep = color_conj<Field>();
       static constexpr auto massless = Field::massless;
-      static constexpr auto pdgids = boost::hana::transform(Field::pdgids, [](int x) {return -x;});
+      static constexpr auto pdgids = negated_pdgids(Field::pdgids);
    };
 
    template<class Field>
@@ -187,7 +195,7 @@ namespace flexiblesusy::cxx_diagrams {
       static constexpr auto particleType = Field::particleType;
       static constexpr auto colorRep = color_conj<Field>();
       static constexpr auto massless = Field::massless;
-      static constexpr auto pdgids = boost::hana::transform(Field::pdgids, [](int x) {return -x;});
+      static constexpr auto pdgids = negated_pdgids(Field::pdgids);
    };
 
    // Double Lorentz conjugation

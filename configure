@@ -260,7 +260,7 @@ required_cxx_compiler_version="unknown"
 required_gpp_compiler_version="10.1.0"
 required_clang_compiler_version="10.0.0"
 
-# required boost version (1.62.0: Boost.Hana and Boost.Math with C++20)
+# required boost version (1.62.0: Boost.Math with C++20)
 required_boost_version="1.62.0"
 
 # required Mathematica version
