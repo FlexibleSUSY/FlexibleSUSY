@@ -35,7 +35,6 @@
 #include <boost/mpl/int.hpp>
 #include <boost/mpl/at.hpp>
 #include <boost/mpl/list.hpp>
-#include <boost/hana/size.hpp>
 
 #include "standard_model_decays.hpp"
 #include "standard_model.hpp"
@@ -108,14 +107,9 @@ double CLASSNAME::get_alpha(standard_model_cxx_diagrams::context_base const& con
    return Sqr(unit_charge(context))/(4.*Pi);
 }
 
-template <int N>
-constexpr auto _to_array = [](auto&& ...x) {
-   return std::array<int, N>{std::forward<decltype(x)>(x)...};
-};
-
 template <typename Field>
 int fieldPDG(const typename field_indices<Field>::type indx) {
-   return boost::hana::unpack(Field::pdgids, _to_array<boost::hana::size(Field::pdgids)>).at(indx.size() > 0 ? indx.at(0) : 0);
+   return Field::pdgids.at(indx.size() > 0 ? indx.at(0) : 0);
 }
 
 /* 1-loop BSM amplitudes

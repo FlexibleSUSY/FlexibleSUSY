@@ -36,7 +36,6 @@
 #include <boost/mpl/int.hpp>
 #include <boost/mpl/at.hpp>
 #include <boost/mpl/list.hpp>
-#include <boost/hana.hpp>
 
 #include "@ModelName@_decays.hpp"
 #include "@ModelName@_mass_eigenstates_decoupling_scheme.hpp"
@@ -156,14 +155,9 @@ double CLASSNAME::get_alpha(@ModelName@_cxx_diagrams::context_base const&  conte
    return Sqr(unit_charge(context))/(4.*Pi);
 }
 
-template <int N>
-constexpr auto _to_array = [](auto&& ...x) {
-   return std::array<int, N>{std::forward<decltype(x)>(x)...};
-};
-
 template <typename Field>
 int fieldPDG(const typename field_indices<Field>::type indx) {
-   return boost::hana::unpack(Field::pdgids, _to_array<boost::hana::size(Field::pdgids)>).at(indx.size() > 0 ? indx.at(0) : 0);
+   return Field::pdgids.at(indx.size() > 0 ? indx.at(0) : 0);
 }
 
 // The specializations of calculate_amplitude() are in
