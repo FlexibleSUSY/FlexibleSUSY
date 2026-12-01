@@ -59,11 +59,6 @@ double Csc(double x) noexcept
    return 1./Sin(x);
 }
 
-int Delta(int i, int j) noexcept
-{
-   return i == j;
-}
-
 bool IsClose(double a, double b, double eps) noexcept
 {
    return std::abs(a - b) < eps;
@@ -82,11 +77,6 @@ bool IsFinite(double x) noexcept
 bool IsFinite(const std::complex<double>& x) noexcept
 {
    return std::isfinite(x.real()) && std::isfinite(x.imag());
-}
-
-int KroneckerDelta(int i, int j) noexcept
-{
-   return i == j;
 }
 
 double Log(double a) noexcept

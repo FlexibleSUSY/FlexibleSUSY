@@ -122,6 +122,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/gsl_vector.hpp \
 		$(DIR)/harmonic.hpp \
 		$(DIR)/horner.hpp \
+		$(DIR)/index_table.hpp \
 		$(DIR)/loop_corrections.hpp \
 		$(DIR)/if.hpp \
 		$(DIR)/initial_guesser.hpp \

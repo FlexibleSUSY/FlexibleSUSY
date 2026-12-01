@@ -884,16 +884,29 @@ CreateContributionPrototype[deltaVBcontri_WeinbergAngle`DeltaVB] :=
 
 (*creates C++ code for given part of deltaVB*)
 (*based on CreateNPointFunction from SelfEnergies.m*)
-CreateDeltaVBContribution[deltaVBcontri_WeinbergAngle`DeltaVB, vertexRules_List] :=
-    Module[{expr, functionName, type, prototype, decl, body},
+(* The loop functions and couplings are calculated once and stored in
+   tables (see SelfEnergies`TabulateCalls), instead of once in each
+   iteration of the innermost sum.  The terms of the sum are added one
+   by one, in the same order as in the expression, so that the result
+   doesn't change to the last bit. *)
+CreateDeltaVBContribution[deltaVBcontri_WeinbergAngle`DeltaVB, vertexRules_List, couplingHeads_List] :=
+    Module[{expr, simp, terms, fixed, tableDefs, termStrs, functionName, type, prototype, decl, body},
            expr = ReleaseHold[deltaVBcontri[[2]]];
            functionName = CreateContributionPrototype[deltaVBcontri];
            type = CConversion`CreateCType[CConversion`ScalarType[CConversion`complexScalarCType]];
            prototype = type <> " " <> functionName <> ";\n";
            decl = "\n" <> type <> " CLASSNAME::" <> functionName <> "\n{\n";
+           simp = Parameters`SimplifyForCConversion[expr /. vertexRules /. a_[List[i__]] :> a[i]];
+           terms = If[Head[simp] === Plus, List @@ simp, {simp}];
+           (* the external indices are function arguments *)
+           fixed = CConversion`ToValidCSymbolString /@ deltaVBcontri[[1, 2]];
+           {tableDefs, termStrs} = SelfEnergies`TabulateCalls[terms, couplingHeads, {}, fixed];
            body = Parameters`CreateLocalConstRefs[expr] <> "\n";
-           body = body <> "const " <> type <> " result = " <>
-                  Parameters`ExpressionToString[expr /. vertexRules /. a_[List[i__]] :> a[i]] <> ";\n";
+           body = body <> tableDefs <> If[tableDefs =!= "", "\n", ""];
+           body = body <> type <> " result;\n\n" <>
+                  If[Head[simp] === Plus,
+                     StringJoin[("result += " <> # <> ";\n")& /@ termStrs],
+                     "result = " <> First[termStrs] <> ";\n"];
            body = body <> "\nreturn result;\n";
            body = TextFormatting`IndentText[TextFormatting`WrapLines[body]];
            decl = decl <> body <> "}\n";
@@ -920,15 +933,16 @@ PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, {___}},
 (*creates C++ code for needed couplings and all parts of deltaVB*)
 (*based on CreateNPointFunctions from SelfEnergies.m*)
 CreateDeltaVBContributions[deltaVBcontris_List, vertexRules_List] :=
-    Module[{relevantVertexRules, prototypes = "", defs = "", vertexFunctionNames = {}, p, d},
+    Module[{relevantVertexRules, prototypes = "", defs = "", vertexFunctionNames = {}, couplingHeads, p, d},
            Print["Converting vertex functions ..."];
            relevantVertexRules = Cases[vertexRules, r:(Rule[a_, b_] /; !FreeQ[deltaVBcontris, a])];
            {prototypes, defs, vertexFunctionNames} =
               SelfEnergies`CreateVertexExpressions[relevantVertexRules, False];
+           couplingHeads = DeleteDuplicates @ Cases[vertexFunctionNames, (Rule | RuleDelayed)[_, h_Symbol[___]] :> h];
            Print["Generating C++ code for deltaVB ..."];
            For[k = 1, k <= Length[deltaVBcontris], k++,
                FSDebugPrint["WeinbergAngle", "   ", PrintDeltaVBContributionName[deltaVBcontris[[k]]]];
-               {p, d} = CreateDeltaVBContribution[deltaVBcontris[[k]], vertexFunctionNames];
+               {p, d} = CreateDeltaVBContribution[deltaVBcontris[[k]], vertexFunctionNames, couplingHeads];
                prototypes = prototypes <> p;
                defs = defs <> d];
            {prototypes, defs}

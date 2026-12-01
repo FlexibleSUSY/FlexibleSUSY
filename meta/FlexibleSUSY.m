@@ -398,21 +398,21 @@ FSHimalayaInput = {
     g3 -> SARAH`strongCoupling,
     vu -> SARAH`VEVSM2,
     vd -> SARAH`VEVSM1,
-    MSQ2 -> SARAH`UpMatrixL,
-    MSD2 -> SARAH`DownMatrixR,
-    MSU2 -> SARAH`UpMatrixR,
-    MSL2 -> SARAH`ElectronMatrixL,
-    MSE2 -> SARAH`ElectronMatrixR,
-    Au -> SARAH`TrilinearUp,
-    Ad -> SARAH`TrilinearDown,
-    Ae -> SARAH`TrilinearLepton,
+    MSQ2 -> SARAH`SoftSquark,
+    MSD2 -> SARAH`SoftDown,
+    MSU2 -> SARAH`SoftUp,
+    MSL2 -> SARAH`SoftLeftLepton,
+    MSE2 -> SARAH`SoftRightLepton,
+    Au -> SARAH`TrilinearUp[3,3] / SARAH`UpYukawa[3,3],
+    Ad -> SARAH`TrilinearDown[3,3] / SARAH`DownYukawa[3,3],
+    Ae -> SARAH`TrilinearLepton[3,3] / SARAH`ElectronYukawa[3,3],
     Yu -> SARAH`UpYukawa,
     Yd -> SARAH`DownYukawa,
     Ye -> SARAH`ElectronYukawa,
     M1 -> 0,
     M2 -> 0,
     M3 -> FlexibleSUSY`M[SARAH`Gluino],
-    mA -> FlexibleSUSY`M[SARAH`PseudoScalar]
+    mA -> FlexibleSUSY`M[SARAH`PseudoScalar][2]
 };
 
 FSDebugOutput = False;
@@ -4755,6 +4755,8 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            On[Assert];
 
            {massMatrices, Lat$massMatrices} = SetupMassMatrices[allParameters];
+
+           Parameters`CheckPDGCodes[DeleteDuplicates @ Flatten[TreeMasses`GetMassEigenstate /@ massMatrices]];
 
            allInputParameterIndexReplacementRules = Parameters`CreateIndexReplacementRules[
                Parameters`GetInputParameters[]
