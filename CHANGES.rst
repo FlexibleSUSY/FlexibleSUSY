@@ -98,6 +98,14 @@ New features
   spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
   MRSSM2).  The results don't change.
 
+* Faster RG running: each beta function now calculates the matrix
+  products that several of its terms start with (such as
+  ``Yd.adjoint()*Yd``) once and builds the longer products from them,
+  instead of multiplying out every product again.  The RG running needs
+  about 45% fewer instructions in the MSSM with 3-loop beta functions
+  (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
+  results change only at the level of rounding errors.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
