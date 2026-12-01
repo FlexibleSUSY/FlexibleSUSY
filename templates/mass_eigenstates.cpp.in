@@ -33,6 +33,7 @@
 #include "config.h"
 #include "eigen_utils.hpp"
 #include "ewsb_solver.hpp"
+#include "index_table.hpp"
 #include "wrappers.hpp"
 #include "linalg2.hpp"
 #include "logger.hpp"

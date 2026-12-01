@@ -27,7 +27,9 @@
 #include <gsl/gsl_integration.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <ios>
 #include <memory>
 #include <sstream>
 
@@ -52,24 +54,10 @@ std::size_t hash_pid_list(int pid_in, Container pids_out)
 
 } // anonymous namespace
 
-static std::array<int, 2> pdg_id_pairs[PDG_id_pairs::NUMBER_OF_PDG_IDS] = {
-   {-1, 1},
-   {-2, 2},
-   {-3, 3},
-   {-4, 4},
-   {-5, 5},
-   {-6, 6},
-   {-11, 11},
-   {-13, 13},
-   {-15, 15},
-   {-24, 24},
-   {23, 23},
-   {22, 22},
-   {22, 23},
-   {21, 21},
-   {-11, 13},
-   {-11, 15},
-   {-13, 15}
+constexpr std::array<int, 2> pdg_id_pairs[PDG_id_pairs::NUMBER_OF_PDG_IDS] = {
+   {-1, 1},   {-2, 2},   {-3, 3},   {-4, 4},   {-5, 5},   {-6, 6},
+   {-11, 11}, {-13, 13}, {-15, 15}, {-24, 24}, {23, 23},  {22, 22},
+   {22, 23},  {21, 21},  {-11, 13}, {-11, 15}, {-13, 15},
 };
 
 std::size_t hash_decay(const Decay& decay)
@@ -130,6 +118,67 @@ std::vector<Decay> sort_decays_list(const Decays_list& decays_list) {
    );
 
    return decays_list_as_vector;
+}
+
+bool has_unphysical_negative_width(const Decay& decay, double total_width)
+{
+   static constexpr double negative_br_tolerance = 1e-11;
+   const double width = decay.get_width();
+
+   if (width >= 0.) {
+      return false;
+   }
+
+   // with total_width = 0 every negative width is significant
+   return total_width <= 0. || -width / total_width > negative_br_tolerance;
+}
+
+std::vector<std::string> Decays_list::remove_unphysical_negative_widths()
+{
+   std::vector<std::string> warnings;
+   const double width = total_width;
+
+   for (auto& el : decays) {
+      auto& decay = el.second;
+      if (has_unphysical_negative_width(decay, width)) {
+         std::ostringstream ostr;
+         ostr << decay.get_proc_string() << ": partial width is negative ("
+              << std::scientific << decay.get_width()
+              << " GeV), the channel is set to zero";
+         warnings.push_back(ostr.str());
+         total_width -= std::abs(decay.get_width());
+         decay.set_width(0.);
+      }
+   }
+
+   return warnings;
+}
+
+std::vector<std::string> Decays_list::remove_non_finite_widths()
+{
+   std::vector<std::string> problems;
+
+   for (auto& el : decays) {
+      auto& decay = el.second;
+      if (!std::isfinite(decay.get_width())) {
+         std::ostringstream ostr;
+         ostr << decay.get_proc_string() << ": partial width is "
+              << decay.get_width() << ", the channel is set to zero";
+         problems.push_back(ostr.str());
+         decay.set_width(0.);
+      }
+   }
+
+   // a non-finite partial width makes the total width non-finite, so
+   // it must be recalculated rather than corrected
+   if (!problems.empty()) {
+      total_width = 0.;
+      for (const auto& el : decays) {
+         total_width += std::abs(el.second.get_width());
+      }
+   }
+
+   return problems;
 }
 
 std::string strip_field_namespace(std::string const& s) {

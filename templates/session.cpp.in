@@ -421,6 +421,8 @@ void @ModelName@_session::calculate_normalized_effc()
    const auto [hs, hb] = flexiblesusy::call_higgstools(
       data->get_normalized_higgs_effc(), data->get_physical_input(),
       higgsbounds_dataset, higgssignals_dataset);
+   // written to the SLHA output, as in FS@ModelName@CallHiggsTools
+   data->set_higgstools_results(hs, hb);
    HiggsTools_result result;
    if (hs.has_value()) {
       result.have_higgssignals = true;
@@ -447,6 +449,8 @@ std::pair<bool, @ModelName@_session::Signal_result> @ModelName@_session::call_li
    calculate_normalized_effc();
    const auto result = flexiblesusy::call_lilith(
       data->get_normalized_higgs_effc(), data->get_physical_input(), database);
+   // written to the SLHA output, as in FS@ModelName@CallLilith
+   data->set_lilith_results(result);
    if (!result.has_value()) {
       return {false, {}};
    }

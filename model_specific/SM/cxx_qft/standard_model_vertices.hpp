@@ -29,16 +29,14 @@
 #include "multiindex.hpp"
 #include "numerics2.hpp"
 
-#include "standard_model_fields.hpp"
+#include "cxx_qft/fields.hpp"
 #include "cxx_qft/vertices.hpp"
+#include "standard_model_fields.hpp"
 
-#include <array>
 #include <algorithm>
-
-#include <boost/mpl/erase.hpp>
-#include <boost/mpl/fold.hpp>
-#include <boost/mpl/joint_view.hpp>
-#include <boost/mpl/vector.hpp>
+#include <array>
+#include <tuple>
+#include <utility>
 
 namespace flexiblesusy {
 namespace standard_model_cxx_diagrams {
@@ -49,25 +47,10 @@ template<class... Fields> struct VertexImpl;
 
 template <class... Fields>
 struct Vertex {
-   using index_bounds = typename boost::mpl::fold<
-      boost::mpl::vector<Fields...>,
-      boost::mpl::pair<boost::mpl::vector<>, boost::mpl::vector<>>,
-      boost::mpl::pair<
-         boost::mpl::joint_view<
-            boost::mpl::first<boost::mpl::_1>,
-            boost::mpl::first<meta::index_bounds<boost::mpl::_2>>
-         >,
-         boost::mpl::joint_view<
-            boost::mpl::second<boost::mpl::_1>,
-            boost::mpl::second<meta::index_bounds<boost::mpl::_2>>
-         >
-      >
-   >::type;
-   using indices_type = std::array<int,
-      cxx_diagrams::detail::total_number_of_field_indices<
-         boost::mpl::vector<Fields...>
-      >::value
-   >;
+   static constexpr auto index_bounds =
+      cxx_diagrams::concatenate_index_bounds<Fields...>();
+   using indices_type =
+      std::array<int, cxx_diagrams::total_number_of_field_indices<Fields...>>;
    using vertex_type = decltype(
       detail::VertexImpl<Fields...>::evaluate(
          std::declval<indices_type>(),
@@ -76,28 +59,24 @@ struct Vertex {
    );
 
    template <int FieldIndex>
-   static typename cxx_diagrams::field_indices<typename boost::mpl::at_c<
-      boost::mpl::vector<Fields...>, FieldIndex>::type
-   >::type indices_of_field(const indices_type& indices)
+   static typename cxx_diagrams::field_indices<
+      std::tuple_element_t<FieldIndex, std::tuple<Fields...>>>::type
+   indices_of_field(const indices_type& indices)
    {
-      using namespace boost::mpl;
-      using fields = vector<Fields...>;
-
       using result_type = typename cxx_diagrams::field_indices<
-         typename boost::mpl::at_c<fields, FieldIndex>::type
-      >::type;
+         std::tuple_element_t<FieldIndex, std::tuple<Fields...>>>::type;
 
-      using preceeding_fields = typename erase<fields,
-         typename advance<
-            typename begin<fields>::type,
-            int_<FieldIndex>
-         >::type,
-         typename end<fields>::type
-      >::type;
-
-      constexpr int offset =
-         cxx_diagrams::detail::total_number_of_field_indices<preceeding_fields>::value;
-      constexpr int length = std::tuple_size<result_type>::value;
+      // number of indices of the fields before FieldIndex
+      constexpr int offset = [] {
+         constexpr std::array<int, sizeof...(Fields)> lengths{
+            cxx_diagrams::total_number_of_field_indices<Fields>...};
+         int sum = 0;
+         for (int i = 0; i < FieldIndex; ++i) {
+            sum += lengths[i];
+         }
+         return sum;
+      }();
+      constexpr int length = std::tuple_size_v<result_type>;
 
       result_type result_indices;
       std::copy(indices.begin() + offset,

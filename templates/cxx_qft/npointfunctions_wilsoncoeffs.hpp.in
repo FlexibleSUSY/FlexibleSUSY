@@ -199,7 +199,8 @@ struct context_with_vertices : context_base {
    template<class ...Fields>
    std::complex<double> vertex(triple_vector,
       const typename Vertex<Fields...>::indices_type &indices ) const {
-      // FIXME: hardcoded odd permutation to agree with SPheno
+      // FeynArts' generic VVV coupling (Lorentz.gen) multiplies
+      // g[l1,l2] (k2 - k1)[l3] + cyclic, the odd permutation of CXXDiagrams
       return Vertex<Fields...>::evaluate( indices, model ).value( cxx_diagrams::TripleVectorVertex::odd_permutation{} );
    }
 

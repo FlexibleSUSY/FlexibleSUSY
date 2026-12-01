@@ -39,6 +39,7 @@
 #include "decays/experimental_constraints.hpp"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -60,8 +61,8 @@ public:
 @getDecaysVirtualFunc@
    virtual const UnitarityInfiniteS& get_unitarity() const = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
-   virtual const SignalResult& get_higgssignals_output() const = 0;
-   virtual const std::vector<std::tuple<int, double, double, std::string>>& get_higgsbounds_output() const = 0;
+   virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<std::tuple<int, double, double, std::string>>&) = 0;
+   virtual void set_lilith_results(const std::optional<SignalResult>&) = 0;
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
       const softsusy::QedQcd&, const @ModelName@_input_parameters&) = 0;
@@ -91,8 +92,8 @@ public:
 @getSpectrumDecays@
    virtual const UnitarityInfiniteS& get_unitarity() const override { return unitarityData; };
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
-   virtual const SignalResult& get_higgssignals_output() const override { return higgssignals; };
-   virtual const std::vector<std::tuple<int, double, double, std::string>>& get_higgsbounds_output() const override { return higgsbounds; };
+   virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) override { higgssignals = hs; higgsbounds = hb; }
+   virtual void set_lilith_results(const std::optional<SignalResult>& ll) override { lilith = ll; }
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
       const softsusy::QedQcd&, const @ModelName@_input_parameters&) override;
@@ -111,8 +112,11 @@ private:
    @ModelName@_observables observables{};    ///< observables
    UnitarityInfiniteS unitarityData = {};    ///< unitarity constraints
    EffectiveCoupling_list normalized_higgs_effc {};
-   SignalResult higgssignals {};
+   // results of the last call of HiggsTools and Lilith (FS@ModelName@CallHiggsTools,
+   // FS@ModelName@CallLilith or the Python module), written by fill_slha_io
+   std::optional<SignalResult> higgssignals {};
    std::vector<std::tuple<int, double, double, std::string>> higgsbounds {};
+   std::optional<SignalResult> lilith {};
 @decaysData@
 };
 
@@ -133,13 +137,13 @@ public:
       check_spectrum_pointer();
       return spectrum->get_normalized_higgs_effc();
    }
-   const SignalResult& get_higgssignals_output() const {
+   void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) {
       check_spectrum_pointer();
-      return spectrum->get_higgssignals_output();
+      spectrum->set_higgstools_results(hs, hb);
    }
-   const std::vector<std::tuple<int, double, double, std::string>>& get_higgsbounds_output() const {
+   void set_lilith_results(const std::optional<SignalResult>& ll) {
       check_spectrum_pointer();
-      return spectrum->get_higgsbounds_output();
+      spectrum->set_lilith_results(ll);
    }
 
    const @ModelName@_spectrum& get_spectrum() const {

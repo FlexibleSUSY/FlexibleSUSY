@@ -20,7 +20,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
 
    static constexpr double color_factor = squared_color_generator<PseudoscalarHiggs, bar<DownTypeQuark>::type, DownTypeQuark>();
 
-   if(!boost::range::equal(indexOut1, indexOut2)) {
+   if (indexOut1 != indexOut2) {
       if (!is_zero(HQQbarVertexDR.left()) || !is_zero(HQQbarVertexDR.right())) {
          const double mdqOS1 = context.physical_mass<DownTypeQuark>(indexOut1);
          const double mdqOS2 = context.physical_mass<DownTypeQuark>(indexOut2);
@@ -43,7 +43,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
    const auto xOS = Sqr(mdqOS/mAOS);
    const auto xDR = Sqr(mdqDR/mAOS);
 
-   // TODO: add off-shell decays?
+   // below the threshold the decay into a quark pair is closed
    if (4.*std::max(xDR, xOS) > 1.) {
       return 0.;
    }
@@ -112,7 +112,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
          double deltaPhi2_P = 0.;
          double deltaqq_QCDxQED_DR = 0.;
 
-         if (static_cast<int>(flexibledecay_settings.get(FlexibleDecay_settings::include_higher_order_corrections)) > 1) {
+         if (flexibledecay_settings.get_decay_corrections().sm > 1) {
             deltaqq_QCDxQED_DR =
                deltaqq_QCDxQED*Sqr(DownTypeQuark::electricCharge)*alpha_red*alpha_s_red;
             if (!is_zero(gbHoVEV_P)) {
@@ -145,17 +145,16 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
        flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
    ) {
       const double remove_normalization = flux*phase_spaceOS*2*Sqr(mAOS);
-      neutral_higgs_effc.add_coupling(field_as_string<PseudoscalarHiggs>(indexIn),
-         {
-            boost::hana::unpack(bar<DownTypeQuark>::pdgids, _to_array<bar<DownTypeQuark>::numberOfGenerations>).at(indexOut1.at(0)),
-            boost::hana::unpack(DownTypeQuark::pdgids, _to_array<DownTypeQuark::numberOfGenerations>).at(indexOut2.at(0))
-         },
-         std::pair<std::string, std::complex<double>> {
-            field_as_string<PseudoscalarHiggs>(indexIn) + "-" + field_as_string<bar<DownTypeQuark>::type>(indexOut1) + "-" + field_as_string<DownTypeQuark>(indexOut2),
-            1i*std::sqrt(result/remove_normalization)
-         },
-         result
-      );
+      neutral_higgs_effc.add_coupling(
+         field_as_string<PseudoscalarHiggs>(indexIn),
+         {bar<DownTypeQuark>::pdgids.at(indexOut1.at(0)),
+          DownTypeQuark::pdgids.at(indexOut2.at(0))},
+         std::pair<std::string, std::complex<double>>{
+            field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
+               field_as_string<bar<DownTypeQuark>::type>(indexOut1) + "-" +
+               field_as_string<DownTypeQuark>(indexOut2),
+            1i * std::sqrt(result / remove_normalization)},
+         result);
    }
 
    return result;
