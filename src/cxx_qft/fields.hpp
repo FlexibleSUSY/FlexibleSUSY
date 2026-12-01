@@ -155,6 +155,12 @@ namespace flexiblesusy::cxx_diagrams {
       }
    }
 
+   /// checks that a field has one PDG code per generation
+   template <class Field>
+   concept has_one_pdgid_per_generation =
+      Field::pdgids.size() ==
+      static_cast<std::size_t>(Field::numberOfGenerations);
+
    /// PDG codes of the antiparticles
    template <std::size_t N>
    constexpr std::array<int, N> negated_pdgids(const std::array<int, N>& pdgids)

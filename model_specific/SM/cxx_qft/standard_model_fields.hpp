@@ -53,6 +53,8 @@ struct VG {
    static constexpr std::array<int, 1> pdgids{21};
    using lorentz_conjugate = VG;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<VG>,
+              "VG: one PDG code per generation required");
 
 struct gG {
    static constexpr auto particleType = ParticleType::ghost;
@@ -69,6 +71,8 @@ struct gG {
    static constexpr std::array<int, 1> pdgids{0};
    using lorentz_conjugate = typename bar<gG>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<gG>,
+              "gG: one PDG code per generation required");
 
 struct Hp {
    static constexpr auto particleType = ParticleType::scalar;
@@ -85,6 +89,8 @@ struct Hp {
    static constexpr std::array<int, 1> pdgids{0};
    using lorentz_conjugate = typename conj<Hp>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<Hp>,
+              "Hp: one PDG code per generation required");
 
 struct Fv {
    static constexpr auto particleType = ParticleType::fermion;
@@ -101,6 +107,8 @@ struct Fv {
    static constexpr std::array<int, 3> pdgids{12, 14, 16};
    using lorentz_conjugate = typename bar<Fv>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<Fv>,
+              "Fv: one PDG code per generation required");
 
 struct Ah {
    static constexpr auto particleType = ParticleType::scalar;
@@ -117,6 +125,8 @@ struct Ah {
    static constexpr std::array<int, 1> pdgids{0};
    using lorentz_conjugate = Ah;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<Ah>,
+              "Ah: one PDG code per generation required");
 
 struct hh {
    static constexpr auto particleType = ParticleType::scalar;
@@ -133,6 +143,8 @@ struct hh {
    static constexpr std::array<int, 1> pdgids{25};
    using lorentz_conjugate = hh;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<hh>,
+              "hh: one PDG code per generation required");
 
 struct VP {
    static constexpr auto particleType = ParticleType::vector;
@@ -149,6 +161,8 @@ struct VP {
    static constexpr std::array<int, 1> pdgids{22};
    using lorentz_conjugate = VP;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<VP>,
+              "VP: one PDG code per generation required");
 
 struct VZ {
    static constexpr auto particleType = ParticleType::vector;
@@ -165,6 +179,8 @@ struct VZ {
    static constexpr std::array<int, 1> pdgids{23};
    using lorentz_conjugate = VZ;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<VZ>,
+              "VZ: one PDG code per generation required");
 
 struct gP {
    static constexpr auto particleType = ParticleType::ghost;
@@ -181,6 +197,8 @@ struct gP {
    static constexpr std::array<int, 1> pdgids{0};
    using lorentz_conjugate = typename bar<gP>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<gP>,
+              "gP: one PDG code per generation required");
 
 struct gZ {
    static constexpr auto particleType = ParticleType::ghost;
@@ -197,6 +215,8 @@ struct gZ {
    static constexpr std::array<int, 1> pdgids{0};
    using lorentz_conjugate = typename bar<gZ>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<gZ>,
+              "gZ: one PDG code per generation required");
 
 struct gWp {
    static constexpr auto particleType = ParticleType::ghost;
@@ -213,6 +233,8 @@ struct gWp {
    static constexpr std::array<int, 1> pdgids{0};
    using lorentz_conjugate = typename bar<gWp>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<gWp>,
+              "gWp: one PDG code per generation required");
 
 struct gWpC {
    static constexpr auto particleType = ParticleType::ghost;
@@ -229,6 +251,8 @@ struct gWpC {
    static constexpr std::array<int, 1> pdgids{0};
    using lorentz_conjugate = typename bar<gWpC>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<gWpC>,
+              "gWpC: one PDG code per generation required");
 
 struct Fd {
    static constexpr auto particleType = ParticleType::fermion;
@@ -245,6 +269,8 @@ struct Fd {
    static constexpr std::array<int, 3> pdgids{1, 3, 5};
    using lorentz_conjugate = typename bar<Fd>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<Fd>,
+              "Fd: one PDG code per generation required");
 
 struct Fu {
    static constexpr auto particleType = ParticleType::fermion;
@@ -261,6 +287,8 @@ struct Fu {
    static constexpr std::array<int, 3> pdgids{2, 4, 6};
    using lorentz_conjugate = typename bar<Fu>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<Fu>,
+              "Fu: one PDG code per generation required");
 
 struct Fe {
    static constexpr auto particleType = ParticleType::fermion;
@@ -277,6 +305,8 @@ struct Fe {
    static constexpr std::array<int, 3> pdgids{11, 13, 15};
    using lorentz_conjugate = typename bar<Fe>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<Fe>,
+              "Fe: one PDG code per generation required");
 
 struct VWp {
    static constexpr auto particleType = ParticleType::vector;
@@ -293,6 +323,8 @@ struct VWp {
    static constexpr std::array<int, 1> pdgids{24};
    using lorentz_conjugate = typename conj<VWp>::type;
 };
+static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<VWp>,
+              "VWp: one PDG code per generation required");
 
 // Named fields
 using Electron = Fe;
