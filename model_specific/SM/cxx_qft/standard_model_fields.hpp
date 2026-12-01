@@ -47,7 +47,7 @@ struct VG {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{21};
@@ -65,7 +65,7 @@ struct gG {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{0};
@@ -83,7 +83,7 @@ struct Hp {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
    static constexpr std::array<int, 1> pdgids{0};
@@ -101,7 +101,7 @@ struct Fv {
      boost::mpl::vector_c<int, 3>
    >;
    static constexpr int numberOfGenerations = 3;
-   using sm_flags = boost::mpl::vector_c<bool, true, true, true>;
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 3> pdgids{12, 14, 16};
@@ -119,7 +119,7 @@ struct Ah {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{0};
@@ -137,7 +137,7 @@ struct hh {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{25};
@@ -155,7 +155,7 @@ struct VP {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{22};
@@ -173,7 +173,7 @@ struct VZ {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{23};
@@ -191,7 +191,7 @@ struct gP {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{0};
@@ -209,7 +209,7 @@ struct gZ {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
    static constexpr std::array<int, 1> pdgids{0};
@@ -227,7 +227,7 @@ struct gWp {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
    static constexpr std::array<int, 1> pdgids{0};
@@ -245,7 +245,7 @@ struct gWpC {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = -1;
    static constexpr std::array<int, 1> pdgids{0};
@@ -263,7 +263,7 @@ struct Fd {
      boost::mpl::vector_c<int, 3>
    >;
    static constexpr int numberOfGenerations = 3;
-   using sm_flags = boost::mpl::vector_c<bool, true, true, true>;
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = -0.3333333333333333;
    static constexpr std::array<int, 3> pdgids{1, 3, 5};
@@ -281,7 +281,7 @@ struct Fu {
      boost::mpl::vector_c<int, 3>
    >;
    static constexpr int numberOfGenerations = 3;
-   using sm_flags = boost::mpl::vector_c<bool, true, true, true>;
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = 0.6666666666666666;
    static constexpr std::array<int, 3> pdgids{2, 4, 6};
@@ -299,7 +299,7 @@ struct Fe {
      boost::mpl::vector_c<int, 3>
    >;
    static constexpr int numberOfGenerations = 3;
-   using sm_flags = boost::mpl::vector_c<bool, true, true, true>;
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = -1;
    static constexpr std::array<int, 3> pdgids{11, 13, 15};
@@ -317,7 +317,7 @@ struct VWp {
      boost::mpl::vector_c<int>
    >;
    static constexpr int numberOfGenerations = 1;
-   using sm_flags = boost::mpl::vector_c<bool, true>;
+   static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
    static constexpr std::array<int, 1> pdgids{24};

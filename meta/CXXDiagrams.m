@@ -289,13 +289,14 @@ CreateFields[potentialLSPParticles_List] :=
               ">;\n" <>
               "static constexpr int numberOfGenerations = " <>
                    ToString @ TreeMasses`GetDimension[#] <> ";\n" <>
-              "using sm_flags = boost::mpl::vector_c<bool, " <>
+              "static constexpr std::array<bool, " <> ToString @ TreeMasses`GetDimension[#] <>
+                   "> sm_flags{" <>
                    If[TreeMasses`GetDimension[#] === 1,
                       CConversion`CreateCBoolValue @ TreeMasses`IsSMParticle[#],
                       StringRiffle[CConversion`CreateCBoolValue /@
                          TreeMasses`IsSMParticleElementwise[#],
                          ", "]
-                   ] <> ">;\n" <>
+                   ] <> "};\n" <>
               "static constexpr int numberOfFieldIndices = " <>
                    ToString @ NumberOfFieldIndices[#] <> ";\n" <>
               "static constexpr double electricCharge = " <>
