@@ -489,7 +489,8 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   but filled with rounding noise can't be integrated: it runs out of steps, reported as "RG
   integration failed (too many steps) ..., step size limited by <par>" (#786; before, "non-perturbative
   <par>"). Keep such parameters exactly zero rather than nearly zero: the beta functions of hermitian
-  soft masses are made exactly hermitian for this reason (#785; before, most CP-violating points failed).
+  soft masses are made exactly hermitian for this reason (#785; before, most CP-violating points failed),
+  and those of real soft masses exactly symmetric.
   Don't fix this with an absolute floor relative to the whole parameter vector: it mixes mass
   dimensions, so GUT- or seesaw-scale masses would ruin the precision of small couplings; a floor would
   have to be per parameter matrix.
