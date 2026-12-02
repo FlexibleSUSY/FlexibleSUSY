@@ -19,8 +19,7 @@
 /**
  * @file @ModelName@_@filename@.cpp
  *
- * This file was generated at @DateAndTime@ with FlexibleSUSY
- * @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
+ * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
  */
 
 #include <valarray>

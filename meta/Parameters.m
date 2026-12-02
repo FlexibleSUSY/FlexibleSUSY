@@ -160,8 +160,13 @@ GetOutputParameterDependencies::usage="Returns list of output
 GetIntermediateOutputParameterDependencies::usage="Returns list of
  intermediate output parameters which appear in the given expression";
 
-CreateLocalConstRefs::usage="creates local const references to model
+CreateLocalConstRefs::usage="creates local const copies of model
 parameters / input parameters.";
+
+CreateLocalConstRefsNoCopy::usage="creates local const references
+(not copies) to model parameters / input parameters.  Use it only in
+functions which don't modify the parameters while the references are
+alive (e.g. vertices), as a reference sees later changes.";
 
 CreateLocalConstRefsForBetas::usage="";
 
@@ -1459,6 +1464,13 @@ DefineLocalConstCopy[parameter_, macro_String, prefix_String:""] :=
     "const auto " <> prefix <> CConversion`ToValidCSymbolString[parameter] <> " = " <>
     macro <> "(" <> CConversion`ToValidCSymbolString[parameter] <> ");\n";
 
+(* a const reference avoids copying matrices, e.g. in every vertex
+   call; it binds to (and extends the lifetime of) a temporary if the
+   macro returns by value *)
+DefineLocalConstRef[parameter_, macro_String] :=
+    "const auto& " <> CConversion`ToValidCSymbolString[parameter] <> " = " <>
+    macro <> "(" <> CConversion`ToValidCSymbolString[parameter] <> ");\n";
+
 PrivateCallLoopMassFunction[FlexibleSUSY`M[particle_Symbol]] :=
     "calculate_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[particle]] <> "_pole();\n";
 
@@ -1466,6 +1478,12 @@ CalculateLocalPoleMasses[parameter_] :=
     "MODEL->" <> PrivateCallLoopMassFunction[parameter];
 
 CreateLocalConstRefs[expr_] :=
+    CreateLocalConstDecls[expr, DefineLocalConstCopy];
+
+CreateLocalConstRefsNoCopy[expr_] :=
+    CreateLocalConstDecls[expr, DefineLocalConstRef];
+
+CreateLocalConstDecls[expr_, define_] :=
     Module[{result = "", pars, inputSymbols, modelPars, outputPars,
             poleMasses, phases, depNum, extraPars},
            pars = FindAllParametersClassified[expr];
@@ -1476,12 +1494,12 @@ CreateLocalConstRefs[expr_] :=
            depNum       = FSDerivedParameters /. pars;
            poleMasses   = FSPhysicalOutputParameters /. pars;
            extraPars    = FSExtraParameters /. pars;
-           (result = result <> DefineLocalConstCopy[#,"INPUTPARAMETER"])& /@ inputSymbols;
-           (result = result <> DefineLocalConstCopy[#,"MODELPARAMETER"])& /@ modelPars;
-           (result = result <> DefineLocalConstCopy[#,"MODELPARAMETER"])& /@ outputPars;
-           (result = result <> DefineLocalConstCopy[#,"PHASE"         ])& /@ phases;
-           (result = result <> DefineLocalConstCopy[#,"DERIVEDPARAMETER"])& /@ depNum;
-           (result = result <> DefineLocalConstCopy[#,"EXTRAPARAMETER"])& /@ extraPars;
+           (result = result <> define[#,"INPUTPARAMETER"])& /@ inputSymbols;
+           (result = result <> define[#,"MODELPARAMETER"])& /@ modelPars;
+           (result = result <> define[#,"MODELPARAMETER"])& /@ outputPars;
+           (result = result <> define[#,"PHASE"         ])& /@ phases;
+           (result = result <> define[#,"DERIVEDPARAMETER"])& /@ depNum;
+           (result = result <> define[#,"EXTRAPARAMETER"])& /@ extraPars;
            (result = result <> CalculateLocalPoleMasses[#])& /@ poleMasses;
            Return[result];
           ];

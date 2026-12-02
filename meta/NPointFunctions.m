@@ -437,7 +437,7 @@ Module[{GetFunctionPrototype, prototype, definition},
       "std::array<std::complex<double>, L> name(arg)",
       {"L" -> GetLength@wilsonBasis, "name" -> functionName, "arg" -> #}
    ]&;
-   SetHelperClassName@npf;
+   SetHelperClassName[npf, functionName];
    SetBasis@wilsonBasis;
    SetColorProjector@colorProjector;
    SetSkipSM@skipSM;
@@ -482,11 +482,14 @@ TextFormatting`ReplaceCXXTokens["
 GetCXXArguments // secure;
 
 Module[{helperClassName, basis, projector, skipSM},
-SetHelperClassName[obj_?IsNPointFunction] :=
+(* The function name makes the class name unique: the functions are defined
+   in the same namespace, so their names are unique already. Unlike a time
+   stamp, it keeps the generated code the same when it is regenerated. *)
+SetHelperClassName[obj_?IsNPointFunction, functionName_String] :=
 Module[{fieldNames = Vertices`StripFieldIndices/@Join@@GetProcess[obj]},
    helperClassName = "nPoint" <>
       StringJoin@Map[ToString, fieldNames/.a_[b_] :> Sequence@@{a,b}] <> "_" <>
-      ToString@Ceiling[10^6*AbsoluteTime[]];
+      functionName;
 ];
 SetHelperClassName // secure;
 GetHelperClassName[] := helperClassName;

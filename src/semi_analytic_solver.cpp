@@ -219,7 +219,7 @@ void RGFlow<Semi_analytic>::run_outer_sliders()
  *
  * @return RG running precision
  */
-double RGFlow<Semi_analytic>::get_precision()
+double RGFlow<Semi_analytic>::get_precision() const
 {
    return running_precision;
 }

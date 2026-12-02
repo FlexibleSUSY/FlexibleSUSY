@@ -2670,8 +2670,8 @@ WriteAMMClass[fields_List, files_List] :=
       diagrams = If[Length[fields] > 0, Flatten[Outer[AMM`AMMContributingDiagramsForGraph, graphs, fields, 1], 1], {}];
 
       vertices = Flatten[CXXDiagrams`VerticesForDiagram /@ Flatten[diagrams, 1], 1];
-      calculateForwadDeclaration = StringRiffle[AMM`AMMForwardDeclaration[#, "calculate_amm"]& /@ fields, "\n"];
-      uncertaintyForwadDeclaration = StringRiffle[AMM`AMMForwardDeclaration[#, "calculate_amm_uncertainty"]& /@ fields, "\n"];
+      calculateForwadDeclaration = StringRiffle[Flatten[{AMM`AMMForwardDeclaration[#, "calculate_amm_at_amm_scale"], AMM`AMMForwardDeclaration[#, "calculate_amm"]}& /@ fields], "\n"];
+      uncertaintyForwadDeclaration = StringRiffle[Flatten[{AMM`AMMForwardDeclaration[#, "calculate_amm_uncertainty_at_amm_scale"], AMM`AMMForwardDeclaration[#, "calculate_amm_uncertainty"]}& /@ fields], "\n"];
 
       For[i = 1, i <= Length[graphs], i++,
          For[j = 1, j <= Length[diagrams[[i]]], j++,
@@ -5479,12 +5479,6 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            Utils`PrintHeadline["Creating observables"];
 
-           (* @todo: should all FlexibleDecay tests be moved into FlexibleDecay.mk
-              instead of just a variable that controlls wheter we call them or not? *)
-           With[{f = FileNameJoin[{"test", "FlexibleDecay.mk"}]},
-              If[FileExistsQ[f], DeleteFile[f]];
-              WriteString[f, "ENABLE_FLEXIBLEDECAY := no"]
-           ];
            With[{f = FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]},
               If[FileExistsQ[f], DeleteFile[f]]
            ];
@@ -5516,10 +5510,6 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                  Print["Skipping calculating decays as no particles to calculate decays for were found."];
                 ];
 
-              With[{f = FileNameJoin[{"test", "FlexibleDecay.mk"}]},
-                 If[FileExistsQ[f], DeleteFile[f]];
-                 WriteString[f, "ENABLE_FLEXIBLEDECAY := yes"]
-              ];
               ,
               (* create an empty file (release/generate-models.sh requires this file to exist) *)
               CreateFile[FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]];
