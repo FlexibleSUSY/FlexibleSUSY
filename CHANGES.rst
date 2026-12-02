@@ -91,6 +91,13 @@ New features
   ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
   50% longer to compile.
 
+* Faster calculation of the weak mixing angle: the BSM box, vertex and
+  external wave-function corrections to the muon decay (Δr), which
+  depend on the model but not on the iterated sin(theta_W), are now
+  calculated once per determination of theta_W instead of in every
+  iteration.  This makes a spectrum point about 30% faster in the MSSM
+  and MRSSM2 and 20% faster in the MSSMCPV.  The results don't change.
+
 * Faster calculation of the weak mixing angle: the BSM vertex and box
   corrections to the muon decay (Δr) now calculate each coupling and
   loop function once instead of in every iteration of the innermost
