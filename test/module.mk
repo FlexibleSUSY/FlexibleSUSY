@@ -597,6 +597,7 @@ ifeq ($(WITH_MSSM),yes)
 TEST_SH += \
 		$(DIR)/test_standalone.sh
 TEST_SRC += \
+		$(DIR)/test_MSSM_beta_function_benchmark.cpp \
 		$(DIR)/test_MSSM_self_energy_matrices.cpp
 endif
 ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
@@ -1224,6 +1225,8 @@ endif
 endif
 
 $(DIR)/test_MSSM_FlexibleDecay.x: $(LIBMSSM)
+
+$(DIR)/test_MSSM_beta_function_benchmark.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 

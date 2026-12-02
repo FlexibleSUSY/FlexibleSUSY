@@ -105,6 +105,14 @@ New features
   spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
   MRSSM2).  The results don't change.
 
+* Faster RG running: each beta function now calculates the matrix
+  products that several of its terms start with (such as
+  ``Yd.adjoint()*Yd``) once and builds the longer products from them,
+  instead of multiplying out every product again.  The RG running needs
+  about 45% fewer instructions in the MSSM with 3-loop beta functions
+  (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
+  results change only at the level of rounding errors.
+
 * Faster calculation of the anomalous magnetic moments a_l: they are
   calculated at the mass of the lightest charged BSM particle, and the
   model is now run to this scale once and shared among all a_l and their
