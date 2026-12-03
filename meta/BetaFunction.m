@@ -297,18 +297,20 @@ CreateBetaFunctionCallSequential[betaFunction_BetaFunction, loopOrder_Integer] :
 CreateBetaFunctionCalls[betaFunctions_List, loopOrder_Integer] :=
     StringJoin[CreateBetaFunctionCallSequential[#,loopOrder]& /@ betaFunctions]
 
-(* Soft scalar mass matrices are hermitian, but their beta functions are evaluated as sums of
-   matrix products such as mu2.Yu.Yu^+ + Yu.Yu^+.mu2, whose sum is hermitian only up to
-   rounding. The imaginary parts of the diagonal elements, which are exactly zero, would then
-   be rounding noise, which the adaptive RG integrator can't integrate to its relative
-   precision ("non-perturbative" running).
+(* Soft scalar mass matrices are hermitian (symmetric if real), but their beta functions are
+   evaluated as sums of matrix products such as mu2.Yu.Yu^+ + Yu.Yu^+.mu2, whose sum is
+   hermitian only up to rounding. The imaginary parts of the diagonal elements, which are
+   exactly zero, would then be rounding noise, which the adaptive RG integrator can't integrate
+   to its relative precision ("non-perturbative" running). Real matrices are symmetrised too, as
+   SPheno does, so that m^2_{ij} and m^2_{ji} stay exactly equal during the running.
    Only the soft masses of one field, m^2_{ij} phi_i^* phi_j, are hermitian. Soft masses that mix
    two different fields with the same quantum numbers (SARAH's SA`ListM2ijOFF, e.g. meEX2 in
    U1xMSSM3G) are blocks off the diagonal and needn't be hermitian, even if they are square. *)
 IsOffDiagonalSoftScalarMass[par_] := !FreeQ[SA`ListM2ijOFF, par];
 
 IsHermitianMatrixBetaFunction[betaFunction_BetaFunction] :=
-    MatchQ[GetType[betaFunction], CConversion`MatrixType[CConversion`complexScalarCType, n_, n_]] &&
+    MatchQ[GetType[betaFunction],
+           CConversion`MatrixType[CConversion`complexScalarCType | CConversion`realScalarCType, n_, n_]] &&
     MemberQ[SARAH`ListSoftBreakingScalarMasses, GetName[betaFunction]] &&
     !IsOffDiagonalSoftScalarMass[GetName[betaFunction]];
 

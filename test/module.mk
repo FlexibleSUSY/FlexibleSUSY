@@ -631,7 +631,8 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_slha_input.cpp \
 		$(DIR)/test_CMSSM_two_loop_spectrum.cpp \
 		$(DIR)/test_CMSSM_info.cpp \
-		$(DIR)/test_CMSSM_mw_calculation.cpp
+		$(DIR)/test_CMSSM_mw_calculation.cpp \
+		$(DIR)/test_CMSSM_symmetric_beta.cpp
 endif
 
 ifeq ($(WITH_NMSSM),yes)
@@ -1267,6 +1268,8 @@ $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
+
+$(DIR)/test_CMSSM_symmetric_beta.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_info.x: $(LIBCMSSM)
 
