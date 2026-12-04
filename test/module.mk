@@ -248,6 +248,19 @@ TEST_SRC += \
 		$(DIR)/test_looplibrary_fflite.cpp
 endif
 
+# UV finiteness of all observables (needs Collier for Delta_UV): one test
+# per model, generated from test_uv_finiteness.cpp.in, with the input
+# test/data/uv_finiteness/<model>.in.spc (not the SM, whose observables,
+# being BSM contributions only, are all zero)
+UV_FINITENESS_MODELS := \
+		DiracGauginos GrimusNeufeld MRSSM2 MSSM MSSMCPV NMSSM S3 \
+		ScalarLeptoquarks
+
+ifeq ($(ENABLE_COLLIER), yes)
+TEST_SRC += \
+		$(foreach M,$(UV_FINITENESS_MODELS),$(if $(filter yes,$(WITH_$(M))),$(DIR)/test_$(M)_uv_finiteness.cpp))
+endif
+
 ifeq ($(ENABLE_LILITH), yes)
 TEST_SRC += \
 		$(DIR)/test_lilith_interface.cpp
@@ -1152,6 +1165,11 @@ $(DIR)/test_looplibrary_looptools.cpp: $(DIR)/test_looplibrary.cpp.in
 	@cp $< $@
 $(DIR)/test_looplibrary_looptools.x: CPPFLAGS += -DLIBRARY_TYPE=2
 endif
+
+$(DIR)/test_%_uv_finiteness.cpp: $(DIR)/test_uv_finiteness.cpp.in
+	@sed 's/@ModelName@/$*/g' $< > $@
+
+$(foreach M,$(UV_FINITENESS_MODELS),$(eval $(DIR)/test_$(M)_uv_finiteness.x: $$(LIB$(M))))
 
 ifeq ($(ENABLE_FFLITE), yes)
 $(DIR)/test_looplibrary_fflite.cpp: $(DIR)/test_looplibrary.cpp.in

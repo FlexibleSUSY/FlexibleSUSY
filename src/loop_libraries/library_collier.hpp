@@ -52,6 +52,8 @@ public:
    const Coeff* find(const Key&) const noexcept;
    /// stores the coefficients; does nothing if memory can't be allocated
    void insert(const Key&, const Coeff&) noexcept;
+   /// removes all entries
+   void clear() noexcept { map.clear(); }
 
 private:
    static constexpr std::size_t max_size = 10000;
@@ -84,6 +86,7 @@ public:
    void DB(DBcoeff_t&, DB_ARGS) noexcept override;
    void C(Ccoeff_t&, C_ARGS) noexcept override;
    void D(Dcoeff_t&, D_ARGS) noexcept override;
+   bool set_delta_uv(double delta) noexcept override;
    ~Collier() noexcept override{};
 };
 } // namespace looplibrary

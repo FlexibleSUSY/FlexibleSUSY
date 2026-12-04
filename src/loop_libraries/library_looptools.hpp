@@ -46,6 +46,7 @@ public:
    void DB(DBcoeff_t&, DB_ARGS) noexcept override;
    void C(Ccoeff_t&, C_ARGS) noexcept override;
    void D(Dcoeff_t&, D_ARGS) noexcept override;
+   bool set_delta_uv(double delta) noexcept override;
    ~Looptools() noexcept override {};
 };
 } // namespace looplibrary
