@@ -19,7 +19,6 @@
 #ifndef FIXED_POINT_ITERATOR_H
 #define FIXED_POINT_ITERATOR_H
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <string>

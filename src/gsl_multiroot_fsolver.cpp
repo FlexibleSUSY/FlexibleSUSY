@@ -19,6 +19,8 @@
 #include "gsl_multiroot_fsolver.hpp"
 #include "logger.hpp"
 #include "error.hpp"
+#include <gsl/gsl_errno.h>
+#include <gsl/gsl_multiroots.h>
 #include <string>
 
 namespace flexiblesusy {
@@ -31,11 +33,10 @@ GSL_multiroot_fsolver::GSL_multiroot_fsolver(
 
    if (!solver) {
       throw OutOfMemoryError(
-         std::string("Cannot allocate gsl_multiroot_fsolver ") +
-         gsl_multiroot_fsolver_name(solver));
+         std::string("Cannot allocate gsl_multiroot_fsolver ") + type->name);
    }
 
-   gsl_multiroot_fsolver_set(solver, f, start.raw());
+   set_status = gsl_multiroot_fsolver_set(solver, f, start.raw());
 }
 
 GSL_multiroot_fsolver::~GSL_multiroot_fsolver() noexcept
@@ -45,8 +46,17 @@ GSL_multiroot_fsolver::~GSL_multiroot_fsolver() noexcept
 
 GSL_vector GSL_multiroot_fsolver::get_root() const { return solver->x; }
 
+/**
+ * Performs one iteration.  If the initialization of the solver
+ * failed (e.g. the function could not be evaluated at the starting
+ * point), its status is returned instead.
+ */
 int GSL_multiroot_fsolver::iterate()
 {
+   if (set_status != GSL_SUCCESS) {
+      return set_status;
+   }
+
    return gsl_multiroot_fsolver_iterate(solver);
 }
 

@@ -19,7 +19,6 @@
 #ifndef ROOT_FINDER_H
 #define ROOT_FINDER_H
 
-#include <algorithm>
 #include <cmath>
 #include <string>
 #include <utility>
@@ -135,11 +134,13 @@ int Root_finder<dimension>::find_root(const Vector_t& start)
    std::size_t iter = 0;
    void* parameters = &function;
    gsl_multiroot_function f = {gsl_function, dimension, parameters};
-   GSL_multiroot_fsolver solver(solver_type_to_gsl_pointer(), dimension, &f, to_GSL_vector(start));
 
 #ifndef ENABLE_DEBUG
    gsl_set_error_handler_off();
 #endif
+
+   GSL_multiroot_fsolver solver(solver_type_to_gsl_pointer(), dimension, &f,
+                                to_GSL_vector(start));
 
    do {
       iter++;
