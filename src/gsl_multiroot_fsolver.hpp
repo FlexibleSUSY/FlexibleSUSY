@@ -42,6 +42,7 @@ public:
    int iterate();
    void print_state(std::size_t iteration) const;
    int test_residual(double precision) const noexcept;
+   int test_delta(double epsabs, double epsrel) const noexcept;
 
 private:
    gsl_multiroot_fsolver* solver = nullptr;
