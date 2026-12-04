@@ -43,6 +43,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/logger.cpp \
 		$(DIR)/loop_libraries/library_softsusy.cpp \
 		$(DIR)/lowe.cpp \
+		$(DIR)/minimizer_1d.cpp \
 		$(DIR)/sfermions.cpp \
 		$(DIR)/mixings.cpp \
 		$(DIR)/model.cpp \
@@ -141,6 +142,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/loop_libraries/library_softsusy.hpp \
 		$(DIR)/mathlink_utils.hpp \
 		$(DIR)/minimizer.hpp \
+		$(DIR)/minimizer_1d.hpp \
 		$(DIR)/mixings.hpp \
 		$(DIR)/model.hpp \
 		$(DIR)/multiindex.hpp \
