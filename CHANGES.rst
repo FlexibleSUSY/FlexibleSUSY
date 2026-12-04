@@ -197,6 +197,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: SMSSM, TMSSM: the sign of the effective mu
+  parameter (``MINPAR`` entry 4, ``SignMu``) was only respected by the
+  first EWSB solver (fixed-point iteration).  If it failed, the
+  fallback root finders could return a solution with the opposite sign
+  of mu_eff, without a warning.  Now all EWSB solvers find the solution
+  with the sign selected by ``SignMu``.  This applies to every model
+  whose user-defined ``TreeLevelEWSBSolution`` selects a root with
+  ``Sign[p]``; the code generation warns if it can't be imposed.
+
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without
   ``--with-collier-libdir=``, every executable failed to link

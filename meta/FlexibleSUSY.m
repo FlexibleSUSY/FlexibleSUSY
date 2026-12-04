@@ -3983,8 +3983,9 @@ SolveEWSBEquations[ewsbEquations_, ewsbOutputParameters_, ewsbSubstitutions_, tr
                  Quit[1];
                 ];
               Print["Using user-defined EWSB eqs. solution"];
-              freePhases = {};
               ewsbSolution = Rule[#[[1]], #[[2]]]& /@ treeLevelSolution;
+              (* the numerical EWSB solvers impose the signs of the roots selected by Sign[p] *)
+              freePhases = EWSB`FindSignedRootsInSolution[ewsbSolution, ewsbOutputParameters];
              ];
            {ewsbSolution, freePhases}
           ];
@@ -4035,7 +4036,7 @@ SelectValidEWSBSolvers[solverSolutions_, ewsbSolvers_] :=
            solverEwsbSolvers
           ];
 
-GetAllFreePhases[solverFreePhases_List] := DeleteDuplicates[Flatten[#[[2]]& /@ solverFreePhases]];
+GetAllFreePhases[solverFreePhases_List] := DeleteDuplicates[EWSB`GetFreePhaseSymbol /@ Flatten[#[[2]]& /@ solverFreePhases]];
 
 ReadPoleMassPrecisions[defaultPrecision_Symbol, highPrecisionList_List,
                        mediumPrecisionList_List, lowPrecisionList_List, eigenstates_] :=

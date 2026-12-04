@@ -422,4 +422,36 @@ TestEquality[subFreePhases, {Sign[m12]}];
 TestEquality[Sort[Rule[#[[1]],Expand[#[[2]]]]& /@ subSolution],
              Sort[Rule[#[[1]],Expand[#[[2]]]]& /@ {m12 -> Sign[m12] Sqrt[-(m0^2 + x)], AzeroSqr -> -(m0^2 + y)}]];
 
+Print["testing the signed roots of user-defined EWSB solutions ..."];
+
+Parameters`SetModelParameters[{\[Mu], B[\[Mu]], \[Lambda], vS, vd, mHd2}];
+Parameters`SetRealParameters[{\[Mu], B[\[Mu]]}];
+
+(* SMSSM-like: mu = c + Sign[mu] k Sqrt[X], X depends on the other output B[mu] *)
+userSolution = {
+   B[\[Mu]] -> mHd2 vd,
+   \[Mu] -> (-20 Sqrt[2] vd vS \[Lambda] + Sign[\[Mu]] Sqrt[400 vd^2 vS^2 \[Lambda]^2 - 160 vd (mHd2 vd - B[\[Mu]])])/(80 vd)
+};
+
+signedRoots = EWSB`FindSignedRootsInSolution[userSolution, {\[Mu], B[\[Mu]]}];
+
+TestEquality[Length[signedRoots], 1];
+TestEquality[signedRoots[[1,1]], Sign[\[Mu]]];
+TestEquality[Simplify[signedRoots[[1,2]] + \[Lambda] vS/(2 Sqrt[2])], 0];
+TestEquality[Simplify[signedRoots[[1,3]] - 1/(80 vd)], 0];
+TestEquality[EWSB`GetFreePhaseSymbol /@ signedRoots, {Sign[\[Mu]]}];
+
+(* CMSSM-like: c = 0 *)
+signedRoots = EWSB`FindSignedRootsInSolution[{\[Mu] -> Sign[\[Mu]] Sqrt[mHd2 - B[\[Mu]]]}, {\[Mu], B[\[Mu]]}];
+TestEquality[signedRoots, {EWSB`SignedRoot[Sign[\[Mu]], 0, 1]}];
+
+(* no Sign[]: nothing to impose *)
+TestEquality[EWSB`FindSignedRootsInSolution[{\[Mu] -> mHd2 - B[\[Mu]]}, {\[Mu], B[\[Mu]]}], {}];
+
+(* offset depends on an EWSB output parameter: not imposed (warning) *)
+TestEquality[EWSB`FindSignedRootsInSolution[{\[Mu] -> B[\[Mu]] + Sign[\[Mu]] Sqrt[mHd2]}, {\[Mu], B[\[Mu]]}], {}];
+
+(* Sign[] not multiplying a square root: not imposed (warning) *)
+TestEquality[EWSB`FindSignedRootsInSolution[{\[Mu] -> Sign[\[Mu]] mHd2}, {\[Mu], B[\[Mu]]}], {}];
+
 PrintTestSummary[];
