@@ -181,6 +181,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The code generation of the tree-level unitarity
+  constraints needed a lot of memory in models with many scalars: in
+  CSE6SSM the Mathematica kernel grew from 10 to 20 GB in this step, so
+  that the code generation could run out of memory.  It now needs about
+  1 GB there (CSE6SSM: 8 GB in total) and is faster.  The generated C++
+  expressions of the unitarity matrix can look different (up to 15%
+  longer), but give the same results.
+
 * [commit XXXXXXXXX]: The EWSB solvers ``GSLHybrid``, ``GSLHybridS``,
   ``GSLBroyden`` and ``GSLNewton`` (and ``FSFindRoot`` constraints)
   reported "no ewsb" (or "no root") at points where they had found the
