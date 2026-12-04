@@ -57,11 +57,36 @@ FindSARAHTraces[expr_, sarahTraces_List] :=
            Select[traceSymbols, (!FreeQ[expr,#])&]
           ];
 
+(* Soft scalar masses m^2_{ij} phi_i^* phi_j of a single field, which
+   are hermitian.  SARAH`ListSoftBreakingScalarMasses also contains
+   those that mix two different fields (SA`ListM2ijOFF), which aren't. *)
+GetHermitianSoftScalarMasses[] :=
+    Complement[DeleteDuplicates[SARAH`ListSoftBreakingScalarMasses],
+               Cases[SA`ListM2ijOFF, _Symbol, Infinity]];
+
+(* SARAH (4.15.5) writes hermitian soft masses conjugated inside some
+   traces of TraceAbbr, e.g. trace[Yd, Adj[Yd], conj[md2]] and
+   trace[Yd, conj[mq2], Adj[Yd]] in the 2-loop trace Tr3[1] (S' of
+   Martin and Vaughn), while its beta functions contain the same traces
+   without the conjugation, e.g. trace[md2, Yd, Adj[Yd]].  For a
+   hermitian matrix conj[m] is the transpose of m, so the conjugated
+   trace breaks the covariance of the 2-loop beta functions under
+   flavour rotations and rephasings of the fields whenever the soft
+   masses are complex and the Yukawa couplings mix flavours.  Remove the
+   conjugation.  HoldPattern is needed, because SARAH evaluates
+   conj[m_Symbol] to m_Symbol. *)
+RemoveConjugationOfSoftMassesInTraces[expr_] :=
+    Module[{masses = GetHermitianSoftScalarMasses[]},
+           expr /. SARAH`trace[args__] :>
+              (SARAH`trace @@ ({args} /. (HoldPattern[Susyno`LieGroups`conj[m_Symbol]] /; MemberQ[masses, m]) :> m))
+          ];
+
 ConvertSARAHTraces[abbrs_] :=
     Module[{i, j, name, expr, traces = {}},
            For[i = 1, i <= Length[abbrs], i++,
                For[j = 1, j <= Length[abbrs[[i]]], j++,
                    {name, expr} = abbrs[[i,j]];
+                   expr = RemoveConjugationOfSoftMassesInTraces[expr];
                    (* replace MatMul by ScalarProd *)
                    expr = ConvertToScalar[expr];
                    AppendTo[traces, Traces`SARAHTrace[name, expr]];
