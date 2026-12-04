@@ -20,6 +20,7 @@
 #define GSL_MULTIROOT_FSOLVER_H
 
 #include "gsl_vector.hpp"
+#include <gsl/gsl_errno.h>
 #include <gsl/gsl_multiroots.h>
 
 namespace flexiblesusy {
@@ -42,9 +43,11 @@ public:
    int iterate();
    void print_state(std::size_t iteration) const;
    int test_residual(double precision) const noexcept;
+   int test_delta(double epsabs, double epsrel) const noexcept;
 
 private:
    gsl_multiroot_fsolver* solver = nullptr;
+   int set_status{GSL_SUCCESS}; ///< status of the initialization
 };
 
 } // namespace flexiblesusy

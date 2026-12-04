@@ -77,7 +77,8 @@ Derived div_safe(
 
 /**
  * Returns true when two objects are element-wise equal up to a
- * relative precision \a eps.
+ * relative precision \a eps.  Elements that are NaN or infinite are
+ * never equal.
  *
  * @param a first object
  * @param b second object
@@ -97,7 +98,8 @@ bool is_equal_rel(const Eigen::PlainObjectBase<Derived>& a,
       const auto ai = a.data()[i];
       const auto bi = b.data()[i];
       const auto max = std::max(std::abs(ai), std::abs(bi));
-      if (std::abs(ai - bi) >= eps*(1 + max)) {
+      // written with < so that NaN and inf compare unequal
+      if (!(std::abs(ai - bi) < eps * (1 + max))) {
          return false;
       }
    }
