@@ -172,6 +172,11 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: A model that requests the mu -> e conversion rate
+  (``LToLConversion``) in more than one nucleus, e.g. in aluminium and in
+  gold, didn't compile ("redefinition of ...").  No shipped model is
+  affected, as each calculates the rate in one nucleus only.
+
 * Models with the semi-analytic solver (``FSBVPSolvers = {
   SemiAnalyticSolver}``) ignored temporary settings (``FSTemporary[]``) in
   the boundary conditions of the soft-breaking parameters: the semi-analytic
