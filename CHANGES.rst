@@ -91,12 +91,44 @@ New features
   ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
   50% longer to compile.
 
+* Faster calculation of the weak mixing angle: the BSM box, vertex and
+  external wave-function corrections to the muon decay (Δr), which
+  depend on the model but not on the iterated sin(theta_W), are now
+  calculated once per determination of theta_W instead of in every
+  iteration.  This makes a spectrum point about 30% faster in the MSSM
+  and MRSSM2 and 20% faster in the MSSMCPV.  The results don't change.
+
 * Faster calculation of the weak mixing angle: the BSM vertex and box
   corrections to the muon decay (Δr) now calculate each coupling and
   loop function once instead of in every iteration of the innermost
   sum.  This makes the Δr calculation about 1.8 times faster and a
   spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
   MRSSM2).  The results don't change.
+
+* Faster RG running: each beta function now calculates the matrix
+  products that several of its terms start with (such as
+  ``Yd.adjoint()*Yd``) once and builds the longer products from them,
+  instead of multiplying out every product again.  The RG running needs
+  about 45% fewer instructions in the MSSM with 3-loop beta functions
+  (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
+  results change only at the level of rounding errors.
+
+* Faster calculation of the anomalous magnetic moments a_l: they are
+  calculated at the mass of the lightest charged BSM particle, and the
+  model is now run to this scale once and shared among all a_l and their
+  uncertainties, instead of once per a_l.  In the MSSM (a_e, a_mu,
+  a_tau) this saves 2 of 3 identical RG runs.  The results don't
+  change.  The new functions ``<Model>_amm::run_to_amm_scale()``,
+  ``calculate_amm_at_amm_scale()`` and
+  ``calculate_amm_uncertainty_at_amm_scale()`` calculate several a_l
+  from one run model.
+
+* The programs are no longer linked with the Python library when Lilith
+  is not enabled (Lilith is the only part of FlexibleSUSY that embeds
+  Python).  This saves about 0.5 ms and 1.6 MiB per program start (about
+  10% of the run time of ``run_SM.x`` for one point), and a static link
+  (``--enable-static``) no longer needs a static Python library unless
+  Lilith is used.
 
 * Faster lepton flavour violating observables calculated with
   NPointFunctions (``BrLTo3L``, ``LToLConversion``): couplings, masses
@@ -105,6 +137,13 @@ New features
   coupling are skipped as early as possible.  In the MRSSM2, mu -> e
   conversion is calculated about 1.9 times faster and mu -> 3e 1.6
   times faster.  The results don't change.
+
+* Faster loop function B0 of the softsusy loop library
+  (``FlexibleSUSY[31] = 0``) at non-zero momentum: it now needs complex
+  arithmetic only between the two thresholds, |m1 - m2| < p < m1 + m2.
+  B0 is about 2.7 times faster, and a spectrum point about 12% faster in
+  the SM and about 9% faster in the MSSM.  B0 is also more precise now (see
+  "Fixed bugs").
 
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
@@ -143,6 +182,11 @@ Fixed bugs
   with flavour-diagonal scalar-lepton couplings, such as all shipped
   models, are not affected.
 
+* [commit XXXXXXXXX]: A model that requests the mu -> e conversion rate
+  (``LToLConversion``) in more than one nucleus, e.g. in aluminium and in
+  gold, didn't compile ("redefinition of ...").  No shipped model is
+  affected, as each calculates the rate in one nucleus only.
+
 * Models with the semi-analytic solver (``FSBVPSolvers = {
   SemiAnalyticSolver}``) ignored temporary settings (``FSTemporary[]``) in
   the boundary conditions of the soft-breaking parameters: the semi-analytic
@@ -161,6 +205,17 @@ Fixed bugs
   most for flavour-changing box diagrams, whose GIM cancellation needs these
   functions to high precision.  The same applies to B0, B22, C00 and the
   derivative of B0 at zero momentum.
+
+* The loop function B0 of the softsusy loop library (``FlexibleSUSY[31] =
+  0``, used by the shipped SLHA input files) lost precision at non-zero
+  momentum exactly at the threshold p = m1 + m2, which occurs in the photon
+  and gluon contributions to the pole masses of the SM fermions (relative
+  error 5e-4 for the electron, 1e-4 for the up quark, 2e-8 for the top
+  quark), and for momenta much larger than the masses (up to a few percent
+  for p/m ~ 1e8).  It is now precise to about 1e-13 everywhere.  As a
+  result, the pole masses of the light SM fermions change, by up to 7e-5
+  (relative) for the up quark and 2e-5 for the electron; other outputs
+  change only at the level of 1e-8.
 
 * The one-loop functions FA, FD, FH, FI, FJ, FK, FL, FM and FN of the FFV form
   factors (used for :math:`\ell \to \ell'\gamma`, the anomalous magnetic

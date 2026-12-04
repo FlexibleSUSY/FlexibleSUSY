@@ -27,6 +27,7 @@
 #include <gsl/gsl_integration.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <ios>
 #include <memory>
@@ -53,24 +54,10 @@ std::size_t hash_pid_list(int pid_in, Container pids_out)
 
 } // anonymous namespace
 
-static std::array<int, 2> pdg_id_pairs[PDG_id_pairs::NUMBER_OF_PDG_IDS] = {
-   {-1, 1},
-   {-2, 2},
-   {-3, 3},
-   {-4, 4},
-   {-5, 5},
-   {-6, 6},
-   {-11, 11},
-   {-13, 13},
-   {-15, 15},
-   {-24, 24},
-   {23, 23},
-   {22, 22},
-   {22, 23},
-   {21, 21},
-   {-11, 13},
-   {-11, 15},
-   {-13, 15}
+constexpr std::array<int, 2> pdg_id_pairs[PDG_id_pairs::NUMBER_OF_PDG_IDS] = {
+   {-1, 1},   {-2, 2},   {-3, 3},   {-4, 4},   {-5, 5},   {-6, 6},
+   {-11, 11}, {-13, 13}, {-15, 15}, {-24, 24}, {23, 23},  {22, 22},
+   {22, 23},  {21, 21},  {-11, 13}, {-11, 15}, {-13, 15},
 };
 
 std::size_t hash_decay(const Decay& decay)

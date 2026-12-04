@@ -282,6 +282,25 @@ double calculate_amm_impl(const @ModelName@_mass_eigenstates& model, const softs
 
 } // anonymous namespace
 
+bool @ModelName@_amm::run_to_amm_scale(@ModelName@_mass_eigenstates& model)
+{
+   try {
+      run_to_MSUSY(model);
+      model.get_physical().clear();
+   } catch (const Error& e) {
+      ERROR("@ModelName@_amm:" << e.what_detailed());
+      return false;
+   }
+
+   return true;
+}
+
+template <typename Lepton>
+double @ModelName@_amm::calculate_amm_at_amm_scale(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
+{
+   return calculate_amm_impl<Lepton>(model, qedqcd, settings@extraIdxUsage@);
+}
+
 template <typename Lepton>
 double @ModelName@_amm::calculate_amm(const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
 {
@@ -289,15 +308,11 @@ double @ModelName@_amm::calculate_amm(const @ModelName@_mass_eigenstates& model_
 
    VERBOSE_MSG("@ModelName@_amm: starting calculation of a_mu ...");
 
-   try {
-      run_to_MSUSY(model);
-      model.get_physical().clear();
-   } catch (const Error& e) {
-      ERROR("@ModelName@_amm:" << e.what_detailed());
+   if (!run_to_amm_scale(model)) {
       return std::numeric_limits<double>::quiet_NaN();
    }
 
-   return calculate_amm_impl<Lepton>(model, qedqcd, settings@extraIdxUsage@);
+   return calculate_amm_at_amm_scale<Lepton>(model, qedqcd, settings@extraIdxUsage@);
 }
 
 // spliting templated function into header and cpp
@@ -305,20 +320,8 @@ double @ModelName@_amm::calculate_amm(const @ModelName@_mass_eigenstates& model_
 @calculateAForwardDeclaration@
 
 template <typename Lepton>
-double @ModelName@_amm::calculate_amm_uncertainty(const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
+double @ModelName@_amm::calculate_amm_uncertainty_at_amm_scale(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
 {
-   @ModelName@_mass_eigenstates model(model_);
-
-   VERBOSE_MSG("@ModelName@_amm: starting calculation of a_mu uncertainty ...");
-
-   try {
-      run_to_MSUSY(model);
-      model.get_physical().clear();
-   } catch (const Error& e) {
-      ERROR("@ModelName@_amm uncertainty: " << e.what_detailed());
-      return std::numeric_limits<double>::quiet_NaN();
-   }
-
    const context_base context{model};
    const double ml_pole = lepton_pole_mass<Lepton>(qedqcd@extraIdxUsage@);
    const double loops = settings.get(Spectrum_generator_settings::calculate_amm);
@@ -351,6 +354,20 @@ double @ModelName@_amm::calculate_amm_uncertainty(const @ModelName@_mass_eigenst
    }
 
    return damu;
+}
+
+template <typename Lepton>
+double @ModelName@_amm::calculate_amm_uncertainty(const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
+{
+   @ModelName@_mass_eigenstates model(model_);
+
+   VERBOSE_MSG("@ModelName@_amm: starting calculation of a_mu uncertainty ...");
+
+   if (!run_to_amm_scale(model)) {
+      return std::numeric_limits<double>::quiet_NaN();
+   }
+
+   return calculate_amm_uncertainty_at_amm_scale<Lepton>(model, qedqcd, settings@extraIdxUsage@);
 }
 
 // spliting templated function into header and cpp

@@ -149,10 +149,7 @@ void RGFlow<Two_scale>::run_sliders()
  *
  * @return RG running precision
  */
-double RGFlow<Two_scale>::get_precision()
-{
-   return running_precision;
-}
+double RGFlow<Two_scale>::get_precision() const { return running_precision; }
 
 /**
  * Recalculates the precision of the RG running using the user defined
