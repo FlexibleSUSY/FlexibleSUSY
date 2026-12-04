@@ -238,10 +238,7 @@ double @ModelName@_decays::get_partial_width(
          if constexpr (type_list_contains_v<typename cxx_diagrams::remove_lorentz_conjugation<FieldOut1>::type, @ModelName@_cxx_diagrams::fields::potentialLSPparticles>) {
             // are final states charge and color neutral
             if constexpr (FieldOut1::electricCharge == 0 && FieldOut1::colorRep == @ModelName@_cxx_diagrams::fields::ParticleColorRep::singlet) {
-               const double needInvWidth =
-                  static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools)) ||
-                  static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_lilith));
-               if (needInvWidth) {
+               if (flexibledecay_settings.effective_couplings_needed()) {
                   double mLSP = std::numeric_limits<double>::infinity();
                   for_each_type<@ModelName@_cxx_diagrams::fields::potentialLSPparticles>(
                      [context,&mLSP](auto arg) {

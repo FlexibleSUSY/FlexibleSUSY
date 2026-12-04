@@ -266,10 +266,6 @@ EffectiveCoupling_list get_normalized_effective_couplings(
    Spectrum_generator_settings const& spectrum_generator_settings,
    FlexibleDecay_settings const& flexibledecay_settings)
 {
-   // make sure we don't compute input for the EFFHIGGSCOUPLINGS block in the
-   // built in SM
-   auto flexibledecay_settings_ = flexibledecay_settings;
-
    EffectiveCoupling_list normalized_effc_list;
    for (auto const& el : bsm_input) {
 
@@ -293,7 +289,8 @@ EffectiveCoupling_list get_normalized_effective_couplings(
 
       if (sm.get_physical().Mhh > 0) {
          // calculate decays in the SM equivalent
-         flexiblesusy::Standard_model_decays sm_decays(sm, qedqcd, physical_input, flexibledecay_settings_);
+         flexiblesusy::Standard_model_decays sm_decays(
+            sm, qedqcd, physical_input, flexibledecay_settings);
          sm_decays.calculate_decays();
          const auto sm_input = sm_decays.get_neutral_higgs_effc();
 

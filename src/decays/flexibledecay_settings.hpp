@@ -53,6 +53,9 @@ public:
    void set(Settings, double); ///< set value of spectrum generator setting
    void set(const Settings_t&);///< set all spectrum generator settings
    Decay_corrections get_decay_corrections() const;
+   /// whether the effective couplings of the neutral Higgs bosons are
+   /// needed (for the normalized couplings, HiggsTools or Lilith)
+   bool effective_couplings_needed() const;
    void reset();               ///< resets all settings to their defaults
 
 private:
