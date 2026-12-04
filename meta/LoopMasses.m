@@ -610,7 +610,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
                        calcHigherLoopHiggsContributions <> "\n" <>
                        "for (int es = 0; es < " <> dimStr <> "; ++es) {\n" <>
                        IndentText["const double p = Abs(" <> momentum <> "(es));\n" <>
-                                  selfEnergyMatrixCType <> " self_energy = " <> CastIfReal[selfEnergyFunction <> "(p)", selfEnergyMatrixType] <> ";\n" <>
+                                  selfEnergyMatrixCType <> " self_energy = " <> CastIfReal[selfEnergyFunction <> "(p, se_couplings)", selfEnergyMatrixType] <> ";\n" <>
                                   addHigherLoopHiggsContributions <>
                                   "const " <> selfEnergyMatrixCType <> " M_loop(M_tree - self_energy" <>
                                   If[tadpoleMatrix == "", "", " + tadpoles"] <> ");\n" <>
@@ -707,9 +707,9 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                                      ] <>
                                      "}\n"
                                      ,
-                                     "const " <> selfEnergyMatrixCType <> " self_energy_1  = " <> CastIfReal[selfEnergyFunctionS  <> "(p)", selfEnergyMatrixType] <> ";\n" <>
-                                     "const " <> selfEnergyMatrixCType <> " self_energy_PL = " <> CastIfReal[selfEnergyFunctionPL <> "(p)", selfEnergyMatrixType] <> ";\n" <>
-                                     "const " <> selfEnergyMatrixCType <> " self_energy_PR = " <> CastIfReal[selfEnergyFunctionPR <> "(p)", selfEnergyMatrixType] <> ";\n"
+                                     "const " <> selfEnergyMatrixCType <> " self_energy_1  = " <> CastIfReal[selfEnergyFunctionS  <> "(p, se_couplings_1)", selfEnergyMatrixType] <> ";\n" <>
+                                     "const " <> selfEnergyMatrixCType <> " self_energy_PL = " <> CastIfReal[selfEnergyFunctionPL <> "(p, se_couplings_PL)", selfEnergyMatrixType] <> ";\n" <>
+                                     "const " <> selfEnergyMatrixCType <> " self_energy_PR = " <> CastIfReal[selfEnergyFunctionPR <> "(p, se_couplings_PR)", selfEnergyMatrixType] <> ";\n"
                                     ] <>
                                   If[topTwoLoop,
                                      selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
@@ -866,6 +866,24 @@ try {
           ];
 
 
+(* Defines the momentum-independent tables (couplings, A0) of the
+   self-energy matrices that DoMediumDiagonalization uses, so that they
+   are calculated once, not for every momentum.  Only for the matrices
+   (dimension > 1) that are evaluated with self_energy_X_1loop(p, ...). *)
+CreateSelfEnergyCouplings[particle_Symbol] :=
+    Which[GetDimension[particle] <= 1, "",
+          IsScalar[particle],
+          "const auto se_couplings = " <>
+          SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1] <> "_couplings();\n",
+          IsFermion[particle] &&
+          !(IsUnmixed[particle] && GetMassOfUnmixedParticle[particle] === 0) &&
+          particle =!= TreeMasses`GetSMTopQuarkMultiplet[],
+          StringJoin[("const auto se_couplings_" <> #[[2]] <> " = " <>
+                      SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}[#[[1]]], 1] <>
+                      "_couplings();\n")& /@ {{1, "1"}, {PL, "PL"}, {PR, "PR"}}],
+          True, ""
+         ];
+
 DoSlowDiagonalization[particle_Symbol, tadpole_] :=
     Module[{result, dim, dimStr, massName, inputMomenta, outputMomenta,
             body, particleStr, effPot = ""},
@@ -899,6 +917,7 @@ DoSlowDiagonalization[particle_Symbol, tadpole_] :=
                     inputMomenta  <> "(" <> massName <> "), " <>
                     outputMomenta <> "(" <> massName <> ");\n" <>
                     effPot <> "\n" <>
+                    CreateSelfEnergyCouplings[particle] <>
                     "do {\n" <>
                     IndentText[body] <>
                     "\
@@ -918,7 +937,8 @@ DoDiagonalization[particle_Symbol, FlexibleSUSY`LowPrecision, tadpole_] :=
     "// diagonalization with low precision\n" <> DoFastDiagonalization[particle, tadpole];
 
 DoDiagonalization[particle_Symbol, FlexibleSUSY`MediumPrecision, tadpole_] :=
-    "// diagonalization with medium precision\n" <> DoMediumDiagonalization[particle, "", tadpole, True];
+    "// diagonalization with medium precision\n" <> CreateSelfEnergyCouplings[particle] <>
+    DoMediumDiagonalization[particle, "", tadpole, True];
 
 DoDiagonalization[particle_Symbol, FlexibleSUSY`HighPrecision, tadpole_] :=
     "// diagonalization with high precision\n" <> DoSlowDiagonalization[particle, tadpole];
