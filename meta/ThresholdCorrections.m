@@ -529,6 +529,9 @@ try {
 } catch (const Error& e) {
    VERBOSE_MSG(e.what_detailed());
    MODEL->get_problems().flag_no_sinThetaW_convergence();
+   // start the next calculation from the measured W mass, not from a
+   // W mass predicted in an earlier iteration, which may be the cause
+   Pole(M" <> ToString@TreeMasses`GetWBoson[] <> ") = 0.;
 }"
           ];
 

@@ -200,6 +200,15 @@ Fixed bugs
   example point gave "RG integration failed" (Lambdax ~ 8e4); it now
   gives Lambdax = 0.27 and Mh = 125 GeV.
 
+* [commit XXXXXXXXX]: Once the calculation of sin(theta_W) from the
+  Fermi constant failed in one iteration (e.g. after an unusable
+  intermediate EWSB solution), it failed in all later iterations too,
+  so that the point was reported with "no sinThetaW convergence" even
+  if the iteration had otherwise converged.  The next iteration now
+  starts again from the measured W mass.  For example, in a scan of 200
+  CSE6SSM points around the example point, 18 more points are valid.
+  Points without this problem are unchanged.
+
 * The 2-loop Barr-Zee contributions to the anomalous magnetic moment of a
   lepton l_i also included the flavour-violating couplings of the neutral
   scalars to l_i and another lepton l_j, although only the coupling to l_i
