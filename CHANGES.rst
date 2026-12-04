@@ -4,6 +4,13 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The code generation checks a user-defined ``TreeLevelEWSBSolution``
+  numerically against the tree-level EWSB equations of the model
+  (including the loop tadpoles), and warns if it doesn't solve them.
+  Before, a wrong solution (e.g. with a differently normalized
+  hypercharge coupling) was used without notice, so that the EWSB
+  conditions were solved wrongly or not at all.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
@@ -196,6 +203,14 @@ New features
 
 Fixed bugs
 ----------
+
+* [commit XXXXXXXXX]: GrimusNeufeld: the 1-loop tadpole entered the
+  EWSB condition with the wrong sign, so that the EWSB was not solved at
+  1-loop level (``FlexibleSUSY[5] >= 1``).  This shifted the mass
+  parameter ``M112`` by twice the 1-loop tadpole and the Higgs pole
+  mass (by +78 MeV at the shipped example point, which now gives
+  118.75 GeV).  Found with the new check of user-defined EWSB
+  solutions.
 
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without
