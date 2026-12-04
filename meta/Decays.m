@@ -1919,7 +1919,10 @@ SymmetryFactorForInsertion[edges_List, fieldAssociation_List] :=
       (* vertices 1, 2 and 3 are the external ones *)
       internal = Cases[edges, ({a_, b_} -> f_) /; a > 3 && b > 3 :> {{a, b}, f}];
       baseField[f_] := (f /. fieldAssociation) /. SARAH`bar | Susyno`LieGroups`conj -> Identity;
-      selfConjugateQ[f_] := SARAH`AntiField[baseField[f]] === baseField[f];
+      (* SARAH`AntiField of a Majorana fermion is conj[f] until SARAH
+         defines conj[f] = f in a later step *)
+      selfConjugateQ[f_] := TreeMasses`IsMajoranaFermion[baseField[f]] ||
+                            SARAH`AntiField[baseField[f]] === baseField[f];
       selfLoops = Cases[internal, {{a_, a_}, f_} :> f];
       bubbles = Select[GatherBy[internal, Sort[First[#]]&], Length[#] === 2&];
       Which[
