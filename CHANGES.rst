@@ -181,6 +181,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: A parameter fixed with ``FSFindRoot`` or
+  ``FSMinimize`` from a pole mass (e.g. a quartic coupling from
+  ``MhInput - Pole[M[hh[1]]]``) was determined with pole masses calculated
+  away from the minimum of the potential, because the EWSB conditions
+  weren't solved again for each trial value.  The parameter could then
+  be wrong or the root finder could fail.  In SSMMhInput the shipped
+  example point gave "RG integration failed" (Lambdax ~ 8e4); it now
+  gives Lambdax = 0.27 and Mh = 125 GeV.
+
 * The 2-loop Barr-Zee contributions to the anomalous magnetic moment of a
   lepton l_i also included the flavour-violating couplings of the neutral
   scalars to l_i and another lepton l_j, although only the coupling to l_i

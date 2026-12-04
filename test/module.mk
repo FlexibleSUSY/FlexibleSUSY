@@ -427,6 +427,11 @@ TEST_SRC += \
 		$(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
+ifeq ($(WITH_SSMMhInput), yes)
+TEST_SRC += \
+		$(DIR)/test_SSMMhInput_spectrum.cpp
+endif
+
 ifeq ($(WITH_THDMII) $(FLEXIBLEDECAY_THDMII), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
@@ -1373,6 +1378,8 @@ $(DIR)/test_SMSSM_ewsb.x: $(LIBSMSSM)
 $(DIR)/test_SMSSM_one_loop_spectrum.x: $(LIBSMSSM)
 
 $(DIR)/test_SMSSM_tree_level_spectrum.x: $(LIBSMSSM)
+
+$(DIR)/test_SSMMhInput_spectrum.x: $(LIBSSMMhInput)
 
 $(DIR)/test_NUTNMSSM_spectrum.x: $(LIBNUTNMSSM)
 
