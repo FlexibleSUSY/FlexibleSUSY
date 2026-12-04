@@ -4,6 +4,18 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* New observable: the oblique parameters S, T and U of new physics at
+  1-loop level, ``FlexibleSUSYObservable`ObliqueParameters[S]``,
+  ``[T]`` and ``[U]``, in any model with Higgs doublets.  They are
+  calculated from the gauge boson self-energies of the model minus
+  those of a Standard Model reference with the same couplings and
+  masses, so they are UV finite and don't depend on the
+  renormalization scale.  They are written to ``FlexibleSUSYLowEnergy``
+  entries 81, 82 and 83 in SM, MSSM, THDMII and SSM.  The results agree
+  with the analytic results for two-Higgs-doublet models, singlet
+  extensions and sfermion contributions to Delta rho, and with
+  SARAH/SPheno at the same parameters.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied

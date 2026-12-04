@@ -148,7 +148,10 @@ ExtraSLHAOutputBlocks = {
             {25, FlexibleSUSYObservable`EDM[Fe[3]]},
             {26, FlexibleSUSYObservable`BrLToLGamma[Fe, 2 -> 1]},
             {31, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 1]},
-            {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]}
+            {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]},
+            {81, FlexibleSUSYObservable`ObliqueParameters[S]},
+            {82, FlexibleSUSYObservable`ObliqueParameters[T]},
+            {83, FlexibleSUSYObservable`ObliqueParameters[U]}
            }
    }
 };
