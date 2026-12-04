@@ -85,10 +85,7 @@ double CLASSNAME::get_partial_width<Higgs,ZBoson,ZBoson>(
                            std::to_string(errorThresholdPerc) + "%");
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (flexibledecay_settings.effective_couplings_needed()) {
       neutral_higgs_effc.add_coupling(
          field_as_string<Higgs>(indexIn),
          {23, 23},

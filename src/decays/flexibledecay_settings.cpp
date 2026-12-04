@@ -102,6 +102,12 @@ FlexibleDecay_settings::Settings_t FlexibleDecay_settings::get() const
    return s;
 }
 
+bool FlexibleDecay_settings::effective_couplings_needed() const
+{
+   return get(calculate_normalized_effc) != 0 || get(call_higgstools) != 0 ||
+          get(call_lilith) != 0;
+}
+
 std::string FlexibleDecay_settings::get_description(Settings o) const
 {
    return descriptions.at(o);
