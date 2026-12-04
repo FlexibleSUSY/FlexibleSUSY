@@ -127,6 +127,28 @@ SetVectorFromExpressions[vector_String, expressions_List] :=
            Return[result];
           ];
 
+(* The tree-level mass matrices in the pole mass calculation use the
+   stored EWSB output parameters.  When a root finder or minimizer
+   changes parameters and then calculates pole masses, the EWSB must
+   therefore be solved for each trial point; otherwise the pole masses
+   are calculated away from the minimum of the potential.  This is not
+   done if one of the varied parameters is itself an EWSB output
+   parameter, because solving the EWSB would overwrite it. *)
+GetBaseParameter[Re[p_]] := GetBaseParameter[p];
+GetBaseParameter[Im[p_]] := GetBaseParameter[p];
+GetBaseParameter[p_[__Integer]] := p;
+GetBaseParameter[p_] := p;
+
+CreateSolveEWSBForPoleMasses[parameters_List, function_, modelPrefix_String] :=
+    If[!FreeQ[function, FlexibleSUSY`Pole] &&
+       Intersection[GetBaseParameter /@ parameters,
+                    GetBaseParameter /@ Flatten[{FlexibleSUSY`EWSBOutputParameters}]] === {},
+       "   " <> modelPrefix <> "solve_ewsb();\n",
+       ""
+    ];
+
+CreateSolveEWSBForPoleMasses // Utils`MakeUnknownInputDefinition;
+
 CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_List, function_, modelPrefix_String] :=
     Module[{type, stype},
            type  = CConversion`CreateCType[CConversion`MatrixType[CConversion`realScalarCType, dim, 1]];
@@ -134,8 +156,8 @@ CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_L
 "auto " <> functionName <> " = [&](const "<> type <> "& x) {
 " <> TextFormatting`IndentText[CreateTemporaryForceOutputRAII[modelPrefix]] <> "
 
-" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <> "
-   " <> modelPrefix <> "calculate_DRbar_masses();
+" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <>
+CreateSolveEWSBForPoleMasses[parameters, function, modelPrefix] <> "   " <> modelPrefix <> "calculate_DRbar_masses();
 " <> TextFormatting`IndentText[Parameters`CreateLocalConstRefs[function]] <> "
    return " <> CConversion`RValueToCFormString[function] <> ";
 };
@@ -185,8 +207,8 @@ CreateRootFinderFunctionWrapper[functionName_String, dim_Integer, parameters_Lis
 "auto " <> functionName <> " = [&](const "<> type <> "& x) {
 " <> TextFormatting`IndentText[CreateTemporaryForceOutputRAII[modelPrefix]] <> "
 
-" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <> "
-   " <> modelPrefix <> "calculate_DRbar_masses();
+" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <>
+CreateSolveEWSBForPoleMasses[parameters, function, modelPrefix] <> "   " <> modelPrefix <> "calculate_DRbar_masses();
 " <> TextFormatting`IndentText[Parameters`CreateLocalConstRefs[function]] <> "
    "<> type <> " f;
 " <> TextFormatting`IndentText[SetVectorFromExpressions["f",function]] <> "
