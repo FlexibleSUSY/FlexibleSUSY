@@ -23,7 +23,6 @@
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_multiroots.h>
 #include <gsl/gsl_vector.h>
-#include <algorithm>
 #include <cmath>
 #include <string>
 #include <utility>
@@ -107,10 +106,7 @@ private:
    const gsl_multiroot_fsolver_type* solver_type_to_gsl_pointer() const;
    static int gsl_function(const gsl_vector*, void*, gsl_vector*);
 
-   static bool is_finite(const Vector_t& v) {
-      return std::any_of(v.data(), v.data() + v.size(),
-                         [](double x) { return std::isfinite(x); });
-   }
+   static bool is_finite(const Vector_t& v) { return v.allFinite(); }
 };
 
 /**
@@ -152,11 +148,13 @@ int Root_finder<dimension>::find_root(const Vector_t& start)
    std::size_t iter = 0;
    void* parameters = &function;
    gsl_multiroot_function f = {gsl_function, dimension, parameters};
-   GSL_multiroot_fsolver solver(solver_type_to_gsl_pointer(), dimension, &f, to_GSL_vector(start));
 
 #ifndef ENABLE_DEBUG
    gsl_set_error_handler_off();
 #endif
+
+   GSL_multiroot_fsolver solver(solver_type_to_gsl_pointer(), dimension, &f,
+                                to_GSL_vector(start));
 
    do {
       iter++;
