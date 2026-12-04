@@ -2289,6 +2289,8 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            With[{Wm = If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], Susyno`LieGroups`conj[TreeMasses`GetWBoson[]]]},
               AppendTo[decaysVertices, {TreeMasses`GetHiggsBoson[], Susyno`LieGroups`conj[Wm], Wm}]
            ];
+           decaysVertices = Join[decaysVertices,
+              SortFieldsInCp /@ Decays`GetVerticesForEffectiveCouplings[decayParticles]];
 
            enableDecaysCalculationThreads = False;
            callAllDecaysFunctions = Decays`CallDecaysCalculationFunctions[decayParticles, enableDecaysCalculationThreads];

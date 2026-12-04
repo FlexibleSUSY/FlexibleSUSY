@@ -27,6 +27,7 @@
  */
 
 #include <cmath>
+#include <complex>
 
 #include "type_list.hpp"
 
@@ -5881,9 +5882,14 @@ void CLASSNAME::calculate_hh_decays()
          return effC.particle == field_as_string<hh>({});});
       found->width = decays.get_total_width();
       found->mass = context.physical_mass<hh>({});
-      const auto _indices = concatenate(typename cxx_diagrams::field_indices<hh>::type {}, typename cxx_diagrams::field_indices<hh>::type {}, typename cxx_diagrams::field_indices<hh>::type {}, typename cxx_diagrams::field_indices<hh>::type {});
-      const auto h4vertex = Vertex<hh, hh, hh, hh>::evaluate(_indices, context);
-      found->lam = std::real(h4vertex.value());
+      // trilinear self-coupling, with the sign of hh fixed by an SM-like
+      // sign of its coupling to W bosons, as in the BSM models
+      // (meta/Decays.m, CreateEffectiveCouplingsLambda)
+      const auto ghhh =
+         std::real(Vertex<hh, hh, hh>::evaluate({}, context).value());
+      const auto ghWW =
+         std::real(Vertex<hh, WpBoson, WmBoson>::evaluate({}, context).value());
+      found->lam = ghWW < 0 ? -ghhh : ghhh;
    }
 }
 
