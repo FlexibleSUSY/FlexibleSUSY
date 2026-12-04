@@ -29,6 +29,8 @@
 #include <array>
 
 #include "cxx_qft/fields.hpp"
+#include "multiindex.hpp"
+#include "type_list.hpp"
 
 namespace flexiblesusy {
 namespace @ModelName@_cxx_diagrams::fields {

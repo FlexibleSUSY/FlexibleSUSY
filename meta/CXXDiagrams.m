@@ -237,7 +237,7 @@ ParticleTypeAsString[part_] := Module[
  * the following field:
  * - Electron
  * Furthermore create the necessary boilerplate code to conjugate any
- * given c++ field as well as convenience `boost::mpl::vector<>`
+ * given c++ field as well as convenience `type_list<>`
  * containers for the following field types:
  * - scalars
  * - fermions
@@ -279,23 +279,19 @@ CreateFields[potentialLSPParticles_List] :=
               "static constexpr auto particleType = ParticleType::" <> ParticleTypeAsString[#] <> ";\n" <>
               "static constexpr auto colorRep = ParticleColorRep::" <> ParticleColorRepAsString[#] <> ";\n" <>
               "static constexpr auto massless = " <> CConversion`CreateCBoolValue @ TreeMasses`IsMassless[#] <> ";\n" <>
-              "using index_bounds = boost::mpl::pair<\n" <>
-              "  boost::mpl::vector_c<int" <>
-                   StringJoin[", " <> ToString[#] & /@
-                     (IndexBoundsForField[#][[1]] - 1)] <> ">,\n" <>
-              "  boost::mpl::vector_c<int" <>
-                   StringJoin[", " <> ToString[#] & /@
-                     IndexBoundsForField[#][[2]]] <> ">\n" <>
-              ">;\n" <>
+              "static constexpr Index_bounds<" <> ToString @ Length @ IndexBoundsForField[#][[1]] <>
+                   "> index_bounds{{" <> StringRiffle[ToString /@ (IndexBoundsForField[#][[1]] - 1), ", "] <>
+                   "}, {" <> StringRiffle[ToString /@ IndexBoundsForField[#][[2]], ", "] <> "}};\n" <>
               "static constexpr int numberOfGenerations = " <>
                    ToString @ TreeMasses`GetDimension[#] <> ";\n" <>
-              "using sm_flags = boost::mpl::vector_c<bool, " <>
+              "static constexpr std::array<bool, " <> ToString @ TreeMasses`GetDimension[#] <>
+                   "> sm_flags{" <>
                    If[TreeMasses`GetDimension[#] === 1,
                       CConversion`CreateCBoolValue @ TreeMasses`IsSMParticle[#],
                       StringRiffle[CConversion`CreateCBoolValue /@
                          TreeMasses`IsSMParticleElementwise[#],
                          ", "]
-                   ] <> ">;\n" <>
+                   ] <> "};\n" <>
               "static constexpr int numberOfFieldIndices = " <>
                    ToString @ NumberOfFieldIndices[#] <> ";\n" <>
               "static constexpr double electricCharge = " <>
@@ -312,15 +308,15 @@ CreateFields[potentialLSPParticles_List] :=
        "// Named fields\n" <>
        "using Electron = " <> CXXNameOfField[AtomHead @ TreeMasses`GetSMElectronLepton[]] <> ";\n\n" <>
 
-       "using scalars = boost::mpl::vector<" <>
+       "using scalars = type_list<" <>
          StringRiffle[CXXNameOfField /@ scalars, ", "] <> ">;\n" <>
-       "using fermions = boost::mpl::vector<" <>
+       "using fermions = type_list<" <>
          StringRiffle[CXXNameOfField /@ fermions, ", "] <> ">;\n" <>
-       "using vectors = boost::mpl::vector<" <>
+       "using vectors = type_list<" <>
          StringRiffle[CXXNameOfField /@ vectors, ", "] <> ">;\n" <>
-       "using ghosts = boost::mpl::vector<" <>
+       "using ghosts = type_list<" <>
          StringRiffle[CXXNameOfField /@ ghosts, ", "] <> ">;\n" <>
-       "using potentialLSPparticles = boost::mpl::vector<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;",
+       "using potentialLSPparticles = type_list<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;",
        "// Fields that are their own Lorentz conjugates.\n" <>
        StringRiffle[
          ("template<> struct " <> LorentzConjugateOperation[#] <> "<" <> CXXNameOfField[#, prefixNamespace -> "flexiblesusy::" <> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">" <>
@@ -1378,7 +1374,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " result = " <>
 			Parameters`ExpressionToString[expr] <> ";\n\n" <>
 			"return {result};",
@@ -1395,7 +1391,7 @@ VertexFunctionBodyForFields[fields_List] :=
 				indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[{exprL, exprR}] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[{exprL, exprR}] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " left = " <>
 				Parameters`ExpressionToString[exprL] <> ";\n\n" <>
 			"const " <> GetComplexScalarCType[] <> " right = " <>
@@ -1409,7 +1405,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " result = " <>
 			Parameters`ExpressionToString[expr] <> ";\n\n" <>
 			"return {result, " <>
@@ -1425,7 +1421,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " result = " <>
       Parameters`ExpressionToString[expr] <> ";\n\n" <>
       "return {result, " <>
@@ -1464,7 +1460,7 @@ VertexFunctionBodyForFields[fields_List] :=
 					SARAH`g[lIndex1, lIndex4] * SARAH`g[lIndex2, lIndex3]]] /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[{expr1, expr2, expr3}] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[{expr1, expr2, expr3}] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " part1 = " <>
       Parameters`ExpressionToString[expr1] <> ";\n\n" <>
       "const " <> GetComplexScalarCType[] <> " part2 = " <>
@@ -1484,7 +1480,7 @@ VertexFunctionBodyForFields[fields_List] :=
       "int subtrahend_index = " <>
         ToString@Utils`MathIndexToCPP[Position[indexedFields, outgoingScalar, {1}][[1,1]]] <> ";\n\n" <>
       DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " result = " <>
       Parameters`ExpressionToString[expr] <> ";\n\n" <>
       "return {result, minuend_index, subtrahend_index};",

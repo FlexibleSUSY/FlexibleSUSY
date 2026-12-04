@@ -31,6 +31,7 @@
 #include "@ModelName@_FFV_form_factors.hpp"
 
 #include "amm_loop_functions.hpp"
+#include "concatenate.hpp"
 #include "lowe.h"
 #include "wrappers.hpp"
 #include "numerics2.hpp"
@@ -281,6 +282,25 @@ double calculate_amm_impl(const @ModelName@_mass_eigenstates& model, const softs
 
 } // anonymous namespace
 
+bool @ModelName@_amm::run_to_amm_scale(@ModelName@_mass_eigenstates& model)
+{
+   try {
+      run_to_MSUSY(model);
+      model.get_physical().clear();
+   } catch (const Error& e) {
+      ERROR("@ModelName@_amm:" << e.what_detailed());
+      return false;
+   }
+
+   return true;
+}
+
+template <typename Lepton>
+double @ModelName@_amm::calculate_amm_at_amm_scale(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
+{
+   return calculate_amm_impl<Lepton>(model, qedqcd, settings@extraIdxUsage@);
+}
+
 template <typename Lepton>
 double @ModelName@_amm::calculate_amm(const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
 {
@@ -288,15 +308,11 @@ double @ModelName@_amm::calculate_amm(const @ModelName@_mass_eigenstates& model_
 
    VERBOSE_MSG("@ModelName@_amm: starting calculation of a_mu ...");
 
-   try {
-      run_to_MSUSY(model);
-      model.get_physical().clear();
-   } catch (const Error& e) {
-      ERROR("@ModelName@_amm:" << e.what_detailed());
+   if (!run_to_amm_scale(model)) {
       return std::numeric_limits<double>::quiet_NaN();
    }
 
-   return calculate_amm_impl<Lepton>(model, qedqcd, settings@extraIdxUsage@);
+   return calculate_amm_at_amm_scale<Lepton>(model, qedqcd, settings@extraIdxUsage@);
 }
 
 // spliting templated function into header and cpp
@@ -304,20 +320,8 @@ double @ModelName@_amm::calculate_amm(const @ModelName@_mass_eigenstates& model_
 @calculateAForwardDeclaration@
 
 template <typename Lepton>
-double @ModelName@_amm::calculate_amm_uncertainty(const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
+double @ModelName@_amm::calculate_amm_uncertainty_at_amm_scale(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
 {
-   @ModelName@_mass_eigenstates model(model_);
-
-   VERBOSE_MSG("@ModelName@_amm: starting calculation of a_mu uncertainty ...");
-
-   try {
-      run_to_MSUSY(model);
-      model.get_physical().clear();
-   } catch (const Error& e) {
-      ERROR("@ModelName@_amm uncertainty: " << e.what_detailed());
-      return std::numeric_limits<double>::quiet_NaN();
-   }
-
    const context_base context{model};
    const double ml_pole = lepton_pole_mass<Lepton>(qedqcd@extraIdxUsage@);
    const double loops = settings.get(Spectrum_generator_settings::calculate_amm);
@@ -350,6 +354,20 @@ double @ModelName@_amm::calculate_amm_uncertainty(const @ModelName@_mass_eigenst
    }
 
    return damu;
+}
+
+template <typename Lepton>
+double @ModelName@_amm::calculate_amm_uncertainty(const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings@extraIdxDecl@)
+{
+   @ModelName@_mass_eigenstates model(model_);
+
+   VERBOSE_MSG("@ModelName@_amm: starting calculation of a_mu uncertainty ...");
+
+   if (!run_to_amm_scale(model)) {
+      return std::numeric_limits<double>::quiet_NaN();
+   }
+
+   return calculate_amm_uncertainty_at_amm_scale<Lepton>(model, qedqcd, settings@extraIdxUsage@);
 }
 
 // spliting templated function into header and cpp
@@ -388,58 +406,54 @@ Lepton, Fermion, Scalar
                          typename Fermion::lorentz_conjugate
                          >;
 
+   static constexpr double fermionChargeCount =
+      Fermion::electricCharge / Lepton::electricCharge;
+
    double res = 0.0;
 
-   for (const auto& index1: index_range<LeptonVertex>()) {
-      for (const auto& index2: index_range<FermionVertex>()) {
-         const auto leptonIndices = LeptonVertex::template indices_of_field<2>(index1);
-
-         if (leptonIndices != indices) {
-            continue;
-         }
-
-         const auto scalarIndices = LeptonVertex::template indices_of_field<0>(index1);
-         const auto fermionIndices = FermionVertex::template indices_of_field<1>(index2);
-
-         if (cxx_diagrams::isSMField<Fermion>(fermionIndices) &&
-             cxx_diagrams::isSMField<Scalar>(scalarIndices)) {
-            continue;
-         }
-
-         if (scalarIndices != FermionVertex::template indices_of_field<0>(index2)) {
-            continue;
-         }
-
-         if (fermionIndices != FermionVertex::template indices_of_field<2>(index2)) {
-            continue;
-         }
-
-         const auto leptonVertex = LeptonVertex::evaluate(index1, context);
-         const auto fermionVertex = FermionVertex::evaluate(index2, context);
-
-         const auto fermionMass = context.mass<Fermion>(fermionIndices);
-         const auto scalarMass = context.mass<Scalar>(scalarIndices);
-
-         static constexpr double fermionChargeCount =
-            Fermion::electricCharge / Lepton::electricCharge;
-
+   // @todo The conjugate lepton runs over all generations, so that
+   // flavour-violating scalar-lepton couplings contribute as well, although
+   // only the coupling to the external lepton belongs to the diagram.
+   for (const auto& conjLeptonIndices: index_range<typename Lepton::lorentz_conjugate>()) {
+      for (const auto& scalarIndices: index_range<Scalar>()) {
+         const auto leptonVertex = LeptonVertex::evaluate(
+            concatenate(scalarIndices, conjLeptonIndices, indices), context);
          const std::complex<double> zrm = leptonVertex.right();
          const std::complex<double> zlm = leptonVertex.left();
-         const std::complex<double> zrf = fermionVertex.right();
-         const std::complex<double> zlf = fermionVertex.left();
 
-         const double coeffA = std::real((zrf + zlf) * (zrm + zlm));
-         const double coeffB = std::real((zlf - zrf) * (zrm - zlm));
+         if (zrm == 0. && zlm == 0.) {
+            continue;
+         }
 
-         const double massRatioSquared = Sqr(fermionMass / scalarMass);
+         const auto scalarMass = context.mass<Scalar>(scalarIndices);
 
-         const double part1 = coeffA == 0 ? 0 : coeffA * BarrZeeLoopFS(massRatioSquared);
-         const double part2 = coeffB == 0 ? 0 : coeffB * BarrZeeLoopFP(massRatioSquared);
+         for (const auto& fermionIndices: index_range<Fermion>()) {
+            if (cxx_diagrams::isSMField<Fermion>(fermionIndices) &&
+                cxx_diagrams::isSMField<Scalar>(scalarIndices)) {
+               continue;
+            }
 
-         const double preFactor = 4 * twoLoop * Sqr(unit_charge(context) * fermionChargeCount)
-            * ml_pole / fermionMass;
+            const auto fermionVertex = FermionVertex::evaluate(
+               concatenate(scalarIndices, fermionIndices, fermionIndices), context);
 
-         res += preFactor * (part1 + part2);
+            const auto fermionMass = context.mass<Fermion>(fermionIndices);
+
+            const std::complex<double> zrf = fermionVertex.right();
+            const std::complex<double> zlf = fermionVertex.left();
+
+            const double coeffA = std::real((zrf + zlf) * (zrm + zlm));
+            const double coeffB = std::real((zlf - zrf) * (zrm - zlm));
+
+            const double massRatioSquared = Sqr(fermionMass / scalarMass);
+
+            const double part1 = coeffA == 0 ? 0 : coeffA * BarrZeeLoopFS(massRatioSquared);
+            const double part2 = coeffB == 0 ? 0 : coeffB * BarrZeeLoopFP(massRatioSquared);
+
+            const double preFactor = 4 * twoLoop * Sqr(unit_charge(context) * fermionChargeCount)
+               * ml_pole / fermionMass;
+
+            res += preFactor * (part1 + part2);
+         }
       }
    }
 
@@ -477,81 +491,67 @@ Lepton, Fermion, Scalar
                          Fermion
                          >;
 
+   static constexpr double fermionChargeCount =
+      Fermion::electricCharge / Lepton::electricCharge;
+
+   const typename field_indices<fields::ZBoson>::type zIndices{};
+   const auto leptonZVertex = LeptonZVertex::evaluate(
+      concatenate(zIndices, indices, indices), context);
+   const std::complex<double> zmzr = leptonZVertex.right();
+   const std::complex<double> zmzl = leptonZVertex.left();
+   const double gvm = 0.5*(zmzr.real() + zmzl.real());
+   const auto zMass = context.mass<fields::ZBoson>(zIndices);
+
    double res = 0.0;
 
-   for (const auto& index1: index_range<LeptonVertex>()) {
-      for (const auto& index2: index_range<FermionVertex>()) {
-         for (const auto& indexLeptonZ: index_range<LeptonZVertex>()) {
-            for (const auto& indexFermionZ: index_range<FermionZVertex>()) {
-               const auto leptonIndices = LeptonVertex::template indices_of_field<2>(index1);
+   // @todo The conjugate lepton runs over all generations, so that
+   // flavour-violating scalar-lepton couplings contribute as well, although
+   // only the coupling to the external lepton belongs to the diagram.
+   for (const auto& conjLeptonIndices: index_range<typename Lepton::lorentz_conjugate>()) {
+      for (const auto& scalarIndices: index_range<Scalar>()) {
+         const auto leptonVertex = LeptonVertex::evaluate(
+            concatenate(scalarIndices, conjLeptonIndices, indices), context);
+         const std::complex<double> zrm = leptonVertex.right();
+         const std::complex<double> zlm = leptonVertex.left();
 
-               if (leptonIndices != indices) {
-                  continue;
-               }
+         if (zrm == 0. && zlm == 0.) {
+            continue;
+         }
 
-               if ((leptonIndices != LeptonZVertex::template indices_of_field<2>(indexLeptonZ)) ||
-                   (leptonIndices != LeptonZVertex::template indices_of_field<1>(indexLeptonZ))) {
-                  continue;
-               }
+         const auto scalarMass = context.mass<Scalar>(scalarIndices);
 
-               const auto scalarIndices = LeptonVertex::template indices_of_field<0>(index1);
-               const auto fermionIndices = FermionVertex::template indices_of_field<1>(index2);
-
-               if (cxx_diagrams::isSMField<Fermion>(fermionIndices) &&
-                   cxx_diagrams::isSMField<Scalar>(scalarIndices)) {
-                  continue;
-               }
-
-               if (scalarIndices != FermionVertex::template indices_of_field<0>(index2)) {
-                  continue;
-               }
-
-               if (fermionIndices != FermionVertex::template indices_of_field<2>(index2)) {
-                  continue;
-               }
-
-               if ((fermionIndices != FermionZVertex::template indices_of_field<2>(indexFermionZ)) ||
-                   (fermionIndices != FermionZVertex::template indices_of_field<1>(indexFermionZ))) {
-                  continue;
-               }
-
-               const auto leptonVertex = LeptonVertex::evaluate(index1, context);
-               const auto fermionVertex = FermionVertex::evaluate(index2, context);
-               const auto leptonZVertex = LeptonZVertex::evaluate(indexLeptonZ, context);
-               const auto fermionZVertex = FermionZVertex::evaluate(indexFermionZ, context);
-
-               const auto fermionMass = context.mass<Fermion>(fermionIndices);
-               const auto scalarMass = context.mass<Scalar>(scalarIndices);
-               const auto zMass = context.mass<fields::ZBoson>({ });
-
-               static constexpr double fermionChargeCount =
-                  Fermion::electricCharge / Lepton::electricCharge;
-
-               const std::complex<double> zrm = leptonVertex.right();
-               const std::complex<double> zlm = leptonVertex.left();
-               const std::complex<double> zrf = fermionVertex.right();
-               const std::complex<double> zlf = fermionVertex.left();
-               const std::complex<double> zmzr = leptonZVertex.right();
-               const std::complex<double> zmzl = leptonZVertex.left();
-               const std::complex<double> zfzr = fermionZVertex.right();
-               const std::complex<double> zfzl = fermionZVertex.left();
-
-               const double gvm = 0.5*(zmzr.real() + zmzl.real());
-               const double gvf = 0.5*(zfzr.real() + zfzl.real());
-               const double coeffA = std::real((zrf + zlf) * (zrm + zlm));
-               const double coeffB = std::real((zlf - zrf) * (zrm - zlm));
-
-               const double x = Sqr(fermionMass / scalarMass);
-               const double y = Sqr(fermionMass / zMass);
-
-               const double part1 = coeffA == 0 ? 0 : coeffA * BarrZeeLoopFSZ(x, y);
-               const double part2 = coeffB == 0 ? 0 : coeffB * BarrZeeLoopFPZ(x, y);
-
-               const double preFactor = 4 * twoLoop * fermionChargeCount * gvm * gvf
-                  * ml_pole / fermionMass;
-
-               res += preFactor * (part1 + part2);
+         for (const auto& fermionIndices: index_range<Fermion>()) {
+            if (cxx_diagrams::isSMField<Fermion>(fermionIndices) &&
+                cxx_diagrams::isSMField<Scalar>(scalarIndices)) {
+               continue;
             }
+
+            const auto fermionVertex = FermionVertex::evaluate(
+               concatenate(scalarIndices, fermionIndices, fermionIndices), context);
+            const auto fermionZVertex = FermionZVertex::evaluate(
+               concatenate(zIndices, fermionIndices, fermionIndices), context);
+
+            const auto fermionMass = context.mass<Fermion>(fermionIndices);
+
+            const std::complex<double> zrf = fermionVertex.right();
+            const std::complex<double> zlf = fermionVertex.left();
+            const std::complex<double> zfzr = fermionZVertex.right();
+            const std::complex<double> zfzl = fermionZVertex.left();
+
+            const double gvf = 0.5*(zfzr.real() + zfzl.real());
+            const double coeffA = std::real((zrf + zlf) * (zrm + zlm));
+            const double coeffB = std::real((zlf - zrf) * (zrm - zlm));
+
+            const double x = Sqr(fermionMass / scalarMass);
+            const double y = Sqr(fermionMass / zMass);
+
+            const double part1 = coeffA == 0 ? 0 : coeffA * BarrZeeLoopFSZ(x, y);
+            const double part2 = coeffB == 0 ? 0 : coeffB * BarrZeeLoopFPZ(x, y);
+
+            const double preFactor = 4 * twoLoop * fermionChargeCount * gvm * gvf
+               * ml_pole / fermionMass;
+
+            res += preFactor * (part1 + part2);
          }
       }
    }
@@ -578,53 +578,49 @@ Lepton, ChargedScalar, NeutralScalar
                          typename ChargedScalar::lorentz_conjugate
                          >;
 
+   static constexpr double scalarChargeCount =
+      ChargedScalar::electricCharge / Lepton::electricCharge;
+
    double res = 0.0;
 
-   for (const auto& index1: index_range<LeptonVertex>()) {
-      for (const auto& index2: index_range<ScalarVertex>()) {
-         const auto leptonIndices = LeptonVertex::template indices_of_field<2>(index1);
-
-         if (leptonIndices != indices) {
-            continue;
-         }
-
-         const auto neutralScalarIndices = LeptonVertex::template indices_of_field<0>(index1);
-         const auto chargedScalarIndices = ScalarVertex::template indices_of_field<1>(index2);
-
-         if (cxx_diagrams::isSMField<ChargedScalar>(chargedScalarIndices) &&
-             cxx_diagrams::isSMField<NeutralScalar>(neutralScalarIndices)) {
-            continue;
-         }
-
-         if (neutralScalarIndices != ScalarVertex::template indices_of_field<0>(index2)) {
-            continue;
-         }
-
-         if (chargedScalarIndices != ScalarVertex::template indices_of_field<2>(index2)) {
-            continue;
-         }
-
-         const auto leptonVertex = LeptonVertex::evaluate(index1, context);
-         const auto scalarVertex = ScalarVertex::evaluate(index2, context);
-
-         const auto chargedScalarMass = context.mass<ChargedScalar>(chargedScalarIndices);
-         const auto neutralScalarMass = context.mass<NeutralScalar>(neutralScalarIndices);
-
-         static constexpr double scalarChargeCount =
-            ChargedScalar::electricCharge / Lepton::electricCharge;
-
+   // @todo The conjugate lepton runs over all generations, so that
+   // flavour-violating scalar-lepton couplings contribute as well, although
+   // only the coupling to the external lepton belongs to the diagram.
+   for (const auto& conjLeptonIndices: index_range<typename Lepton::lorentz_conjugate>()) {
+      for (const auto& neutralScalarIndices: index_range<NeutralScalar>()) {
+         const auto leptonVertex = LeptonVertex::evaluate(
+            concatenate(neutralScalarIndices, conjLeptonIndices, indices), context);
          const std::complex<double> zrm = leptonVertex.right();
          const std::complex<double> zlm = leptonVertex.left();
-         const std::complex<double> zss = scalarVertex.value();
 
-         const double coeff = std::real((zrm + zlm) * zss);
+         if (zrm == 0. && zlm == 0.) {
+            continue;
+         }
 
-         const double massRatioSquared = Sqr(chargedScalarMass / neutralScalarMass);
+         const auto neutralScalarMass = context.mass<NeutralScalar>(neutralScalarIndices);
 
-         const double preFactor = 4 * twoLoop * Sqr(unit_charge(context) * scalarChargeCount)
-            * ml_pole / Sqr(neutralScalarMass);
+         for (const auto& chargedScalarIndices: index_range<ChargedScalar>()) {
+            if (cxx_diagrams::isSMField<ChargedScalar>(chargedScalarIndices) &&
+                cxx_diagrams::isSMField<NeutralScalar>(neutralScalarIndices)) {
+               continue;
+            }
 
-         res += preFactor * coeff * BarrZeeLoopS(massRatioSquared);
+            const auto scalarVertex = ScalarVertex::evaluate(
+               concatenate(neutralScalarIndices, chargedScalarIndices, chargedScalarIndices), context);
+
+            const auto chargedScalarMass = context.mass<ChargedScalar>(chargedScalarIndices);
+
+            const std::complex<double> zss = scalarVertex.value();
+
+            const double coeff = std::real((zrm + zlm) * zss);
+
+            const double massRatioSquared = Sqr(chargedScalarMass / neutralScalarMass);
+
+            const double preFactor = 4 * twoLoop * Sqr(unit_charge(context) * scalarChargeCount)
+               * ml_pole / Sqr(neutralScalarMass);
+
+            res += preFactor * coeff * BarrZeeLoopS(massRatioSquared);
+         }
       }
    }
 
@@ -650,53 +646,49 @@ Lepton, Vector, Scalar
                          typename Vector::lorentz_conjugate
                          >;
 
+   static constexpr double vectorChargeCount =
+      Vector::electricCharge / Lepton::electricCharge;
+
    double res = 0.0;
 
-   for (const auto& index1: index_range<LeptonVertex>()) {
-      for (const auto& index2: index_range<VectorVertex>()) {
-         const auto leptonIndices = LeptonVertex::template indices_of_field<2>(index1);
-
-         if (leptonIndices != indices) {
-            continue;
-         }
-
-         const auto scalarIndices = LeptonVertex::template indices_of_field<0>(index1);
-         const auto vectorIndices = VectorVertex::template indices_of_field<1>(index2);
-
-         if (cxx_diagrams::isSMField<Vector>(vectorIndices) &&
-             cxx_diagrams::isSMField<Scalar>(scalarIndices)) {
-            continue;
-         }
-
-         if (scalarIndices != VectorVertex::template indices_of_field<0>(index2)) {
-            continue;
-         }
-
-         if (vectorIndices != VectorVertex::template indices_of_field<2>(index2)) {
-            continue;
-         }
-
-         const auto leptonVertex = LeptonVertex::evaluate(index1, context);
-         const auto vectorVertex = VectorVertex::evaluate(index2, context);
-
-         const auto vectorMass = context.mass<Vector>(vectorIndices);
-         const auto scalarMass = context.mass<Scalar>(scalarIndices);
-
-         static constexpr double vectorChargeCount =
-            Vector::electricCharge / Lepton::electricCharge;
-
+   // @todo The conjugate lepton runs over all generations, so that
+   // flavour-violating scalar-lepton couplings contribute as well, although
+   // only the coupling to the external lepton belongs to the diagram.
+   for (const auto& conjLeptonIndices: index_range<typename Lepton::lorentz_conjugate>()) {
+      for (const auto& scalarIndices: index_range<Scalar>()) {
+         const auto leptonVertex = LeptonVertex::evaluate(
+            concatenate(scalarIndices, conjLeptonIndices, indices), context);
          const std::complex<double> zrm = leptonVertex.right();
          const std::complex<double> zlm = leptonVertex.left();
-         const std::complex<double> zsv = vectorVertex.value();
 
-         const double coeff = std::real((zrm + zlm) * zsv);
+         if (zrm == 0. && zlm == 0.) {
+            continue;
+         }
 
-         const double massRatioSquared = Sqr(vectorMass / scalarMass);
+         const auto scalarMass = context.mass<Scalar>(scalarIndices);
 
-         const double preFactor = - 2 * twoLoop * Sqr(unit_charge(context) * vectorChargeCount)
-            * ml_pole / Sqr(vectorMass);
+         for (const auto& vectorIndices: index_range<Vector>()) {
+            if (cxx_diagrams::isSMField<Vector>(vectorIndices) &&
+                cxx_diagrams::isSMField<Scalar>(scalarIndices)) {
+               continue;
+            }
 
-         res += preFactor * coeff * BarrZeeLoopV(massRatioSquared);
+            const auto vectorVertex = VectorVertex::evaluate(
+               concatenate(scalarIndices, vectorIndices, vectorIndices), context);
+
+            const auto vectorMass = context.mass<Vector>(vectorIndices);
+
+            const std::complex<double> zsv = vectorVertex.value();
+
+            const double coeff = std::real((zrm + zlm) * zsv);
+
+            const double massRatioSquared = Sqr(vectorMass / scalarMass);
+
+            const double preFactor = - 2 * twoLoop * Sqr(unit_charge(context) * vectorChargeCount)
+               * ml_pole / Sqr(vectorMass);
+
+            res += preFactor * coeff * BarrZeeLoopV(massRatioSquared);
+         }
       }
    }
 

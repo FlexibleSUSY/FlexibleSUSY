@@ -1,5 +1,4 @@
 include test/SOFTSUSY/module.mk
--include test/FlexibleDecay.mk
 
 DIR      := test
 MODNAME  := test
@@ -103,6 +102,7 @@ TEST_SRC := \
 		$(DIR)/test_string_utils.cpp \
 		$(DIR)/test_threshold_corrections.cpp \
 		$(DIR)/test_threshold_loop_functions.cpp \
+		$(DIR)/test_type_list.cpp \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_hh_deriv.cpp \
@@ -351,7 +351,7 @@ TEST_SRC += \
 		$(DIR)/test_MRSSM2_mw_calculation.cpp \
 		$(DIR)/test_MRSSM2_l_to_lgamma.cpp
 endif
-ifeq ($(WITH_MRSSM2) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_MRSSM2) $(FLEXIBLEDECAY_MRSSM2), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_MRSSM2_FlexibleDecay.cpp \
@@ -377,6 +377,11 @@ ifeq ($(WITH_CMSSMSemiAnalytic), yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMSemiAnalytic_ewsb.cpp \
 		$(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.cpp
+endif
+
+ifeq ($(WITH_CMSSMSemiAnalyticTemporary), yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.cpp
 endif
 
 ifeq ($(WITH_CMSSMCPVSemiAnalytic), yes)
@@ -422,7 +427,7 @@ TEST_SRC += \
 		$(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
-ifeq ($(WITH_THDMII) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_THDMII) $(FLEXIBLEDECAY_THDMII), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_THDMII_FlexibleDecay.cpp
@@ -592,13 +597,14 @@ ifeq ($(WITH_MSSM),yes)
 TEST_SH += \
 		$(DIR)/test_standalone.sh
 TEST_SRC += \
+		$(DIR)/test_MSSM_beta_function_benchmark.cpp \
 		$(DIR)/test_MSSM_self_energy_matrices.cpp
 endif
 ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
 TEST_SH += \
 		$(DIR)/test_MSSM_br_l_to_3l.sh
 endif
-ifeq ($(WITH_MSSM) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_MSSM) $(FLEXIBLEDECAY_MSSM), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_MSSM_FlexibleDecay.cpp \
@@ -625,7 +631,8 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_slha_input.cpp \
 		$(DIR)/test_CMSSM_two_loop_spectrum.cpp \
 		$(DIR)/test_CMSSM_info.cpp \
-		$(DIR)/test_CMSSM_mw_calculation.cpp
+		$(DIR)/test_CMSSM_mw_calculation.cpp \
+		$(DIR)/test_CMSSM_symmetric_beta.cpp
 endif
 
 ifeq ($(WITH_NMSSM),yes)
@@ -660,7 +667,7 @@ ifeq ($(WITH_SM) $(ENABLE_META),yes yes)
 TEST_SRC += \
 		$(DIR)/test_SM_cxxdiagrams.cpp
 endif
-ifeq ($(WITH_SM) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_SM) $(FLEXIBLEDECAY_SM), yes yes)
 TEST_SRC += \
 		$(DIR)/test_SM_cxxvertices.cpp
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
@@ -766,7 +773,7 @@ ifeq ($(ENABLE_COLLIER),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSMCPV_mu_e_conversion.cpp
 endif
-ifeq ($(ENABLE_FLEXIBLEDECAY), yes)
+ifeq ($(FLEXIBLEDECAY_MSSMCPV), yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_MSSMCPV_FlexibleDecay.cpp \
@@ -975,11 +982,12 @@ $(DIR)/test_amm_loop_functions.x: CPPFLAGS += -DTEST_DATA_DIR="\"test/data/amm_l
 $(DIR)/test_lilith_interface.d $(DIR)/test_lilith_interface.x: CPPFLAGS += $(PYTHONFLAGS)
 
 # libflexisusy (experimental_constraints.o) and the SM library in
-# HIGGSTOOLSLIBS need each other, so libflexisusy is repeated after it
+# HIGGSTOOLSLIBS need each other, so libflexisusy is repeated after it,
+# followed by the archives it needs (loop library wrappers, Fortran utils)
 $(DIR)/test_lilith_interface.x: $(DIR)/test_lilith_interface.o
 		@$(MSG)
 		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
-		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI)) \
+		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
 		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
 
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) distclean-$(MODNAME) \
@@ -1219,6 +1227,8 @@ endif
 
 $(DIR)/test_MSSM_FlexibleDecay.x: $(LIBMSSM)
 
+$(DIR)/test_MSSM_beta_function_benchmark.x: $(LIBMSSM)
+
 $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
@@ -1258,6 +1268,8 @@ $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
+
+$(DIR)/test_CMSSM_symmetric_beta.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_info.x: $(LIBCMSSM)
 
@@ -1429,6 +1441,8 @@ $(DIR)/test_CMSSMSemiAnalytic_consistent_solutions.x: $(LIBCMSSMSemiAnalytic) $(
 $(DIR)/test_CMSSMSemiAnalytic_ewsb_solution.x: $(LIBCMSSMSemiAnalytic) $(LIBCMSSM)
 
 $(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMSemiAnalytic)
+
+$(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.x: $(LIBCMSSMSemiAnalyticTemporary)
 
 $(DIR)/test_CMSSMCPVSemiAnalytic_ewsb.x: $(LIBCMSSMCPVSemiAnalytic)
 
