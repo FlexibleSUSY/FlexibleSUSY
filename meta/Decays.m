@@ -2461,6 +2461,21 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
                  Global` on a subkernel but in SARAH` on the main kernel. *)
               ParallelEvaluate[Off[Susyno`LieGroups`M::shdw, FlexibleSUSY`M::shdw], DistributedContexts->None];
               ParallelEvaluate[(BeginPackage[#];EndPackage[];)& /@ contextsToDistribute, DistributedContexts->All];
+              (* ParallelMap would distribute the definitions that the decays
+                 depend on itself.  Among them are SARAH's
+                 InvMat[n][a__Integer] = result[[a]], defined with Set, so
+                 that collecting them on the main kernel evaluates
+                 result[[a]] with the symbol a and gives harmless
+                 Part::pkspec1 messages (SARAH silences them when it makes
+                 the definitions).  They are distributed here, with only
+                 these messages silenced; Quiet around ParallelMap would
+                 also hide messages from the subkernels. *)
+              With[{decays = Flatten[Last /@ particleDecays, 1]},
+                 Quiet[
+                    DistributeDefinitions[CreateTotalAmplitudeSpecialization, decays],
+                    {Part::pkspec1}
+                 ]
+              ];
               specializations =
                  AbsoluteTiming@ParallelMap[
                     CreateTotalAmplitudeSpecialization[#, modelName]&,
