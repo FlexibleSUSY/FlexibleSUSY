@@ -5882,14 +5882,12 @@ void CLASSNAME::calculate_hh_decays()
          return effC.particle == field_as_string<hh>({});});
       found->width = decays.get_total_width();
       found->mass = context.physical_mass<hh>({});
-      // trilinear self-coupling, with the sign of hh fixed by an SM-like
-      // sign of its coupling to W bosons, as in the BSM models
-      // (meta/Decays.m, CreateEffectiveCouplingsLambda)
-      const auto ghhh =
-         std::real(Vertex<hh, hh, hh>::evaluate({}, context).value());
-      const auto ghWW =
-         std::real(Vertex<hh, WpBoson, WmBoson>::evaluate({}, context).value());
-      found->lam = ghWW < 0 ? -ghhh : ghhh;
+      // trilinear self-coupling and sign of the coupling to W bosons,
+      // as in the BSM models (meta/Decays.m,
+      // CreateEffectiveCouplingsLambdaAndSign)
+      found->lam = std::real(Vertex<hh, hh, hh>::evaluate({}, context).value());
+      found->set_hWW_sign(std::real(
+         Vertex<hh, WpBoson, WmBoson>::evaluate({}, context).value()));
    }
 }
 

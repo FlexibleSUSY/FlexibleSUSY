@@ -1063,40 +1063,37 @@ EffectiveCouplingsWVertex[particle_] :=
          {particle, Susyno`LieGroups`conj[Wm], Wm}];
 
 GetVerticesForEffectiveCouplings[particles_List] :=
-    Module[{vertices},
-           vertices = Function[p,
-              If[Vertices`IsNonZeroVertex[EffectiveCouplingsTrilinearVertex[p], True],
-                 Select[{EffectiveCouplingsTrilinearVertex[p], EffectiveCouplingsWVertex[p]},
-                        Vertices`IsNonZeroVertex[#, True]&],
-                 {}
-              ]
-           ] /@ Select[particles, IsEffectiveCouplingsParticle];
-           Flatten[vertices, 1]
-          ];
+    Flatten[
+       Function[p,
+          Select[{EffectiveCouplingsTrilinearVertex[p], EffectiveCouplingsWVertex[p]},
+                 Vertices`IsNonZeroVertex[#, True]&]
+       ] /@ Select[particles, IsEffectiveCouplingsParticle],
+       1];
 
 Utils`MakeUnknownInputDefinition[GetVerticesForEffectiveCouplings];
 
-(* C++ code that sets the trilinear self-coupling of particle (lam), from
-   which kappa_lambda for HiggsTools is calculated.  The coupling changes
-   its sign under particle -> -particle, so the field sign is fixed by an
-   SM-like sign of the coupling to W bosons (as the other effective
-   couplings, which are calculated from widths, are positive). *)
-CreateEffectiveCouplingsLambda[particle_, particleDim_Integer] :=
+(* C++ code that sets the trilinear self-coupling of particle (lam) and the
+   sign of its coupling to W bosons (hWW_sign), both in the field basis of
+   the model.  The overall sign of a mass eigenstate is arbitrary, so
+   get_normalized_effective_couplings uses hWW_sign to fix it before the
+   signed couplings (lam and the Yukawa couplings) are normalized. *)
+CreateEffectiveCouplingsLambdaAndSign[particle_, particleDim_Integer] :=
     Module[{idx = If[particleDim > 1, "gI1", ""], fieldIndices, p = CXXDiagrams`CXXNameOfField[particle]},
            fieldIndices[f_String, i_String] := "typename cxx_diagrams::field_indices<" <> f <> ">::type {" <> i <> "}";
-           If[!Vertices`IsNonZeroVertex[EffectiveCouplingsTrilinearVertex[particle], True],
-              Return["// the trilinear self-coupling vanishes\nfound->lam = 0.;\n"]
-           ];
-           "const auto ghhh = std::real(Vertex<" <> StringRiffle[Table[p, {3}], ", "] <> ">::evaluate(concatenate(" <>
-              StringRiffle[Table[fieldIndices[p, idx], {3}], ", "] <> "), context).value());\n" <>
+           If[Vertices`IsNonZeroVertex[EffectiveCouplingsTrilinearVertex[particle], True],
+              "found->lam = std::real(Vertex<" <> StringRiffle[Table[p, {3}], ", "] <> ">::evaluate(concatenate(" <>
+                 StringRiffle[Table[fieldIndices[p, idx], {3}], ", "] <> "), context).value());\n",
+              "// the trilinear self-coupling vanishes\nfound->lam = 0.;\n"
+           ] <>
            If[Vertices`IsNonZeroVertex[EffectiveCouplingsWVertex[particle], True],
-              "const auto ghWW = std::real(Vertex<" <> p <> ", WpBoson, WmBoson>::evaluate(concatenate(" <>
+              "found->set_hWW_sign(std::real(Vertex<" <> p <> ", WpBoson, WmBoson>::evaluate(concatenate(" <>
                  fieldIndices[p, idx] <> ", " <> fieldIndices["WpBoson", ""] <> ", " <> fieldIndices["WmBoson", ""] <>
-                 "), context).value());\n" <>
-              "found->lam = ghWW < 0 ? -ghhh : ghhh;\n",
-              "found->lam = ghhh;\n"
+                 "), context).value()));\n",
+              "// the coupling to W bosons vanishes\nfound->hWW_sign = 0;\n"
            ]
           ];
+
+Utils`MakeUnknownInputDefinition[CreateEffectiveCouplingsLambdaAndSign];
 
 CreateDecaysCalculationFunction[decaysList_] :=
     Module[{particle = First[decaysList], particleDim, particleStart,
@@ -1197,7 +1194,7 @@ CreateDecaysCalculationFunction[decaysList_] :=
                   "found->calculate_undetected_br();\n" <>
                   "found->CP = CP_property::" <> If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], "undefined", "even"], "odd"] <> ";\n" <>
                   "found->pdgid = " <> ToString@particle <> "::pdgids.at(" <> If[particleDim > 1, "gI1", "0"] <> ");\n" <>
-                  CreateEffectiveCouplingsLambda[particle, particleDim]
+                  CreateEffectiveCouplingsLambdaAndSign[particle, particleDim]
                   ] <>
                   "}\n"] <>
                   "}\n"],

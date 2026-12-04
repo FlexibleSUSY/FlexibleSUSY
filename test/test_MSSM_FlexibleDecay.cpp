@@ -10,6 +10,9 @@
 #include "decays/MSSM_decays.hpp"
 #include "decays/experimental_constraints.hpp"
 
+#include <complex>
+#include <utility>
+
 using namespace flexiblesusy;
 
 BOOST_AUTO_TEST_CASE( test_MSSM_FlexibleDecay )
@@ -913,7 +916,69 @@ Block MSOFT Q= 8.64566212E+02
          // tree-level MSSM: about (M_Z/m_h)^2 in the decoupling limit
          BOOST_CHECK_GT(effc.lam, 0.3);
          BOOST_CHECK_LT(effc.lam, 0.8);
+         // SM-like signs of the Yukawa couplings
+         BOOST_CHECK_GT(effc.tt.second.real(), 0.8);
+         BOOST_CHECK_LT(effc.tt.second.real(), 1.2);
+         BOOST_CHECK_GT(effc.bb.second.real(), 0.);
+         BOOST_CHECK_GT(effc.cc.second.real(), 0.);
+         BOOST_CHECK_GT(effc.tautau.second.real(), 0.);
+         BOOST_CHECK_GT(effc.mumu.second.real(), 0.);
       }
    }
    BOOST_CHECK(found_h);
+
+   // -----------------------------------------------------
+   // the sign of a mass eigenstate is arbitrary: flipping it (all signed
+   // couplings and the sign of the hWW vertex) must not change the
+   // normalized couplings, also if the sign is fixed by the top Yukawa
+   // coupling, without a coupling to W bosons
+
+   const auto flip_sign = [](NeutralHiggsEffectiveCouplings effc,
+                             int hWW_sign) {
+      for (auto* c : {&effc.dd, &effc.uu, &effc.ss, &effc.cc, &effc.bb,
+                      &effc.tt, &effc.ee, &effc.mumu, &effc.tautau}) {
+         c->second = -c->second;
+      }
+      effc.lam = -effc.lam;
+      effc.hWW_sign = hWW_sign;
+      return effc;
+   };
+
+   EffectiveCoupling_list flipped_effc, flipped_no_W_effc;
+   for (const auto& effc : decays_effc.get_neutral_higgs_effc()) {
+      if (effc.particle == "hh(1)") {
+         BOOST_CHECK_NE(effc.hWW_sign, 0);
+         flipped_effc.push_back(flip_sign(effc, -effc.hWW_sign));
+         flipped_no_W_effc.push_back(flip_sign(effc, 0));
+      }
+      if (effc.CP == CP_property::odd) {
+         BOOST_CHECK_EQUAL(effc.hWW_sign, 0);
+      }
+   }
+
+   const auto check_equal_couplings =
+      [](NeutralHiggsEffectiveCouplings const& a,
+         NeutralHiggsEffectiveCouplings const& b) {
+         for (const auto& [ca, cb] :
+              {std::pair{a.dd, b.dd}, std::pair{a.uu, b.uu},
+               std::pair{a.ss, b.ss}, std::pair{a.cc, b.cc},
+               std::pair{a.bb, b.bb}, std::pair{a.tt, b.tt},
+               std::pair{a.ee, b.ee}, std::pair{a.mumu, b.mumu},
+               std::pair{a.tautau, b.tautau}}) {
+            BOOST_CHECK_EQUAL(ca.second.real(), cb.second.real());
+            BOOST_CHECK_EQUAL(ca.second.imag(), cb.second.imag());
+         }
+         BOOST_CHECK_EQUAL(a.lam, b.lam);
+      };
+
+   for (const auto* list : {&flipped_effc, &flipped_no_W_effc}) {
+      const auto normalized_flipped = get_normalized_effective_couplings(
+         *list, physical_input, qedqcd, settings, flexibledecay_settings_effc);
+      BOOST_REQUIRE_EQUAL(normalized_flipped.size(), 1);
+      for (const auto& effc : normalized_effc) {
+         if (effc.particle == "hh(1)") {
+            check_equal_couplings(effc, normalized_flipped[0]);
+         }
+      }
+   }
 }

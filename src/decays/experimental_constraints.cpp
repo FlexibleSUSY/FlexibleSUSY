@@ -39,6 +39,7 @@
 #include <boost/math/distributions/chi_squared.hpp>
 
 #include <algorithm>
+#include <complex>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -336,22 +337,44 @@ EffectiveCoupling_list get_normalized_effective_couplings(
          sm_decays.calculate_decays();
          const auto sm_input = sm_decays.get_neutral_higgs_effc();
 
-         // fermion channels are given as complex numbers
-         // we normalize to real part of SM coupling
-         // quarks
          NeutralHiggsEffectiveCouplings coups {el};
          coups.width_sm = sm_input[0].width;
-         coups.dd.second = std::abs(sm_input[0].dd.second) > 0 ? el.dd.second/sm_input[0].dd.second.real() : 0.;
-         coups.uu.second = std::abs(sm_input[0].uu.second) > 0 ? el.uu.second/sm_input[0].uu.second.real() : 0.;
-         coups.ss.second = std::abs(sm_input[0].ss.second) > 0 ? el.ss.second/sm_input[0].ss.second.real() : 0.;
-         coups.cc.second = std::abs(sm_input[0].cc.second) > 0 ? el.cc.second/sm_input[0].cc.second.real() : 0.;
-         coups.bb.second = std::abs(sm_input[0].bb.second) > 0 ? el.bb.second/sm_input[0].bb.second.real() : 0.;
-         using namespace std::complex_literals;
-         coups.tt.second = std::abs(sm_input[0].tt.second) > 0 ? (std::abs(el.tt.second.real()) + 1i*std::abs(el.tt.second.imag()))/std::abs(sm_input[0].tt.second.real()) : 0.;
+
+         // The fermion couplings (Re(S) + i Im(P)) and lam are signed and
+         // given in the field basis of each model, where the sign of a mass
+         // eigenstate is arbitrary.  It is fixed in both models by an SM-like
+         // sign of the hWW vertex.  The couplings to vector bosons come from
+         // partial widths and are non-negative.
+         const double sign_sm = sm_input[0].hWW_sign < 0 ? -1. : 1.;
+         const auto normalize = [sign_sm](std::complex<double> bsm,
+                                          std::complex<double> sm,
+                                          double sign) -> std::complex<double> {
+            const double ref = sign_sm * sm.real();
+            return ref != 0. ? sign * bsm / ref : 0.;
+         };
+         // without a coupling to W bosons (e.g. a CP-odd state) the sign is
+         // fixed by a positive coupling to top quarks instead
+         double sign = el.hWW_sign < 0 ? -1. : 1.;
+         if (el.hWW_sign == 0) {
+            const auto tt = normalize(el.tt.second, sm_input[0].tt.second, 1.);
+            if (tt.real() < 0. || (tt.real() == 0. && tt.imag() < 0.)) {
+               sign = -1.;
+            }
+         }
+
+         // quarks
+         coups.dd.second = normalize(el.dd.second, sm_input[0].dd.second, sign);
+         coups.uu.second = normalize(el.uu.second, sm_input[0].uu.second, sign);
+         coups.ss.second = normalize(el.ss.second, sm_input[0].ss.second, sign);
+         coups.cc.second = normalize(el.cc.second, sm_input[0].cc.second, sign);
+         coups.bb.second = normalize(el.bb.second, sm_input[0].bb.second, sign);
+         coups.tt.second = normalize(el.tt.second, sm_input[0].tt.second, sign);
          // leptons
-         coups.ee.second = std::abs(sm_input[0].ee.second)         > 0 ? el.ee.second/sm_input[0].ee.second.real()         : 0.;
-         coups.mumu.second = std::abs(sm_input[0].mumu.second)     > 0 ? el.mumu.second/sm_input[0].mumu.second.real()     : 0.;
-         coups.tautau.second = std::abs(sm_input[0].tautau.second) > 0 ? el.tautau.second/sm_input[0].tautau.second.real() : 0.;
+         coups.ee.second = normalize(el.ee.second, sm_input[0].ee.second, sign);
+         coups.mumu.second =
+            normalize(el.mumu.second, sm_input[0].mumu.second, sign);
+         coups.tautau.second =
+            normalize(el.tautau.second, sm_input[0].tautau.second, sign);
 
          // gauge bosons
          coups.WW.second = std::abs(sm_input[0].WW.second)         > 0 ? el.WW.second/sm_input[0].WW.second         : 0.;
@@ -360,7 +383,7 @@ EffectiveCoupling_list get_normalized_effective_couplings(
          coups.Zgam.second = std::abs(sm_input[0].Zgam.second)     > 0 ? el.Zgam.second/sm_input[0].Zgam.second     : 0.;
          coups.gg.second = std::abs(sm_input[0].gg.second)         > 0 ? el.gg.second/sm_input[0].gg.second         : 0.;
 
-         coups.lam = std::abs(sm_input[0].lam)       > 0 ? el.lam/sm_input[0].lam       : 0.;
+         coups.lam = normalize(el.lam, sm_input[0].lam, sign).real();
          normalized_effc_list.push_back(std::move(coups));
       }
    }
