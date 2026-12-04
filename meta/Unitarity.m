@@ -28,6 +28,11 @@ Begin["`Private`"];
 
 FSScatteringPairsSizes[pairs_] := Map[TreeMasses`GetDimension, pairs, {2}];
 
+(* Simplify, not FullSimplify: FullSimplify (Wolfram Engine 15.0) leaks
+   memory outside the kernel's own accounting (MemoryInUse), which
+   ClearSystemCache[] doesn't release.  In CSE6SSM it took 6.5 GB for the
+   311 non-zero elements and made the code generation run out of memory;
+   Simplify needs 0.4 GB, is 12x faster and gives 14% longer C++ code. *)
 InfiniteS[a0Input_, generationSizes_, FSScatteringPairs_] := Module[{params = Parameters`FindAllParametersClassified[a0Input], paramsCPP, mixingCPP, a0, decrementIndices, removeFactor=16*Pi, inputPars},
    (* CPP definitions of parameters present in the expression *)
    paramsCPP =
@@ -69,7 +74,7 @@ InfiniteS[a0Input_, generationSizes_, FSScatteringPairs_] := Module[{params = Pa
                         ] <>
                         Nest[
                            TextFormatting`IndentText,
-                              WrapLines["const std::complex<double> temp = " <> ToString@CForm[FullSimplify[removeFactor*a0[[i,j]]] /. decrementIndices] <> ";\n"] <>
+                              WrapLines["const std::complex<double> temp = " <> ToString@CForm[Simplify[removeFactor*a0[[i,j]]] /. decrementIndices] <> ";\n"] <>
                                     With[
                                     {
                                        rowIdxStr = ToString[Plus@@Times@@@FSScatteringPairsSizes[Take[FSScatteringPairs, i-1]]] <> If[generationSizes[[i,j,1]] > 1, "+in1", ""] <>
@@ -133,15 +138,24 @@ InfiniteSLimit[amplitude_] :=
       If[FreeQ[a, s], Simplify[a], Limit[a, s -> Infinity]]
    ];
 
-GetScatteringMatrix[] := Module[{generationSizes, a0, a0InfiniteS, FSScatteringPairs, FSScatteringPairsSizes},
+GetScatteringMatrix[] := Module[{generationSizes, a0InfiniteS, FSScatteringPairs, FSScatteringPairsSizes},
    InitUnitarity[];
 
    (* only color neutral final states *)
    FSScatteringPairs = Select[scatteringPairs, (TreeMasses`GetColorRepresentation /@ #) == {S,S}&];
 
-   a0 = Outer[GetScatteringDiagrams[#1 -> #2]&, FSScatteringPairs, FSScatteringPairs, 1];
-   (* obviously 's' lives in Susyno`LieGroups` *)
-   a0InfiniteS = Map[InfiniteSLimit, a0, {2}];
+   (* The full amplitude of each pair is calculated and its limit
+      s -> infinity taken right away, so that only one full amplitude is
+      kept in memory at a time (all 136^2 of SE6SSM at once took about
+      3 GB).  InfiniteS[] fills the matrix from the elements with j >= i
+      only, so the others aren't calculated. *)
+   a0InfiniteS = Table[
+      If[j >= i,
+         InfiniteSLimit[GetScatteringDiagrams[FSScatteringPairs[[i]] -> FSScatteringPairs[[j]]]],
+         0
+      ],
+      {i, Length[FSScatteringPairs]}, {j, Length[FSScatteringPairs]}
+   ];
 
    generationSizes = Table[{i, j}, {i, Length[FSScatteringPairs]}, {j, Length[FSScatteringPairs]}];
    generationSizes = Apply[Join[TreeMasses`GetDimension /@ FSScatteringPairs[[#1]], TreeMasses`GetDimension /@ FSScatteringPairs[[#2]]]&, generationSizes, {2}];
