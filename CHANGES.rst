@@ -98,6 +98,13 @@ New features
   iteration.  This makes a spectrum point about 30% faster in the MSSM
   and MRSSM2 and 20% faster in the MSSMCPV.  The results don't change.
 
+* HiggsTools: the HiggsBounds and HiggsSignals datasets are now loaded
+  once per process and path, and reused by later calls.  In the
+  Mathematica interface (``FS<Model>CallHiggsTools``) a call now takes
+  about 1 ms instead of 0.5 s (HBDataSet 1.7) after the first one,
+  which speeds up parameter scans.  The results don't change.  Changes
+  of the dataset files are only seen after restarting the kernel.
+
 * Faster calculation of the weak mixing angle: the BSM vertex and box
   corrections to the muon decay (Δr) now calculate each coupling and
   loop function once instead of in every iteration of the innermost
