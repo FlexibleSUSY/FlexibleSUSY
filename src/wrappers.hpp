@@ -23,6 +23,7 @@
 #include <cmath>
 #include <complex>
 #include <limits>
+#include <numbers>
 #include <numeric>
 #include <sstream>
 #include <string>
@@ -42,10 +43,10 @@ namespace flexiblesusy {
 
 // Constants ///////////////////////////////////////////////////////////
 
-static constexpr double Pi             = 3.141592653589793;
-static constexpr double oneOver16Pi    = 0.019894367886486917; // 1/(16 Pi)
+static constexpr double Pi             = std::numbers::pi;
+static constexpr double oneOver16Pi    = 1/(16*Pi);
 static constexpr double oneOver16PiSqr = 6.332573977646110963e-03;
-static constexpr double oneOver4Pi     = 0.079577471545947668; // 1/(4 Pi)
+static constexpr double oneOver4Pi     = 1/(4*Pi);
 static constexpr double oneLoop        = 6.332573977646110963e-03;
 static constexpr double twoLoop        = 4.010149318236068752e-05;
 static constexpr double threeLoop      = 2.539456721913701978e-07;
@@ -441,34 +442,34 @@ auto MaxAbsValue(const Eigen::ArrayBase<Derived>& x) noexcept -> decltype(x.cwis
 
 // Max /////////////////////////////////////////////////////////////////
 
-template<typename T>
-T Max(T&&t) noexcept
+template <typename T>
+T Max(const T& t) noexcept
 {
-   return std::forward<T>(t);
+   return t;
 }
 
 template <typename T0, typename T1, typename... Ts>
-std::common_type_t<T0, T1, Ts...> Max(T0&& val1, T1&& val2, Ts&&... vs) noexcept
+std::common_type_t<T0, T1, Ts...> Max(const T0& val1, const T1& val2, const Ts&... vs) noexcept
 {
    if (val2 < val1)
-      return Max(val1, std::forward<Ts>(vs)...);
+      return Max(val1, vs...);
    else
-      return Max(val2, std::forward<Ts>(vs)...);
+      return Max(val2, vs...);
 }
 
-template<typename T>
-T Min(T&&t) noexcept
+template <typename T>
+T Min(const T& t) noexcept
 {
-   return std::forward<T>(t);
+   return t;
 }
 
 template <typename T0, typename T1, typename... Ts>
-std::common_type_t<T0, T1, Ts...> Min(T0&& val1, T1&& val2, Ts&&... vs) noexcept
+std::common_type_t<T0, T1, Ts...> Min(const T0& val1, const T1& val2, const Ts&... vs) noexcept
 {
    if (val2 < val1)
-      return Min(val2, std::forward<Ts>(vs)...);
+      return Min(val2, vs...);
    else
-      return Min(val1, std::forward<Ts>(vs)...);
+      return Min(val1, vs...);
 }
 
 // Sign /////////////////////////////////////////////////////////////////

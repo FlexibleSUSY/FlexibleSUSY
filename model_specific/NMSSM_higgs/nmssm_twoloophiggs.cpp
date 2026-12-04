@@ -20,6 +20,7 @@
 #include "mssm_twoloophiggs.hpp"
 #include "nmssm2loop.h"
 #include <cmath>
+#include <numbers>
 #include <utility>
 
 using namespace flexiblesusy::mssm_twoloophiggs;
@@ -79,7 +80,7 @@ Eigen::Matrix<double, 3, 3> self_energy_higgs_2loop_at_as_nmssm(
    double sxt, double cxt, double scale2, double tanb, double vev2,
    double lam, double svev, double as, double mu)
 {
-   const double gs = std::sqrt(as * 4. * M_PI);
+   const double gs = std::sqrt(as * 4. * std::numbers::pi);
 
    const Eigen::Matrix<double, 3, 3> se =
       self_energy_higgs_2loop_at_as_nmssm_with_tadpoles(
@@ -97,7 +98,7 @@ Eigen::Matrix<double, 3, 3> self_energy_higgs_2loop_ab_as_nmssm(
    double sxb, double cxb, double scale2, double cotb, double vev2,
    double lam, double svev, double as, double mu)
 {
-   const double gs = std::sqrt(as * 4. * M_PI);
+   const double gs = std::sqrt(as * 4. * std::numbers::pi);
 
    const Eigen::Matrix<double, 3, 3> se =
       self_energy_higgs_2loop_ab_as_nmssm_with_tadpoles(
@@ -115,7 +116,7 @@ Eigen::Matrix<double, 3, 3> self_energy_pseudoscalar_2loop_at_as_nmssm(
    double sxt, double cxt, double scale2, double tanb, double vev2,
    double lam, double svev, double as, double mu)
 {
-   const double gs = std::sqrt(as * 4. * M_PI);
+   const double gs = std::sqrt(as * 4. * std::numbers::pi);
 
    const Eigen::Matrix<double, 3, 3> se =
       self_energy_pseudoscalar_2loop_at_as_nmssm_with_tadpoles(
@@ -134,7 +135,7 @@ Eigen::Matrix<double, 3, 3> self_energy_pseudoscalar_2loop_ab_as_nmssm(
    double sxb, double cxb, double scale2, double cotb, double vev2,
    double lam, double svev, double as, double mu)
 {
-   const double gs = std::sqrt(as * 4. * M_PI);
+   const double gs = std::sqrt(as * 4. * std::numbers::pi);
 
    const Eigen::Matrix<double, 3, 3> se =
       self_energy_pseudoscalar_2loop_ab_as_nmssm_with_tadpoles(
