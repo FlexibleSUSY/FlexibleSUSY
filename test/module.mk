@@ -48,6 +48,7 @@ endif
 
 TEST_SRC := \
 		$(DIR)/test_amm_loop_functions.cpp \
+		$(DIR)/test_ffv_dipole_exact.cpp \
 		$(DIR)/test_ffv_loop_functions.cpp \
 		$(DIR)/test_command_line_options.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
