@@ -1,5 +1,6 @@
 #include "observable_problems.hpp"
 #include "observable_problems_format_slha.hpp"
+#include <algorithm>
 #include <iostream>
 #include <iterator>
 #include <string>
@@ -21,8 +22,14 @@ flexiblesusy::Observable_problems setup_errors()
 {
    flexiblesusy::Observable_problems op;
 
-   op.general.flag_thrown(nullptr);
+   {
+      // the message must be copied, as the exception is destroyed
+      // after the catch block
+      const std::string msg("test exception");
+      op.general.flag_thrown(msg);
+   }
    op.general.flag_non_perturbative_running(1.0);
+   op.general.flag_failed_rg_integration("too many steps", 2.0);
    op.a_muon.flag_non_perturbative_running(1.0);
 
    return op;
@@ -50,10 +57,35 @@ void test_error()
 {
    flexiblesusy::Observable_problems op = setup_errors();
    CHECK(op.have_problem());
-   CHECK(op.number_of_problems() == 3);
-   CHECK(count_lines(op) == 3);
+   CHECK(op.number_of_problems() == 4);
+   CHECK(count_lines(op) == 4);
 }
 
+bool contains_line(const flexiblesusy::Observable_problems& op,
+                   const std::string& line)
+{
+   std::vector<std::string> str;
+   copy_problem_strings(
+      op, std::back_insert_iterator<std::vector<std::string>>(str));
+   return std::find(str.begin(), str.end(), line) != str.end();
+}
+
+void test_messages()
+{
+   const flexiblesusy::Observable_problems op = setup_errors();
+   CHECK(op.general.get_thrown_message() == "test exception");
+   CHECK(contains_line(op, "all observables: test exception"));
+   CHECK(op.general.have_failed_rg_integration());
+   CHECK(op.general.get_failed_rg_integration_reason() == "too many steps");
+   CHECK(op.general.get_failed_rg_integration_scale() == 2.0);
+   CHECK(contains_line(
+      op,
+      "all observables: RG integration failed (too many steps) at Q = 2 GeV"));
+
+   flexiblesusy::Observable_problems op2;
+   op2.general.flag_thrown("");
+   CHECK(contains_line(op2, "all observables: unknown exception thrown"));
+}
 
 void test_print()
 {
@@ -82,6 +114,8 @@ int main()
    test_empty();
    std::cout << "----- test problems --------------------------\n";
    test_error();
+   std::cout << "----- test messages --------------------------\n";
+   test_messages();
    std::cout << "----- test ostream_iterator ------------------\n";
    test_print();
    std::cout << "----- test SLHA output -----------------------\n";

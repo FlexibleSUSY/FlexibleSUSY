@@ -178,6 +178,15 @@ New features
   violated by 18% due to higher-order effects``.  Before, it was only
   printed on the terminal and didn't name the decay.
 
+* When the low-energy observables can't be calculated, the ``OBSINFO``
+  block now says why: an error during the calculation shows its message
+  instead of "unknown exception thrown", and a failed RG running to the
+  scale of the observables is reported as "RG integration failed
+  (<reason>) at Q = ... GeV", as in ``SPINFO``, instead of
+  "non-perturbative running".  In the Mathematica interface, such a
+  failure is flagged as ``FailedRGIntegration`` instead of
+  ``NonPerturbative``.
+
 Fixed bugs
 ----------
 
