@@ -145,6 +145,15 @@ New features
   the SM and about 9% faster in the MSSM.  B0 is also more precise now (see
   "Fixed bugs").
 
+* Faster loop functions at zero momentum (B0, C0, D0, C00, D00 and the
+  derivative of B0 in the softsusy library): their divided differences
+  now evaluate each logarithm once instead of once per path of the
+  recursion, use x*x instead of std::pow, and truncate the Taylor series
+  for nearly degenerate masses where the remaining terms are negligible.
+  This makes a spectrum point about 17% faster in the MSSM and 10%
+  faster in the MSSMCPV.  The results change only at the level of
+  rounding errors.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
