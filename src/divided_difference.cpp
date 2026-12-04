@@ -114,8 +114,9 @@ double divided_difference_taylor(Log_kernel k,
    const double log_c = std::log(c);
    const double u_max = 0.5 * (hi - lo) / c;
 
-   int n_terms = std::max(1, 3 - order);
-   for (double bound = 1.; n_terms < max_terms; n_terms++) {
+   int n_terms = 0;
+   double bound = 1.;
+   for (n_terms = std::max(1, 3 - order); n_terms < max_terms; n_terms++) {
       bound *= u_max * (order + n_terms) / n_terms;
       if (bound <= 1e-18) {
          break;
