@@ -56,6 +56,15 @@ own format: SelfEnergies`FSSelfEnergy[particle, expression]";
 ConvertSarahTadpoles::usage="converts SARAH's tadpoles to our own
 format: SelfEnergies`Tadpole[particle, expression]";
 
+TabulateCalls::usage="TabulateCalls[terms, couplingHeads, ext, fixed]
+converts the terms (simplified with Parameters`SimplifyForCConversion)
+to C++ strings in which the loop functions and the couplings
+(couplingHeads) are replaced by look-ups in tables, which are calculated
+once.  ext = {\"gO1\" -> {lo, hi}, ...} gives the ranges of the external
+indices that the tables run over; fixed = {\"gO1\", ...} are indices
+that are fixed (function arguments), which the tables don't run over.
+Each term evaluates to the same value, to the last bit, as without the
+tables.  Returns {table definitions (C++), {term strings}}.";
 CreateVertexExpressions::usage="creates C/C++ functions for the
 given list of vertices";
 
@@ -439,7 +448,7 @@ CreateCouplingFunction[coupling_, expr_, inModelClass_] :=
            definition = typeStr <> " CLASSNAME::" <> cFunctionName <> " const\n{\n";
            body = If[inModelClass,
                      Parameters`CreateLocalConstRefsForInputParameters[expr, "LOCALINPUT"],
-                     Parameters`CreateLocalConstRefs[expr]
+                     Parameters`CreateLocalConstRefsNoCopy[expr]
                     ] <> "\n" <>
                   "const " <> typeStr <> " result = " <>
                   Parameters`ExpressionToString[expr] <> ";\n\n" <>
@@ -589,12 +598,6 @@ CreateFunctionPrototype[selfEnergy_, loops_] :=
 CreateFunctionPrototypeMatrix[s_, loops_] :=
     CreateFunctionName[s, loops] <> "(double p) const";
 
-ExpressionToStringSequentially[expr_Plus, heads_, result_String] :=
-    StringJoin[(result <> " += " <> ExpressionToString[#,heads] <> ";\n")& /@ (List @@ expr)];
-
-ExpressionToStringSequentially[expr_, heads_, result_String] :=
-    result <> " = " <> ExpressionToString[expr, heads] <> ";\n";
-
 (* decreases literal indices in SARAH couplings *)
 DecreaseLiteralCouplingIndices[expr_, num_:1] :=
     Module[{DecIdxLit},
@@ -607,104 +610,214 @@ DecreaseLiteralCouplingIndices[expr_, num_:1] :=
            }
           ];
 
+(* The terms of a self-energy or tadpole, simplified as ExpressionToString does.
+   Returns {isSum, terms}, where isSum is True if the expression is a sum, whose
+   terms are then written one by one. *)
+SimplifiedNPointFunctionTerms[nPointFunction_, vertexRules_List] :=
+    Module[{expr, terms},
+           expr = DecreaseLiteralCouplingIndices[GetExpression[nPointFunction]] /.
+                  vertexRules /.
+                  a_[List[i__]] :> a[i] /.
+                  ReplaceGhosts[FlexibleSUSY`FSEigenstates] /.
+                  C -> 1;
+           terms = If[Head[expr] === Plus, List @@ expr, {expr}];
+           {Head[expr] === Plus,
+            Parameters`SimplifyForCConversion[#, TreeMasses`GetParticles[]]& /@ terms}
+          ];
+
+(* the statements that add the terms (as C++ strings) to the variable result *)
+AddTermsToResult[True, termStrs_List] :=
+    StringJoin[("result += " <> # <> ";\n")& /@ termStrs];
+
+AddTermsToResult[False, {termStr_String}] :=
+    "result = " <> termStr <> ";\n";
+
+AddTermsToResult[args___] :=
+    (Print["Error: AddTermsToResult: unexpected arguments: ", {args}]; Quit[1]);
+
 CreateNPointFunction[nPointFunction_, vertexRules_List] :=
-    Module[{decl, expr, prototype, body, functionName},
-           expr = GetExpression[nPointFunction];
+    CreateNPointFunction[nPointFunction, SimplifiedNPointFunctionTerms[nPointFunction, vertexRules]];
+
+CreateNPointFunction[nPointFunction_, {isSum_, terms_List}] :=
+    Module[{decl, prototype, body, functionName, type},
            functionName = CreateFunctionPrototype[nPointFunction, 1];
            type = CConversion`CreateCType[CConversion`ScalarType[CConversion`complexScalarCType]];
            prototype = type <> " " <> functionName <> ";\n";
            decl = "\n" <> type <> " CLASSNAME::" <> functionName <> "\n{\n";
            body = type <> " result;\n\n" <>
-                  ExpressionToStringSequentially[
-                                     DecreaseLiteralCouplingIndices[expr] /.
-                                     vertexRules /.
-                                     a_[List[i__]] :> a[i] /.
-                                     ReplaceGhosts[FlexibleSUSY`FSEigenstates] /.
-                                     C -> 1,
-                                     TreeMasses`GetParticles[], "result"]  <>
+                  AddTermsToResult[isSum, CConversion`RValueToCFormString /@ terms] <>
                   "\nreturn result * oneOver16PiSqr;";
            body = IndentText[WrapLines[body]];
            decl = decl <> body <> "\n}\n";
            Return[{prototype, decl}];
           ];
 
-CreateNPointFunctionMatrix[_SelfEnergies`Tadpole] := { "", "" };
+(* Loop functions whose values are stored in tables in the self-energy
+   matrices.  Masses are not stored, as they are cheap to access. *)
+$loopFunctionsInTables = {"A0", "B0", "B1", "B00", "B11", "B22", "F0", "G0", "H0",
+                          "DB0", "DB1", "DB00", "DB11", "DB22", "DF0", "DG0", "DH0",
+                          "C0", "D0", "D27"};
 
-FillHermitianSelfEnergyMatrix[nPointFunction_, sym_String] :=
-    Module[{field = GetField[nPointFunction] /. {f1_, f2_}[_] :> {f1, f2}, dim, name},
-           dim1 = GetDimension[field[[1]]];
-           dim2 = GetDimension[field[[2]]];
-           name = CreateFunctionName[nPointFunction, 1];
-           "\
-for (int i = 0; i < " <> ToString[dim1] <> "; i++) {
-   for (int k = i; k < " <> ToString[dim2] <> "; k++) {
-      " <> sym <> "(i, k) = " <> name <> "(p, i, k);
-   }
-}
+IsTabulatedCall[h_Symbol[___], couplingHeads_List] :=
+    MemberQ[couplingHeads, h] || MemberQ[$loopFunctionsInTables, SymbolName[h]];
 
-Hermitianize(" <> sym <> ");
-"
+IsTabulatedCall[___] := False;
+
+IsIndexSymbol[s_Symbol] :=
+    StringMatchQ[SymbolName[s], ("gI" | "gO") ~~ DigitCharacter..];
+
+IsIndexSymbol[_] := False;
+
+(* indices that the tables run over: summation and external indices,
+   but not the fixed ones (function arguments) *)
+TableIndices[expr_, fixed_List] :=
+    DeleteDuplicates @ Cases[expr, s_Symbol /; IsIndexSymbol[s] && !MemberQ[fixed, SymbolName[s]], {0, Infinity}];
+
+(* replaces each complete occurrence of the C++ call `call' in `str' by `lookup' *)
+ReplaceCallInString[str_String, call_String, lookup_String] :=
+    StringDrop[
+        StringReplace[" " <> str,
+                      (b:Except[WordCharacter | "_"]) ~~ call :> b <> lookup],
+        1];
+
+(* The tables of loop functions and vertices of one term of a
+   self-energy matrix.
+
+   tables is an association {expression, bounds} -> table name, which
+   is extended by the tables of this term.  ext are the rules
+   {"gO1" -> {0, dim1 - 1}, "gO2" -> {0, dim2 - 1}} for the external
+   indices, given by name, as SARAH's expressions don't use the
+   symbols of a fixed context.  fixed are the names of fixed indices
+   (function arguments), which the tables don't run over.
+
+   Returns {tables, the term's C++ string with the calls replaced by
+   table look-ups}. *)
+TabulateCallsInTerm[term_, termStr_String, ext_List, fixed_List, couplingHeads_List, tables_Association] :=
+    Module[{newTables = tables, str = termStr, extSyms, sums, ranges,
+            calls, call, callStr, vars, extVars, toNorm, normCall, normVars,
+            actualVars, key, lookup},
+           extSyms = Select[TableIndices[term, fixed], MemberQ[First /@ ext, SymbolName[#]]&];
+           sums = Cases[term, FlexibleSUSY`SUM[i_, lo_, hi_, _] :> {i, lo, hi}, {0, Infinity}];
+           (* summation indices with integer bounds, each summed over once *)
+           ranges = Association[
+               (First[#] -> Rest[#])& /@ Select[sums,
+                   (IntegerQ[#[[2]]] && IntegerQ[#[[3]]] && Count[sums[[All, 1]], #[[1]]] === 1)&]];
+           ranges = Join[ranges, Association[(# -> (SymbolName[#] /. ext))& /@ extSyms]];
+           calls = DeleteDuplicates @ Cases[term, c_ /; IsTabulatedCall[c, couplingHeads], {0, Infinity}];
+           (* replace longer calls first, in case a call contains another one *)
+           calls = SortBy[{CConversion`RValueToCFormString[#], #}& /@ calls, -StringLength[First[#]]&];
+           Do[
+               {callStr, call} = c;
+               vars = TableIndices[call, fixed];
+               extVars = Intersection[vars, extSyms];
+               (* calls that depend on both external indices are evaluated for each element *)
+               If[Length[extVars] > 1 || !And @@ (KeyExistsQ[ranges, #]& /@ vars) ||
+                  StringFreeQ[str, callStr], Continue[]];
+               (* a call with gO2 uses the same table as the same call with gO1 *)
+               toNorm = If[extVars === {}, {},
+                           {First[extVars] -> Symbol[Context[Evaluate[First[extVars]]] <> First[First[ext]]]}];
+               normCall = call /. toNorm;
+               normVars = Sort[vars /. toNorm];
+               actualVars = normVars /. (Reverse /@ toNorm);
+               key = {normCall, ranges /@ actualVars};
+               If[!KeyExistsQ[newTables, key],
+                  newTables[key] = "tab" <> ToString[Length[newTables] + 1];
+                 ];
+               lookup = newTables[key] <>
+                        If[actualVars === {}, "",
+                           "(" <> StringRiffle[CConversion`RValueToCFormString /@ actualVars, ","] <> ")"];
+               str = ReplaceCallInString[str, callStr, lookup];
+               , {c, calls}];
+           {newTables, str}
           ];
 
-FillGeneralSelfEnergyFunction[nPointFunction_, sym_String] :=
-    Module[{field = GetField[nPointFunction] /. {f1_, f2_}[_] :> {f1, f2}, dim, name},
-           dim1 = GetDimension[field[[1]]];
-           dim2 = GetDimension[field[[2]]];
-           name = CreateFunctionName[nPointFunction, 1];
-           "\
-for (int i = 0; i < " <> ToString[dim1] <> "; i++) {
-   for (int k = 0; k < " <> ToString[dim2] <> "; k++) {
-      " <> sym <> "(i, k) = " <> name <> "(p, i, k);
-   }
-}
-"
+(* C++ definition of a table *)
+CreateTableDefinition[{call_, {}} -> name_String, _List] :=
+    "const auto " <> name <> " = " <> CConversion`RValueToCFormString[call] <> ";\n";
+
+CreateTableDefinition[{call_, bounds_List} -> name_String, fixed_List] :=
+    Module[{vars = Sort @ TableIndices[call, fixed]},
+           "const auto " <> name <> " = make_index_table<" <>
+           StringRiffle[ToString /@ Flatten[bounds], ", "] <> ">([&](" <>
+           StringRiffle[("int " <> CConversion`RValueToCFormString[#])& /@ vars, ", "] <>
+           ") { return " <> CConversion`RValueToCFormString[call] <> "; });\n"
           ];
 
-FillSelfEnergyMatrix[nPointFunction_, sym_String] :=
-    Module[{particle = GetField[nPointFunction] /. {f1_, f2_}[_] :> {f1, f2}},
-           Which[(IsScalar[particle[[1]]] || IsVector[particle[[1]]]) && SelfEnergyIsSymmetric[particle[[1]]],
-                 FillHermitianSelfEnergyMatrix[nPointFunction, sym],
-                 True,
-                 FillGeneralSelfEnergyFunction[nPointFunction, sym]
-                ]
+TabulateCalls[terms_List, couplingHeads_List, ext_List, fixed_List] :=
+    Module[{tables = Association[], termStrs, str},
+           termStrs = Table[
+               {tables, str} = TabulateCallsInTerm[terms[[i]], CConversion`RValueToCFormString[terms[[i]]],
+                                                   ext, fixed, couplingHeads, tables];
+               str, {i, Length[terms]}];
+           {StringJoin[CreateTableDefinition[#, fixed]& /@ Normal[tables]], termStrs}
           ];
 
-CreateNPointFunctionMatrix[nPointFunction_] :=
-    Module[{dim, functionName, type, prototype, def},
-           dim = GetDimension[GetField[nPointFunction] /. {a_, b_}[_] :> {a, b} /. {a_, b_} :> a ];
-           If[dim == 1, Return[{ "", "" }]];
+CreateNPointFunctionMatrix[_SelfEnergies`Tadpole, ___] := { "", "" };
+
+(* Creates the function that returns the whole self-energy matrix.
+   It evaluates each term as the function of one element does, but
+   the loop functions and the vertices that depend on at most one
+   external index are calculated once and stored in tables, instead
+   of once for each element.  The results are the same to the last
+   bit. *)
+CreateNPointFunctionMatrix[nPointFunction_, {isSum_, terms_List}, couplingHeads_List] :=
+    Module[{fields, dim1, dim2, functionName, type, prototype, def,
+            ext, tableDefs, termStrs, hermitian, fill},
+           fields = GetField[nPointFunction] /. {f1_, f2_}[_] :> {f1, f2};
+           If[!ListQ[fields], fields = {fields, fields}];
+           {dim1, dim2} = GetDimension /@ fields;
+           If[dim1 == 1, Return[{ "", "" }]];
+           Utils`AssertOrQuit[dim1 == dim2, CreateNPointFunctionMatrix::dims, fields, dim1, dim2];
+           ext = {"gO1" -> {0, dim1 - 1}, "gO2" -> {0, dim2 - 1}};
+           {tableDefs, termStrs} = TabulateCalls[terms, couplingHeads, ext, {}];
+           hermitian = (IsScalar[fields[[1]]] || IsVector[fields[[1]]]) && SelfEnergyIsSymmetric[fields[[1]]];
            functionName = CreateFunctionPrototypeMatrix[nPointFunction, 1];
-           type = CConversion`CreateCType[CConversion`MatrixType[CConversion`complexScalarCType, dim, dim]];
+           type = CConversion`CreateCType[CConversion`MatrixType[CConversion`complexScalarCType, dim1, dim1]];
            prototype = type <> " " <> functionName <> ";\n";
-           def = "
-" <> type <> " CLASSNAME::" <> functionName <> "
-{
-   " <> type <> " self_energy;
-
-" <> IndentText[FillSelfEnergyMatrix[nPointFunction, "self_energy"]] <> "
-   return self_energy;
-}
-";
+           fill = "for (int gO1 = 0; gO1 < " <> ToString[dim1] <> "; gO1++) {\n" <>
+                  "   for (int gO2 = " <> If[hermitian, "gO1", "0"] <> "; gO2 < " <> ToString[dim2] <> "; gO2++) {\n" <>
+                  IndentText[IndentText[
+                      "std::complex<double> result;\n\n" <>
+                      AddTermsToResult[isSum, termStrs] <>
+                      "\nself_energy(gO1, gO2) = result * oneOver16PiSqr;"]] <> "\n" <>
+                  "   }\n}\n" <>
+                  If[hermitian, "\nHermitianize(self_energy);\n", ""];
+           def = "\n" <> type <> " CLASSNAME::" <> functionName <> "\n{\n" <>
+                 IndentText[WrapLines[
+                     type <> " self_energy;\n\n" <>
+                     tableDefs <>
+                     If[tableDefs =!= "", "\n", ""] <>
+                     fill <>
+                     "\nreturn self_energy;"]] <>
+                 "\n}\n";
            { prototype, def }
           ];
 
+CreateNPointFunctionMatrix::dims = "Self-energy matrix of `1` is not square: `2` x `3`.";
+
+Utils`MakeUnknownInputDefinition[CreateNPointFunctionMatrix];
+Utils`MakeUnknownInputDefinition[TabulateCallsInTerm];
+Utils`MakeUnknownInputDefinition[TabulateCalls];
+
 CreateNPointFunctions[nPointFunctions_List, vertexRules_List] :=
     Module[{prototypes = "", defs = "", vertexFunctionNames = {}, prototype, def,
-            relevantVertexRules, derivatives, pSq},
+            relevantVertexRules, derivatives, pSq, terms, couplingHeads},
            (* create coupling functions for all vertices in the list *)
            Print["Converting vertex functions ..."];
            (* extract vertex rules needed for the given nPointFunctions *)
            relevantVertexRules = Cases[vertexRules, r:(Rule[a_,b_] /; !FreeQ[nPointFunctions,a]) :> r];
            {prototypes, defs, vertexFunctionNames} = CreateVertexExpressions[relevantVertexRules];
+           couplingHeads = DeleteDuplicates @ Cases[vertexFunctionNames, (Rule | RuleDelayed)[_, h_Symbol[___]] :> h];
            (* creating n-point functions *)
            Print["Converting self energies ..."];
            Utils`StartProgressBar[Dynamic[k], Length[nPointFunctions]];
            For[k = 1, k <= Length[nPointFunctions], k++,
                Utils`UpdateProgressBar[k, Length[nPointFunctions]];
-               {prototype,def} = CreateNPointFunction[nPointFunctions[[k]], vertexFunctionNames];
+               terms = SimplifiedNPointFunctionTerms[nPointFunctions[[k]], vertexFunctionNames];
+               {prototype,def} = CreateNPointFunction[nPointFunctions[[k]], terms];
                prototypes = prototypes <> prototype;
                defs = defs <> def;
-               {prototype,def} = CreateNPointFunctionMatrix[nPointFunctions[[k]]];
+               {prototype,def} = CreateNPointFunctionMatrix[nPointFunctions[[k]], terms, couplingHeads];
                prototypes = prototypes <> prototype;
                defs = defs <> def;
            ];
@@ -719,10 +832,11 @@ CreateNPointFunctions[nPointFunctions_List, vertexRules_List] :=
 
               Switch[Length[derivatives],
                      0, Print["Error: no Higgs boson self-energy found."],
-                     1, {prototype, def} = CreateNPointFunction[First[derivatives], vertexFunctionNames];
+                     1, terms = SimplifiedNPointFunctionTerms[First[derivatives], vertexFunctionNames];
+                        {prototype, def} = CreateNPointFunction[First[derivatives], terms];
                         prototypes = prototypes <> prototype;
                         defs = defs <> def;
-                        {prototype, def} = CreateNPointFunctionMatrix[First[derivatives]];
+                        {prototype, def} = CreateNPointFunctionMatrix[First[derivatives], terms, couplingHeads];
                         prototypes = prototypes <> prototype;
                         defs = defs <> def;,
                      _, Print["Error: multiple Higgs boson self-energies found."]

@@ -5,6 +5,7 @@
 
 #include "decays/decay_amplitudes.hpp"
 
+#include <cmath>
 #include <complex>
 
 using namespace flexiblesusy;
@@ -209,4 +210,62 @@ BOOST_AUTO_TEST_CASE(test_amplitude_times_factor)
                               1e-14);
    BOOST_CHECK_CLOSE_FRACTION((ffv * factor2).square(), 6.25 * ffv.square(),
                               1e-14);
+}
+
+namespace
+{
+
+/// loop-induced S -> V V amplitude with form_factor_g = -factor (p1.p2)
+/// form_factor_21
+Decay_amplitude_SVV make_svv(double m_s, double m_v2, double factor)
+{
+   Decay_amplitude_SVV a;
+   a.m_decay = m_s;
+   a.m_vector_1 = 0.;
+   a.m_vector_2 = m_v2;
+   a.massless_vector_threshold = 1e-3;
+   a.form_factor_21 = {2e-5, -1e-5};
+   a.form_factor_eps = {3e-6, 1e-6};
+   const double p1p2 = 0.5 * (m_s * m_s - m_v2 * m_v2);
+   a.form_factor_g = -factor * p1p2 * a.form_factor_21;
+   return a;
+}
+
+} // anonymous namespace
+
+// the Ward identity form_factor_g = -(p1.p2) form_factor_21 makes the two
+// forms of the squared amplitude equal; a violation is measured, not printed
+BOOST_AUTO_TEST_CASE(test_SVV_ward_identity_violation)
+{
+   for (const double m_v2 : {0., 91.2}) {
+      // the identity holds
+      const auto exact = make_svv(125., m_v2, 1.);
+      BOOST_CHECK_SMALL(exact.ward_identity_violation(), 1e-14);
+
+      // form_factor_g 20 % too large: |g|^2 enters only the second form
+      const auto violated = make_svv(125., m_v2, 1.2);
+      const double f21_sq = std::norm(violated.form_factor_21);
+      const double eps_sq = std::norm(violated.form_factor_eps);
+      const double pre = m_v2 == 0.
+                            ? 0.25 * std::pow(125., 4)
+                            : 0.25 * std::pow(125. * 125. - m_v2 * m_v2, 2);
+      const double res1 = 2. * pre * (f21_sq + eps_sq);
+      const double res2 = 2. * (1.44 * pre * f21_sq + pre * eps_sq);
+      BOOST_CHECK_CLOSE_FRACTION(violated.ward_identity_violation(),
+                                 std::abs(1. - res1 / res2), 1e-12);
+      BOOST_CHECK_GT(violated.ward_identity_violation(), 0.1);
+
+      // the squared amplitude uses the first form (form_factor_g eliminated)
+      BOOST_CHECK_CLOSE_FRACTION(violated.square(), res1, 1e-12);
+   }
+
+   // tree-level amplitude (form_factor_21 = 0): not checked
+   auto tree = make_svv(125., 0., 1.);
+   tree.form_factor_21 = 0.;
+   BOOST_CHECK_EQUAL(tree.ward_identity_violation(), 0.);
+
+   // two massive vectors: not checked
+   auto massive = make_svv(300., 91.2, 1.2);
+   massive.m_vector_1 = 80.4;
+   BOOST_CHECK_EQUAL(massive.ward_identity_violation(), 0.);
 }

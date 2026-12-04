@@ -142,7 +142,7 @@ private:
    void clear_problems();              ///< clear model problems
    int get_max_iterations() const; ///< returns max. number of iterations
    Model* get_model(double) const;     ///< returns model at given scale
-   double get_precision();             ///< returns running precision
+   double get_precision() const;       ///< returns running precision
    void initial_guess();               ///< initial guess
    void run_sliders();                 ///< run all sliders
    std::vector<std::shared_ptr<Slider> > sort_sliders() const; ///< sort the sliders w.r.t. to scale

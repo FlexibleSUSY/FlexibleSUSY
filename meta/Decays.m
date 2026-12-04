@@ -20,7 +20,6 @@
 
 *)
 
-(* @todo: rename diagram to insertion *)
 BeginPackage["Decays`",
    {"SARAH`", "CConversion`", "CXXDiagrams`", "TreeMasses`", "TextFormatting`", "Utils`", "Vertices`"}
 ];
@@ -61,7 +60,10 @@ CreateDecaysGetterFunctions::usage="create getters for specific particle decays"
 CreateDecayTableGetterPrototypes::usage="create getter prototypes for C++ decay table.";
 CreateDecayTableGetterFunctions::usage="create getter definitions for C++ decay table.";
 CreateDecayTableInitialization::usage="create C++ initializer for decay table.";
-CreateTotalAmplitudeSpecializations::usage="creates specialized functions for higher-order decays.";
+CreateTotalAmplitudeSpecializations::usage="creates specialized functions for higher-order decays.
+Returns {declarations, definitions}: the declarations as one string, and
+the definitions as a list of strings, one for each decay, so that they can
+be distributed over several files.";
 CreatePartialWidthSpecializations::usage="creates specialized functions for particular decays.";
 
 Begin["`Private`"];
@@ -259,15 +261,15 @@ CreateBSMParticleAliasList[namespace_:""] :=
       {
          Join[bsmForZdecay, bsmForWdecay],
          "// List of potential Z boson decay products excluding pure SM decays\n" <>
-         "typedef boost::mpl::list<\n" <>
+         "using BSMForZdecay = type_list<\n" <>
          TextFormatting`IndentText@StringRiffle[
-            ("boost::mpl::list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForZdecay), ",\n"
-         ] <> If[Length@bsmForZdecay > 0, "\n", ""] <> "> BSMForZdecay;\n\n" <>
+            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForZdecay), ",\n"
+         ] <> If[Length@bsmForZdecay > 0, "\n", ""] <> ">;\n\n" <>
          "// List of potential W boson decay products excluding pure SM decays\n" <>
-         "typedef boost::mpl::list<\n" <>
+         "using BSMForWdecay = type_list<\n" <>
          TextFormatting`IndentText@StringRiffle[
-            ("boost::mpl::list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForWdecay), ",\n"
-         ] <> If[Length@bsmForWdecay > 0, "\n", ""] <> "> BSMForWdecay;"
+            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForWdecay), ",\n"
+         ] <> If[Length@bsmForWdecay > 0, "\n", ""] <> ">;"
       }
    ];
 
@@ -302,7 +304,10 @@ IsElectricChargeConservingDecay[initialParticle_, finalState_List] :=
            PossibleZeroQ[chargeSum]
           ];
 
-(* @todo handle more than 2 particles in final state and non-SM color representations *)
+(* Handles 2-body final states with the colour representations S, T, -T
+   and O; other representations (e.g. sextets, or epsilon_ijk couplings
+   T -> -T -T) are treated as colour-violating, so these channels are not
+   generated. *)
 IsColorInvariantDecay[initialParticle_, finalState_List] :=
     Module[{initialStateRep, finalStateReps, result = True},
            If[Length[finalState] == 2,
@@ -313,8 +318,7 @@ IsColorInvariantDecay[initialParticle_, finalState_List] :=
                                   (finalStateReps === Sort[{-T, T}]) ||
                                   (finalStateReps === {O, O}));,
                      T|-T, result = ((finalStateReps === Sort[{initialStateRep, S}]) ||
-                                     (finalStateReps === Sort[{O, T}]) ||
-                                     (finalStateReps === Sort[{O, -T}]));,
+                                     (finalStateReps === Sort[{initialStateRep, O}]));,
                      O, result = ((finalStateReps === Sort[{O, S}]) ||
                                   (finalStateReps === Sort[{-T, T}])
                                   (* for now we only handle octet decays to symmetric final state *)
@@ -549,8 +553,9 @@ GetMaxLoopOrderForDecay[initialParticle_] :=
 GetContributingGraphsForDecay[initialParticle_, finalParticles_List] :=
     GetContributingGraphsForDecay[initialParticle, finalParticles, GetMaxLoopOrderForDecay[initialParticle]];
 
-(* defines a fixed ordering for final state particles  *)
-(* @todo decide on what this ordering actually will be *)
+(* defines a fixed ordering for final state particles: the order of
+   Vertices`SortCp, then S V (not V S), bar[F] F and conj[V] V (except
+   W+ W-), which is the order the decay amplitudes expect *)
 OrderFinalState[initialParticle_?TreeMasses`IsScalar, finalParticles_List] :=
     Module[{orderedFinalState},
            orderedFinalState = First[Vertices`SortCp[SARAH`Cp[Join[{initialParticle}, finalParticles]]]];
@@ -670,7 +675,6 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
            (* list with {S, S}, {V,V}, etc *)
            genericFinalStates = GetAllowedGenericFinalStates[particle, exactNumberOfProducts];
 
-           (* @todo checks on colour and Lorentz structure *)
            isPossibleDecay[finalState_] := (IsPhysicalFinalState[finalState] &&
                                             IsElectricChargeConservingDecay[particle, finalState] &&
                                             IsColorInvariantDecay[particle, finalState] &&
@@ -1127,14 +1131,23 @@ CreateDecaysCalculationFunction[decaysList_] :=
                   TextFormatting`IndentText[
                   "auto found = std::find_if(std::begin(neutral_higgs_effc), std::end(neutral_higgs_effc), [" <> If[particleDim > 1, "&gI1", ""] <> "](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == field_as_string<" <> ToString@particle <> ">({" <>
                   If[particleDim > 1, "gI1", ""] <> "});});\n" <>
+                  "if (found == std::end(neutral_higgs_effc)) {\n" <>
+                  TextFormatting`IndentText[
+                     "problems.add_warning(field_as_string<" <> ToString@particle <> ">({" <> If[particleDim > 1, "gI1", ""] <> "}) + \": no effective couplings available\");\n"
+                  ] <>
+                  "}\n" <>
+                  "else {\n" <>
+                  TextFormatting`IndentText[
                   "found->width = decays.get_total_width();\n" <>
                   "found->mass = context.physical_mass<" <> ToString@particle <> ">({" <> If[particleDim > 1, "gI1", ""] <> "});\n" <>
                   "found->calculate_undetected_br();\n" <>
                   "found->CP = CP_property::" <> If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], "undefined", "even"], "odd"] <> ";\n" <>
-                  "found->pdgid = boost::hana::unpack(" <> ToString@particle <> "::pdgids, _to_array<" <> ToString@particle <> "::numberOfGenerations>).at(" <> If[particleDim > 1, "gI1", "0"] <> ");\n"] <>
+                  "found->pdgid = " <> ToString@particle <> "::pdgids.at(" <> If[particleDim > 1, "gI1", "0"] <> ");\n" <>
                   "const auto _indices = concatenate(" <> StringRiffle[Table["typename cxx_diagrams::field_indices<" <> ToString@particle <> ">::type {" <> If[particleDim > 1, "gI1", ""] <> "}", {i, 4}], ", "] <> ");\n" <>
                   "const auto h4vertex = Vertex<" <> StringRiffle[Table[ToString@particle, {i, 4}], ", "] <> ">::evaluate(_indices, context);\n" <>
-                  "found->lam = std::real(h4vertex.value());\n" <>
+                  "found->lam = std::real(h4vertex.value());\n"
+                  ] <>
+                  "}\n"] <>
                   "}\n"],
                   ""
                   ];
@@ -2474,7 +2487,10 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
            Print["The creation of C++ code for decays took", FSRound[First@specializations, 1], "s"];
            specializations = Last@specializations;
            specializations = Select[specializations, (# =!= {} && # =!= {"", ""})&];
-           Utils`StringJoinWithSeparator[#, "\n"]& /@ Transpose[specializations]
+           If[specializations === {},
+              {"", {}},
+              {Utils`StringJoinWithSeparator[specializations[[All, 1]], "\n"], specializations[[All, 2]]}
+           ]
    ];
 
 CreatePartialWidthSpecializationDecl[decay_FSParticleDecay, modelName_] :=

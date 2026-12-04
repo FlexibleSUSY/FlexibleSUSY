@@ -21,9 +21,11 @@
 
 #include <boost/test/unit_test.hpp>
 #include <boost/test/data/test_case.hpp>
+#include <boost/array.hpp>
 #include <boost/fusion/include/boost_array.hpp>
 #include <boost/fusion/include/make_fused.hpp>
 #include <functional>
+#include <tuple>
 #include <typeinfo>
 
 #include "test_cxxdiagrams_vertices.hpp"
@@ -55,7 +57,7 @@ namespace detail
 template<class ...Fields> class FSVertexWrapper
 {
 public:
-	using index_bounds = typename Vertex<Fields...>::index_bounds;
+	static constexpr auto index_bounds = Vertex<Fields...>::index_bounds;
 	using indices_type = typename Vertex<Fields...>::indices_type;
 	using vertex_type = typename Vertex<Fields...>::vertex_type;
 private:
@@ -68,8 +70,8 @@ private:
 	static vertex_type evaluate_impl( Sequence &&model_and_indices );
 public:
 	template<int FieldIndex>
-	static typename field_indices<typename boost::mpl::at_c<
-		boost::mpl::vector<Fields...>, FieldIndex>::type>::type
+	static typename field_indices<
+		std::tuple_element_t<FieldIndex, std::tuple<Fields...>>>::type
 	indices_of_field(const indices_type& indices)
 	{
 		return Vertex<Fields...>::template
@@ -120,7 +122,7 @@ BOOST_DATA_TEST_CASE( test_zero_vertices,
 	{
 		using namespace SM_cxx_diagrams;
 		using vertices = @ZeroVertices@;
-		boost::mpl::for_each<vertices>(
+		for_each_type<vertices>(
 			boost_test_tools::test_zero_vertex{ model } );
 	} else
 		BOOST_TEST( true );
@@ -143,7 +145,7 @@ BOOST_DATA_TEST_CASE( test_nonzero_vertices,
 	{
 		using namespace SM_cxx_diagrams;
 		using vertex_pairs = @NonzeroVertexPairs@;
-		boost::mpl::for_each<vertex_pairs>(
+		for_each_type<vertex_pairs>(
 			boost_test_tools::test_vertex_equality{ model } );
 	} else
 		BOOST_TEST( true );

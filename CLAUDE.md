@@ -80,12 +80,17 @@ make -j4                               # runs the meta code, then compiles
   LoopTools' `clooptools.h` addresses its cache relative to a common-block array, which
   UBSan reports as out of bounds (suppress `bounds:clooptools.h`). Tests with tolerances
   near 1e-16 can fail at `-O1` by rounding.
-- **Memory:** large generated files such as `models/MRSSM2/decays/MRSSM2_decays.cpp`
-  (about 185k lines) need several GB each to compile, so choose `-j` with the available
-  memory in mind.
+- **Memory:** large generated files can need several GB each to compile with g++, so choose
+  `-j` with the available memory in mind. The decay amplitudes are therefore split into files
+  of at most about 20k lines (see "The decay module" below); a single MRSSM2 decay file of 306k
+  lines took 4 min and 4.2 GB with g++ (74 s, 2.0 GB with clang++).
 - **Mathematica kernels:** depending on the licence, the number of concurrent kernels
   can be limited. When it's exhausted, code generation or a Mathematica test can fail
-  with "Invalid password" or SARAH not loading. The meta code also starts parallel
+  with "Invalid password" or SARAH not loading. Common licences (the free Wolfram Engine
+  for Developers, a standard Mathematica Desktop licence) allow 2 main kernels
+  (`$MaxLicenseProcesses`) and 8 subkernels (`$MaxLicenseSubprocesses`), so at most two
+  code generations, Mathematica tests or interactive sessions can run at once; more need
+  extra kernel seats (network licence, gridMathematica). The meta code also starts parallel
   subkernels (`FSEnableParallelism`) with `LaunchKernels[]`. Licences limit these
   separately (`$MaxLicenseSubprocesses`), shared by all running kernels. When none is
   free, `LaunchKernels[]` prints a licence error ("No valid password found") for each
@@ -148,7 +153,7 @@ libstdc++ >= 10; on macOS Apple clang with libc++ (CI job `no-meta-macos`, #748)
 the standard library has `<concepts>`, `<span>` and `<numbers>`
 (`check_cxx_std_library`). The classic Intel compiler icpc isn't supported (only a
 warning); Intel's icpx is detected as clang. Libraries: Boost >= 1.62 except 1.64
-(Hana, Boost.Math with C++20; 1.64's odeint doesn't compile), Eigen >= 3.3
+(Boost.Math with C++20; 1.64's odeint doesn't compile), Eigen >= 3.3
 (`Eigen::Index`), GSL >= 2.0, all checked by `configure`.
 
 Before using a newer standard library feature, check it against these minimum
@@ -291,6 +296,13 @@ The code:
   - Topologies are named T1 to T10 as in FeynArts.
   - Each insertion is multiplied by `S_gen/S_class` (FeynArts' `RelativeCF`), as the
     generic expressions contain `1/S_gen`.
+  - Generated files: the `calculate_amplitude` specializations (most of the code) go to
+    `models/<M>/decays/<M>_decay_amplitudes_<n>.cpp`, grouped to at most
+    `$decayAmplitudesMaxLines` (20000) lines each by `WriteDecayAmplitudesFiles`
+    (`meta/FlexibleSUSY.m`, template `templates/decays/decay_amplitudes_.cpp.in`), and listed
+    in the generated `decays/FlexibleDecay.mk`; everything else stays in `<M>_decays.cpp`. All
+    specializations are declared in `<M>_decays.hpp`, which each file includes, so the split
+    can't silently instantiate the primary template instead of a specialization.
 - **Fixed part (`src/decays/`):**
   - `decay_amplitudes.cpp`: squared amplitudes per Lorentz structure (`SSS`, `SSV`,
     `SVV`, `SFF`, `FFS`, `FFV`); `SVV` has a Ward identity check. They are spin-averaged
@@ -315,6 +327,10 @@ The code:
 - **PDG codes:** each physical field has a unique PDG code; 0 marks unphysical fields (Goldstone
   bosons, ghosts), which never appear in decay tables. Decay channels are identified by their PDG
   codes (`Decays_list::set_decay`), so (i, j) and (j, i) of identical fields replace each other.
+  `Parameters`CheckPDGCodes` enforces this at code generation (right after `SetupMassMatrices`):
+  a physical state with code 0 or a duplicate code (particles and antiparticles counted, Majorana
+  fermions and real fields self-conjugate) stops it; a Goldstone boson with a non-zero code only
+  warns, as SARAH's LRLR gives one of its three neutral Goldstones the code 36.
 - **No threads with Collier or LoopTools:** these loop libraries keep global state (e.g. the
   renormalization scale), so they aren't thread safe, and `configure` disables threads
   (`ENABLE_THREADS`) when either is enabled. As the decays need one of them, the threaded decay
@@ -376,6 +392,11 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   changelog.
 - **Tests with fixes:** add a test with a bug fix where possible, as a Boost.Test
   `.cpp` registered in `test/module.mk`.
+- **Compile-time data (CXXDiagrams, decays, NPointFunctions):** use the standard library
+  (`constexpr std::array`, parameter packs, fold expressions) wherever it suffices, and Boost.Hana only for
+  heterogeneous maps keyed by type, where std would need hand-written machinery. Don't add new Boost.MPL or
+  Fusion code: they are being replaced (MPL and Hana were mixed because CXXDiagrams was written for C++11,
+  issue #239).
 - **C++ style:** C++ code follows `.clang-format`
   (`clang-format -style=file -i <file>` from the root). Don't run it on templates:
   it breaks the `@placeholders@`.
@@ -391,6 +412,13 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   with the minimum compilers). Worth fixing: `bugprone-*` and missing direct includes
   (`misc-include-cleaner`; ignore Boost.Test and Eigen, which are used through umbrella
   headers).
+- **Where code generation logic belongs:** the meta code should do the symbolic work that needs SARAH
+  (vertices, mass matrices, beta functions, amplitudes) and emit data: types, `constexpr` tables, type
+  lists. Control flow (loops over fields and generations, choosing channels or diagrams, combinatorics,
+  consistency checks) belongs in C++ templates in `src/`, as in `src/cxx_qft/` and
+  `src/decays/specializations/`, because the compiler checks it, an error points to its cause, and one fix
+  covers all models. Mathematica that builds C++ control flow as strings is checked only when the generated
+  code compiles. Prefer C++ checks (`static_assert`, concepts) for anything the C++ side can see.
 - **Mathematica style:** functions should fail loudly on wrong input, because garbage
   ends up in the generated C++. So:
   - restrict arguments with patterns, such as `i_Integer /; i > 0`
@@ -461,10 +489,16 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   but filled with rounding noise can't be integrated: it runs out of steps, reported as "RG
   integration failed (too many steps) ..., step size limited by <par>" (#786; before, "non-perturbative
   <par>"). Keep such parameters exactly zero rather than nearly zero: the beta functions of hermitian
-  soft masses are made exactly hermitian for this reason (#785; before, most CP-violating points failed).
+  soft masses are made exactly hermitian for this reason (#785; before, most CP-violating points failed),
+  and those of real soft masses exactly symmetric.
   Don't fix this with an absolute floor relative to the whole parameter vector: it mixes mass
   dimensions, so GUT- or seesaw-scale masses would ruin the precision of small couplings; a floor would
   have to be per parameter matrix.
+- **Beta functions above the available loop order are zero:** SARAH gives 1- and 2-loop RGEs; higher orders exist
+  only where added (`UseMSSM3LoopRGEs`, `UseSM3LoopRGEs`, ...). Otherwise the generated `calc_beta_<p>_3_loop` returns
+  0, so `FlexibleSUSY[6] = 3` silently runs at 2 loops. `UseMSSM3LoopRGEs` is only set in the models with real
+  parameters, so complex models had never compiled it (fixed in #821). A test with `FlexibleSUSY[6] = 3`
+  therefore changes its numbers when such a flag is switched on.
 - **SARAH's vertex lists (`SARAH`VertexList3/4`):** each entry equals `SARAH`Vertex[]`
   **without** dependences, but SARAH keeps a vertex only if it doesn't vanish **with** the
   dependences (`subDependences`, e.g. `g1 -> e Sec[ThetaW]`), so h-γ-γ, χ-χ-γ etc. are missing
@@ -473,6 +507,12 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   `Vertices`IsNonZeroVertex` (used by the decays, always with dependences) are built on this.
   `SARAH`Vertex[..., UseDependences -> True]` is slow for large vertices (seconds for 4-squark
   vertices).
+- **FFV form factors (`templates/FFV_form_factors.cpp.in`, `src/ffv_loop_functions.cpp`):** analytic, at q² = 0 and
+  leading order in the external masses (hep-ph/9510309), valid when the heaviest loop particle is much heavier than the
+  external fermions, also with a massless scalar and a heavy fermion (#306, PR #845). A1 (coefficient of q² γ^μ, the
+  photon penguins) is dF₁/dq² at q² = 0, which LoopTools/Collier can't give (derivatives of B functions only); A2 is the
+  dipole. They don't apply with a light fermion and a massless boson (photon/gluon exchange) or for A1 from a massless
+  charged scalar (IR divergent).
 - **Sign of the photon coupling:** in the generated models the electron's photon vertex is +e
   (`unit_charge(context) > 0`, i.e. D = ∂ + i Q e A), while many papers use D = ∂ - i Q e A
   (e.g. Kitano et al. for mu -> e conversion). Coefficients from photon exchange (∝ e²) don't depend
@@ -481,6 +521,13 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   D, the leptons in l -> 3l) needs the sign of `unit_charge(context)`; forgetting it flipped the
   dipole-monopole interference in `LToLConversion` (factors up to 270 in the rate). Cross-check such
   observables component by component (dipole, monopole, four-fermion) with SPheno's FlavorKit.
+- **Sign of the gluon coupling and colour normalization of FFV form factors:** the quark-gluon vertex holds the
+  coefficient of lambda^a, -g3/2, i.e. -g3 T^a, the same convention as the photon (-Q e): D = ∂ + i e Q A + i g3 T G,
+  as in the b -> s gamma basis (O7, O8) of Misiak et al. and flavio. `ExtractColourFactor` turns `c Lam` into `2c`,
+  so gluon form factors (`calculate_form_factors<F, F, VG>`) are coefficients of T^a: divide by g3 to get a
+  chromo-dipole with g_s factored out (checked against the gluino CEDM, `NeutronEDM`). With
+  `discard_SM_contributions = false` they are NaN, because diagrams with massless gluons in the loop divide by m_V
+  (`x = Power2(mF/mV)`); pass `true`.
 - **NPointFunctions observables (`meta/Observables/<O>/NPointFunctions.m`):** the diagram filters
   decide which diagram classes are generated; the generated C++ sums then skip diagrams whose loop
   fields are all SM (`cxx_diagrams::isSMField`). Filtering out every vector boson in the loop also
@@ -491,6 +538,19 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   that the C++ conversion doesn't handle (set them to 0 at zero external momenta). The results are
   cached in `Output/<SARAH model>/<eigenstates>/NPointFunctions/`, keyed by the newest file time of
   the observable's directory.
+  FormCalc's Fierz rearrangement (`FermionOrder`, here {3, 1, 4, 2}) of one-loop amplitudes is wrong with
+  `Dimension -> 4` (e.g. -2 instead of +1 for crossed Goldstone boxes, checked with FeynArts/FormCalc alone), right
+  with `Dimension -> D`: compute every box topology that needs Fierz in D dimensions (`regularization[1]`; UV-finite
+  boxes don't change), as BrLTo3L, BrDLToDL, LToLConversion and DeltaF2 do. All observables' `FlexibleSUSY.m` files
+  are loaded into one context: helper symbols (e.g. `contributionsAt`, `CreateNPF`) must have names unique to the
+  observable, or a later observable silently redefines an earlier one's.
+  NPointFunction runs in a subkernel, so a filter can't use data of the main kernel; FeynArts' couplings are there
+  as `FeynArts`M$CouplingMatrices`, whose entries have the head `System`C` (not `FeynArts`C`). With
+  fermion-number violating couplings (both fermions incoming, `C[F, F, S]`, e.g. scalar leptoquarks coupling q l),
+  boxes give Dirac chains with charge-conjugation matrices; FormCalc rearranges them correctly into the basis
+  (3..1)(4..2) only if every box topology is calculated in D dimensions (`regularization[1] = {boxAll -> D}`, with
+  `momenta[1] = {boxAll -> 2}`); in 4 dimensions `WilsonCoeffs` stops with "missing basis element for fermionic
+  chain" or the result is wrong (checked: S3 B_s-mixing boxes = 5 (Y Y^*)^2/(128 Pi^2 m^2) to 0.1%).
 - **Mixing angles derived from mixing matrices lose their sign:** if a SARAH model gives an angle
   (e.g. `ThetaWp`) neither `DependenceNum` nor `DependenceSPheno`, SARAH falls back to `ArcCos[Abs[ZZ[3,3]]]`. FS's
   `ThetaWp()` and SARAH's SPheno (`TWp`) then use this value, which is never negative, while the vertices are written with
@@ -498,6 +558,22 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   has the sign of -(Z0-Z' mass-matrix element), so with the wrong sign the vertices' Z, Z' aren't mass eigenstates (THDM2CF:
   suppressed channels such as H -> Z A off by up to 20%). Give such angles a signed `DependenceSPheno`, e.g.
   `ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]]`, which doesn't depend on the eigenvector signs. To check, D^T M² D must be diagonal.
+- **FeynArts/FormCalc 9.10 for squared tree amplitudes:** `SquaredME` returns `{expr, defs}`; apply `defs` (the
+  `FF`/`FFC` coefficients) and the `HelicityME` result before `Subexpr[]`/`Abbr[]`, otherwise the fermion-chain
+  abbreviations are expanded inside `FF[...]`. With `_Hel = 0` the helicity matrix elements must be multiplied by 2
+  for each external fermion to give the spin sum. `CreateFeynAmp` sets every `GaugeXi` to 1 (Feynman gauge) unless
+  `GaugeRules -> {}`; then the scalar propagators keep a `GaugeXi[S[i]]` too (meant for Goldstones), which must be
+  set to 1 for physical scalars when taking the unitary limit of `GaugeXi[V[i]]`.
+- **Order of the fermions in vertices (`SARAH`Cp`, CXXDiagrams `Vertex<>`):** the first fermion is the barred field of
+  the bilinear: `{bar[F1], F2, V}` is F1bar G F2, `{Chi, Cha, conj[VWm]}` is Chibar G Cha. Swapping the two fermions gives
+  the reversed chain (C G^T C^-1): scalar couplings unchanged, vector couplings (L, R) -> (-R, -L). SARAH's `Vertex` and
+  `Vertices`SortCp` (FFV case) both do this, and for two Majorana fermions Cp[Chi[j], Chi[i], VZ] is identically the
+  reversal of Cp[Chi[i], Chi[j], VZ]. Squared 1 -> 2 amplitudes don't change under the reversal (e.g. the 2-body decay
+  Chi -> bar[Cha] VWm uses `Vertex<Chi, Cha, conj[VWm]>`, decaying fermion first), so only interference terms, as in
+  3-body decays, are sensitive to the order. Checked in the MSSM via hermiticity at random parameter values (2026-11-30).
+- **Index literals of masses:** `Parameters`DecreaseIndexLiterals` lowers `Yu[3,3]` to `Yu[2,2]` (C++
+  indices), but not the index of a mass `M[X][i]` (it matches `M[X]` only by the stripped head `X`), so
+  `M[Ah][2]` becomes `MAh(2)`, not `MAh(1)`.
 - **Eigen comma initialization:** it assigns in order, so `a << a[0] + a[1], a[0];` uses
   the new `a[0]` for the second element.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
@@ -532,6 +608,12 @@ SARAH/SPheno. When in doubt about a result or a model definition:
   CalcHEP's printing precision (MSSM: 282 channels within 7e-7). Call CalcHEP's
   `slhaDecayPrint` directly instead of micrOMEGAs' `main` (relic density, SModelS and cross
   sections take long).
+- **Oblique parameters in SARAH's SPheno** (`SPhenoLowEnergy` 1 T, 2 S, 3 U; `WriteSTU` in `SPhenoLowEnergy.m`):
+  PDG definitions with self-energies at M_Z^2, M_W^2, BSM minus `OneLoop_Z_W_Gamma_SM` (DR-bar for SUSY models),
+  reference Higgs mass = lightest CP-even. The parameters are not the spectrum of the output: the model is run to M_Z
+  and re-matched to SM inputs (v from alpha(0), sin^2 theta_W = 0.2229 fixed, top Yukawa from the pole m_t), so its
+  stops, m_A etc. differ from its MASS block, and S, T can differ from a DR-bar evaluation at M_SUSY by 20-30%.
+  Compare at the parameters SPheno uses inside `CalculateLowEnergyConstraints`.
 - **CP phases:** a rephasing test checks phase handling without a second code. An R rotation
   (Hu, Hd R-charge 0, matter 1) moves a phase from M_i and A_f onto mu (M_i, A_f -> e^{-i phi},
   mu -> e^{i phi}, B mu and the vevs unchanged); all masses must stay the same. Native SPheno
@@ -576,6 +658,8 @@ SARAH/SPheno. When in doubt about a result or a model definition:
   headers included through them). Test `.d` files therefore depend on every model's
   `00_DELETE_ME_TO_RERUN_METACODE` and are recreated after each code generation. In older trees
   (or if results look stale: crashes in `free()` in only some tests), delete `test/*.d`.
+  After a merge that removes a header, make stops with "No rule to make target 'src/<x>.hpp'"; delete
+  the `.d` files that list it (`find . -name '*.d' -exec grep -l '<x>.hpp' {} + | xargs rm`).
 - **Name lookups aren't bounds-checked:** `<M>_info::parameter_names`/`particle_names` getters index
   plain arrays. `Problems` maps out-of-range parameter indices to -1 (the scale) since #786, but other
   callers must check the index themselves.
@@ -603,6 +687,7 @@ SARAH/SPheno. When in doubt about a result or a model definition:
 | Reusable meta code packages (loop functions, RGE integrator, SM/MSSM beta functions) | `doc/meta_code.rst` |
 | Observables | `doc/observables.rst` |
 | Wiki: code formatting, development build profile, debugging, profiling, unit tests, Wolfram Language coding guide, SARAH pitfalls | https://github.com/FlexibleSUSY/FlexibleSUSY/wiki |
+| SARAH's wiki: model files (`Particles.m`, `Parameters.m`, eigenstates, rotations, gauge fixing, phases), conventions, `ModelOutput`, loop calculations and loop functions, RGEs, tadpoles, SPheno output and flags, FlavorKit, CalcHEP/micrOMEGAs, FeynArts and Vevacious interfaces. The pages are rendered by JavaScript, so a plain fetch gets only the title: list them with `curl -s https://gitlab.in2p3.fr/api/v4/projects/goodsell%2Fsarah/wikis` and read one as Markdown with `.../wikis/<slug>` (field `content`) | https://gitlab.in2p3.fr/goodsell/sarah/-/wikis/home |
 
 Main references:
 - FlexibleSUSY [1406.2319], [1710.03760]
@@ -610,5 +695,19 @@ Main references:
 - FlexibleDecay [2106.05038]
 - NPointFunctions [2402.14630]
 - Unitarity constraints [1805.07306]
+
+References for flavour observables and their cross-checks:
+- flavio [1810.08132]: the Python package used to turn FlexibleSUSY's Wilson coefficients into
+  observables. Its default bases are WCxf `flavio` (WET) and `Warsaw` (SMEFT); the normalization and sign
+  conventions of each operator are not in the paper but in the WCxf basis files (https://wcxf.github.io,
+  [1712.05298]; `wilson` package [1804.05033]).
+- FlavorKit [1405.1434]: SARAH/SPheno's flavour observables. Its Table 1 (l -> l' gamma, l -> 3l',
+  mu-e conversion, tau -> P l, h -> l l', Z -> l l'; B -> X_s gamma, B_{s,d} -> l l, B -> X_s l l,
+  B -> K l l, B -> X_{d,s} nu nu, K -> pi nu nu, Delta M_{B_s,d}, Delta M_K, eps_K, P -> l nu) is the
+  reference set of what FlexibleSUSY should cover. Its appendix A defines the operator basis
+  (L = sum C_i O_i, dipoles normalized with e m_l) of SPheno's coefficients.
+- SARAH/SPheno's full 1-loop B_{s,d} -> l l [1212.5074]: DR-bar, 't Hooft-Feynman gauge, no 2-loop QCD;
+  H = 1/(16 pi^2) sum C O, and the Passarino-Veltman convention D0(PB) = -D0(DRT) of its appendix A,
+  needed when comparing SPheno's box coefficients.
 
 The full list, with which papers to cite for which feature, is in `README.rst`.

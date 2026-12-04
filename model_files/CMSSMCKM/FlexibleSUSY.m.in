@@ -71,6 +71,7 @@ InitialGuessAtHighScale = {
 };
 
 UseHiggs2LoopMSSM = True;
+UseMSSM3LoopRGEs = True;
 EffectiveMu = \[Mu];
 
 PotentialLSPParticles = { Chi, Sv, Su, Sd, Se, Cha, Glu };
