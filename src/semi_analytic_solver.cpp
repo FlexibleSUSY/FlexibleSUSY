@@ -185,6 +185,9 @@ void RGFlow<Semi_analytic>::prepare_inner_iteration(RGFlow<Two_scale>& solver) c
    solver.reset();
    solver.set_convergence_tester(inner_convergence_tester);
    solver.set_running_precision(running_precision_calculator);
+   // the outer iteration tolerates a non-converged inner iteration, so
+   // don't spend iterations on a damped second attempt
+   solver.set_damped_fallback(false);
 
    for (auto& s: inner_sliders) {
       s->clear_problems();

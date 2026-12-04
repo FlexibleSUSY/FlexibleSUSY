@@ -1,8 +1,10 @@
+#include "betafunction.hpp"
 #include "convergence_tester.hpp"
+#include "error.hpp"
+#include "model.hpp"
 #include "single_scale_constraint.hpp"
 #include "single_scale_matching.hpp"
 #include "two_scale_solver.hpp"
-#include "error.hpp"
 
 #include "mock_convergence_testers.hpp"
 #include "mock_models.hpp"
@@ -16,7 +18,141 @@
 
 #include <Eigen/Core>
 
+#include <cmath>
+#include <ostream>
+#include <string>
+
 using namespace flexiblesusy;
+
+namespace
+{
+
+/// model with one parameter x and no running
+class Linear_map_model : public Model, public Beta_function
+{
+public:
+   Linear_map_model() { set_number_of_parameters(1); }
+   void calculate_spectrum() override {}
+   void clear_problems() override {}
+   std::string name() const override { return "Linear_map_model"; }
+   void print(std::ostream&) const override {}
+   void run_to(double, double) override {}
+   void set_precision(double) override {}
+   Eigen::ArrayXd get() const override
+   {
+      return Eigen::ArrayXd::Constant(1, x);
+   }
+   void set(const Eigen::ArrayXd& v) override { x = v(0); }
+   Eigen::ArrayXd beta() const override { return Eigen::ArrayXd::Zero(1); }
+   double x{0.};
+};
+
+/// boundary condition x -> g(x) = c - k x, fixed point x* = c/(1 + k),
+/// repulsive for the undamped iteration if k > 1
+class Linear_map_constraint : public Single_scale_constraint
+{
+public:
+   Linear_map_constraint(Linear_map_model* m, double c_, double k_)
+      : model(m), c(c_), k(k_)
+   {
+   }
+   void apply() override { model->x = c - k * model->x; }
+   double get_scale() const override { return 100.; }
+   void set_model(Model*) override {}
+
+private:
+   Linear_map_model* model;
+   double c, k;
+};
+
+/// convergence tester comparing x with its value at the last test
+class Linear_map_convergence_tester : public Convergence_tester
+{
+public:
+   Linear_map_convergence_tester(const Linear_map_model* m, int max_it_)
+      : model(m), max_it(max_it_)
+   {
+   }
+   bool accuracy_goal_reached() override
+   {
+      const bool reached =
+         it > 0 && std::abs(model->x - last) <= 1e-12 * std::abs(model->x);
+      last = model->x;
+      ++it;
+      return reached;
+   }
+   int max_iterations() const override { return max_it; }
+   void restart() override { it = 0; }
+
+private:
+   const Linear_map_model* model;
+   int max_it;
+   int it{0};
+   double last{0.};
+};
+
+struct Linear_map_result {
+   bool converged;
+   double x;
+   int iterations;
+};
+
+Linear_map_result solve_linear_map(double k, bool damped_fallback)
+{
+   const double c = 3.;
+   Linear_map_model model;
+   model.x = 0.5;
+   Linear_map_constraint constraint(&model, c, k);
+   Linear_map_convergence_tester tester(&model, 100);
+
+   RGFlow<Two_scale> solver;
+   solver.add(&constraint, &model);
+   solver.set_convergence_tester(&tester);
+   solver.set_damped_fallback(damped_fallback);
+
+   bool converged = true;
+   try {
+      solver.solve();
+   } catch (const NoConvergenceError&) {
+      converged = false;
+   }
+
+   return {converged, model.x, solver.number_of_iterations_done()};
+}
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE(test_attractive_fixed_point_is_found_undamped)
+{
+   // k = 0.5: the undamped iteration converges, no damped attempt
+   const auto res = solve_linear_map(0.5, true);
+   BOOST_CHECK(res.converged);
+   BOOST_CHECK_CLOSE_FRACTION(res.x, 3. / 1.5, 1e-10);
+   BOOST_CHECK_LT(res.iterations, 100);
+}
+
+BOOST_AUTO_TEST_CASE(test_repulsive_fixed_point_is_found_damped)
+{
+   // k = 2: the undamped iteration oscillates with growing amplitude,
+   // the damped one (x -> x + (g(x) - x)/2, slope -1/2) converges
+   const auto undamped = solve_linear_map(2., false);
+   BOOST_CHECK(!undamped.converged);
+   BOOST_CHECK_EQUAL(undamped.iterations, 100);
+
+   const auto damped = solve_linear_map(2., true);
+   BOOST_CHECK(damped.converged);
+   BOOST_CHECK_GT(damped.iterations, 100);
+   // the convergence test of the damped attempt tests the residual g(x) - x
+   BOOST_CHECK_CLOSE_FRACTION(damped.x, 1., 1e-10);
+}
+
+BOOST_AUTO_TEST_CASE(test_strongly_repulsive_fixed_point_fails)
+{
+   // k = 4: also the damped iteration diverges (slope -3/2)
+   const auto res = solve_linear_map(4., true);
+   BOOST_CHECK(!res.converged);
+   BOOST_CHECK_EQUAL(res.iterations, 100 + 300);
+}
 
 BOOST_AUTO_TEST_CASE( test_trival_matching )
 {

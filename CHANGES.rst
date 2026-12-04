@@ -197,6 +197,20 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The two-scale solver did not converge in parts
+  of the parameter space close to the boundary of electroweak symmetry
+  breaking, although a solution exists there.  In the CMSSM this is the
+  focus-point region with light higgsinos: e.g. at m12 = 500 GeV,
+  tan(beta) = 10, A0 = 0 all points with m0 = 3.7 - 4.1 TeV
+  (mu = 120 - 330 GeV) were reported with "no convergence" or even
+  "no ewsb", so scans lost this region.  The iteration oscillated
+  around the solution.  If the iteration does not converge, the solver
+  now starts again with a damped iteration, which converges at these
+  points (up to m0 = 4.1 TeV in the example; mu agrees with the
+  semi-analytic solver).  Points that converged before give the same
+  result; points that still do not converge take about 2.5 times
+  longer.
+
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without
   ``--with-collier-libdir=``, every executable failed to link
