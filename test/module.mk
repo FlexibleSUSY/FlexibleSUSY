@@ -443,6 +443,11 @@ TEST_SRC += \
 endif
 endif
 
+ifeq ($(WITH_THDMII),yes)
+TEST_SRC += \
+		$(DIR)/test_THDMII_unitarity.cpp
+endif
+
 ifeq ($(ENABLE_GM2CALC) $(WITH_THDMII),yes yes)
 TEST_SH += \
 		$(DIR)/test_THDMII_GM2Calc.sh
@@ -770,6 +775,7 @@ endif
 ifeq ($(WITH_MSSMCPV),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSMCPV_rephasing_invariance.cpp \
+		$(DIR)/test_MSSMCPV_unitarity.cpp \
 		$(DIR)/test_MSSMCPV_gluino_phase.cpp \
 		$(DIR)/test_MSSMCPV_amm_complex.cpp
 TEST_META += \
@@ -1246,6 +1252,8 @@ $(DIR)/test_MSSMCPV_amm_complex.x: $(LIBMSSMCPV)
 
 $(DIR)/test_MSSMCPV_rephasing_invariance.x: $(LIBMSSMCPV)
 
+$(DIR)/test_MSSMCPV_unitarity.x: $(LIBMSSMCPV)
+
 $(DIR)/test_MSSMCPV_rephasing_observables.x: $(LIBMSSMCPV)
 
 $(DIR)/test_MSSMCPV_mu_e_conversion.x: $(LIBMSSMCPV)
@@ -1498,6 +1506,8 @@ $(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.x: $(LIBSSMSemiAnalytic)
 $(DIR)/test_SSMSemiAnalytic_consistent_solutions.x: $(LIBSSMSemiAnalytic) $(LIBSSM)
 
 $(DIR)/test_THDMII_FlexibleDecay.x: $(LIBTHDMII)
+
+$(DIR)/test_THDMII_unitarity.x: $(LIBTHDMII)
 
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_ewsb.x: $(LIBTHDMIIEWSBAtMZSemiAnalytic)
 
