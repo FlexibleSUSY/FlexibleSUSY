@@ -42,10 +42,14 @@ public:
    void flag_thrown(const std::string& msg = "unknown");
    void flag_no_ewsb();
    void flag_no_ewsb_tree_level();
+   void flag_no_GFermi_convergence();
    void flag_no_perturbative();
    void flag_no_pole_mass_convergence(int particle);
    void flag_non_perturbative_parameter(int parameter, double value, double scale, double threshold = 0.);
+   void flag_failed_rg_integration(const std::string& reason, int parameter,
+                                   double value, double scale);
    void flag_no_sinThetaW_convergence();
+   void flag_no_G_fermi_convergence();
    void flag_no_minimum(const std::string& msg, int status);
    void flag_no_root(const std::string& msg, int status);
 
@@ -57,11 +61,14 @@ public:
    void unflag_thrown();
    void unflag_no_ewsb();
    void unflag_no_ewsb_tree_level();
+   void unflag_no_GFermi_convergence();
    void unflag_no_perturbative();
    void unflag_no_pole_mass_convergence(int particle);
    void unflag_non_perturbative_parameter(int parameter);
    void unflag_all_non_perturbative_parameters();
+   void unflag_failed_rg_integration();
    void unflag_no_sinThetaW_convergence();
+   void unflag_no_G_fermi_convergence();
    void unflag_no_minimum(const std::string& msg);
    void unflag_no_root(const std::string& msg);
 
@@ -74,11 +81,14 @@ public:
    bool have_tachyon() const;
    bool have_thrown() const;
    bool have_non_perturbative_parameter() const;
+   bool have_failed_rg_integration() const;
    bool have_failed_pole_mass_convergence() const;
    bool no_ewsb() const;
    bool no_ewsb_tree_level() const;
+   bool no_GFermi_convergence() const;
    bool no_perturbative() const;
    bool no_sinThetaW_convergence() const;
+   bool no_G_fermi_convergence() const;
    bool no_minimum() const;
    bool no_root() const;
 
@@ -113,6 +123,14 @@ private:
       double value{0.}, scale{0.}, threshold{0.};
    };
 
+   /// failed RG integration (see RGIntegrationError)
+   struct FailedRGIntegration {
+      std::string reason; ///< reason (empty if no failure)
+      int parameter{-1};  ///< index of parameter that limited the step size
+      double value{0.};   ///< value of this parameter at scale
+      double scale{0.};   ///< renormalization scale reached
+   };
+
    std::string model_name;             ///< model name
    const Names* particle_names;        ///< access to particle names
    const Names* parameter_names;       ///< access to parameter names
@@ -121,13 +139,16 @@ private:
    std::vector<int> pole_tachyons;     ///< tachyonic particles (pole mass)
    std::vector<int> failed_pole_mass_convergence; ///< no convergence during pole mass calculation
    std::map<int, NonPerturbativeValue> non_pert_pars; ///< non-perturbative parmeters
+   FailedRGIntegration failed_rg_integration;         ///< failed RG integration
    std::map<std::string, int> failed_minimum; ///< no minimum found (message, status code)
    std::map<std::string, int> failed_root; ///< no root found (message, status code)
    std::string exception_msg;          ///< exception message
    bool failed_ewsb{false};            ///< no EWSB
    bool failed_ewsb_tree_level{false}; ///< no tree-level EWSB
+   bool failed_GFermi_convergence{false}; ///< G_Fermi not converged
    bool non_perturbative{false};       ///< non-perturbative running
    bool failed_sinThetaW_convergence{false}; ///< sinThetaW-parameter not converged
+   bool failed_GF_convergence{false};  ///< GF calculation did not converge
 };
 
 std::ostream& operator<<(std::ostream&, const Problems&);

@@ -28,6 +28,7 @@
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <concepts>
 #include <Eigen/Core>
 
 #include "eigen_tensor.hpp"
@@ -44,6 +45,7 @@ namespace flexiblesusy {
 static constexpr double Pi             = 3.141592653589793;
 static constexpr double oneOver16Pi    = 0.019894367886486917; // 1/(16 Pi)
 static constexpr double oneOver16PiSqr = 6.332573977646110963e-03;
+static constexpr double oneOver4Pi     = 0.079577471545947668; // 1/(4 Pi)
 static constexpr double oneLoop        = 6.332573977646110963e-03;
 static constexpr double twoLoop        = 4.010149318236068752e-05;
 static constexpr double threeLoop      = 2.539456721913701978e-07;
@@ -55,6 +57,8 @@ static constexpr double zeta3          = 1.2020569031595943; // Zeta[3]
 static constexpr double zeta4          = 1.0823232337111382; // Zeta[4]
 static constexpr double zeta5          = 1.0369277551433699; // Zeta[5]
 static constexpr double ln2            = 0.69314718055994531;
+static constexpr double sqrt2          = 1.4142135623730950; // Sqrt[2]
+static constexpr double oneOverSqrt2   = 0.70710678118654752; // 1/Sqrt[2]
 
 // Abs /////////////////////////////////////////////////////////////////
 
@@ -199,7 +203,7 @@ double Csc(double x) noexcept;
 
 // Delta ///////////////////////////////////////////////////////////////
 
-int Delta(int i, int j) noexcept;
+constexpr int Delta(int i, int j) noexcept { return i == j; }
 
 // Flag a pre-defined problem //////////////////////////////////////////
 
@@ -211,7 +215,12 @@ int Delta(int i, int j) noexcept;
 
 // IsClose /////////////////////////////////////////////////////////////
 
-bool IsClose(double, double, double eps = std::numeric_limits<double>::epsilon()) noexcept;
+inline bool
+IsClose(double a, double b,
+        double eps = std::numeric_limits<double>::epsilon()) noexcept
+{
+   return std::abs(a - b) < eps;
+}
 
 // IsCloseRel //////////////////////////////////////////////////////////
 
@@ -219,8 +228,12 @@ bool IsCloseRel(double, double, double eps = std::numeric_limits<double>::epsilo
 
 // IsFinite ////////////////////////////////////////////////////////////
 
-bool IsFinite(double) noexcept;
-bool IsFinite(const std::complex<double>&) noexcept;
+inline bool IsFinite(double x) noexcept { return std::isfinite(x); }
+
+inline bool IsFinite(const std::complex<double>& x) noexcept
+{
+   return std::isfinite(x.real()) && std::isfinite(x.imag());
+}
 
 template <class Derived>
 bool IsFinite(const Eigen::DenseBase<Derived>& m)
@@ -243,7 +256,7 @@ bool IsFinite(const Eigen::DenseBase<Derived>& m)
 
 // KroneckerDelta //////////////////////////////////////////////////////
 
-int KroneckerDelta(int, int) noexcept;
+constexpr int KroneckerDelta(int i, int j) noexcept { return i == j; }
 
 // Diag ////////////////////////////////////////////////////////////////
 
@@ -407,9 +420,12 @@ auto MaxRelDiff(const Eigen::PlainObjectBase<Derived>& a,
 
 // MaxAbsValue /////////////////////////////////////////////////////////
 
-double MaxAbsValue(double x) noexcept;
+inline double MaxAbsValue(double x) noexcept { return Abs(x); }
 
-double MaxAbsValue(const std::complex<double>& x) noexcept;
+inline double MaxAbsValue(const std::complex<double>& x) noexcept
+{
+   return Abs(x);
+}
 
 template <class Derived>
 auto MaxAbsValue(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.cwiseAbs().maxCoeff())
@@ -431,8 +447,8 @@ T Max(T&&t) noexcept
    return std::forward<T>(t);
 }
 
-template<typename T0, typename T1, typename... Ts>
-typename std::common_type<T0, T1, Ts...>::type Max(T0&& val1, T1&& val2, Ts&&... vs) noexcept
+template <typename T0, typename T1, typename... Ts>
+std::common_type_t<T0, T1, Ts...> Max(T0&& val1, T1&& val2, Ts&&... vs) noexcept
 {
    if (val2 < val1)
       return Max(val1, std::forward<Ts>(vs)...);
@@ -446,8 +462,8 @@ T Min(T&&t) noexcept
    return std::forward<T>(t);
 }
 
-template<typename T0, typename T1, typename... Ts>
-typename std::common_type<T0, T1, Ts...>::type Min(T0&& val1, T1&& val2, Ts&&... vs) noexcept
+template <typename T0, typename T1, typename... Ts>
+std::common_type_t<T0, T1, Ts...> Min(T0&& val1, T1&& val2, Ts&&... vs) noexcept
 {
    if (val2 < val1)
       return Min(val2, std::forward<Ts>(vs)...);
@@ -457,8 +473,8 @@ typename std::common_type<T0, T1, Ts...>::type Min(T0&& val1, T1&& val2, Ts&&...
 
 // Sign /////////////////////////////////////////////////////////////////
 
-int Sign(double x) noexcept;
-int Sign(int x) noexcept;
+constexpr int Sign(double x) noexcept { return (x >= 0.0 ? 1 : -1); }
+constexpr int Sign(int x) noexcept { return (x >= 0 ? 1 : -1); }
 
 // PolyLog /////////////////////////////////////////////////////////////
 
@@ -550,9 +566,9 @@ constexpr T Quad(T a) noexcept
 
 // Re //////////////////////////////////////////////////////////////////
 
-double Re(double) noexcept;
+constexpr double Re(double x) noexcept { return x; }
 
-double Re(const std::complex<double>&) noexcept;
+constexpr double Re(const std::complex<double>& x) noexcept { return x.real(); }
 
 template<class Derived>
 auto Re(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.real().eval())
@@ -562,9 +578,9 @@ auto Re(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.real().eval(
 
 // Im //////////////////////////////////////////////////////////////////
 
-double Im(double) noexcept;
+constexpr double Im(double /* x */) noexcept { return 0.; }
 
-double Im(const std::complex<double>&) noexcept;
+constexpr double Im(const std::complex<double>& x) noexcept { return x.imag(); }
 
 template<class Derived>
 auto Im(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.imag().eval())
@@ -587,7 +603,10 @@ T RelDiff(T a, T b, T eps = std::numeric_limits<T>::epsilon()) noexcept
 
 // Round ///////////////////////////////////////////////////////////////
 
-int Round(double a) noexcept;
+constexpr int Round(double a) noexcept
+{
+   return static_cast<int>(a >= 0. ? a + 0.5 : a - 0.5);
+}
 
 // SignedAbsSqrt ///////////////////////////////////////////////////////
 
@@ -604,14 +623,12 @@ auto SignedAbsSqrt(const Eigen::ArrayBase<Derived>& a) noexcept -> typename Deri
 
 // Sqrt ////////////////////////////////////////////////////////////////
 
-template <class T, typename = std::enable_if_t<std::is_floating_point<T>::value,T>>
-T Sqrt(T a) noexcept
+std::floating_point auto Sqrt(std::floating_point auto a) noexcept
 {
    return std::sqrt(a);
 }
 
-template <class T, typename = std::enable_if_t<std::is_integral<T>::value,T>>
-double Sqrt(T a) noexcept
+double Sqrt(std::integral auto a) noexcept
 {
    return std::sqrt(static_cast<double>(a));
 }
@@ -632,7 +649,8 @@ constexpr std::complex<T> Sqr(const std::complex<T>& a) noexcept
    return a * a;
 }
 
-template <typename T, class = std::enable_if_t<std::is_arithmetic<T>::value,T>>
+template <typename T>
+requires std::is_arithmetic_v<T>
 constexpr T Sqr(T a) noexcept
 {
    return a * a;
@@ -753,10 +771,13 @@ std::string ToString(const std::complex<double>&);
 // Total ///////////////////////////////////////////////////////////////
 
 /// sum of all arguments
-double Total(double) noexcept;
+constexpr double Total(double a) noexcept { return a; }
 
 /// sum of all arguments
-std::complex<double> Total(const std::complex<double>&) noexcept;
+constexpr std::complex<double> Total(const std::complex<double>& a) noexcept
+{
+   return a;
+}
 
 /// sum of elements
 template <typename Derived>

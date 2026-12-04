@@ -287,7 +287,10 @@ FS<model>Set
 Using the ``FS<model>Set[]`` function, the input parameters and settings
 associated to a certain handle can be modified.  The ``FS<model>Set[]``
 function takes first as argument the handle, and as second argument
-the replacement list of new parameters / settings.
+the replacement list of new parameters / settings.  Parameters and
+settings that are not given keep their values.  In models with decays,
+the FlexibleDecay settings (``fdSettings``) can be changed in the same
+way, and the current ones are listed by ``FS<model>GetFDSettings[]``.
 
 Example
 
@@ -534,7 +537,10 @@ FS<model>ToSLHA
 The running parameters, the mass spectrum and/or the observables can
 be converted to SLHA format using the ``FS<model>ToSLHA[handle]``
 function.  The function returns a string formatted according to
-[SLHA1_, SLHA2_].
+[SLHA1_, SLHA2_].  If ``FS<model>CallHiggsTools`` or ``FS<model>CallLilith``
+has been called since the last calculation of the spectrum and of the
+normalized effective couplings, their results are written as well, in
+the blocks ``HIGGSSIGNALS``, ``HIGGSBOUNDS`` and ``LILITH``.
 
 .. _SLHA1: https://inspirehep.net/record/632863
 .. _SLHA2: https://inspirehep.net/record/777216
@@ -575,7 +581,7 @@ Output: ``spectrum.slha``
         12     0.00000000E+00   # force output
         13     1.00000000E+00   # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L)
         14     1.00000000E-11   # beta-function zero threshold
-        15     0.00000000E+00   # calculate observables (a_muon, ...)
+        15     0.00000000E+00   # calculate all observables
         16     0.00000000E+00   # force positive majorana masses
         17     0.00000000E+00   # pole mass renormalization scale (0 = SUSY scale)
         18     0.00000000E+00   # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))

@@ -103,6 +103,8 @@ Begin["`Private`"];
 LeftChiralVertex::usage="A left projector part of a vertex";
 RightChiralVertex::usage="A right projector part of a vertex";
 TwoMetricVertex::usage="A g[l1,l2] * g[l3,l4] part of a vertex";
+CompositeQuadrupleVectorVertex::usage="A VVVV vertex whose g[l1,l2] * g[l3,l4] \
+parts have different colour structures (e.g. the four-gluon vertex); not supported";
 
 (** \brief Returns a list of the different Lorentz structures that
  * are currently implemented by CXXDiagrams.
@@ -231,12 +233,11 @@ ParticleTypeAsString[part_] := Module[
 ];
 
 (** \brief Creates c++ code that makes all fields and their properties
- * available as c++ types. Also creates two using declarations for
- * the following fields:
- * - Photon
+ * available as c++ types. Also creates one using declaration for
+ * the following field:
  * - Electron
  * Furthermore create the necessary boilerplate code to conjugate any
- * given c++ field as well as convenience `boost::mpl::vector<>`
+ * given c++ field as well as convenience `type_list<>`
  * containers for the following field types:
  * - scalars
  * - fermions
@@ -256,7 +257,14 @@ ParticleColorRepAsString[part_] :=
       ]
    ];
 
-CreateFields[] :=
+(* in SARAH particles.m PDG is sometimes a list of integers, and sometimes just an integer;
+   that there is one code per generation is checked by the C++ compiler (has_one_pdgid_per_generation) *)
+PDGIdsOfField[field_] :=
+   Module[{pdgs = SARAH`getPDGList[field]},
+      If[IntegerQ[pdgs], {pdgs}, pdgs]
+   ];
+
+CreateFields[potentialLSPParticles_List] :=
   Module[{fields, scalars, fermions, vectors, ghosts},
        fields = TreeMasses`GetParticles[];
        scalars = Select[fields, TreeMasses`IsScalar];
@@ -268,46 +276,47 @@ CreateFields[] :=
        StringRiffle[
          ("struct " <> CXXNameOfField[#] <> " {\n" <>
             TextFormatting`IndentText[
-              "static constexpr auto particle_type = ParticleType::" <> ParticleTypeAsString[#] <> ";\n" <>
-              "static constexpr auto color_rep = ParticleColorRep::" <> ParticleColorRepAsString[#] <> ";\n" <>
+              "static constexpr auto particleType = ParticleType::" <> ParticleTypeAsString[#] <> ";\n" <>
+              "static constexpr auto colorRep = ParticleColorRep::" <> ParticleColorRepAsString[#] <> ";\n" <>
               "static constexpr auto massless = " <> CConversion`CreateCBoolValue @ TreeMasses`IsMassless[#] <> ";\n" <>
-              "using index_bounds = boost::mpl::pair<\n" <>
-              "  boost::mpl::vector_c<int" <>
-                   StringJoin[", " <> ToString[#] & /@
-                     (IndexBoundsForField[#][[1]] - 1)] <> ">,\n" <>
-              "  boost::mpl::vector_c<int" <>
-                   StringJoin[", " <> ToString[#] & /@
-                     IndexBoundsForField[#][[2]]] <> ">\n" <>
-              ">;\n" <>
+              "static constexpr Index_bounds<" <> ToString @ Length @ IndexBoundsForField[#][[1]] <>
+                   "> index_bounds{{" <> StringRiffle[ToString /@ (IndexBoundsForField[#][[1]] - 1), ", "] <>
+                   "}, {" <> StringRiffle[ToString /@ IndexBoundsForField[#][[2]], ", "] <> "}};\n" <>
               "static constexpr int numberOfGenerations = " <>
                    ToString @ TreeMasses`GetDimension[#] <> ";\n" <>
-              "using sm_flags = boost::mpl::vector_c<bool, " <>
+              "static constexpr std::array<bool, " <> ToString @ TreeMasses`GetDimension[#] <>
+                   "> sm_flags{" <>
                    If[TreeMasses`GetDimension[#] === 1,
                       CConversion`CreateCBoolValue @ TreeMasses`IsSMParticle[#],
                       StringRiffle[CConversion`CreateCBoolValue /@
                          TreeMasses`IsSMParticleElementwise[#],
                          ", "]
-                   ] <> ">;\n" <>
+                   ] <> "};\n" <>
               "static constexpr int numberOfFieldIndices = " <>
                    ToString @ NumberOfFieldIndices[#] <> ";\n" <>
-              "static constexpr double electric_charge = " <>
+              "static constexpr double electricCharge = " <>
                    CConversion`RValueToCFormString[TreeMasses`GetElectricCharge[#]] <> ";\n" <>
+              "static constexpr std::array<int, " <> ToString@Length@PDGIdsOfField[#] <>
+                   "> pdgids{" <> StringRiffle[ToString /@ PDGIdsOfField[#], ", "] <> "};\n" <>
               "using lorentz_conjugate = " <>
                    CXXNameOfField[LorentzConjugate[#]] <> ";\n"] <>
-              "};" &) /@ fields, "\n\n"] <> "\n\n" <>
+              "};\n" <>
+              "static_assert(cxx_diagrams::fields::has_one_pdgid_per_generation<" <> CXXNameOfField[#] <>
+                   ">, \"" <> CXXNameOfField[#] <> ": one PDG code per generation required\");")& /@ fields,
+         "\n\n"] <> "\n\n" <>
 
        "// Named fields\n" <>
-       "using Photon = " <> CXXNameOfField[SARAH`Photon] <> ";\n" <>
        "using Electron = " <> CXXNameOfField[AtomHead @ TreeMasses`GetSMElectronLepton[]] <> ";\n\n" <>
 
-       "using scalars = boost::mpl::vector<" <>
+       "using scalars = type_list<" <>
          StringRiffle[CXXNameOfField /@ scalars, ", "] <> ">;\n" <>
-       "using fermions = boost::mpl::vector<" <>
+       "using fermions = type_list<" <>
          StringRiffle[CXXNameOfField /@ fermions, ", "] <> ">;\n" <>
-       "using vectors = boost::mpl::vector<" <>
+       "using vectors = type_list<" <>
          StringRiffle[CXXNameOfField /@ vectors, ", "] <> ">;\n" <>
-       "using ghosts = boost::mpl::vector<" <>
-         StringRiffle[CXXNameOfField /@ ghosts, ", "] <> ">;",
+       "using ghosts = type_list<" <>
+         StringRiffle[CXXNameOfField /@ ghosts, ", "] <> ">;\n" <>
+       "using potentialLSPparticles = type_list<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;",
        "// Fields that are their own Lorentz conjugates.\n" <>
        StringRiffle[
          ("template<> struct " <> LorentzConjugateOperation[#] <> "<" <> CXXNameOfField[#, prefixNamespace -> "flexiblesusy::" <> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">" <>
@@ -403,7 +412,7 @@ FeynmanDiagramsOfType[adjacencyMatrix_List,externalFields_List, bothLoopOrientat
 	Utils`AssertWithMessage[adjacencyMatrix === Transpose[adjacencyMatrix],
 		"CXXDiagrams`FeynmanDiagramsOfType[]: The given adjacency matrix is \
 not symmetric"];
-	LoadVerticesIfNecessary[];
+	Vertices`LoadVerticesIfNecessary[];
 
 	internalVertices = Complement[Table[k,{k,Length[adjacencyMatrix]}],externalVertices];
 	externalRules = Flatten @ ({{_,#,_} :> (# /. externalFields)} & /@
@@ -503,7 +512,8 @@ ConvertColourStructureToColorMathConvention[fields_List,
 
 ConvertColourStructureToColorMathConvention[fields_List,
 	GellMannVertex[cIndex1_, cIndex2_, cIndex3_]] :=
-	(* FIXME: Factor of two? *)
+	(* SARAH`Lam is the Gell-Mann matrix lambda = 2 t, ColorMath's CMt is t
+	   (checked in test/test_MSSM_colour_factors.m) *)
 	2 ColorMath`CMt[{cIndex1}, cIndex2, cIndex3];
 
 ConvertColourStructureToColorMathConvention[fields_List,
@@ -540,7 +550,9 @@ ConvertColourStructureToColorMathConvention[indexedFields_List,
                       ToString[{colouredField1, colourRep1}] <> ", Field2 = " <>
                       ToString[{colouredField2, colourRep2}];
 
-    (* FIXME: Are these orderings correct? *)
+    (* The index of a triplet goes into the second (lower) slot of CMdelta, the
+       index of an anti-triplet into the first (upper) one, as in
+       CMt[{a}, i, j] for Lam[a, i, j] (checked in test/test_MSSM_colour_factors.m) *)
     Switch[{colourRep1, colourRep2},
        {SARAH`T, SARAH`T},
           (* 2 is conjugated, 1 is not *)
@@ -602,7 +614,8 @@ ConvertColourStructureToColorMathConvention[fields_List,
    UnsupportedColouredVertex] :=
    (Print["Error! Cannot convert a colour structure to ColorMath convention for fiedls: ", fields]; Quit[1]);
 
-(* FIXME: Are these correct? *)
+(* inverse of ConvertColourStructureToColorMathConvention: CMt = Lam/2,
+   with TR = 1/2 and Nc = 3 *)
 ColorMathToSARAHConvention[expr_] :=
 	expr /. {
 		Subscript[Superscript[CM\[Delta], cIndex1_], cIndex2_] :>
@@ -772,7 +785,7 @@ SortedVertex[fields_List, OptionsPattern[{ApplyGUTNormalization -> False}]] :=
 	Module[{sortedFields, indexedSortedFields, vertexList, vertex, types,
 			similarVertexList, similarVertex, fieldReplacementRules,
 			indexReplacementRules},
-    LoadVerticesIfNecessary[];
+    Vertices`LoadVerticesIfNecessary[];
 	 sortedFields = Vertices`SortFieldsInCp[fields];
 
     vertexList = Switch[Length[fields],
@@ -945,7 +958,7 @@ GaugeStructureOfVertexLorentzPart[
 	scalar_ sum[j1_, 1, 8, SARAH`fSU3[c1__] SARAH`fSU3[c2__]] -
      scalar_ sum[j2_, 1, 8, SARAH`fSU3[c3__] SARAH`fSU3[c4__]] /;
          MemberQ[{c1}, j1] && MemberQ[{c2}, j1] && MemberQ[{c3}, j2] && MemberQ[{c4}, j2]
-] := Expand @ fullExpr /. scalar_ sum[j1_, 1, 8, SARAH`fSU3[c1__] SARAH`fSU3[c2__]] +
+] := Expand @ fullExpr /. scalar_ sum[j1_, 1, 8, SARAH`fSU3[c1__] SARAH`fSU3[c2__]] -
 		scalar_ sum[j2_, 1, 8, SARAH`fSU3[c3__] SARAH`fSU3[c4__]] :>
 {scalar, AdjointlyColouredVertex[c1] AdjointlyColouredVertex[c2] - AdjointlyColouredVertex[c3] AdjointlyColouredVertex[c4], lorentzStructure} /;
 		FreeQ[scalar, atom_ /; Vertices`SarahColorIndexQ[atom], -1];
@@ -962,12 +975,11 @@ GaugeStructureOfVertexLorentzPart[
 	scalar_ SARAH`Delta[cIndex1_, cIndex4_] SARAH`Delta[cIndex2_, cIndex3_] :>
 	{scalar, KroneckerDeltaColourVertex[cIndex1, cIndex4] KroneckerDeltaColourVertex[cIndex2, cIndex3], lorentzStructure};
 
-(* @todo:
-      This case catches vertices with sum of products of 2 Kronecker deltas.
-      Currently, if scalar1 and scalar2 coefficients would be equal in principle
-      we could handle this vertex. The case of scalar1 != scalar2 we cannot.
-      For the moment therefore we only print a warning message, similar to
-      the generic catch all case *)
+(* Vertices with a sum of two products of Kronecker deltas (e.g. four
+   squarks) have two colour structures with different coefficients, so they
+   are not of the form colour * Lorentz.  They are marked as unsupported,
+   and diagrams with them are dropped (see RemoveUnsupportedDiagrams in
+   Decays.m). *)
 GaugeStructureOfVertexLorentzPart[
 	{fullExpr_, lorentzStructure_}] /;
    MatchQ[
@@ -1174,8 +1186,23 @@ GaugeStructureOfVertex[vertex_] :=
 			LabelLorentzPart /@ Rest[vertex]];
 
 		gaugeStructures = GaugeStructureOfVertexLorentzPart /@ lorentzParts;
-		FullGaugeStructureFromParts[gaugeStructures]
+
+		If[IsCompositeQuadrupleVectorVertex[gaugeStructures],
+			{gaugeStructures, UnsupportedColouredVertex, CompositeQuadrupleVectorVertex},
+			FullGaugeStructureFromParts[gaugeStructures]
+		]
 	]
+
+(** \brief Returns True if the `TwoMetricVertex[]` parts of a vertex
+ * have different colour structures, as the four-gluon vertex
+ * `f f (g g - g g) + ...` does.  Such a vertex is not of the form
+ * `colour structure * Lorentz structure`, which CXXDiagrams assumes,
+ * so it is reported as `CompositeQuadrupleVectorVertex`, which is not
+ * among `VertexTypes[]`.
+ **)
+IsCompositeQuadrupleVectorVertex[gaugeParts_List] :=
+	Length[DeleteDuplicates[Cases[gaugeParts,
+		{_, colour:Except[ZeroColouredVertex], _TwoMetricVertex} :> colour]]] > 1;
 
 (** \brief Creates c++ code that makes functions available that
  * numerically evaluate any of the given vertices.
@@ -1236,25 +1263,27 @@ Module[{cxxVertices, vertexPartition,
          ,
          DistributedContexts->None
       ];
-      cxxVertices =
-         AbsoluteTiming@ParallelMap[
-            CreateVertex,
-            DeleteDuplicates[vertices]
-         ];
+      Off[Part::pkspec1];
+      cxxVertices = AbsoluteTiming@ParallelMap[
+         CreateVertex,
+         DeleteDuplicates[vertices]
+      ];
+      On[Part::pkspec1];
       Needs["Parallel`Developer`"];
       Parallel`Developer`ClearDistributedDefinitions[];
       Parallel`Developer`ClearKernels[];
       CloseKernels[]
       ,
-      cxxVertices =
-         AbsoluteTiming@Map[
-            CreateVertex,
-            DeleteDuplicates[vertices]
-         ],
+      Off[Part::pkspec1];
+      cxxVertices = AbsoluteTiming@Map[
+         CreateVertex,
+         DeleteDuplicates[vertices]
+      ];
+      On[Part::pkspec1];,
       Print["Error in CXXDiagrams. Variable FSEnableParallelism not defined."]; Quit[1];
    ];
    Print[""];
-   Print["The creation of C++ vertices took ", Round[First@cxxVertices, 0.1], "s"];
+   Print["The creation of C++ vertices took", FSRound[First@cxxVertices, 1], "s"];
    cxxVertices = Last@cxxVertices;
 
    (* Mathematica 7 does not support the `UpTo[n]` notation *)
@@ -1298,13 +1327,15 @@ CreateVertex[fields_List] :=
 				VertexFunctionBodyForFields[fields] <> "\n"] <>
 		"}"
 		}
-  ]
+  ];
 
 (** \brief Returns the Lorentz structure of a given vertex.
+ * The result is remembered: the decays ask for the same vertices in
+ * thousands of diagrams.
  * param fields a vertex given as a list of fields
  * \returns the Lorentz structure of a given vertex.
  **)
-VertexTypeForFields[fields_List] :=
+VertexTypeForFields[fields_List] := VertexTypeForFields[fields] =
 	AtomHead[GaugeStructureOfVertex[SortedVertex[fields]][[3]]];
 
 (** \brief Creates the c++ code containing the actual numerical
@@ -1343,7 +1374,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " result = " <>
 			Parameters`ExpressionToString[expr] <> ";\n\n" <>
 			"return {result};",
@@ -1360,7 +1391,7 @@ VertexFunctionBodyForFields[fields_List] :=
 				indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[{exprL, exprR}] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[{exprL, exprR}] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " left = " <>
 				Parameters`ExpressionToString[exprL] <> ";\n\n" <>
 			"const " <> GetComplexScalarCType[] <> " right = " <>
@@ -1374,7 +1405,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-			Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+			Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
 			"const " <> GetComplexScalarCType[] <> " result = " <>
 			Parameters`ExpressionToString[expr] <> ";\n\n" <>
 			"return {result, " <>
@@ -1390,7 +1421,7 @@ VertexFunctionBodyForFields[fields_List] :=
 			expr = Vertices`SortCp[SARAH`Cp @@ fields] /. indexFields /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " result = " <>
       Parameters`ExpressionToString[expr] <> ";\n\n" <>
       "return {result, " <>
@@ -1429,7 +1460,7 @@ VertexFunctionBodyForFields[fields_List] :=
 					SARAH`g[lIndex1, lIndex4] * SARAH`g[lIndex2, lIndex3]]] /. vertexRules;
 
 			DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[{expr1, expr2, expr3}] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[{expr1, expr2, expr3}] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " part1 = " <>
       Parameters`ExpressionToString[expr1] <> ";\n\n" <>
       "const " <> GetComplexScalarCType[] <> " part2 = " <>
@@ -1449,7 +1480,7 @@ VertexFunctionBodyForFields[fields_List] :=
       "int subtrahend_index = " <>
         ToString@Utils`MathIndexToCPP[Position[indexedFields, outgoingScalar, {1}][[1,1]]] <> ";\n\n" <>
       DeclareIndices[StripUnbrokenGaugeIndices /@ indexedFields, "indices"] <>
-      Parameters`CreateLocalConstRefs[expr] <> "\n" <>
+      Parameters`CreateLocalConstRefsNoCopy[expr] <> "\n" <>
       "const " <> GetComplexScalarCType[] <> " result = " <>
       Parameters`ExpressionToString[expr] <> ";\n\n" <>
       "return {result, minuend_index, subtrahend_index};",
@@ -1627,19 +1658,6 @@ IndexBoundsForField[field_] :=
          {1,#[[2]]} & /@ DeleteCases[fieldInfo[[5]],{SARAH`generation,_}],
          {fieldInfo[[2]],fieldInfo[[3]]}]]]]
 
-(** \brief If the SARAH vertices are not yet available, force SARAH to
- * reread its vertex files.
- **)
-LoadVerticesIfNecessary[] :=
-   If[Head[SARAH`VertexList3] === Symbol || Length[SARAH`VertexList3] === 0,
-        SA`CurrentStates = FlexibleSUSY`FSEigenstates;
-        SARAH`InitVertexCalculation[FlexibleSUSY`FSEigenstates, False];
-        SARAH`partDefinition = ParticleDefinitions[FlexibleSUSY`FSEigenstates];
-        SARAH`Particles[SARAH`Current] = SARAH`Particles[FlexibleSUSY`FSEigenstates];
-        SARAH`ReadVertexList[FlexibleSUSY`FSEigenstates, False, False, True];
-        SARAH`MakeCouplingLists;
-   ]
-
 (** \brief Remove any Lorentz and colour indices of a given field
  * \param p the given field
  * \returns the field with any Lorentz and colour indices removed.
@@ -1687,7 +1705,6 @@ ColorFactorForDiagram[topology_, diagram_] :=
       CXXDiagrams`IndexDiagramFromGraph[diagram, topology], topology
    ];
 
-(* TODO: generalize the Extraction *)
 ExtractColourFactor[colourfactor_ * SARAH`Lam[ctIndex1_, ctIndex2_, ctIndex3_] /; NumericQ[colourfactor]] := 2*colourfactor;
 ExtractColourFactor[SARAH`Lam[ctIndex1_, ctIndex2_, ctIndex3_]] := 2;
 ExtractColourFactor[colourfactor_ * SARAH`Delta[ctIndex1_, ctIndex2_] /; NumericQ[colourfactor]] := colourfactor;

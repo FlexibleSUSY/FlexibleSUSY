@@ -24,6 +24,7 @@ BeginPackage["WriteOut`", {"SARAH`", "TextFormatting`", "CConversion`",
                            "Parameters`", "TreeMasses`",
                            "Utils`"}];
 
+WriteObservable::usage="Prepares SLHA or FLHA output for NPointFunctions observable";
 ReplaceInFiles::usage="Replaces tokens in files.";
 PrintParameters::usage="Creates parameter printout statements";
 PrintInputParameters::usage="Creates input parameter printout statements";
@@ -69,6 +70,7 @@ ConvertTrilinearCouplingsToSLHA::usage="";
 CreateSLHASoftSquaredMassesDefinition::usage="";
 CreateSLHASoftSquaredMassesGetters::usage="";
 ConvertSoftSquaredMassesToSLHA::usage="";
+ConvertSfermionMixingsToSLHA::usage="converts the sfermion mixing matrices to the super-CKM/PMNS basis of the SLHA output";
 
 CalculateCKMMatrix::usage="";
 CalculatePMNSMatrix::usage="";
@@ -79,10 +81,6 @@ CreateInputBlockName::usage="Creates an SLHA input block name for a
 CreateFormattedSLHABlocks::usage = "";
 
 Begin["`Private`"];
-
-DebugPrint[msg___] :=
-    If[FlexibleSUSY`FSDebugOutput,
-       Print["Debug<WriteOut>: ", Sequence @@ InputFormOfNonStrings /@ {msg}]];
 
 (*
  * @brief Replaces tokens in files.
@@ -106,7 +104,7 @@ ReplaceInFiles[files_List, replacementList_List] :=
               cppTemplateFileName = files[[f,2]];
               cppFile             = Import[cppFileName, "String"];
               modifiedCppFile     = StringReplace[cppFile, replacementList];
-              DebugPrint["writing file ", cppTemplateFileName];
+              FSDebugPrint["WriteOut", "writing file ", cppTemplateFileName];
               Export[cppTemplateFileName, modifiedCppFile, "String"];
              ];
           ];
@@ -370,8 +368,24 @@ WriteSLHAMatrix[{mixingMatrix_, lesHouchesName_}, head_String, scale_String, set
            "\"" <> If[scale != "", ", " <> scale, ""] <> ");\n"
           ];
 
-WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List] :=
-    Module[{result, mixingMatrices, smMix, susyMix, majoranaMix,
+(* symbols of the mixing matrices with complex elements *)
+GetComplexMixingMatrices[massMatrices_List] :=
+    Flatten[{TreeMasses`GetMixingMatrixSymbol[#]}& /@
+            Select[massMatrices,
+                   (TreeMasses`GetMixingMatrixSymbol[#] =!= Null &&
+                    !CConversion`IsRealType[TreeMasses`GetMixingMatrixType[#]])&]];
+
+(* imaginary part of a complex mixing matrix, if it can't be made real *)
+WriteSLHAMatrixImagPart[{mixingMatrix_, lesHouchesName_}] :=
+    "if (has_imaginary_part(LOCALPHYSICAL(" <>
+    CConversion`ToValidCSymbolString[mixingMatrix] <> "))) {\n" <>
+    TextFormatting`IndentText[
+        WriteSLHAMatrix[{mixingMatrix, Symbol["IM" <> ToString[lesHouchesName]]},
+                        "LOCALPHYSICAL", "", "set_block_imag"]] <>
+    "}\n";
+
+WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :=
+    Module[{result, mixingMatrices, smMix, susyMix, majoranaMix, complexMix,
             smMixStr = "", susyMixStr = "", majoranaMixStr = ""},
            mixingMatrices = GetSLHAMixingMatrices[lesHouchesParameters];
            smMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@ SARAH`SMParticles];
@@ -383,12 +397,25 @@ WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List] :=
            susyMix = Complement[mixingMatrices, smMix];
            (smMixStr = smMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL",""])& /@ smMix;
            (susyMixStr = susyMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL",""])& /@ susyMix;
-           (majoranaMixStr = majoranaMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL","","set_block_imag"])& /@ majoranaMix;
+           (* imaginary parts of the other complex mixing matrices (SLHA2
+              IMUSQMIX, IMUMIX, ...), written if they can't be made real *)
+           complexMix = GetComplexMixingMatrices[massMatrices];
+           (smMixStr = smMixStr <> WriteSLHAMatrixImagPart[#])& /@
+               Select[smMix, MemberQ[complexMix, #[[1]]]&];
+           (susyMixStr = susyMixStr <> WriteSLHAMatrixImagPart[#])& /@
+               Select[susyMix, (MemberQ[complexMix, #[[1]]] &&
+                                FreeQ[majoranaMix, #[[1]]])&];
+           (* imaginary parts: always with positive masses, otherwise if the
+              mixing matrix can't be made real (CP violation) *)
+           (majoranaMixStr = majoranaMixStr <>
+               "if (print_imaginary_parts_of_majorana_mixings || has_imaginary_part(LOCALPHYSICAL(" <>
+               CConversion`ToValidCSymbolString[#[[1]]] <> "))) {\n" <>
+               TextFormatting`IndentText[WriteSLHAMatrix[#,"LOCALPHYSICAL","","set_block_imag"]] <>
+               "}\n")& /@ majoranaMix;
            result = susyMixStr <> "\n" <>
                     "if (write_sm_mixing_matrics) {\n" <>
                     TextFormatting`IndentText[smMixStr] <> "}\n\n" <>
-                    "if (print_imaginary_parts_of_majorana_mixings) {\n" <>
-                    TextFormatting`IndentText[majoranaMixStr] <> "}\n";
+                    majoranaMixStr;
            Return[result];
           ];
 
@@ -450,36 +477,75 @@ WriteSLHABlockEntry[blockName_, {Hold[par_], idx___}, comment_String:""] :=
 
 ClearAttributes[WriteSLHABlockEntry, HoldFirst];
 
+$writeSLHACurrentObservable;
+
+Module[{npfFiles, npfObservables, npfPattern, executedAlready},
 WriteSLHABlockEntry[blockName_, {par_?Observables`IsObservable, idx___}, comment_String:""] :=
-    Module[{result = ""},
-           Switch[par,
-                  FlexibleSUSYObservable`AMM[_],
-                      result = WriteSLHABlockEntry[blockName, {"OBSERVABLES." <> Observables`GetObservableName[par], idx}, Observables`GetObservableDescription[par]],
-                  FlexibleSUSYObservable`AMMUncertainty[_],
-                      result = WriteSLHABlockEntry[blockName, {"OBSERVABLES." <> Observables`GetObservableName[par], idx}, Observables`GetObservableDescription[par]],
-                  FlexibleSUSYObservable`aMuonGM2Calc,
-                      result = WriteSLHABlockEntry[blockName, {"OBSERVABLES.a_muon_gm2calc", idx}, "Delta(g-2)_muon/2 GM2Calc"],
-                  FlexibleSUSYObservable`aMuonGM2CalcUncertainty,
-                      result = WriteSLHABlockEntry[blockName, {"OBSERVABLES.a_muon_gm2calc_uncertainty", idx}, "Delta(g-2)_muon/2 GM2Calc uncertainty"],
-                  FlexibleSUSYObservable`EDM[_],
-                      result = WriteSLHABlockEntry[blockName,
-                                                   {"OBSERVABLES." <> Observables`GetObservableName[par], idx},
-                                                   Observables`GetObservableDescription[par]],
-                  FlexibleSUSYObservable`BrLToLGamma[__],
-                      result = WriteSLHABlockEntry[blockName,
-                                                   {"OBSERVABLES." <> Observables`GetObservableName[par], idx},
-                                                   Observables`GetObservableDescription[par]],
-                  FlexibleSUSYObservable`FToFConversionInNucleus[__],
-                      result = WriteSLHABlockEntry[blockName,
-                                                   {"OBSERVABLES." <> Observables`GetObservableName[par], idx},
-                                                   Observables`GetObservableDescription[par]],
-                  FlexibleSUSYObservable`bsgamma,
-                      result = WriteSLHABlockEntry[blockName, {"OBSERVABLES.b_to_s_gamma", idx}, "Re(C7) for b -> s gamma"],
-                  _,
-                     result = WriteSLHABlockEntry[blockName, {"", idx}, ""]
-                 ];
-           result
-          ];
+Module[{},
+   If[executedAlready =!= True,
+      npfFiles = Utils`DynamicInclude@FlexibleSUSY`$observablesWildcard@"WriteOut.m";
+      npfObservables = StringSplit[npfFiles, $PathnameSeparator][[All, -2]];
+      npfPattern = Alternatives@@(ToExpression["_FlexibleSUSYObservable`"<>#]&/@npfObservables);
+      executedAlready = True;
+   ];
+   $writeSLHACurrentObservable = par;
+   Switch[par,
+         FlexibleSUSYObservable`AMM[_],
+             WriteSLHABlockEntry[blockName,
+                                 {"OBSERVABLES." <> Observables`GetObservableName[par], idx},
+                                 Observables`GetObservableDescription@par],
+         FlexibleSUSYObservable`AMMUncertainty[_],
+             WriteSLHABlockEntry[blockName,
+                                 {"OBSERVABLES." <> Observables`GetObservableName[par], idx},
+                                 Observables`GetObservableDescription@par],
+         FlexibleSUSYObservable`aMuonGM2Calc,
+             WriteSLHABlockEntry[blockName,
+                                 {"OBSERVABLES.a_muon_gm2calc", idx},
+                                 "Delta(g-2)_muon/2 GM2Calc"],
+         FlexibleSUSYObservable`aMuonGM2CalcUncertainty,
+             WriteSLHABlockEntry[blockName,
+                                 {"OBSERVABLES.a_muon_gm2calc_uncertainty", idx},
+                                 "Delta(g-2)_muon/2 GM2Calc uncertainty"],
+         FlexibleSUSYObservable`EDM[_],
+             WriteSLHABlockEntry[blockName,
+                                 {"OBSERVABLES." <> Observables`GetObservableName[par], idx},
+                                 Observables`GetObservableDescription@par],
+         FlexibleSUSYObservable`bsgamma,
+             WriteSLHABlockEntry[blockName,
+                                 {"OBSERVABLES.b_to_s_gamma", idx},
+                                 "Re(C7) for b -> s gamma"],
+         npfPattern,
+             WriteSLHABlockEntry[blockName,
+                                 {WriteObservable[blockName, par], idx},
+                                 Observables`GetObservableDescription@par],
+         _,
+             WriteSLHABlockEntry[blockName, {"", idx}, ""]
+   ]
+];];
+
+WriteSLHABlockEntry::errType = "Currently type `1` is not supported.";
+WriteSLHABlockEntry["FWCOEF"|"IMFWCOEF", {flha_List, _}, _] :=
+Module[{obstype, maxlength, numbered},
+   obstype = Observables`GetObservableType@$writeSLHACurrentObservable;
+   Switch[obstype,
+      _CConversion`ArrayType,
+         maxlength = obstype[[2]],
+      _,
+         Utils`AssertOrQuit[False, WriteSLHABlockEntry::errType, obstype]
+   ];
+   numbered = MapIndexed[
+      StringReplace["      << FORMAT_WILSON_COEFFICIENTS(" <> #1 <> ")\n",
+      ")," -> "(" <> ToString[maxlength - Length@flha + First@#2 - 1] <> ")),"]&,
+      flha
+   ];
+   numbered = StringReplace[numbered,
+      "COEFFICIENTS(" ~~ Shortest[x__] ~~ "," :> "COEFFICIENTS(\"" <> StringTrim@x <> "\","
+   ];
+   numbered = StringReplace[numbered,
+      "\"," ~~ Shortest[x__] ~~ "," :> "\", \"" <> StringTrim@x <> "\","
+   ];
+   numbered
+];
 
 WriteSLHABlockEntry[blockName_, {par_, idx1_?NumberQ, idx2_?NumberQ, idx3_?NumberQ}, comment_String:""] :=
     Module[{parStr, parVal, idx1Str, idx2Str, idx3Str, commentStr},
@@ -611,7 +677,9 @@ WriteExtraSLHAOutputBlock[outputBlocks_List] :=
            reformed = ReformeBlocks /@ outputBlocks;
            (
               result = result
-                 <> If[First[#[[1]]] === FlexibleSUSY`FlexibleSUSYLowEnergy,
+                 <> If[Or[First[#[[1]]] === FlexibleSUSY`FlexibleSUSYLowEnergy,
+                          First[#[[1]]] === FlexibleSUSY`FWCOEF,
+                          First[#[[1]]] === FlexibleSUSY`IMFWCOEF],
                        "if (spectrum_generator_settings.get(Spectrum_generator_settings::calculate_observables)) {\n"
                        <> TextFormatting`IndentText[WriteSLHABlock[#[[1]], #[[2]]]]
                        <> "}\n",
@@ -795,6 +863,14 @@ ConvertMixingsToConvention[massMatrices_List, convention_String] :=
                            "convert_symmetric_fermion_mixings_to_" <> convention <> "(LOCALPHYSICAL(" <>
                            eigenstateNameStr <> "), LOCALPHYSICAL(" <>
                            mixingMatrixSymStr <> "));\n";
+                 ];
+               (* fix the arbitrary phases of complex scalar mixing matrices *)
+               If[convention === "slha" && TreeMasses`IsScalar[eigenstateName] &&
+                  Head[mixingMatrixSym] === Symbol && mixingMatrixSym =!= Null &&
+                  !CConversion`IsRealType[TreeMasses`GetMixingMatrixType[massMatrices[[i]]]],
+                  result = result <>
+                           "convert_scalar_mixings_to_slha(LOCALPHYSICAL(" <>
+                           CConversion`ToValidCSymbolString[mixingMatrixSym] <> "));\n";
                  ];
               ];
            Return[result];
@@ -1073,6 +1149,57 @@ ConvertSoftSquaredMassesToSLHA[] :=
                               ] <> ";\n";
                     ];
            ]& /@ massSq;
+           result
+          ];
+
+(* interaction basis of a mixing matrix, e.g. {SdL, SdR} for ZD *)
+GetSfermionMixingBasis[mix_] :=
+    Module[{sector},
+           sector = SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`MatterSector];
+           If[Head[sector] =!= List, Return[{}]];
+           Replace[Cases[sector, {basis_List, {_, mix}} :> basis], {{b_List} :> b, _ -> {}}]
+          ];
+
+(* sfermion mixing matrix that is defined in the model, has the given
+   dimension and mixes the given number of complex scalar fields with
+   dimension/number generations each *)
+IsConvertibleSfermionMixing[mix_, dim_Integer, numberOfFields_Integer] :=
+    MemberQ[Parameters`GetOutputParameters[], mix] &&
+    SARAH`getDimParameters[mix] === {dim, dim} &&
+    Length[GetSfermionMixingBasis[mix]] === numberOfFields &&
+    FreeQ[GetSfermionMixingBasis[mix], Susyno`LieGroups`conj] &&
+    And @@ (!TreeMasses`IsRealScalar[#]& /@ GetSfermionMixingBasis[mix]);
+
+IsConvertibleFermionMixing[vs_List, dim_Integer] :=
+    And @@ (MemberQ[Parameters`GetOutputParameters[], #] &&
+            SARAH`getDimParameters[#] === {dim, dim}& /@ vs);
+
+ConvertSfermionMixingToSLHA[mix_, vs_List] :=
+    "flexiblesusy::convert_sfermion_mixings_to_slha(PHYSICAL_SLHA(" <>
+    CConversion`ToValidCSymbolString[mix] <> "), " <>
+    Utils`StringJoinWithSeparator[CreateSLHAFermionMixingMatrixName /@ vs, ", "] <>
+    ");\n";
+
+ConvertSfermionMixingsToSLHA[] :=
+    Module[{result = "", sfermions},
+           (* squarks and charged sleptons: interaction basis {f_L, f_R} *)
+           sfermions = {
+               {SARAH`DownSquarkMM, {SARAH`DownMatrixL, SARAH`DownMatrixR}},
+               {SARAH`UpSquarkMM, {SARAH`UpMatrixL, SARAH`UpMatrixR}},
+               {SARAH`SleptonMM, {SARAH`ElectronMatrixL, SARAH`ElectronMatrixR}}
+           };
+           Scan[
+               If[IsConvertibleSfermionMixing[#[[1]], 6, 2] &&
+                  IsConvertibleFermionMixing[#[[2]], 3],
+                  result = result <> ConvertSfermionMixingToSLHA[#[[1]], #[[2]]];
+                 ]&,
+               sfermions];
+           (* left-handed sneutrinos, rotated as the left-handed charged
+              leptons (as the soft-breaking mass m_L^2) *)
+           If[IsConvertibleSfermionMixing[SARAH`SneutrinoMM, 3, 1] &&
+              IsConvertibleFermionMixing[{SARAH`ElectronMatrixL}, 3],
+              result = result <> ConvertSfermionMixingToSLHA[SARAH`SneutrinoMM, {SARAH`ElectronMatrixL}];
+             ];
            result
           ];
 

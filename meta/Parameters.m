@@ -160,8 +160,13 @@ GetOutputParameterDependencies::usage="Returns list of output
 GetIntermediateOutputParameterDependencies::usage="Returns list of
  intermediate output parameters which appear in the given expression";
 
-CreateLocalConstRefs::usage="creates local const references to model
+CreateLocalConstRefs::usage="creates local const copies of model
 parameters / input parameters.";
+
+CreateLocalConstRefsNoCopy::usage="creates local const references
+(not copies) to model parameters / input parameters.  Use it only in
+functions which don't modify the parameters while the references are
+alive (e.g. vertices), as a reference sees later changes.";
 
 CreateLocalConstRefsForBetas::usage="";
 
@@ -196,6 +201,12 @@ DecreaseSumIndices::usage="";
 
 ExpressionToString::usage="Converts an expression to a valid C++
 string.";
+SimplifyForCConversion::usage="SimplifyForCConversion[expr] and
+SimplifyForCConversion[expr, heads] return the simplified expression with indices starting at 0, which
+ExpressionToString[expr] and ExpressionToString[expr, heads] convert
+to a C++ string, e.g.
+ExpressionToString[expr, heads] ===
+CConversion`RValueToCFormString[SimplifyForCConversion[expr, heads]].";
 
 GetEffectiveMu::usage="";
 GetEffectiveMASqr::usage="";
@@ -211,6 +222,21 @@ CreatePDGCodeFromParticleIndexedCases::usage="Create list of switch cases settin
 for particles with generation index.";
 CreateParticleMultipletNameAndIndexFromPDGCases::usage="Create list of switch cases getting particle name
 and optional index from integer PDG code.";
+FindPDGCodeProblems::usage="FindPDGCodeProblems[fields] returns a list
+of strings describing violations of the PDG code conventions for
+physical states, or {} if there are none.  Each element of fields is a
+list {name, dimension, pdgCodes, numberOfGoldstones, isSelfConjugate},
+where the first numberOfGoldstones entries of the multiplet are
+Goldstone bosons.  The conventions are: each multiplet has one integer
+code per entry, physical states have a non-zero code, and the codes of
+all physical particles and antiparticles are unique.";
+FindGoldstonePDGCodeProblems::usage="FindGoldstonePDGCodeProblems[fields]
+returns a list of strings naming the Goldstone bosons whose PDG code is
+not 0, for fields as in FindPDGCodeProblems.";
+CheckPDGCodes::usage="CheckPDGCodes[particles] stops the code
+generation if the PDG codes of the given mass eigenstates violate the
+conventions described in FindPDGCodeProblems, and warns if a Goldstone
+boson has a non-zero PDG code.";
 
 NumberOfIndependentEntriesOfSymmetricMatrix::usage="Returns number of
 independent parameters of a real symmetric nxn matrix";
@@ -547,10 +573,6 @@ AddRealParameter[parameter_] :=
 
 SetRealParameters[parameters_List] :=
     additionalRealParameters = parameters;
-
-DebugPrint[msg___] :=
-    If[FlexibleSUSY`FSDebugOutput,
-       Print["Debug<Parameters>: ", Sequence @@ InputFormOfNonStrings /@ {msg}]];
 
 FindSymbolDef[sym_, opt_:DependenceNum] :=
     Module[{symDef},
@@ -1016,7 +1038,7 @@ CreateIndexReplacementRule[parameter_] :=
 CreateIndexReplacementRules[pars_List] :=
     Flatten[CreateIndexReplacementRule /@ pars];
 
-GetGUTNormalization[coupling_Symbol] :=
+GetGUTNormalization[coupling_Symbol] /; ValueQ[SARAH`Gauge] :=
     Module[{pos, norm},
            pos = Position[SARAH`Gauge, coupling];
            If[pos =!= {},
@@ -1442,6 +1464,13 @@ DefineLocalConstCopy[parameter_, macro_String, prefix_String:""] :=
     "const auto " <> prefix <> CConversion`ToValidCSymbolString[parameter] <> " = " <>
     macro <> "(" <> CConversion`ToValidCSymbolString[parameter] <> ");\n";
 
+(* a const reference avoids copying matrices, e.g. in every vertex
+   call; it binds to (and extends the lifetime of) a temporary if the
+   macro returns by value *)
+DefineLocalConstRef[parameter_, macro_String] :=
+    "const auto& " <> CConversion`ToValidCSymbolString[parameter] <> " = " <>
+    macro <> "(" <> CConversion`ToValidCSymbolString[parameter] <> ");\n";
+
 PrivateCallLoopMassFunction[FlexibleSUSY`M[particle_Symbol]] :=
     "calculate_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[particle]] <> "_pole();\n";
 
@@ -1449,6 +1478,12 @@ CalculateLocalPoleMasses[parameter_] :=
     "MODEL->" <> PrivateCallLoopMassFunction[parameter];
 
 CreateLocalConstRefs[expr_] :=
+    CreateLocalConstDecls[expr, DefineLocalConstCopy];
+
+CreateLocalConstRefsNoCopy[expr_] :=
+    CreateLocalConstDecls[expr, DefineLocalConstRef];
+
+CreateLocalConstDecls[expr_, define_] :=
     Module[{result = "", pars, inputSymbols, modelPars, outputPars,
             poleMasses, phases, depNum, extraPars},
            pars = FindAllParametersClassified[expr];
@@ -1459,12 +1494,12 @@ CreateLocalConstRefs[expr_] :=
            depNum       = FSDerivedParameters /. pars;
            poleMasses   = FSPhysicalOutputParameters /. pars;
            extraPars    = FSExtraParameters /. pars;
-           (result = result <> DefineLocalConstCopy[#,"INPUTPARAMETER"])& /@ inputSymbols;
-           (result = result <> DefineLocalConstCopy[#,"MODELPARAMETER"])& /@ modelPars;
-           (result = result <> DefineLocalConstCopy[#,"MODELPARAMETER"])& /@ outputPars;
-           (result = result <> DefineLocalConstCopy[#,"PHASE"         ])& /@ phases;
-           (result = result <> DefineLocalConstCopy[#,"DERIVEDPARAMETER"])& /@ depNum;
-           (result = result <> DefineLocalConstCopy[#,"EXTRAPARAMETER"])& /@ extraPars;
+           (result = result <> define[#,"INPUTPARAMETER"])& /@ inputSymbols;
+           (result = result <> define[#,"MODELPARAMETER"])& /@ modelPars;
+           (result = result <> define[#,"MODELPARAMETER"])& /@ outputPars;
+           (result = result <> define[#,"PHASE"         ])& /@ phases;
+           (result = result <> define[#,"DERIVEDPARAMETER"])& /@ depNum;
+           (result = result <> define[#,"EXTRAPARAMETER"])& /@ extraPars;
            (result = result <> CalculateLocalPoleMasses[#])& /@ poleMasses;
            Return[result];
           ];
@@ -1576,12 +1611,18 @@ ReplaceThetaStep[expr_] :=
 
 (* Converts an expression to a valid C++ string. *)
 ExpressionToString[expr_] :=
-    CConversion`RValueToCFormString[
-        Simplify[Parameters`DecreaseIndexLiterals[Parameters`DecreaseSumIndices[ReplaceThetaStep[expr]]]]];
+    CConversion`RValueToCFormString[SimplifyForCConversion[expr]];
 
 ExpressionToString[expr_, heads_] :=
-    CConversion`RValueToCFormString[
-        Simplify[Parameters`DecreaseIndexLiterals[Parameters`DecreaseSumIndices[ReplaceThetaStep[expr]], heads]]];
+    CConversion`RValueToCFormString[SimplifyForCConversion[expr, heads]];
+
+(* The expression that ExpressionToString[expr] or
+   ExpressionToString[expr, heads] converts to C++. *)
+SimplifyForCConversion[expr_] :=
+    Simplify[Parameters`DecreaseIndexLiterals[Parameters`DecreaseSumIndices[ReplaceThetaStep[expr]]]];
+
+SimplifyForCConversion[expr_, heads_] :=
+    Simplify[Parameters`DecreaseIndexLiterals[Parameters`DecreaseSumIndices[ReplaceThetaStep[expr]], heads]];
 
 GetEffectiveMu[] :=
     Module[{},
@@ -1610,7 +1651,7 @@ GetParameterFromDescription[description_String] :=
            parameter = Cases[SARAH`ParameterDefinitions,
                              {parameter_, {___, SARAH`Description -> description, ___}} :> parameter];
            Switch[parameter,
-                  {}, DebugPrint["Note: Parameter with description \"", description, "\" not found."]; Null,
+                  {}, FSDebugPrint["Parameters", "Note: Parameter with description \"", description, "\" not found."]; Null,
                   {_}, First[parameter],
                   {_, __}, Utils`FSFancyWarning["Parameter with description \"", description, "\" not unique: ", parameter]; First[parameter],
                   _, Print["Error: Cases did not return a list in GetParameterFromDescription[", parameter, "]."]; Quit[1]
@@ -1622,7 +1663,7 @@ GetParticleFromDescription[description_String, eigenstates_:FlexibleSUSY`FSEigen
            particle = Cases[SARAH`ParticleDefinitions[eigenstates],
                             {particle_, {___, SARAH`Description -> description, ___}} :> particle];
            Switch[particle,
-                  {}, DebugPrint["Note: Particle with description \"", description, "\" not found."]; Null,
+                  {}, FSDebugPrint["Parameters", "Note: Particle with description \"", description, "\" not found."]; Null,
                   {_}, First[particle],
                   {_, __}, Utils`FSFancyWarning["Particle with description \"", description, "\" not unique: ", particle]; First[particle],
                   _, Print["Error: Cases did not return a list in GetParticleFromDescription[", particle, "]."]; Quit[1]
@@ -1694,6 +1735,64 @@ CreateParticleMultipletNameAndIndexFromPDGCases[particles_List] :=
                  ];
               ];
            result
+          ];
+
+PDGFieldLabel[name_, 1, _] := ToString[name];
+PDGFieldLabel[name_, _, i_Integer] := ToString[name] <> "(" <> ToString[i] <> ")";
+
+PDGCodeFieldsWithValidCodes[fields_List] :=
+    Cases[fields, {_, dim_, codes:{___Integer}, _, _} /; Length[codes] === dim];
+
+FindPDGCodeProblems[fields_List] :=
+    Module[{wrongLength, valid, zero, signed, duplicates},
+           wrongLength = Cases[fields, {name_, dim_, codes_, _, _} /; !MatchQ[codes, {___Integer}] || Length[codes] =!= dim :>
+               "the PDG codes of " <> ToString[name] <> " (" <> ToString[codes] <>
+               ") are not a list of " <> ToString[dim] <> " integers"];
+           valid = PDGCodeFieldsWithValidCodes[fields];
+           zero = Flatten[Function[{name, dim, codes, ng, sc},
+               Table[If[codes[[i]] === 0,
+                        "physical state " <> PDGFieldLabel[name, dim, i] <> " has the PDG code 0",
+                        {}], {i, ng + 1, dim}]] @@@ valid];
+           (* {signed code, label} of all physical particles and antiparticles *)
+           signed = Flatten[Function[{name, dim, codes, ng, sc},
+               Table[If[codes[[i]] === 0, {},
+                        Join[{{codes[[i]], PDGFieldLabel[name, dim, i]}},
+                             If[TrueQ[sc], {},
+                                {{-codes[[i]], "antiparticle of " <> PDGFieldLabel[name, dim, i]}}]]],
+                     {i, ng + 1, dim}]] @@@ valid, 2];
+           duplicates = Select[GatherBy[signed, First], Length[#] > 1 &];
+           duplicates = ("PDG code " <> ToString[#[[1, 1]]] <> " is used by " <>
+                         Utils`StringJoinWithSeparator[#[[All, 2]], ", "])& /@ duplicates;
+           Join[wrongLength, zero, duplicates]
+          ];
+
+FindGoldstonePDGCodeProblems[fields_List] :=
+    Flatten[Function[{name, dim, codes, ng, sc},
+        Table[If[codes[[i]] =!= 0,
+                 "Goldstone boson " <> PDGFieldLabel[name, dim, i] <>
+                 " has the PDG code " <> ToString[codes[[i]]] <> " instead of 0",
+                 {}], {i, Min[ng, dim]}]] @@@ PDGCodeFieldsWithValidCodes[fields]];
+
+CheckPDGCodes::violated = "The PDG codes of the model violate the conventions \
+(physical states have unique non-zero codes, particles and antiparticles \
+counted separately):\n  `1`\n\
+Please correct the PDG codes in the SARAH model file particles.m.";
+
+CheckPDGCodes[particles_List] :=
+    Module[{fields, problems, goldstoneProblems},
+           fields = {#, TreeMasses`GetDimension[#], GetPDGCodesForParticle[#],
+                     TreeMasses`GetDimensionStartSkippingGoldstones[#] - 1,
+                     SARAH`AntiField[#] === # || TreeMasses`IsMajoranaFermion[#]}& /@
+                    Select[particles, !TreeMasses`IsGhost[#]&];
+           problems = FindPDGCodeProblems[fields];
+           Utils`AssertOrQuit[problems === {}, CheckPDGCodes::violated,
+                              Utils`StringJoinWithSeparator[problems, "\n  "]];
+           goldstoneProblems = FindGoldstonePDGCodeProblems[fields];
+           If[goldstoneProblems =!= {},
+              Utils`FSFancyWarning["Goldstone bosons should have the PDG code 0 in the SARAH " <>
+                                   "model file particles.m: " <>
+                                   Utils`StringJoinWithSeparator[goldstoneProblems, "; "]];
+             ];
           ];
 
 NumberOfIndependentEntriesOfSymmetricMatrix[n_] := (n^2 + n) / 2;

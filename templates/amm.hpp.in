@@ -31,6 +31,8 @@ namespace softsusy {
 } // namespace softsusy
 
 namespace flexiblesusy {
+class Spectrum_generator_settings;
+
 class @ModelName@_mass_eigenstates;
 
 namespace @ModelName@_amm {
@@ -39,14 +41,44 @@ namespace @ModelName@_amm {
 * @brief Calculates \f$a = Delta(g-2)/2\f$ of the lepton.
 */
 template <typename Lepton>
-double calculate_amm(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd@extraIdxDecl@);
+double calculate_amm(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings&@extraIdxDecl@);
 
 /**
 * @fn calculate_amm_uncertainty
 * @brief Calculates uncertainty of \f$\Delta a\f$ of the lepton.
 */
 template <typename Lepton>
-double calculate_amm_uncertainty(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd@extraIdxDecl@);
+double calculate_amm_uncertainty(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings&@extraIdxDecl@);
+
+/**
+* @fn run_to_amm_scale
+* @brief Runs the model to the scale at which \f$a\f$ is calculated (the
+*        mass of the lightest charged BSM particle) and calculates the
+*        DR-bar masses there.
+*
+* Several \f$a\f$ and their uncertainties can then be calculated from
+* the same model with calculate_amm_at_amm_scale() and
+* calculate_amm_uncertainty_at_amm_scale(), without running it again.
+*
+* @return false if the running failed (the error is logged)
+*/
+bool run_to_amm_scale(@ModelName@_mass_eigenstates& model);
+
+/**
+* @fn calculate_amm_at_amm_scale
+* @brief Calculates \f$a = Delta(g-2)/2\f$ of the lepton from a model
+*        that has been run with run_to_amm_scale().
+*/
+template <typename Lepton>
+double calculate_amm_at_amm_scale(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings&@extraIdxDecl@);
+
+/**
+* @fn calculate_amm_uncertainty_at_amm_scale
+* @brief Calculates uncertainty of \f$\Delta a\f$ of the lepton from a
+*        model that has been run with run_to_amm_scale().
+*/
+template <typename Lepton>
+double calculate_amm_uncertainty_at_amm_scale(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings&@extraIdxDecl@);
 } // namespace @ModelName@_amm
 } // namespace flexiblesusy
 

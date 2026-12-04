@@ -19,30 +19,15 @@
 #ifndef CXXQFT_FIELDS_H
 #define CXXQFT_FIELDS_H
 
-#include <array> /**< Only for field_indices and isSMField*/
+#include <array>
+#include <concepts>
+#include <cstddef>
+#include <tuple>
 
-#include <boost/array.hpp>
-#include <boost/version.hpp>
+#include "multiindex.hpp"
 
-#include <boost/mpl/erase.hpp>
-#include <boost/mpl/joint_view.hpp>
-#include <boost/mpl/pair.hpp>
-#include <boost/mpl/vector.hpp>
-#include <boost/mpl/vector_c.hpp>
-
-#include <boost/fusion/adapted/boost_array.hpp>
-#include <boost/fusion/adapted/mpl.hpp>
-
-#if BOOST_VERSION >= 105800
-#include <boost/fusion/include/move.hpp>
-#else
-#include <boost/fusion/include/copy.hpp>
-#endif
-
-namespace flexiblesusy {
-namespace cxx_diagrams {
+namespace flexiblesusy::cxx_diagrams {
    /** @brief Declare a type that can hold the field indices for any given field.
-    * @todo Field should have nested numberOfFieldIndices.
     * @returns `::type` evaluates to `std::array<int,int N>`.
     */
    template <class Field>
@@ -57,59 +42,49 @@ namespace cxx_diagrams {
    };
 
    namespace detail {
-      /** @brief Declare a metafunction that gives the int value for Field
-       * during compilation time or `int_<int N>` typename of this index.
-       * @returns `::value` gives compile time integer value.
-       * @returns `::type` gives `int_<int N>` typename.
-       */
-      template <class Field>
-      struct number_of_field_indices {
-         static constexpr int value =
-            std::tuple_size<typename field_indices<Field>::type>::value;
-         using type = boost::mpl::int_<value>;
-      };
-      /*
-       * @param FieldSequence a Forward Sequence, e.g vector<type1,typ2,...>
-       * (see https://www.boost.org/doc/libs/1_69_0/libs/mpl/doc/refmanual/forward-sequence.html).
-       * @returns `::type` which accomodates `mpl::int_<N>` with `int N` being the
-       * sum of @b number of indices of fields inside FieldSequence.
-       * @returns `::value` which represents `N` where `N` being the `int`
-       * sum of @b number of indices of fields inside FieldSequence
-       */
-      template <class FieldSequence>
-      struct total_number_of_field_indices {
-         using type = typename boost::mpl::fold<
-            FieldSequence,
-            boost::mpl::int_<0>,
-            boost::mpl::plus<boost::mpl::_1,
-                             number_of_field_indices<boost::mpl::_2>
-                            >
-            >::type;
-         static constexpr int value = type::value;
-      };
+   /// number of indices of a field
+   template <class Field>
+   struct number_of_field_indices {
+      static constexpr int value =
+         std::tuple_size_v<typename field_indices<Field>::type>;
+   };
    } // namespace detail
 
-   /* @note Is defined by compiler only if the number of generation for a field
-    * is not 1.
-    */
-   template <class Field>
-   std::enable_if_t<Field::numberOfGenerations != 1, bool>
-   isSMField(const typename field_indices<Field>::type& indices) {
-      boost::array<bool, Field::numberOfGenerations> sm_flags;
+   /// total number of indices of the given fields
+   template <class... Fields>
+   constexpr int total_number_of_field_indices =
+      (detail::number_of_field_indices<Fields>::value + ... + 0);
 
-      #if BOOST_VERSION >= 105800
-      boost::fusion::move(typename Field::sm_flags(), sm_flags); /**< Making copy of the information from Field to sm_flags */
-      #else
-      boost::fusion::copy(typename Field::sm_flags(), sm_flags);
-      #endif
-
-      return sm_flags[indices.front()]; /**< front() accesses the first element. Either all are SM indices or none. */
+   /// index bounds of the given fields, one after the other
+   template <class... Fields>
+   constexpr auto concatenate_index_bounds()
+   {
+      static_assert(((Fields::index_bounds.lower.size() ==
+                      static_cast<std::size_t>(
+                         detail::number_of_field_indices<Fields>::value)) &&
+                     ...),
+                    "index bounds and number of field indices differ");
+      Index_bounds<total_number_of_field_indices<Fields...>> result{};
+      std::size_t pos = 0;
+      const auto append = [&result, &pos](const auto& bounds) {
+         for (std::size_t i = 0; i < bounds.lower.size(); ++i, ++pos) {
+            result.lower[pos] = bounds.lower[i];
+            result.upper[pos] = bounds.upper[i];
+         }
+      };
+      (append(Fields::index_bounds), ...);
+      return result;
    }
 
+   /// whether the field with the given indices is an SM field (all
+   /// field indices belong to the same generation, the first one decides)
    template <class Field>
-   std::enable_if_t<Field::numberOfGenerations == 1, bool>
-   isSMField(const typename field_indices<Field>::type&) {
-      return boost::mpl::at_c<typename Field::sm_flags, 0>::type::value;
+   bool isSMField(const typename field_indices<Field>::type& indices) {
+      if constexpr (Field::numberOfGenerations == 1) {
+         return Field::sm_flags[0];
+      } else {
+         return Field::sm_flags[indices.front()];
+      }
    }
 
    namespace fields
@@ -122,11 +97,7 @@ namespace cxx_diagrams {
    };
 
    template<typename Field>
-   struct is_massless {
-      static constexpr bool value = Field::massless;
-   };
-   template<typename Field>
-   constexpr bool is_massless_v = is_massless<Field>::value;
+   concept is_massless = Field::massless;
 
    enum class ParticleColorRep {
       singlet,
@@ -136,86 +107,75 @@ namespace cxx_diagrams {
       octet
    };
 
-   template<typename Field>
-   struct is_singlet {
-      static constexpr bool value =
-         Field::color_rep == ParticleColorRep::singlet;
-   };
-   template<typename Field>
-   constexpr bool is_singlet_v = is_singlet<Field>::value;
+   template <typename Field>
+   concept is_singlet = Field::colorRep == ParticleColorRep::singlet;
+   template <typename Field>
+   concept is_triplet = Field::colorRep == ParticleColorRep::triplet;
+   template <typename Field>
+   concept is_anti_triplet = Field::colorRep == ParticleColorRep::anti_triplet;
+   template <typename Field>
+   concept is_octet = Field::colorRep == ParticleColorRep::octet;
 
    template<typename Field>
-   struct is_triplet {
-      static constexpr bool value = Field::color_rep == ParticleColorRep::triplet;
-   };
-   template<typename Field>
-   constexpr bool is_triplet_v = is_triplet<Field>::value;
-
-   template<typename Field>
-   struct is_anti_triplet {
-      static constexpr bool value =
-         Field::color_rep == ParticleColorRep::anti_triplet;
-   };
-   template<typename Field>
-   constexpr bool is_anti_triplet_v = is_anti_triplet<Field>::value;
-
-   template<typename Field>
-   struct is_octet {
-      static constexpr bool value = Field::color_rep == ParticleColorRep::octet;
-   };
-   template<typename Field>
-   constexpr bool is_octet_v = is_octet<Field>::value;
-
-   template<typename Field>
-   constexpr std::enable_if_t<
-      is_triplet<Field>::value, ParticleColorRep
-      >
-   color_conj() {
-      return ParticleColorRep::anti_triplet;
+   constexpr ParticleColorRep color_conj() {
+      if constexpr (is_triplet<Field>) {
+         return ParticleColorRep::anti_triplet;
+      }
+      else if (is_anti_triplet<Field>) {
+         return ParticleColorRep::triplet;
+      }
+      else {
+         return Field::colorRep;
+      }
    }
-   template<typename Field>
-   constexpr std::enable_if_t<
-      is_anti_triplet<Field>::value, ParticleColorRep
-      >
-   color_conj() {
-      return ParticleColorRep::triplet;
-   }
-   template<typename Field>
-   constexpr std::enable_if_t<
-      !is_triplet<Field>::value && !is_anti_triplet<Field>::value, ParticleColorRep
-      >
-   color_conj() {
-      return Field::color_rep;
+
+   /// checks that a field has one PDG code per generation
+   template <class Field>
+   concept has_one_pdgid_per_generation =
+      Field::pdgids.size() ==
+      static_cast<std::size_t>(Field::numberOfGenerations);
+
+   /// PDG codes of the antiparticles
+   template <std::size_t N>
+   constexpr std::array<int, N> negated_pdgids(const std::array<int, N>& pdgids)
+   {
+      std::array<int, N> result{};
+      for (std::size_t i = 0; i < N; ++i) {
+         result[i] = -pdgids[i];
+      }
+      return result;
    }
 
    template<class Field>
    struct bar {
-      using index_bounds = typename Field::index_bounds;
-      using sm_flags = typename Field::sm_flags;
+      static constexpr auto index_bounds = Field::index_bounds;
+      static constexpr auto sm_flags = Field::sm_flags;
       using lorentz_conjugate = Field;
       using type = bar<Field>;
 
       static constexpr int numberOfGenerations = Field::numberOfGenerations;
       static constexpr int numberOfFieldIndices = Field::numberOfFieldIndices;
-      static constexpr double electric_charge = -Field::electric_charge;
-      static constexpr auto particle_type = Field::particle_type;
-      static constexpr auto color_rep = color_conj<Field>();
+      static constexpr double electricCharge = -Field::electricCharge;
+      static constexpr auto particleType = Field::particleType;
+      static constexpr auto colorRep = color_conj<Field>();
       static constexpr auto massless = Field::massless;
+      static constexpr auto pdgids = negated_pdgids(Field::pdgids);
    };
 
    template<class Field>
    struct conj {
-      using index_bounds = typename Field::index_bounds;
-      using sm_flags = typename Field::sm_flags;
+      static constexpr auto index_bounds = Field::index_bounds;
+      static constexpr auto sm_flags = Field::sm_flags;
       using lorentz_conjugate = Field;
       using type = conj<Field>;
 
       static constexpr int numberOfGenerations = Field::numberOfGenerations;
       static constexpr int numberOfFieldIndices = Field::numberOfFieldIndices;
-      static constexpr double electric_charge = -Field::electric_charge;
-      static constexpr auto particle_type = Field::particle_type;
-      static constexpr auto color_rep = color_conj<Field>();
+      static constexpr double electricCharge = -Field::electricCharge;
+      static constexpr auto particleType = Field::particleType;
+      static constexpr auto colorRep = color_conj<Field>();
       static constexpr auto massless = Field::massless;
+      static constexpr auto pdgids = negated_pdgids(Field::pdgids);
    };
 
    // Double Lorentz conjugation
@@ -286,8 +246,6 @@ namespace cxx_diagrams {
    using fields::conj;
    using fields::remove_lorentz_conjugation;
 
-} // namespace cxx_diagrams
-
-} // namespace flexiblesusy
+} // namespace flexiblesusy::cxx_diagrams
 
 #endif

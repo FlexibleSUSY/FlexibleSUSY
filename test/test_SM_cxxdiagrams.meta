@@ -20,21 +20,12 @@
 
 *)
 
-WriteString[OutputStream["stdout",1],"\r"];(*remove In[1]:=*)
 Global`time = AbsoluteTime[];
-Off[Susyno`LieGroups`dims];(*hide complainings from Susyno`LieGroups`dims*)
-Needs["FlexibleSUSY`"];
+Get@"utils/load-FlexibleSUSY.m";
 
-workingDirectory = Directory[];
-SARAH`SARAH[OutputDirectory] = FileNameJoin[{workingDirectory, "Output"}];
-SARAH`SARAH[InputDirectories] = {
-    FileNameJoin[{workingDirectory, "sarah"}],
-    ToFileName[{$sarahDir, "Models"}]
-};
+Start@"SM";
 
-Start["SM"];
-
-modelFile = FileNameJoin[{workingDirectory, "models", "SM", "FlexibleSUSY.m"}];
+modelFile = FileNameJoin[{Directory[], "models", "SM", "FlexibleSUSY.m"}];
 
 FlexibleSUSY`LoadModelFile[modelFile];
 {susyBetaFunctions, susyBreakingBetaFunctions} = FlexibleSUSY`ReadSARAHBetaFunctions[];
@@ -45,7 +36,7 @@ allParameters = FlexibleSUSY`SetupModelParameters[susyBetaFunctions, susyBreakin
 FlexibleSUSY`SetupOutputParameters[massMatrices];
 
 templateCode = StringJoin @ Riffle[Utils`ReadLinesInFile[
-		FileNameJoin[{workingDirectory, "test", "test_SM_cxxdiagrams.cpp.in"}]],
+		FileNameJoin[{Directory[], "test", "test_SM_cxxdiagrams.cpp.in"}]],
 	"\n"];
 
 VectorToGhost[field_ ? TreeMasses`IsVector] :=
@@ -59,11 +50,11 @@ CXXVertexFromFSVertexCalls[ChiralVertex,
 	"return cxx_diagrams::ChiralVertex{ " <> fsCallPL <> "( model_and_indices ), " <>
 		fsCallPR <> "( model_and_indices ) };"
 
-(* FIXME: The momentum index is hardcoded *)
+(* The generated SM vertices all have the incoming ghost at index 1 *)
 CXXVertexFromFSVertexCalls[MomentumVertex, {fsCall_String}] :=
 	"return cxx_diagrams::MomentumVertex{ " <> fsCall <> "( model_and_indices ), 1 };"
 
-(* FIXME: The permutation is hardcoded *)
+(* SARAH's VVV vertices of the SM are all odd permutations *)
 CXXVertexFromFSVertexCalls[TripleVectorVertex, {fsCall_String}] :=
 	"return cxx_diagrams::TripleVectorVertex{ " <> fsCall <> "( model_and_indices ), "<>
 		"cxx_diagrams::TripleVectorVertex::odd_permutation{} };"
@@ -156,7 +147,7 @@ nonzeroVertexPairs = {
 	}
 };
 
-cxxZeroVertices = "boost::mpl::vector<\n" <> TextFormatting`IndentText[
+cxxZeroVertices = "type_list<\n" <> TextFormatting`IndentText[
 	StringJoin[Riffle[CXXDiagrams`CXXNameOfVertex /@ zeroVertices, ",\n"]]] <>
 	"\n>";
 
@@ -181,9 +172,9 @@ cxxVertexWrappers = StringJoin[Riffle[
 		] <> "\n}"
 	] & /@ nonzeroVertexPairs, "\n\n"]];
 
-cxxNonzeroVertexPairs = "boost::mpl::vector<\n" <> TextFormatting`IndentText[
+cxxNonzeroVertexPairs = "type_list<\n" <> TextFormatting`IndentText[
 	StringJoin[Riffle[
-	"boost::mpl::pair<" <> #[[1]] <> ", " <> #[[2]] <> ">" & /@
+	"type_list<" <> #[[1]] <> ", " <> #[[2]] <> ">" & /@
 		Transpose[{
 			CXXDiagrams`CXXNameOfVertex /@ nonzeroVertexPairs[[All, 1]],
 			StringReplace[#, "Vertex" -> "FSVertexWrapper"] & /@
@@ -212,7 +203,7 @@ code = StringReplace[templateCode, {
 	"@CXXDiagrams_VertexDefinitions@" -> verticesCode[[2]]
 }];
 
-fileHandle = OpenWrite[FileNameJoin[{workingDirectory, "test", "test_SM_cxxdiagrams.cpp"}]];
+fileHandle = OpenWrite[FileNameJoin[{Directory[], "test", "test_SM_cxxdiagrams.cpp"}]];
 fileHandle ~ WriteString ~ code;
 Close@fileHandle;
 WriteString[OutputStream["stdout",1],#]&@StringJoin[

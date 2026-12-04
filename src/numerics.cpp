@@ -28,12 +28,15 @@
 // #define USE_LOOPTOOLS
 
 #include "numerics.h"
+#include "divided_difference.hpp"
 #include "numerics2.hpp"
 #ifdef USE_LOOPTOOLS
 #include <clooptools.h>
 #endif
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <complex>
 
 namespace softsusy {
 
@@ -45,7 +48,7 @@ constexpr double TOL = 1e-4;
 constexpr double dabs(double a) noexcept { return a >= 0. ? a : -a; }
 constexpr double sqr(double a) noexcept { return a*a; }
 constexpr double pow3(double a) noexcept { return a*a*a; }
-constexpr double pow6(double a) noexcept { return a*a*a*a*a*a; }
+constexpr double pow6(double a) noexcept { return sqr(pow3(a)); }
 
 constexpr bool is_zero(double m, double tol) noexcept
 {
@@ -75,42 +78,31 @@ double sign(double x) noexcept
    return x >= 0.0 ? 1.0 : -1.0;
 }
 
-// can be made constexpr in C++20
-double fB(const std::complex<double>& x) noexcept
+/// x ln|1 - 1/x| for real x, given y = 1 - x calculated without
+/// cancellation
+double x_log_one_minus_inv(double x, double y) noexcept
 {
-   using flexiblesusy::fast_log;
-
-   const double re = std::real(x);
-   const double im = std::imag(x);
-
-   if ((std::abs(re) == 0.0 || std::abs(re) == 1.0) && im == 0.0) {
-      return -1.0;
+   if (x == 0) {
+      return 0;
    }
-
-   return std::real(-1.0 + fast_log(1.0 - x) - x*fast_log(1.0 - 1.0/x));
+   if (std::abs(x) > 2) {
+      return x * std::log1p(-1 / x);
+   }
+   return x * std::log(std::abs(y / x));
 }
 
-/// fB(xp) + fB(xm)
-double fB(const std::complex<double>& xp, const std::complex<double>& xm) noexcept
+} // anonymous namespace
+
+namespace
 {
-   using flexiblesusy::fast_log;
 
-   const double rep = std::real(xp);
-   const double imp = std::imag(xp);
+using flexiblesusy::divided_difference;
+using flexiblesusy::Log_kernel;
 
-   if ((std::abs(rep) == 0.0 || std::abs(rep) == 1.0) && imp == 0.0) {
-      return -1.0 + fB(xm);
-   }
-
-   const double rem = std::real(xm);
-   const double imm = std::imag(xm);
-
-   if ((std::abs(rem) == 0.0 || std::abs(rem) == 1.0) && imm == 0.0) {
-      return -1.0 + fB(xp);
-   }
-
-   return std::real(-2.0 + fast_log((1.0 - xp)*(1.0 - xm))
-      - xp*fast_log(1.0 - 1.0/xp) - xm*fast_log(1.0 - 1.0/xm));
+template <class... T>
+int count_zero(T... m) noexcept
+{
+   return ((m == 0. ? 1 : 0) + ...);
 }
 
 } // anonymous namespace
@@ -146,7 +138,7 @@ double rea0(double x, double q) noexcept
       return 0;
    }
 
-   return x * (1 - std::log(std::abs(x)/q));
+   return x * (1 - 2*std::log(std::sqrt(std::abs(x/q))));
 }
 
 double ffn(double p, double m1, double m2, double q) noexcept {
@@ -193,30 +185,81 @@ double b0(double p, double m1, double m2, double q) noexcept
       return 0.0;
    }
 
-   // p is not 0
+   // p is not 0: B0 = 2 - 2 ln(m2/q) + x+ ln|1 - 1/x+| + x- ln|1 - 1/x-|,
+   // with the roots x+- of p^2 x^2 - s x + m1^2 - i eps = 0,
+   // s = p^2 - m2^2 + m1^2, using (1 - x+)(1 - x-) = m2^2/p^2.  The 1 - x+-
+   // are the roots of the same equation with m1 <-> m2.  Real roots (p <= m2 -
+   // m1 or p >= m1 + m2) need only real logarithms.
    if (p > 1.0e-5 * m2) {
-      const double m12 = sqr(m1), m22 = sqr(m2), p2 = sqr(p);
+      if (m2 == 0) {
+         return 2 - 2 * std::log(p / q);
+      }
+
+      const double p2 = sqr(p), m12 = sqr(m1), m22 = sqr(m2);
       const double s = p2 - m22 + m12;
-      const std::complex<double> imin(m12, -EPSTOL);
-      const std::complex<double> x = std::sqrt(sqr(s) - 4.0 * p2 * imin);
-      const std::complex<double> xp  = (s + sign(s)*x) / (2*p2);
-      const std::complex<double> xm = imin / (xp*p2);
+      double t = 0;
 
-      return -2.0*std::log(p/q) - fB(xp, xm);
+      if (m1 == 0) {
+         t = x_log_one_minus_inv(s / p2, m22 / p2);
+      } else {
+         // Kallen function s^2 - 4 p^2 m1^2, factorized for accuracy near the
+         // thresholds
+         const double lambda =
+            (p - m1 - m2) * (p + m1 + m2) * (p - m2 + m1) * (p + m2 - m1);
+         if (lambda >= 0) {
+            const double sl = std::sqrt(lambda);
+            const double x1 = (s + sign(s) * sl) / (2 * p2);
+            const double x2 = m12 / (x1 * p2);
+            const double u = p2 + m22 - m12;
+            const double y1 = (u + sign(u) * sl) / (2 * p2);
+            const double y2 = m22 / (y1 * p2);
+            // pair each root x with its y = 1 - x
+            if (std::abs(x1 + y1 - 1) <= std::abs(x1 + y2 - 1)) {
+               t = x_log_one_minus_inv(x1, y1) + x_log_one_minus_inv(x2, y2);
+            } else {
+               t = x_log_one_minus_inv(x1, y2) + x_log_one_minus_inv(x2, y1);
+            }
+         } else {
+            // complex conjugate roots, |1 - x| >= 1/2
+            const std::complex<double> x(s / (2 * p2),
+                                         std::sqrt(-lambda) / (2 * p2));
+            t = 2 * std::real(x * flexiblesusy::fast_log(1.0 - 1.0 / x));
+         }
+      }
+
+      return 2 - 2 * std::log(m2 / q) + t;
    }
 
-   if (is_close(m1, m2, EPSTOL)) {
-      return -2.0*std::log(m1/q);
+   // p = 0: B0 = 1 - g[y1, y2] with g(y) = y log y, y = m^2/q^2
+   // (divided difference, numerically stable for nearly degenerate masses)
+   return 1.0 -
+          divided_difference(Log_kernel::x_log_x,
+                             std::array<double, 2>{sqr(m1 / q), sqr(m2 / q)});
+}
+
+/**
+ * derivative of B0(p^2, m1^2, m2^2) w.r.t. p^2
+ *
+ * @note Currently the function is evaluated at p^2 = 0.
+ *
+ * @param s squared momentum
+ * @param x squared mass
+ * @param y squared mass
+ *
+ * @return d B0(p^2, m1^2, m2^2) / d p^2
+ */
+double db0(double /* s */, double x, double y) noexcept
+{
+   if ((std::abs(x) < 0.0001) != (std::abs(y) < 0.0001)) {
+      return (x + y)/(2*sqr(x - y));
+   } else if ((std::abs(x) < 0.0001) && (std::abs(y) < 0.0001)) {
+      return 0;
    }
-
-   if (m1 < 1.0e-15) {
-      return 1.0 - 2.0*std::log(m2/q);
-   }
-
-   const double m12 = sqr(m1), m22 = sqr(m2);
-
-   return 1.0 - 2.0 * std::log(m2/q)
-        + 2.0 * m12 * std::log(m2/m1) / (m12 - m22);
+   // dB0/dp^2 at p = 0: k[x, x, y, y]/2 with k(x) = x^2 log x
+   x = std::abs(x);
+   y = std::abs(y);
+   return 0.5 * divided_difference(Log_kernel::x2_log_x,
+                                   std::array<double, 4>{x, x, y, y});
 }
 
 /// Note that b1 is NOT symmetric in m1 <-> m2!!!
@@ -293,19 +336,13 @@ double b22(double p,  double m1, double m2, double q) noexcept
    const double pTolerance = 1.0e-10;
 
    if (p2 < pTolerance * std::max(m12, m22)) {
-      // m1 == m2 with good accuracy
-      if (is_close(m1, m2, EPSTOL)) {
-         return -m12 * std::log(m1/q) + m12 * 0.5;
-      }
-      // p == 0 limit
-      if (m1 > EPSTOL && m2 > EPSTOL) {
-         return 0.375 * (m12 + m22) - 0.5 *
-            (sqr(m22) * std::log(m2/q) -
-             sqr(m12) * std::log(m1/q)) / (m22 - m12);
-      }
-      return (m1 < EPSTOL)
-         ? 0.375 * m22 - 0.5 * m22 * std::log(m2/q)
-         : 0.375 * m12 - 0.5 * m12 * std::log(m1/q);
+      // p = 0: B22 = 3/8 (m1^2 + m2^2) - q^2 k[y1, y2]/4 with
+      // k(y) = y^2 log y, y = m^2/q^2 (numerically stable divided difference)
+      const double q2 = sqr(q);
+      return 0.375 * (m12 + m22) -
+             0.25 * q2 *
+                divided_difference(Log_kernel::x2_log_x,
+                                   std::array<double, 2>{m12 / q2, m22 / q2});
    }
 
    const double b0Save = b0(p, m1, m2, q);
@@ -319,7 +356,11 @@ double b22(double p,  double m1, double m2, double q) noexcept
        m12 + m22 - p2 / 3.0);
 }
 
-double d0(double m1, double m2, double m3, double m4) noexcept
+
+/// the original implementations, used for two or more vanishing masses
+double c0_degenerate_zero(double m1, double m2, double m3) noexcept;
+
+double d0_degenerate_zero(double m1, double m2, double m3, double m4) noexcept
 {
    const double m1sq = sqr(m1);
    const double m2sq = sqr(m2);
@@ -356,21 +397,23 @@ double d0(double m1, double m2, double m3, double m4) noexcept
           m3sq / sqr(m2sq - m3sq) * std::log(m3sq / m2sq) -
           m3sq / (m2sq * (m2sq - m3sq))) / (m3sq - m4sq);
    }
-   return (c0(m1, m3, m4) - c0(m2, m3, m4)) / (m1sq - m2sq);
+   return (c0_degenerate_zero(m1, m3, m4) - c0_degenerate_zero(m2, m3, m4)) /
+          (m1sq - m2sq);
 }
 
-double d27(double m1, double m2, double m3, double m4) noexcept
+double d27_degenerate_zero(double m1, double m2, double m3, double m4) noexcept
 {
    if (is_close(m1, m2, EPSTOL))
       m1 += TOL * 0.01;
 
    const double m12 = sqr(m1), m22 = sqr(m2);
 
-   return (m12 * c0(m1, m3, m4) - m22 * c0(m2, m3, m4))
-      / (4.0 * (m12 - m22));
+   return (m12 * c0_degenerate_zero(m1, m3, m4) -
+           m22 * c0_degenerate_zero(m2, m3, m4)) /
+          (4.0 * (m12 - m22));
 }
 
-double c0(double m1, double m2, double m3) noexcept
+double c0_degenerate_zero(double m1, double m2, double m3) noexcept
 {
 #ifdef USE_LOOPTOOLS
    double q = 100.;
@@ -428,6 +471,50 @@ double c0(double m1, double m2, double m3) noexcept
 }
 
 /**
+ * C0 at zero momenta, C0(m1, m2, m3) = -g[m1^2, m2^2, m3^2] with g(x) = x log x
+ * (divided difference), numerically stable for nearly degenerate masses.
+ * With two or more vanishing masses the special cases of
+ * c0_degenerate_zero() apply.
+ */
+double c0(double m1, double m2, double m3) noexcept
+{
+   if (count_zero(m1, m2, m3) >= 2) {
+      return c0_degenerate_zero(m1, m2, m3);
+   }
+   return -divided_difference(Log_kernel::x_log_x,
+                              std::array<double, 3>{sqr(m1), sqr(m2), sqr(m3)});
+}
+
+/**
+ * D0 at zero momenta, D0(m1, .., m4) = -g[m1^2, .., m4^2] with g(x) = x log x,
+ * numerically stable for nearly degenerate masses (needed e.g. for the GIM
+ * cancellation in flavour-changing box diagrams).
+ */
+double d0(double m1, double m2, double m3, double m4) noexcept
+{
+   if (count_zero(m1, m2, m3, m4) >= 2) {
+      return d0_degenerate_zero(m1, m2, m3, m4);
+   }
+   return -divided_difference(
+      Log_kernel::x_log_x,
+      std::array<double, 4>{sqr(m1), sqr(m2), sqr(m3), sqr(m4)});
+}
+
+/**
+ * D00 (D27) at zero momenta, D00(m1, .., m4) = -k[m1^2, .., m4^2]/4 with
+ * k(x) = x^2 log x, numerically stable for nearly degenerate masses.
+ */
+double d27(double m1, double m2, double m3, double m4) noexcept
+{
+   if (count_zero(m1, m2, m3, m4) >= 2) {
+      return d27_degenerate_zero(m1, m2, m3, m4);
+   }
+   return -0.25 * divided_difference(
+                     Log_kernel::x2_log_x,
+                     std::array<double, 4>{sqr(m1), sqr(m2), sqr(m3), sqr(m4)});
+}
+
+/**
  * Derivative of B0(p^2, m1^2, m2^2, Q^2) w.r.t. p^2.
  *
  * @note Implemented only in the p^2 = 0 limit.
@@ -447,15 +534,14 @@ double d1_b0(double /* p2 */, double m2a, double m2b) noexcept
       return (m2a - m2b) * (m2a + m2b) / (2 * pow3(m2a - m2b));
    } else if (m2a < 0.0001 && m2b < 0.0001) {
       return 0.;
-   } else if (std::abs(m2b - m2a) < 0.001) {
-      return 1. / (6 * m2a) + (m2a - m2b) / (12 * sqr(m2a));
    }
 
-   return ((m2a - m2b) * (m2a + m2b) + 2 * m2a * m2b * std::log(m2b / m2a)) /
-          (2 * pow3(m2a - m2b));
+   // k[m2a, m2a, m2b, m2b]/2 with k(x) = x^2 log x (see db0)
+   return 0.5 * divided_difference(Log_kernel::x2_log_x,
+                                   std::array<double, 4>{m2a, m2a, m2b, m2b});
 }
 
-double c00(double m1, double m2, double m3, double q) noexcept
+double c00_degenerate_zero(double m1, double m2, double m3, double q) noexcept
 {
   // taken from Package X
   const double m12 = sqr(m1), m22 = sqr(m2), m32 = sqr(m3), q2 = sqr(q);
@@ -509,6 +595,24 @@ double c00(double m1, double m2, double m3, double q) noexcept
   }
 
   return ans;
+}
+
+/**
+ * C00 at zero momenta, C00 = 3/8 - k[y1, y2, y3]/4 with k(y) = y^2 log y,
+ * y = m^2/q^2 (the UV-divergent part 1/(4 eps) is subtracted), numerically
+ * stable for nearly degenerate masses.  With two or more vanishing masses
+ * the special cases of c00_degenerate_zero() apply.
+ */
+double c00(double m1, double m2, double m3, double q) noexcept
+{
+   if (count_zero(m1, m2, m3) >= 2) {
+      return c00_degenerate_zero(m1, m2, m3, q);
+   }
+   const double q2 = sqr(q);
+   return 0.375 - 0.25 * divided_difference(
+                            Log_kernel::x2_log_x,
+                            std::array<double, 3>{sqr(m1) / q2, sqr(m2) / q2,
+                                                  sqr(m3) / q2});
 }
 
 } // namespace softsusy

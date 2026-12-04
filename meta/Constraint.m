@@ -44,6 +44,7 @@ CheckPerturbativityForParameters::usage="";
 GetSMMatchingScale::usage="returns SM matching scale from low-energy data set";
 
 InitialApplyConstraint::usage="apply constaints before calculating the mass spectrum";
+SetTemporarily::usage="SetTemporarily[settings, modelPrefix, capture] sets the FSTemporary[] parameters of the\nsettings and restores their old values when the enclosing C++ scope is left";
 
 Begin["`Private`"];
 
@@ -67,20 +68,22 @@ ApplyConstraint[{parameter_, value_}, modelPrefix_String] :=
           ""
          ];
 
-ApplyConstraint[{parameter_ | parameter_[__] /; parameter === SARAH`UpYukawa,
-                 value_ /; (!FreeQ[value, Global`upQuarksDRbar] || value === Automatic)},
-                modelPrefix_String] :=
-    "calculate_" <> CConversion`ToValidCSymbolString[parameter] <> "_DRbar();\n";
+(* Returns the Yukawa matrix that a setting {Yf, value} or {Yf[i,j], value}
+   calculates from the DR-bar fermion masses, or None for other settings. *)
+GetYukawaFromDRbarMasses[{(parameter_ | parameter_[__]) /; parameter === SARAH`UpYukawa, value_}] :=
+    If[!FreeQ[value, Global`upQuarksDRbar] || value === Automatic, parameter, None];
 
-ApplyConstraint[{parameter_ | parameter_[__] /; parameter === SARAH`DownYukawa,
-                 value_ /; (!FreeQ[value, Global`downQuarksDRbar] || value === Automatic)},
-                modelPrefix_String] :=
-    "calculate_" <> CConversion`ToValidCSymbolString[parameter] <> "_DRbar();\n";
+GetYukawaFromDRbarMasses[{(parameter_ | parameter_[__]) /; parameter === SARAH`DownYukawa, value_}] :=
+    If[!FreeQ[value, Global`downQuarksDRbar] || value === Automatic, parameter, None];
 
-ApplyConstraint[{parameter_ | parameter_[__] /; parameter === SARAH`ElectronYukawa,
-                 value_ /; (!FreeQ[value, Global`downLeptonsDRbar] || value === Automatic)},
+GetYukawaFromDRbarMasses[{(parameter_ | parameter_[__]) /; parameter === SARAH`ElectronYukawa, value_}] :=
+    If[!FreeQ[value, Global`downLeptonsDRbar] || value === Automatic, parameter, None];
+
+GetYukawaFromDRbarMasses[_] := None;
+
+ApplyConstraint[setting:{_, _} /; GetYukawaFromDRbarMasses[setting] =!= None,
                 modelPrefix_String] :=
-    "calculate_" <> CConversion`ToValidCSymbolString[parameter] <> "_DRbar();\n";
+    "calculate_" <> CConversion`ToValidCSymbolString[GetYukawaFromDRbarMasses[setting]] <> "_DRbar();\n";
 
 ApplyConstraint[{parameter_,
                  value_ /; !FreeQ[value, Global`neutrinoDRbar]}, modelPrefix_String] :=
@@ -124,6 +127,28 @@ SetVectorFromExpressions[vector_String, expressions_List] :=
            Return[result];
           ];
 
+(* The tree-level mass matrices in the pole mass calculation use the
+   stored EWSB output parameters.  When a root finder or minimizer
+   changes parameters and then calculates pole masses, the EWSB must
+   therefore be solved for each trial point; otherwise the pole masses
+   are calculated away from the minimum of the potential.  This is not
+   done if one of the varied parameters is itself an EWSB output
+   parameter, because solving the EWSB would overwrite it. *)
+GetBaseParameter[Re[p_]] := GetBaseParameter[p];
+GetBaseParameter[Im[p_]] := GetBaseParameter[p];
+GetBaseParameter[p_[__Integer]] := p;
+GetBaseParameter[p_] := p;
+
+CreateSolveEWSBForPoleMasses[parameters_List, function_, modelPrefix_String] :=
+    If[!FreeQ[function, FlexibleSUSY`Pole] &&
+       Intersection[GetBaseParameter /@ parameters,
+                    GetBaseParameter /@ Flatten[{FlexibleSUSY`EWSBOutputParameters}]] === {},
+       "   " <> modelPrefix <> "solve_ewsb();\n",
+       ""
+    ];
+
+CreateSolveEWSBForPoleMasses // Utils`MakeUnknownInputDefinition;
+
 CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_List, function_, modelPrefix_String] :=
     Module[{type, stype},
            type  = CConversion`CreateCType[CConversion`MatrixType[CConversion`realScalarCType, dim, 1]];
@@ -131,8 +156,8 @@ CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_L
 "auto " <> functionName <> " = [&](const "<> type <> "& x) {
 " <> TextFormatting`IndentText[CreateTemporaryForceOutputRAII[modelPrefix]] <> "
 
-" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <> "
-   " <> modelPrefix <> "calculate_DRbar_masses();
+" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <>
+CreateSolveEWSBForPoleMasses[parameters, function, modelPrefix] <> "   " <> modelPrefix <> "calculate_DRbar_masses();
 " <> TextFormatting`IndentText[Parameters`CreateLocalConstRefs[function]] <> "
    return " <> CConversion`RValueToCFormString[function] <> ";
 };
@@ -182,8 +207,8 @@ CreateRootFinderFunctionWrapper[functionName_String, dim_Integer, parameters_Lis
 "auto " <> functionName <> " = [&](const "<> type <> "& x) {
 " <> TextFormatting`IndentText[CreateTemporaryForceOutputRAII[modelPrefix]] <> "
 
-" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <> "
-   " <> modelPrefix <> "calculate_DRbar_masses();
+" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <>
+CreateSolveEWSBForPoleMasses[parameters, function, modelPrefix] <> "   " <> modelPrefix <> "calculate_DRbar_masses();
 " <> TextFormatting`IndentText[Parameters`CreateLocalConstRefs[function]] <> "
    "<> type <> " f;
 " <> TextFormatting`IndentText[SetVectorFromExpressions["f",function]] <> "
@@ -274,9 +299,26 @@ ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
            result = Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
            result = result <> AddBetas[noMacros, modelPrefix];
            result = result <> "\n";
-           (result = result <> ApplyConstraint[#, modelPrefix])& /@ noTemp;
+           (result = result <> ApplyConstraint[#, modelPrefix])& /@ RemoveRepeatedYukawaSettings[noTemp];
            Return[result];
           ];
+
+(* Setting the elements of a Yukawa matrix one by one from the DR-bar
+   masses, e.g. {Yu[1,1], ... upQuarksDRbar[1,1] ...}, {Yu[2,2], ...},
+   gives one calculate_Yu_DRbar() call per element, although one call
+   sets all of them (issue #665).  Keep only the first of consecutive
+   settings that calculate the same Yukawa matrix: nothing happens between
+   them, so this doesn't change the result.  Settings separated by other
+   settings are kept, as these may change or use the Yukawa couplings. *)
+RemoveRepeatedYukawaSettings[settings_List] :=
+    Module[{sameYukawa},
+           sameYukawa[a_, b_] :=
+               With[{yukawa = GetYukawaFromDRbarMasses[a]},
+                    yukawa =!= None && yukawa === GetYukawaFromDRbarMasses[b]];
+           First /@ Split[settings, sameYukawa]
+          ];
+
+RemoveRepeatedYukawaSettings // Utils`MakeUnknownInputDefinition;
 
 ContainsBetas[expr_] := !FreeQ[expr, FlexibleSUSY`BETA];
 
@@ -693,30 +735,34 @@ CheckPerturbativityForParameters[pars_List, thresh_] :=
     Parameters`CreateLocalConstRefs[pars] <> "\n" <>
     StringJoin[CheckPerturbativityForParameter[#,thresh]& /@ pars];
 
-SaveValue[par_[idx__]] :=
+(* Saves the value of the model parameter par and restores it when the
+   enclosing C++ scope is left.  modelPrefix is the prefix of the model
+   object (e.g. "MODEL->", "model.") and capture the lambda capture that
+   makes it available in the guard (e.g. "this", "&model"). *)
+SaveValue[par_[idx__], modelPrefix_String, capture_String] :=
     Module[{parStr = CConversion`ToValidCSymbolString[par],
             parStrIdx = CConversion`ToValidCSymbolString[par[idx]], oldVal},
            oldVal = "old_" <> parStrIdx;
            "const auto " <> oldVal <> " = MODELPARAMETER(" <> parStr <> ")" <>
            "(" <> Utils`StringJoinWithSeparator[ToString /@ {idx},","] <> ");\n" <>
-           "const auto save_" <> parStrIdx <> " = make_raii_guard([this," <> oldVal <> "]{ " <>
-           Parameters`SetParameter[par[idx], oldVal, "MODEL->"] <> " });\n"
+           "const auto save_" <> parStrIdx <> " = make_raii_guard([" <> capture <> "," <> oldVal <> "]{ " <>
+           Parameters`SetParameter[par[idx], oldVal, modelPrefix] <> " });\n"
           ];
 
-SaveValue[par_] :=
+SaveValue[par_, modelPrefix_String, capture_String] :=
     Module[{parStr = CConversion`ToValidCSymbolString[par], oldVal},
            oldVal = "old_" <> parStr;
            "const auto " <> oldVal <> " = MODELPARAMETER(" <> parStr <> ");\n" <>
-           "const auto save_" <> parStr <> " = make_raii_guard([this," <> oldVal <> "]{ " <>
-           Parameters`SetParameter[par, oldVal, "MODEL->"] <> " });\n"
+           "const auto save_" <> parStr <> " = make_raii_guard([" <> capture <> "," <> oldVal <> "]{ " <>
+           Parameters`SetParameter[par, oldVal, modelPrefix] <> " });\n"
           ];
 
-SetTemporarily[settings_List] :=
+SetTemporarily[settings_List, modelPrefix_String:"MODEL->", capture_String:"this"] :=
     Module[{tempSettings = Cases[settings, {FlexibleSUSY`FSTemporary[p_], v_} :> {p,v}],
             set, savedVals},
            If[tempSettings === {}, Return[""];];
-           set = ApplyConstraints[tempSettings];
-           savedVals = Utils`StringJoinWithSeparator[SaveValue[#[[1]]]& /@ tempSettings, "\n"];
+           set = ApplyConstraints[tempSettings, modelPrefix];
+           savedVals = Utils`StringJoinWithSeparator[SaveValue[#[[1]], modelPrefix, capture]& /@ tempSettings, "\n"];
            "// temporary parameter re-definitons\n" <>
            savedVals <> "\n{\n" <> IndentText[set] <> "}"
           ];
