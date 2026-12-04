@@ -20,13 +20,14 @@
 #include "loop_libraries/loop_library.hpp"
 
 #include <cmath>
+#include <numbers>
 
 namespace flexiblesusy {
 namespace sm_twoloophiggs {
 
 namespace {
 
-constexpr double Pi      = 3.141592653589793;
+constexpr double Pi      = std::numbers::pi;
 constexpr double oneLoop = 6.332573977646110963e-03; // 1/(4 Pi)^2
 constexpr double twoLoop = 4.010149318236068752e-05; // 1/(4 Pi)^4
 
@@ -588,7 +589,6 @@ double delta_mh_1loop_sm_SUSYHD(
 {
    using namespace std;
 
-   const double Pi = M_PI;
 
    const double delta_lambda =
       ((pow(mh,4) + pow(mh,2)*
@@ -632,7 +632,6 @@ double delta_mh_2loop_sm_SUSYHD(
 {
    using namespace std;
 
-   const double Pi = M_PI;
 
    const double delta_lambda_QCD = pow(g3,2)*(
       -23.88 + 0.12*(-125 + Mh) - 0.64*(-173 + Mt))/(256.*pow(Pi,4));

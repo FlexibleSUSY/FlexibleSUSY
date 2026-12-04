@@ -60,7 +60,7 @@ template <typename T>
    std::size_t get_final_state_size() const { return pids_out.size(); }
 
    double get_width() const { return width; }
-   std::string get_proc_string() const { return proc_string; }
+   const std::string& get_proc_string() const { return proc_string; }
    void set_width(double w) { width = w; }
 
 private:
