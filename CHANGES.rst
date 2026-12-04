@@ -190,6 +190,11 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: With COLLIER installed in a default library path
+  and ``./configure --with-loop-libraries=collier`` without
+  ``--with-collier-libdir=``, every executable failed to link
+  (undefined references to ``set_mu2_uv_impl`` etc.).
+
 * [commit XXXXXXXXX]: The code generation of the tree-level unitarity
   constraints needed a lot of memory in models with many scalars: in
   CSE6SSM the Mathematica kernel grew from 10 to 20 GB in this step, so
