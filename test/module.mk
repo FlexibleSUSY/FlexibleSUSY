@@ -311,6 +311,11 @@ TEST_SH += \
 		$(DIR)/test_CMSSMCKM_spectrum.sh
 endif
 
+ifeq ($(WITH_CMSSMCKM),yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMCKM_beta_covariance.cpp
+endif
+
 ifeq ($(WITH_SOFTSUSY) $(WITH_NMSSM),yes yes)
 TEST_SRC += \
 		$(DIR)/test_NMSSM_benchmark.cpp \
@@ -1298,6 +1303,7 @@ $(DIR)/test_CMSSM_slha.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_spectrum.x: $(LIBCMSSM)
 
+$(DIR)/test_CMSSMCKM_beta_covariance.x \
 $(DIR)/test_CMSSMCKM_high_scale_constraint.x \
 $(DIR)/test_CMSSMCKM_low_scale_constraint.x \
 $(DIR)/test_CMSSMCKM_tree_level_spectrum.x: \
