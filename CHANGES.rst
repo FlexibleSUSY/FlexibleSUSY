@@ -181,6 +181,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The normalized effective Higgs couplings, which are
+  passed to HiggsTools and Lilith, are normalized to an SM whose Higgs
+  boson has the mass of the BSM Higgs boson.  For Higgs bosons lighter than
+  3.5 GeV or heavier than about 600 GeV, this SM was found with random
+  starting points, so the normalized couplings (and thus the HiggsTools and
+  Lilith results) could differ between two runs of the same point, by up
+  to about 1e-4 relative.  The results are now reproducible.  Other points
+  change at the same level (1e-4), within the precision of the matched
+  Higgs mass.
+
 * [commit XXXXXXXXX]: The EWSB solvers ``GSLHybrid``, ``GSLHybridS``,
   ``GSLBroyden`` and ``GSLNewton`` (and ``FSFindRoot`` constraints)
   reported "no ewsb" (or "no root") at points where they had found the

@@ -106,6 +106,7 @@ TEST_SRC := \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_hh_deriv.cpp \
+		$(DIR)/test_standard_model_lambda_matching.cpp \
 		$(DIR)/test_which.cpp \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
@@ -994,6 +995,14 @@ $(DIR)/test_lilith_interface.x: $(DIR)/test_lilith_interface.o
 		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
 		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
 		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
+
+# set_sm_lambda_to_match_bsm_mh (experimental_constraints.o in libflexisusy)
+# needs the SM decays of the SM library, which come before libflexisusy in
+# the link line, so libflexisusy and the SM library are repeated
+$(DIR)/test_standard_model_lambda_matching.x: $(DIR)/test_standard_model_lambda_matching.o
+		@$(MSG)
+		$(Q)$(CXX) -o $@ $(call abspathx,$^ $(LIBFLEXI) $(LIB_model_specific_SM) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
+		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(HIGGSTOOLSLIBS) $(PYTHONLIBS)
 
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) distclean-$(MODNAME) \
 		clean-$(MODNAME)-dep clean-$(MODNAME)-log \
