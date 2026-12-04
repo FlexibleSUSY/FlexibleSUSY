@@ -51,7 +51,9 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<ChargedLepton>::type,
             field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
                field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" +
                field_as_string<ChargedLepton>(indexOut2),
-            1i * std::sqrt(res / (remove_normalization * betaOS2_P))},
+            signed_effective_coupling(
+               0., std::sqrt(res / (remove_normalization * betaOS2_P)), 0.,
+               HLLbarVertexDR_P)},
          res);
    }
 

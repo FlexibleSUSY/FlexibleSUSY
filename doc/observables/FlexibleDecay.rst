@@ -153,6 +153,11 @@ The entries are:
    same mass, and print them in the blocks ``NORMALIZEDEFFHIGGSCOUPLINGS`` and
    ``IMNORMALIZEDEFFHIGGSCOUPLINGS`` (0 = no, 1 = yes; default 0).
    They are calculated anyway when HiggsTools or Lilith is called.
+   The couplings to fermions and the trilinear self-coupling keep their
+   signs: the sign of each Higgs field is fixed by an SM-like sign of its
+   coupling to W bosons or, if that vanishes, by a positive coupling to top
+   quarks.  The couplings to vector bosons, gluons and photons are derived
+   from partial widths and are non-negative.
 #. Call HiggsTools (0 = no, 1 = yes; default 0).
    The results are printed in the blocks ``HIGGSBOUNDS`` and ``HIGGSSIGNALS``.
    The HiggsBounds and HiggsSignals datasets are given on the command line with

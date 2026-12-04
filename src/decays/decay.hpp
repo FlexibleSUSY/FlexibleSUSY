@@ -20,6 +20,7 @@
 #define DECAY_H
 
 #include <algorithm>
+#include <complex>
 #include <initializer_list>
 #include <map>
 #include <string>
@@ -104,7 +105,14 @@ public:
    std::pair<std::string, double> Zgam {};
    std::pair<std::string, double> gamgam {};
    std::pair<std::string, double> gg = {};
+   /// trilinear self-coupling (in the decays), normalized to the SM
+   /// (kappa_lambda) by get_normalized_effective_couplings
    double lam {};
+   /// sign of the coupling to W bosons (vertex) in the field basis of the
+   /// model, 0 if it vanishes; the sign of a mass eigenstate is arbitrary,
+   /// and get_normalized_effective_couplings uses this sign to fix it for
+   /// the signed couplings (lam and the Yukawa couplings)
+   int hWW_sign{0};
    double undetectedWidth {0.};
 
    double get_undetected_width() const { return undetectedWidth; }
@@ -113,7 +121,24 @@ public:
    /// to HiggsTools and Lilith were subtracted); a negative result is
    /// set to 0, with a warning if it is larger than rounding errors
    void calculate_undetected_br();
+   /// sets hWW_sign from the value of the hWW vertex
+   void set_hWW_sign(double ghWW)
+   {
+      hWW_sign = ghWW > 0. ? 1 : (ghWW < 0. ? -1 : 0);
+   }
 };
+
+/**
+ * Effective coupling of a neutral Higgs boson to a fermion pair,
+ * Re(S) + i Im(P), with the magnitudes abs_S and abs_P of the CP-even
+ * and CP-odd parts (e.g. from partial widths) and the signs of the
+ * vertex S + P gamma_5.  This keeps the sign relative to the other
+ * couplings of the same field, as for a kinematically closed channel,
+ * where the vertex itself is used.
+ */
+std::complex<double> signed_effective_coupling(double abs_S, double abs_P,
+                                               std::complex<double> vertex_S,
+                                               std::complex<double> vertex_P);
 
 class EffectiveCoupling_list {
 public:

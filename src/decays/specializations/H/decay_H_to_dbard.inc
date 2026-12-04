@@ -191,8 +191,10 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
             field_as_string<Higgs>(indexIn) + "-" +
                field_as_string<bar<DownTypeQuark>::type>(indexOut1) + "-" +
                field_as_string<DownTypeQuark>(indexOut2),
-            std::sqrt(result_S / (remove_normalization * Sqr(betaOS))) +
-               std::sqrt(result_P / (remove_normalization)) * 1i},
+            signed_effective_coupling(
+               std::sqrt(result_S / (remove_normalization * Sqr(betaOS))),
+               std::sqrt(result_P / remove_normalization), HQQbarVertexDR_S,
+               HQQbarVertexDR_P)},
          result_S + result_P);
    }
 

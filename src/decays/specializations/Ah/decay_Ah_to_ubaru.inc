@@ -161,7 +161,9 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
             // coupling, otherwise a sqrt of a partial width
             4. * std::max(xDR, xOS) > 1.
                ? std::imag(AhQQbarVertexDR_P) * 1i
-               : std::sqrt(result / remove_normalization) * 1i},
+               : signed_effective_coupling(
+                    0., std::sqrt(result / remove_normalization), 0.,
+                    AhQQbarVertexDR_P)},
          result);
    }
 

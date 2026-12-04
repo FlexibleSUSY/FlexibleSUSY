@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
 #include <ios>
 #include <memory>
 #include <sstream>
@@ -289,6 +290,14 @@ HVV_4body_result hVV_4body(double mH, double mV, double GammaV)
    }
 
    return result;
+}
+
+std::complex<double> signed_effective_coupling(double abs_S, double abs_P,
+                                               std::complex<double> vertex_S,
+                                               std::complex<double> vertex_P)
+{
+   return {std::copysign(abs_S, std::real(vertex_S)),
+           std::copysign(abs_P, std::imag(vertex_P))};
 }
 
 void NeutralHiggsEffectiveCouplings::calculate_undetected_br()

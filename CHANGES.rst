@@ -197,6 +197,31 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: HiggsTools was given the ratio of the quartic
+  Higgs self-couplings (BSM over SM) as the trilinear self-coupling
+  modifier κ_λ.  HiggsTools uses κ_λ for the non-resonant di-Higgs
+  production of a Higgs boson near 125 GeV and in three di-Higgs
+  limits (HBDataSet 1.7), so these were evaluated with a wrong κ_λ in
+  models where the two ratios differ (e.g. with singlet mixing or in
+  2HDMs away from the alignment limit).  κ_λ is now the ratio of the
+  trilinear self-couplings, with the sign of the Higgs field fixed by
+  an SM-like coupling to W bosons; it is 0 for CP-odd Higgs bosons.
+
+* [commit XXXXXXXXX]: The Yukawa couplings of neutral Higgs bosons
+  passed to HiggsTools and Lilith (and printed in the blocks
+  ``NORMALIZEDEFFHIGGSCOUPLINGS`` and ``IMNORMALIZEDEFFHIGGSCOUPLINGS``)
+  lost their signs: they were taken from the partial widths, or, for the
+  top quark below the tt threshold, with an absolute value.  Couplings
+  with the opposite sign to the SM relative to the coupling to W bosons
+  ("wrong-sign" Yukawa couplings, e.g. in 2HDMs) were therefore treated
+  as SM-like, which affects the tH and tWH production cross sections in
+  HiggsTools, and the sign of a CP-violating phase (CP-odd parts of the
+  top and tau Yukawa couplings) passed to HiggsTools and Lilith.  The
+  signs are now taken from the vertices, with the sign of the Higgs
+  field fixed by an SM-like coupling to W bosons, as for κ_λ.  For a
+  state without a coupling to W bosons (e.g. CP-odd) the sign is fixed
+  by a positive coupling to top quarks.
+
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without
   ``--with-collier-libdir=``, every executable failed to link

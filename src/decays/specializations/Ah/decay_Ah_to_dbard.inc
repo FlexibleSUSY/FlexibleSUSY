@@ -153,7 +153,9 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
             field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
                field_as_string<bar<DownTypeQuark>::type>(indexOut1) + "-" +
                field_as_string<DownTypeQuark>(indexOut2),
-            1i * std::sqrt(result / remove_normalization)},
+            signed_effective_coupling(0.,
+                                      std::sqrt(result / remove_normalization),
+                                      0., HQQbarVertexDR_P)},
          result);
    }
 
