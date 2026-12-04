@@ -254,6 +254,11 @@ TEST_SRC += \
 		$(DIR)/test_lilith_interface.cpp
 endif
 
+ifeq ($(ENABLE_HIGGSTOOLS), yes)
+TEST_SRC += \
+		$(DIR)/test_HiggsTools_datasets.cpp
+endif
+
 ifneq ($(findstring two_scale,$(SOLVERS)),)
 TEST_SRC += \
 		$(DIR)/test_two_scale_running_precision.cpp \
@@ -997,6 +1002,13 @@ $(DIR)/test_lilith_interface.d $(DIR)/test_lilith_interface.x: CPPFLAGS += $(PYT
 # HIGGSTOOLSLIBS need each other, so libflexisusy is repeated after it,
 # followed by the archives it needs (loop library wrappers, Fortran utils)
 $(DIR)/test_lilith_interface.x: $(DIR)/test_lilith_interface.o
+		@$(MSG)
+		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
+		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
+		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
+
+# see test_lilith_interface.x
+$(DIR)/test_HiggsTools_datasets.x: $(DIR)/test_HiggsTools_datasets.o
 		@$(MSG)
 		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
 		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
