@@ -104,6 +104,8 @@ public:
    std::pair<std::string, double> Zgam {};
    std::pair<std::string, double> gamgam {};
    std::pair<std::string, double> gg = {};
+   /// trilinear self-coupling (in the decays), normalized to the SM
+   /// (kappa_lambda) by get_normalized_effective_couplings
    double lam {};
    double undetectedWidth {0.};
 

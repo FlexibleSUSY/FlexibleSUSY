@@ -197,6 +197,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: HiggsTools was given the ratio of the quartic
+  Higgs self-couplings (BSM over SM) as the trilinear self-coupling
+  modifier κ_λ.  HiggsTools uses κ_λ for the non-resonant di-Higgs
+  production of a Higgs boson near 125 GeV and in three di-Higgs
+  limits (HBDataSet 1.7), so these were evaluated with a wrong κ_λ in
+  models where the two ratios differ (e.g. with singlet mixing or in
+  2HDMs away from the alignment limit).  κ_λ is now the ratio of the
+  trilinear self-couplings, with the sign of the Higgs field fixed by
+  an SM-like coupling to W bosons; it is 0 for CP-odd Higgs bosons.
+
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without
   ``--with-collier-libdir=``, every executable failed to link

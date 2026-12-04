@@ -43,6 +43,9 @@ CreateParticleDecay::usage = "CreateParticleDecay[particle, finalState] returns 
 FSParticleDecay of particle -> finalState, or {} if no diagram contributes.  GetDecaysForParticle
 calls it for every final state; the code generation calls it in parallel, one task per decay.";
 GetVerticesForDecays::usage="gets required vertices for a list of decays";
+GetVerticesForEffectiveCouplings::usage="GetVerticesForEffectiveCouplings[particles] returns the
+vertices needed for the effective couplings of the given decaying particles that are passed to
+HiggsTools and Lilith (trilinear self-coupling and coupling to W bosons of the neutral Higgs bosons)";
 
 CreateBSMParticleAliasList::usage="";
 
@@ -1044,6 +1047,57 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 
+(* the W boson with negative electric charge, and its antiparticle *)
+GetWmBosonForEffectiveCouplings[] :=
+    If[TreeMasses`GetElectricCharge[TreeMasses`GetWBoson[]] < 0,
+       TreeMasses`GetWBoson[], Susyno`LieGroups`conj[TreeMasses`GetWBoson[]]];
+
+(* neutral Higgs bosons with effective couplings for HiggsTools and Lilith *)
+IsEffectiveCouplingsParticle[particle_] :=
+    MemberQ[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, particle];
+
+EffectiveCouplingsTrilinearVertex[particle_] := {particle, particle, particle};
+
+EffectiveCouplingsWVertex[particle_] :=
+    With[{Wm = GetWmBosonForEffectiveCouplings[]},
+         {particle, Susyno`LieGroups`conj[Wm], Wm}];
+
+GetVerticesForEffectiveCouplings[particles_List] :=
+    Module[{vertices},
+           vertices = Function[p,
+              If[Vertices`IsNonZeroVertex[EffectiveCouplingsTrilinearVertex[p], True],
+                 Select[{EffectiveCouplingsTrilinearVertex[p], EffectiveCouplingsWVertex[p]},
+                        Vertices`IsNonZeroVertex[#, True]&],
+                 {}
+              ]
+           ] /@ Select[particles, IsEffectiveCouplingsParticle];
+           Flatten[vertices, 1]
+          ];
+
+Utils`MakeUnknownInputDefinition[GetVerticesForEffectiveCouplings];
+
+(* C++ code that sets the trilinear self-coupling of particle (lam), from
+   which kappa_lambda for HiggsTools is calculated.  The coupling changes
+   its sign under particle -> -particle, so the field sign is fixed by an
+   SM-like sign of the coupling to W bosons (as the other effective
+   couplings, which are calculated from widths, are positive). *)
+CreateEffectiveCouplingsLambda[particle_, particleDim_Integer] :=
+    Module[{idx = If[particleDim > 1, "gI1", ""], fieldIndices, p = CXXDiagrams`CXXNameOfField[particle]},
+           fieldIndices[f_String, i_String] := "typename cxx_diagrams::field_indices<" <> f <> ">::type {" <> i <> "}";
+           If[!Vertices`IsNonZeroVertex[EffectiveCouplingsTrilinearVertex[particle], True],
+              Return["// the trilinear self-coupling vanishes\nfound->lam = 0.;\n"]
+           ];
+           "const auto ghhh = std::real(Vertex<" <> StringRiffle[Table[p, {3}], ", "] <> ">::evaluate(concatenate(" <>
+              StringRiffle[Table[fieldIndices[p, idx], {3}], ", "] <> "), context).value());\n" <>
+           If[Vertices`IsNonZeroVertex[EffectiveCouplingsWVertex[particle], True],
+              "const auto ghWW = std::real(Vertex<" <> p <> ", WpBoson, WmBoson>::evaluate(concatenate(" <>
+                 fieldIndices[p, idx] <> ", " <> fieldIndices["WpBoson", ""] <> ", " <> fieldIndices["WmBoson", ""] <>
+                 "), context).value());\n" <>
+              "found->lam = ghWW < 0 ? -ghhh : ghhh;\n",
+              "found->lam = ghhh;\n"
+           ]
+          ];
+
 CreateDecaysCalculationFunction[decaysList_] :=
     Module[{particle = First[decaysList], particleDim, particleStart,
             decayChannels = Last[decaysList],
@@ -1143,9 +1197,7 @@ CreateDecaysCalculationFunction[decaysList_] :=
                   "found->calculate_undetected_br();\n" <>
                   "found->CP = CP_property::" <> If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], "undefined", "even"], "odd"] <> ";\n" <>
                   "found->pdgid = " <> ToString@particle <> "::pdgids.at(" <> If[particleDim > 1, "gI1", "0"] <> ");\n" <>
-                  "const auto _indices = concatenate(" <> StringRiffle[Table["typename cxx_diagrams::field_indices<" <> ToString@particle <> ">::type {" <> If[particleDim > 1, "gI1", ""] <> "}", {i, 4}], ", "] <> ");\n" <>
-                  "const auto h4vertex = Vertex<" <> StringRiffle[Table[ToString@particle, {i, 4}], ", "] <> ">::evaluate(_indices, context);\n" <>
-                  "found->lam = std::real(h4vertex.value());\n"
+                  CreateEffectiveCouplingsLambda[particle, particleDim]
                   ] <>
                   "}\n"] <>
                   "}\n"],

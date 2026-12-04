@@ -4,10 +4,11 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "MSSM_two_scale_spectrum_generator.hpp"
-#include "MSSM_two_scale_model.hpp"
-#include "decays/MSSM_decays.hpp"
 #include "MSSM_slha_io.hpp"
+#include "MSSM_two_scale_model.hpp"
+#include "MSSM_two_scale_spectrum_generator.hpp"
+#include "decays/MSSM_decays.hpp"
+#include "decays/experimental_constraints.hpp"
 
 using namespace flexiblesusy;
 
@@ -877,4 +878,42 @@ Block MSOFT Q= 8.64566212E+02
          decays_hh_only.get_decay_table().get_hh_decays(i).get_total_width(),
          decays_Su_first.get_decay_table().get_hh_decays(i).get_total_width());
    }
+
+   // -----------------------------------------------------
+   // kappa_lambda passed to HiggsTools: from the trilinear self-coupling,
+   // which vanishes for the CP-odd Higgs boson
+
+   FlexibleDecay_settings flexibledecay_settings_effc = flexibledecay_settings;
+   flexibledecay_settings_effc.set(
+      FlexibleDecay_settings::calculate_normalized_effc, 1);
+   MSSM_decays decays_effc(m_running, qedqcd, physical_input,
+                           flexibledecay_settings_effc);
+   decays_effc.calculate_hh_decays();
+   decays_effc.calculate_Ah_decays();
+
+   int n_CP_odd = 0;
+   for (const auto& effc : decays_effc.get_neutral_higgs_effc()) {
+      if (effc.CP == CP_property::odd) {
+         ++n_CP_odd;
+         BOOST_CHECK_EQUAL(effc.lam, 0.);
+      }
+   }
+   BOOST_CHECK_EQUAL(n_CP_odd, 1);
+
+   // normalized only for states below 650 GeV
+   const auto normalized_effc = get_normalized_effective_couplings(
+      decays_effc.get_neutral_higgs_effc(), physical_input, qedqcd, settings,
+      flexibledecay_settings_effc);
+
+   bool found_h = false;
+   for (const auto& effc : normalized_effc) {
+      BOOST_TEST_MESSAGE(effc.particle << ": kappa_lambda = " << effc.lam);
+      if (effc.particle == "hh(1)") {
+         found_h = true;
+         // tree-level MSSM: about (M_Z/m_h)^2 in the decoupling limit
+         BOOST_CHECK_GT(effc.lam, 0.3);
+         BOOST_CHECK_LT(effc.lam, 0.8);
+      }
+   }
+   BOOST_CHECK(found_h);
 }
