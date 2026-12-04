@@ -172,6 +172,16 @@ New features
 Fixed bugs
 ----------
 
+* The 2-loop Barr-Zee contributions to the anomalous magnetic moment of a
+  lepton l_i also included the flavour-violating couplings of the neutral
+  scalars to l_i and another lepton l_j, although only the coupling to l_i
+  belongs to the diagram.  This changed a_l in models with
+  flavour-violating scalar-lepton couplings (e.g. a two-Higgs-doublet
+  model of type III); in a test model with Xe(2,3) = Xe(3,2) = 0.01 the
+  Barr-Zee contribution to a_mu was -7.1e-10 instead of 6.5e-11.  Models
+  with flavour-diagonal scalar-lepton couplings, such as all shipped
+  models, are not affected.
+
 * [commit XXXXXXXXX]: A model that requests the mu -> e conversion rate
   (``LToLConversion``) in more than one nucleus, e.g. in aluminium and in
   gold, didn't compile ("redefinition of ...").  No shipped model is
