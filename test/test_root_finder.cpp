@@ -7,6 +7,8 @@
 #include "root_finder.hpp"
 #include "wrappers.hpp"
 
+#include <limits>
+
 using namespace flexiblesusy;
 
 typedef Eigen::Matrix<double,2,1> EV2_t;
@@ -67,5 +69,28 @@ BOOST_AUTO_TEST_CASE( test_number_of_calls )
       BOOST_CHECK_CLOSE_FRACTION(root(0), 5.0, precision);
       BOOST_CHECK_CLOSE_FRACTION(root(1), 1.0, precision);
       BOOST_TEST_MESSAGE("solver type " << i << " used " << number_of_calls << " calls");
+   }
+}
+
+BOOST_AUTO_TEST_CASE(test_partly_non_finite_function)
+{
+   // the second component is NaN everywhere, the first one is finite,
+   // so the function must be rejected (the status set by GSL depends
+   // on where the solver detects the non-finite value)
+   const auto fun = [](const EV2_t& x) -> EV2_t {
+      EV2_t f;
+      f << x(0) - 5.0, std::numeric_limits<double>::quiet_NaN();
+      return f;
+   };
+
+   Root_finder<2> root_finder(fun, 100, 1.0e-5);
+   EV2_t start;
+   start << 10, 10;
+
+   for (const auto solver :
+        {Root_finder<2>::GSLHybrid, Root_finder<2>::GSLHybridS,
+         Root_finder<2>::GSLBroyden, Root_finder<2>::GSLNewton}) {
+      root_finder.set_solver_type(solver);
+      BOOST_CHECK_NE(root_finder.find_root(start), GSL_SUCCESS);
    }
 }

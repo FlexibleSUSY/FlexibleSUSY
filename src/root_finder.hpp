@@ -93,10 +93,7 @@ private:
    const gsl_multiroot_fsolver_type* solver_type_to_gsl_pointer() const;
    static int gsl_function(const gsl_vector*, void*, gsl_vector*);
 
-   static bool is_finite(const Vector_t& v) {
-      return std::any_of(v.data(), v.data() + v.size(),
-                         [](double x) { return std::isfinite(x); });
-   }
+   static bool is_finite(const Vector_t& v) { return v.allFinite(); }
 };
 
 /**
