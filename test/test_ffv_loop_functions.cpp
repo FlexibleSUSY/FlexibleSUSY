@@ -24,6 +24,8 @@
 #include "ffv_loop_functions.hpp"
 
 #include <array>
+#include <cmath>
+#include <initializer_list>
 
 using namespace flexiblesusy::ffv_loop_functions::one_loop;
 
@@ -116,4 +118,91 @@ BOOST_AUTO_TEST_CASE(test_FN)
 
    BOOST_CHECK_CLOSE_FRACTION(FN(0.7, 0.7), 0.5 * FK(0.7), 1e-14);
    BOOST_CHECK_CLOSE_FRACTION(FN(1., 1.), 1. / 3., 1e-14);
+}
+
+/**
+ * F(mF2/mS2)/mS2 for F = FA, ..., FF, including a massless scalar
+ * (mS2 -> 0, issue #306), compared with x F(x), x = mF2/mS2,
+ * calculated with 60 digits (mpmath) from the closed forms.
+ */
+BOOST_AUTO_TEST_CASE(test_over_mS2)
+{
+   // u = mS2/mF2, x FA(x), x FB(x), x FC(x), x FD(x), x FE(x), x FF(x)
+   const std::array<double, 7> data[] = {
+      {1e-300, 4133.65316738928223, 4.0, 3.0, -7.0, 2.0, 1.5},
+      {1e-40, 541.620422318570964, 4.0, 3.0, -7.0, 2.0, 1.5},
+      {1e-12, 154.786126696208434, 3.99999999969042775, 2.99999999984321387,
+       -6.999999999992, 1.999999999996, 1.4999999999985},
+      {0.001, 30.5866860221815729, 3.93882662795563685, 2.96744390066384061,
+       -6.9920956988846945, 1.99606117337204436, 1.49851627804966808},
+      {0.1, 6.9006409967448165, 2.6198718006510367, 2.17894231029296652,
+       -6.43321794790885486, 1.73801281993489633, 1.39105288448535167},
+      {0.4999, 2.54249568714874027, 1.45801281198868948, 1.3645761036377718,
+       -5.27126650922638282, 1.27113939528685413, 1.15892420289573894},
+      {0.5001, 2.54176309406422926, 1.4577285533169579, 1.36435925190157363,
+       -5.27086285149114074, 1.27098995048618936, 1.15884196906201151},
+      {2.0, 0.841116916640328143, 0.635532333438687426, 0.682233833280656287,
+       -3.63553233343868743, 0.728935333122625148, 0.817766166719343713},
+      {100.0, 0.0199018250031965474, 0.0196349993606905124,
+       0.0280675316458196341, -0.404743702801547551, 0.0365000639309487558,
+       0.0966234177090182934},
+   };
+
+   const double mF2 = 4.0;
+
+   for (const auto& d : data) {
+      const double mS2 = d[0] * mF2;
+      BOOST_TEST_MESSAGE("mS2/mF2 = " << d[0]);
+      BOOST_CHECK_CLOSE_FRACTION(FA_over_mS2(mF2, mS2) * mF2, d[1], 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(FB_over_mS2(mF2, mS2) * mF2, d[2], 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(FC_over_mS2(mF2, mS2) * mF2, d[3], 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(FD_over_mS2(mF2, mS2) * mF2, d[4], 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(FE_over_mS2(mF2, mS2) * mF2, d[5], 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(FF_over_mS2(mF2, mS2) * mF2, d[6], 1e-12);
+   }
+
+   // massless scalar: finite limits, except FA (IR divergent)
+   BOOST_CHECK_EQUAL(FB_over_mS2(mF2, 0.) * mF2, 4.0);
+   BOOST_CHECK_EQUAL(FC_over_mS2(mF2, 0.) * mF2, 3.0);
+   BOOST_CHECK_EQUAL(FD_over_mS2(mF2, 0.) * mF2, -7.0);
+   BOOST_CHECK_EQUAL(FE_over_mS2(mF2, 0.) * mF2, 2.0);
+   BOOST_CHECK_EQUAL(FF_over_mS2(mF2, 0.) * mF2, 1.5);
+   BOOST_CHECK(std::isinf(FA_over_mS2(mF2, 0.)));
+
+   // massless fermion: F(0)/mS2
+   const double mS2 = 9.0;
+   BOOST_CHECK_CLOSE_FRACTION(FA_over_mS2(0., mS2), FA(0.) / mS2, 1e-15);
+   BOOST_CHECK_CLOSE_FRACTION(FB_over_mS2(0., mS2), FB(0.) / mS2, 1e-15);
+   BOOST_CHECK_CLOSE_FRACTION(FC_over_mS2(0., mS2), FC(0.) / mS2, 1e-15);
+   BOOST_CHECK_CLOSE_FRACTION(FE_over_mS2(0., mS2), FE(0.) / mS2, 1e-15);
+}
+
+/**
+ * mF FF(mF2/mS2)/mS2 vanishes for a massless fermion in the loop,
+ * where FF itself diverges (bug: the FFS dipole form factor was NaN).
+ */
+BOOST_AUTO_TEST_CASE(test_mF_FF_over_mS2)
+{
+   const double mS2 = 9.0;
+
+   for (const double mF : {0.1, 1.0, 3.0, 30.0}) {
+      BOOST_CHECK_CLOSE_FRACTION(mF_FF_over_mS2(mF, mS2),
+                                 mF * FF_over_mS2(mF * mF, mS2), 1e-15);
+   }
+
+   // massless scalar
+   BOOST_CHECK_CLOSE_FRACTION(mF_FF_over_mS2(2.0, 0.), 1.5 / 2.0, 1e-15);
+
+   // massless fermion
+   BOOST_CHECK(std::isinf(FF(0.)));
+   BOOST_CHECK_EQUAL(mF_FF_over_mS2(0., mS2), 0.);
+
+   // very light fermions: mF FF ~ -3 mF log(mF^2/mS2) / mS2 -> 0
+   for (const double mF : {1e-10, 1e-100, 1e-150, 1e-200, 1e-320}) {
+      const double r = mF_FF_over_mS2(mF, mS2);
+      BOOST_TEST_MESSAGE("mF = " << mF << ": mF FF/mS2 = " << r);
+      BOOST_CHECK(std::isfinite(r));
+      BOOST_CHECK_GE(r, 0.);
+      BOOST_CHECK_LE(r, 1e-8);
+   }
 }

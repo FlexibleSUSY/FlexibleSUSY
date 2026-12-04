@@ -227,6 +227,20 @@ Fixed bugs
   affected the monopole (photon penguin) form factors when a fermion and a
   scalar in the loop have nearly equal masses.
 
+* [issue #306]: The FFV form factors (:math:`\ell \to \ell'\gamma`, the
+  anomalous magnetic and electric dipole moments, :math:`b \to s\gamma` and
+  the photon penguins of :math:`\ell \to 3\ell'` and
+  :math:`\mu \to e` conversion) were NaN when a scalar in a loop is exactly
+  massless, e.g. a right-handed sneutrino without soft mass.  They now use
+  the finite limit of the loop functions for a scalar much lighter than the
+  fermion.  Only the monopole form factor with the photon emitted from a
+  massless charged scalar stays divergent, as it is infrared divergent at
+  this order.  The dipole form factors (anomalous magnetic and electric
+  dipole moments, :math:`\ell \to \ell'\gamma`) were also NaN when a
+  charged fermion that emits the photon in a loop with a scalar is exactly
+  massless (e.g. with a vanishing Yukawa coupling); they are now finite.
+  The monopole form factor of such a diagram is infrared divergent too.
+
 * [commit XXXXXXXXX]: The default ``FSHimalayaInput``, used when a model
   file calls ``FSHimalayaMh23L`` (the 3-loop correction to the quartic Higgs
   coupling from Himalaya) without setting its own ``FSHimalayaInput``, passed

@@ -451,6 +451,128 @@ double FN(double r, double s)
    }
 }
 
+namespace
+{
+
+/// mS^2/mF^2 below which F(x)/mS^2 is evaluated as (x F(x))/mF^2
+constexpr double heavy_fermion_range = 0.5;
+
+/**
+ * Returns F(mF2/mS2)/mS2, evaluated as xF(mS2/mF2)/mF2 when the
+ * scalar is much lighter than the fermion, where xF(u) = x F(x) with
+ * x = 1/u.  This way the limit mS2 -> 0 is finite whenever x F(x) has
+ * a limit for x -> infinity.
+ */
+template <class Fx, class XFu>
+double over_mS2(double mF2, double mS2, Fx F, XFu xF)
+{
+   if (mS2 >= heavy_fermion_range * mF2) {
+      return F(mF2 / mS2) / mS2;
+   }
+   return xF(mS2 / mF2) / mF2;
+}
+
+// x FA(x) with x = 1/u; diverges logarithmically for u -> 0
+double xFA(double u)
+{
+   return (2.0 * u * u * u - 9.0 * u * u + 18.0 * u - 11.0 -
+           6.0 * std::log(u)) /
+          Power4(1.0 - u);
+}
+
+// x FB(x) with x = 1/u
+double xFB(double u)
+{
+   if (is_zero(u)) {
+      return 4.0;
+   }
+   return 2.0 *
+          (u * u * u - 6.0 * u * u + 3.0 * u + 2.0 + 6.0 * u * std::log(u)) /
+          Power4(1.0 - u);
+}
+
+// x FC(x) with x = 1/u
+double xFC(double u)
+{
+   if (is_zero(u)) {
+      return 3.0;
+   }
+   return 3.0 * (1.0 - u * u + 2.0 * u * std::log(u)) / Power3(1.0 - u);
+}
+
+// x FD(x) with x = 1/u
+double xFD(double u)
+{
+   if (is_zero(u)) {
+      return -7.0;
+   }
+   return (16.0 * u * u * u - 45.0 * u * u + 36.0 * u - 7.0 -
+           6.0 * u * u * (2.0 * u - 3.0) * std::log(u)) /
+          Power4(1.0 - u);
+}
+
+// x FE(x) with x = 1/u
+double xFE(double u)
+{
+   if (is_zero(u)) {
+      return 2.0;
+   }
+   return 2.0 *
+          (2.0 * u * u * u + 3.0 * u * u - 6.0 * u + 1.0 -
+           6.0 * u * u * std::log(u)) /
+          Power4(1.0 - u);
+}
+
+// x FF(x) with x = 1/u
+double xFF(double u)
+{
+   if (is_zero(u)) {
+      return 1.5;
+   }
+   return 1.5 * (3.0 * u * u - 4.0 * u + 1.0 - 2.0 * u * u * std::log(u)) /
+          Power3(1.0 - u);
+}
+
+} // anonymous namespace
+
+double FA_over_mS2(double mF2, double mS2)
+{
+   return over_mS2(mF2, mS2, FA, xFA);
+}
+double FB_over_mS2(double mF2, double mS2)
+{
+   return over_mS2(mF2, mS2, FB, xFB);
+}
+double FC_over_mS2(double mF2, double mS2)
+{
+   return over_mS2(mF2, mS2, FC, xFC);
+}
+double FD_over_mS2(double mF2, double mS2)
+{
+   return over_mS2(mF2, mS2, FD, xFD);
+}
+double FE_over_mS2(double mF2, double mS2)
+{
+   return over_mS2(mF2, mS2, FE, xFE);
+}
+double FF_over_mS2(double mF2, double mS2)
+{
+   return over_mS2(mF2, mS2, FF, xFF);
+}
+
+double mF_FF_over_mS2(double mF, double mS2)
+{
+   const double mF2 = Power2(mF);
+
+   // massless fermion, or mF2/mS2 below the smallest double: the
+   // product behaves like mF log(mF) and vanishes
+   if (mF2 == 0. || mF2 / mS2 == 0.) {
+      return 0.;
+   }
+
+   return mF * FF_over_mS2(mF2, mS2);
+}
+
 } // namespace one_loop
 } // namespace ffv_loop_functions
 } // namespace flexiblesusy
