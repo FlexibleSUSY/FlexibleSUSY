@@ -189,6 +189,20 @@ Fixed bugs
   expressions of the unitarity matrix can look different (up to 15%
   longer), but give the same results.
 
+* [commit XXXXXXXXX]: The tree-level unitarity constraint in the limit
+  s -> infinity (block ``FlexibleSUSYUnitarity`` and
+  ``FS<Model>CalculateUnitarity``) gave a wrong maximum eigenvalue in
+  models with several scalars of the same kind (e.g. two CP-even
+  Higgs bosons) or with charged scalars: scattering states of two
+  identical particles were counted twice, and the amplitudes into
+  charged final states were put in the place of the conjugate final
+  state.  The result could be too large or too small (in the THDMII
+  example point 0.274 instead of 0.244, at other points 0.224 instead
+  of 0.286), so that points could be wrongly excluded or allowed, and
+  it depended on the mixing of the scalars.  With complex parameters
+  (e.g. MSSMCPV) it also depended on the arbitrary phases of the mass
+  eigenstates (by up to 3.5%).
+
 * [commit XXXXXXXXX]: The EWSB solvers ``GSLHybrid``, ``GSLHybridS``,
   ``GSLBroyden`` and ``GSLNewton`` (and ``FSFindRoot`` constraints)
   reported "no ewsb" (or "no root") at points where they had found the
