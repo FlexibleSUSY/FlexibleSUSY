@@ -145,6 +145,15 @@ New features
   the SM and about 9% faster in the MSSM.  B0 is also more precise now (see
   "Fixed bugs").
 
+* Faster loop functions at zero momentum (B0, C0, D0, C00, D00 and the
+  derivative of B0 in the softsusy library): their divided differences
+  now evaluate each logarithm once instead of once per path of the
+  recursion, use x*x instead of std::pow, and truncate the Taylor series
+  for nearly degenerate masses where the remaining terms are negligible.
+  This makes a spectrum point about 17% faster in the MSSM and 10%
+  faster in the MSSMCPV.  The results change only at the level of
+  rounding errors.
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
@@ -181,6 +190,15 @@ Fixed bugs
   The solvers now also accept a solution when the last step changed it by
   less than 1e-10 (relative).  Other results change at most at this
   level.
+
+* [commit XXXXXXXXX]: A parameter fixed with ``FSFindRoot`` or
+  ``FSMinimize`` from a pole mass (e.g. a quartic coupling from
+  ``MhInput - Pole[M[hh[1]]]``) was determined with pole masses calculated
+  away from the minimum of the potential, because the EWSB conditions
+  weren't solved again for each trial value.  The parameter could then
+  be wrong or the root finder could fail.  In SSMMhInput the shipped
+  example point gave "RG integration failed" (Lambdax ~ 8e4); it now
+  gives Lambdax = 0.27 and Mh = 125 GeV.
 
 * The 2-loop Barr-Zee contributions to the anomalous magnetic moment of a
   lepton l_i also included the flavour-violating couplings of the neutral

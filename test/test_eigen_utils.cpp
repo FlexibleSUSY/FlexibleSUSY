@@ -22,6 +22,7 @@
 #include <boost/test/unit_test.hpp>
 #include "eigen_utils.hpp"
 #include <complex>
+#include <limits>
 #include <typeinfo>
 
 using namespace flexiblesusy;
@@ -80,6 +81,30 @@ BOOST_AUTO_TEST_CASE(test_is_equal_rel_matrix_small)
 
    BOOST_CHECK(is_equal_rel(v1, v2, 1e-2));
    BOOST_CHECK(!is_equal_rel(v1, v2, 9e-3));
+}
+
+BOOST_AUTO_TEST_CASE(test_is_equal_rel_non_finite)
+{
+   const double nan = std::numeric_limits<double>::quiet_NaN();
+   const double inf = std::numeric_limits<double>::infinity();
+   Eigen::Array<double, 3, 1> v1, v2;
+
+   // NaN is not equal to anything, not even to NaN
+   v1 << 1.0, nan, 3.0;
+   v2 << 1.0, nan, 3.0;
+   BOOST_CHECK(!is_equal_rel(v1, v2, 1e-2));
+
+   v2 << 1.0, 2.0, 3.0;
+   BOOST_CHECK(!is_equal_rel(v1, v2, 1e-2));
+   BOOST_CHECK(!is_equal_rel(v2, v1, 1e-2));
+
+   // infinities can't be compared relatively
+   v1 << 1.0, inf, 3.0;
+   v2 << 1.0, inf, 3.0;
+   BOOST_CHECK(!is_equal_rel(v1, v2, 1e-2));
+
+   v2 << 1.0, 2.0, 3.0;
+   BOOST_CHECK(!is_equal_rel(v1, v2, 1e-2));
 }
 
 BOOST_AUTO_TEST_CASE(test_div_safe_zero)
