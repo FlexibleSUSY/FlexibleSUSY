@@ -42,6 +42,15 @@
 
 namespace flexiblesusy {
 
+namespace standard_model
+{
+class Standard_model;
+} // namespace standard_model
+
+/// sets λ of the SM such that its Higgs pole mass equals mass
+void set_sm_lambda_to_match_bsm_mh(standard_model::Standard_model& sm,
+                                   double mass, std::string const& name);
+
 EffectiveCoupling_list get_normalized_effective_couplings(
   EffectiveCoupling_list const& bsm_input,
   Physical_input const& physical_input,

@@ -34,16 +34,19 @@
 #include "decays/standard_model_decays.hpp"
 #include "error.hpp"
 
-#include <gsl/gsl_min.h>
-#include <gsl/gsl_errno.h>
 #include <boost/math/distributions/chi_squared.hpp>
+#include <boost/math/tools/toms748_solve.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
-#include <random>
+#include <limits>
+#include <stdexcept>
+#include <string>
 #include <system_error>
 
 #ifdef ENABLE_HIGGSTOOLS
@@ -172,86 +175,96 @@ void set_sm_settings_matching_bsm(
   sm.set_threshold_corrections(spectrum_generator_settings.get_threshold_corrections());
 }
 
-void set_sm_lambda_to_match_bsm_mh(standard_model::Standard_model& sm, double mass, std::string const& name) {
+} // namespace
 
-      // set SM λ such that mhSM == mass
-      auto match_Higgs_mass = [&sm, mass](double x) {
-         sm.set_Lambdax(x);
-         sm.calculate_DRbar_masses(); // internally calls solve_ewsb_tree_level()
-         sm.solve_ewsb();
-         sm.calculate_Mhh_pole();
-         return std::abs(sm.get_physical().Mhh - mass);
-      };
+/**
+ * Sets the Higgs quartic coupling λ of the SM such that its Higgs pole
+ * mass equals the given mass, within a relative precision of 1e-4.
+ *
+ * The SM Higgs pole mass increases monotonically with λ and is
+ * negative (signed square root of a negative squared mass) for small
+ * λ, where the loop corrections exceed the tree-level mass, so the
+ * root of Mh(λ) - mass is bracketed by λ = 1e-4 and λ = 5 for all
+ * masses between 1 GeV and 650 GeV.  The root is found with the
+ * TOMS 748 algorithm.  On return, sm holds the DR-bar masses, the
+ * EWSB solution and the Higgs pole mass at the λ found.
+ *
+ * @param sm SM, initialized from the input
+ * @param mass Higgs pole mass to match
+ * @param name name of the BSM particle (for error messages)
+ */
+void set_sm_lambda_to_match_bsm_mh(standard_model::Standard_model& sm,
+                                   double mass, std::string const& name)
+{
+   static constexpr double mass_precision = 1e-4;
+   static constexpr std::uintmax_t max_evaluations = 100;
+   static constexpr double lambda_min = 1e-4;
+   static constexpr double lambda_max = 5;
 
-      int status, iter = 0;
-      static constexpr int max_iter = 100;
-      const gsl_min_fminimizer_type *T;
-      gsl_min_fminimizer *sGSL;
-      // find λ in range [0, 5]
-      double a = 0.0001, b = 5;
-      // initial guess for the location of minimum: λ=(mass/v)^2/2
-      double m = 0.5*Sqr(mass/247);
+   double lambda_last = 0.; // λ of the last evaluation (state of sm)
+   double lambda_best = 0.; // λ with the smallest |Mh - mass| so far
+   double diff_best = std::numeric_limits<double>::infinity();
 
-      // hack to pass lambda-function to GSL
-      std::function<double(double)> f = std::bind(match_Higgs_mass, std::placeholders::_1);
-      gsl_function F = {
-         [](double d, void* vf) -> double {
-            auto& f = *static_cast<std::function<double(double)>*>(vf);
-            return f(d);
-         },
-         &f
-      };
-
-      // checked on a single point in the MRSSM2:
-      //    brent seems faster and more accurate than quad_golden
-      T = gsl_min_fminimizer_brent;
-      sGSL = gsl_min_fminimizer_alloc (T);
-
-      // gsl_min_fminimizer_set expects f(m) < f(a) && f(m) < f(b),
-      // otherwise it returns GSL_EINVAL status.
-      // In this case we randomly try different m from [max(a, 0.01m), min(b, 100m)]
-      // until status != GSL_EINVAL
-      gsl_error_handler_t * _error_handler = gsl_set_error_handler_off();
-      status = gsl_min_fminimizer_set (sGSL, &F, m, a, b);
-      if (status == GSL_EINVAL) {
-         std::random_device rd;
-         std::mt19937 gen(rd());
-         std::uniform_real_distribution<> dis(std::max(a,1e-2*m), std::min(b,1e+2*m));
-         int iterCount = 0;
-         do {
-            m = dis(gen);
-            status = gsl_min_fminimizer_set (sGSL, &F, m, a, b);
-            iterCount++;
-         } while (status == GSL_EINVAL && iterCount < 100);
+   const auto mh_minus_mass = [&](double lambda) {
+      sm.set_Lambdax(lambda);
+      sm.calculate_DRbar_masses(); // internally calls solve_ewsb_tree_level()
+      sm.solve_ewsb();
+      sm.calculate_Mhh_pole();
+      lambda_last = lambda;
+      const double diff = sm.get_physical().Mhh - mass;
+      if (!std::isfinite(diff)) {
+         throw std::runtime_error("Normalized Higgs effective couplings: SM "
+                                  "Higgs pole mass is not finite for λSM = " +
+                                  std::to_string(lambda) +
+                                  " (SM equivalent of " + name + ").");
       }
-      gsl_set_error_handler (_error_handler);
-
-      static constexpr double mass_precision = 1e-4;
-
-      do
-      {
-           iter++;
-           status = gsl_min_fminimizer_iterate (sGSL);
-
-           m = gsl_min_fminimizer_x_minimum (sGSL);
-           a = gsl_min_fminimizer_x_lower (sGSL);
-           b = gsl_min_fminimizer_x_upper (sGSL);
+      if (std::abs(diff) < diff_best) {
+         diff_best = std::abs(diff);
+         lambda_best = lambda;
       }
-      while (std::abs(1. - sm.get_physical().Mhh/mass) > mass_precision && iter < max_iter);
+      return diff;
+   };
 
-      gsl_min_fminimizer_free (sGSL);
+   const auto converged = [&] { return diff_best <= mass_precision * mass; };
 
-      if (const double diff = std::abs(1. - sm.get_physical().Mhh/mass); diff > mass_precision) {
-         throw std::runtime_error("Normalized Higgs effective couplings: Cannot find a SM equivalent of " + name +
-                     " after " + std::to_string(iter+1) + "/" + std::to_string(max_iter) + " iterations. "
-                     "Mass difference: " + std::to_string(mass) + " GeV (BSM) vs " +
-                     std::to_string(sm.get_physical().Mhh) + " GeV (SM) for λSM = " + std::to_string(m) +
-                     ". Difference: " + std::to_string(100*diff) + "%. ");
-      }
+   const double diff_min = mh_minus_mass(lambda_min);
+   const double diff_max = mh_minus_mass(lambda_max);
 
+   if (!(diff_min < 0 && diff_max > 0) && !converged()) {
+      throw std::runtime_error(
+         "Normalized Higgs effective couplings: Cannot find a SM equivalent "
+         "of " +
+         name + " with mass " + std::to_string(mass) +
+         " GeV: the SM Higgs pole mass is " + std::to_string(diff_min + mass) +
+         " GeV for λSM = " + std::to_string(lambda_min) + " and " +
+         std::to_string(diff_max + mass) +
+         " GeV for λSM = " + std::to_string(lambda_max) + ".");
+   }
 
+   if (!converged()) {
+      std::uintmax_t evaluations = max_evaluations;
+      boost::math::tools::toms748_solve(
+         mh_minus_mass, lambda_min, lambda_max, diff_min, diff_max,
+         [&converged](double, double) { return converged(); }, evaluations);
+   }
+
+   // leave sm at the best λ found
+   if (lambda_last != lambda_best) {
+      mh_minus_mass(lambda_best);
+   }
+
+   if (!converged()) {
+      throw std::runtime_error(
+         "Normalized Higgs effective couplings: Cannot find a SM equivalent "
+         "of " +
+         name + " after " + std::to_string(max_evaluations) +
+         " evaluations. "
+         "Mass difference: " +
+         std::to_string(mass) + " GeV (BSM) vs " +
+         std::to_string(sm.get_physical().Mhh) +
+         " GeV (SM) for λSM = " + std::to_string(lambda_best) + ".");
+   }
 }
-} // anonymous
 
 double chi2_to_pval(double chi2BSM, double chi2SM, int d) {
    boost::math::chi_squared dist(d);
