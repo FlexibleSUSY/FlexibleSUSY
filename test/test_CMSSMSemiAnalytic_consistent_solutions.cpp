@@ -25,6 +25,8 @@
 #include "two_scale_running_precision.hpp"
 #include "two_scale_solver.hpp"
 
+#include <cmath>
+
 using namespace flexiblesusy;
 
 template <class NewModel, class OldModel>
@@ -521,4 +523,72 @@ BOOST_AUTO_TEST_CASE( test_two_scale_to_semi_analytic )
       BOOST_CHECK_LT(soft_pars_rel_diff, test_precision);
       BOOST_CHECK_LT(mass_rel_diff, test_precision);
    }
+}
+
+// At tree level close to the focus point the EWSB solution for m0^2
+// depends strongly on the SUSY scale, and the undamped outer
+// iteration oscillates without converging.  The damped second attempt
+// of the semi-analytic solver must find the solution, which must be
+// a fixed point of the two-scale iteration as well.
+BOOST_AUTO_TEST_CASE(test_semi_analytic_tree_level_focus_point)
+{
+   const double precision = 1.0e-5;
+
+   CMSSMSemiAnalytic_input_parameters semi_analytic_input;
+   semi_analytic_input.m12 = 500.;
+   semi_analytic_input.TanBeta = 10.;
+   semi_analytic_input.Azero = 0.;
+   semi_analytic_input.MuInput = 300.;
+
+   const softsusy::QedQcd qedqcd;
+
+   Spectrum_generator_settings settings;
+   settings.set(Spectrum_generator_settings::precision, precision);
+   settings.set(Spectrum_generator_settings::pole_mass_loop_order, 0.);
+   settings.set(Spectrum_generator_settings::ewsb_loop_order, 0.);
+
+   CMSSMSemiAnalytic_spectrum_generator<Semi_analytic> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.run(qedqcd, semi_analytic_input);
+
+   BOOST_CHECK_EQUAL(spectrum_generator.get_problems().have_problem(), false);
+
+   const CMSSMSemiAnalytic<Semi_analytic> semi_analytic_model =
+      std::get<0>(spectrum_generator.get_models());
+
+   // m0 is about 3.2 TeV, in the focus-point region
+   BOOST_CHECK_GT(semi_analytic_model.get_m0Sq(), Sqr(3000.));
+   BOOST_CHECK_LT(semi_analytic_model.get_m0Sq(), Sqr(3400.));
+
+   CMSSM_scales scales;
+   scales.HighScale = spectrum_generator.get_high_scale();
+   scales.SUSYScale = spectrum_generator.get_susy_scale();
+   scales.LowScale = spectrum_generator.get_low_scale();
+
+   const CMSSM<Two_scale> two_scale_model(
+      initialize_two_scale_model(semi_analytic_model, semi_analytic_input));
+
+   const CMSSM<Two_scale> single_iteration_model =
+      run_single_two_scale_iteration(two_scale_model, scales);
+
+   const double test_precision = 1.0e-2;
+   BOOST_CHECK_LT(
+      max_susy_parameters_rel_diff(two_scale_model, single_iteration_model),
+      test_precision);
+   BOOST_CHECK_LT(max_mass_rel_diff(two_scale_model, single_iteration_model),
+                  test_precision);
+
+   // mHu2 at the SUSY scale is a small difference of large terms
+   // (about 1e-3 m0^2 here), so compare it relative to m0^2 and the
+   // other soft parameters relative to themselves
+   BOOST_CHECK_LT(
+      std::abs(two_scale_model.get_mHu2() - single_iteration_model.get_mHu2()) /
+         semi_analytic_model.get_m0Sq(),
+      1.0e-4);
+
+   CMSSM<Two_scale> single_iteration_model_without_mHu2(single_iteration_model);
+   single_iteration_model_without_mHu2.set_mHu2(two_scale_model.get_mHu2());
+   BOOST_CHECK_LT(max_soft_parameters_rel_diff(
+                     two_scale_model, single_iteration_model_without_mHu2),
+                  test_precision);
 }
