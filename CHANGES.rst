@@ -181,6 +181,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The EWSB solvers ``GSLHybrid``, ``GSLHybridS``,
+  ``GSLBroyden`` and ``GSLNewton`` (and ``FSFindRoot`` constraints)
+  reported "no ewsb" (or "no root") at points where they had found the
+  solution, if the EWSB equations contain very large terms, as in models
+  with VEVs of hundreds of TeV.  For example, the example point of
+  CSE6SSM failed (issue #316); it is now valid, with Mh = 121.9 GeV.
+  The solvers now also accept a solution when the last step changed it by
+  less than 1e-10 (relative).  Other results change at most at this
+  level.
+
 * [commit XXXXXXXXX]: A parameter fixed with ``FSFindRoot`` or
   ``FSMinimize`` from a pole mass (e.g. a quartic coupling from
   ``MhInput - Pole[M[hh[1]]]``) was determined with pole masses calculated

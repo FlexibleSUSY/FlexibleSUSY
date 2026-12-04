@@ -17,8 +17,10 @@
 // ====================================================================
 
 #include "gsl_multiroot_fsolver.hpp"
-#include "logger.hpp"
+
 #include "error.hpp"
+#include "logger.hpp"
+#include <gsl/gsl_multiroots.h>
 #include <string>
 
 namespace flexiblesusy {
@@ -60,6 +62,12 @@ void GSL_multiroot_fsolver::print_state(std::size_t iteration) const
 int GSL_multiroot_fsolver::test_residual(double precision) const noexcept
 {
    return gsl_multiroot_test_residual(solver->f, precision);
+}
+
+int GSL_multiroot_fsolver::test_delta(double epsabs,
+                                      double epsrel) const noexcept
+{
+   return gsl_multiroot_test_delta(solver->dx, solver->x, epsabs, epsrel);
 }
 
 } // namespace flexiblesusy
