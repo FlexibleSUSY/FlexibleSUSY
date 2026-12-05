@@ -363,6 +363,46 @@ IsScalarToScalarAndMasslessVector[initialParticle_, finalState_List] :=
     Count[finalState, _?TreeMasses`IsScalar] === 1 &&
     Count[finalState, _?(TreeMasses`IsVector[#] && TreeMasses`IsMassless[#]&)] === 1;
 
+(* Returns "L" or "R" if the Dirac fermion has only a left- or only a
+   right-handed component in SARAH's DiracSpinors definition of the
+   eigenstates (e.g. Fv -> {vL, 0} in the SM), None otherwise (both
+   components, Majorana fermions, unknown fields). *)
+GetSingleChirality[field_] :=
+    Module[{base = field //. {HoldPattern[SARAH`bar[f_]] :> f, HoldPattern[Susyno`LieGroups`conj[f_]] :> f}, components},
+           components = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`DiracSpinors],
+                              Rule[f_, c_List] /; f === base :> c];
+           Which[MatchQ[components, {{Except[0], 0}}], "L",
+                 MatchQ[components, {{0, Except[0]}}], "R",
+                 True, None]
+          ];
+
+(* Returns True for the decay of a scalar into a fermion and an
+   antifermion that are both massless and have only one chirality, the
+   same one, such as h -> nu nubar in the SM.  Its width is 0 at every
+   order: the amplitude is ubar(p1) (A P_L + B P_R) v(p2) (other Lorentz
+   structures reduce to it with the Dirac equation, giving terms
+   proportional to the masses, which vanish), and each scalar bilinear
+   needs both chiralities of one of the fermions.  Equivalently, the
+   massless fermion and antifermion have helicities -1/2 and +1/2 (or
+   +1/2 and -1/2), so the final state has J_z = +-1 along the decay axis,
+   which a spin-0 particle can't decay into.  This holds for any flavour
+   structure, also with lepton flavour violation.  (S -> nu nu, without
+   the antifermion, isn't forbidden by chirality: nu_L^T C nu_L is a
+   valid scalar bilinear.  In the SM it is forbidden by lepton number.)
+   Without this filter, the decay is generated as a 1-loop amplitude
+   (W and Z loops) that gives 0 for every pair of generations. *)
+IsScalarToMasslessChiralFermionPair[initialParticle_, finalState:{f1_, f2_}] :=
+    TreeMasses`IsScalar[initialParticle] &&
+    TreeMasses`IsFermion[f1] && TreeMasses`IsFermion[f2] &&
+    Count[finalState, HoldPattern[SARAH`bar[_]]] === 1 &&
+    TreeMasses`IsMassless[f1] && TreeMasses`IsMassless[f2] &&
+    GetSingleChirality[f1] =!= None &&
+    GetSingleChirality[f1] === GetSingleChirality[f2];
+
+IsScalarToMasslessChiralFermionPair[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsScalarToMasslessChiralFermionPair];
+
 (* CP property of a scalar: 1 (CP-even) or -1 (CP-odd) if all its
    states are CP eigenstates of this CP property, 0 otherwise.  SARAH
    lists the real and imaginary parts of the scalars with a VEV as
@@ -681,6 +721,7 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
                                             IsColorInvariantDecay[particle, finalState] &&
                                             !FinalStateContainsInitialState[particle, finalState] &&
                                             !IsScalarToScalarAndMasslessVector[particle, finalState] &&
+                                            !IsScalarToMasslessChiralFermionPair[particle, finalState] &&
                                             !IsCPForbiddenScalarDecay[particle, finalState] &&
                                             (* e.g. R-parity: skips searching diagrams that can't exist *)
                                             !Vertices`ViolatesGlobalSymmetryQ[Join[{TreeMasses`FSAntiField[particle]}, finalState]]);

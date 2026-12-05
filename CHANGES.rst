@@ -13,6 +13,14 @@ New features
   matrices, massless states, the SM-like VEV) and can be used on its
   own.  See ``doc/create_model_with_claude.rst``.
 
+* Decays of scalars into a massless fermion-antifermion pair that has
+  only one chirality, such as h -> nu nubar in the SM, are no longer
+  generated: their width is zero at every order.  This shortens the code
+  generation and the decay calculation (SM: 8% of the run time with
+  decays) and removes the zero entries of these channels from the
+  ``DECAY`` blocks when the minimum branching ratio to print
+  (``FlexibleDecay[1]``) is 0.
+
 * The code generation checks a user-defined ``TreeLevelEWSBSolution``
   numerically against the tree-level EWSB equations of the model
   (including the loop tadpoles), and warns if it doesn't solve them.

@@ -69,6 +69,39 @@ TestEquality[isForbidden[VZ, {hh, VP}], False];
 TestEquality[isForbidden[hh, {Ah, Ah}], False];
 TestEquality[isForbidden[Su, {Fu, Chi}], False];
 
+Print["testing IsScalarToMasslessChiralFermionPair[] ..."];
+
+TestEquality[Decays`Private`GetSingleChirality[Fv], "L"];
+TestEquality[Decays`Private`GetSingleChirality[bar[Fv]], "L"];
+TestEquality[Decays`Private`GetSingleChirality[Fe], None];
+TestEquality[Decays`Private`GetSingleChirality[Chi], None];
+TestEquality[Decays`Private`GetSingleChirality[hh], None];
+
+isChiralZero = Decays`Private`IsScalarToMasslessChiralFermionPair;
+
+(* scalar -> nu nubar with massless left-handed neutrinos vanishes *)
+TestEquality[isChiralZero[hh, {bar[Fv], Fv}], True];
+TestEquality[isChiralZero[Ah, {Fv, bar[Fv]}], True];
+
+(* massive fermions or a massive partner *)
+TestEquality[isChiralZero[hh, {bar[Fe], Fe}], False];
+TestEquality[isChiralZero[Hpm, {bar[Fe], Fv}], False];
+TestEquality[isChiralZero[Hpm, {Fv, bar[Fe]}], False];
+
+(* no fermion-antifermion pair: not forbidden by chirality *)
+TestEquality[isChiralZero[hh, {Fv, Fv}], False];
+TestEquality[isChiralZero[hh, {bar[Fv], bar[Fv]}], False];
+
+(* Majorana fermions have both chiralities *)
+TestEquality[isChiralZero[hh, {Chi, Chi}], False];
+
+(* the decaying particle isn't a scalar *)
+TestEquality[isChiralZero[VZ, {bar[Fv], Fv}], False];
+TestEquality[isChiralZero[Chi, {Fv, Sv}], False];
+
+(* not two final-state particles *)
+TestEquality[isChiralZero[hh, {bar[Fv], Fv, VZ}], False];
+
 (* IsCPForbiddenScalarDecay[] checks the tree-level vertex, which needs
    SARAH's vertex lists *)
 SA`CurrentStates = SARAH`EWSB;
