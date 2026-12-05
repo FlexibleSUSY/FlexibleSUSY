@@ -10,7 +10,7 @@ SS_out="$BASEDIR/test_CMSSMCKM_spectrum.spc.out.SS"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd=`command -v numdiff`
+numdiff_cmd="$UTILSDIR/numdiff.sh"
 FS="$BASEDIR/../models/CMSSMCKM/run_CMSSMCKM.x"
 SS="$BASEDIR/../test/SOFTSUSY/run_softpoint.x"
 rel_error="3e-3"
@@ -22,11 +22,6 @@ fi
 
 if [ -z "$awk_cmd" ]; then
     echo "Error: awk command not found"
-    exit 1
-fi
-
-if [ -z "$numdiff_cmd" ]; then
-    echo "Error: numdiff command not found"
     exit 1
 fi
 

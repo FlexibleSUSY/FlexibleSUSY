@@ -239,4 +239,35 @@ TestEquality[TanBeta /. FSCMSSMGetInputParameters[handle], 20.];
 
 FSCMSSMCloseHandle[handle];
 
+Print["Testing that ToSLHA[] writes the unitarity constraints only if they were calculated"];
+
+handle = FSCMSSMOpenHandle[
+    fsSettings -> settings,
+    fsSMParameters -> smInputs,
+    fsModelParameters -> {
+        m0 -> 1000, m12 -> 500, TanBeta -> 10, SignMu -> 1, Azero -> 0 }
+];
+
+FSCMSSMCalculateSpectrum[handle];
+FSCMSSMCalculateObservables[handle];
+
+TestEquality[StringFreeQ[FSCMSSMToSLHA[handle], "FlexibleSUSYUnitarity"], True];
+
+unitarity = FSCMSSMCalculateUnitarity[handle];
+unitaritySLHA = ReadSLHAString[FSCMSSMToSLHA[handle],
+                               {{unitarityAllowed , {0}, {FlexibleSUSYUnitarity, 0}},
+                                {unitarityMaxEigen, {0}, {FlexibleSUSYUnitarity, 1}}}];
+
+TestEquality[FlexibleSUSYUnitarity`Allowed /. (CMSSM /. unitarity), 1];
+TestEquality[unitarityAllowed /. unitaritySLHA, 1.];
+TestCloseRel[unitarityMaxEigen /. unitaritySLHA, FlexibleSUSYUnitarity`MaxAbsReEigen /. (CMSSM /. unitarity), 1*^-8];
+
+(* a new spectrum discards the unitarity constraints of the previous one *)
+FSCMSSMCalculateSpectrum[handle];
+FSCMSSMCalculateObservables[handle];
+
+TestEquality[StringFreeQ[FSCMSSMToSLHA[handle], "FlexibleSUSYUnitarity"], True];
+
+FSCMSSMCloseHandle[handle];
+
 PrintTestSummary[];

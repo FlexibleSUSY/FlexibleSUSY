@@ -111,7 +111,8 @@ TEST_SRC := \
 		$(DIR)/test_which.cpp \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
-		$(DIR)/test_looplibrary_environment.cpp
+		$(DIR)/test_looplibrary_environment.cpp \
+		$(DIR)/test_loop_library_change_warning.cpp
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
@@ -119,7 +120,8 @@ TEST_SH := \
 		$(DIR)/test_run_all_spectrum_generators.sh \
 		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_space_dir.sh \
-		$(DIR)/test_looplibrary_environment.sh
+		$(DIR)/test_looplibrary_environment.sh \
+		$(DIR)/test_numdiff.sh
 
 # needs a working (activated) Wolfram Engine
 ifeq ($(ENABLE_META),yes)
@@ -189,6 +191,7 @@ endif
 
 ifeq ($(ENABLE_THREADS),yes)
 TEST_SRC += \
+		$(DIR)/test_loop_library_threads.cpp \
 		$(DIR)/test_thread_pool.cpp
 endif
 
@@ -683,7 +686,13 @@ TEST_SH += \
 		$(DIR)/test_SM_observable_problems.sh
 endif
 
-ifeq ($(WITH_SM) $(ENABLE_META),yes yes)
+# The test sources created by Mathematica (test_*.meta) are registered
+# when the meta code is enabled, and in the dry run that counts the build
+# steps, which runs with ENABLE_META=no but passes the real setting in
+# FS_PROGRESS_ENABLE_META (see FS_PROGRESS_STEPS in config/Makefile.in).
+TEST_META_SRC_ENABLED := $(if $(filter yes,$(ENABLE_META) $(FS_PROGRESS_ENABLE_META)),yes,no)
+
+ifeq ($(WITH_SM) $(TEST_META_SRC_ENABLED),yes yes)
 TEST_SRC += \
 		$(DIR)/test_SM_cxxdiagrams.cpp
 endif
@@ -700,7 +709,7 @@ TEST_SRC += \
 endif
 endif
 
-ifeq ($(ENABLE_FEYNARTS) $(ENABLE_FORMCALC) $(ENABLE_META),yes yes yes)
+ifeq ($(ENABLE_FEYNARTS) $(ENABLE_FORMCALC) $(TEST_META_SRC_ENABLED),yes yes yes)
 ifeq ($(WITH_SM),yes)
 TEST_SRC += \
 		$(DIR)/test_SM_npointfunctions.cpp \
@@ -967,6 +976,27 @@ $(DIR)/test_linalg2_part$(i).o: | $(DIR)/test_linalg2_part$(shell echo $$(($(i)-
 TEST_DEP := \
 		$(TEST_OBJ:.o=.d)
 
+# Test sources created by Mathematica (CREATE_TEST_META_SRC).  Their
+# dependency files are written when they are compiled, instead of being
+# remade as makefiles: otherwise make would create the sources while it
+# remakes its makefiles, before the progress counter [step/total]
+# exists.  The dependency file of the last compilation lists the headers
+# the object depends on, which is all a rebuild needs; the source itself
+# depends on the code generation of its model.
+TEST_META_GEN_SRC := \
+		$(filter $(patsubst %.meta,%.cpp,$(wildcard $(DIR)/test_*.meta)),$(TEST_SRC))
+TEST_META_GEN_OBJ := $(TEST_META_GEN_SRC:.cpp=.o)
+TEST_META_GEN_DEP := $(TEST_META_GEN_SRC:.cpp=.d)
+TEST_DEP := $(filter-out $(TEST_META_GEN_DEP),$(TEST_DEP))
+
+$(TEST_META_GEN_DEP): ;
+-include $(TEST_META_GEN_DEP)
+
+$(TEST_META_GEN_OBJ): %.o: %.cpp | $(DEPGEN)
+	@$(MSG)
+	$(Q)$(DEPGEN) $(CPPFLAGS) -MM -MI -o '$*.d' -MT '$*.o' $<
+	$(Q)$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
 ifeq ($(ENABLE_META),yes)
 # Dependency files miss headers that don't exist yet (depgen -MI), such as
 # the generated headers of a model test whose .d file was created before the
@@ -1031,6 +1061,7 @@ all-$(MODNAME): $(LIBPV) $(LIBTEST) $(TEST_EXE) $(TEST_XML)
 
 clean-$(MODNAME)-dep: clean-SOFTSUSY-dep
 		$(Q)-rm -f $(TEST_DEP)
+		$(Q)-rm -f $(TEST_META_GEN_DEP)
 		$(Q)-rm -f $(LIBTEST_DEP)
 		$(Q)-rm -f $(LIBPV_DEP)
 
@@ -1190,20 +1221,17 @@ $(DIR)/test_looplibrary_fflite.cpp: $(DIR)/test_looplibrary.cpp.in
 $(DIR)/test_looplibrary_fflite.x: CPPFLAGS += -DLIBRARY_TYPE=3
 endif
 
-TEST_MSG = printf "\033[1;36m<<test<<\033[1;0m %s\n" "$<"
-
 # Creates a test source file $@ from the Mathematica script $<.  The
 # output of Mathematica (SARAH, FlexibleSUSY, ...) goes to a log file
-# and is printed only if $@ isn't created.  With make -j, several test
+# and is printed only if $@ isn't created, so that a successful step
+# prints only its "Building" line, as the others.  With make -j, several test
 # sources are created at once; $(RUN_MATHEMATICA) waits for a free
 # licence.
 TEST_META_SRC_LOG = $(@:.cpp=.meta.log)
 CREATE_TEST_META_SRC = \
 	rm -f $@; \
 	$(RUN_MATHEMATICA) --log=$(TEST_META_SRC_LOG) "$(MATH)" "$<"; \
-	if [ -f $@ ]; then \
-		grep ">>test>>" $(TEST_META_SRC_LOG); \
-	else \
+	if [ ! -f $@ ]; then \
 		cat $(TEST_META_SRC_LOG); \
 		echo "Error: $< didn't create $@ (output in $(TEST_META_SRC_LOG))"; \
 		exit 1; \
@@ -1214,8 +1242,7 @@ ifeq ($(WITH_SM),yes)
 $(DIR)/test_SM_cxxdiagrams.o $(DIR)/test_SM_cxxdiagrams.d: CPPFLAGS += -Itest/SOFTSUSY $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_SM_cxxdiagrams.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_cxxdiagrams.cpp : $(DIR)/test_SM_cxxdiagrams.meta $(DIR)/test_SM_cxxdiagrams.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
-	@$(MSG_NO_PROGRESS)
-	@$(TEST_MSG)
+	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
 endif
@@ -1228,8 +1255,7 @@ ifeq ($(ENABLE_COLLIER),yes)
 $(DIR)/test_MRSSM2_l_to_l_conversion.o $(DIR)/test_MRSSM2_l_to_l_conversion.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MRSSM2_l_to_l_conversion.x: $(LIBMRSSM2) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)
 $(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC)
-	@$(MSG_NO_PROGRESS)
-	@$(TEST_MSG)
+	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
 endif
@@ -1240,15 +1266,13 @@ ifeq ($(WITH_SM),yes)
 $(DIR)/test_SM_npointfunctions.o $(DIR)/test_SM_npointfunctions.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_SM_npointfunctions.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_npointfunctions.cpp : $(DIR)/test_SM_npointfunctions.meta $(DIR)/test_SM_npointfunctions.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
-	@$(MSG_NO_PROGRESS)
-	@$(TEST_MSG)
+	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
 $(DIR)/test_SM_matching_selfenergy_Fd.o $(DIR)/test_SM_matching_selfenergy_Fd.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_SM_matching_selfenergy_Fd.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_matching_selfenergy_Fd.cpp : $(DIR)/test_SM_matching_selfenergy_Fd.meta $(DIR)/test_SM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
-	@$(MSG_NO_PROGRESS)
-	@$(TEST_MSG)
+	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
 endif
@@ -1257,8 +1281,7 @@ ifeq ($(WITH_MSSM),yes)
 $(DIR)/test_MSSM_npointfunctions.o $(DIR)/test_MSSM_npointfunctions.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MSSM_npointfunctions.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_MSSM_npointfunctions.cpp : $(DIR)/test_MSSM_npointfunctions.meta $(DIR)/test_MSSM_npointfunctions.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
-	@$(MSG_NO_PROGRESS)
-	@$(TEST_MSG)
+	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
 $(DIR)/test_MSSM_matching_selfenergy_Fd.o $(DIR)/test_MSSM_matching_selfenergy_Fd.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
@@ -1266,8 +1289,7 @@ $(DIR)/test_MSSM_matching_selfenergy_Fd.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_L
 
 $(DIR)/test_MSSM_lfv_decoupling.x: $(LIBMSSM)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp : $(DIR)/test_MSSM_matching_selfenergy_Fd.meta $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
-	@$(MSG_NO_PROGRESS)
-	@$(TEST_MSG)
+	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
 endif

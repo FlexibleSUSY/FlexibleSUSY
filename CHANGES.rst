@@ -46,6 +46,9 @@ New features
 
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
+* The shell tests no longer need the program ``numdiff``, which many
+  distributions don't package. They use the script ``utils/numdiff.sh``
+  instead, which needs only ``sh`` and ``awk``.
 
 * ``configure`` stops each Mathematica kernel it starts (to check
   Mathematica, SARAH, FeynArts, FormCalc and the model files) after
@@ -223,6 +226,42 @@ Fixed bugs
   SMSSM, CNMSSM and CE6SSM, where other parameters are fixed by the EWSB
   conditions, the Higgs masses change; at the tested SMSSM points by
   less than 1 MeV.
+
+* [commit XXXXXXXXX]: Two settings problems were not reported: a pole
+  mass loop order (``FlexibleSUSY[4]``) different from the EWSB loop
+  order (``FlexibleSUSY[5]``), which is inconsistent, now gives a
+  warning (once per process); and when the decays are skipped because
+  the loop library is softsusy or fflite, the ``DCINFO`` block now says
+  so (entry 3) instead of being left out.
+
+* [commit XXXXXXXXX]: The loop library can be chosen only once per
+  process.  A later request for another one (``FlexibleSUSY[31]`` in
+  the next SLHA input or Mathematica handle, or
+  ``FLEXIBLESUSY_LOOP_LIBRARY``) was ignored silently, so e.g. a second
+  handle in the Mathematica interface kept the loop library of the
+  first.  It is still ignored, but now with a warning.  A value of
+  ``FLEXIBLESUSY_LOOP_LIBRARY`` that isn't an integer (e.g.
+  ``collier``) is now reported as invalid; before, it selected softsusy
+  silently.
+
+* [commit XXXXXXXXX]: Mathematica interface: ``FS<Model>ToSLHA`` wrote the block
+  ``FlexibleSUSYUnitarity`` after ``FS<Model>CalculateObservables``
+  even if ``FS<Model>CalculateUnitarity`` hadn't been called, with
+  entry 0 = 0 ("unitarity limits not fulfilled"), entry 1 = 0 and
+  Q = 0, regardless of the parameter point.  The block is now written
+  only if the unitarity constraints have been calculated for the
+  current spectrum.
+
+* [commit XXXXXXXXX]: Programs that use FlexibleSUSY's C++ classes
+  directly, without choosing a loop library first (e.g. with
+  ``Loop_library::set()``), could crash ("double free or corruption",
+  segmentation fault) or hang in about 1% of runs, when the loop
+  library was first used by several threads at once.  This happens in
+  builds with threads enabled (loop library softsusy or fflite only),
+  for example in the test ``test_CMSSM_slha``.  The spectrum
+  generators ``run_<Model>.x`` and the Mathematica interface were not
+  affected, because they choose the loop library before any thread
+  starts.
 
 * [commit XXXXXXXXX]: GrimusNeufeld: the 1-loop tadpole entered the
   EWSB condition with the wrong sign, so that the EWSB was not solved at
