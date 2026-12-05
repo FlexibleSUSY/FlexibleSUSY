@@ -214,6 +214,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Models with the 2-loop NMSSM Higgs mass
+  corrections (``UseHiggs2LoopNMSSM``: NMSSM, lowNMSSM, CNMSSM, NUTNMSSM,
+  SMSSM, NUTSMSSM, UMSSM, E6SSM, CE6SSM, ...): the 2-loop singlet tadpole
+  was wrong.  Its O(alpha_b alpha_s) part was derived from the wrong
+  Higgs doublet, and in SMSSM and NUTSMSSM, where the effective mu
+  parameter also contains mu, the whole 2-loop singlet tadpole was off by
+  the factor lambda v_S / (sqrt(2) mu_eff).  Where the singlet soft mass
+  ``ms2`` is an EWSB output, the Higgs masses don't change and only the
+  printed ``ms2`` does (lowNMSSM example point: by 3e-4 relative).  In
+  SMSSM, CNMSSM and CE6SSM, where other parameters are fixed by the EWSB
+  conditions, the Higgs masses change; at the tested SMSSM points by
+  less than 1 MeV.
+
 * [commit XXXXXXXXX]: Two settings problems were not reported: a pole
   mass loop order (``FlexibleSUSY[4]``) different from the EWSB loop
   order (``FlexibleSUSY[5]``), which is inconsistent, now gives a
