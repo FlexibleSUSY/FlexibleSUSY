@@ -54,7 +54,8 @@ jobs:
       - name: Install GSL and Conan
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
-            brew install gsl pkgconf
+            # gcc for gfortran, which configure requires
+            brew install gsl pkgconf gcc
           else
             sudo apt-get update
             sudo apt-get install -y libgsl-dev pkg-config
@@ -79,8 +80,8 @@ jobs:
           make showbuild
 
       # macOS removes DYLD_LIBRARY_PATH (set by conanrun.sh) from the
-      # environment of system programs such as /bin/sh, which make uses to
-      # run the tests, so the tests find the shared Boost libraries through
+      # environment of system programs such as /bin/sh and make, so the
+      # tests find the shared Boost libraries through
       # an rpath.  CXX is used in all link rules.
       - name: Add an rpath to the shared Boost libraries (macOS)
         if: runner.os == 'macOS'
@@ -88,16 +89,23 @@ jobs:
           boost_libdir=$(PKG_CONFIG_PATH=. pkg-config --variable=libdir boost)
           echo "MAKE_CXX=$(grep '^CXX ' Makefile | sed 's/^CXX *:= *//') -Wl,-rpath,$boost_libdir" >> "$GITHUB_ENV"
 
-      - name: Make
-        run: make -j4 ${MAKE_CXX:+CXX="$MAKE_CXX"}
+      # Only tests that use the packages from Conan: the no-meta jobs of
+      # tests.yml run all compiled tests with the system's libraries.
+      # Every test links Boost.Test and the libraries of GM2Calc and TSIL
+      # (a wrong link line made all tests crash at exit before);
+      # test_tsil calls TSIL, test_eigen_utils uses Eigen.
+      - name: Build tests
+        run: |
+          make -j4 test/test_numerics.x test/test_tsil.x test/test_eigen_utils.x \
+            ${MAKE_CXX:+CXX="$MAKE_CXX"}
 
-      - name: Build compiled tests
-        run: make -j4 alltest ${MAKE_CXX:+CXX="$MAKE_CXX"}
-
-      - name: Run compiled tests
+      - name: Run tests
         run: |
           source ./conanrun.sh
-          FLEXIBLESUSY_LOOP_LIBRARY=0 make -k -j4 execute-compiled-tests ${MAKE_CXX:+CXX="$MAKE_CXX"}
+          for t in test_numerics test_tsil test_eigen_utils; do
+            echo "=== $t"
+            ./test/$t.x
+          done
 
       - name: (Optional) Save logs in case of an error
         uses: actions/upload-artifact@v7
