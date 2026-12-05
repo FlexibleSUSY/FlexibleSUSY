@@ -110,7 +110,7 @@ models/<Model>/run_<Model>.x --slha-input-file=models/<Model>/LesHouches.in.<Mod
   - After a change of the SARAH files, the code generation reruns.
 - **Resources:** code generation takes minutes for small models and can take hours for large ones. Before starting, check free memory and that no other Mathematica main kernel is running (see `CLAUDE.md`).
 - **Errors during code generation** usually point to the SARAH or model file. Read the first error in the log, not the last.
-- **Check the weak mixing angle method:** the generated `models/<Model>/<Model>_two_scale_low_scale_constraint.cpp` should call `weinberg.calculate()` (G_F and Delta r). If it computes `THETAW` from `MWDRbar` instead, the SM-like VEV isn't identified (step 2), unless the model file sets `FSWeakMixingAngleInput = FSMassW` on purpose.
+- **Check the weak mixing angle method:** the code generation warns "The weak mixing angle can't be calculated from the Fermi constant (Delta r) ..." when it falls back from G_F to the W pole mass, and names the reason. If the reason is the SM-like VEV, fix it (step 2). If it is physical (e.g. more than 3 neutrino mass eigenstates, which FlexibleSUSY's Delta r doesn't support), set `FSWeakMixingAngleInput = FSMassW;` in the model file with a comment giving the reason, so that the choice is explicit and the warning disappears.
 - **Read the output:**
   - `SPINFO` (problems and warnings) and `DCINFO` (decay problems).
   - The `MASS` block: no tachyons, the expected light Higgs.
