@@ -269,6 +269,20 @@ Fixed bugs
   less than 1e-10 (relative).  Other results change at most at this
   level.
 
+* [commit XXXXXXXXX]: When the EWSB equations could not be solved in an
+  iteration, the EWSB output parameters were set to the last point
+  reached by the solver, even if it was much farther from a solution
+  than the starting point (e.g. soft masses of 1e25 GeV^2 after a
+  diverging step).  The rest of the calculation could then fail with
+  non-finite parameters, and a point with a valid solution was reported
+  with problems such as "no sinThetaW convergence" or "non-perturbative".
+  This affected models whose EWSB equations are solved by a single
+  root finder, such as CSE6SSM.  The starting point is now kept if no
+  solver gets closer to a solution.  In a scan of 200 points around
+  the CSE6SSM example point, 18 points failed this way; 11 of them are
+  now valid, the others report their actual problems (tachyons, no
+  convergence).
+
 * [commit XXXXXXXXX]: A parameter fixed with ``FSFindRoot`` or
   ``FSMinimize`` from a pole mass (e.g. a quartic coupling from
   ``MhInput - Pole[M[hh[1]]]``) was determined with pole masses calculated
