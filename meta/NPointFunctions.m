@@ -353,7 +353,9 @@ With[{currentPath = $Path,
    ParallelEvaluate[
       $Path = currentPath;
       SetDirectory@currentDir;
-      Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"};
+      Block[{Print}, (* SARAH's banner *)
+         Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"}
+      ];
       NPointFunctions`MakeModelFile[sarahInputDirs,sarahOutputDir, sarahStartArguments, eigenstates];,
       kernel,
       DistributedContexts -> None
