@@ -24,6 +24,9 @@
 #include "loop_library.hpp"
 #include "loop_library_interface.hpp"
 
+#include <atomic>
+#include <mutex>
+
 #include "library_softsusy.hpp"
 
 #ifdef ENABLE_COLLIER
@@ -53,8 +56,10 @@
 namespace flexiblesusy
 {
 
-Loop_library::Library Loop_library::type_ = Loop_library::Library::Undefined;
+std::atomic<Loop_library::Library> Loop_library::type_{
+   Loop_library::Library::Undefined};
 std::unique_ptr<looplibrary::Loop_library_interface> Loop_library::lib_;
+std::mutex Loop_library::mutex_;
 
 void Loop_library::set_default()
 {
@@ -63,7 +68,21 @@ void Loop_library::set_default()
    VERBOSE_MSG("Enabling softsusy.");
 }
 
+/**
+ * Sets the loop library, if it is not set yet.  Only the first call
+ * takes effect.  Can be called from several threads at once.
+ *
+ * @param new_type 0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite),
+ * -1 (from the environment variable FLEXIBLESUSY_LOOP_LIBRARY)
+ */
 void Loop_library::set(int new_type)
+{
+   const std::scoped_lock lock(mutex_);
+   set_unlocked(new_type);
+}
+
+/// sets the loop library if it is not set yet; mutex_ must be locked
+void Loop_library::set_unlocked(int new_type)
 {
    if (Loop_library::type_ == Loop_library::Library::Undefined) {
       if (new_type == -1) {
@@ -109,17 +128,18 @@ void Loop_library::set(int new_type)
    }
 }
 
-Loop_library::Library Loop_library::get_type()
-{
-   return type_;
-}
+Loop_library::Library Loop_library::get_type() { return type_.load(); }
 
 looplibrary::Loop_library_interface& Loop_library::get()
 {
    if (Loop_library::type_ == Loop_library::Library::Undefined) {
-      ERROR("Loop library should be initialized before first usage.\n"
-            "Setting the library according to the FLEXIBLESUSY_LOOP_LIBRARY env variable.");
-      Loop_library::set(-1);
+      const std::scoped_lock lock(mutex_);
+      if (Loop_library::type_ == Loop_library::Library::Undefined) {
+         ERROR("Loop library should be initialized before first usage.\n"
+               "Setting the library according to the FLEXIBLESUSY_LOOP_LIBRARY "
+               "env variable.");
+         Loop_library::set_unlocked(-1);
+      }
    }
    return *Loop_library::lib_;
 }
