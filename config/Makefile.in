@@ -137,7 +137,9 @@ MSG = printf '%s\n' "$(FS_PROGRESS)Building $@"
 endif
 
 # message printed for a target which is not counted, because it may
-# be built while make remakes its makefiles (code generation)
+# be built while make remakes its makefiles (code generation).  Don't
+# use it for files that included makefiles don't need, such as the test
+# sources created by Mathematica: count them with $(MSG).
 MSG_NO_PROGRESS = echo "Building $@"
 
 # The total number of build steps is counted by a dry run of make,
@@ -149,7 +151,7 @@ MSG_NO_PROGRESS = echo "Building $@"
 # per build step, so that make can compare the step with the total.
 FS_PROGRESS_STEPS = $(eval FS_PROGRESS_STEPS := $(shell \
 	$(MAKE) -n -j1 --no-print-directory $(MAKECMDGOALS) \
-	FS_PROGRESS_COUNT=1 ENABLE_META=no 2>/dev/null \
+	FS_PROGRESS_COUNT=1 ENABLE_META=no FS_PROGRESS_ENABLE_META=$(ENABLE_META) 2>/dev/null \
 	| grep -o FS_PROGRESS_STEP))$(FS_PROGRESS_STEPS)
 FS_PROGRESS_DONE :=
 # prefix "[step/total] ", empty if more steps are done than counted
