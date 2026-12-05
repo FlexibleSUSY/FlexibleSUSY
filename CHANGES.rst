@@ -197,6 +197,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
+  MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the
+  tree-level decays of an octet into two different octets, such as
+  sgluon -> gluino anti-gluino.  Where this channel is open it is one
+  of the main decays: in MRSSM2 with M_phiO = 2.83 TeV and
+  M_Glu = 1.13 TeV, the total width of phiO increases from 103 to
+  178 GeV, with BR(phiO -> gluino anti-gluino) = 42%.  Loop-induced
+  decays of an octet into two different octets are still not
+  calculated (issue #260); the code generation now warns about them.
+
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without
   ``--with-collier-libdir=``, every executable failed to link
