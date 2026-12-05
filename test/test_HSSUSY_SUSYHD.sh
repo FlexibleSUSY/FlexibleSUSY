@@ -136,7 +136,7 @@ echo "Testing for maximum relative deviation < $rel_error ..."
 # remove comments from input file
 awk '{ if ($1 != "#") print $0 }' "$input" > "$input.tmp"
 
-diff=$(numdiff --relative-tolerance=$rel_error "$input.tmp" "$output")
+diff=$("$BASEDIR"/../utils/numdiff.sh --relative-tolerance=$rel_error "$input.tmp" "$output")
 
 diff_without_comments=`echo $diff | sed -e '/^ *#/d' | sed -e '/^+++/d'`
 
