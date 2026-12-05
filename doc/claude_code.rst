@@ -1,0 +1,88 @@
+Working on FlexibleSUSY with Claude Code
+========================================
+
+The repository contains notes, skills and checks for `Claude Code`__,
+Anthropic's coding assistant, so that it follows FlexibleSUSY's
+conventions when it changes the code.  None of them is needed to build
+or use FlexibleSUSY, and the check scripts can also be run by hand.
+
+__ https://docs.claude.com/en/docs/claude-code/overview
+
+Notes (``CLAUDE.md``)
+---------------------
+
+Claude Code reads ``CLAUDE.md`` in the root of the checkout at the start
+of each session: the layout of the repository, how to build, generate
+and test models, conventions and common pitfalls.  More specific notes
+are in ``CLAUDE.md`` files in subdirectories, which Claude Code reads
+when it works there:
+
+========================  ==================================================
+File                      Topics
+========================  ==================================================
+``meta/CLAUDE.md``        Mathematica style and checks, SARAH and
+                          Mathematica pitfalls, NPointFunctions, unitarity
+``src/decays/CLAUDE.md``  FlexibleDecay
+``templates/CLAUDE.md``   pole masses, tadpoles and EWSB, SLHA conversion,
+                          CKM matrix, RG running, signs of couplings
+``config/CLAUDE.md``      build system
+========================  ==================================================
+
+When you learn something about FlexibleSUSY that would help in a later
+session, add it to the matching file.  Settings of your own machine
+(paths, licences, number of cores) belong in your personal
+``~/.claude/CLAUDE.md`` instead.
+
+Skills
+------
+
+Skills are instructions for a particular task, which Claude Code loads
+when a request matches them (or when invoked as ``/<name>``):
+
+``create-model``
+   Create a new model from a physics description, see
+   `Creating a model with Claude Code <create_model_with_claude.rst>`_.
+
+``cross-check``
+   Compare FlexibleSUSY's results with SARAH, SARAH's SPheno,
+   CalcHEP/micrOMEGAs, NMSSMCALC or flavio, and explain the differences.
+
+Checks
+------
+
+``.claude/settings.json`` registers a hook,
+``.claude/hooks/clang-format.sh``, which formats the changed lines of
+each C++ file with the repository's ``.clang-format`` after Claude Code
+edits it (whole files for new ones).  It skips the templates and the
+generated model code, and needs ``jq`` and ``clang-format``; without
+them it does nothing.
+
+Two scripts check only the lines changed relative to a base commit (by
+default the merge base with ``origin/development``, including
+uncommitted changes), since the existing code has many findings:
+
+``utils/tidy-check.sh [-j N] [<base>]``
+   Runs ``clang-tidy`` with the repository's ``.clang-tidy`` on the
+   changed C++ lines.  Needs ``clang-tidy``, ``clang-tidy-diff`` (set
+   ``CLANG_TIDY_DIFF`` if it has another name) and a configured
+   checkout for the include paths.
+
+``utils/wl-check.sh [-a] [-c <confidence>] [<base>] [-- <file>...]``
+   Runs CodeInspector on the changed Wolfram Language files and reports
+   errors with a confidence of at least 0.9 on the changed lines, and
+   syntax errors anywhere in them.  It starts one kernel
+   (``WL_CHECK_KERNEL``, default ``wolfram``, else ``math``) for a few
+   seconds and doesn't start if ``WL_CHECK_MAX_KERNELS`` (default 2)
+   kernels already run, since common licences allow only two.
+
+The notes ask Claude Code to run both before committing.
+
+Permissions
+-----------
+
+``.claude/settings.json`` also lets Claude Code run a few harmless
+commands without asking: read-only ``git`` commands (``status``,
+``diff``, ``log``, ``show``), the two check scripts, building a test
+(``make test/...``) and ``./createmodel --name=...``.  Everything else
+still needs your confirmation.  Personal permissions belong in
+``.claude/settings.local.json`` (not tracked) or ``~/.claude/settings.json``.

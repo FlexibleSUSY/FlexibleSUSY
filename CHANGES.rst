@@ -13,6 +13,15 @@ New features
   matrices, massless states, the SM-like VEV) and can be used on its
   own.  See ``doc/create_model_with_claude.rst``.
 
+* For development with Claude Code, the repository has notes
+  (``CLAUDE.md`` in the root and in ``meta/``, ``src/decays/``,
+  ``templates/`` and ``config/``), a skill for cross-checks with SARAH,
+  SPheno, CalcHEP and other codes, a hook that formats the edited C++
+  code, and two scripts that check only the changed lines:
+  ``utils/tidy-check.sh`` (clang-tidy) and ``utils/wl-check.sh``
+  (CodeInspector for the Mathematica code).  The scripts can be used
+  without Claude Code.  See ``doc/claude_code.rst``.
+
 * Decays of scalars into a massless fermion-antifermion pair that has
   only one chirality, such as h -> nu nubar in the SM, are no longer
   generated: their width is zero at every order.  This shortens the code
