@@ -776,6 +776,23 @@ CreateParticleDecay[particle_, finalState_List] :=
 
 Utils`MakeUnknownInputDefinition[CreateParticleDecay];
 
+(* Status printed after "Creating amplitude for ...": a final state
+   that passes the filters of GetFinalStatesForParticle can still have no
+   diagram, e.g. h -> nu nu in the SM, where no vertex violates lepton
+   number.  Such a channel gets no amplitude and no C++ code. *)
+GetDecayCreationStatus[particle_, finalState_List, decay_List] :=
+    Which[
+       MatchQ[decay, {__FSParticleDecay}] &&
+          AnyTrue[decay, GetDecayTopologiesAndDiagrams[#] =!= {}&],
+          "Done.",
+       IsOctetToDifferentOctetsDecay[particle, finalState],
+          "Left out.",
+       True,
+          "No diagrams."
+    ];
+
+Utils`MakeUnknownInputDefinition[GetDecayCreationStatus];
+
 (* outputs list of FSParticleDecay objects *)
 GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalStateParticles_List] :=
     Module[{concreteFinalStates, decays},
@@ -792,7 +809,8 @@ GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalSta
                        WriteString["stdout", StringPadRight["   - Creating amplitude for " <> ToString@particle <> " -> " <> ToString@#, 64, "."]];
                     ];
                     With[{decay = CreateParticleDecay[particle, #]},
-                       If[!FlexibleSUSY`FSEnableParallelism, Print[" Done."]];
+                       If[!FlexibleSUSY`FSEnableParallelism,
+                          Print[" ", GetDecayCreationStatus[particle, #, decay]]];
                        decay
                     ]
                  )&,

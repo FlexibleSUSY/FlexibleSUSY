@@ -102,6 +102,18 @@ TestEquality[isChiralZero[Chi, {Fv, Sv}], False];
 (* not two final-state particles *)
 TestEquality[isChiralZero[hh, {bar[Fv], Fv, VZ}], False];
 
+Print["testing GetDecayCreationStatus[] ..."];
+
+status = Decays`Private`GetDecayCreationStatus;
+someDiagrams = {{1, {{topology, {insertion}}}}};
+
+TestEquality[status[hh, {VP, VP}, {FSParticleDecay[hh, {VP, VP}, someDiagrams]}], "Done."];
+(* a final state without any diagram, such as h -> nu nu in the SM *)
+TestEquality[status[hh, {Fv, Fv}, {}], "No diagrams."];
+TestEquality[status[hh, {Fv, Fv}, {FSParticleDecay[hh, {Fv, Fv}, {}]}], "No diagrams."];
+(* loop-induced decay into two different octets, left out with a warning *)
+TestEquality[status[Glu, {Glu, VG}, {}], "Left out."];
+
 (* IsCPForbiddenScalarDecay[] checks the tree-level vertex, which needs
    SARAH's vertex lists *)
 SA`CurrentStates = SARAH`EWSB;
