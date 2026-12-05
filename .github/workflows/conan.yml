@@ -1,0 +1,110 @@
+name: conan
+
+# Installs the dependencies with Conan 2 as described in the README and
+# runs the compiled tests that need no model, on Linux and macOS.  It
+# needs neither Mathematica nor secrets.  Besides changes of the Conan
+# setup, it runs weekly, because packages in ConanCenter change (and
+# broke this setup before) without a change in FlexibleSUSY.
+
+on:
+  push:
+    branches:
+      - master
+      - development
+    paths:
+      - 'conanfile.txt'
+      - 'conan_profile'
+      - 'configure'
+      - '.github/workflows/conan.yml'
+
+  pull_request:
+    branches:
+      - master
+      - development
+    paths:
+      - 'conanfile.txt'
+      - 'conan_profile'
+      - 'configure'
+      - '.github/workflows/conan.yml'
+
+  schedule:
+    - cron: '17 3 * * 1'
+
+  workflow_dispatch:
+
+jobs:
+  conan:
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+
+    runs-on: ${{ matrix.os }}
+
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install GSL and Conan
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            brew install gsl pkgconf
+          else
+            sudo apt-get update
+            sudo apt-get install -y libgsl-dev pkg-config
+          fi
+          pipx install conan
+          conan --version
+          conan profile detect
+          conan profile show
+
+      - name: Restore the Conan cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.conan2/p
+          key: conan-${{ matrix.os }}-${{ hashFiles('conanfile.txt', 'conan_profile') }}
+
+      - name: Install the dependencies with Conan
+        run: conan install . --build=missing -pr:h ./conan_profile
+
+      - name: Configure
+        run: |
+          ./configure --with-optional-modules=test --disable-meta
+          make showbuild
+
+      # macOS removes DYLD_LIBRARY_PATH (set by conanrun.sh) from the
+      # environment of system programs such as /bin/sh, which make uses to
+      # run the tests, so the tests find the shared Boost libraries through
+      # an rpath.  CXX is used in all link rules.
+      - name: Add an rpath to the shared Boost libraries (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          boost_libdir=$(PKG_CONFIG_PATH=. pkg-config --variable=libdir boost)
+          echo "MAKE_CXX=$(grep '^CXX ' Makefile | sed 's/^CXX *:= *//') -Wl,-rpath,$boost_libdir" >> "$GITHUB_ENV"
+
+      - name: Make
+        run: make -j4 ${MAKE_CXX:+CXX="$MAKE_CXX"}
+
+      - name: Build compiled tests
+        run: make -j4 alltest ${MAKE_CXX:+CXX="$MAKE_CXX"}
+
+      - name: Run compiled tests
+        run: |
+          source ./conanrun.sh
+          FLEXIBLESUSY_LOOP_LIBRARY=0 make -k -j4 execute-compiled-tests ${MAKE_CXX:+CXX="$MAKE_CXX"}
+
+      - name: (Optional) Save logs in case of an error
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: conan-${{ matrix.os }}_test-logs
+          path: |
+            config.*
+            conan*.txt
+            test/test_*.log
