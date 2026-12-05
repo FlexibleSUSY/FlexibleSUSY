@@ -214,6 +214,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The loop library can be chosen only once per
+  process.  A later request for another one (``FlexibleSUSY[31]`` in
+  the next SLHA input or Mathematica handle, or
+  ``FLEXIBLESUSY_LOOP_LIBRARY``) was ignored silently, so e.g. a second
+  handle in the Mathematica interface kept the loop library of the
+  first.  It is still ignored, but now with a warning.  A value of
+  ``FLEXIBLESUSY_LOOP_LIBRARY`` that isn't an integer (e.g.
+  ``collier``) is now reported as invalid; before, it selected softsusy
+  silently.
+
 * [commit XXXXXXXXX]: Mathematica interface: ``FS<Model>ToSLHA`` wrote the block
   ``FlexibleSUSYUnitarity`` after ``FS<Model>CalculateObservables``
   even if ``FS<Model>CalculateUnitarity`` hadn't been called, with
