@@ -8,3 +8,7 @@ DefineObservable[
    GetObservablePrototype ->
       "calculate_lep_to_leplepbarlep_for_contr_loopNloop(int nI, int nO, int nA, auto model, auto qedqcd)"
 ];
+
+CheckObservableArguments[
+   FlexibleSUSYObservable`BrLTo3L[lep_, iI_ -> {iJ_, iK_, iK_}, contr_, loopN_]] :=
+   Join[GenerationProblems[lep, {iI, iJ, iK}], ContributionProblems[contr, loopN]];

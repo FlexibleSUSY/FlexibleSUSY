@@ -37,6 +37,19 @@ New features
   FlexibleSUSY pass; LRLR prints the warning, because SARAH's model file
   gives one of the three neutral Goldstone bosons the code 36.
 
+* The code generation now checks the observables requested in
+  ``ExtraSLHAOutputBlocks`` of the model file before it starts, and stops
+  with an error message that names the observable and the problem (issue
+  #71): an unknown or misspelt observable (such as the removed
+  ``FlexibleSUSYObservable`aMuon``), an observable without the
+  ``FlexibleSUSYObservable``` context, one with arguments of the wrong
+  form (e.g. ``BrLTo3L`` without the loop order), or one with a field or
+  generation index that the model doesn't have (e.g. ``AMM[Fe[4]]``).
+  Before, such observables weren't checked.  A ``BrLToLGamma`` of fields
+  other than leptons and a photon is now an error instead of a warning.
+  The description of the observables in ``doc/model_file.rst``, which
+  still listed removed observables, was updated.
+
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
 
