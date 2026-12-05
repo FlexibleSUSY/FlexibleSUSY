@@ -204,6 +204,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleEFTHiggs: the loop tadpoles in the
+  matching of the quartic Higgs coupling were only right if the
+  parameters fixed by the tree-level EWSB equations
+  (``FSSolveEWSBTreeLevelFor``, by default the soft Higgs masses) are
+  the quadratic Higgs mass terms.  In MRSSMEFTHiggs, which fixes the
+  singlet and triplet VEVs vS and vT, the Higgs pole mass at the example
+  point changes from 72.18 to 71.97 GeV.  The models with soft Higgs
+  masses (MSSMEFTHiggs, NMSSMEFTHiggs, E6SSMEFTHiggs, ...) and the
+  SM-like ones are not affected (issue #287).
+
 * [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
   MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the
   tree-level decays of an octet into two different octets, such as

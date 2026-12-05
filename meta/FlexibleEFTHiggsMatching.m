@@ -45,7 +45,9 @@ CalculateMHiggs2LoopShift[inputModel_String, higgsBoson_, higgsIndex_String] :=
    Module[{modelNameStr = ToString[FlexibleSUSY`FSModelName],
 	   higgsBosonStr = CConversion`RValueToCFormString[higgsBoson],
 	   higgsMassStr = CConversion`RValueToCFormString[FlexibleSUSY`M[higgsBoson]]},
-"const auto mh2_tree = calculate_mh2_0l(model);
+"// 2-loop tadpoles, using tree-level parameters in the gauge-less limit
+const auto tadpole = calculate_loop_tadpoles(model, 2);
+const auto mh2_tree = calculate_mh2_0l(model, tadpole);
 const double mh2_0l = Sqr(model.get_" <> higgsMassStr <> "(" <> higgsIndex <> "));
 const double p = 0.;
 
@@ -64,8 +66,7 @@ if (mh2_1l_bsm_shift != 0.) {
 }
 
 const auto self_energy = (self_energy_2l + self_energy_2l_mom).eval();
-const auto tadpole = calculate_tadpole_over_vevs(model, 2);
-const auto mass_matrix = compose_loop_corrections(mh2_tree, self_energy, tadpole);
+const auto mass_matrix = compose_loop_corrections(mh2_tree, self_energy);
 
 const double Mh2_pole = calculate_eigenvalue(mass_matrix, idx);
 
