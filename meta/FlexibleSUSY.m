@@ -1052,6 +1052,9 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
             ];
           calculateThetaW   = ThresholdCorrections`CalculateThetaW[FlexibleSUSY`FSWeakMixingAngleInput];
           calculateSMHiggsPoleMass = LoopMasses`CalculateSMHiggsPoleMass[FlexibleSUSY`FSWeakMixingAngleInput];
+          If[calculateSMHiggsPoleMass =!= "" && Constraint`IsHiggsPoleMassCalculatedLast[settings],
+             calculateSMHiggsPoleMass = "// SM-like Higgs pole mass calculated by the last constraint setting\n";
+            ];
           fillHimalayaInput = Himalaya`FillHimalayaInput[FSHimalayaInput];
           twoLoopThresholdHeaders = ThresholdCorrections`GetTwoLoopThresholdHeaders[];
           WriteOut`ReplaceInFiles[files,
@@ -1169,6 +1172,10 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
             ];
           calculateThetaW   = ThresholdCorrections`CalculateThetaW[FlexibleSUSY`FSWeakMixingAngleInput];
           calculateSMHiggsPoleMass = LoopMasses`CalculateSMHiggsPoleMass[FlexibleSUSY`FSWeakMixingAngleInput];
+          If[calculateSMHiggsPoleMass =!= "" && initialGuessSettings === {} &&
+             Constraint`IsHiggsPoleMassCalculatedLast[innerSettings],
+             calculateSMHiggsPoleMass = "// SM-like Higgs pole mass calculated by the last constraint setting\n";
+            ];
           If[isBoundaryConstraint,
              saveBoundaryValueParameters = SemiAnalytic`SaveBoundaryValueParameters[semiAnalyticSolns];
             ];

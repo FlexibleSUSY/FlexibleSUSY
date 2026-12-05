@@ -143,6 +143,32 @@ interleaved = Constraint`ApplyConstraints[
 TestEquality[StringCount[interleaved, "calculate_Yu_DRbar();"], 2];
 TestEquality[StringCount[interleaved, "calculate_Yd_DRbar();"], 1];
 
+Print["testing IsHiggsPoleMassCalculatedLast[] ..."];
+
+SARAH`HiggsBoson = hh;
+FlexibleSUSY`EWSBOutputParameters = {mHd2, mHu2};
+
+findRootMh = FlexibleSUSY`FSFindRoot[{Lambdax}, {MhInput - FlexibleSUSY`Pole[FlexibleSUSY`M[hh[1]]]}];
+minimizeMh = FlexibleSUSY`FSMinimize[{Lambdax}, (MhInput - FlexibleSUSY`Pole[FlexibleSUSY`M[hh]])^2];
+solveEWSB  = FlexibleSUSY`FSSolveEWSBFor[{mHd2, mHu2}];
+
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{findRootMh}], True];
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{{vS, vSInput}, findRootMh, solveEWSB}], True];
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{minimizeMh, solveEWSB}], True];
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[
+    {findRootMh, {FlexibleSUSY`FSTemporary[g1], g0}, FlexibleSUSY`FSRestrictParameter[g1, {0, 1}]}], True];
+(* a setting after the root finder may change the Higgs mass *)
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{findRootMh, {vS, vSInput}}], False];
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{findRootMh, {vS, vSInput}, solveEWSB}], False];
+(* the function doesn't calculate the Higgs pole mass *)
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[
+    {FlexibleSUSY`FSFindRoot[{vd, vu}, {MZ - FlexibleSUSY`Pole[FlexibleSUSY`M[VZ]], vd - vu}]}], False];
+(* a varied EWSB output parameter: the EWSB isn't solved in the function *)
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[
+    {FlexibleSUSY`FSFindRoot[{mHu2}, {MhInput - FlexibleSUSY`Pole[FlexibleSUSY`M[hh[1]]]}], solveEWSB}], False];
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{solveEWSB}], False];
+TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{}], False];
+
 (* Print["testing for Mathematica 9 bug where the GUT condition cannot be solved ..."]; *)
 (* TestEquality[Solve[(BETA[g1]-BETA[g2]) Log[x/a] == g1-g2, x, Reals], *)
 (*              {{x -> a*E^((g1 - g2)/(BETA[g1] - BETA[g2]))}} *)
