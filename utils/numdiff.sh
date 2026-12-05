@@ -60,7 +60,7 @@ while [ $# -gt 0 ]; do
         --absolute-tolerance=*) abs_tol="${1#*=}" ;;
         --relative-tolerance=*) rel_tol="${1#*=}" ;;
         -b|--brief) brief=1 ;;
-        -q|--quiet|-s|--silent) quiet=1 ;;
+        -q|--quiet|--silent) quiet=1 ;;
         -h|--help) usage; exit 0 ;;
         --) shift; break ;;
         -?*)
