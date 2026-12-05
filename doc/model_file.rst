@@ -1394,9 +1394,8 @@ Inside the 2-loop diagrams, the tree-level EWSB equations are solved as
 for the masses inside the 1-loop diagrams: for the soft Higgs masses if
 they appear in only one equation each (or for the parameters in
 ``FSSolveEWSBTreeLevelFor``), otherwise with the analytic solution of
-the EWSB equations, or with the one given in ``TreeLevelEWSBSolution``.
-If the EWSB equations can only be solved numerically, the corrections
-are switched off with a warning during code generation.
+the EWSB equations, with the one given in ``TreeLevelEWSBSolution``,
+or numerically if there is none.
 
 .. note:: ``UseHiggs2Loop`` is switched off automatically if one of
           the model-specific 2-loop corrections below

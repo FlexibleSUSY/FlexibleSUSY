@@ -26,17 +26,14 @@
  */
 
 #include "@ModelName@_mass_eigenstates_landau_gauge.hpp"
+#include "@ModelName@_ewsb_solver_interface.hpp"
 #include "config.h"
 #include "eigen_utils.hpp"
-#include "error.hpp"
-#include "ew_input.hpp"
-#include "ewsb_solver.hpp"
 #include "linalg2.hpp"
 #include "wrappers.hpp"
 
 namespace flexiblesusy {
 
-@solveEWSBTreeLevelFunction@
 #define CLASSNAME @ModelName@_mass_eigenstates_landau_gauge
 
 CLASSNAME::CLASSNAME(const @ModelName@_mass_eigenstates& model)

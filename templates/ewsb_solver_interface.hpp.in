@@ -28,6 +28,8 @@
 #ifndef @ModelName@_EWSB_SOLVER_INTERFACE_H
 #define @ModelName@_EWSB_SOLVER_INTERFACE_H
 
+#include <memory>
+
 namespace flexiblesusy {
 
 class @ModelName@_mass_eigenstates;
@@ -49,6 +51,9 @@ public:
    virtual double get_precision() const = 0;
 
    virtual int solve(@ModelName@_mass_eigenstates&) = 0;
+
+   /// returns an independent copy of the solver (with the same settings)
+   virtual std::unique_ptr<@ModelName@_ewsb_solver_interface> clone() const = 0;
 };
 
 } // namespace flexiblesusy
