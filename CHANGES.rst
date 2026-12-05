@@ -214,6 +214,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Mathematica interface: ``FS<Model>ToSLHA`` wrote the block
+  ``FlexibleSUSYUnitarity`` after ``FS<Model>CalculateObservables``
+  even if ``FS<Model>CalculateUnitarity`` hadn't been called, with
+  entry 0 = 0 ("unitarity limits not fulfilled"), entry 1 = 0 and
+  Q = 0, regardless of the parameter point.  The block is now written
+  only if the unitarity constraints have been calculated for the
+  current spectrum.
+
 * [commit XXXXXXXXX]: Programs that use FlexibleSUSY's C++ classes
   directly, without choosing a loop library first (e.g. with
   ``Loop_library::set()``), could crash ("double free or corruption",
