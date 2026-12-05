@@ -4,6 +4,15 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* FlexibleSUSY ships a skill for Claude Code (Anthropic's coding
+  assistant), ``.claude/skills/create-model/``, which helps to create a
+  new model interactively from a physics description: the SARAH model
+  files, the FlexibleSUSY model file and an SLHA input, followed by code
+  generation and validation.  Its helper script
+  ``check_sarah_model.m`` checks a SARAH model (tadpoles, mass
+  matrices, massless states, the SM-like VEV) and can be used on its
+  own.  See ``doc/create_model_with_claude.rst``.
+
 * The code generation checks a user-defined ``TreeLevelEWSBSolution``
   numerically against the tree-level EWSB equations of the model
   (including the loop tadpoles), and warns if it doesn't solve them.
