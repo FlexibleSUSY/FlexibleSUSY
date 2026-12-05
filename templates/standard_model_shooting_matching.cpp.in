@@ -17,6 +17,7 @@
 // ====================================================================
 
 #include "@ModelName@_standard_model_matching.hpp"
+#include "error.hpp"
 #include "wrappers.hpp"
 #include "single_scale_matching.hpp"
 #include "linalg2.hpp"
@@ -99,44 +100,35 @@ double calculate_eigenvalue(double value, int)
 }
 
 /**
- * Creates loop-corrected mass matrix from tree-level part `mh2_tree`,
- * self-energy `self_energy` and `tadpole`.
+ * Creates loop-corrected mass from tree-level part `mh2_tree` and
+ * self-energy `self_energy`.
  *
- * @param mh2_tree tree-level mass NxN matrix
- * @param self_energy self-energy NxN matrix
- * @param tadpole tadpole Nx1 matrix
- * @tparam Scalar matrix element type
- * @tparam N matrix dimension
+ * @param mh2_tree tree-level mass
+ * @param self_energy self-energy
  *
- * @return NxN matrix with mh2_tree - self_energy - tadpole
+ * @return mh2_tree - self_energy
  */
-template <class Scalar, int N>
-Eigen::Matrix<Scalar,N,N> compose_loop_corrections(double mh2_tree, double self_energy, const Eigen::Matrix<Scalar,N,1>& tadpole)
+double compose_loop_corrections(double mh2_tree, double self_energy)
 {
-   Eigen::Matrix<Scalar,N,N> matrix;
-   matrix(0, 0) = mh2_tree - self_energy - tadpole(0, 0);
-   return matrix;
+   return mh2_tree - self_energy;
 }
 
 /**
- * Creates loop-corrected mass matrix from tree-level part `mh2_tree`,
- * self-energy `self_energy` and `tadpole`. Overload for double.
+ * Creates loop-corrected mass matrix from tree-level part `mh2_tree`
+ * and self-energy `self_energy`.
  *
- * @param mh2_tree tree-level value for m_h^2
- * @param self_energy self-energy
- * @param tadpole tadpole Nx1 matrix
+ * @param mh2_tree tree-level mass NxN matrix
+ * @param self_energy self-energy NxN matrix
  * @tparam ScalarTree tree-level matrix element type
  * @tparam ScalarSE self-energy matrix element type
- * @tparam ScalarT tadpole matrix element type
  * @tparam N matrix dimension
  *
- * @return NxN matrix with mh2_tree - self_energy - tadpole
+ * @return NxN matrix with mh2_tree - self_energy
  */
-template <class ScalarTree, class ScalarSE, class ScalarT, int N>
-Eigen::Matrix<ScalarSE,N,N> compose_loop_corrections(const Eigen::Matrix<ScalarTree,N,N>& mh2_tree, const Eigen::Matrix<ScalarSE,N,N>& self_energy, const Eigen::Matrix<ScalarT,N,1>& tadpole)
+template <class ScalarTree, class ScalarSE, int N>
+Eigen::Matrix<ScalarSE,N,N> compose_loop_corrections(const Eigen::Matrix<ScalarTree,N,N>& mh2_tree, const Eigen::Matrix<ScalarSE,N,N>& self_energy)
 {
-   Eigen::Matrix<ScalarSE,N,N> matrix = mh2_tree - self_energy - Eigen::Matrix<ScalarSE,N,N>(tadpole.asDiagonal());
-   return matrix;
+   return mh2_tree - self_energy;
 }
 
 /**
@@ -159,28 +151,29 @@ double calculate_Mh2_pole(const standard_model::Standard_model& sm_0l)
 }
 
 /**
- * Calculates tadpoles over vevs (at given fixed loop order)
+ * Calculates the loop tadpoles of the given loop order, defined as in
+ * tadpole_equations(), where they enter as tree-level equation(i) -
+ * tadpole(i).
  *
  * @param model model parameters
- * @param loop_order loop order
+ * @param loop_order loop order (> 0)
  *
- * @return tadpole at loop order
+ * @return tadpoles of loop order `loop_order`
  */
-Eigen::Matrix<double,@numberOfEWSBEquations@,1> calculate_tadpole_over_vevs(
+Eigen::Matrix<double,@numberOfEWSBEquations@,1> calculate_loop_tadpoles(
    @ModelName@_mass_eigenstates model, int loop_order)
 {
-   if (loop_order == 0) {
-      model.set_ewsb_loop_order(loop_order);
-      return model.tadpole_equations_over_vevs();
+   if (loop_order < 1) {
+      throw SetupError("calculate_loop_tadpoles: loop order must be positive");
    }
 
-   model.set_ewsb_loop_order(loop_order);
-   const auto tadpole_lo = model.tadpole_equations_over_vevs(); // nL
-
    model.set_ewsb_loop_order(loop_order - 1);
-   const auto tadpole_lom1 = model.tadpole_equations_over_vevs(); // (n-1)L
+   const auto eqs_lom1 = model.tadpole_equations(); // (n-1)L
 
-   return (tadpole_lo - tadpole_lom1).eval();
+   model.set_ewsb_loop_order(loop_order);
+   const auto eqs_lo = model.tadpole_equations(); // nL
+
+   return (eqs_lom1 - eqs_lo).eval();
 }
 
 double calculate_MW_pole_1l(const standard_model::Standard_model& sm_0l)
@@ -712,6 +705,25 @@ auto calculate_mh2_0l(@ModelName@_mass_eigenstates model) -> decltype(model.get_
 }
 
 /**
+ * Calculates the tree-level Higgs mass matrix in the BSM model with
+ * the given loop tadpoles.  The EWSB equations, with the tadpoles, are
+ * solved at tree level for the parameters of
+ * solve_ewsb_tree_level_custom(), so that the tadpoles shift the mass
+ * matrix in whatever way these parameters enter it.
+ *
+ * @param model BSM model parameters
+ * @param tadpole loop tadpoles, as in tadpole_equations()
+ * @return tree-level Higgs mass matrix in the BSM model
+ */
+auto calculate_mh2_0l(
+   @ModelName@_mass_eigenstates model,
+   const Eigen::Matrix<double,@numberOfEWSBEquations@,1>& tadpole) -> decltype(model.get_mass_matrix_@HiggsBoson@())
+{
+   model.solve_ewsb_tree_level_custom(tadpole);
+   return model.get_mass_matrix_@HiggsBoson@();
+}
+
+/**
  * Calculates BSM Higgs bson pole mass at 1-loop level.
  *
  * @param model BSM model parameters
@@ -721,18 +733,18 @@ auto calculate_mh2_0l(@ModelName@_mass_eigenstates model) -> decltype(model.get_
  */
 double calculate_Mh2_pole_1l(const @ModelName@_mass_eigenstates& model, int idx)
 {
-   // calculate BSM Higgs mass matrix at tree-level
-   const auto mh2_tree = calculate_mh2_0l(model);
+   // calculate 1-loop BSM Higgs tadpoles using tree-level parameters
+   const auto tadpole = calculate_loop_tadpoles(model, 1);
+
+   // calculate BSM Higgs mass matrix at tree-level, including the 1-loop tadpoles
+   const auto mh2_tree = calculate_mh2_0l(model, tadpole);
 
    // calculate 1-loop BSM Higgs self-energy using tree-level parameters
    const double p = model.get_M@HiggsBoson(idx)@;
    const auto self_energy = Re(model.self_energy_@HiggsBoson@_1loop(p));
 
-   // calculate 1-loop BSM Higgs tadpoles using tree-level parameters
-   const auto tadpole = calculate_tadpole_over_vevs(model, 1);
-
    // Higgs mass matrix with 1-loop corrections
-   const auto mass_matrix = compose_loop_corrections(mh2_tree, self_energy, tadpole);
+   const auto mass_matrix = compose_loop_corrections(mh2_tree, self_energy);
 
    // calculate BSM Higgs mass at 1-loop level w/o momentum iteration
    const double Mh2_pole = calculate_eigenvalue(mass_matrix, idx);

@@ -290,6 +290,24 @@ int CLASSNAME::solve_ewsb_tree_level_custom()
    return error;
 }
 
+/**
+ * Solves the EWSB equations, with the given loop tadpoles, at tree level
+ * for the same parameters as solve_ewsb_tree_level_custom().  The
+ * tadpoles are those of tadpole_equations() (not divided by the VEVs):
+ * the equations solved are tree-level equation(i) - tadpole(i) = 0.
+ *
+ * @param tadpole loop tadpoles
+ * @return error code
+ */
+int CLASSNAME::solve_ewsb_tree_level_custom(const Eigen::Matrix<double,number_of_ewsb_equations,1>& tadpole)
+{
+   int error = EWSB_solver::SUCCESS;
+
+@solveTreeLevelEWSBWithTadpoles@
+
+   return error;
+}
+
 int CLASSNAME::solve_ewsb_tree_level()
 {
    if (!ewsb_solver) {

@@ -1721,6 +1721,32 @@ CreateDefaultEWSBSolverConstructor[solvers_List] :=
 ParameterAppearsExactlyOnceIn[eqs_List, par_] :=
     Length[Select[eqs, (!FreeQ[#, par])&]] === 1;
 
+(* Creates the body of solve_ewsb_tree_level_custom(tadpole), which
+   solves the EWSB equations with given loop tadpoles analytically for
+   the parameters that solve_ewsb_tree_level_custom() fixes at tree
+   level.  FlexibleEFTHiggs uses it to put the loop tadpoles into the
+   tree-level Higgs mass matrix: the tadpoles shift these parameters,
+   which shifts the mass matrix in whatever way the parameters enter it
+   (issue #287). *)
+CreateTreeLevelEWSBSolverWithTadpoles[equations_List, parameters_List] :=
+    Module[{solution},
+           Utils`AssertOrQuit[parameters =!= {}, CreateTreeLevelEWSBSolverWithTadpoles::noewsbpars];
+           solution = First @ EWSB`FindSolutionAndFreePhases[equations, parameters];
+           Utils`AssertOrQuit[solution =!= {}, CreateTreeLevelEWSBSolverWithTadpoles::nosolution, parameters];
+           solution = solution /. FlexibleSUSY`tadpole[p_Integer] :>
+               CConversion`ReleaseHoldAt[HoldForm[FlexibleSUSY`tadpole[[p-1]]], {1,2}];
+           EWSB`CreateMemberTreeLevelEwsbSolver[solution]
+          ];
+
+CreateTreeLevelEWSBSolverWithTadpoles[args___] :=
+    Utils`AssertOrQuit[False, CreateTreeLevelEWSBSolverWithTadpoles::wrongargs, {args}];
+
+CreateTreeLevelEWSBSolverWithTadpoles::noewsbpars = "FlexibleEFTHiggs needs parameters that the EWSB equations are solved for.";
+CreateTreeLevelEWSBSolverWithTadpoles::nosolution = "FlexibleEFTHiggs: could not find an analytic solution of the \
+EWSB equations with loop tadpoles for the parameters `1`.  Please choose other parameters with \
+FSSolveEWSBTreeLevelFor.";
+CreateTreeLevelEWSBSolverWithTadpoles::wrongargs = "Wrong arguments: `1`";
+
 WriteModelClass[massMatrices_List, ewsbEquations_List,
                 parametersFixedByEWSB_List, ewsbSubstitutions_List,
                 nPointFunctions_List, vertexRules_List, phases_List,
@@ -1763,6 +1789,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
             softScalarMasses, treeLevelEWSBOutputParameters,
             parametersToSave, saveEWSBOutputParameters,
             solveTreeLevelEWSBviaSoftHiggsMasses,
+            solveTreeLevelEWSBWithTadpoles,
             solveEWSBTemporarily,
             copyDRbarMassesToPoleMasses = "",
             copyRunningBSMMassesToDecouplingMasses = "",
@@ -1953,6 +1980,17 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
               solveTreeLevelEWSBviaSoftHiggsMasses = "";
               solveEWSBTemporarily = EWSB`SolveEWSBIgnoringFailures[0];
              ];
+           solveTreeLevelEWSBWithTadpoles =
+               If[FlexibleSUSY`FlexibleEFTHiggs === True,
+                  CreateTreeLevelEWSBSolverWithTadpoles[
+                      independentEwsbEquations,
+                      If[MatchQ[treeLevelEWSBOutputParameters, {__}],
+                         treeLevelEWSBOutputParameters,
+                         parametersFixedByEWSB
+                        ]
+                  ],
+                  "(void)tadpole;\nthrow SetupError(\"solve_ewsb_tree_level_custom(tadpole) is only available in FlexibleEFTHiggs models\");\n"
+                 ];
            parametersToSave = Join[parametersToSave,
                                    #[[1]]& /@ (Select[ewsbSubstitutions,
                                                       Function[sub, Or @@ (!FreeQ[sub[[2]], #]& /@ parametersToSave)]])];
@@ -2123,6 +2161,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                             "@dependenceFunctions@"          -> WrapLines[dependenceFunctions],
                             "@saveEWSBOutputParameters@"     -> IndentText[saveEWSBOutputParameters],
                             "@solveTreeLevelEWSBviaSoftHiggsMasses@" -> IndentText[WrapLines[solveTreeLevelEWSBviaSoftHiggsMasses]],
+                            "@solveTreeLevelEWSBWithTadpoles@" -> IndentText[WrapLines[solveTreeLevelEWSBWithTadpoles]],
                             "@solveEWSBTemporarily@"         -> solveEWSBTemporarily,
                             "@convertMixingsToSLHAConvention@" -> IndentText[convertMixingsToSLHAConvention],
                             "@convertMixingsToHKConvention@"   -> IndentText[convertMixingsToHKConvention],
