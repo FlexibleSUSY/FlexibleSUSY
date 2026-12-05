@@ -140,6 +140,10 @@ argument, might be printed twice.";
 
 PrintHeadline::usage = "Print fancy head line";
 
+NumberOfSubkernels::usage = "NumberOfSubkernels[] gives the number of
+subkernels LaunchSubkernels launches: FLEXIBLESUSY_SUBKERNELS, a share of
+the subkernel licences if several code generations run, or Automatic.";
+
 LaunchSubkernels::usage = "LaunchSubkernels[step_String] launches the
 parallel subkernels for the code generation step `step` and returns True
 if at least one could be started.  Otherwise it prints one warning that
@@ -448,9 +452,37 @@ MakeUnknownInputDefinition // Protect;
    Quiet can't suppress; ParallelMap would then run sequentially with
    only a ParallelMap::nopar message.  Explain this once and let the
    caller take its sequential branch instead. *)
+(* Number of subkernels to launch: FLEXIBLESUSY_SUBKERNELS if it is a
+   positive integer; otherwise, if k > 1 kernels run through
+   config/run_mathematica.sh (slots in RUN_MATHEMATICA_SLOTS_DIR), an
+   equal share 1/k of the subkernel licences; otherwise Automatic (all
+   free ones). *)
+NumberOfSubkernels[] :=
+    Module[{requested = Environment["FLEXIBLESUSY_SUBKERNELS"],
+            slotsDir = Environment["RUN_MATHEMATICA_SLOTS_DIR"], kernels},
+       Which[
+          StringQ[requested] && StringMatchQ[requested, DigitCharacter..] &&
+             ToExpression[requested] > 0,
+          ToExpression[requested],
+          StringQ[slotsDir] && DirectoryQ[slotsDir] && IntegerQ[$MaxLicenseSubprocesses] &&
+             (kernels = Length[FileNames["slot*", slotsDir]]) > 1,
+          Max[1, Floor[$MaxLicenseSubprocesses/kernels]],
+          True,
+          Automatic
+       ]
+    ];
+
+NumberOfSubkernels // MakeUnknownInputDefinition;
+
 LaunchSubkernels[step_String] :=
     (
-       Quiet[LaunchKernels[]];
+       With[{n = NumberOfSubkernels[]},
+          If[IntegerQ[n],
+             Print["Launching ", n, " subkernels for ", step, " ..."];
+             Quiet[LaunchKernels[n]],
+             Quiet[LaunchKernels[]]
+          ]
+       ];
        If[$KernelCount > 0,
           True,
           FSFancyWarning["No Wolfram subkernel could be started (the ",

@@ -290,6 +290,10 @@ MATH_VERSION="0"
 # Mathematica system ID
 MATH_SYSTEMID=""
 
+# number of Mathematica kernels the licence allows at once
+# ($MaxLicenseProcesses; empty = unknown or unlimited)
+MATH_MAX_KERNELS=""
+
 # Mathematica installation directory
 MATH_INSTDIR=""
 
@@ -2920,6 +2924,7 @@ error = 0;
 Put[\$VersionNumber,
     OutputForm[\$SystemID],
     OutputForm[\$InstallationDirectory],
+    If[IntegerQ[\$MaxLicenseProcesses], \$MaxLicenseProcesses, 0],
     "${mathconfig}"];
 If[\$VersionNumber < ${required_mathematica_version},
    error = 2;
@@ -2935,6 +2940,8 @@ EOF
         MATH_VERSION=$(sed -n '1p' "${mathconfig}")
 	MATH_SYSTEMID=$(sed -n '2p' "${mathconfig}")
         MATH_INSTDIR=$(sed -n '3p' "${mathconfig}")
+        MATH_MAX_KERNELS=$(sed -n '4p' "${mathconfig}")
+        [ "${MATH_MAX_KERNELS}" = 0 ] && MATH_MAX_KERNELS=""
     else
 	_ok=false
     fi
@@ -3776,6 +3783,7 @@ replace_markers() {
 	-e "s|@ENABLE_SHARED_LIBS@|$enable_shared_libs|" \
 	-e "s|@ENABLE_STATIC@|$enable_static|"           \
 	-e "s|@MATH@|$MATH|"               \
+	-e "s|@MATH_MAX_KERNELS@|$MATH_MAX_KERNELS|" \
 	-e "s|@MODULE_LIBEXT@|$MODULE_LIBEXT|"  \
 	-e "s|@MODULE_MAKE_LIB_CMD@|$MODULE_MAKE_LIB_CMD|" \
 	-e "s|@LIBLNK_LIBEXT@|$LIBLNK_LIBEXT|"  \

@@ -121,7 +121,8 @@ TEST_SH := \
 		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_space_dir.sh \
 		$(DIR)/test_looplibrary_environment.sh \
-		$(DIR)/test_numdiff.sh
+		$(DIR)/test_numdiff.sh \
+		$(DIR)/test_run_mathematica.sh
 
 # needs a working (activated) Wolfram Engine
 ifeq ($(ENABLE_META),yes)

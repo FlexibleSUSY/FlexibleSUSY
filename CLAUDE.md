@@ -111,6 +111,15 @@ make -j4                               # runs the meta code, then compiles
   the kernel output to `test/<name>.meta.log` and print it only if the source isn't created.
   Models created before #907 need `./createmodel -f` and `configure` to get this rule. The
   Mathematica tests (`make execute-meta-tests`) don't retry yet.
+  `run_mathematica.sh` also runs at most `RUN_MATHEMATICA_MAX_KERNELS` kernels at once (exported by the
+  Makefile; `configure` reads `$MaxLicenseProcesses` into it; `RUN_MATHEMATICA_KERNELS` overrides): each
+  kernel takes a slot (a directory with the script's PID) in `RUN_MATHEMATICA_SLOTS_DIR` (default
+  `${TMPDIR:-/tmp}/flexiblesusy-kernel-slots-<uid>`, shared by all checkouts of the user), and further
+  calls wait for a free slot without a time limit, so `make -j` with many models no longer fails for lack
+  of a licence. Slots of processes that have exited are taken over. Kernels started otherwise (an
+  interactive `math`) take no slot; the licence retries cover them. `Utils`LaunchSubkernels` launches
+  `FLEXIBLESUSY_SUBKERNELS` subkernels if set, else `$MaxLicenseSubprocesses / k` when k > 1 slots are in
+  use, else all free ones. Tested by `test/test_run_mathematica.sh` with a fake kernel.
   `configure` checks FeynArts and FormCalc with a kernel too: if a check fails (seen while
   another code generation was running, probably for lack of a licence), it reports
   "ok (not installed)" and disables the package, and the next code generation then silently leaves
