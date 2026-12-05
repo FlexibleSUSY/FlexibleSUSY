@@ -39,6 +39,9 @@ New features
 
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
+* The shell tests no longer need the program ``numdiff``, which many
+  distributions don't package. They use the script ``utils/numdiff.sh``
+  instead, which needs only ``sh`` and ``awk``.
 
 * ``configure`` stops each Mathematica kernel it starts (to check
   Mathematica, SARAH, FeynArts, FormCalc and the model files) after
