@@ -175,6 +175,16 @@ or programs, add them to the library path with
 
     source conanrun.sh
 
+On macOS, ``DYLD_LIBRARY_PATH``, which ``conanrun.sh`` sets, is
+removed from the environment of system programs such as ``make`` and
+``/bin/sh``, so the tests run by ``make`` don't find the Boost
+libraries.  Build with the path to them stored in the programs
+instead:
+
+.. code-block:: shell
+
+    make CXX="clang++ -Wl,-rpath,$(PKG_CONFIG_PATH=. pkg-config --variable=libdir boost)"
+
 The `GNU scientific library`_, LoopTools_, COLLIER_ and Himalaya_
 must be installed in another way.
 
