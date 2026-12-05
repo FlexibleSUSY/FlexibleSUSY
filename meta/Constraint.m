@@ -23,6 +23,10 @@
 BeginPackage["Constraint`", {"CConversion`", "BetaFunction`", "Parameters`", "TextFormatting`", "TreeMasses`", "Utils`"}];
 
 ApplyConstraints::usage="";
+IsHiggsPoleMassCalculatedLast::usage="Returns True if the last of the
+given constraint settings is an FSFindRoot or FSMinimize whose function
+solves the EWSB and calculates the pole mass of the Higgs boson,
+followed by nothing but FSSolveEWSBFor.";
 CalculateScale::usage="";
 DefineInputParameters::usage="";
 InitialGuessAtLowScaleGaugeCouplings::usage="";
@@ -148,6 +152,30 @@ CreateSolveEWSBForPoleMasses[parameters_List, function_, modelPrefix_String] :=
     ];
 
 CreateSolveEWSBForPoleMasses // Utils`MakeUnknownInputDefinition;
+
+(* After a root finder or minimizer, the model holds the parameters of
+   the last evaluation of the function, together with the pole masses
+   calculated there.  If the function solved the EWSB and calculated the
+   pole mass of the Higgs boson, and only FSSolveEWSBFor follows (solving
+   the EWSB again at a solution of it), the SM-like Higgs pole mass needn't
+   be calculated again at the end of the constraint. *)
+IsHiggsPoleMassCalculatedLast[settings_List] :=
+    Module[{applied, higgs = TreeMasses`GetHiggsBoson[]},
+           applied = DeleteCases[
+               settings,
+               {FlexibleSUSY`FSTemporary[_], _} | \
+               FlexibleSUSY`FSRestrictParameter[__] | \
+               FlexibleSUSY`FSInitialSetting[__]
+           ];
+           applied = applied //. {a___, FlexibleSUSY`FSSolveEWSBFor[___]} :> {a};
+           applied =!= {} &&
+           MatchQ[Last[applied],
+                  (FlexibleSUSY`FSFindRoot | FlexibleSUSY`FSMinimize)[parameters_List, function_] /;
+                      !FreeQ[function, FlexibleSUSY`Pole[FlexibleSUSY`M[higgs | higgs[__]]]] &&
+                      CreateSolveEWSBForPoleMasses[parameters, function, ""] =!= ""]
+          ];
+
+IsHiggsPoleMassCalculatedLast // Utils`MakeUnknownInputDefinition;
 
 CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_List, function_, modelPrefix_String] :=
     Module[{type, stype},
