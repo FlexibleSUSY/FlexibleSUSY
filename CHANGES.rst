@@ -214,6 +214,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Programs that use FlexibleSUSY's C++ classes
+  directly, without choosing a loop library first (e.g. with
+  ``Loop_library::set()``), could crash ("double free or corruption",
+  segmentation fault) or hang in about 1% of runs, when the loop
+  library was first used by several threads at once.  This happens in
+  builds with threads enabled (loop library softsusy or fflite only),
+  for example in the test ``test_CMSSM_slha``.  The spectrum
+  generators ``run_<Model>.x`` and the Mathematica interface were not
+  affected, because they choose the loop library before any thread
+  starts.
+
 * [commit XXXXXXXXX]: GrimusNeufeld: the 1-loop tadpole entered the
   EWSB condition with the wrong sign, so that the EWSB was not solved at
   1-loop level (``FlexibleSUSY[5] >= 1``).  This shifted the mass

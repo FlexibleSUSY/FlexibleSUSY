@@ -190,6 +190,7 @@ endif
 
 ifeq ($(ENABLE_THREADS),yes)
 TEST_SRC += \
+		$(DIR)/test_loop_library_threads.cpp \
 		$(DIR)/test_thread_pool.cpp
 endif
 
