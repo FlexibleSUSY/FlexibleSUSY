@@ -214,6 +214,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Two settings problems were not reported: a pole
+  mass loop order (``FlexibleSUSY[4]``) different from the EWSB loop
+  order (``FlexibleSUSY[5]``), which is inconsistent, now gives a
+  warning (once per process); and when the decays are skipped because
+  the loop library is softsusy or fflite, the ``DCINFO`` block now says
+  so (entry 3) instead of being left out.
+
 * [commit XXXXXXXXX]: The loop library can be chosen only once per
   process.  A later request for another one (``FlexibleSUSY[31]`` in
   the next SLHA input or Mathematica handle, or

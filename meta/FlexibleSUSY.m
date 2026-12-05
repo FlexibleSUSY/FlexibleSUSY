@@ -2883,8 +2883,8 @@ ExampleSetDecaysSLHAOutput[] := "\
 const bool show_decays = !decays.get_problems().have_problem() ||
    spectrum_generator_settings.get(Spectrum_generator_settings::force_output);
 
-if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
-   slha_io.set_dcinfo(decays.get_problems());
+if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
+   slha_io.set_dcinfo(loop_library_for_decays ? decays.get_problems() : FlexibleDecay_problems::no_loop_library());
 }
 
 if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
