@@ -408,6 +408,17 @@ the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
  ``Automatic`` (default) (recommended)  chose most precise method automatically                
 ====================================== =======================================================
 
+With ``Automatic``, the weak mixing angle is calculated from
+:math:`G_F` if FlexibleSUSY's :math:`\Delta r` calculation supports the
+model, and otherwise from :math:`M_W`, with a warning during the code
+generation that gives the reason.  :math:`\Delta r` needs, among other
+things, the 3 light neutrinos of the SM (no additional neutrino mass
+eigenstates) and the SM-like VEV defined through the VEVs of the model
+(in SARAH's ``parameters.m``, e.g. ``DependenceSPheno -> Sqrt[v1^2 +
+v2^2]`` for the parameter with ``Description -> "EW-VEV"``).  Models
+for which :math:`\Delta r` isn't possible should set ``FSMassW``
+explicitly.
+
 Example: Automatically chose most precise method to determine the weak
 mixing angle::
 
@@ -973,6 +984,15 @@ Note: To express the tadpole loop expressions the symbol
 enumerating the tadpole expressions. The order of the enumeration
 refers to the order of the list ``DEFINITION[EWSB][VEVs]`` in the
 SARAH model file.
+
+Note: The code generation checks the solution numerically: it
+evaluates it at random real parameter values (including the tadpoles),
+in the given order, and inserts it into the tree-level EWSB equations.
+If they aren't solved, a warning is printed.  Typical errors are a
+wrong normalization of the hypercharge coupling (FlexibleSUSY uses the
+GUT-normalized ``g1``) and wrong signs of the tadpole terms.  Solutions
+that can't be evaluated at random values (e.g. ``Which[]`` depending on
+an input parameter) are not checked.
 
 Automatic input of unspecified model parameters
 '''''''''''''''''''''''''''''''''''''''''''''''

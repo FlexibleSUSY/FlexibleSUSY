@@ -44,17 +44,15 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<ChargedLepton>::type,
       // for lepton flavour violating final states add_coupling uses only
       // the partial width (last argument), not the coupling
       neutral_higgs_effc.add_coupling(
-            field_as_string<PseudoscalarHiggs>(indexIn),
-            {
-               boost::hana::unpack(bar<ChargedLepton>::pdgids, _to_array<bar<ChargedLepton>::numberOfGenerations>).at(indexOut1.at(0)),
-               boost::hana::unpack(ChargedLepton::pdgids, _to_array<ChargedLepton::numberOfGenerations>).at(indexOut2.at(0))
-            },
-         std::pair<std::string, std::complex<double>> {
-            field_as_string<PseudoscalarHiggs>(indexIn) + "-" + field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" + field_as_string<ChargedLepton>(indexOut2),
-            1i*std::sqrt(res/(remove_normalization*betaOS2_P))
-         },
-         res
-      );
+         field_as_string<PseudoscalarHiggs>(indexIn),
+         {bar<ChargedLepton>::pdgids.at(indexOut1.at(0)),
+          ChargedLepton::pdgids.at(indexOut2.at(0))},
+         std::pair<std::string, std::complex<double>>{
+            field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
+               field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" +
+               field_as_string<ChargedLepton>(indexOut2),
+            1i * std::sqrt(res / (remove_normalization * betaOS2_P))},
+         res);
    }
 
    return res;

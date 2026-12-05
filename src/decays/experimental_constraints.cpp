@@ -43,8 +43,10 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <random>
 #include <system_error>
+#include <utility>
 
 #ifdef ENABLE_HIGGSTOOLS
 #include "Higgs/Predictions.hpp"
@@ -94,8 +96,31 @@ constexpr double relMassError = 0.03;
 // Ref. model for computing brs and xsections on the HiggsTools side
 constexpr auto refModel = HP::ReferenceModel::SMHiggsInterp;
 
-double minChi2SM_hs(const double mhSM, std::string const& higgssignals_dataset) {
-   const auto signals = Higgs::Signals {higgssignals_dataset};
+// Loading a dataset takes much longer than evaluating it (HBDataSet 1.7:
+// 0.5 s vs. 2 ms), so the datasets are loaded once per path and kept
+// for the lifetime of the process, which matters when the constraints
+// are calculated for many points through the Mathematica or Python
+// interface.  Changes of the dataset files after the first call are
+// therefore not seen.
+
+const Higgs::Bounds& get_higgsbounds(std::string const& higgsbounds_dataset)
+{
+   static std::map<std::string, Higgs::Bounds> bounds;
+   return bounds.try_emplace(higgsbounds_dataset, higgsbounds_dataset)
+      .first->second;
+}
+
+const Higgs::Signals& get_higgssignals(std::string const& higgssignals_dataset)
+{
+   static std::map<std::string, Higgs::Signals> signals;
+   return signals.try_emplace(higgssignals_dataset, higgssignals_dataset)
+      .first->second;
+}
+
+double calculate_minChi2SM_hs(const double mhSM,
+                              std::string const& higgssignals_dataset)
+{
+   const auto& signals = get_higgssignals(higgssignals_dataset);
 
    auto pred = Higgs::Predictions();
    auto& s = pred.addParticle(HP::BsmParticle("hSM", HP::ECharge::neutral, HP::CP::even));
@@ -108,6 +133,20 @@ double minChi2SM_hs(const double mhSM, std::string const& higgssignals_dataset) 
       calcggH, calcHgamgam
    );
    return signals(pred);
+}
+
+/// chi^2 of the SM, which depends only on the Higgs mass and the dataset
+double minChi2SM_hs(const double mhSM, std::string const& higgssignals_dataset)
+{
+   static std::map<std::pair<std::string, double>, double> chi2;
+   const auto key = std::make_pair(higgssignals_dataset, mhSM);
+   const auto it = chi2.find(key);
+   if (it != chi2.end()) {
+      return it->second;
+   }
+   const double result = calculate_minChi2SM_hs(mhSM, higgssignals_dataset);
+   chi2.emplace(key, result);
+   return result;
 }
 #endif
 
@@ -389,7 +428,7 @@ std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, doub
 
    std::vector<std::tuple<int, double, double, std::string>> hb_return {};
    if (path_exists(higgsbounds_dataset)) {
-      auto bounds = Higgs::Bounds {higgsbounds_dataset};
+      const auto& bounds = get_higgsbounds(higgsbounds_dataset);
       auto hbResult = bounds(pred);
       for (auto const& _hb: hbResult.selectedLimits) {
          auto found = std::find_if(
@@ -406,7 +445,7 @@ std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, doub
 
    std::optional<SignalResult> hs_return;
    if (path_exists(higgssignals_dataset)) {
-      const auto signals = Higgs::Signals {higgssignals_dataset};
+      const auto& signals = get_higgssignals(higgssignals_dataset);
       const double hs_chisq = signals(pred);
       const double mhSMref = physical_input.get(Physical_input::mh_pole);
       const double smChi2 = minChi2SM_hs(mhSMref, higgssignals_dataset);

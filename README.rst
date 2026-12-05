@@ -232,6 +232,10 @@ Building a FlexibleSUSY model
    already plenty of pre-installed model files in FlexibleSUSY's and
    SARAH's model directories that can be used.
 
+   With `Claude Code`_, the SARAH and FlexibleSUSY model files of a new
+   model can be created interactively from a physics description, see
+   `Creating a model with Claude Code`_.
+
 1. Create a new or re-initialize an existing FlexibleSUSY model
 
    .. code-block:: shell
@@ -1076,6 +1080,7 @@ Further reading
 * `SLHA input parameters`_
 * `Observables`_
 * `Neutral gauge bosons in models with an extra U(1)`_
+* `Running faster: settings for parameter scans`_
 
 
 References
@@ -1102,11 +1107,14 @@ References
 .. _nlohmann: https://github.com/nlohmann/json
 
 .. _`FlexibleSUSY model file`: doc/model_file.rst
+.. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
+.. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst
 .. _`Observables`: doc/observables.rst
 .. _`Neutral gauge bosons in models with an extra U(1)`: doc/extra_u1_gauge_bosons.rst
+.. _`Running faster: settings for parameter scans`: doc/performance.rst
 
 .. [hep-ph:0104145] `CPC 143 (2002) 305-331 <https://inspirehep.net/record/555481>`_ [`arxiv:hep-ph/0104145 <http://arxiv.org/abs/hep-ph/0104145>`_]
 .. [0909.2863] `CPC 181 (2010) 1077-1086 <https://inspirehep.net/record/831371>`_ [`arxiv:0909.2863 <http://arxiv.org/abs/0909.2863>`_]

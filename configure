@@ -260,7 +260,7 @@ required_cxx_compiler_version="unknown"
 required_gpp_compiler_version="10.1.0"
 required_clang_compiler_version="10.0.0"
 
-# required boost version (1.62.0: Boost.Hana and Boost.Math with C++20)
+# required boost version (1.62.0: Boost.Math with C++20)
 required_boost_version="1.62.0"
 
 # required Mathematica version
@@ -2249,6 +2249,16 @@ check_lilith() {
    else
        enable_lilith=no
    fi
+
+   # Lilith is the only user of the embedded Python interpreter.  Without
+   # it, don't link libpython into the programs: loading it costs about
+   # 0.5 ms per program start, and a static link would need a static
+   # libpython.
+   if test ! "x$enable_lilith" = "xyes" ; then
+       PYTHONFLAGS=""
+       PYTHONLIBS=""
+       logmsg "Lilith disabled: not linking the Python library"
+   fi
 }
 
 #_____________________________________________________________________
@@ -2512,7 +2522,7 @@ check_collier_libs() {
       local COLLIERLIBS_="-lcollier"
       if [ -z "$collier_lib_dir" ]; then
          # assume that the linker will look in the default paths
-         COLLIERLIBS=" $COLLIERLIBS_ "
+         COLLIERLIBS="$ABSBASEDIR/src/loop_libraries/libcollier_wrapper.a $COLLIERLIBS_"
       else
          COLLIERLIBS="$ABSBASEDIR/src/loop_libraries/libcollier_wrapper.a -L$collier_lib_dir -Wl,-rpath,$collier_lib_dir $COLLIERLIBS_"
       fi

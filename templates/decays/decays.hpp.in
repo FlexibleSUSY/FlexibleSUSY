@@ -16,7 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-
 /**
  * @file @ModelName@_decays.hpp
  *
@@ -43,15 +42,17 @@
 #include "logger.hpp"
 #include "lowe.h"
 #include "physical_input.hpp"
+#include "type_list.hpp"
 #include "wrappers.hpp"
 
 #include <cmath>
+#include <iomanip>
+#include <ios>
 #include <memory>
 #include <optional>
+#include <sstream>
+#include <type_traits>
 #include <vector>
-
-#include "boost/mpl/contains.hpp"
-#include <boost/mpl/for_each.hpp>
 
 namespace flexiblesusy {
 
@@ -130,6 +131,16 @@ private:
                   typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
                   typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2) const;
 
+   /// relative violation of the Ward identity above which a warning is added
+   static constexpr double ward_identity_tolerance {0.1};
+
+   /// adds a warning to problems if an S -> V V amplitude violates the Ward identity
+   template<typename FieldIn, typename FieldOut1, typename FieldOut2, typename Amplitude>
+   void check_ward_identity(const Amplitude& amplitude,
+                  typename cxx_diagrams::field_indices<FieldIn>::type const& indexIn,
+                  typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
+                  typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2);
+
    double get_alphas(@ModelName@_cxx_diagrams::context_base const&) const;
    double get_alpha(@ModelName@_cxx_diagrams::context_base const&) const;
    std::vector<std::tuple<int, int, int, double, std::string>> effhiggscouplings_block_input {};
@@ -148,6 +159,31 @@ double
    const auto mat_elem = calculate_amplitude<FieldIn, FieldOut1, FieldOut2>(
       context, indexIn, indexOut1, indexOut2);
    return mat_elem.square();
+}
+
+/**
+ * Adds a warning to the problems if the two forms of the squared amplitude
+ * of a loop-induced decay S -> V V with a massless vector, related by the
+ * Ward identity, differ by more than ward_identity_tolerance (from
+ * higher-order effects).  Other amplitudes are not checked.
+ */
+template<typename FieldIn, typename FieldOut1, typename FieldOut2, typename Amplitude>
+void @ModelName@_decays::check_ward_identity(
+   const Amplitude& amplitude,
+   typename cxx_diagrams::field_indices<FieldIn>::type const& indexIn,
+   typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
+   typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2)
+{
+   if constexpr (std::is_same_v<Amplitude, Decay_amplitude_SVV>) {
+      const double violation = amplitude.ward_identity_violation();
+      if (violation > ward_identity_tolerance) {
+         std::ostringstream msg;
+         msg << create_process_string<FieldIn, FieldOut1, FieldOut2>(indexIn, indexOut1, indexOut2)
+             << ": Ward identity violated by " << std::fixed << std::setprecision(0)
+             << 100.*violation << "% due to higher-order effects";
+         problems.add_warning(msg.str());
+      }
+   }
 }
 
 // generic decay of FieldIn -> FieldOut1 FieldOut2
@@ -184,14 +220,16 @@ double @ModelName@_decays::get_partial_width(
    constexpr double color_factor = squared_color_generator<FieldIn, FieldOut1, FieldOut2>();
 
    // matrix element squared
-   const auto mat_elem_sq = amplitude_squared<FieldIn, FieldOut1, FieldOut2>(
+   const auto mat_elem = calculate_amplitude<FieldIn, FieldOut1, FieldOut2>(
       context, indexIn, indexOut1, indexOut2);
+   check_ward_identity<FieldIn, FieldOut1, FieldOut2>(mat_elem, indexIn, indexOut1, indexOut2);
+   const auto mat_elem_sq = mat_elem.square();
 
    // flux * phase space factor * symmetry factor * color factor * |matrix element|^2
    const auto partialWidth = 0.5/mIn * ps * ps_symmetry * color_factor * mat_elem_sq;
 
    // if there are any potential LSPs
-   if constexpr (boost::mpl::size<@ModelName@_cxx_diagrams::fields::potentialLSPparticles>::value > 0) {
+   if constexpr (type_list_size_v<@ModelName@_cxx_diagrams::fields::potentialLSPparticles> > 0) {
       // if this is a decay of a CP-even or -odd Higgs to a pair of identical particles (or a particle and its antiparticle)
       if constexpr (
          (std::is_same_v<FieldIn, @ModelName@_cxx_diagrams::fields::Higgs>@isCPodd@) &&
@@ -199,7 +237,7 @@ double @ModelName@_decays::get_partial_width(
       ) {
          // at this point we know that FieldOut1 == FieldOut2 (if they are real) or FieldOut1 == bar|conj[FieldOut2]
          // and are those particles potential LSPs
-         if constexpr (boost::mpl::contains<@ModelName@_cxx_diagrams::fields::potentialLSPparticles, typename cxx_diagrams::remove_lorentz_conjugation<FieldOut1>::type>::type::value) {
+         if constexpr (type_list_contains_v<typename cxx_diagrams::remove_lorentz_conjugation<FieldOut1>::type, @ModelName@_cxx_diagrams::fields::potentialLSPparticles>) {
             // are final states charge and color neutral
             if constexpr (FieldOut1::electricCharge == 0 && FieldOut1::colorRep == @ModelName@_cxx_diagrams::fields::ParticleColorRep::singlet) {
                const double needInvWidth =
@@ -207,9 +245,9 @@ double @ModelName@_decays::get_partial_width(
                   static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_lilith));
                if (needInvWidth) {
                   double mLSP = std::numeric_limits<double>::infinity();
-                  boost::mpl::for_each<@ModelName@_cxx_diagrams::fields::potentialLSPparticles>(
+                  for_each_type<@ModelName@_cxx_diagrams::fields::potentialLSPparticles>(
                      [context,&mLSP](auto arg) {
-                        using T = decltype(arg);
+                        using T = typename decltype(arg)::type;
                         double current_mass;
                         if constexpr (T::numberOfGenerations == 1) {
                            current_mass = context.physical_mass<T>({});

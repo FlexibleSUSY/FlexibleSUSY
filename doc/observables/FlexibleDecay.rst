@@ -74,6 +74,35 @@ Higgs bosons and the squarks in SARAH's MSSM:
 
 A shorter list makes the code generation and compilation faster.
 
+Which decay channels are generated
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For each decaying particle, the code generation considers all 2-body
+final states that conserve electric charge, colour and the exact global
+symmetries of the model (e.g. R-parity), and leaves out those whose
+width vanishes at every order:
+
+- final states with Goldstone bosons or ghosts, and decays into the
+  decaying particle itself;
+- a scalar into another scalar and a massless vector (photon or gluon),
+  e.g. :math:`H \to h \gamma`, which is forbidden by gauge invariance
+  and angular momentum (the decay into a massive vector, such as
+  :math:`H \to A Z`, is kept);
+- a scalar into a massless fermion and antifermion that exist in one
+  chirality only, e.g. :math:`h \to \nu \bar\nu` in the SM: their
+  helicities add up to :math:`\pm 1`, which a spin-0 particle can't
+  provide;
+- in models with separate CP-even and CP-odd scalars, scalar decays that
+  violate CP, such as :math:`h \to h A`, :math:`A \to A A` or
+  :math:`h \to h Z`, unless the model has a tree-level vertex for them.
+
+During the code generation, each remaining channel prints a status:
+``Done.``, ``No diagrams.`` if the model has no tree-level or 1-loop
+diagram for it (e.g. :math:`h \to \nu \nu` without lepton-number
+violation), or ``Left out.`` for loop-induced decays into two different
+colour octets, which aren't supported yet.  A channel with ``No
+diagrams.`` doesn't appear in the ``DECAY`` blocks.
+
 Three-body decays
 ~~~~~~~~~~~~~~~~~
 

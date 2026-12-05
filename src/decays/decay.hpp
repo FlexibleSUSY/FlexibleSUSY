@@ -20,9 +20,11 @@
 #define DECAY_H
 
 #include <algorithm>
+#include <cmath>
 #include <initializer_list>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <boost/core/demangle.hpp>
@@ -60,7 +62,7 @@ template <typename T>
    std::size_t get_final_state_size() const { return pids_out.size(); }
 
    double get_width() const { return width; }
-   std::string get_proc_string() const { return proc_string; }
+   const std::string& get_proc_string() const { return proc_string; }
    void set_width(double w) { width = w; }
 
 private:
@@ -149,8 +151,6 @@ private:
    std::vector<NeutralHiggsEffectiveCouplings> effective_coupling_list {};
 };
 
-std::size_t hash_decay(const Decay& decay);
-
 /**
  * Whether a channel has a negative partial width that is more than
  * rounding noise, i.e. whose branching ratio (relative to the total
@@ -162,8 +162,11 @@ bool has_unphysical_negative_width(const Decay&, double total_width);
 
 class Decays_list {
 private:
-   /* map is slower than unordered_map but will preserve order of entries */
-   using List_type = std::map<std::size_t, Decay>;
+   /// channels keyed by the sorted PDG codes of their final state (the
+   /// initial particle is the same for all of them), so that the order
+   /// of the channels is the same on every platform
+   using List_type = std::map<std::vector<int>, Decay>;
+
 public:
    using iterator = List_type::iterator;
    using const_iterator = List_type::const_iterator;
@@ -189,15 +192,15 @@ public:
    template <typename T>
    void set_decay(double width, std::initializer_list<int> pids_out, T&& proc_string)
    {
-      const Decay decay(initial_pdg, pids_out, width, std::forward<T>(proc_string));
-      const auto decay_hash = hash_decay(decay);
+      Decay decay(initial_pdg, pids_out, width, std::forward<T>(proc_string));
+      std::vector<int> key = decay.get_final_state_particle_ids();
 
-      const auto pos = decays.find(decay_hash);
+      const auto pos = decays.find(key);
       if (pos != std::end(decays)) {
-         total_width -= pos->second.get_width();
+         total_width -= std::abs(pos->second.get_width());
          pos->second.set_width(width);
       } else {
-         decays.insert(pos, std::make_pair(decay_hash, std::move(decay)));
+         decays.emplace_hint(pos, std::move(key), std::move(decay));
       }
 
       // some channels give small negative withs
@@ -281,6 +284,39 @@ std::string create_process_string(
           field_as_string<FieldOut1>(out1) + " " +
           field_as_string<FieldOut2>(out2) + " " +
           field_as_string<FieldOut3>(out3);
+}
+
+/**
+ * Mass of a vector boson in the final state of a decay amplitude: 0 for a
+ * massless vector, the input pole mass of the Z boson (PDG code 23) for the
+ * Z, and the physical mass otherwise.
+ *
+ * The Z boson mass is an input: it fixes parameters such as the gauge
+ * couplings and the VEV, from which the pole mass is then recomputed, but
+ * the recomputed mass never recovers the input value exactly. So the input
+ * value is used for the Z boson.
+ *
+ * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
+ * @param indices field indices of the vector boson
+ */
+template <class Vector, class Context>
+double final_state_vector_mass(
+   const Context& context, double mz_pole,
+   const typename cxx_diagrams::field_indices<Vector>::type& indices)
+{
+   static_assert(cxx_diagrams::fields::is_vector<Vector>::value,
+                 "final_state_vector_mass: the field must be a vector boson");
+
+   if constexpr (cxx_diagrams::fields::is_massless<Vector>) {
+      return 0.;
+   } else {
+      const int generation = Vector::numberOfGenerations > 1 ? indices[0] : 0;
+      if (std::abs(Vector::pdgids[generation]) == 23) {
+         return mz_pole;
+      }
+      return context.template physical_mass<Vector>(indices);
+   }
 }
 
 // returns a squared color generator for a 3 point amplitude with FieldIn, FieldOut1 and FieldOut2
@@ -372,7 +408,9 @@ constexpr double squared_color_generator() noexcept {
          // average: 1/8
          return 40/24.;
       }
-      // 8 -> 8, 8 with differnt particles in the final state
+      // 8 -> 8, 8 with different particles in the final state: only
+      // generated at tree level, where the vertex is proportional to f
+      // (a loop-induced amplitude would have an f and a d part)
       else if constexpr (
          cxx_diagrams::fields::is_octet<FieldOut1> && cxx_diagrams::fields::is_octet<FieldOut2> && !std::is_same_v<FieldOut1, FieldOut2>
       ) {

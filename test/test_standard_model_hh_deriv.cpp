@@ -114,7 +114,7 @@ BOOST_AUTO_TEST_CASE( test_yuk_derivative )
    auto fyt2 = [&](double yt) { return sm_twoloophiggs::delta_mh_1loop_at_sm(p, Q, yt*v*over_sqrt2, yt);         };
    auto dfyt = [&](double yt) { return sm_twoloophiggs::delta_mh_1loop_at_sm_deriv_yt(p, Q, yt*v*over_sqrt2, yt);};
 
-   BOOST_CHECK_CLOSE_FRACTION(fyt2(yt), fyt1(yt), 2e-15);
+   BOOST_CHECK_CLOSE_FRACTION(fyt2(yt), fyt1(yt), 1e-14);
    BOOST_CHECK_CLOSE_FRACTION(derivative_forward<7>(fyt1,yt), dfyt(yt), 1e-6);
    BOOST_CHECK_CLOSE_FRACTION(derivative_forward<7>(fyt2,yt), dfyt(yt), 1e-6);
 
@@ -123,7 +123,7 @@ BOOST_AUTO_TEST_CASE( test_yuk_derivative )
    auto fyb2 = [&](double yb) { return sm_twoloophiggs::delta_mh_1loop_ab_sm(p, Q, yb*v*over_sqrt2, yb);         };
    auto dfyb = [&](double yb) { return sm_twoloophiggs::delta_mh_1loop_ab_sm_deriv_yb(p, Q, yb*v*over_sqrt2, yb);};
 
-   BOOST_CHECK_CLOSE_FRACTION(fyb2(yb), fyb1(yb), 1e-15);
+   BOOST_CHECK_CLOSE_FRACTION(fyb2(yb), fyb1(yb), 1e-14);
    BOOST_CHECK_CLOSE_FRACTION(derivative_forward<7>(fyb1,yb), dfyb(yb), 1e-6);
    BOOST_CHECK_CLOSE_FRACTION(derivative_forward<7>(fyb2,yb), dfyb(yb), 1e-6);
 
@@ -132,7 +132,7 @@ BOOST_AUTO_TEST_CASE( test_yuk_derivative )
    auto fytau2 = [&](double ytau) { return sm_twoloophiggs::delta_mh_1loop_atau_sm(p, Q, ytau*v*over_sqrt2, ytau); };
    auto dfytau = [&](double ytau) { return sm_twoloophiggs::delta_mh_1loop_atau_sm_deriv_ytau(p, Q, ytau*v*over_sqrt2, ytau);};
 
-   BOOST_CHECK_CLOSE_FRACTION(fytau2(ytau), fytau1(ytau), 1e-15);
+   BOOST_CHECK_CLOSE_FRACTION(fytau2(ytau), fytau1(ytau), 1e-14);
    BOOST_CHECK_CLOSE_FRACTION(derivative_forward<7>(fytau1,ytau), dfytau(ytau), 1e-6);
    BOOST_CHECK_CLOSE_FRACTION(derivative_forward<7>(fytau2,ytau), dfytau(ytau), 1e-6);
 

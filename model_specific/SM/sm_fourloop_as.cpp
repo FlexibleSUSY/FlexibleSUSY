@@ -18,13 +18,14 @@
 
 #include "sm_fourloop_as.hpp"
 #include <cmath>
+#include <numbers>
 #include <ostream>
 
 namespace flexiblesusy {
 namespace sm_fourloop_as {
 
 namespace {
-   constexpr double Pi = 3.1415926535897932384626433832795;
+   constexpr double Pi = std::numbers::pi;
    template <typename T> constexpr T power2(T x) { return x*x; }
    template <typename T> constexpr T power3(T x) { return x*x*x; }
    template <typename T> constexpr T power4(T x) { return x*x*x*x; }

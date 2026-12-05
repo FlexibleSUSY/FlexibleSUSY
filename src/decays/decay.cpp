@@ -21,64 +21,26 @@
 #include "logger.hpp"
 #include "wrappers.hpp"
 
-#include <boost/functional/hash.hpp>
-
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_integration.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <ios>
 #include <memory>
 #include <sstream>
+#include <vector>
 
 #include "string_utils.hpp"
 
 namespace flexiblesusy {
 
-namespace {
-
-template <class Container>
-std::size_t hash_pid_list(int pid_in, Container pids_out)
-{
-   Container sorted(pids_out);
-   std::sort(sorted.begin(), sorted.end());
-
-   boost::hash<int> hash_pid;
-   auto seed = hash_pid(pid_in);
-   boost::hash_range(seed, sorted.begin(), sorted.end());
-
-   return seed;
-}
-
-} // anonymous namespace
-
-static std::array<int, 2> pdg_id_pairs[PDG_id_pairs::NUMBER_OF_PDG_IDS] = {
-   {-1, 1},
-   {-2, 2},
-   {-3, 3},
-   {-4, 4},
-   {-5, 5},
-   {-6, 6},
-   {-11, 11},
-   {-13, 13},
-   {-15, 15},
-   {-24, 24},
-   {23, 23},
-   {22, 22},
-   {22, 23},
-   {21, 21},
-   {-11, 13},
-   {-11, 15},
-   {-13, 15}
+constexpr std::array<int, 2> pdg_id_pairs[PDG_id_pairs::NUMBER_OF_PDG_IDS] = {
+   {-1, 1},   {-2, 2},   {-3, 3},   {-4, 4},   {-5, 5},   {-6, 6},
+   {-11, 11}, {-13, 13}, {-15, 15}, {-24, 24}, {23, 23},  {22, 22},
+   {22, 23},  {21, 21},  {-11, 13}, {-11, 15}, {-13, 15},
 };
-
-std::size_t hash_decay(const Decay& decay)
-{
-   int pid_in = decay.get_initial_particle_id();
-   const auto& pids_out = decay.get_final_state_particle_ids();
-   return hash_pid_list(pid_in, pids_out);
-}
 
 Decays_list::Decays_list(int initial_pdg_)
    : initial_pdg(initial_pdg_)
@@ -94,10 +56,10 @@ void Decays_list::clear()
 const Decay& Decays_list::get_decay(
    std::initializer_list<int> product_pdgs) const
 {
-   const Decay decay(initial_pdg, product_pdgs, 0., std::string());
-   const auto decay_hash = hash_decay(decay);
+   std::vector<int> key(product_pdgs);
+   std::sort(key.begin(), key.end());
 
-   const auto pos = decays.find(decay_hash);
+   const auto pos = decays.find(key);
 
    if (pos == std::end(decays)) {
       std::ostringstream msg;
@@ -122,13 +84,11 @@ std::vector<Decay> sort_decays_list(const Decays_list& decays_list) {
       decays_list_as_vector.push_back(el.second);
    }
 
-   std::sort(
-      decays_list_as_vector.begin(),
-      decays_list_as_vector.end(),
-      [](const auto& d1, const auto& d2) {
-         return d1.get_width() > d2.get_width();
-      }
-   );
+   // stable: channels with equal widths keep the order of their PDG codes
+   std::stable_sort(decays_list_as_vector.begin(), decays_list_as_vector.end(),
+                    [](const auto& d1, const auto& d2) {
+                       return d1.get_width() > d2.get_width();
+                    });
 
    return decays_list_as_vector;
 }

@@ -101,7 +101,7 @@ createBrLToLGamma[inFermion_ -> {outFermion_, spectator_}] :=
                   "context_base context {model};\n" <>
                   "std::array<int, " <> ToString @ numberOfIndices1 <>
                      "> indices1 = {" <>
-                     (* TODO(wkotlarski): Specify indices correctly *)
+                     (* generation index of the lepton, 0 for any other index *)
                        If[TreeMasses`GetDimension[inFermion] =!= 1,
                           " generationIndex1" <>
                           If[numberOfIndices1 =!= 1,

@@ -19,8 +19,7 @@
 /**
  * @file @ModelName@_@filename@.cpp
  *
- * This file was generated at @DateAndTime@ with FlexibleSUSY
- * @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
+ * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
  */
 
 #include <valarray>
@@ -411,7 +410,8 @@ Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
    const auto DR = - 0.5 * form_factors[3];
    CXYl = - CXYl;
 
-   // @todo Running of coefficients
+   // The coefficients are used at the matching scale, without the QED
+   // running down to the lepton mass.
 
    double partial_width;
    if (nO == nA) partial_width = width_same(nI, nA, DL, DR, CXYl, model, qedqcd);

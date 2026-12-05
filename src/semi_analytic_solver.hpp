@@ -153,7 +153,7 @@ private:
    int get_max_iterations() const; ///< returns max. number of iterations
    Model* get_model(double) const;     ///< returns model at given scale
    void initial_guess();               ///< initial guess
-   double get_precision();             ///< returns running precision
+   double get_precision() const;       ///< returns running precision
    void update_running_precision();    ///< update the RG running precision
    std::vector<std::shared_ptr<Slider> > sort_sliders(
       const std::vector<std::shared_ptr<Slider> >&) const; ///< sort the outer sliders w.r.t. scale
