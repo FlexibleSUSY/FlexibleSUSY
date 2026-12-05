@@ -127,19 +127,23 @@ MAKEFLAGS += -rR --include-dir=$(CURDIR)
 
 # message printed for each target, with a progress counter [step/total]
 # (switch it off with `make PROGRESS=0')
+# (MSG_GENERATE: the same for a step that generates a source file)
 ifeq ($(FS_PROGRESS_COUNT),1)
 # dry run which counts the build steps (see FS_PROGRESS_STEPS)
 MSG = echo FS_PROGRESS_STEP
+MSG_GENERATE = echo FS_PROGRESS_STEP
 else ifeq ($(PROGRESS),0)
 MSG = echo "Building $@"
+MSG_GENERATE = echo "Generating $@"
 else
 MSG = printf '%s\n' "$(FS_PROGRESS)Building $@"
+MSG_GENERATE = printf '%s\n' "$(FS_PROGRESS)Generating $@"
 endif
 
 # message printed for a target which is not counted, because it may
 # be built while make remakes its makefiles (code generation).  Don't
 # use it for files that included makefiles don't need, such as the test
-# sources created by Mathematica: count them with $(MSG).
+# sources created by Mathematica: count them with $(MSG_GENERATE).
 MSG_NO_PROGRESS = echo "Building $@"
 
 # The total number of build steps is counted by a dry run of make,
