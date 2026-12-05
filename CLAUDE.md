@@ -51,7 +51,11 @@ make -j4                               # runs the meta code, then compiles
   the steps; the total comes from a dry run (`make -n FS_PROGRESS_COUNT=1 ENABLE_META=no`,
   which doesn't remake dependency files) started when the first counted step runs.
   Rules that can run while make remakes its makefiles (code generation, generated test
-  sources) use `MSG_NO_PROGRESS`, as make restarts and resets the counter afterwards.
+  sources, `config/depgen.x`) use `MSG_NO_PROGRESS`, as make restarts and resets the counter
+  afterwards. Every `.d` file needs `depgen.x`, which waits for the code generation of all models
+  (#910), so a fresh build prints the code generation first. Don't make sources depend on
+  libraries (as `src/module.mk` did with the Fortran wrappers): the `.d` rules would then build
+  them while make remakes its makefiles; libraries belong in the prerequisites of link rules.
   The total is only right if `make -n` predicts the real build: a phony prerequisite of a
   file, or a recipe that doesn't update its target (Fortran `.mod` files), makes `make -n`
   count steps that the real build skips. To compare, run
@@ -96,11 +100,16 @@ make -j4                               # runs the meta code, then compiles
   free, `LaunchKernels[]` prints a licence error ("No valid password found") for each
   kernel it couldn't start, and `ParallelMap` continues sequentially
   (`ParallelMap::nopar`): the result is correct, only slower.
-  A main kernel that gets no licence prints "cannot find a valid password ... Please press
-  Enter to quit" and exits with a non-zero status (63). With `make -j`, the Mathematica-generated
-  test sources (`test/test_<M>_*.meta`) start together while make remakes its makefiles; a failure
-  there is ignored (the `.d` files are `-include`d), and make generates the missing sources
-  again after it restarts, so they can appear several times in the log.
+  A main kernel that gets no licence prints a password error for each entry of its `mathpass`,
+  then "cannot find a valid password ... Please press Enter to quit", and exits with a non-zero
+  status (63). The code generation and the Mathematica-generated test sources
+  (`test/test_<M>_*.meta`, which start together with `make -j` while make remakes its makefiles)
+  therefore run the kernel through `config/run_mathematica.sh` (#907): it retries every 15 s for up
+  to 10 minutes while no licence is free, and holds the kernel's output back until its first prompt
+  `In[1]:=`, so the password errors are only shown if the last try fails. The test sources write
+  the kernel output to `test/<name>.meta.log` and print it only if the source isn't created.
+  Models created before #907 need `./createmodel -f` and `configure` to get this rule. The
+  Mathematica tests (`make execute-meta-tests`) don't retry yet.
   `configure` checks FeynArts and FormCalc with a kernel too: if a check fails (seen while
   another code generation was running, probably for lack of a licence), it reports
   "ok (not installed)" and disables the package, and the next code generation then silently leaves
@@ -109,7 +118,10 @@ make -j4                               # runs the meta code, then compiles
   Configure only when no other main kernel runs, and check those lines of its output.
 - **Recreating a model after its model file changed:** `models/<M>/FlexibleSUSY.m` is a copy
   made by `createmodel`, so a later change of `model_files/<M>/FlexibleSUSY.m.in` (e.g. from a
-  merge) isn't used until `./createmodel --name=<M> -f` and a new `configure`.
+  merge) isn't used until `./createmodel --name=<M> -f` and a new `configure`. The same holds for
+  `models/<M>/module.mk`, which `createmodel` fills from `templates/module.mk.in` (`configure` then
+  replaces `@MODEL_SPECIFIC_MODULES@` in it; without it make stops at `model_specific/@MODEL_SPECIFIC_MODULES@`).
+  The other `*.mk.in` templates are filled by the meta code and trigger a code generation.
 - **Generating and compiling separately:** `./configure --disable-compile` only generates
   the code. `./configure --disable-meta` only compiles code that was generated before,
   without Mathematica or SARAH.
@@ -155,6 +167,8 @@ the standard library has `<concepts>`, `<span>` and `<numbers>`
 warning); Intel's icpx is detected as clang. Libraries: Boost >= 1.62 except 1.64
 (Boost.Math with C++20; 1.64's odeint doesn't compile), Eigen >= 3.3
 (`Eigen::Index`), GSL >= 2.0, all checked by `configure`.
+Eigen 3.3 has the coefficient-wise functions (`imag()`, `real()`, `cwiseAbs()`, ...) only in `MatrixBase` and
+`ArrayBase`, not in `DenseBase` (3.4 has them there), so take `Eigen::MatrixBase<Derived>` in templates that use them.
 
 Before using a newer standard library feature, check it against these minimum
 versions:
@@ -327,6 +341,14 @@ The code:
 - **PDG codes:** each physical field has a unique PDG code; 0 marks unphysical fields (Goldstone
   bosons, ghosts), which never appear in decay tables. Decay channels are identified by their PDG
   codes (`Decays_list::set_decay`), so (i, j) and (j, i) of identical fields replace each other.
+- **Problems of the decays (`FlexibleDecay_problems`, `src/decays/flexibledecay_problems.hpp`):**
+  `have_problem()` is true only after `add_fatal_error()`, i.e. an exception interrupted the decay
+  calculation and the decay table is incomplete. Then the `DECAY` blocks (and the effective couplings,
+  HiggsTools, Lilith) are written only with force output (`FlexibleSUSY[12] = 1`), and
+  `FS<M>CalculateDecays` returns `$Failed`. `have_error()` is true for any error, also those of
+  `add_error()` (e.g. a channel with a non-finite width set to zero), which go to `DCINFO` 4 without
+  suppressing the output. So decide whether the decays are usable with `have_problem()`; `have_error()`
+  only says that `DCINFO` lists errors. Until #815, `have_problem()` always returned false.
   `Parameters`CheckPDGCodes` enforces this at code generation (right after `SetupMassMatrices`):
   a physical state with code 0 or a duplicate code (particles and antiparticles counted, Majorana
   fermions and real fields self-conjugate) stops it; a Goldstone boson with a non-zero code only
@@ -337,6 +359,15 @@ The code:
   code (`Thread_pool` in `CallDecaysCalculationFunctions`, `meta/Decays.m`) is never compiled in a
   build that calculates decays; this is by design. Threads only run with softsusy or fflite (pole
   masses, matching).
+- **Colour factors:** a decay amplitude is colour-stripped with one overall colour factor per diagram
+  (`ColourFactorForIndexedDiagramFromGraph` in `meta/CXXDiagrams.m`, ColorMath), and the width multiplies
+  |amplitude|^2 by the colour sum averaged over the initial colours, guessed from the representations in
+  `squared_color_generator` (`src/decays/decay.hpp`). For 8 -> 8 8 the amplitude is f^abc A + d^abc B in general: with
+  identical final-state octets only d survives (Bose/Fermi symmetry), so each Tr(T^a T^b T^c) is replaced by its d
+  part (`0 I CMf`), which is exact for the sum of diagrams. Decays into two different octets are generated only at tree
+  level (#901, e.g. MRSSM2 sgluon -> gluino anti-gluino), where the vertex is always f^abc (colour factor 3); loop-induced
+  ones would need two amplitudes and are left out with a warning (issue #260). SARAH's SPheno
+  guesses one colour factor for loop-induced decays too (`CalculateColourFactorLoopInducedDecay`).
 - **Unsupported vertices:** CXXDiagrams assumes every vertex is *colour structure × Lorentz
   structure*. The four-gluon vertex isn't (each metric pair has its own `f f - f f`), so its
   type is `CompositeQuadrupleVectorVertex`, which isn't in `VertexTypes[]`, and diagrams with
@@ -405,13 +436,14 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   treats `.m` files as Objective-C, so restrict it to C++ paths.
 - **clang-tidy:** `.clang-tidy` enables all checks (`*`) minus a list. Run it only on
   changed lines (`git diff -U0 <base> | clang-tidy-diff -p1 ...` with `-std=c++20` and
-  the include paths of the build), as existing code has many findings. Newer clang-tidy
-  versions add checks that conflict with the code base: unchecked container access
-  (`v[i]`, Eigen `m(i,j)`), identifier length (physics names such as `m`, `g2`), math
-  parentheses, linkage of Boost.Test cases, and `*-use-ranges` (`<ranges>` isn't usable
-  with the minimum compilers). Worth fixing: `bugprone-*` and missing direct includes
-  (`misc-include-cleaner`; ignore Boost.Test and Eigen, which are used through umbrella
-  headers).
+  the include paths of the build), as existing code has many findings. The list switches
+  off the checks of newer clang-tidy versions that conflict with the code base (unchecked
+  container access, identifier length, math parentheses, linkage of Boost.Test cases,
+  `*-use-ranges`, ...; reasons in the file) and makes `misc-include-cleaner` ignore
+  Boost.Test and Eigen, which are used through umbrella headers. Add a check there when it
+  conflicts with the code base rather than ignoring its findings. Write `CheckOptions` as a
+  list (`- key: ... value: ...`): clang-tidy 10 can't read the newer dictionary form.
+  Worth fixing: `bugprone-*` and missing direct includes (`misc-include-cleaner`).
 - **Where code generation logic belongs:** the meta code should do the symbolic work that needs SARAH
   (vertices, mass matrices, beta functions, amplitudes) and emit data: types, `constexpr` tables, type
   lists. Control flow (loops over fields and generations, choosing channels or diagrams, combinatorics,
@@ -436,6 +468,8 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
 
 - **SARAH:** `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
   `sum[i, 1, 2, a[i]]`.
+  `conj` also evaluates patterns: `conj[m_Symbol]` and `conj[_]` become `m_Symbol` and `_`, so a rule
+  `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
 - **Global symmetries in SARAH models:** `Global` lists them (e.g. `{Z[2], RParity}` in the MSSM,
   `{U[1], RSymmetry}` in the MRSSM), with charges per superfield component; `SA`ChargeGlobal[field,
   sym]` gives them for mass eigenstates too. Z[N] charges are phases (`-1`, `Exp[2 Pi I/3]`), and
@@ -457,6 +491,11 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
 - **`DownValues` are sorted:** `Last /@ DownValues[f]` returns the values in Mathematica's canonical order of
   the arguments (e.g. alphabetical for symbols), not in the order they were defined. To get values in a given
   order, map `f` over the list of arguments (`f /@ {Scalars, Vectors, Boxes}`); this caused #793.
+- **`FullSimplify` leaks memory (Wolfram Engine 15.0):** each call can leave tens of MB in the process that
+  `MemoryInUse`/`MaxMemoryUsed` don't show and `ClearSystemCache[]` doesn't release; simplifying the same
+  expressions again leaks again. Over many large expressions this exhausts the machine (the unitarity step of
+  CSE6SSM: +10 GB, fixed in #876 with `Simplify`). Use `Simplify` in loops over generated expressions, and measure
+  memory with the process RSS (`/proc/<pid>/status`), not `MemoryInUse`.
 - **Conditions inside list patterns:** a condition on one element can't use the pattern variable of
   another element: `f[{a_ /; a >= 2, b_ /; b >= a}]` never matches, even `f[{2, 3}]`. Put the
   condition on the whole list: `f[{a_Integer, b_Integer} /; 2 <= a <= b]`. Test such definitions
@@ -574,6 +613,11 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
 - **Index literals of masses:** `Parameters`DecreaseIndexLiterals` lowers `Yu[3,3]` to `Yu[2,2]` (C++
   indices), but not the index of a mass `M[X][i]` (it matches `M[X]` only by the stripped head `X`), so
   `M[Ah][2]` becomes `MAh(2)`, not `MAh(1)`.
+- **GSL's 1D minimizers (`gsl_min_fminimizer_*`):** `gsl_min_fminimizer_set` needs a bracket with
+  f(guess) < f(lower), f(upper), and `iterate` a finite function value; otherwise they call GSL's error
+  handler, which aborts by default. Brent can't shrink the bracket below about 1e-8 |x| (sqrt of the
+  machine epsilon), quad-golden stops at about 1e-6 |x|, so tighter `gsl_min_test_interval` tolerances
+  run to the iteration limit.
 - **Eigen comma initialization:** it assigns in order, so `a << a[0] + a[1], a[0];` uses
   the new `a[0]` for the second element.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
