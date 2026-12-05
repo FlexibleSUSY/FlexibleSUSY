@@ -990,6 +990,21 @@ WriteInputParameterClass[inputParameters_List, files_List] :=
                       } ];
        ];
 
+(* Warns when FSWeakMixingAngleInput = Automatic can't use the Fermi
+   constant (muon decay, Delta r) and falls back to the W pole mass,
+   which is less precise (the shift in g1, g2, v can be of order 1e-3).
+   The reasons usually point to a SARAH model file that FlexibleSUSY
+   doesn't recognize as an extension of the SM, e.g. a missing
+   definition of the SM-like VEV. *)
+WarnAboutWeakMixingAngleFromMW[] :=
+    Utils`FSFancyWarning[
+       "The weak mixing angle can't be calculated from the Fermi constant (Delta r), ",
+       "so it is calculated from the W pole mass, which is less precise.  Reason(s): ",
+       If[WeinbergAngle`GetMuonDecayProblems[] === {}, "unknown",
+          StringRiffle[WeinbergAngle`GetMuonDecayProblems[], "; "]],
+       ".  Set FSWeakMixingAngleInput = FSMassW in the model file to choose this explicitly."
+    ];
+
 WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
                   {minimumScale_, maximumScale_}, files_List] :=
    Module[{applyConstraint = "", calculateScale, scaleGuess,
@@ -1047,6 +1062,7 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
           If[FlexibleSUSY`FSWeakMixingAngleInput === Automatic,
              If[WeinbergAngle`CheckMuonDecayRunning[],
                 FlexibleSUSY`FSWeakMixingAngleInput = FlexibleSUSY`FSFermiConstant,
+                WarnAboutWeakMixingAngleFromMW[];
                 FlexibleSUSY`FSWeakMixingAngleInput = FlexibleSUSY`FSMassW
                ];
             ];
@@ -1167,6 +1183,7 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
           If[FlexibleSUSY`FSWeakMixingAngleInput === Automatic,
              If[WeinbergAngle`CheckMuonDecayRunning[],
                 FlexibleSUSY`FSWeakMixingAngleInput = FlexibleSUSY`FSFermiConstant,
+                WarnAboutWeakMixingAngleFromMW[];
                 FlexibleSUSY`FSWeakMixingAngleInput = FlexibleSUSY`FSMassW
                ];
             ];

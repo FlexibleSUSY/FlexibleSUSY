@@ -408,6 +408,17 @@ the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
  ``Automatic`` (default) (recommended)  chose most precise method automatically                
 ====================================== =======================================================
 
+With ``Automatic``, the weak mixing angle is calculated from
+:math:`G_F` if FlexibleSUSY's :math:`\Delta r` calculation supports the
+model, and otherwise from :math:`M_W`, with a warning during the code
+generation that gives the reason.  :math:`\Delta r` needs, among other
+things, the 3 light neutrinos of the SM (no additional neutrino mass
+eigenstates) and the SM-like VEV defined through the VEVs of the model
+(in SARAH's ``parameters.m``, e.g. ``DependenceSPheno -> Sqrt[v1^2 +
+v2^2]`` for the parameter with ``Description -> "EW-VEV"``).  Models
+for which :math:`\Delta r` isn't possible should set ``FSMassW``
+explicitly.
+
 Example: Automatically chose most precise method to determine the weak
 mixing angle::
 
