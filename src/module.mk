@@ -242,6 +242,12 @@ $(FUTI).a : $(FUTI).o
 	$(Q)$(MSG)
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(FUTI).o
 
+# configure puts the absolute path of the library into FUTILIBS, a
+# prerequisite of executables.  Make it an alias of the relative name,
+# so that make, including `make -n', sees that the executables are out
+# of date when the library is rebuilt.
+$(ABSBASEDIR)/$(FUTI).a : $(FUTI).a ;
+
 $(FUTI).o : $(FUTI).f90
 	$(Q)$(MSG)
 	$(Q)$(FC) $(FFLAGS) $(FSTD) $(FMOD) src -c $< -o $(FUTI).o
@@ -297,6 +303,9 @@ $(LOOP_HDR) $(LOOP_SRC) : $(COLLWRAP).a
 $(COLLWRAP).a : $(COLLWRAP).o
 	$(Q)$(MSG)
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(COLLWRAP).o
+
+# alias of the absolute path in LOOPFUNCLIBS (see FUTI above)
+$(ABSBASEDIR)/$(COLLWRAP).a : $(COLLWRAP).a ;
 
 $(COLLWRAP).o : $(COLLWRAP).f90
 	$(Q)$(MSG)

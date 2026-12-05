@@ -91,12 +91,34 @@ New features
   ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
   50% longer to compile.
 
+* Faster calculation of the weak mixing angle: the BSM box, vertex and
+  external wave-function corrections to the muon decay (Δr), which
+  depend on the model but not on the iterated sin(theta_W), are now
+  calculated once per determination of theta_W instead of in every
+  iteration.  This makes a spectrum point about 30% faster in the MSSM
+  and MRSSM2 and 20% faster in the MSSMCPV.  The results don't change.
+
+* HiggsTools: the HiggsBounds and HiggsSignals datasets are now loaded
+  once per process and path, and reused by later calls.  In the
+  Mathematica interface (``FS<Model>CallHiggsTools``) a call now takes
+  about 1 ms instead of 0.5 s (HBDataSet 1.7) after the first one,
+  which speeds up parameter scans.  The results don't change.  Changes
+  of the dataset files are only seen after restarting the kernel.
+
 * Faster calculation of the weak mixing angle: the BSM vertex and box
   corrections to the muon decay (Δr) now calculate each coupling and
   loop function once instead of in every iteration of the innermost
   sum.  This makes the Δr calculation about 1.8 times faster and a
   spectrum point about 10% faster in the MSSM and MSSMCPV (8% in the
   MRSSM2).  The results don't change.
+
+* Faster RG running: each beta function now calculates the matrix
+  products that several of its terms start with (such as
+  ``Yd.adjoint()*Yd``) once and builds the longer products from them,
+  instead of multiplying out every product again.  The RG running needs
+  about 45% fewer instructions in the MSSM with 3-loop beta functions
+  (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
+  results change only at the level of rounding errors.
 
 * Faster calculation of the anomalous magnetic moments a_l: they are
   calculated at the mass of the lightest charged BSM particle, and the
@@ -122,6 +144,22 @@ New features
   coupling are skipped as early as possible.  In the MRSSM2, mu -> e
   conversion is calculated about 1.9 times faster and mu -> 3e 1.6
   times faster.  The results don't change.
+
+* Faster loop function B0 of the softsusy loop library
+  (``FlexibleSUSY[31] = 0``) at non-zero momentum: it now needs complex
+  arithmetic only between the two thresholds, |m1 - m2| < p < m1 + m2.
+  B0 is about 2.7 times faster, and a spectrum point about 12% faster in
+  the SM and about 9% faster in the MSSM.  B0 is also more precise now (see
+  "Fixed bugs").
+
+* Faster loop functions at zero momentum (B0, C0, D0, C00, D00 and the
+  derivative of B0 in the softsusy library): their divided differences
+  now evaluate each logarithm once instead of once per path of the
+  recursion, use x*x instead of std::pow, and truncate the Taylor series
+  for nearly degenerate masses where the remaining terms are negligible.
+  This makes a spectrum point about 17% faster in the MSSM and 10%
+  faster in the MSSMCPV.  The results change only at the level of
+  rounding errors.
 
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
@@ -154,8 +192,88 @@ New features
   codes of their final state.  Before, their order depended on the
   version of Boost.  The widths don't change.
 
+* When the low-energy observables can't be calculated, the ``OBSINFO``
+  block now says why: an error during the calculation shows its message
+  instead of "unknown exception thrown", and a failed RG running to the
+  scale of the observables is reported as "RG integration failed
+  (<reason>) at Q = ... GeV", as in ``SPINFO``, instead of
+  "non-perturbative running".  In the Mathematica interface, such a
+  failure is flagged as ``FailedRGIntegration`` instead of
+  ``NonPerturbative``.
+
 Fixed bugs
 ----------
+
+* [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
+  MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the
+  tree-level decays of an octet into two different octets, such as
+  sgluon -> gluino anti-gluino.  Where this channel is open it is one
+  of the main decays: in MRSSM2 with M_phiO = 2.83 TeV and
+  M_Glu = 1.13 TeV, the total width of phiO increases from 103 to
+  178 GeV, with BR(phiO -> gluino anti-gluino) = 42%.  Loop-induced
+  decays of an octet into two different octets are still not
+  calculated (issue #260); the code generation now warns about them.
+
+* [commit XXXXXXXXX]: With COLLIER installed in a default library path
+  and ``./configure --with-loop-libraries=collier`` without
+  ``--with-collier-libdir=``, every executable failed to link
+  (undefined references to ``set_mu2_uv_impl`` etc.).
+
+* [commit XXXXXXXXX]: The code generation of the tree-level unitarity
+  constraints needed a lot of memory in models with many scalars: in
+  CSE6SSM the Mathematica kernel grew from 10 to 20 GB in this step, so
+  that the code generation could run out of memory.  It now needs about
+  1 GB there (CSE6SSM: 8 GB in total) and is faster.  The generated C++
+  expressions of the unitarity matrix can look different (up to 15%
+  longer), but give the same results.
+
+* [commit XXXXXXXXX]: The tree-level unitarity constraint in the limit
+  s -> infinity (block ``FlexibleSUSYUnitarity`` and
+  ``FS<Model>CalculateUnitarity``) gave a wrong maximum eigenvalue in
+  models with several scalars of the same kind (e.g. two CP-even
+  Higgs bosons) or with charged scalars: scattering states of two
+  identical particles were counted twice, and the amplitudes into
+  charged final states were put in the place of the conjugate final
+  state.  The result could be too large or too small (in the THDMII
+  example point 0.274 instead of 0.244, at other points 0.224 instead
+  of 0.286), so that points could be wrongly excluded or allowed, and
+  it depended on the mixing of the scalars.  With complex parameters
+  (e.g. MSSMCPV) it also depended on the arbitrary phases of the mass
+  eigenstates (by up to 3.5%).
+
+* [commit XXXXXXXXX]: The EWSB solvers ``GSLHybrid``, ``GSLHybridS``,
+  ``GSLBroyden`` and ``GSLNewton`` (and ``FSFindRoot`` constraints)
+  reported "no ewsb" (or "no root") at points where they had found the
+  solution, if the EWSB equations contain very large terms, as in models
+  with VEVs of hundreds of TeV.  For example, the example point of
+  CSE6SSM failed (issue #316); it is now valid, with Mh = 121.9 GeV.
+  The solvers now also accept a solution when the last step changed it by
+  less than 1e-10 (relative).  Other results change at most at this
+  level.
+
+* [commit XXXXXXXXX]: A parameter fixed with ``FSFindRoot`` or
+  ``FSMinimize`` from a pole mass (e.g. a quartic coupling from
+  ``MhInput - Pole[M[hh[1]]]``) was determined with pole masses calculated
+  away from the minimum of the potential, because the EWSB conditions
+  weren't solved again for each trial value.  The parameter could then
+  be wrong or the root finder could fail.  In SSMMhInput the shipped
+  example point gave "RG integration failed" (Lambdax ~ 8e4); it now
+  gives Lambdax = 0.27 and Mh = 125 GeV.
+
+* The 2-loop Barr-Zee contributions to the anomalous magnetic moment of a
+  lepton l_i also included the flavour-violating couplings of the neutral
+  scalars to l_i and another lepton l_j, although only the coupling to l_i
+  belongs to the diagram.  This changed a_l in models with
+  flavour-violating scalar-lepton couplings (e.g. a two-Higgs-doublet
+  model of type III); in a test model with Xe(2,3) = Xe(3,2) = 0.01 the
+  Barr-Zee contribution to a_mu was -7.1e-10 instead of 6.5e-11.  Models
+  with flavour-diagonal scalar-lepton couplings, such as all shipped
+  models, are not affected.
+
+* [commit XXXXXXXXX]: A model that requests the mu -> e conversion rate
+  (``LToLConversion``) in more than one nucleus, e.g. in aluminium and in
+  gold, didn't compile ("redefinition of ...").  No shipped model is
+  affected, as each calculates the rate in one nucleus only.
 
 * Models with the semi-analytic solver (``FSBVPSolvers = {
   SemiAnalyticSolver}``) ignored temporary settings (``FSTemporary[]``) in
@@ -175,6 +293,17 @@ Fixed bugs
   most for flavour-changing box diagrams, whose GIM cancellation needs these
   functions to high precision.  The same applies to B0, B22, C00 and the
   derivative of B0 at zero momentum.
+
+* The loop function B0 of the softsusy loop library (``FlexibleSUSY[31] =
+  0``, used by the shipped SLHA input files) lost precision at non-zero
+  momentum exactly at the threshold p = m1 + m2, which occurs in the photon
+  and gluon contributions to the pole masses of the SM fermions (relative
+  error 5e-4 for the electron, 1e-4 for the up quark, 2e-8 for the top
+  quark), and for momenta much larger than the masses (up to a few percent
+  for p/m ~ 1e8).  It is now precise to about 1e-13 everywhere.  As a
+  result, the pole masses of the light SM fermions change, by up to 7e-5
+  (relative) for the up quark and 2e-5 for the electron; other outputs
+  change only at the level of 1e-8.
 
 * The one-loop functions FA, FD, FH, FI, FJ, FK, FL, FM and FN of the FFV form
   factors (used for :math:`\ell \to \ell'\gamma`, the anomalous magnetic

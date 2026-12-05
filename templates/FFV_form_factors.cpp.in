@@ -236,33 +236,9 @@ std::valarray<std::complex<double>> FFV_SSF<Fj, Fi, V, SA, SB, F>::value(
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
-   // loop over all possible particle generations attached to both vertices
-   for (const auto& indexIn: index_range<VertexFBarFjSBar>()) {
-      for (const auto& indexOut: index_range<VertexFiBarFS>()) {
-
-         // cycle if generations of external fermions  are different then requested
-         const auto jFieldIndices = VertexFBarFjSBar::template indices_of_field<2>(indexIn);
-         const auto iFieldIndices = VertexFiBarFS::template indices_of_field<0>(indexOut);
-
-         if (jFieldIndices != indices_in || iFieldIndices != indices_out) {
-            continue;
-         }
-
-         // match indices of the fermion in the loop
-         const auto fermionFieldIndicesIn = VertexFBarFjSBar::template indices_of_field<0>(indexIn);
-         const auto fermionFieldIndicesOut = VertexFiBarFS::template indices_of_field<2>(indexOut);
-
-         if (fermionFieldIndicesIn != fermionFieldIndicesOut) {
-            continue;
-         }
-
-         // match indices of the scalar in the loop
-         const auto scalarFieldIndicesIn = VertexFBarFjSBar::template indices_of_field<1>(indexIn);
-         const auto scalarIndicesOut = VertexFiBarFS::template indices_of_field<1>(indexOut);
-
-         if (scalarFieldIndicesIn != scalarIndicesOut) {
-            continue;
-         }
+   // loop over the generations of the fields in the loop
+   for (const auto& scalarFieldIndicesIn: index_range<SA>()) {
+      for (const auto& fermionFieldIndicesIn: index_range<F>()) {
 
          if (discard_SM_contributions) {
             if (cxx_diagrams::isSMField<SA>(scalarFieldIndicesIn) &&
@@ -270,6 +246,9 @@ std::valarray<std::complex<double>> FFV_SSF<Fj, Fi, V, SA, SB, F>::value(
                continue;
             }
          }
+
+         const auto indexIn = concatenate(fermionFieldIndicesIn, scalarFieldIndicesIn, indices_in);
+         const auto indexOut = concatenate(indices_out, scalarFieldIndicesIn, fermionFieldIndicesIn);
 
          const auto vertexIn = VertexFBarFjSBar::evaluate(indexIn, context);
          const auto vertexOut = VertexFiBarFS::evaluate(indexOut, context);
@@ -348,31 +327,9 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
-   // loop over all possible particle generations attached to both vertices
-   for (const auto& indexIn: index_range<VertexFBarFjSBar>()) {
-      for (const auto& indexOut: index_range<VertexFiBarFS>()) {
-
-         // cycle if generations of external fermions are different then requested
-         const auto jFieldIndices = VertexFBarFjSBar::template indices_of_field<2>(indexIn);
-         const auto iFieldIndices = VertexFiBarFS::template indices_of_field<0>(indexOut);
-
-         if (jFieldIndices != indices_in || iFieldIndices != indices_out) {
-            continue;
-         }
-
-         const auto fermionFieldIndicesIn = VertexFBarFjSBar::template indices_of_field<1>(indexIn);
-         const auto fermionFieldIndicesOut = VertexFiBarFS::template indices_of_field<1>(indexOut);
-
-         if (fermionFieldIndicesIn != fermionFieldIndicesOut) {
-            continue;
-         }
-
-         const auto scalarFieldIndicesIn = VertexFBarFjSBar::template indices_of_field<0>(indexIn);
-         const auto scalarIndicesOut = VertexFiBarFS::template indices_of_field<2>(indexOut);
-
-         if (scalarFieldIndicesIn != scalarIndicesOut) {
-            continue;
-         }
+   // loop over the generations of the fields in the loop
+   for (const auto& fermionFieldIndicesIn: index_range<FA>()) {
+      for (const auto& scalarFieldIndicesIn: index_range<S>()) {
 
          if (discard_SM_contributions) {
             if (cxx_diagrams::isSMField<S>(scalarFieldIndicesIn) &&
@@ -380,6 +337,9 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
                continue;
             }
          }
+
+         const auto indexIn = concatenate(scalarFieldIndicesIn, fermionFieldIndicesIn, indices_in);
+         const auto indexOut = concatenate(indices_out, fermionFieldIndicesIn, scalarFieldIndicesIn);
 
          const auto vertexIn = VertexFBarFjSBar::evaluate(indexIn, context);
          const auto vertexOut = VertexFiBarFS::evaluate(indexOut, context);
@@ -447,33 +407,9 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
-   // loop over all possible particle generations attached to both vertices
-   for (const auto& indexIn: index_range<VertexFBarFjVBar>()) {
-      for (const auto& indexOut: index_range<VertexFiBarFV>()) {
-
-         // cycle if generations of external fermions are different then requested
-         const auto jFieldIndices = VertexFBarFjVBar::template indices_of_field<2>(indexIn);
-         const auto iFieldIndices = VertexFiBarFV::template indices_of_field<0>(indexOut);
-
-         if (jFieldIndices != indices_in || iFieldIndices != indices_out) {
-            continue;
-         }
-
-         // match indices of the fermion in the loop
-         const auto fermionFieldIndicesIn = VertexFBarFjVBar::template indices_of_field<0>(indexIn);
-         const auto fermionFieldIndicesOut = VertexFiBarFV::template indices_of_field<2>(indexOut);
-
-         if (fermionFieldIndicesIn != fermionFieldIndicesOut) {
-            continue;
-         }
-
-         // match indices of the vector in the loop
-         const auto vectorFieldIndicesIn = VertexFBarFjVBar::template indices_of_field<1>(indexIn);
-         const auto vectorFieldIndicesOut = VertexFiBarFV::template indices_of_field<1>(indexOut);
-
-         if (vectorFieldIndicesIn != vectorFieldIndicesOut) {
-            continue;
-         }
+   // loop over the generations of the fields in the loop
+   for (const auto& vectorFieldIndicesIn: index_range<VA>()) {
+      for (const auto& fermionFieldIndicesIn: index_range<F>()) {
 
          // ignore contribution if both vector and fermion are SM particles
          if (discard_SM_contributions) {
@@ -482,6 +418,9 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
                continue;
             }
          }
+
+         const auto indexIn = concatenate(fermionFieldIndicesIn, vectorFieldIndicesIn, indices_in);
+         const auto indexOut = concatenate(indices_out, vectorFieldIndicesIn, fermionFieldIndicesIn);
 
          const auto vertexIn = VertexFBarFjVBar::evaluate(indexIn, context);
          const auto vertexOut = VertexFiBarFV::evaluate(indexOut, context);
@@ -547,33 +486,12 @@ std::valarray<std::complex<double>> FFV_FFV<Fj, Fi, P, FA, FB, V>::value(
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
-   // loop over all possible particle generations attached to both vertices
-   for (const auto& indexIn: index_range<VertexFBarFjVBar>()) {
-      for (const auto& indexOut: index_range<VertexFiBarFV>()) {
+   // loop over the generations of the fields in the loop
+   for (const auto& fermionFieldIndicesIn: index_range<FA>()) {
+      for (const auto& vectorFieldIndicesIn: index_range<V>()) {
 
-         // cycle if generations of external fermions are different then requested
-         const auto jFieldIndices = VertexFBarFjVBar::template indices_of_field<2>(indexIn);
-         const auto iFieldIndices = VertexFiBarFV::template indices_of_field<0>(indexOut);
-
-         if (jFieldIndices != indices_in || iFieldIndices != indices_out) {
-            continue;
-         }
-
-         // match indices of the fermion in the loop
-         const auto fermionFieldIndicesIn = VertexFBarFjVBar::template indices_of_field<1>(indexIn);
-         const auto fermionFieldIndicesOut = VertexFiBarFV::template indices_of_field<1>(indexOut);
-
-         if (fermionFieldIndicesIn != fermionFieldIndicesOut) {
-            continue;
-         }
-
-         // match indices of the vector in the loop
-         const auto vectorFieldIndicesIn = VertexFBarFjVBar::template indices_of_field<0>(indexIn);
-         const auto vectorFieldIndicesOut = VertexFiBarFV::template indices_of_field<2>(indexOut);
-
-         if (vectorFieldIndicesIn != vectorFieldIndicesOut) {
-            continue;
-         }
+         const auto indexIn = concatenate(vectorFieldIndicesIn, fermionFieldIndicesIn, indices_in);
+         const auto indexOut = concatenate(indices_out, fermionFieldIndicesIn, vectorFieldIndicesIn);
 
          // ignore contribution if both vector and fermion are SM particles
          if (discard_SM_contributions) {
@@ -649,68 +567,51 @@ std::valarray<std::complex<double>> FFV_VSF<Fj, Fi, P, VA, GB, F>::value(
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
-   // loop over all possible particle generations attached to both vertices
-   for (const auto& indexIn: index_range<VertexFBarFjVBar>()) {
-      for (const auto& indexOut: index_range<VertexFiBarFG>()) {
+   // loop over the generations of the fields in the loop; the indices of
+   // the scalar aren't matched to those of the vector, as the scalar needn't
+   // be the would-be Goldstone boson of the vector
+   for (const auto& vectorFieldIndicesIn: index_range<VA>()) {
+      for (const auto& fermionFieldIndicesIn: index_range<F>()) {
+         const auto indexIn = concatenate(fermionFieldIndicesIn, vectorFieldIndicesIn, indices_in);
+         for (const auto& goldstoneFieldIndicesOut: index_range<GB>()) {
 
-         // cycle if generations of external fermions are different then requested
-         const auto jFieldIndices = VertexFBarFjVBar::template indices_of_field<2>(indexIn);
-         const auto iFieldIndices = VertexFiBarFG::template indices_of_field<0>(indexOut);
-
-         if (jFieldIndices != indices_in || iFieldIndices != indices_out) {
-            continue;
-         }
-
-         // match indices of the fermion in the loop
-         const auto fermionFieldIndicesIn = VertexFBarFjVBar::template indices_of_field<0>(indexIn);
-         const auto fermionFieldIndicesOut = VertexFiBarFG::template indices_of_field<2>(indexOut);
-
-         if (fermionFieldIndicesIn != fermionFieldIndicesOut) {
-            continue;
-         }
-
-         // cannot match indices if scalar is not would-be-goldstone corresponding to vector
-         const auto vectorFieldIndicesIn = VertexFBarFjVBar::template indices_of_field<1>(indexIn);
-         const auto goldstoneFieldIndicesOut = VertexFiBarFG::template indices_of_field<1>(indexOut);
-
-         // if (vectorFieldIndicesIn != goldstoneFieldIndicesOut) {
-         //    continue;
-         // }
-
-         // ignore contribution if both vector and fermion are SM particles
-         if (discard_SM_contributions) {
-            if (cxx_diagrams::isSMField<VA>(vectorFieldIndicesIn) &&
-                cxx_diagrams::isSMField<GB>(goldstoneFieldIndicesOut) &&
-                cxx_diagrams::isSMField<F>(fermionFieldIndicesIn)) {
-               continue;
+            // ignore contribution if both vector and fermion are SM particles
+            if (discard_SM_contributions) {
+               if (cxx_diagrams::isSMField<VA>(vectorFieldIndicesIn) &&
+                   cxx_diagrams::isSMField<GB>(goldstoneFieldIndicesOut) &&
+                   cxx_diagrams::isSMField<F>(fermionFieldIndicesIn)) {
+                  continue;
+               }
             }
+
+            const auto indexOut = concatenate(indices_out, goldstoneFieldIndicesOut, fermionFieldIndicesIn);
+
+            const auto vertexIn = VertexFBarFjVBar::evaluate(indexIn, context);
+            const auto vertexOut = VertexFiBarFG::evaluate(indexOut, context);
+
+            const auto indexEmit = concatenate(vectorFieldIndicesIn, goldstoneFieldIndicesOut);
+            const auto vertexEmit = VertexGBarVPBar::evaluate(indexEmit, context);
+
+            const auto mV = context.mass<VA>(vectorFieldIndicesIn);
+            const auto mG = context.mass<GB>(goldstoneFieldIndicesOut);
+            const auto mF = context.mass<F>(fermionFieldIndicesIn);
+            const auto x = Power2(mF/mV);
+            const auto y = Power2(mF/mG);
+            const auto LoopFunctionN = FN(x,y);
+
+            // scalar-vector-vector vertex
+            // check that definition and sign is correct
+            const std::complex<double> vector_boson_coupling{-vertexEmit.value()};
+
+            const std::complex<double> A1L = 0.;
+            const std::complex<double> A2L = 1./mj * vertexIn.left() * vertexOut.left() * LoopFunctionN;
+            const std::complex<double> A1R = 0.;
+            const std::complex<double> A2R = 1./mj * vertexIn.right() * vertexOut.right() * LoopFunctionN;
+
+            const std::complex<double> massFactor = Power2(1.0/mV);
+
+            res += oneOver32PiSqr * vector_boson_coupling * massFactor * std::valarray<std::complex<double>> {A1L,A1R,A2L,A2R};
          }
-
-         const auto vertexIn = VertexFBarFjVBar::evaluate(indexIn, context);
-         const auto vertexOut = VertexFiBarFG::evaluate(indexOut, context);
-
-         const auto indexEmit = concatenate(vectorFieldIndicesIn, goldstoneFieldIndicesOut);
-         const auto vertexEmit = VertexGBarVPBar::evaluate(indexEmit, context);
-
-         const auto mV = context.mass<VA>(vectorFieldIndicesIn);
-         const auto mG = context.mass<GB>(goldstoneFieldIndicesOut);
-         const auto mF = context.mass<F>(fermionFieldIndicesIn);
-         const auto x = Power2(mF/mV);
-         const auto y = Power2(mF/mG);
-         const auto LoopFunctionN = FN(x,y);
-
-         // scalar-vector-vector vertex
-         // check that definition and sign is correct
-         const std::complex<double> vector_boson_coupling{-vertexEmit.value()};
-
-         const std::complex<double> A1L = 0.;
-         const std::complex<double> A2L = 1./mj * vertexIn.left() * vertexOut.left() * LoopFunctionN;
-         const std::complex<double> A1R = 0.;
-         const std::complex<double> A2R = 1./mj * vertexIn.right() * vertexOut.right() * LoopFunctionN;
-
-         const std::complex<double> massFactor = Power2(1.0/mV);
-
-         res += oneOver32PiSqr * vector_boson_coupling * massFactor * std::valarray<std::complex<double>> {A1L,A1R,A2L,A2R};
       }
    }
 
@@ -742,68 +643,51 @@ std::valarray<std::complex<double>> FFV_SVF<Fj, Fi, P, GA, VB, F>::value(
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
-   // loop over all possible particle generations attached to both vertices
-   for (const auto& indexIn: index_range<VertexFBarFjGBar>()) {
-      for (const auto& indexOut: index_range<VertexFiBarFV>()) {
+   // loop over the generations of the fields in the loop; the indices of
+   // the scalar aren't matched to those of the vector, as the scalar needn't
+   // be the would-be Goldstone boson of the vector
+   for (const auto& goldstoneFieldIndicesIn: index_range<GA>()) {
+      for (const auto& fermionFieldIndicesIn: index_range<F>()) {
+         const auto indexIn = concatenate(fermionFieldIndicesIn, goldstoneFieldIndicesIn, indices_in);
+         for (const auto& vectorFieldIndicesOut: index_range<VB>()) {
 
-         // cycle if generations of external fermions are different then requested
-         const auto jFieldIndices = VertexFBarFjGBar::template indices_of_field<2>(indexIn);
-         const auto iFieldIndices = VertexFiBarFV::template indices_of_field<0>(indexOut);
-
-         if (jFieldIndices != indices_in || iFieldIndices != indices_out) {
-            continue;
-         }
-
-         // match indices of the fermion in the loop
-         const auto fermionFieldIndicesIn = VertexFBarFjGBar::template indices_of_field<0>(indexIn);
-         const auto fermionFieldIndicesOut = VertexFiBarFV::template indices_of_field<2>(indexOut);
-
-         if (fermionFieldIndicesIn != fermionFieldIndicesOut) {
-            continue;
-         }
-
-         // cannot match indices if scalar is not would-be-goldstone corresponding to vector
-         const auto goldstoneFieldIndicesIn = VertexFBarFjGBar::template indices_of_field<1>(indexIn);
-         const auto vectorFieldIndicesOut = VertexFiBarFV::template indices_of_field<1>(indexOut);
-
-         // if (goldstoneFieldIndicesIn != vectorFieldIndicesOut) {
-         //    continue;
-         // }
-
-         // ignore contribution if both vector and fermion are SM particles
-         if (discard_SM_contributions) {
-            if (cxx_diagrams::isSMField<GA>(goldstoneFieldIndicesIn) &&
-                cxx_diagrams::isSMField<VB>(vectorFieldIndicesOut) &&
-                cxx_diagrams::isSMField<F>(fermionFieldIndicesIn)) {
-               continue;
+            // ignore contribution if both vector and fermion are SM particles
+            if (discard_SM_contributions) {
+               if (cxx_diagrams::isSMField<GA>(goldstoneFieldIndicesIn) &&
+                   cxx_diagrams::isSMField<VB>(vectorFieldIndicesOut) &&
+                   cxx_diagrams::isSMField<F>(fermionFieldIndicesIn)) {
+                  continue;
+               }
             }
+
+            const auto indexOut = concatenate(indices_out, vectorFieldIndicesOut, fermionFieldIndicesIn);
+
+            const auto vertexIn = VertexFBarFjGBar::evaluate(indexIn, context);
+            const auto vertexOut = VertexFiBarFV::evaluate(indexOut, context);
+
+            const auto indexEmit = concatenate(goldstoneFieldIndicesIn, vectorFieldIndicesOut);
+            const auto vertexEmit = VertexVBarGPBar::evaluate(indexEmit, context);
+
+            const auto mG = context.mass<GA>(goldstoneFieldIndicesIn);
+            const auto mV = context.mass<VB>(vectorFieldIndicesOut);
+            const auto mF = context.mass<F>(fermionFieldIndicesIn);
+            const auto x = Power2(mF/mV);
+            const auto y = Power2(mF/mG);
+            const auto LoopFunctionN = FN(x,y);
+
+            // scalar-vector-vector vertex
+            // check that definition and sign is correct
+            const std::complex<double> vector_boson_coupling{-vertexEmit.value()};
+
+            const std::complex<double> A1L = 0.;
+            const std::complex<double> A2L = 1./mj * vertexIn.left() * vertexOut.right() * LoopFunctionN;
+            const std::complex<double> A1R = 0.;
+            const std::complex<double> A2R = 1./mj * vertexIn.right() * vertexOut.left() * LoopFunctionN;
+
+            const std::complex<double> massFactor = Power2(1.0/mV);
+
+            res += oneOver32PiSqr * vector_boson_coupling * massFactor * std::valarray<std::complex<double>> {A1L,A1R,A2L,A2R};
          }
-
-         const auto vertexIn = VertexFBarFjGBar::evaluate(indexIn, context);
-         const auto vertexOut = VertexFiBarFV::evaluate(indexOut, context);
-
-         const auto indexEmit = concatenate(goldstoneFieldIndicesIn, vectorFieldIndicesOut);
-         const auto vertexEmit = VertexVBarGPBar::evaluate(indexEmit, context);
-
-         const auto mG = context.mass<GA>(goldstoneFieldIndicesIn);
-         const auto mV = context.mass<VB>(vectorFieldIndicesOut);
-         const auto mF = context.mass<F>(fermionFieldIndicesIn);
-         const auto x = Power2(mF/mV);
-         const auto y = Power2(mF/mG);
-         const auto LoopFunctionN = FN(x,y);
-
-         // scalar-vector-vector vertex
-         // check that definition and sign is correct
-         const std::complex<double> vector_boson_coupling{-vertexEmit.value()};
-
-         const std::complex<double> A1L = 0.;
-         const std::complex<double> A2L = 1./mj * vertexIn.left() * vertexOut.right() * LoopFunctionN;
-         const std::complex<double> A1R = 0.;
-         const std::complex<double> A2R = 1./mj * vertexIn.right() * vertexOut.left() * LoopFunctionN;
-
-         const std::complex<double> massFactor = Power2(1.0/mV);
-
-         res += oneOver32PiSqr * vector_boson_coupling * massFactor * std::valarray<std::complex<double>> {A1L,A1R,A2L,A2R};
       }
    }
 

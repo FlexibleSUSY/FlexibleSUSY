@@ -25,6 +25,7 @@
 #include <iostream>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace flexiblesusy {
 
@@ -149,7 +150,7 @@ void Command_line_options::reset()
  * @return true, if str starts with prefix, false otherwise
  */
 bool Command_line_options::get_parameter_value(const std::string& str,
-                                               const std::string& prefix,
+                                               std::string_view prefix,
                                                double& parameter)
 {
    if (str.starts_with(prefix)) {
@@ -170,7 +171,7 @@ bool Command_line_options::get_parameter_value(const std::string& str,
  * @return true, if str starts with prefix, false otherwise
  */
 bool Command_line_options::get_parameter_value(const std::string& str,
-                                               const std::string& prefix,
+                                               std::string_view prefix,
                                                int& parameter)
 {
    if (str.starts_with(prefix)) {

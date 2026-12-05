@@ -2522,7 +2522,7 @@ check_collier_libs() {
       local COLLIERLIBS_="-lcollier"
       if [ -z "$collier_lib_dir" ]; then
          # assume that the linker will look in the default paths
-         COLLIERLIBS=" $COLLIERLIBS_ "
+         COLLIERLIBS="$ABSBASEDIR/src/loop_libraries/libcollier_wrapper.a $COLLIERLIBS_"
       else
          COLLIERLIBS="$ABSBASEDIR/src/loop_libraries/libcollier_wrapper.a -L$collier_lib_dir -Wl,-rpath,$collier_lib_dir $COLLIERLIBS_"
       fi

@@ -19,7 +19,6 @@
 #ifndef FIXED_POINT_ITERATOR_H
 #define FIXED_POINT_ITERATOR_H
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <string>
@@ -196,10 +195,7 @@ private:
    int fixed_point_iterator_iterate();
    void print_state(std::size_t) const;
 
-   static bool is_finite(const Vector_t& v) {
-      return std::any_of(v.data(), v.data() + v.size(),
-                         [](double x) { return std::isfinite(x); });
-   }
+   static bool is_finite(const Vector_t& v) { return v.allFinite(); }
 };
 
 /**

@@ -315,7 +315,10 @@ MSSM with extra matter or R-parity violation
      - MSSM with two extra generations of (inert) Higgs doublets.
    * - TMSSM
      - TMSSM
-     - MSSM extended by an SU(2) triplet.
+     - MSSM extended by an SU(2) triplet. The EWSB conditions fix
+       :math:`\mu_\text{eff} = \mu + \lambda v_T/2` up to its sign, so
+       MINPAR 4 (``SignMu``) is the sign of :math:`\mu_\text{eff}`, not of
+       :math:`\mu`; :math:`\mu` itself can have either sign.
    * - munuSSM
      - munuSSM
      - :math:`\mu\nu`\ SSM: R-parity violation with right-handed
@@ -366,7 +369,11 @@ NMSSM and singlet extensions of the MSSM
    * - SMSSM
      - SMSSM
      - General singlet extension of the MSSM (no :math:`Z_3` symmetry);
-       the linear soft term :math:`L_1` is an EWSB output.
+       the linear soft term :math:`L_1` is an EWSB output. The EWSB
+       conditions fix :math:`\mu_\text{eff} = \mu + \lambda v_S/\sqrt{2}`
+       up to its sign, so MINPAR 4 (``SignMu``) is the sign of
+       :math:`\mu_\text{eff}`, not of :math:`\mu`; :math:`\mu` itself can
+       have either sign.
    * - NUTSMSSM
      - SMSSM
      - SMSSM with non-universal parameters and soft Higgs masses from

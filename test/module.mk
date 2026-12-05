@@ -177,6 +177,7 @@ endif
 ifeq ($(WITH_MSSM), yes)
 TEST_META += \
 		$(DIR)/test_MSSM_colour_factors.m \
+		$(DIR)/test_MSSM_decay_symmetry_factors.m \
 		$(DIR)/test_MSSM_unsupported_vertices.m
 endif
 
@@ -252,6 +253,11 @@ endif
 ifeq ($(ENABLE_LILITH), yes)
 TEST_SRC += \
 		$(DIR)/test_lilith_interface.cpp
+endif
+
+ifeq ($(ENABLE_HIGGSTOOLS), yes)
+TEST_SRC += \
+		$(DIR)/test_HiggsTools_datasets.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -428,6 +434,11 @@ TEST_SRC += \
 		$(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
+ifeq ($(WITH_SSMMhInput), yes)
+TEST_SRC += \
+		$(DIR)/test_SSMMhInput_spectrum.cpp
+endif
+
 ifeq ($(WITH_THDMII) $(FLEXIBLEDECAY_THDMII), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
@@ -437,6 +448,11 @@ ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
 		$(DIR)/test_THDMII_FlexibleDecay.cpp
 endif
+endif
+
+ifeq ($(WITH_THDMII),yes)
+TEST_SRC += \
+		$(DIR)/test_THDMII_unitarity.cpp
 endif
 
 ifeq ($(ENABLE_GM2CALC) $(WITH_THDMII),yes yes)
@@ -598,6 +614,7 @@ ifeq ($(WITH_MSSM),yes)
 TEST_SH += \
 		$(DIR)/test_standalone.sh
 TEST_SRC += \
+		$(DIR)/test_MSSM_beta_function_benchmark.cpp \
 		$(DIR)/test_MSSM_self_energy_matrices.cpp
 endif
 ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
@@ -631,7 +648,8 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_slha_input.cpp \
 		$(DIR)/test_CMSSM_two_loop_spectrum.cpp \
 		$(DIR)/test_CMSSM_info.cpp \
-		$(DIR)/test_CMSSM_mw_calculation.cpp
+		$(DIR)/test_CMSSM_mw_calculation.cpp \
+		$(DIR)/test_CMSSM_symmetric_beta.cpp
 endif
 
 ifeq ($(WITH_NMSSM),yes)
@@ -764,6 +782,7 @@ endif
 ifeq ($(WITH_MSSMCPV),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSMCPV_rephasing_invariance.cpp \
+		$(DIR)/test_MSSMCPV_unitarity.cpp \
 		$(DIR)/test_MSSMCPV_gluino_phase.cpp \
 		$(DIR)/test_MSSMCPV_amm_complex.cpp
 TEST_META += \
@@ -984,6 +1003,13 @@ $(DIR)/test_lilith_interface.d $(DIR)/test_lilith_interface.x: CPPFLAGS += $(PYT
 # HIGGSTOOLSLIBS need each other, so libflexisusy is repeated after it,
 # followed by the archives it needs (loop library wrappers, Fortran utils)
 $(DIR)/test_lilith_interface.x: $(DIR)/test_lilith_interface.o
+		@$(MSG)
+		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
+		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
+		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
+
+# see test_lilith_interface.x
+$(DIR)/test_HiggsTools_datasets.x: $(DIR)/test_HiggsTools_datasets.o
 		@$(MSG)
 		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
 		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
@@ -1226,6 +1252,8 @@ endif
 
 $(DIR)/test_MSSM_FlexibleDecay.x: $(LIBMSSM)
 
+$(DIR)/test_MSSM_beta_function_benchmark.x: $(LIBMSSM)
+
 $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
@@ -1237,6 +1265,8 @@ $(DIR)/test_MSSMCPV_gluino_phase.x: $(LIBMSSMCPV)
 $(DIR)/test_MSSMCPV_amm_complex.x: $(LIBMSSMCPV)
 
 $(DIR)/test_MSSMCPV_rephasing_invariance.x: $(LIBMSSMCPV)
+
+$(DIR)/test_MSSMCPV_unitarity.x: $(LIBMSSMCPV)
 
 $(DIR)/test_MSSMCPV_rephasing_observables.x: $(LIBMSSMCPV)
 
@@ -1265,6 +1295,8 @@ $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
+
+$(DIR)/test_CMSSM_symmetric_beta.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_info.x: $(LIBCMSSM)
 
@@ -1368,6 +1400,8 @@ $(DIR)/test_SMSSM_ewsb.x: $(LIBSMSSM)
 $(DIR)/test_SMSSM_one_loop_spectrum.x: $(LIBSMSSM)
 
 $(DIR)/test_SMSSM_tree_level_spectrum.x: $(LIBSMSSM)
+
+$(DIR)/test_SSMMhInput_spectrum.x: $(LIBSSMMhInput)
 
 $(DIR)/test_NUTNMSSM_spectrum.x: $(LIBNUTNMSSM)
 
@@ -1486,6 +1520,8 @@ $(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.x: $(LIBSSMSemiAnalytic)
 $(DIR)/test_SSMSemiAnalytic_consistent_solutions.x: $(LIBSSMSemiAnalytic) $(LIBSSM)
 
 $(DIR)/test_THDMII_FlexibleDecay.x: $(LIBTHDMII)
+
+$(DIR)/test_THDMII_unitarity.x: $(LIBTHDMII)
 
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_ewsb.x: $(LIBTHDMIIEWSBAtMZSemiAnalytic)
 

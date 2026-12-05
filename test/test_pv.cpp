@@ -310,6 +310,44 @@ BOOST_AUTO_TEST_CASE(test_negative_m2)
 // boxes), against the divided differences C0 = -g[m1^2, m2^2, m3^2],
 // D0 = -g[m1^2, .., m4^2] (g = x log x), D00 = -k[m1^2, .., m4^2]/4
 // (k = x^2 log x) evaluated with 80 digits (mpmath)
+// Re B0(p^2, m1^2, m2^2) of softsusy::b0 for p != 0 in all kinematic regions,
+// compared with the exact expression evaluated with 50 digits (mpmath)
+BOOST_AUTO_TEST_CASE(test_softsusy_b0_regions)
+{
+   struct Point {
+      double p, m1, m2, q, b0;
+   };
+
+   const Point points[] = {
+      {100., 200., 500., 300., -0.35751644997026805799}, // p < m2 - m1
+      {400., 200., 500., 300.,
+       -0.12797240591601202191},                        // m2 - m1 < p < m1 + m2
+      {900., 200., 500., 300., 0.70334164278422216359}, // p > m1 + m2
+      {700., 200., 500., 300., 1.5019434563961072423},  // p = m1 + m2
+      {300., 200., 500., 300., -0.24337222336418811999}, // p = m2 - m1
+      {100., 0., 500., 300., -0.0013791160181044757209}, // m1 = 0, p < m2
+      {500., 0., 500., 300., 0.97834875246801863359},    // m1 = 0, p = m2
+      {900., 0., 500., 300., 0.42078519088099252109},    // m1 = 0, p > m2
+      {900., 0., 0., 300., -0.19722457733621938279},     // m1 = m2 = 0
+      {1., 500., 500., 300., -1.0216505808650480329},    // degenerate, small p
+      {1., 500., 500.001, 300., -1.0216525808657146515}, // nearly degenerate
+      {1., 1e-3, 1000., 300., -1.4079451086793363657}, // hierarchical, small p
+      {2000., 1e-3, 1000., 300., -1.231904825142952825}, // hierarchical, p > m2
+      {100., 0.000511, 0.000511, 173., 3.0962428183442311629}, // p >> m1 = m2
+      {100., 1e-10, 1e-10, 173., 3.0962428170193751578}, // p >> m1 = m2 (tiny)
+      {100., 0., 0.0024, 173., 3.0962428298497253078},   // m1 = 0, p >> m2
+   };
+
+   for (const auto& pt : points) {
+      BOOST_TEST_MESSAGE("p = " << pt.p << ", m1 = " << pt.m1
+                                << ", m2 = " << pt.m2);
+      BOOST_CHECK_CLOSE_FRACTION(softsusy::b0(pt.p, pt.m1, pt.m2, pt.q), pt.b0,
+                                 1e-14);
+      BOOST_CHECK_CLOSE_FRACTION(softsusy::b0(pt.p, pt.m2, pt.m1, pt.q), pt.b0,
+                                 1e-14);
+   }
+}
+
 BOOST_AUTO_TEST_CASE(test_zero_momentum_nearly_degenerate)
 {
    struct Data {
