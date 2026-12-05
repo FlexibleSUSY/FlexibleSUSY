@@ -93,6 +93,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/cxx_qft/vertices.hpp \
 		$(DIR)/database.hpp \
 		$(DIR)/decays/decay.hpp \
+		$(DIR)/decays/decay_channel.hpp \
 		$(DIR)/decays/decay_amplitudes.hpp \
 		$(DIR)/decays/decay_functions.hpp \
 		$(DIR)/decays/flexibledecay_problems.hpp \

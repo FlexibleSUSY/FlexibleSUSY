@@ -240,6 +240,10 @@ PDGIdsOfField[field_] :=
       If[IntegerQ[pdgs], {pdgs}, pdgs]
    ];
 
+(* number of the first generations of a field that are Goldstone bosons *)
+NumberOfGoldstones[field_] :=
+   Min[TreeMasses`GetDimensionStartSkippingGoldstones[field] - 1, TreeMasses`GetDimension[field]];
+
 CreateFields[potentialLSPParticles_List] :=
   Module[{fields, scalars, fermions, vectors, ghosts},
        fields = TreeMasses`GetParticles[];
@@ -259,6 +263,8 @@ CreateFields[potentialLSPParticles_List] :=
                    "}, {" <> StringRiffle[ToString /@ IndexBoundsForField[#][[2]], ", "] <> "}};\n" <>
               "static constexpr int numberOfGenerations = " <>
                    ToString @ TreeMasses`GetDimension[#] <> ";\n" <>
+              "static constexpr int numberOfGoldstones = " <>
+                   ToString @ NumberOfGoldstones[#] <> ";\n" <>
               "static constexpr std::array<bool, " <> ToString @ TreeMasses`GetDimension[#] <>
                    "> sm_flags{" <>
                    If[TreeMasses`GetDimension[#] === 1,
