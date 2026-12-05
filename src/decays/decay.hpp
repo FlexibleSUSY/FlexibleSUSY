@@ -358,7 +358,9 @@ constexpr double squared_color_generator() noexcept {
          // average: 1/8
          return 40/24.;
       }
-      // 8 -> 8, 8 with differnt particles in the final state
+      // 8 -> 8, 8 with different particles in the final state: only
+      // generated at tree level, where the vertex is proportional to f
+      // (a loop-induced amplitude would have an f and a d part)
       else if constexpr (
          cxx_diagrams::fields::is_octet<FieldOut1> && cxx_diagrams::fields::is_octet<FieldOut2> && !std::is_same_v<FieldOut1, FieldOut2>
       ) {
