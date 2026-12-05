@@ -52,6 +52,20 @@ to C form";
 CreateTreeLevelEwsbSolver::usage="Converts tree-level EWSB solutions
 to C form";
 
+GetNumericalSignInputs::usage="GetNumericalSignInputs[parametersFixedByEWSB,
+ewsbSolution, freePhases] returns {i, Sign[p]} for each EWSB output
+parameter p (at position i) that has an input parameter Sign[p] and
+is solved only numerically (no analytic EWSB solution, so no free
+phase).";
+
+ImposeSignInputsOnInitialGuess::usage="ImposeSignInputsOnInitialGuess[signInputs,
+arrayName] creates C++ code that gives the entries of the initial
+guess the signs requested by the inputs Sign[p].";
+
+CheckSignsOfEWSBSolution::usage="CheckSignsOfEWSBSolution[signInputs]
+creates C++ code that rejects a numerical EWSB solution (status FAIL)
+whose signs differ from those requested by the inputs Sign[p].";
+
 CreateEWSBRootFinders::usage="Creates comma separated list of GSL root
 finders";
 
@@ -942,6 +956,47 @@ CreateEWSBRootFinder[rootFinder_ /; rootFinder === FlexibleSUSY`GSLBroyden] :=
 
 CreateEWSBRootFinder[rootFinder_ /; rootFinder === FlexibleSUSY`GSLNewton] :=
     CreateNewEWSBRootFinder[] <> "Root_finder<number_of_ewsb_equations>::GSLNewton)";
+
+GetNumericalSignInputs[parametersFixedByEWSB_List, ewsbSolution_List, freePhases_List] :=
+    Module[{inputs = Parameters`GetInputParameters[], idx},
+           If[ewsbSolution =!= {}, Return[{}]];
+           idx = Select[Range[Length[parametersFixedByEWSB]],
+                        MemberQ[inputs, Sign[parametersFixedByEWSB[[#]]]] &&
+                        FindFreePhase[parametersFixedByEWSB[[#]], freePhases] === Null &];
+           {#, Sign[parametersFixedByEWSB[[#]]]}& /@ idx
+          ];
+
+Utils`MakeUnknownInputDefinition[GetNumericalSignInputs];
+
+ImposeSignInputsOnInitialGuess[signInputs_List, arrayName_String:"x_init"] :=
+    StringJoin[
+       (arrayName <> "[" <> ToString[#[[1]] - 1] <> "] = Sign(INPUT(" <>
+        CConversion`ToValidCSymbolString[#[[2]]] <> "))*Abs(" <>
+        arrayName <> "[" <> ToString[#[[1]] - 1] <> "]);\n")& /@ signInputs
+    ];
+
+CheckSignsOfEWSBSolution[{}] := "";
+
+CheckSignsOfEWSBSolution[signInputs_List] :=
+    "if (status == EWSB_solver::SUCCESS) {\n" <>
+    TextFormatting`IndentText[
+       "const auto& model = model_to_solve;\n" <>
+       "const auto solution = solver->get_solution();\n" <>
+       "// reject a solution with signs other than requested by the input\n" <>
+       "if (" <>
+       Utils`StringJoinWithSeparator[
+          ("Sign(INPUT(" <> CConversion`ToValidCSymbolString[#[[2]]] <> "))*solution(" <>
+           ToString[#[[1]] - 1] <> ") < 0")& /@ signInputs,
+          " ||\n    "] <> ") {\n" <>
+       TextFormatting`IndentText[
+          "VERBOSE_MSG(\"\\t\\t\\t\" << solver->name() << \" found a solution with signs other than requested by " <>
+          Utils`StringJoinWithSeparator[CConversion`ToValidCSymbolString[#[[2]]]& /@ signInputs, ", "] <>
+          ": \" << solution.transpose());\n" <>
+          "status = EWSB_solver::FAIL;\n"
+       ] <>
+       "}\n"
+    ] <>
+    "}\n";
 
 CreateEWSBRootFinders[{}] :=
     Block[{},
