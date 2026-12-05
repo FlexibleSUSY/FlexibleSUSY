@@ -1,0 +1,95 @@
+#!/bin/sh
+
+# Runs a Wolfram Language script with a Mathematica kernel that reads
+# its input from stdin (math, MathKernel, WolframKernel):
+#
+#    run_mathematica.sh [--log=<file>] <kernel> <script.m>
+#
+# If the licence has no free kernel (e.g. with make -j, or while
+# another kernel runs), the kernel prints a password error for each
+# entry of its password file and quits.  Then this script waits and
+# tries again, every ${RUN_MATHEMATICA_WAIT} seconds (default 15), at
+# most ${RUN_MATHEMATICA_TRIES} times (default 40, i.e. 10 minutes).
+#
+# The output of the kernel goes to stdout, or to <file> with --log.  On
+# stdout, the output is held back until the kernel has started (its
+# first input prompt), so that the password errors of a kernel without
+# a licence aren't printed, unless the last try fails.
+#
+# The exit status is that of the kernel, or 1 if it got no licence.
+
+log=""
+
+case "$1" in
+    --log=*) log="${1#--log=}"; shift ;;
+esac
+
+if [ $# -ne 2 ]; then
+    echo "Usage: $0 [--log=<file>] <kernel> <script.m>" >&2
+    exit 1
+fi
+
+math="$1"
+script="$2"
+wait_time="${RUN_MATHEMATICA_WAIT:-15}"
+max_tries="${RUN_MATHEMATICA_TRIES:-40}"
+no_licence="cannot find a valid password"
+
+status_file="$(mktemp)" || exit 1
+output_file="$(mktemp)" || { rm -f "$status_file"; exit 1; }
+trap 'rm -f "$status_file" "$output_file"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# Runs the kernel once; returns 75 if it got no licence, otherwise its
+# exit status.  $1 = 1 to print the output of a kernel without licence.
+run_once() {
+    if [ -n "$log" ]; then
+        printf "%s" "Get[\"${script}\"]; Quit[]" | "$math" > "$log" 2>&1
+        status=$?
+        if grep -q "$no_licence" "$log"; then
+            return 75
+        fi
+        return $status
+    fi
+
+    # Hold back the output until the first input prompt, which the
+    # kernel prints only after it got a licence, then pass the rest on
+    # unchanged with cat (also lines that are updated with \r).
+    { printf "%s" "Get[\"${script}\"]; Quit[]" | "$math" 2>&1; echo $? > "$status_file"; } | \
+        (
+            : > "$output_file"
+            while IFS= read -r line || [ -n "$line" ]; do
+                printf "%s\n" "$line" >> "$output_file"
+                case "$line" in
+                    *"In[1]:="*) cat "$output_file"; exec cat ;;
+                esac
+            done
+            if grep -q "$no_licence" "$output_file"; then
+                [ "$1" = 1 ] && cat "$output_file"
+                exit 75
+            fi
+            cat "$output_file"
+        )
+    filter_status=$?
+    if [ $filter_status -eq 75 ]; then
+        return 75
+    fi
+    status="$(cat "$status_file")"
+    return "${status:-1}"
+}
+
+try=1
+while :; do
+    last=0
+    [ $try -ge "$max_tries" ] && last=1
+    run_once $last
+    status=$?
+    [ $status -ne 75 ] && exit $status
+    if [ $last -eq 1 ]; then
+        echo "Error: no free Mathematica licence for ${script}, gave up after ${try} tries." >&2
+        exit 1
+    fi
+    [ $try -eq 1 ] && echo "No free Mathematica licence for ${script}, waiting ..."
+    try=$((try + 1))
+    sleep "$wait_time"
+done
