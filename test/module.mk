@@ -1221,20 +1221,17 @@ $(DIR)/test_looplibrary_fflite.cpp: $(DIR)/test_looplibrary.cpp.in
 $(DIR)/test_looplibrary_fflite.x: CPPFLAGS += -DLIBRARY_TYPE=3
 endif
 
-TEST_MSG = printf "\033[1;36m<<test<<\033[1;0m %s\n" "$<"
-
 # Creates a test source file $@ from the Mathematica script $<.  The
 # output of Mathematica (SARAH, FlexibleSUSY, ...) goes to a log file
-# and is printed only if $@ isn't created.  With make -j, several test
+# and is printed only if $@ isn't created, so that a successful step
+# prints only its "Building" line, as the others.  With make -j, several test
 # sources are created at once; $(RUN_MATHEMATICA) waits for a free
 # licence.
 TEST_META_SRC_LOG = $(@:.cpp=.meta.log)
 CREATE_TEST_META_SRC = \
 	rm -f $@; \
 	$(RUN_MATHEMATICA) --log=$(TEST_META_SRC_LOG) "$(MATH)" "$<"; \
-	if [ -f $@ ]; then \
-		grep ">>test>>" $(TEST_META_SRC_LOG); \
-	else \
+	if [ ! -f $@ ]; then \
 		cat $(TEST_META_SRC_LOG); \
 		echo "Error: $< didn't create $@ (output in $(TEST_META_SRC_LOG))"; \
 		exit 1; \
@@ -1246,7 +1243,6 @@ $(DIR)/test_SM_cxxdiagrams.o $(DIR)/test_SM_cxxdiagrams.d: CPPFLAGS += -Itest/SO
 $(DIR)/test_SM_cxxdiagrams.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_cxxdiagrams.cpp : $(DIR)/test_SM_cxxdiagrams.meta $(DIR)/test_SM_cxxdiagrams.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
 	@$(MSG)
-	@$(TEST_MSG)
 	@$(CREATE_TEST_META_SRC)
 
 endif
@@ -1260,7 +1256,6 @@ $(DIR)/test_MRSSM2_l_to_l_conversion.o $(DIR)/test_MRSSM2_l_to_l_conversion.d: C
 $(DIR)/test_MRSSM2_l_to_l_conversion.x: $(LIBMRSSM2) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)
 $(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC)
 	@$(MSG)
-	@$(TEST_MSG)
 	@$(CREATE_TEST_META_SRC)
 
 endif
@@ -1272,14 +1267,12 @@ $(DIR)/test_SM_npointfunctions.o $(DIR)/test_SM_npointfunctions.d: CPPFLAGS += $
 $(DIR)/test_SM_npointfunctions.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_npointfunctions.cpp : $(DIR)/test_SM_npointfunctions.meta $(DIR)/test_SM_npointfunctions.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
 	@$(MSG)
-	@$(TEST_MSG)
 	@$(CREATE_TEST_META_SRC)
 
 $(DIR)/test_SM_matching_selfenergy_Fd.o $(DIR)/test_SM_matching_selfenergy_Fd.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_SM_matching_selfenergy_Fd.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_matching_selfenergy_Fd.cpp : $(DIR)/test_SM_matching_selfenergy_Fd.meta $(DIR)/test_SM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
 	@$(MSG)
-	@$(TEST_MSG)
 	@$(CREATE_TEST_META_SRC)
 
 endif
@@ -1289,7 +1282,6 @@ $(DIR)/test_MSSM_npointfunctions.o $(DIR)/test_MSSM_npointfunctions.d: CPPFLAGS 
 $(DIR)/test_MSSM_npointfunctions.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_MSSM_npointfunctions.cpp : $(DIR)/test_MSSM_npointfunctions.meta $(DIR)/test_MSSM_npointfunctions.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
 	@$(MSG)
-	@$(TEST_MSG)
 	@$(CREATE_TEST_META_SRC)
 
 $(DIR)/test_MSSM_matching_selfenergy_Fd.o $(DIR)/test_MSSM_matching_selfenergy_Fd.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
@@ -1298,7 +1290,6 @@ $(DIR)/test_MSSM_matching_selfenergy_Fd.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_L
 $(DIR)/test_MSSM_lfv_decoupling.x: $(LIBMSSM)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp : $(DIR)/test_MSSM_matching_selfenergy_Fd.meta $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
 	@$(MSG)
-	@$(TEST_MSG)
 	@$(CREATE_TEST_META_SRC)
 
 endif
