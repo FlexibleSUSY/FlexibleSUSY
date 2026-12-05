@@ -269,7 +269,13 @@ Building a FlexibleSUSY model
 
        make
 
-   Use ``make -j<N>`` to use ``<N>`` CPU cores.  Each build step is
+   Use ``make -j<N>`` to use ``<N>`` CPU cores.  At most as many code
+   generations as the Mathematica licence allows kernels run at once
+   (``RUN_MATHEMATICA_KERNELS=<n> make`` sets a lower limit, e.g. while
+   another Mathematica session is open); the others wait.  The
+   parallel steps of a code generation use all free subkernels, or an
+   equal share when several code generations run at once;
+   ``FLEXIBLESUSY_SUBKERNELS=<n> make`` sets their number.  Each build step is
    printed with a counter ``[<step>/<total>]`` (switched off with
    ``make PROGRESS=0``), and ``make VERBOSE=1`` prints the commands.
    When ``make`` is executed, Mathematica is called, which generates

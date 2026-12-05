@@ -51,6 +51,10 @@ MODULES            += @OPTIONAL_MODULES@
 
 # Variables for Mathematica meta code
 MATH               := @MATH@
+# number of kernels the Mathematica licence allows at once:
+# config/run_mathematica.sh runs at most that many kernels at once
+# (empty = no limit)
+export RUN_MATHEMATICA_MAX_KERNELS := @MATH_MAX_KERNELS@
 SOLVERS            := @SOLVERS@
 
 # Variables for compilation

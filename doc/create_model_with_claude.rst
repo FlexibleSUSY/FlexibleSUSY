@@ -122,7 +122,10 @@ Practical notes
 
 * **Mathematica licence.** Each code generation, and each run of the
   helper script, needs one Mathematica main kernel.  Common licences
-  allow two at a time.  Don't run more at once.
+  allow two at a time.  ``make`` runs at most as many code generations
+  at once as the licence allows (others wait), but kernels started by
+  hand, e.g. the helper script, don't count towards that limit, so
+  don't run more at once.
 * **Time.** Code generation takes minutes for small models (SM-like,
   2HDM) and up to hours for large SUSY models.  Compilation of the decays
   needs several GB of memory for large models.

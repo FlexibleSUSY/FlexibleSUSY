@@ -4,6 +4,15 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* ``make -j`` with several models runs at most as many code generations
+  at once as the Mathematica licence allows kernels (as found by
+  ``configure``); the others wait for a free kernel instead of failing
+  after 10 minutes without a licence.  The limit holds across all
+  FlexibleSUSY directories of a user and can be lowered with
+  ``RUN_MATHEMATICA_KERNELS=<n>``.  Code generations running at once
+  share the parallel subkernels equally, instead of the first one
+  taking all of them; ``FLEXIBLESUSY_SUBKERNELS=<n>`` sets their number.
+
 * The code generation now warns when ``FSWeakMixingAngleInput =
   Automatic`` can't calculate the weak mixing angle from the Fermi
   constant and falls back to the W pole mass, which is less precise,
