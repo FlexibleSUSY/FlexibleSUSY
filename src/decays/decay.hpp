@@ -272,6 +272,39 @@ std::string create_process_string(
    return process_string;
 }
 
+/**
+ * Mass of a vector boson in the final state of a decay amplitude: 0 for a
+ * massless vector, the input pole mass of the Z boson (PDG code 23) for the
+ * Z, and the physical mass otherwise.
+ *
+ * The Z boson mass is an input: it fixes parameters such as the gauge
+ * couplings and the VEV, from which the pole mass is then recomputed, but
+ * the recomputed mass never recovers the input value exactly. So the input
+ * value is used for the Z boson.
+ *
+ * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
+ * @param indices field indices of the vector boson
+ */
+template <class Vector, class Context>
+double final_state_vector_mass(
+   const Context& context, double mz_pole,
+   const typename cxx_diagrams::field_indices<Vector>::type& indices)
+{
+   static_assert(cxx_diagrams::fields::is_vector<Vector>::value,
+                 "final_state_vector_mass: the field must be a vector boson");
+
+   if constexpr (cxx_diagrams::fields::is_massless<Vector>) {
+      return 0.;
+   } else {
+      const int generation = Vector::numberOfGenerations > 1 ? indices[0] : 0;
+      if (std::abs(Vector::pdgids[generation]) == 23) {
+         return mz_pole;
+      }
+      return context.template physical_mass<Vector>(indices);
+   }
+}
+
 // returns a squared color generator for a 3 point amplitude with FieldIn, FieldOut1 and FieldOut2
 // averaged over inital state colors
 // the generator is guessed from color representations of FieldIn, FieldOut1 and FieldOut2
