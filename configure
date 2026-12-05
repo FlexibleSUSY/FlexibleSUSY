@@ -1422,6 +1422,19 @@ check_boost() {
         return
     }
 
+    # name of the Boost.Test component in Conan 2 (PkgConfigDeps)
+    [ -z "$boost_inc_dir" ] && \
+    [ -z "$boost_lib_dir" ] && \
+    type pkg-config > /dev/null && \
+    [ -f boost-unit_test_framework.pc ] && \
+    {
+        message -n "Checking boost library using local boost-unit_test_framework.pc ... "
+        BOOSTFLAGS=$(PKG_CONFIG_PATH=. pkg-config boost-unit_test_framework --cflags)
+        BOOSTTESTLIBS=$(PKG_CONFIG_PATH=. pkg-config boost-unit_test_framework --libs)
+        message "ok"
+        return
+    }
+
     [ -z "$boost_inc_dir" ] && \
     [ -z "$boost_lib_dir" ] && \
     type pkg-config > /dev/null && \
@@ -2102,7 +2115,11 @@ check_gm2calc() {
         {
             message -n "Checking GM2Calc using local ${gm2calc_name}.pc ... "
             GM2CALCFLAGS=$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --cflags)
-            GM2CALCLIBS=$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --libs)
+            # GM2Calc needs only the Boost headers.  Conan's gm2calc.pc
+            # requires all of Boost, whose Boost.Test monitors
+            # (prg_exec_monitor, test_exec_monitor) linked together with
+            # unit_test_framework crash the tests at exit (double free).
+            GM2CALCLIBS=$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --libs | sed 's/ *-lboost_[^ ]*//g')
             GM2CALC_VERSION=$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --modversion)
             version_at_least "$GM2CALC_VERSION" "2.1.0" || {
                 message "not ok (version ${GM2CALC_VERSION})"
