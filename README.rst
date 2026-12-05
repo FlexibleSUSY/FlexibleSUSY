@@ -232,6 +232,10 @@ Building a FlexibleSUSY model
    already plenty of pre-installed model files in FlexibleSUSY's and
    SARAH's model directories that can be used.
 
+   With `Claude Code`_, the SARAH and FlexibleSUSY model files of a new
+   model can be created interactively from a physics description, see
+   `Creating a model with Claude Code`_.
+
 1. Create a new or re-initialize an existing FlexibleSUSY model
 
    .. code-block:: shell
@@ -1103,6 +1107,8 @@ References
 .. _nlohmann: https://github.com/nlohmann/json
 
 .. _`FlexibleSUSY model file`: doc/model_file.rst
+.. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
+.. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst

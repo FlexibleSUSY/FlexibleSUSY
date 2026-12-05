@@ -722,6 +722,7 @@ SARAH/SPheno. When in doubt about a result or a model definition:
 | Topic | Where |
 |---|---|
 | Model file variables (`FSModelName`, `EWSBOutputParameters`, boundary conditions, `FSDecayParticles`, ...) | `doc/model_file.rst` |
+| Creating a new model (SARAH + FlexibleSUSY files) with Claude: the skill, keep it up to date with pitfalls found | `.claude/skills/create-model/SKILL.md`, `doc/create_model_with_claude.rst` |
 | Shipped models, each with a one-line description and the feature it illustrates | `doc/models.rst` |
 | SLHA input entries (except `FlexibleDecay`) | `doc/slha_input.rst` |
 | FlexibleDecay: options, LibraryLink use, comparison with NMSSMCALC | `doc/observables/FlexibleDecay.rst` |
