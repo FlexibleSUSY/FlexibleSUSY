@@ -2291,7 +2291,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            (* get from generated FSParticleDecay 'objects' vertices needed in decay calculation *)
            decaysVertices = DeleteDuplicates[Flatten[Decays`GetVerticesForDecays[Last[#]]& /@ decaysLists, 1]];
            decaysVertices = SortFieldsInCp /@ decaysVertices;
-           With[{Wm = If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], Susyno`LieGroups`conj[TreeMasses`GetWBoson[]]]},
+           With[{Wm = If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, TreeMasses`GetWBoson[], Susyno`LieGroups`conj[TreeMasses`GetWBoson[]]]},
               AppendTo[decaysVertices, {TreeMasses`GetHiggsBoson[], Susyno`LieGroups`conj[Wm], Wm}]
            ];
 
@@ -2488,18 +2488,13 @@ WriteCXXDiagramClass[vertices_List, files_List,
     Module[{fields = "", cxxVerticesParts = {},
             massFunctions, physicalMassFunctions,
             unitCharge,
-            defineFieldTraits,
             sarahOutputDir = SARAH`$sarahCurrentOutputMainDir,
             outputDir, cxxDiagramsDir, createdVerticesFile, fileHandle,
-            cxxQFTVerticesFiles, realFieldsconjtraits},
+            cxxQFTVerticesFiles},
 
         massFunctions = CXXDiagrams`CreateMassFunctions[];
         physicalMassFunctions = CXXDiagrams`CreatePhysicalMassFunctions[];
-        {fields, realFieldsconjtraits} = CXXDiagrams`CreateFields[PotentialLSPParticles];
-        defineFieldTraits =
-           CXXDiagrams`CreateFieldTraitsDefinitions[
-              TreeMasses`GetParticles[], "flexiblesusy::" <> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"
-           ];
+        fields = CXXDiagrams`CreateFields[PotentialLSPParticles];
 
         If[vertices =!= {},
 
@@ -2526,10 +2521,8 @@ WriteCXXDiagramClass[vertices_List, files_List,
 
         WriteOut`ReplaceInFiles[files,
                             {"@CXXDiagrams_Fields@"                -> fields,
-                             "@CXXDiagrams_realFields@"            -> realFieldsconjtraits,
                              "@CXXDiagrams_MassFunctions@"         -> massFunctions,
                              "@CXXDiagrams_PhysicalMassFunctions@" -> physicalMassFunctions,
-                             "@defineFieldTraits@"                 -> defineFieldTraits,
                              "@CXXDiagrams_VertexPrototypes@"  ->
                                 StringRiffle[cxxVerticesParts[[All, 1]], "\n\n"],
                              Sequence @@ GeneralReplacementRules[]
@@ -3957,6 +3950,27 @@ AddEWSBSubstitutionsForSolver[solver_, currentSubs_, extraSubs_] :=
            newSubs
           ];
 
+FormatResidual[x_?NumericQ] :=
+    ToString[NumberForm[N[x], 2, NumberFormat -> (If[#3 === "", StringTrim[#1, "."],
+                                                    StringTrim[#1, "."] <> "e" <> #3]&)]];
+
+CheckUserDefinedEWSBSolution[equations_List, solution_List, substitutions_List, ewsbOutputParameters_List] :=
+    Module[{check},
+           Print["Checking the user-defined EWSB solution numerically ..."];
+           check = EWSB`CheckEWSBSolution[equations, solution, substitutions, ewsbOutputParameters];
+           Switch[check[[1]],
+                  True, Print["   The user-defined EWSB solution solves the EWSB equations",
+                              " (max. relative residual ", FormatResidual[check[[2]]], ")."],
+                  False, Utils`FSFancyWarning[
+                     "The user-defined TreeLevelEWSBSolution doesn't solve the tree-level EWSB",
+                     " equations (with tadpoles) of the model: at random parameter values the",
+                     " relative residual is up to ", FormatResidual[check[[2]]], ".",
+                     " Check the solution, e.g. the normalization of the hypercharge coupling",
+                     " (GUT-normalized g1 in FlexibleSUSY) and the signs of the tadpole terms."],
+                  _, Print["   Note: the user-defined EWSB solution could not be checked: ", check[[2]]]
+                 ];
+          ];
+
 SolveEWSBEquations[ewsbEquations_, ewsbOutputParameters_, ewsbSubstitutions_, treeLevelSolution_, treeLevelEwsbSolutionOutputFile_] :=
     Module[{i, independentEwsbEquations, ewsbSolution, freePhases},
            Print["Searching for independent EWSB equations ..."];
@@ -3990,6 +4004,7 @@ SolveEWSBEquations[ewsbEquations_, ewsbOutputParameters_, ewsbSubstitutions_, tr
               Print["Using user-defined EWSB eqs. solution"];
               freePhases = {};
               ewsbSolution = Rule[#[[1]], #[[2]]]& /@ treeLevelSolution;
+              CheckUserDefinedEWSBSolution[independentEwsbEquations, ewsbSolution, ewsbSubstitutions, ewsbOutputParameters];
              ];
            {ewsbSolution, freePhases}
           ];

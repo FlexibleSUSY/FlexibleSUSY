@@ -164,7 +164,7 @@ cxxVertexWrappers = StringJoin[Riffle[
 			"::evaluate_impl( Sequence &&model_and_indices )\n" <>
 		"{\n" <> TextFormatting`IndentText[
 			StringJoin[Riffle[
-				"auto " <> # <> " = boost::fusion::make_fused(\n" <>
+				"auto " <> # <> " = make_fused(\n" <>
 					TextFormatting`IndentText["&model_type::" <> # <> " );"] & /@
 				fsVertexCalls, "\n"]] <> "\n\n" <>
 			CXXVertexFromFSVertexCalls[

@@ -36,7 +36,7 @@ LIBPV     := $(DIR)/libpv$(MODULE_LIBEXT)
 $(LIBPV_DEP) $(LIBPV_OBJ): CPPFLAGS += $(LOOPFUNCFLAGS)
 
 ifeq ($(ENABLE_SHARED_LIBS),yes)
-$(LIBPV): $(LIBPV_OBJ)
+$(LIBPV): $(LIBPV_OBJ) | $(filter-out -%,$(LOOPFUNCLIBS))
 		@$(MSG)
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(LOOPFUNCLIBS)
 else
@@ -54,6 +54,8 @@ TEST_SRC := \
 		$(DIR)/test_decay_functions.cpp \
 		$(DIR)/test_flexibledecay_problems.cpp \
 		$(DIR)/test_decay_corrections.cpp \
+		$(DIR)/test_decays_list.cpp \
+		$(DIR)/test_final_state_vector_mass.cpp \
 		$(DIR)/test_negative_width.cpp \
 		$(DIR)/test_non_finite_width.cpp \
 		$(DIR)/test_undetected_width.cpp \
@@ -117,7 +119,8 @@ TEST_SH := \
 		$(DIR)/test_run_all_spectrum_generators.sh \
 		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_space_dir.sh \
-		$(DIR)/test_looplibrary_environment.sh
+		$(DIR)/test_looplibrary_environment.sh \
+		$(DIR)/test_numdiff.sh
 
 # needs a working (activated) Wolfram Engine
 ifeq ($(ENABLE_META),yes)
@@ -187,6 +190,7 @@ endif
 
 ifeq ($(ENABLE_THREADS),yes)
 TEST_SRC += \
+		$(DIR)/test_loop_library_threads.cpp \
 		$(DIR)/test_thread_pool.cpp
 endif
 
@@ -467,7 +471,8 @@ endif
 
 ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
-		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp
+		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
+		$(DIR)/test_GrimusNeufeld_ewsb.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -614,6 +619,7 @@ TEST_SH += \
 		$(DIR)/test_standalone.sh
 TEST_SRC += \
 		$(DIR)/test_MSSM_beta_function_benchmark.cpp \
+		$(DIR)/test_MSSM_cxx_qft_fields.cpp \
 		$(DIR)/test_MSSM_self_energy_matrices.cpp
 endif
 ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
@@ -983,6 +989,8 @@ TEST_ALL_XML  += $(TEST_META_XML)
 endif
 
 TEST_ALL_LOG  := $(TEST_ALL_XML:.xml=.log)
+# logs of the test sources created by Mathematica (CREATE_TEST_META_SRC)
+TEST_META_SRC_ALL_LOG := $(addsuffix .log,$(wildcard $(DIR)/*.meta))
 
 ifeq ($(ENABLE_LOOPTOOLS),yes)
 ifneq ($(OPERATING_SYSTEM),Darwin)
@@ -1041,6 +1049,7 @@ clean-$(MODNAME)-log:
 		$(Q)-rm -f $(TEST_XML)
 		$(Q)-rm -f $(TEST_ALL_XML)
 		$(Q)-rm -f $(TEST_ALL_LOG)
+		$(Q)-rm -f $(TEST_META_SRC_ALL_LOG)
 
 clean-$(MODNAME): clean-$(MODNAME)-dep clean-$(MODNAME)-obj \
                   clean-$(MODNAME)-lib clean-$(MODNAME)-log
@@ -1140,11 +1149,11 @@ $(DIR)/test_pv_fflite.x: $(DIR)/test_pv_crosschecks.cpp src/logger.cpp $(DIR)/pv
 		@$(MSG)
 		$(Q)$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $(call abspathx,$^) $(BOOSTTESTLIBS) $(THREADLIBS) $(FLIBS)
 
-$(DIR)/test_pv_looptools.x: $(DIR)/test_pv_crosschecks.cpp $(LIBPV)
+$(DIR)/test_pv_looptools.x: $(DIR)/test_pv_crosschecks.cpp $(LIBPV) | $(filter-out -%,$(LOOPFUNCLIBS))
 		@$(MSG)
 		$(Q)$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $(call abspathx,$^) $(LOOPFUNCLIBS) $(THREADLIBS) $(BOOSTTESTLIBS) $(FLIBS)
 
-$(DIR)/test_pv_softsusy.x: $(DIR)/test_pv_crosschecks.cpp src/numerics.o src/divided_difference.o $(LIBPV)
+$(DIR)/test_pv_softsusy.x: $(DIR)/test_pv_crosschecks.cpp src/numerics.o src/divided_difference.o $(LIBPV) | $(filter-out -%,$(LOOPFUNCLIBS))
 		@$(MSG)
 		$(Q)$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $(call abspathx,$^) $(LOOPFUNCLIBS) $(BOOSTTESTLIBS) $(GSLLIBS) $(FLIBS)
 endif
@@ -1183,7 +1192,24 @@ $(DIR)/test_looplibrary_fflite.cpp: $(DIR)/test_looplibrary.cpp.in
 $(DIR)/test_looplibrary_fflite.x: CPPFLAGS += -DLIBRARY_TYPE=3
 endif
 
-TEST_MSG = echo "\033[1;36m<<test<<\033[1;0m $<"
+TEST_MSG = printf "\033[1;36m<<test<<\033[1;0m %s\n" "$<"
+
+# Creates a test source file $@ from the Mathematica script $<.  The
+# output of Mathematica (SARAH, FlexibleSUSY, ...) goes to a log file
+# and is printed only if $@ isn't created.  With make -j, several test
+# sources are created at once; $(RUN_MATHEMATICA) waits for a free
+# licence.
+TEST_META_SRC_LOG = $(@:.cpp=.meta.log)
+CREATE_TEST_META_SRC = \
+	rm -f $@; \
+	$(RUN_MATHEMATICA) --log=$(TEST_META_SRC_LOG) "$(MATH)" "$<"; \
+	if [ -f $@ ]; then \
+		grep ">>test>>" $(TEST_META_SRC_LOG); \
+	else \
+		cat $(TEST_META_SRC_LOG); \
+		echo "Error: $< didn't create $@ (output in $(TEST_META_SRC_LOG))"; \
+		exit 1; \
+	fi
 
 ifeq ($(WITH_SM),yes)
 
@@ -1192,7 +1218,7 @@ $(DIR)/test_SM_cxxdiagrams.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) 
 $(DIR)/test_SM_cxxdiagrams.cpp : $(DIR)/test_SM_cxxdiagrams.meta $(DIR)/test_SM_cxxdiagrams.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
 	@$(MSG_NO_PROGRESS)
 	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(CREATE_TEST_META_SRC)
 
 endif
 
@@ -1206,7 +1232,7 @@ $(DIR)/test_MRSSM2_l_to_l_conversion.x: $(LIBMRSSM2) $(LIBSOFTSUSY) $(MODtest_LI
 $(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC)
 	@$(MSG_NO_PROGRESS)
 	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(CREATE_TEST_META_SRC)
 
 endif
 endif
@@ -1218,14 +1244,14 @@ $(DIR)/test_SM_npointfunctions.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTE
 $(DIR)/test_SM_npointfunctions.cpp : $(DIR)/test_SM_npointfunctions.meta $(DIR)/test_SM_npointfunctions.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
 	@$(MSG_NO_PROGRESS)
 	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(CREATE_TEST_META_SRC)
 
 $(DIR)/test_SM_matching_selfenergy_Fd.o $(DIR)/test_SM_matching_selfenergy_Fd.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_SM_matching_selfenergy_Fd.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_matching_selfenergy_Fd.cpp : $(DIR)/test_SM_matching_selfenergy_Fd.meta $(DIR)/test_SM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
 	@$(MSG_NO_PROGRESS)
 	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(CREATE_TEST_META_SRC)
 
 endif
 ifeq ($(WITH_MSSM),yes)
@@ -1235,7 +1261,7 @@ $(DIR)/test_MSSM_npointfunctions.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(L
 $(DIR)/test_MSSM_npointfunctions.cpp : $(DIR)/test_MSSM_npointfunctions.meta $(DIR)/test_MSSM_npointfunctions.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
 	@$(MSG_NO_PROGRESS)
 	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(CREATE_TEST_META_SRC)
 
 $(DIR)/test_MSSM_matching_selfenergy_Fd.o $(DIR)/test_MSSM_matching_selfenergy_Fd.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
@@ -1244,7 +1270,7 @@ $(DIR)/test_MSSM_lfv_decoupling.x: $(LIBMSSM)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp : $(DIR)/test_MSSM_matching_selfenergy_Fd.meta $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
 	@$(MSG_NO_PROGRESS)
 	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(CREATE_TEST_META_SRC)
 
 endif
 endif
@@ -1252,6 +1278,8 @@ endif
 $(DIR)/test_MSSM_FlexibleDecay.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_beta_function_benchmark.x: $(LIBMSSM)
+
+$(DIR)/test_MSSM_cxx_qft_fields.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
@@ -1278,6 +1306,8 @@ $(DIR)/test_CMSSM_gluino.sh: $(RUN_SOFTPOINT_EXE)
 $(DIR)/test_MRSSM2_FlexibleDecay.x: $(LIBMRSSM2)
 
 $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 

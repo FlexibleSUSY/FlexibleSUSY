@@ -4,6 +4,13 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The code generation checks a user-defined ``TreeLevelEWSBSolution``
+  numerically against the tree-level EWSB equations of the model
+  (including the loop tadpoles), and warns if it doesn't solve them.
+  Before, a wrong solution (e.g. with a differently normalized
+  hypercharge coupling) was used without notice, so that the EWSB
+  conditions were solved wrongly or not at all.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
@@ -39,6 +46,9 @@ New features
 
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
+* The shell tests no longer need the program ``numdiff``, which many
+  distributions don't package. They use the script ``utils/numdiff.sh``
+  instead, which needs only ``sh`` and ``awk``.
 
 * ``configure`` stops each Mathematica kernel it starts (to check
   Mathematica, SARAH, FeynArts, FormCalc and the model files) after
@@ -185,6 +195,13 @@ New features
   violated by 18% due to higher-order effects``.  Before, it was only
   printed on the terminal and didn't name the decay.
 
+* The decay channels in the ``DECAY`` blocks of the SLHA output are still
+  sorted by their partial width, but channels with equal widths (e.g. the
+  many channels with zero width printed with ``FlexibleDecay[1] = 0``, or
+  H -> W+ H- and H -> W- H+) now appear in a fixed order, by the PDG
+  codes of their final state.  Before, their order depended on the
+  version of Boost.  The widths don't change.
+
 * When the low-energy observables can't be calculated, the ``OBSINFO``
   block now says why: an error during the calculation shows its message
   instead of "unknown exception thrown", and a failed RG running to the
@@ -207,6 +224,35 @@ Fixed bugs
   which converges at these points; the solutions agree with the
   two-scale solver.  Points that converged before give exactly the
   same result.
+
+* [commit XXXXXXXXX]: Programs that use FlexibleSUSY's C++ classes
+  directly, without choosing a loop library first (e.g. with
+  ``Loop_library::set()``), could crash ("double free or corruption",
+  segmentation fault) or hang in about 1% of runs, when the loop
+  library was first used by several threads at once.  This happens in
+  builds with threads enabled (loop library softsusy or fflite only),
+  for example in the test ``test_CMSSM_slha``.  The spectrum
+  generators ``run_<Model>.x`` and the Mathematica interface were not
+  affected, because they choose the loop library before any thread
+  starts.
+
+* [commit XXXXXXXXX]: GrimusNeufeld: the 1-loop tadpole entered the
+  EWSB condition with the wrong sign, so that the EWSB was not solved at
+  1-loop level (``FlexibleSUSY[5] >= 1``).  This shifted the mass
+  parameter ``M112`` by twice the 1-loop tadpole and the Higgs pole
+  mass (by +78 MeV at the shipped example point, which now gives
+  118.75 GeV).  Found with the new check of user-defined EWSB
+  solutions.
+
+* [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
+  MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the
+  tree-level decays of an octet into two different octets, such as
+  sgluon -> gluino anti-gluino.  Where this channel is open it is one
+  of the main decays: in MRSSM2 with M_phiO = 2.83 TeV and
+  M_Glu = 1.13 TeV, the total width of phiO increases from 103 to
+  178 GeV, with BR(phiO -> gluino anti-gluino) = 42%.  Loop-induced
+  decays of an octet into two different octets are still not
+  calculated (issue #260); the code generation now warns about them.
 
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without

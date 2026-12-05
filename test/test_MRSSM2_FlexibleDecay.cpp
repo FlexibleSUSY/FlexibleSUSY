@@ -768,5 +768,29 @@ Block IMVCKM Q= 1.00000000E+03
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_sigmaO_to_barFuFu(&m, 2, 2), 9.057611234446413e-05, 2e-14);
 
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_Su_to_GluFu(&m, 3, 0), 56.21133546983561, 1e-16);
+
+   // sgluon -> gluino anti-gluino at tree level (issue #260), with a
+   // lighter gluino so that both channels are open; vertices g3 f^{abc}
+   // (scalar: L = R = i g3, pseudoscalar: L = -R = g3), colour factor
+   // f^2/8 = 3
+   {
+      auto m_light_glu = m;
+      auto phys = m_light_glu.get_physical();
+      phys.MGlu = 500.;
+      m_light_glu.set_physical(phys);
+
+      const double g3 = m_light_glu.get_g3();
+      const double mphiO = phys.MphiO;
+      const double msigmaO = phys.MsigmaO;
+      const double beta_phiO = std::sqrt(1. - Sqr(2. * phys.MGlu / mphiO));
+      const double beta_sigmaO = std::sqrt(1. - Sqr(2. * phys.MGlu / msigmaO));
+
+      BOOST_CHECK_CLOSE_FRACTION(
+         decays_without_HO.partial_width_phiO_to_barGluGlu(&m_light_glu),
+         3. * Sqr(g3) * mphiO * Cube(beta_phiO) / (8. * Pi), 1e-14);
+      BOOST_CHECK_CLOSE_FRACTION(
+         decays_without_HO.partial_width_sigmaO_to_barGluGlu(&m_light_glu),
+         3. * Sqr(g3) * msigmaO * beta_sigmaO / (8. * Pi), 1e-14);
+   }
 }
 
