@@ -394,9 +394,10 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   `.cpp` registered in `test/module.mk`.
 - **Compile-time data (CXXDiagrams, decays, NPointFunctions):** use the standard library
   (`constexpr std::array`, parameter packs, fold expressions) wherever it suffices, and Boost.Hana only for
-  heterogeneous maps keyed by type, where std would need hand-written machinery. Don't add new Boost.MPL or
-  Fusion code: they are being replaced (MPL and Hana were mixed because CXXDiagrams was written for C++11,
-  issue #239).
+  heterogeneous maps keyed by type, where std would need hand-written machinery (`src/type_list.hpp` for lists of
+  types). Don't use Boost.MPL or Fusion (MPL and Hana were mixed because CXXDiagrams was written for C++11, issue #239;
+  replaced in #839-#842, #909). The one exception is the type list of `BOOST_AUTO_TEST_CASE_TEMPLATE`
+  (`test_linalg2.cpp`), which must be an MPL sequence with Boost < 1.67.
 - **C++ style:** C++ code follows `.clang-format`
   (`clang-format -style=file -i <file>` from the root). Don't run it on templates:
   it breaks the `@placeholders@`.
