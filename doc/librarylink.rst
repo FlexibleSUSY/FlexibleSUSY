@@ -465,8 +465,8 @@ FS<model>CalculateObservables
 `````````````````````````````
 
 For each ``<model>``, the ``FS<model>CalculateObservables[handle]``
-function calculates further observables, such as effective Higgs
-couplings to two photons or gluons.  See the section on Observables_
+function calculates further observables, such as the anomalous
+magnetic moments of the leptons.  See the section on Observables_
 for a list of all available observables.
 
 Note: The ``FS<model>CalculateObservables[handle]`` function assumes,
@@ -487,15 +487,14 @@ Output
 .. code-block:: mathematica
 
     {CMSSM ->
-       { FlexibleSUSYObservable``CpHiggsPhotonPhoton ->
-           {0.0000296409 - 2.1245*10^-7 I, 7.82123*10^-7 + 9.1076*10^-7 I},
-         FlexibleSUSYObservable``CpHiggsGluonGluon ->
-           {-0.0000670724 - 2.65658*10^-6 I, 2.72135*10^-6 + 4.91993*10^-6 I},
-         FlexibleSUSYObservable``CpPseudoScalarPhotonPhoton ->
-           1.05105*10^-6 - 8.33068*10^-7 I,
-         FlexibleSUSYObservable``CpPseudoScalarGluonGluon ->
-           6.71448*10^-6 + 8.41625*10^-7 I }
+       { FlexibleSUSYObservable``AMM[Fe[1]] -> 1.93287*10^-14,
+         FlexibleSUSYObservable``AMM[Fe[2]] -> 8.74088*10^-10,
+         FlexibleSUSYObservable``AMM[Fe[3]] -> 2.58449*10^-7 }
     }
+
+The observables that are calculated are those listed in the model
+file's ``ExtraSLHAOutputBlocks``; for the CMSSM these are the
+anomalous magnetic moments of the three charged leptons.
 
 FS<model>GetProblems and FS<model>GetWarnings
 `````````````````````````````````````````````
@@ -519,17 +518,15 @@ Output
 
 .. code-block:: mathematica
 
-    {CMSSM ->
-      { Tachyons -> {M[Sd], M[Su]},
-        NoPoleMassConvergence -> {Pole[M[hh]]} }
-    }
+    {CMSSM -> {Tachyons -> {M[Sd], M[Su]}},
+     TwoScaleSolver -> {}, Observables -> {}}
 
 This list of problems states, that the running up-type and down-type
 squarks are tachyonic for this parameter point.  Thus, the spectrum
-calculated by FlexibleSUSY for this point cannot be trusted.
-Furthermore, the iteration to determine the Higgs pole mass did not
-converge.  Thus, the calculated Higgs pole mass cannot be trusted
-either for this parameter point.
+calculated by FlexibleSUSY for this point cannot be trusted.  The
+entries ``TwoScaleSolver`` and ``Observables`` list problems of the
+solver (e.g. no convergence) and of the calculation of the
+observables, respectively.
 
 FS<model>ToSLHA
 ```````````````
