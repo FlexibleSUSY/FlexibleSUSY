@@ -25,6 +25,10 @@
 #include "@ModelName@_edm.hpp"
 #include "cxx_qft/@ModelName@_qft.hpp"
 #include "@ModelName@_FFV_form_factors.hpp"
+#include "neutron_edm.hpp"
+
+#include <complex>
+#include <valarray>
 
 namespace flexiblesusy {
 
@@ -52,6 +56,22 @@ double calculate_edm(const @ModelName@_mass_eigenstates& model, const softsusy::
       * context.mass<Lepton>({@extraIdxUsageNoComma@});
 
    return val;
+}
+
+/**
+ * @brief neutron EDM [e cm] from the quark EDMs and chromo-EDMs
+ *
+ * The 1-loop EDMs and chromo-EDMs of the u, d and s quarks are run
+ * with QCD at leading order to the hadronic scales and combined with
+ * the tensor charges from lattice QCD and the QCD sum rule result for
+ * the chromo-EDMs (see src/neutron_edm.cpp).  The result is the
+ * neutron EDM divided by the elementary charge, in cm.
+ */
+double calculate_neutron_edm(const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd)
+{
+   using namespace @ModelName@_cxx_diagrams::fields;
+
+@neutronEDMCalculation@
 }
 
 } // @ModelName@_edm

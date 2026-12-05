@@ -37,6 +37,9 @@ namespace @ModelName@_edm {
 template <typename Lepton>
 double calculate_edm(const @ModelName@_mass_eigenstates&, const softsusy::QedQcd&@extraIdxDecl@);
 
+/// neutron EDM / e [cm] from the quark EDMs and chromo-EDMs
+double calculate_neutron_edm(const @ModelName@_mass_eigenstates&, const softsusy::QedQcd&);
+
 } // namespace @ModelName@_edm
 } // namespace flexiblesusy
 

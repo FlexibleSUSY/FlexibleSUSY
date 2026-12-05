@@ -2550,7 +2550,7 @@ WriteCXXDiagramClass[vertices_List, files_List,
     ];
 
 (* Write the EDM c++ files *)
-WriteEDMClass[fields_List, files_List] :=
+WriteEDMClass[fields_List, neutronEDM_?BooleanQ, files_List] :=
   Module[{(* in models without flavour violation (no FV models) lepton does not have an index *)
           leptonIndex = If[Length[fields] > 0, If[TreeMasses`GetDimension[First@fields] =!= 1, "idx", ""], ""],
           (* we want to calculate an offset of g-2 compared to the SM *)
@@ -2575,10 +2575,11 @@ WriteEDMClass[fields_List, files_List] :=
                              "@extraIdxDecl@" -> If[GetParticleFromDescription["Leptons"] =!= Null, ", int idx", ""],
                              "@calculateForwadDeclaration@" -> calculateForwadDeclaration,
                              "@extraIdxUsageNoComma@" -> If[GetParticleFromDescription["Leptons"] =!= Null, "idx", ""],
+                             "@neutronEDMCalculation@" -> TextFormatting`IndentText[EDM`CreateNeutronEDMCalculation[neutronEDM]],
                              Sequence @@ GeneralReplacementRules[]
                             }];
 
-    vertices
+    If[neutronEDM, EDM`NeutronEDMVertices[], {}]
   ];
 
 (* Write the FFV c++ files *)
@@ -4586,7 +4587,7 @@ Options[MakeFlexibleSUSY] :=
 
 MakeFlexibleSUSY[OptionsPattern[]] :=
     Module[{nPointFunctions, initialGuesserInputFile,
-            aMMVertices, edmFields, ammFields,
+            aMMVertices, edmFields, edmVertices = {}, neutronEDMRequested = False, ammFields,
             QToQGammaFields = {},
             FFMasslessVVertices = {},
             ObservablesExtraOutput, observablesExtraVertices = {},
@@ -5516,11 +5517,13 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
              ]; (* If[FSCalculateDecays] *)
 
-           Print["Creating lepton EDM class ..."];
+           Print["Creating EDM class ..."];
            edmFields = DeleteDuplicates @ Cases[Observables`GetRequestedObservables[extraSLHAOutputBlocks],
                                                 FlexibleSUSYObservable`EDM[p_[__]|p_] :> p];
+           neutronEDMRequested = MemberQ[Observables`GetRequestedObservables[extraSLHAOutputBlocks],
+                                         FlexibleSUSYObservable`NeutronEDM];
            edmVertices =
-             WriteEDMClass[edmFields,
+             WriteEDMClass[edmFields, neutronEDMRequested,
                            {{FileNameJoin[{$flexiblesusyTemplateDir, "edm.hpp.in"}],
                              FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_edm.hpp"}]},
                             {FileNameJoin[{$flexiblesusyTemplateDir, "edm.cpp.in"}],
@@ -5611,6 +5614,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                      (* lepton edm *)
                      (# -> {#, TreeMasses`GetPhoton[]})& /@ edmFields,
 
+                     (* neutron edm: quark EDMs and chromo-EDMs *)
+                     If[neutronEDMRequested, EDM`NeutronEDMFormFactorRequests[], {}],
+
                      (* Br(L -> L Gamma) *)
                      Module[{fields = Cases[ObservablesExtraOutput@"BrLToLGamma", ("FFV fields" -> x_) :> x]},
                         Switch[fields, {{}}, {}, _, First/@fields]
@@ -5676,7 +5682,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
               CreateDirectory[cxxQFTOutputDir]];
 
            WriteCXXDiagramClass[
-              Join[aMMVertices, FFMasslessVVertices, decaysVertices, observablesExtraVertices],
+              Join[aMMVertices, FFMasslessVVertices, edmVertices, decaysVertices, observablesExtraVertices],
               cxxQFTFiles,
               cxxQFTVerticesTemplate, cxxQFTOutputDir,
               cxxQFTVerticesMakefileTemplates

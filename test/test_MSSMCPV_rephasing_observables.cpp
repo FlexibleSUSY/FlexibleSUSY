@@ -31,11 +31,12 @@
  * The point has lepton flavour violation (off-diagonal ml2, me2 and
  * complex off-diagonal A_e), so that l -> l' gamma, l -> 3 l' and
  * mu -> e conversion are non-zero and the complex flavour mixing of the
- * sleptons is tested too.
+ * sleptons is tested too.  The neutron EDM is tested as well.
  *
  * A second test rephases the lepton fields, which must leave the same
  * lepton observables unchanged (the Wilson coefficients of l -> 3 l' and
- * mu -> e conversion then change by a common phase).
+ * mu -> e conversion then change by a common phase).  A third test
+ * rephases the quark fields, which must leave the neutron EDM unchanged.
  *
  * When a new observable is added to FlexibleSUSY, add it here too.
  */
@@ -157,6 +158,39 @@ void rephase_leptons(Model& m, const std::array<double, 3>& alpha)
    m.set_ml2((D.adjoint() * m.get_ml2() * D).eval());
    // me2 is the soft mass of e_R = e^*, so it transforms the other way
    m.set_me2((D * m.get_me2() * D.adjoint()).eval());
+}
+
+/// rephases the quark (super)fields, q_i -> exp(i alpha_i) q_i, u_i ->
+/// exp(i alpha_i) u_i, d_i -> exp(i alpha_i) d_i, by redefining the
+/// parameters
+template <class Model>
+void rephase_quarks(Model& m, const std::array<double, 3>& alpha)
+{
+   Eigen::Matrix<std::complex<double>, 3, 3> D;
+   D.setZero();
+   for (int i = 0; i < 3; i++) {
+      D(i, i) = std::polar(1., alpha[i]);
+   }
+   m.set_Yu((D * m.get_Yu() * D).eval());
+   m.set_Yd((D * m.get_Yd() * D).eval());
+   m.set_TYu((D * m.get_TYu() * D).eval());
+   m.set_TYd((D * m.get_TYd() * D).eval());
+   m.set_mq2((D.adjoint() * m.get_mq2() * D).eval());
+   // mu2 and md2 are the soft masses of u_R = u^*, d_R = d^*
+   m.set_mu2((D * m.get_mu2() * D.adjoint()).eval());
+   m.set_md2((D * m.get_md2() * D.adjoint()).eval());
+}
+
+/// compares the neutron EDMs of two models
+void check_neutron_edm(const MSSMCPV_mass_eigenstates& mA,
+                       const MSSMCPV_mass_eigenstates& mB,
+                       const softsusy::QedQcd& qedqcd)
+{
+   const double dnA = MSSMCPV_edm::calculate_neutron_edm(mA, qedqcd);
+   const double dnB = MSSMCPV_edm::calculate_neutron_edm(mB, qedqcd);
+   BOOST_TEST_MESSAGE("d_n [e cm]: " << dnA << " vs " << dnB);
+   BOOST_CHECK(std::abs(dnA) > 0.);
+   BOOST_CHECK_CLOSE_FRACTION(dnA, dnB, 1e-8);
 }
 
 /// spectrum at the test point
@@ -317,6 +351,7 @@ BOOST_AUTO_TEST_CASE(test_MSSMCPV_observables_rephasing)
    }
 
    check_lepton_observables(mA, mB, qedqcd, settings, Compare::all);
+   check_neutron_edm(mA, mB, qedqcd);
 
    const Physical_input physical_input;
    const FlexibleDecay_settings fd_settings;
@@ -380,4 +415,21 @@ BOOST_AUTO_TEST_CASE(test_MSSMCPV_lepton_rephasing)
    }
 
    check_lepton_observables(mA, mB, qedqcd, settings, Compare::abs_values);
+}
+
+BOOST_AUTO_TEST_CASE(test_MSSMCPV_quark_rephasing)
+{
+   const softsusy::QedQcd qedqcd;
+   const auto settings = make_settings();
+
+   auto mA = run_point(qedqcd, settings);
+   auto mB = mA;
+   rephase_quarks(mB, {-0.8, 1.7, 0.3});
+
+   for (auto* m : {&mA, &mB}) {
+      m->calculate_DRbar_masses();
+      m->calculate_pole_masses();
+   }
+
+   check_neutron_edm(mA, mB, qedqcd);
 }
