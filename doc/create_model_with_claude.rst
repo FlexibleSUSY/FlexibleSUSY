@@ -134,3 +134,6 @@ Practical notes
 * **Improving the skill.** If you find a pitfall that the skill
   doesn't mention, please report it on GitHub or extend
   ``.claude/skills/create-model/SKILL.md``.
+
+See also `Working on FlexibleSUSY with Claude Code <claude_code.rst>`_ for the
+other notes, skills and checks for Claude Code in the repository.
