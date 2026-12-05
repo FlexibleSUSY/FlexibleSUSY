@@ -974,6 +974,15 @@ enumerating the tadpole expressions. The order of the enumeration
 refers to the order of the list ``DEFINITION[EWSB][VEVs]`` in the
 SARAH model file.
 
+Note: The code generation checks the solution numerically: it
+evaluates it at random real parameter values (including the tadpoles),
+in the given order, and inserts it into the tree-level EWSB equations.
+If they aren't solved, a warning is printed.  Typical errors are a
+wrong normalization of the hypercharge coupling (FlexibleSUSY uses the
+GUT-normalized ``g1``) and wrong signs of the tadpole terms.  Solutions
+that can't be evaluated at random values (e.g. ``Which[]`` depending on
+an input parameter) are not checked.
+
 Automatic input of unspecified model parameters
 '''''''''''''''''''''''''''''''''''''''''''''''
 

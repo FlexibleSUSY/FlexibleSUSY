@@ -27,13 +27,9 @@
 #define BOOST_TEST_MODULE test_linalg2
 
 #include <boost/test/unit_test.hpp>
-#include <boost/mpl/pair.hpp>
+// BOOST_AUTO_TEST_CASE_TEMPLATE takes a variadic type list (std::tuple)
+// only since Boost 1.67, so the type lists are Boost.MPL lists.
 #include <boost/mpl/list.hpp>
-#include <boost/mpl/int.hpp>
-#include <boost/mpl/range_c.hpp>
-#include <boost/mpl/fold.hpp>
-#include <boost/mpl/push_front.hpp>
-#include <boost/mpl/placeholders.hpp>
 
 using namespace std;
 using namespace Eigen;
@@ -485,50 +481,44 @@ BOOST_AUTO_TEST_CASE_TEMPLATE
 #endif // TEST_LINALG2_PART6
 
 #ifdef TEST_LINALG2_PART7
-using namespace boost::mpl::placeholders;
+typedef boost::mpl::list<Test_fs<long double, long double, 6>,
+                         Test_fs<long double, complex<long double>, 6>,
+                         Test_fs<double, double, 6>,
+                         Test_fs<double, complex<double>, 6>>
+   fs_diagonalize_hermitian_tests;
 
-typedef boost::mpl::fold<
-    boost::mpl::range_c<int, 0, 10>,
-    boost::mpl::list<>,
-    boost::mpl::push_front<
-      boost::mpl::push_front<
-        boost::mpl::push_front<
-          boost::mpl::push_front<
-	      _1,
-	      boost::mpl::pair<Test_fs<double, complex<double>, 6>, _2> >,
-	    boost::mpl::pair<Test_fs<double, double, 6>, _2> >,
-	  boost::mpl::pair<Test_fs<long double, complex<long double>, 6>,_2> >,
-	boost::mpl::pair<Test_fs<long double, long double, 6>, _2> >
->::type fs_diagonalize_hermitian_tests;
-
-BOOST_AUTO_TEST_CASE_TEMPLATE
-(test_fs_diagonalize_hermitian, P, fs_diagonalize_hermitian_tests)
+BOOST_AUTO_TEST_CASE_TEMPLATE(test_fs_diagonalize_hermitian, T,
+                              fs_diagonalize_hermitian_tests)
 {
-    typedef typename P::first T;
     typedef typename T::R R;
     typedef typename T::S S;
     const size_t N = T::N;
     const R eps = numeric_limits<R>::epsilon();
 
-    Matrix<S, N, N> m = Matrix<S, N, N>::Random();
-    m = ((m + m.adjoint())/2).eval();
-    Array<R, N, 1> w;
-    Matrix<S, N, N> z;
+    // random matrices: repeat the check
+    for (int n = 0; n < 10; n++) {
+       Matrix<S, N, N> m = Matrix<S, N, N>::Random();
+       m = ((m + m.adjoint()) / 2).eval();
+       Array<R, N, 1> w;
+       Matrix<S, N, N> z;
 
-    fs_diagonalize_hermitian(m, w, z); // following SARAH convention
-    Matrix<S, N, N> diag = z * m * z.adjoint();
+       fs_diagonalize_hermitian(m, w, z); // following SARAH convention
+       Matrix<S, N, N> diag = z * m * z.adjoint();
 
-    for (size_t i = 0; i < N; i++)
-	for (size_t j = 0; j < N; j++)
-	    BOOST_CHECK_SMALL(abs(diag(i,j) - (i==j ? w(i) : 0)), 50000*eps);
+       for (size_t i = 0; i < N; i++)
+          for (size_t j = 0; j < N; j++)
+             BOOST_CHECK_SMALL(abs(diag(i, j) - (i == j ? w(i) : 0)),
+                               50000 * eps);
 
-    for (size_t i = 0; i < N-1; i++)
-	BOOST_CHECK(abs(w[i]) <= abs(w[i+1]));
+       for (size_t i = 0; i < N - 1; i++)
+          BOOST_CHECK(abs(w[i]) <= abs(w[i + 1]));
 
-    fs_diagonalize_hermitian(m, w);
-    for (size_t i = 0; i < N; i++)
-	for (size_t j = 0; j < N; j++)
-	    BOOST_CHECK_SMALL(abs(diag(i,j) - (i==j ? w(i) : 0)), 50000*eps);
+       fs_diagonalize_hermitian(m, w);
+       for (size_t i = 0; i < N; i++)
+          for (size_t j = 0; j < N; j++)
+             BOOST_CHECK_SMALL(abs(diag(i, j) - (i == j ? w(i) : 0)),
+                               50000 * eps);
+    }
 }
 #endif // TEST_LINALG2_PART7
 

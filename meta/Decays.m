@@ -319,10 +319,11 @@ IsColorInvariantDecay[initialParticle_, finalState_List] :=
                                   (finalStateReps === {O, O}));,
                      T|-T, result = ((finalStateReps === Sort[{initialStateRep, S}]) ||
                                      (finalStateReps === Sort[{initialStateRep, O}]));,
+                     (* O -> O O' with different octets is only kept if it
+                        has a tree-level amplitude, see CreateParticleDecay *)
                      O, result = ((finalStateReps === Sort[{O, S}]) ||
-                                  (finalStateReps === Sort[{-T, T}])
-                                  (* for now we only handle octet decays to symmetric final state *)
-                                  || (finalStateReps === {O, O} && SameQ@@finalState));,
+                                  (finalStateReps === Sort[{-T, T}]) ||
+                                  (finalStateReps === {O, O}));,
                      _, result = False; (* unhandled case *)
                     ];
              ];
@@ -689,18 +690,46 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
 
 Utils`MakeUnknownInputDefinition[GetFinalStatesForParticle];
 
+(* True for O -> O O' with two different colour octets in the final
+   state.  Its amplitude is in general a f^{abc} A + d^{abc} B, with two
+   colour structures, while a decay amplitude here has a single overall
+   colour factor.  A tree-level vertex of three octets is always
+   proportional to f^{abc}, so the tree-level decay is fine (colour factor
+   f^2/8 = 3 in squared_color_generator), but a loop-induced one is not
+   supported (issue #260).  With identical octets only d^{abc} survives,
+   by Bose (or Fermi) symmetry. *)
+IsOctetToDifferentOctetsDecay[particle_, finalState:{_, _}] :=
+    TreeMasses`GetColorRepresentation[particle] === O &&
+    (TreeMasses`GetColorRepresentation /@ finalState) === {O, O} &&
+    !SameQ @@ finalState;
+
+IsOctetToDifferentOctetsDecay[_, _List] := False;
+
 CreateParticleDecay[particle_, finalState_List] :=
-    Module[{allGraphs, decay},
+    Module[{allGraphs, decay, isTreeLevel},
            allGraphs = GetAllContributingGraphsForDecay[particle, finalState, GetMaxLoopOrderForDecay[particle]];
            decay = FSParticleDecay[particle, finalState, RemoveUnsupportedDiagrams[allGraphs]];
-           (* The 1-loop diagrams are only used without a tree-level amplitude. *)
-           If[!IsPossibleTreeLevelDecay[decay, True],
-              WarnAboutDiscardedDiagrams[particle, finalState,
-                 Join @@ Cases[allGraphs, {1, toposAndDiags_} :> toposAndDiags]];
-             ];
-           If[GetDecayTopologiesAndDiagrams[decay] === {},
-              {},
-              {DeleteDiagramsVanishingDueToColor[decay]}
+           isTreeLevel = IsPossibleTreeLevelDecay[decay, True];
+           Which[
+              GetDecayTopologiesAndDiagrams[decay] === {},
+                 {},
+              IsOctetToDifferentOctetsDecay[particle, finalState] && !isTreeLevel,
+                 If[IsPossibleOneLoopDecay[decay],
+                    Utils`FSFancyWarning[
+                       "The loop-induced decay " <> ToString[particle] <> " -> " <>
+                       ToString[finalState] <> " into two different colour octets " <>
+                       "is not supported and is left out, although it may be non-zero: " <>
+                       "its amplitude can have two colour structures (f and d)."
+                    ];
+                   ];
+                 {},
+              True,
+                 (* The 1-loop diagrams are only used without a tree-level amplitude. *)
+                 If[!isTreeLevel,
+                    WarnAboutDiscardedDiagrams[particle, finalState,
+                       Join @@ Cases[allGraphs, {1, toposAndDiags_} :> toposAndDiags]];
+                   ];
+                 {DeleteDiagramsVanishingDueToColor[decay]}
            ]
     ];
 
@@ -1298,21 +1327,9 @@ FillSVVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
                          CXXDiagrams`CXXNameOfField[GetInitialState[decay]] <>
                          ">(idx_1);\n";
            assignments = assignments <> structName <> ".m_vector_1 = " <>
-                         If[IsMassless[First[GetFinalState[decay]]],
-                            "0.",
-                            If[IsZBoson[First[GetFinalState[decay]]],
-                               "qedqcd.displayPoleMZ()",
-                               paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[First[GetFinalState[decay]]] <> ">(idx_2)"
-                            ]
-                         ] <> ";\n";
+                         CreateVectorMassString[First[GetFinalState[decay]], "idx_2", paramsStruct] <> ";\n";
            assignments = assignments <> structName <> ".m_vector_2 = " <>
-                         If[IsMassless[Last[GetFinalState[decay]]],
-                            "0.",
-                            If[IsZBoson[Last[GetFinalState[decay]]],
-                               "qedqcd.displayPoleMZ()",
-                               paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[Last[GetFinalState[decay]]] <> ">(idx_3)"
-                            ]
-                         ] <> ";\n";
+                         CreateVectorMassString[Last[GetFinalState[decay]], "idx_3", paramsStruct] <> ";\n";
            assignments
           ];
 
@@ -1354,12 +1371,11 @@ FillFFVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
            assignments
           ];
 
-(* mass of a vector boson in the final state, as in FillSVVDecayAmplitudeMasses *)
+(* mass of a vector boson in the final state of S -> V V, V -> V S and V -> V V,
+   see final_state_vector_mass in src/decays/decay.hpp *)
 CreateVectorMassString[vector_, idx_String, paramsStruct_] :=
-    Which[TreeMasses`IsMassless[vector], "0.",
-          TreeMasses`IsZBoson[vector], "qedqcd.displayPoleMZ()",
-          True, paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[vector] <> ">(" <> idx <> ")"
-    ];
+    "final_state_vector_mass<" <> CXXDiagrams`CXXNameOfField[vector] <> ">(" <>
+    paramsStruct <> ", qedqcd.displayPoleMZ(), " <> idx <> ")";
 
 (* decaying vector boson, idx_1; the same mass as in the phase space *)
 FillInitialVectorMass[decay_FSParticleDecay, structName_, paramsStruct_] :=
