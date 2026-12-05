@@ -197,6 +197,28 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: An input ``Sign[p]`` of an EWSB output parameter
+  that is determined numerically (no analytic solution of the EWSB
+  equations) was ignored, e.g. the sign of vS (``MINPAR`` entry 4) in
+  CNMSSM: both signs gave the same output, and the sign of vS
+  (and so of mu_eff) was set by the initial guess.  The numerical EWSB
+  solvers now start with the requested sign and reject solutions with
+  the other sign; if no solution with the requested sign is found, the
+  point is flagged with "no ewsb".  In addition, ``Sign[p]`` in the
+  constraints and initial guesses of a model file now means the input
+  ``Sign[p]``; before, it was the sign of the current value of the
+  parameter p.
+
+* [commit XXXXXXXXX]: CNMSSM missed valid points: its EWSB equations
+  have several solutions, and the fixed initial guess (kappa = 0.1,
+  vS = 1000 GeV, m0^2 = MZ^2) led to the valid one only at few points.
+  At the other points the spectrum was reported with tachyons,
+  non-perturbative kappa or no convergence, so scans discarded valid
+  points (e.g. on a grid of 180 points with 30 valid solutions, the
+  old guess found 2).  The initial guess is now scaled to the inputs
+  (vS = Sign[vS] sqrt(2) m12/|lambda|, kappa = lambda/3,
+  m0^2 = m12^2) and finds 26 of the 30.
+
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without
   ``--with-collier-libdir=``, every executable failed to link

@@ -279,8 +279,16 @@ ApplyConstraint[p_, _] :=
           Quit[1];
          ];
 
-ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
-    Module[{result, noMacros, noTemp},
+(* In constraints and initial guesses, Sign[p] is the input parameter
+   Sign[p], if there is one, not the sign of the current value of p. *)
+ReplaceSignInputs[expr_] :=
+    expr /. Sign[p_] /; Parameters`IsInputParameter[Sign[p]] :>
+       Global`INPUTPARAMETER[CConversion`ToValidCSymbol[Sign[p]]];
+
+ApplyConstraints[settingsWithSigns_List, modelPrefix_String:"MODEL->"] :=
+    Module[{result, noMacros, noTemp, settings},
+           settings = If[MatchQ[#, {_, _}], {#[[1]], ReplaceSignInputs[#[[2]]]}, ReplaceSignInputs[#]]& /@
+                      settingsWithSigns;
            noMacros = DeleteCases[
                settings,
                FlexibleSUSY`FSMinimize[__] | \
