@@ -1192,21 +1192,12 @@ TEST_MSG = printf "\033[1;36m<<test<<\033[1;0m %s\n" "$<"
 # Creates a test source file $@ from the Mathematica script $<.  The
 # output of Mathematica (SARAH, FlexibleSUSY, ...) goes to a log file
 # and is printed only if $@ isn't created.  With make -j, several test
-# sources are created at once; if the licence has no free kernel, the
-# kernel quits at once, so wait and try again (for up to 10 minutes).
+# sources are created at once; $(RUN_MATHEMATICA) waits for a free
+# licence.
 TEST_META_SRC_LOG = $(@:.cpp=.meta.log)
-TEST_META_SRC_TRIES = 40
 CREATE_TEST_META_SRC = \
 	rm -f $@; \
-	try=1; \
-	while :; do \
-		printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)" > $(TEST_META_SRC_LOG) 2>&1; \
-		grep -q "cannot find a valid password" $(TEST_META_SRC_LOG) || break; \
-		[ $$try -ge $(TEST_META_SRC_TRIES) ] && break; \
-		[ $$try -eq 1 ] && echo "No free Mathematica licence for $<, waiting ..."; \
-		try=$$((try + 1)); \
-		sleep 15; \
-	done; \
+	$(RUN_MATHEMATICA) --log=$(TEST_META_SRC_LOG) "$(MATH)" "$<"; \
 	if [ -f $@ ]; then \
 		grep ">>test>>" $(TEST_META_SRC_LOG); \
 	else \
