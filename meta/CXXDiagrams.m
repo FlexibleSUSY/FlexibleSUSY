@@ -25,8 +25,6 @@
 (*** This module generates c++ code capable of representing fields, vertices and diagrams. ***)
 BeginPackage["CXXDiagrams`", {"SARAH`", "TextFormatting`", "TreeMasses`", "Vertices`", "Parameters`", "CConversion`", "ColorMath`", "Utils`"}];
 
-CreateFieldTraitsDefinitions::usage="";
-
 (*** Public interfaces that model fields ***)
 CreateFields::usage="Creates c++ code that makes all fields and their properties \
 available as c++ types.";
@@ -121,32 +119,6 @@ VertexTypes[] := {
 	InverseMetricVertex
 };
 
-CreateSelfConjugateFieldDefinition[field_, namespacePrefix_] := "";
-IsLorentzSelfConjugate[field_] := field === LorentzConjugate[field];
-CreateSelfConjugateFieldDefinition[field_?IsLorentzSelfConjugate, namespacePrefix_] :=
-    Module[{fieldName},
-           fieldName = TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix];
-           "template<> struct " <> FlexibleSUSY`FSModelName <>  "_cxx_diagrams::fields::" <> LorentzConjugateOperation[field] <> "<" <> fieldName <> ">" <>
-           " { using type = " <> fieldName <> "; };"
-          ];
-
-CreateFieldTypeTraitDefinition[field_?TreeMasses`IsScalar, namespacePrefix_] :=
-    "template<>\nstruct is_scalar<" <> TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix] <> " > : public std::true_type {};";
-CreateFieldTypeTraitDefinition[field_?TreeMasses`IsFermion, namespacePrefix_] :=
-    "template<>\nstruct is_fermion<" <> TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix] <> " > : public std::true_type {};";
-CreateFieldTypeTraitDefinition[field_?TreeMasses`IsVector, namespacePrefix_] :=
-    "template<>\nstruct is_vector<" <> TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix] <> " > : public std::true_type {};";
-CreateFieldTypeTraitDefinition[field_?TreeMasses`IsGhost, namespacePrefix_] :=
-    "template<>\nstruct is_ghost<" <> TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix] <> " > : public std::true_type {};";
-CreateFieldTraitsDefinition[field_, namespacePrefix_] :=
-    Module[{fieldTypeTraitDefinition = ""},
-           fieldTypeTraitDefinition = CreateFieldTypeTraitDefinition[field, namespacePrefix];
-           fieldTypeTraitDefinition <> "\n"
-          ];
-
-CreateFieldTraitsDefinitions[fields_, namespacePrefix_:""] :=
-    StringJoin[CreateFieldTraitsDefinition[#, namespacePrefix]& /@ fields];
-
 (* Return a string corresponding to the c++ class name of the field.
  Note that "bar" and "conj" get turned into bar<...>::type and
  conj<...>::type respectively! *)
@@ -236,13 +208,17 @@ ParticleTypeAsString[part_] := Module[
  * available as c++ types. Also creates one using declaration for
  * the following field:
  * - Electron
- * Furthermore create the necessary boilerplate code to conjugate any
- * given c++ field as well as convenience `type_list<>`
- * containers for the following field types:
+ * Furthermore create convenience `type_list<>` containers for the
+ * following field types:
  * - scalars
  * - fermions
  * - vectors
  * - ghosts
+ * - potential LSP particles
+ * The Lorentz conjugation of self-conjugate fields and the traits
+ * `is_scalar`, `is_fermion`, ... follow from the members of the field
+ * types (`lorentz_conjugate`, `particleType`) and are defined once in
+ * `src/cxx_qft/fields.hpp`.
  * \returns the corresponding c++ code.
  **)
 ParticleColorRepAsString::argx = "Unknown color representation `1` for particle `2`. Supported representations are singlet, (anti-)triplet and octet.";
@@ -272,7 +248,6 @@ CreateFields[potentialLSPParticles_List] :=
        vectors = Select[fields, TreeMasses`IsVector];
        ghosts = Select[fields, TreeMasses`IsGhost];
 
-       {
        StringRiffle[
          ("struct " <> CXXNameOfField[#] <> " {\n" <>
             TextFormatting`IndentText[
@@ -316,14 +291,7 @@ CreateFields[potentialLSPParticles_List] :=
          StringRiffle[CXXNameOfField /@ vectors, ", "] <> ">;\n" <>
        "using ghosts = type_list<" <>
          StringRiffle[CXXNameOfField /@ ghosts, ", "] <> ">;\n" <>
-       "using potentialLSPparticles = type_list<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;",
-       "// Fields that are their own Lorentz conjugates.\n" <>
-       StringRiffle[
-         ("template<> struct " <> LorentzConjugateOperation[#] <> "<" <> CXXNameOfField[#, prefixNamespace -> "flexiblesusy::" <> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">" <>
-            " { using type = " <> CXXNameOfField[#, prefixNamespace -> "flexiblesusy::" <> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> "; };"
-            &) /@ Select[fields, (# == LorentzConjugate[#] &)],
-          "\n"] <> "\n\n"
-       }
+       "using potentialLSPparticles = type_list<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;"
   ]
 
 (** \brief Get the lorentz index of a given indexed field

@@ -290,51 +290,6 @@ using ghosts = type_list<gG, gP, gZ, gWp, gWpC>;
 
 } // namespace standard_model_cxx_diagrams::fields
 
-namespace cxx_diagrams::fields{
-
-// Fields that are their own Lorentz conjugates.
-template<> struct conj<standard_model_cxx_diagrams::fields::VG> { using type = standard_model_cxx_diagrams::fields::VG; };
-template<> struct conj<standard_model_cxx_diagrams::fields::Ah> { using type = standard_model_cxx_diagrams::fields::Ah; };
-template<> struct conj<standard_model_cxx_diagrams::fields::hh> { using type = standard_model_cxx_diagrams::fields::hh; };
-template<> struct conj<standard_model_cxx_diagrams::fields::VP> { using type = standard_model_cxx_diagrams::fields::VP; };
-template<> struct conj<standard_model_cxx_diagrams::fields::VZ> { using type = standard_model_cxx_diagrams::fields::VZ; };
-
-template<>
-struct is_vector<flexiblesusy::standard_model_cxx_diagrams::fields::VG > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gG > : public std::true_type {};
-template<>
-struct is_scalar<flexiblesusy::standard_model_cxx_diagrams::fields::Hp > : public std::true_type {};
-template<>
-struct is_fermion<flexiblesusy::standard_model_cxx_diagrams::fields::Fv > : public std::true_type {};
-template<>
-struct is_scalar<flexiblesusy::standard_model_cxx_diagrams::fields::Ah > : public std::true_type {};
-template<>
-struct is_scalar<flexiblesusy::standard_model_cxx_diagrams::fields::hh > : public std::true_type {};
-template<>
-struct is_vector<flexiblesusy::standard_model_cxx_diagrams::fields::VP > : public std::true_type {};
-template<>
-struct is_vector<flexiblesusy::standard_model_cxx_diagrams::fields::VZ > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gP > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gZ > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gWp > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gWpC > : public std::true_type {};
-template<>
-struct is_fermion<flexiblesusy::standard_model_cxx_diagrams::fields::Fd > : public std::true_type {};
-template<>
-struct is_fermion<flexiblesusy::standard_model_cxx_diagrams::fields::Fu > : public std::true_type {};
-template<>
-struct is_fermion<flexiblesusy::standard_model_cxx_diagrams::fields::Fe > : public std::true_type {};
-template<>
-struct is_vector<flexiblesusy::standard_model_cxx_diagrams::fields::VWp > : public std::true_type {};
-
-
-} // namespace cxx_diagrams::fields
-
 } // namespace flexiblesusy
 
 #endif
