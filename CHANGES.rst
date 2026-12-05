@@ -185,6 +185,13 @@ New features
   violated by 18% due to higher-order effects``.  Before, it was only
   printed on the terminal and didn't name the decay.
 
+* The decay channels in the ``DECAY`` blocks of the SLHA output are still
+  sorted by their partial width, but channels with equal widths (e.g. the
+  many channels with zero width printed with ``FlexibleDecay[1] = 0``, or
+  H -> W+ H- and H -> W- H+) now appear in a fixed order, by the PDG
+  codes of their final state.  Before, their order depended on the
+  version of Boost.  The widths don't change.
+
 * When the low-energy observables can't be calculated, the ``OBSINFO``
   block now says why: an error during the calculation shows its message
   instead of "unknown exception thrown", and a failed RG running to the
