@@ -141,7 +141,8 @@ Massive vectors propagate in unitary gauge; Goldstone bosons, ghosts and
 massless vectors are not used as propagators, and photons and gluons are not
 used as final-state vectors.  The squared amplitudes are generic expressions
 (``utils/three_body_decays/``); the widths are integrated numerically over
-the Dalitz plot.  The final-state particles have their pole masses, the
+the Dalitz plot.  The final-state particles have their pole masses (a
+final-state Z boson its input pole mass, as in the two-body decays), the
 couplings are those of the two-body decays.
 
 As in CalcHEP/micrOMEGAs, the three-body decays of a particle are calculated

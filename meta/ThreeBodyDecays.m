@@ -362,6 +362,14 @@ EvaluateVertex[{sorted_List, legs_List, _}, name_String] :=
     "const auto " <> name <> " = Vertex<" <> StringRiffle[CXXField /@ sorted, ", "] <>
     ">::evaluate(concatenate(" <> StringRiffle[legs, ", "] <> "), context);\n";
 
+(* mass of an external particle; for a final-state vector boson as in the
+   two-body decays, e.g. the input pole mass of the Z boson (see
+   final_state_vector_mass in src/decays/decay.hpp) *)
+FinalStateMass[f_, idx_String] :=
+    If[TreeMasses`IsVector[f],
+       "final_state_vector_mass<" <> CXXField[StripConj[f]] <> ">(context, qedqcd.displayPoleMZ(), " <> idx <> ")",
+       "context.physical_mass<" <> CXXField[StripConj[f]] <> ">(" <> idx <> ")"];
+
 (* reversal of an FFV vertex: (L, R) -> (-R, -L); FFS couplings don't change *)
 SetCouplings[{sorted_List, _, reversed_}, name_String, prefix_String] :=
     If[reversed && AnyTrue[sorted, TreeMasses`IsVector],
@@ -431,8 +439,7 @@ CreateThreeBodyWidthFunction[decay:FSThreeBodyDecay[initial_, finalState_List, d
     Module[{body},
            body = "const std::array<double, 4> masses {\n" <>
                   TextFormatting`IndentText[
-                     StringRiffle[MapIndexed["context.physical_mass<" <> CXXField[StripConj[#1]] <>
-                                             ">(idx_" <> ToString[First[#2] - 1] <> ")"&,
+                     StringRiffle[MapIndexed[FinalStateMass[#1, "idx_" <> ToString[First[#2] - 1]]&,
                                              Join[{initial}, finalState]], ",\n"]] <> "\n};\n\n" <>
                   "std::vector<three_body::Diagram> diagrams;\n\n" <>
                   StringJoin[MapIndexed[CreateDiagramCode[#1, First[#2], TreeMasses`IsScalar[initial]]&, diagrams]] <> "\n" <>
@@ -470,8 +477,7 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __]] :=
                   StringJoin[Table["const auto out_idx_" <> ToString[n] <> " = " <>
                                    IndexArray[finalState[[n]], idx[[n]]] <> ";\n", {n, 3}]] <>
                   "if (context.physical_mass<" <> CXXField[StripConj[initial]] <> ">(in_idx) <= " <>
-                  StringRiffle[Table["context.physical_mass<" <> CXXField[StripConj[finalState[[n]]]] <>
-                                     ">(out_idx_" <> ToString[n] <> ")", {n, 3}], " + "] <> ") {\n" <>
+                  StringRiffle[Table[FinalStateMass[finalState[[n]], "out_idx_" <> ToString[n]], {n, 3}], " + "] <> ") {\n" <>
                   TextFormatting`IndentText["continue;\n"] <> "}\n";
            (* identical final-state particles: 1/2 for two, 1/6 for three *)
            symmetry = Module[{same = {}},
