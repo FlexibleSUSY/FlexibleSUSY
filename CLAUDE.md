@@ -173,6 +173,12 @@ versions:
 - **Not usable yet:** `<ranges>` (fails with clang 10 on libstdc++ 10), and features
   that need g++ >= 11 or later: `std::format` (13), `std::to_chars` for `double`,
   `std::bit_cast`, `std::source_location`.
+- **Boost uses without a std replacement (checked 2026-12-05, after #909, #911):** odeint
+  (`rkf_integrator.cpp`), `boost::math::chi_squared` (p-values; no incomplete gamma in std),
+  `boost::core::demangle`, Boost.Preprocessor in `src/loop_libraries/` (could become variadic
+  templates, but that's a refactor), Boost.Test, `boost::mpl::list` in `test_linalg2.cpp` (Boost.Test
+  type lists need MPL before Boost 1.67), `zeta`/constants/`lexical_cast` in `test_wrappers.cpp`
+  (independent references and a benchmark, on purpose), Boost.Thread only in the unused lattice solver.
 
 **Raising the requirements:** when a change (e.g. replacing Boost by a std feature) needs
 a newer compiler or standard library, update both places that state the requirement in
@@ -203,7 +209,14 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   2 LoopTools, 3 fflite). The environment variable `FLEXIBLESUSY_LOOP_LIBRARY` is only
   read when this entry is -1, which is the default when it's missing
   (`src/loop_libraries/loop_library.cpp`). An explicit `31 0`, as in the generated
-  inputs, wins over the environment variable.
+  inputs, wins over the environment variable. `Loop_library::set()` takes effect only once
+  per process (later calls are ignored), so one program can't compare two libraries.
+  The spectrum (self-energies, tadpoles, `weinberg_angle`) uses the same library as the
+  observables and decays, so a library-level change (e.g. of the UV constant Delta)
+  also moves the DR-bar/pole-mass point.
+- **Observables that re-solve the model:** `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
+  run a copy of the model to M_SUSY and call `solve_ewsb()` with the model's EWSB loop
+  order, so they depend on loop tadpoles, not only on their own amplitudes.
 - **Decays are only calculated with Collier or LoopTools.** With softsusy or fflite they
   are skipped, with only a message on the terminal.
 - **Block `FlexibleDecay` (`src/decays/flexibledecay_settings.cpp`):**
@@ -238,11 +251,37 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   `FLEXIBLESUSY_LOOP_LIBRARY=1 make test/test_SM_FlexibleDecay.x`.
 - **Tolerances:** many tests compare with stored reference values at tight tolerances
   (down to 1e-16). A change of the last digit can fail them without a real error.
+- **Comparing outputs in shell tests:** use `utils/numdiff.sh` (sh and awk only; `-a`/`-r` tolerances,
+  `-b`, `-q`; exit status 0/1/2 as numdiff), not the numdiff program, which many distributions don't
+  package (#903). Its own test is `test/test_numdiff.sh`.
 - **Rephasing test of observables:** `test_MSSMCPV_rephasing_observables` checks that the EDMs, a_mu,
   l -> l' gamma, l -> 3l', mu -> e conversion and all decay widths of MSSMCPV don't change under an R rotation of the CP phases and a
   rephasing of the lepton fields (at a point with CP phases and lepton flavour violation). When adding a
   new observable to FlexibleSUSY, enable it in MSSMCPV if it applies there and add it to this test (or to
   a similar rephasing check in a model that has it), so that its handling of complex phases is tested.
+- **Choosing models to test a change:** don't test across all models (code generation of
+  the large ones takes hours); pick a small set that covers the model features the change
+  can touch, and list the rest as not tested. Features and models that have them:
+
+  | Feature | Model |
+  |---|---|
+  | non-SUSY, SM | `SM` |
+  | two Higgs doublets | `THDMII` (`GrimusNeufeld`: 2HDM + Majorana neutrino) |
+  | leptoquarks, SU(2) triplet | `S3` (SM + triplet scalar leptoquark), `ScalarLeptoquarks` |
+  | SUSY with quark and lepton flavour violation (full 3x3 matrices) | `MSSM` |
+  | flavour-diagonal SUSY (NoFV) | `MSSMNoFV`, `CMSSMNoFV` |
+  | complex parameters, CP violation | `MSSMCPV`, `NMSSMCPV` (+ singlet) |
+  | extra U(1), Z' | `UMSSM` |
+  | CKM basis | `CMSSMCKM` |
+  | extended gauge group (left-right) | `LRLR` |
+  | Dirac gauginos, R-symmetry, NPointFunctions observables | `MRSSM2` (slowest to generate) |
+  | solvers: semi-analytic, EFT Higgs, Himalaya | `CMSSMSemiAnalytic`, `MSSMNoFVEFTHiggs`, `NUHMSSMNoFVHimalaya` |
+
+  When a change touches only one part (e.g. an observable), switch off the parts it can't
+  affect in the test models before generating code: append `FSCalculateDecays = False;` and
+  `FSUnitarityConstraints = False;` (and drop unrelated `ExtraSLHAOutputBlocks` entries) to
+  `models/<M>/FlexibleSUSY.m`. Decays dominate code generation and compilation time. Build
+  the old and the new code from the same reduced model, so that the comparison stays fair.
 - **CI:** the `with-meta` jobs in `.github/workflows/tests.yml` activate a Wolfram Engine
   first. If they fail at "Activate Wolfram Engine", no test ran.
 
@@ -323,6 +362,20 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 - **Profiling:** `valgrind --tool=callgrind --callgrind-out-file=callgrind.log <exe> <args>`.
   Read the result with `callgrind_annotate` or KCachegrind. `--inclusive=yes` shows where
   the time goes, including callees.
+- **Where spectrum time goes:** in the 1-loop self-energies inside the pole-mass momentum iteration, in the RG
+  running (3-loop soft betas in the MSSM) and in the Δr calculation of the low-scale constraint
+  (`<M>_weinberg_angle`, mostly the box diagrams). Until #833 the matrix function `self_energy_<X>_1loop(p)` called
+  the element function for each element (loop functions and vertices evaluated n(n+1)/2 times); since then it
+  stores them in tables (`make_index_table`, `src/index_table.hpp`) and gives bitwise the same result, which
+  `test_MSSM_self_energy_matrices` checks.
+  The shipped `LesHouches.in.<M>` use loop library 0 (softsusy), so the decays are skipped there.
+- **Loop functions at zero external momenta:** the NPointFunctions boxes (BrLTo3L, LToLConversion) call
+  `Loop_library::get().D(...)` with all momenta 0. There COLLIER expands in the vanishing Gram determinant (`calcDgpf`):
+  ~17 us per call, it allocates and frees large arrays each time (most page faults of an MRSSM2 run) and loses up to 2e-9
+  for nearly degenerate masses; LoopTools returns NaN for D_i, D_ij, a wrong D0 for three equal masses and takes 2 ms. All
+  zero-momentum coefficients are divided differences of x^p log x over the squared masses (Hermite-Genocchi), which
+  `src/divided_difference.cpp` computes stably; scale the nodes (or masses) to O(1) first, otherwise the polynomial part
+  x^p log(c) of the kernel costs digits (2.5e-9 at 1 TeV^2).
 
 ## Further documentation
 
@@ -338,6 +391,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 | Adding a loop library | `doc/add_loop_library.rst` |
 | Neutral gauge bosons of extra-U(1) models (mixing angles, sign of ThetaWp, light Z', loops, `ANGLES` output) | `doc/extra_u1_gauge_bosons.rst` |
 | Reusable meta code packages (loop functions, RGE integrator, SM/MSSM beta functions) | `doc/meta_code.rst` |
+| Run-time speed for scans: input settings, compiler and flags (clang++ vs g++, LTO), glibc malloc tunables, with measurements | `doc/performance.rst` |
 | Observables | `doc/observables.rst` |
 | Wiki: code formatting, development build profile, debugging, profiling, unit tests, Wolfram Language coding guide, SARAH pitfalls | https://github.com/FlexibleSUSY/FlexibleSUSY/wiki |
 | SARAH's wiki: model files (`Particles.m`, `Parameters.m`, eigenstates, rotations, gauge fixing, phases), conventions, `ModelOutput`, loop calculations and loop functions, RGEs, tadpoles, SPheno output and flags, FlavorKit, CalcHEP/micrOMEGAs, FeynArts and Vevacious interfaces. The pages are rendered by JavaScript, so a plain fetch gets only the title: list them with `curl -s https://gitlab.in2p3.fr/api/v4/projects/goodsell%2Fsarah/wikis` and read one as Markdown with `.../wikis/<slug>` (field `content`) | https://gitlab.in2p3.fr/goodsell/sarah/-/wikis/home |

@@ -18,6 +18,11 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   - report errors with `Utils`AssertOrQuit[...]` and a message
   - add a catch-all with `Utils`MakeUnknownInputDefinition`
   - warn with `Utils`FSFancyWarning`
+- **Field types of CXXDiagrams (`cxx_qft/<M>_fields.hpp`):** the meta code writes each field as a struct of data
+  (`particleType`, `colorRep`, `massless`, `lorentz_conjugate`, `pdgids`, `sm_flags`, `index_bounds`, ...); the logic
+  that follows from them is in `src/cxx_qft/fields.hpp` (`is_scalar` etc. from `particleType`, `bar<F>`/`conj<F>` of
+  self-conjugate fields from `lorentz_conjugate == F`). Add new field information as such members rather than as
+  generated specializations.
 - **Checking Mathematica code:** `CodeInspector`CodeInspect[File["meta/X.m"]]` finds
   syntax errors and slips such as a missing `;` at the end of a line (which multiplies
   two statements), string juxtaposition (`"a" "b"` is a product, not a concatenation) or
@@ -36,6 +41,8 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `sum[i, 1, 2, a[i]]`.
   `conj` also evaluates patterns: `conj[m_Symbol]` and `conj[_]` become `m_Symbol` and `_`, so a rule
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
+  `bar` evaluates unnamed patterns too: `SARAH`bar[_]` is `_` and `bar[_Symbol]` is `_Symbol` (`bar[f_]` stays), so
+  `Count[{bar[Fv], Fv}, bar[_]]` is 2. Wrap such patterns in `HoldPattern` as well.
 - **Global symmetries in SARAH models:** `Global` lists them (e.g. `{Z[2], RParity}` in the MSSM,
   `{U[1], RSymmetry}` in the MRSSM), with charges per superfield component; `SA`ChargeGlobal[field,
   sym]` gives them for mass eigenstates too. Z[N] charges are phases (`-1`, `Exp[2 Pi I/3]`), and
