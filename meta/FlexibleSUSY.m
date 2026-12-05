@@ -3945,6 +3945,27 @@ AddEWSBSubstitutionsForSolver[solver_, currentSubs_, extraSubs_] :=
            newSubs
           ];
 
+FormatResidual[x_?NumericQ] :=
+    ToString[NumberForm[N[x], 2, NumberFormat -> (If[#3 === "", StringTrim[#1, "."],
+                                                    StringTrim[#1, "."] <> "e" <> #3]&)]];
+
+CheckUserDefinedEWSBSolution[equations_List, solution_List, substitutions_List, ewsbOutputParameters_List] :=
+    Module[{check},
+           Print["Checking the user-defined EWSB solution numerically ..."];
+           check = EWSB`CheckEWSBSolution[equations, solution, substitutions, ewsbOutputParameters];
+           Switch[check[[1]],
+                  True, Print["   The user-defined EWSB solution solves the EWSB equations",
+                              " (max. relative residual ", FormatResidual[check[[2]]], ")."],
+                  False, Utils`FSFancyWarning[
+                     "The user-defined TreeLevelEWSBSolution doesn't solve the tree-level EWSB",
+                     " equations (with tadpoles) of the model: at random parameter values the",
+                     " relative residual is up to ", FormatResidual[check[[2]]], ".",
+                     " Check the solution, e.g. the normalization of the hypercharge coupling",
+                     " (GUT-normalized g1 in FlexibleSUSY) and the signs of the tadpole terms."],
+                  _, Print["   Note: the user-defined EWSB solution could not be checked: ", check[[2]]]
+                 ];
+          ];
+
 SolveEWSBEquations[ewsbEquations_, ewsbOutputParameters_, ewsbSubstitutions_, treeLevelSolution_, treeLevelEwsbSolutionOutputFile_] :=
     Module[{i, independentEwsbEquations, ewsbSolution, freePhases},
            Print["Searching for independent EWSB equations ..."];
@@ -3978,6 +3999,7 @@ SolveEWSBEquations[ewsbEquations_, ewsbOutputParameters_, ewsbSubstitutions_, tr
               Print["Using user-defined EWSB eqs. solution"];
               freePhases = {};
               ewsbSolution = Rule[#[[1]], #[[2]]]& /@ treeLevelSolution;
+              CheckUserDefinedEWSBSolution[independentEwsbEquations, ewsbSolution, ewsbSubstitutions, ewsbOutputParameters];
              ];
            {ewsbSolution, freePhases}
           ];

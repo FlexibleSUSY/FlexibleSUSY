@@ -468,7 +468,8 @@ endif
 
 ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
-		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp
+		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
+		$(DIR)/test_GrimusNeufeld_ewsb.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -1302,6 +1303,8 @@ $(DIR)/test_CMSSM_gluino.sh: $(RUN_SOFTPOINT_EXE)
 $(DIR)/test_MRSSM2_FlexibleDecay.x: $(LIBMRSSM2)
 
 $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 

@@ -54,7 +54,7 @@ FSAuxiliaryParameterInfo = {
 };
 
 TreeLevelEWSBSolution = List @@@ {
-  M112 -> - (Lambda1 * v^3 + 2 * tadpole[1]) / (2 * v)
+  M112 -> - (Lambda1 * v^3 - 2 * tadpole[1]) / (2 * v)
 };
 
 EWSBOutputParameters = {M112};
