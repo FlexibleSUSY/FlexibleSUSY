@@ -776,6 +776,14 @@ CreateParticleDecay[particle_, finalState_List] :=
 
 Utils`MakeUnknownInputDefinition[CreateParticleDecay];
 
+(* width of the "Creating amplitude for ..." lines, as the separator
+   lines of the code generation, and of their status part *)
+$decayMessageWidth = 70;
+$decayStatusWidth = 14;
+
+(* pads str with dots to the width n, without truncating a longer str *)
+PadWithDots[str_String, n_Integer] := StringPadRight[str, Max[n, StringLength[str]], "."];
+
 (* Status printed after "Creating amplitude for ...": a final state
    that passes the filters of GetFinalStatesForParticle can still have no
    diagram, e.g. h -> nu nu in the SM, where no vertex violates lepton
@@ -806,12 +814,12 @@ GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalSta
               Map[
                  (
                     If[!FlexibleSUSY`FSEnableParallelism,
-                       WriteString["stdout", StringPadRight["   - Creating amplitude for " <> ToString@particle <> " -> " <> ToString@#, 64, "."]];
+                       WriteString["stdout", PadWithDots["   - Creating amplitude for " <> ToString@particle <> " -> " <> ToString@#, $decayMessageWidth - $decayStatusWidth]];
                     ];
                     With[{decay = CreateParticleDecay[particle, #]},
                        If[!FlexibleSUSY`FSEnableParallelism,
-                          (* dots up to the right-aligned status, so that all lines end in the same column *)
-                          Print[StringPadLeft[" " <> GetDecayCreationStatus[particle, #, decay], 14, "."]]];
+                          (* right-aligned status, so that the lines end in column $decayMessageWidth *)
+                          Print[StringPadLeft[" " <> GetDecayCreationStatus[particle, #, decay], $decayStatusWidth, "."]]];
                        decay
                     ]
                  )&,
