@@ -85,8 +85,24 @@ clean::         clean-$(MODNAME)
 
 distclean::     distclean-$(MODNAME)
 
+# depgen is built while make remakes its makefiles (the dependency
+# files), after which make restarts and resets the progress counter, so
+# it isn't counted (MSG_NO_PROGRESS)
+$(DEPGEN_OBJ): $(DEPGEN_SRC)
+		@$(MSG_NO_PROGRESS)
+		$(Q)$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
 $(DEPGEN_EXE): $(DEPGEN_OBJ)
-		@$(MSG)
+		@$(MSG_NO_PROGRESS)
 		$(Q)$(CXX) $(CXXFLAGS) -o $@ $^ $(LDLIBS)
 
 ALLEXE += $(DEPGEN_EXE)
+
+# The dependency files need depgen, and make remakes them before
+# anything else, so depgen would be compiled before the code generation.
+# Compile it afterwards instead, so that the output of the code
+# generation comes first.  This adds no work: any make target generates
+# the code of every model first.
+ifeq ($(ENABLE_META),yes)
+$(DEPGEN_OBJ) $(DEPGEN_EXE): | $(addsuffix /00_DELETE_ME_TO_RERUN_METACODE,$(MODELS))
+endif
