@@ -59,6 +59,20 @@ using VZ = Vector<2, false, true, 1, 23>;
 using VWm = Vector<3, false, false, 1, -24>;
 using VZZp = Vector<4, false, true, 2, 23, 32>; // Z and Z' in one field
 
+/// a neutral scalar with the PDG code 23, which must not be taken for a Z
+struct S23 {
+   static constexpr auto particleType = ParticleType::scalar;
+   static constexpr auto colorRep = ParticleColorRep::singlet;
+   static constexpr auto massless = false;
+   static constexpr Index_bounds<0> index_bounds{};
+   static constexpr int numberOfGenerations = 1;
+   static constexpr std::array<bool, 1> sm_flags{};
+   static constexpr int numberOfFieldIndices = 0;
+   static constexpr double electricCharge = 0;
+   static constexpr std::array<int, 1> pdgids{23};
+   using lorentz_conjugate = S23;
+};
+
 /// context returning 100 + generation as the physical mass of every field
 struct Context {
    template <class F>
@@ -86,4 +100,14 @@ BOOST_AUTO_TEST_CASE(test_final_state_vector_mass)
                      mz_pole);
    BOOST_CHECK_EQUAL(final_state_vector_mass<VZZp>(context, mz_pole, {1}),
                      101.);
+}
+
+BOOST_AUTO_TEST_CASE(test_final_state_mass)
+{
+   const Context context;
+
+   BOOST_CHECK_EQUAL(final_state_mass<VP>(context, mz_pole, {}), 0.);
+   BOOST_CHECK_EQUAL(final_state_mass<VZ>(context, mz_pole, {}), mz_pole);
+   BOOST_CHECK_EQUAL(final_state_mass<VZZp>(context, mz_pole, {1}), 101.);
+   BOOST_CHECK_EQUAL(final_state_mass<S23>(context, mz_pole, {}), 100.);
 }
