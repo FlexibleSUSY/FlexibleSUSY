@@ -1052,6 +1052,9 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
             ];
           calculateThetaW   = ThresholdCorrections`CalculateThetaW[FlexibleSUSY`FSWeakMixingAngleInput];
           calculateSMHiggsPoleMass = LoopMasses`CalculateSMHiggsPoleMass[FlexibleSUSY`FSWeakMixingAngleInput];
+          If[calculateSMHiggsPoleMass =!= "" && Constraint`IsHiggsPoleMassCalculatedLast[settings],
+             calculateSMHiggsPoleMass = "// SM-like Higgs pole mass calculated by the last constraint setting\n";
+            ];
           fillHimalayaInput = Himalaya`FillHimalayaInput[FSHimalayaInput];
           twoLoopThresholdHeaders = ThresholdCorrections`GetTwoLoopThresholdHeaders[];
           WriteOut`ReplaceInFiles[files,
@@ -1169,6 +1172,10 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
             ];
           calculateThetaW   = ThresholdCorrections`CalculateThetaW[FlexibleSUSY`FSWeakMixingAngleInput];
           calculateSMHiggsPoleMass = LoopMasses`CalculateSMHiggsPoleMass[FlexibleSUSY`FSWeakMixingAngleInput];
+          If[calculateSMHiggsPoleMass =!= "" && initialGuessSettings === {} &&
+             Constraint`IsHiggsPoleMassCalculatedLast[innerSettings],
+             calculateSMHiggsPoleMass = "// SM-like Higgs pole mass calculated by the last constraint setting\n";
+            ];
           If[isBoundaryConstraint,
              saveBoundaryValueParameters = SemiAnalytic`SaveBoundaryValueParameters[semiAnalyticSolns];
             ];
@@ -2215,9 +2222,8 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
               an overhead with no speed up *)
            Block[{FlexibleSUSY`FSEnableParallelism = If[Length[decayParticles] < 2, False, FlexibleSUSY`FSEnableParallelism]},
               (* create list containing elements {field, {FSParticleDecay 'objects'}} *)
-              If[FlexibleSUSY`FSEnableParallelism,
+              If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the decay lists"],
                  Vertices`LoadVerticesIfNecessary[];
-                 LaunchKernels[];
                  DistributeDefinitions[contentOfPath, modelName];
                  ParallelEvaluate[
                     (* subkernels have different $Path variable than the main kernel
@@ -2889,8 +2895,8 @@ ExampleSetDecaysSLHAOutput[] := "\
 const bool show_decays = !decays.get_problems().have_problem() ||
    spectrum_generator_settings.get(Spectrum_generator_settings::force_output);
 
-if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
-   slha_io.set_dcinfo(decays.get_problems());
+if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
+   slha_io.set_dcinfo(loop_library_for_decays ? decays.get_problems() : FlexibleDecay_problems::no_loop_library());
 }
 
 if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
@@ -3095,7 +3101,10 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                                             "CalculateUnitarity\", LinkObject, LinkObject];\n";
               calculateUnitarityMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::warning = \"`1`\";\n";
-              setUnitarity = "slha_io.set_unitarity_infinite_s(settings, unitarityData);";
+              setUnitarity = "// written only if calculated with FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity\n" <>
+                             "   if (unitarityData) {\n" <>
+                             "      slha_io.set_unitarity_infinite_s(settings, *unitarityData);\n" <>
+                             "   }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,
               decaysData = FlexibleSUSY`FSModelName <> "_decays decays{};              ///< decays";

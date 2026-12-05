@@ -4,6 +4,15 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* FlexibleSUSY ships a skill for Claude Code (Anthropic's coding
+  assistant), ``.claude/skills/create-model/``, which helps to create a
+  new model interactively from a physics description: the SARAH model
+  files, the FlexibleSUSY model file and an SLHA input, followed by code
+  generation and validation.  Its helper script
+  ``check_sarah_model.m`` checks a SARAH model (tadpoles, mass
+  matrices, massless states, the SM-like VEV) and can be used on its
+  own.  See ``doc/create_model_with_claude.rst``.
+
 * The code generation checks a user-defined ``TreeLevelEWSBSolution``
   numerically against the tree-level EWSB equations of the model
   (including the loop tadpoles), and warns if it doesn't solve them.
@@ -130,6 +139,14 @@ New features
   (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
   results change only at the level of rounding errors.
 
+* Models that fix a parameter with ``FSFindRoot`` or ``FSMinimize``
+  from the Higgs pole mass at the SUSY scale (e.g. SSMMhInput, where λ
+  is fixed by the input Higgs mass) no longer calculate the Higgs pole
+  mass a second time at the end of the SUSY-scale constraint: the last
+  evaluation of the root finder or minimizer has already calculated
+  it.  This makes a spectrum point of SSMMhInput 3-8% faster.  The
+  results don't change.
+
 * Faster calculation of the anomalous magnetic moments a_l: they are
   calculated at the mass of the lightest charged BSM particle, and the
   model is now run to this scale once and shared among all a_l and their
@@ -224,6 +241,44 @@ Fixed bugs
   which converges at these points; the solutions agree with the
   two-scale solver.  Points that converged before give exactly the
   same result.
+
+* [commit XXXXXXXXX]: Models with the 2-loop NMSSM Higgs mass
+  corrections (``UseHiggs2LoopNMSSM``: NMSSM, lowNMSSM, CNMSSM, NUTNMSSM,
+  SMSSM, NUTSMSSM, UMSSM, E6SSM, CE6SSM, ...): the 2-loop singlet tadpole
+  was wrong.  Its O(alpha_b alpha_s) part was derived from the wrong
+  Higgs doublet, and in SMSSM and NUTSMSSM, where the effective mu
+  parameter also contains mu, the whole 2-loop singlet tadpole was off by
+  the factor lambda v_S / (sqrt(2) mu_eff).  Where the singlet soft mass
+  ``ms2`` is an EWSB output, the Higgs masses don't change and only the
+  printed ``ms2`` does (lowNMSSM example point: by 3e-4 relative).  In
+  SMSSM, CNMSSM and CE6SSM, where other parameters are fixed by the EWSB
+  conditions, the Higgs masses change; at the tested SMSSM points by
+  less than 1 MeV.
+
+* [commit XXXXXXXXX]: Two settings problems were not reported: a pole
+  mass loop order (``FlexibleSUSY[4]``) different from the EWSB loop
+  order (``FlexibleSUSY[5]``), which is inconsistent, now gives a
+  warning (once per process); and when the decays are skipped because
+  the loop library is softsusy or fflite, the ``DCINFO`` block now says
+  so (entry 3) instead of being left out.
+
+* [commit XXXXXXXXX]: The loop library can be chosen only once per
+  process.  A later request for another one (``FlexibleSUSY[31]`` in
+  the next SLHA input or Mathematica handle, or
+  ``FLEXIBLESUSY_LOOP_LIBRARY``) was ignored silently, so e.g. a second
+  handle in the Mathematica interface kept the loop library of the
+  first.  It is still ignored, but now with a warning.  A value of
+  ``FLEXIBLESUSY_LOOP_LIBRARY`` that isn't an integer (e.g.
+  ``collier``) is now reported as invalid; before, it selected softsusy
+  silently.
+
+* [commit XXXXXXXXX]: Mathematica interface: ``FS<Model>ToSLHA`` wrote the block
+  ``FlexibleSUSYUnitarity`` after ``FS<Model>CalculateObservables``
+  even if ``FS<Model>CalculateUnitarity`` hadn't been called, with
+  entry 0 = 0 ("unitarity limits not fulfilled"), entry 1 = 0 and
+  Q = 0, regardless of the parameter point.  The block is now written
+  only if the unitarity constraints have been calculated for the
+  current spectrum.
 
 * [commit XXXXXXXXX]: Programs that use FlexibleSUSY's C++ classes
   directly, without choosing a loop library first (e.g. with

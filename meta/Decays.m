@@ -2468,8 +2468,7 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
            Print[""];
            FSFancyLine[];
            Print["Creating a C++ code for decay amplitudes..."];
-           If[FlexibleSUSY`FSEnableParallelism,
-              LaunchKernels[];
+           If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the decay amplitudes"],
               (* FlexibleSUSY`M and Susyno`LieGroups`M (from SARAH) both exist
                  on the main kernel, with both contexts on $ContextPath and
                  FlexibleSUSY` first.  The subkernels get copies of both, with
