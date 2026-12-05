@@ -4658,6 +4658,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            allParameters = SetupModelParameters[susyBetaFunctionsSARAH, susyBreakingBetaFunctionsSARAH];
 
            Needs@"Observables`";
+           Observables`CheckObservables[FlexibleSUSY`ExtraSLHAOutputBlocks];
            FlexibleSUSY`ExtraSLHAOutputBlocks = CheckObsDependencies[FlexibleSUSY`ExtraSLHAOutputBlocks];
 
            Print["Converting SARAH beta functions ..."];

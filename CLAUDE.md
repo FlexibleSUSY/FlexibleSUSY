@@ -467,6 +467,11 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   definition is used silently: for the LibraryLink it put the whole observable as one symbol name, so
   `FS<M>CalculateObservables` failed with `LibraryFunction::typerr` (bug in BrLTo3L/LToLConversion
   after #583). `FSMathLink`Private`PutExpression` puts an expression on the link as it is.
+  The requested observables are checked once, at the start of `MakeFlexibleSUSY`, by
+  `Observables`CheckObservables` (unknown symbols, missing context, unsupported form, invalid fields and
+  generations, with 1-based indices before `DecreaseIndexLiterals`). An observable with arguments should define
+  `CheckObservableArguments[obs]` (list of problems) next to its `DefineObservable`; test:
+  `test/test_MSSM_check_observables.m`.
 - **CKM matrix:** the built-in SM (`model_specific/SM/standard_model.cpp`) has a unit CKM matrix:
   `initialise_from_input(qedqcd)` puts the running masses on the diagonal of the Yukawa matrices and
   ignores the CKM matrix of `qedqcd`. The same holds for every model with `{Yu, Automatic}` (SM, MSSM,
