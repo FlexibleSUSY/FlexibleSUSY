@@ -647,6 +647,7 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_slha.cpp \
 		$(DIR)/test_CMSSM_slha_input.cpp \
 		$(DIR)/test_CMSSM_two_loop_spectrum.cpp \
+		$(DIR)/test_CMSSM_tree_level_pole_masses.cpp \
 		$(DIR)/test_CMSSM_info.cpp \
 		$(DIR)/test_CMSSM_mw_calculation.cpp \
 		$(DIR)/test_CMSSM_symmetric_beta.cpp
@@ -671,6 +672,7 @@ TEST_SRC += \
 		$(DIR)/test_SM_observable_problems.cpp \
 		$(DIR)/test_SM_higgs_loop_corrections.cpp \
 		$(DIR)/test_SM_tree_level_spectrum.cpp \
+		$(DIR)/test_SM_tree_level_pole_masses.cpp \
 		$(DIR)/test_SM_two_loop_spectrum.cpp \
 		$(DIR)/test_SM_three_loop_spectrum.cpp \
 		$(DIR)/test_SM_mw_calculation.cpp \
@@ -1302,6 +1304,8 @@ $(DIR)/test_CMSSM_info.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_two_loop_spectrum.x: $(LIBCMSSM)
 
+$(DIR)/test_CMSSM_tree_level_pole_masses.x: $(LIBCMSSM)
+
 $(DIR)/test_CMSSM_mw_calculation.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_beta_function_benchmark.x: $(LIBCMSSM)
@@ -1426,6 +1430,8 @@ $(DIR)/test_SM_mass_eigenstates_interface.x: $(LIBSM)
 $(DIR)/test_SM_mass_eigenstates_decoupling_scheme.x: $(LIBSM)
 
 $(DIR)/test_SM_tree_level_spectrum.x: $(LIBSM)
+
+$(DIR)/test_SM_tree_level_pole_masses.x: $(LIBSM)
 
 $(DIR)/test_SM_FlexibleDecay.x: $(LIBSM)
 

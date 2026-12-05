@@ -236,9 +236,12 @@ BOOST_AUTO_TEST_CASE( test_scale_variation )
    for (unsigned i = 0; i < DMh_1.size(); i++)
       BOOST_CHECK_CLOSE_FRACTION(DMh_1[i], DMh_2[i], 1e-10);
 
-   // Check that scale variation shrinks for 0L, 1L and 2L.  For 3L
-   // and 4L the variation increases slightly.  Maybe further
-   // important corrections are missing?
-   BOOST_CHECK(std::is_sorted(DMh_1.cbegin(), DMh_1.cbegin() + 3,
-                              [](double a, double b) { return a > b; }));
+   // At 0L the parameters don't run (set_loops(0)), so the tree-level
+   // mass doesn't depend on the scale.
+   BOOST_CHECK_EQUAL(DMh_1[0], 0.);
+
+   // Check that scale variation shrinks from 1L to 2L.  For 3L and 4L
+   // the variation increases slightly.  Maybe further important
+   // corrections are missing?
+   BOOST_CHECK_GT(DMh_1[1], DMh_1[2]);
 }

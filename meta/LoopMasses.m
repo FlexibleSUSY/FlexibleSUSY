@@ -932,11 +932,27 @@ CallPoleMassFunction[particle_Symbol, obj_:""] :=
 CreateLoopMassPrototype[particle_Symbol] :=
     "void " <> CreateLoopMassFunctionName[particle] <> "();\n";
 
+(* At tree level the pole mass and mixing are the running ones, as
+   copied by copy_DRbar_masses_to_pole_masses().  Vectors get only
+   their mass, as at higher loop orders. *)
+CreateTreeLevelPoleMass[particle_Symbol] :=
+    Module[{mixing = If[IsVector[particle], Null, FindMixingMatrixSymbolFor[particle]]},
+           "if (pole_mass_loop_order == 0) {\n" <>
+           IndentText[
+              TreeMasses`CopyRunningMassesFromTo[
+                 TreeMasses`FSMassMatrix[0, particle, mixing], "", "PHYSICAL"] <>
+              "return;\n"] <>
+           "}\n\n"
+          ];
+
 CreateLoopMassFunction[particle_Symbol, precision_Symbol, tadpole_] :=
     Module[{result, body = ""},
+           If[!(IsUnmixed[particle] && GetMassOfUnmixedParticle[particle] === 0),
+              body = CreateTreeLevelPoleMass[particle];
+             ];
            If[!IsFermion[particle] &&
               !(IsUnmixed[particle] && GetMassOfUnmixedParticle[particle] === 0),
-              body = "if (!force_output && problems.is_running_tachyon(" <> FlexibleSUSY`FSModelName <> "_info::" <> ToValidCSymbolString[particle] <> "))\n" <>
+              body = body <> "if (!force_output && problems.is_running_tachyon(" <> FlexibleSUSY`FSModelName <> "_info::" <> ToValidCSymbolString[particle] <> "))\n" <>
                      IndentText["return;"] <> "\n\n";
              ];
            body = body <> DoDiagonalization[particle, precision, tadpole];

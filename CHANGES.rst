@@ -204,6 +204,20 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: With the pole mass loop order set to 0
+  (``FlexibleSUSY[4] = 0``), a pole mass needed during the calculation
+  was nevertheless calculated at 1 loop (issue #405): pole masses in
+  the boundary conditions of a model file (``Pole[M[...]]``), the Higgs
+  pole mass that enters the W mass in models with ``FSFermiConstant``
+  input, the Higgs mass of the SM reference model of the normalized
+  effective couplings (used by HiggsTools and Lilith), and the pole
+  masses calculated through the C++ interface
+  (``calculate_M<X>_pole()``).  They are now tree-level masses, as the
+  masses in the SLHA output already were.  For example, SSMMhInput,
+  which fixes the Higgs quartic coupling from the input Higgs mass
+  (``MhInput = 125`` GeV), gave Mh = 117.1 GeV in the output; now it
+  gives 125 GeV.  Results with a pole mass loop order > 0 don't change.
+
 * [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
   MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the
   tree-level decays of an octet into two different octets, such as

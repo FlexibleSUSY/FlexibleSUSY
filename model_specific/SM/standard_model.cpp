@@ -4612,6 +4612,11 @@ void Standard_model::calculate_MFv_pole()
 
 void Standard_model::calculate_Mhh_pole()
 {
+   if (pole_mass_loop_order == 0) {
+      PHYSICAL(Mhh) = Mhh;
+      return;
+   }
+
    if (!force_output && problems.is_running_tachyon(standard_model_info::hh))
       return;
 
@@ -4656,6 +4661,11 @@ void Standard_model::calculate_MVP_pole()
 
 void Standard_model::calculate_MVZ_pole()
 {
+   if (pole_mass_loop_order == 0) {
+      PHYSICAL(MVZ) = MVZ;
+      return;
+   }
+
    if (!force_output && problems.is_running_tachyon(standard_model_info::VZ))
       return;
 
@@ -4673,6 +4683,13 @@ void Standard_model::calculate_MVZ_pole()
 
 void Standard_model::calculate_MFd_pole()
 {
+   if (pole_mass_loop_order == 0) {
+      PHYSICAL(MFd) = MFd;
+      PHYSICAL(Vd) = Vd;
+      PHYSICAL(Ud) = Ud;
+      return;
+   }
+
    // diagonalization with medium precision
    const Eigen::Matrix<double,3,3> M_tree(get_mass_matrix_Fd());
    for (int es = 0; es < 3; ++es) {
@@ -4704,6 +4721,13 @@ void Standard_model::calculate_MFd_pole()
 
 void Standard_model::calculate_MFu_pole()
 {
+   if (pole_mass_loop_order == 0) {
+      PHYSICAL(MFu) = MFu;
+      PHYSICAL(Vu) = Vu;
+      PHYSICAL(Uu) = Uu;
+      return;
+   }
+
    // diagonalization with medium precision
    double qcd_1l = 0.;
 
@@ -4793,6 +4817,13 @@ void Standard_model::calculate_MFu_pole()
 
 void Standard_model::calculate_MFe_pole()
 {
+   if (pole_mass_loop_order == 0) {
+      PHYSICAL(MFe) = MFe;
+      PHYSICAL(Ve) = Ve;
+      PHYSICAL(Ue) = Ue;
+      return;
+   }
+
    // diagonalization with medium precision
    const Eigen::Matrix<double,3,3> M_tree(get_mass_matrix_Fe());
    for (int es = 0; es < 3; ++es) {
@@ -4824,6 +4855,11 @@ void Standard_model::calculate_MFe_pole()
 
 void Standard_model::calculate_MVWp_pole()
 {
+   if (pole_mass_loop_order == 0) {
+      PHYSICAL(MVWp) = MVWp;
+      return;
+   }
+
    if (!force_output && problems.is_running_tachyon(standard_model_info::VWp))
       return;
 
