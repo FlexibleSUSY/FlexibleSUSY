@@ -364,7 +364,10 @@ FillDecaysSLHAData[] :=
       "(Loop_library::get_type() == Loop_library::Library::Collier) ||\n" <>
       "(Loop_library::get_type() == Loop_library::Library::Looptools);\n"
     ] <>
-    "if (loop_library_for_decays || force_output) {\n" <>
+    "if (!loop_library_for_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {\n" <>
+    TextFormatting`IndentText["slha_io.set_dcinfo(FlexibleDecay_problems::no_loop_library());\n"] <>
+    "}\n" <>
+    "else if (loop_library_for_decays || force_output) {\n" <>
     TextFormatting`IndentText["slha_io.set_dcinfo(decays_problems);\n"] <>
     "}\n" <>
     "// an error in the decay calculation leaves the decay table incomplete\n" <>

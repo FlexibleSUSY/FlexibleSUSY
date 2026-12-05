@@ -1327,21 +1327,9 @@ FillSVVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
                          CXXDiagrams`CXXNameOfField[GetInitialState[decay]] <>
                          ">(idx_1);\n";
            assignments = assignments <> structName <> ".m_vector_1 = " <>
-                         If[IsMassless[First[GetFinalState[decay]]],
-                            "0.",
-                            If[IsZBoson[First[GetFinalState[decay]]],
-                               "qedqcd.displayPoleMZ()",
-                               paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[First[GetFinalState[decay]]] <> ">(idx_2)"
-                            ]
-                         ] <> ";\n";
+                         CreateVectorMassString[First[GetFinalState[decay]], "idx_2", paramsStruct] <> ";\n";
            assignments = assignments <> structName <> ".m_vector_2 = " <>
-                         If[IsMassless[Last[GetFinalState[decay]]],
-                            "0.",
-                            If[IsZBoson[Last[GetFinalState[decay]]],
-                               "qedqcd.displayPoleMZ()",
-                               paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[Last[GetFinalState[decay]]] <> ">(idx_3)"
-                            ]
-                         ] <> ";\n";
+                         CreateVectorMassString[Last[GetFinalState[decay]], "idx_3", paramsStruct] <> ";\n";
            assignments
           ];
 
@@ -1383,12 +1371,11 @@ FillFFVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
            assignments
           ];
 
-(* mass of a vector boson in the final state, as in FillSVVDecayAmplitudeMasses *)
+(* mass of a vector boson in the final state of S -> V V, V -> V S and V -> V V,
+   see final_state_vector_mass in src/decays/decay.hpp *)
 CreateVectorMassString[vector_, idx_String, paramsStruct_] :=
-    Which[TreeMasses`IsMassless[vector], "0.",
-          TreeMasses`IsZBoson[vector], "qedqcd.displayPoleMZ()",
-          True, paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[vector] <> ">(" <> idx <> ")"
-    ];
+    "final_state_vector_mass<" <> CXXDiagrams`CXXNameOfField[vector] <> ">(" <>
+    paramsStruct <> ", qedqcd.displayPoleMZ(), " <> idx <> ")";
 
 (* decaying vector boson, idx_1; the same mass as in the phase space *)
 FillInitialVectorMass[decay_FSParticleDecay, structName_, paramsStruct_] :=
@@ -2481,8 +2468,7 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
            Print[""];
            FSFancyLine[];
            Print["Creating a C++ code for decay amplitudes..."];
-           If[FlexibleSUSY`FSEnableParallelism,
-              LaunchKernels[];
+           If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the decay amplitudes"],
               (* FlexibleSUSY`M and Susyno`LieGroups`M (from SARAH) both exist
                  on the main kernel, with both contexts on $ContextPath and
                  FlexibleSUSY` first.  The subkernels get copies of both, with
