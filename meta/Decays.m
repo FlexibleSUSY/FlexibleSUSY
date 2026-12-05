@@ -810,7 +810,8 @@ GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalSta
                     ];
                     With[{decay = CreateParticleDecay[particle, #]},
                        If[!FlexibleSUSY`FSEnableParallelism,
-                          Print[" ", GetDecayCreationStatus[particle, #, decay]]];
+                          (* dots up to the right-aligned status, so that all lines end in the same column *)
+                          Print[StringPadLeft[" " <> GetDecayCreationStatus[particle, #, decay], 14, "."]]];
                        decay
                     ]
                  )&,
