@@ -752,6 +752,11 @@ TEST_SRC += \
 		$(DIR)/test_lowNMSSM_2loop_singlet_sign.cpp
 endif
 
+ifeq ($(WITH_CMSSMGSLBroyden),yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMGSLBroyden_ewsb_failure.cpp
+endif
+
 ifeq ($(WITH_CMSSMGSLHybrid) $(WITH_CMSSMGSLHybridS) $(WITH_CMSSMGSLBroyden) $(WITH_CMSSMGSLNewton) $(WITH_CMSSMFPIRelative) $(WITH_CMSSMFPIAbsolute) $(WITH_CMSSMFPITadpole),yes yes yes yes yes yes yes)
 TEST_SRC += \
 		$(DIR)/test_compare_ewsb_solvers.cpp
@@ -1318,6 +1323,8 @@ $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
+
+$(DIR)/test_CMSSMGSLBroyden_ewsb_failure.x: $(LIBCMSSMGSLBroyden)
 
 $(DIR)/test_CMSSM_symmetric_beta.x: $(LIBCMSSM)
 

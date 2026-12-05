@@ -33,7 +33,9 @@
 #include "raii.hpp"
 #include "wrappers.hpp"
 
+#include <cmath>
 #include <memory>
+#include <string>
 
 namespace flexiblesusy {
 
@@ -104,7 +106,7 @@ int CLASSNAME::solve_iteratively(@ModelName@_mass_eigenstates& model_to_solve)
    if (status == EWSB_solver::SUCCESS) {
       model_to_solve.get_problems().unflag_no_ewsb();
    } else {
-      set_best_ewsb_solution(model_to_solve, std::begin(solvers), std::end(solvers));
+      set_best_ewsb_solution(model_to_solve, x_init, std::begin(solvers), std::end(solvers));
       model_to_solve.get_problems().flag_no_ewsb();
 #ifdef ENABLE_VERBOSE
       WARNING("\t\tCould not find a solution to the EWSB equations!"
@@ -130,50 +132,62 @@ int CLASSNAME::solve_iteratively_with(
    const int status = solver->solve(x_init);
 
    if (status == EWSB_solver::SUCCESS)
-      set_ewsb_solution(model_to_solve, solver);
+      set_ewsb_solution(model_to_solve, solver->get_solution());
 
    return status;
 }
 
 /**
- * Sets EWSB output parameters from given solver.
+ * Sets EWSB output parameters from given solution.
  *
  * @param model model to set EWSB output parameters in
- * @param solver solver
+ * @param solution EWSB output parameters
  */
-void CLASSNAME::set_ewsb_solution(@ModelName@_mass_eigenstates& model, const EWSB_solver* solver)
+void CLASSNAME::set_ewsb_solution(@ModelName@_mass_eigenstates& model, const EWSB_vector_t& solution)
 {
-   const auto solution = solver->get_solution();
-
 @setEWSBSolution@
 @setModelParametersFromEWSB@
    model.calculate_DRbar_masses();
 }
 
 /**
- * Sets EWSB output parameters from the solver from the range [first,
- * last), which minimizes the tadpole equations at most.
+ * Sets the EWSB output parameters which minimize the tadpole
+ * equations: the solutions of the solvers in the range [first, last)
+ * or the initial guess.  The initial guess is kept if no solver got
+ * closer to a solution, e.g. if a solver failed far away from it.
  *
  * @param model model to set EWSB output parameters in
+ * @param x_init initial guess
  * @param first iterator to first solver
  * @param last iterator to last solver
  */
 template <typename It>
-void CLASSNAME::set_best_ewsb_solution(@ModelName@_mass_eigenstates& model, It first, It last)
+void CLASSNAME::set_best_ewsb_solution(@ModelName@_mass_eigenstates& model, const EWSB_vector_t& x_init, It first, It last)
 {
-   auto ma(model), mb(model);
+   const auto residual = [this, &model](const EWSB_vector_t& x) {
+      auto m(model);
+      this->set_ewsb_solution(m, x);
+      return Total(Abs(Re(m.tadpole_equations())));
+   };
 
-   const auto best_solver =
-      std::min_element(first, last,
-                       [this, &ma, &mb](const std::unique_ptr<EWSB_solver>& a, const std::unique_ptr<EWSB_solver>& b) {
-                          this->set_ewsb_solution(ma, a.get());
-                          this->set_ewsb_solution(mb, b.get());
-                          return Total(Abs(Re(ma.tadpole_equations()))) < Total(Abs(Re(mb.tadpole_equations())));
-                       });
+   EWSB_vector_t best_solution = x_init;
+   double best_residual = residual(x_init);
+   std::string best_name = "the initial guess";
 
-   VERBOSE_MSG("\t\tUsing best solution from " << (*best_solver)->name());
+   for (auto it = first; it != last; ++it) {
+      const EWSB_vector_t solution = (*it)->get_solution();
+      const double res = residual(solution);
+      // a non-finite residual of the initial guess is replaced by any finite one
+      if (std::isfinite(res) && !(res >= best_residual)) {
+         best_solution = solution;
+         best_residual = res;
+         best_name = (*it)->name();
+      }
+   }
 
-   set_ewsb_solution(model, best_solver->get());
+   VERBOSE_MSG("\t\tUsing best solution from " << best_name);
+
+   set_ewsb_solution(model, best_solution);
 }
 
 int CLASSNAME::solve_iteratively_at(@ModelName@_mass_eigenstates& model_to_solve, int l)
