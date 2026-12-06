@@ -9,6 +9,7 @@ DOC_MK       := $(DIR)/module.mk
 MODELS_DOC_DIR := $(DIR)/models
 
 DOC_TMPL     := \
+		$(DIR)/claude_code.rst \
 		$(DIR)/create_model_with_claude.rst \
 		$(DIR)/FlexibleEFTHiggs.rst \
 		$(DIR)/librarylink.rst \

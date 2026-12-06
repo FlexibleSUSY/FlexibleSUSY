@@ -169,6 +169,29 @@ TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[
 TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{solveEWSB}], False];
 TestEquality[Constraint`IsHiggsPoleMassCalculatedLast[{}], False];
 
+Print["testing RemoveRedundantSolveEWSB[] ..."];
+
+findRootVZ = FlexibleSUSY`FSFindRoot[{vd, vu}, {MZ - FlexibleSUSY`Pole[FlexibleSUSY`M[VZ]], vd - vu}];
+findRootEWSBOutput = FlexibleSUSY`FSFindRoot[{mHu2}, {MhInput - FlexibleSUSY`Pole[FlexibleSUSY`M[hh[1]]]}];
+findRootNoPole = FlexibleSUSY`FSFindRoot[{g1}, {g1 - g0}];
+
+(* the function solved the EWSB at the last evaluation *)
+TestEquality[Constraint`RemoveRedundantSolveEWSB[{{vS, vSInput}, findRootMh, solveEWSB}],
+             {{vS, vSInput}, findRootMh}];
+TestEquality[Constraint`RemoveRedundantSolveEWSB[{minimizeMh, solveEWSB}], {minimizeMh}];
+TestEquality[Constraint`RemoveRedundantSolveEWSB[{findRootVZ, solveEWSB, {g1, g0}}], {findRootVZ, {g1, g0}}];
+(* a setting in between may change the EWSB solution *)
+TestEquality[Constraint`RemoveRedundantSolveEWSB[{findRootMh, {vS, vSInput}, solveEWSB}],
+             {findRootMh, {vS, vSInput}, solveEWSB}];
+(* the function doesn't solve the EWSB *)
+TestEquality[Constraint`RemoveRedundantSolveEWSB[{findRootEWSBOutput, solveEWSB}], {findRootEWSBOutput, solveEWSB}];
+TestEquality[Constraint`RemoveRedundantSolveEWSB[{findRootNoPole, solveEWSB}], {findRootNoPole, solveEWSB}];
+TestEquality[Constraint`RemoveRedundantSolveEWSB[{solveEWSB}], {solveEWSB}];
+TestEquality[Constraint`RemoveRedundantSolveEWSB[{}], {}];
+(* the generated code solves the EWSB only inside the function *)
+TestEquality[StringCount[Constraint`ApplyConstraints[{findRootMh, solveEWSB}], "solve_ewsb();"], 1];
+TestEquality[StringCount[Constraint`ApplyConstraints[{findRootEWSBOutput, solveEWSB}], "solve_ewsb();"], 1];
+
 (* Print["testing for Mathematica 9 bug where the GUT condition cannot be solved ..."]; *)
 (* TestEquality[Solve[(BETA[g1]-BETA[g2]) Log[x/a] == g1-g2, x, Reals], *)
 (*              {{x -> a*E^((g1 - g2)/(BETA[g1] - BETA[g2]))}} *)
