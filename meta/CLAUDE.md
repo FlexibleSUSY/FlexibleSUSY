@@ -150,3 +150,11 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
 s -> infinity, where only the quartic contact term survives. This is a deliberate stepping stone
 towards the finite-s calculation of [1805.07306]: changes (also speed-ups) must keep the full
 amplitudes and the trilinear vertices, and only touch the s -> infinity step separately.
+`Unitarity`InitScattering[]` replaces SARAH's `InitUnitarity[]` (which computed `SARAH`Vertex[]` for every scalar 3-
+and 4-tuple, ~0.1 s each also when zero: 225 s in the MRSSM): it sets SARAH's globals (`partS`, `vertexlist3/4`,
+`scattering22`, `scatteringPairs`) from the colour-neutral scalars only, leaves out the vector vertices (`vertexlist3V`,
+unused), and takes the vertices from SARAH's vertex lists (`ScatteringVertices`), renaming the generation indices
+`gt<k>` of an entry to the positions in the sorted tuple, which `SARAH`Qchannel`/`Schannel` expect. The entries equal
+`SARAH`Vertex[]` but can be factorized differently, so the generated expressions can look different from those of
+`Vertex[]`; check changes here by comparing the scattering matrices numerically (write `matrix` to a file in
+`max_scattering_eigenvalue_infinite_s` of `<M>_unitarity.cpp` in both trees), not only the generated code.
