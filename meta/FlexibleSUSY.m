@@ -2263,7 +2263,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
             partialWidthCalculationPrototypes = "", partialWidthCalculationFunctions = "",
             calcAmplitudeSpecializationDecls = "", calcAmplitudeSpecializationDefs = {},
             partialWidthSpecializationDecls = "", partialWidthSpecializationDefs = "",
-            solverIncludes = "", solver = "", contentOfPath = $Path, modelName, bsmParticleAliasList,
+            solverIncludes = "", solver = "", contentOfPath = $Path, modelName,
             threeBodyDecays = {}},
 
             modelName =
@@ -2406,8 +2406,6 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
               ]
            ];
 
-           bsmParticleAliasList = Decays`CreateBSMParticleAliasList["fields"];
-
            solver = GetBVPSolverTemplateParameter[First@FlexibleSUSY`FSBVPSolvers];
 
            WriteOut`ReplaceInFiles[files,
@@ -2432,7 +2430,6 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                             "@decaysListGettersFunctions@" -> decaysListGettersFunctions,
                             "@initDecayTable@" -> IndentText[WrapLines[initDecayTable]],
                             "@numberOfDecayParticles@" -> ToString[numberOfDecayParticles],
-                            "@create_BSM_particle_list@" -> Last@bsmParticleAliasList,
                             "@gs_name@" -> ToString[TreeMasses`GetStrongCoupling[]],
                             "@solver@" -> solver,
                             "@solverIncludes@" -> solverIncludes,
@@ -2440,7 +2437,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                             Sequence @@ GeneralReplacementRules[]
                           } ];
 
-           DeleteDuplicates@Join[decaysVertices, First@bsmParticleAliasList]
+           decaysVertices
           ];
 
 WriteBVPSolverTemplates[files_List] :=

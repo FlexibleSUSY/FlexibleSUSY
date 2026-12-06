@@ -44,7 +44,6 @@ FSParticleDecay of particle -> finalState, or {} if no diagram contributes.  Get
 calls it for every final state; the code generation calls it in parallel, one task per decay.";
 GetVerticesForDecays::usage="gets required vertices for a list of decays";
 
-CreateBSMParticleAliasList::usage="";
 
 CallDecaysCalculationFunctions::usage="creates calls to functions calculating
 decays of the given particles.";
@@ -221,59 +220,6 @@ SimplifiedName[particle_ /; TreeMasses`GetGluon[] =!= Null && particle === TreeM
 SimplifiedName[particle_ /; TreeMasses`GetChargedHiggsBoson[] =!= Null && particle === If[GetElectricCharge[TreeMasses`GetChargedHiggsBoson[]] < 0, TreeMasses`GetChargedHiggsBoson[], Susyno`LieGroups`conj[TreeMasses`GetChargedHiggsBoson[]]]] := "Hm";
 SimplifiedName[particle_ /; TreeMasses`GetChargedHiggsBoson[] =!= Null && particle === If[GetElectricCharge[TreeMasses`GetChargedHiggsBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetChargedHiggsBoson[]], TreeMasses`GetChargedHiggsBoson[]]] := "Hp";
 SimplifiedName[particle_] := particle;
-
-CreateBSMParticleAliasList[namespace_:""] :=
-   Module[{bsmForZdecay, bsmForWdecay},
-      bsmForZdecay =
-         Select[
-            Prepend[#, TreeMasses`GetZBoson[]]& /@
-               DeleteDuplicates@Sort@Tuples[Join[TreeMasses`GetSusyParticles[], SARAH`AntiField /@ TreeMasses`GetSusyParticles[]], 2],
-            IsPossibleNonZeroVertex[#, True]&
-         ];
-      bsmForZdecay =
-         Join[
-            bsmForZdecay,
-            Select[
-               Prepend[#, TreeMasses`GetZBoson[]]& /@
-                  DeleteDuplicates@Sort@Tuples[{
-                     Join[TreeMasses`GetSusyParticles[], TreeMasses`FSAntiField /@ TreeMasses`GetSusyParticles[]],
-                     Join[TreeMasses`GetSMParticles[], TreeMasses`FSAntiField /@ TreeMasses`GetSMParticles[]]
-                  }],
-               IsPossibleNonZeroVertex[#, True]&
-            ]
-         ];
-      bsmForWdecay =
-         Select[Prepend[#, If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]]] & /@
-            DeleteDuplicates@Sort@Tuples[Join[TreeMasses`GetSusyParticles[], SARAH`AntiField /@ TreeMasses`GetSusyParticles[]], 2],
-            IsPossibleNonZeroVertex[#, True]&
-         ];
-      bsmForWdecay =
-         Join[
-            bsmForWdecay,
-            Select[
-               Prepend[#, If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]]]& /@
-                  DeleteDuplicates@Sort@Tuples[{
-                     Join[TreeMasses`GetSusyParticles[], SARAH`AntiField /@ TreeMasses`GetSusyParticles[]],
-                     Join[TreeMasses`GetSMParticles[], SARAH`AntiField /@ TreeMasses`GetSMParticles[]]
-                  }],
-               IsPossibleNonZeroVertex[#, True]&
-            ]
-         ];
-
-      {
-         Join[bsmForZdecay, bsmForWdecay],
-         "// List of potential Z boson decay products excluding pure SM decays\n" <>
-         "using BSMForZdecay = type_list<\n" <>
-         TextFormatting`IndentText@StringRiffle[
-            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForZdecay), ",\n"
-         ] <> If[Length@bsmForZdecay > 0, "\n", ""] <> ">;\n\n" <>
-         "// List of potential W boson decay products excluding pure SM decays\n" <>
-         "using BSMForWdecay = type_list<\n" <>
-         TextFormatting`IndentText@StringRiffle[
-            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForWdecay), ",\n"
-         ] <> If[Length@bsmForWdecay > 0, "\n", ""] <> ">;"
-      }
-   ];
 
 GetGenericTypeName[p_?TreeMasses`IsScalar] := GenericScalarName[];
 GetGenericTypeName[p_?TreeMasses`IsVector] := GenericVectorName[];
