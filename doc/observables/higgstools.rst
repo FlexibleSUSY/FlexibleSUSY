@@ -84,6 +84,14 @@ since no SM-like normalization is constructed for them (see
   * all other decays (e.g. into charginos, sfermions, a W boson and a
     charged Higgs boson) as undetected.
 
+  HiggsTools identifies the final states of these decays by the names of
+  the particles passed to it (e.g. ``hh(1)``): a decay into ``hh(1) hh(1)``
+  is matched by HiggsBounds to the searches for H → h h, with the mass and
+  the decays of ``hh(1)``. The undetected decays are passed as decays into
+  a pair of particles named ``Undetected``, which is only a label: no such
+  particle is passed, so these decays only add to the total width (and
+  lower all other branching ratios), and no search applies to them.
+
 Charged Higgs bosons
 --------------------
 

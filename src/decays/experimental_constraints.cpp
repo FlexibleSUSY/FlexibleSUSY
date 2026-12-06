@@ -107,6 +107,15 @@ constexpr double relMassError = 0.03;
 // Ref. model for computing brs and xsections on the HiggsTools side
 constexpr auto refModel = HP::ReferenceModel::SMHiggsInterp;
 
+// HiggsTools identifies the final states of BSM decays by the ids of the
+// particles in the predictions: a width set with setDecayWidth(id1, id2, w)
+// (or with a ChainDecay and an id) is matched by HiggsBounds to the
+// searches for these particles, with their masses and decays.  The id
+// "Undetected" is a dummy, not a particle in the predictions and not
+// special in HiggsTools: decays passed under it only add to the total
+// width (and so lower the other BRs), and no search ever applies to them.
+constexpr const char* undetected_id = "Undetected";
+
 // Loading a dataset takes much longer than evaluating it (HBDataSet 1.7:
 // 0.5 s vs. 2 ms), so the datasets are loaded once per path and kept
 // for the lifetime of the process, which matters when the constraints
@@ -638,7 +647,7 @@ void set_charged_higgs_decays(HP::BsmParticle& s, ChargedHiggsInput const& el,
    for (auto const& [names, width] : bsm_widths) {
       s.setDecayWidth(names[0], names[1], width);
    }
-   s.setDecayWidth("Undetected", "Undetected", undetected_width);
+   s.setDecayWidth(undetected_id, undetected_id, undetected_width);
 }
 
 /// sets the production cross sections of a singly charged state that
@@ -821,7 +830,7 @@ fill_higgstools_predictions(HP::Predictions& pred,
          }
          undetected_width -= width;
       }
-      s.setDecayWidth("Undetected", "Undetected",
+      s.setDecayWidth(undetected_id, undetected_id,
                       std::max(undetected_width, 0.));
    }
 
