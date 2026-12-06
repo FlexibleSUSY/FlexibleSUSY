@@ -113,11 +113,14 @@ public:
    {
       for (std::size_t i = 0; i < diagrams.size(); ++i) {
          for (std::size_t j = i; j < diagrams.size(); ++j) {
-            // interference terms count twice (2 Re[M_D M_E^*])
-            const double c = colour_factor(colour, diagrams[i], diagrams[j]);
+            // interference terms count twice (2 Re[c_DE M_D M_E^*], with
+            // the hermitian colour matrix c_ED = c_DE^*)
+            const std::complex<double> c =
+               (i == j ? 1. : 2.) *
+               colour_factor(colour, diagrams[i], diagrams[j]);
             if (c != 0.) {
                terms.push_back({coefficients(masses, diagrams[i], diagrams[j]),
-                                i, j, (i == j ? 1. : 2.) * c});
+                                i, j, c.real(), c.imag()});
             }
          }
       }
@@ -167,15 +170,18 @@ public:
          const auto& b = inverse_denominators[t.j];
          const double w_re = a.real() * b.real() + a.imag() * b.imag();
          const double w_im = a.imag() * b.real() - a.real() * b.imag();
-         result += t.factor * (p_re * w_re - p_im * w_im);
+         // Re[factor * p * w]
+         const double x_re = p_re * w_re - p_im * w_im;
+         const double x_im = p_re * w_im + p_im * w_re;
+         result += t.factor_re * x_re - t.factor_im * x_im;
       }
 
       return result;
    }
 
 private:
-   static double colour_factor(const Colour_matrix& colour, const Diagram& a,
-                               const Diagram& b)
+   static std::complex<double> colour_factor(const Colour_matrix& colour,
+                                             const Diagram& a, const Diagram& b)
    {
       if (colour.empty()) {
          return 1.;
@@ -186,7 +192,7 @@ private:
    struct Term {
       Polynomial c;
       std::size_t i{}, j{};
-      double factor{};
+      double factor_re{}, factor_im{}; ///< colour factor (2 c for i != j)
    };
 
    double m_sq_sum{};

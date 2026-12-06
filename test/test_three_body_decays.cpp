@@ -196,6 +196,24 @@ BOOST_AUTO_TEST_CASE(test_FFFF_colour_matrix)
    BOOST_CHECK_CLOSE_FRACTION(
       FFFF_squared_amplitude(masses, s12, s23, both, colour),
       3. * sq1 + 3. * sq2 + interference, 1e-12);
+
+   // a complex (hermitian) colour matrix: a factor i in the colour
+   // structure of D2 is the same as a factor i in its couplings
+   auto D2i = D2;
+   for (auto* c : {&D2i.aL, &D2i.aR}) {
+      *c *= C(0., 1.);
+   }
+   const FFFF_colour_matrix colour_i{{C(3.), C(0., -1.)}, {C(0., 1.), C(3.)}};
+   BOOST_CHECK_CLOSE_FRACTION(
+      FFFF_squared_amplitude(masses, s12, s23, both, colour_i),
+      FFFF_squared_amplitude(masses, s12, s23,
+                             std::vector<FFFF_diagram>{D1, D2i}, colour),
+      1e-12);
+   // and it changes the interference
+   BOOST_CHECK_GT(
+      std::abs(FFFF_squared_amplitude(masses, s12, s23, both, colour_i) -
+               FFFF_squared_amplitude(masses, s12, s23, both, colour)),
+      1e-3 * std::abs(interference));
 }
 
 namespace

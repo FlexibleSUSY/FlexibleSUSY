@@ -96,10 +96,12 @@ using FFFF_diagram = Diagram;
 /**
  * Colour factors of pairs of colour structures a, b of the diagrams,
  * sum over colours of C_a C_b^* divided by the dimension of the colour
- * representation of the decaying particle.  Empty: all diagrams are
- * uncoloured (factor 1).
+ * representation of the decaying particle.  The matrix is hermitian;
+ * entries between different colour structures can be complex, e.g. with
+ * several colour octets (structures with f and d, or with factors of i).
+ * Empty: all diagrams are uncoloured (factor 1).
  */
-using Colour_matrix = std::vector<std::vector<double>>;
+using Colour_matrix = std::vector<std::vector<std::complex<double>>>;
 using FFFF_colour_matrix = Colour_matrix;
 
 /**
