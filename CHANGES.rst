@@ -277,6 +277,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The semi-analytic solver did not converge at
+  tree level (``FlexibleSUSY[4] = [5] = 0``) in parts of the
+  focus-point region, although a solution exists there: e.g. in
+  CMSSMSemiAnalytic at m12 = 500 GeV, tan(beta) = 10, A0 = 0 all points
+  with mu = 150 - 500 GeV were reported with "no convergence".  If the
+  iteration does not converge, the solver now starts again with a
+  damped iteration of the EWSB output parameters (e.g. m0^2, B mu_0),
+  which converges at these points; the solutions agree with the
+  two-scale solver.  Points that converged before give exactly the
+  same result.
+
 * [commit XXXXXXXXX]: The two-scale solver did not converge in parts
   of the parameter space close to the boundary of electroweak symmetry
   breaking, although a solution exists there.  In the CMSSM this is the
