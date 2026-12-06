@@ -282,6 +282,19 @@ void NeutralHiggsEffectiveCouplings::calculate_undetected_br()
    }
 }
 
+void NeutralHiggsEffectiveCouplings::set_two_body_widths(
+   Decays_list const& decays)
+{
+   two_body_widths.clear();
+   for (auto const& d : decays) {
+      auto const& pids = d.second.get_final_state_particle_ids();
+      if (pids.size() == 2) {
+         two_body_widths.push_back(
+            {{pids[0], pids[1]}, std::max(d.second.get_width(), 0.)});
+      }
+   }
+}
+
 void EffectiveCoupling_list::set_invisible_width(std::string const& p, double c) {
       auto found = std::find_if(
          std::begin(effective_coupling_list), std::end(effective_coupling_list),

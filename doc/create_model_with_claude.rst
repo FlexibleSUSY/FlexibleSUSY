@@ -25,7 +25,7 @@ Requirements
 * **Claude Code**, installed and logged in (see its documentation).
 * **A working FlexibleSUSY setup**: Mathematica or the Wolfram Engine,
   SARAH, and a C++ compiler, as for any model (see ``README.rst``).
-  For decays, Collier or LoopTools.
+  For loop-induced decays (e.g. h -> gamma gamma), Collier or LoopTools.
 * **A FlexibleSUSY checkout.** The skill is used from its root
   directory.  It isn't part of the packages exported with ``make
   install-src``.

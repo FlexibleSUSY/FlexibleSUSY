@@ -64,6 +64,13 @@ private:
 
 std::ostream& operator<<(std::ostream&, const FlexibleDecay_settings&);
 
+/**
+ * true if the selected loop library (FlexibleSUSY[31]) can calculate the
+ * loop-induced decays (COLLIER or LoopTools); without it, only the decays
+ * with tree-level contributions are calculated
+ */
+bool loop_library_for_loop_decays();
+
 } // namespace flexiblesusy
 
 #endif

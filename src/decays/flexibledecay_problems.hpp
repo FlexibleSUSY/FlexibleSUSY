@@ -56,15 +56,6 @@ public:
    std::vector<std::string> get_warning_strings() const {
       return warning_strings;
    }
-   /// problems of a decay calculation skipped for lack of a loop library
-   static FlexibleDecay_problems no_loop_library()
-   {
-      FlexibleDecay_problems problems;
-      problems.add_warning(
-         "decays not calculated: they need Collier or LoopTools "
-         "(FlexibleSUSY[31] = 1 or 2)");
-      return problems;
-   }
    void add_warning(std::string const& warning)
    {
       const std::lock_guard<std::mutex> lock(mutex.m);

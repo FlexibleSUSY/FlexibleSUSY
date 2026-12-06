@@ -4,6 +4,24 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* FlexibleDecay calculates the decays also without COLLIER or LoopTools
+  (loop library 0 = softsusy or 3 = fflite in ``FlexibleSUSY[31]``, or
+  FlexibleSUSY configured without them): only the loop-induced decays,
+  such as h -> gamma gamma, h -> g g and h -> Z gamma, need these
+  libraries and are then skipped, with a warning in ``DCINFO``, together
+  with the outputs built from them (``EFFHIGGSCOUPLINGS``, the
+  normalized effective couplings, HiggsTools and Lilith).  Before, no
+  decays were calculated at all without these libraries, and FlexibleSUSY
+  configured without them didn't generate the decays.
+
+* HiggsBounds (``FlexibleDecay[7] = 1``) now applies the searches for
+  decays of a neutral Higgs boson into other Higgs bosons, such as
+  A -> Z H, H -> h h and h -> a a (with the daughters decaying into
+  b quarks, tau leptons, photons, muons, ...).  Before, these decays
+  were passed to HiggsBounds as undetected, so the corresponding
+  limits were never applied and points excluded by them (e.g. 2HDM
+  points with a large BR(A -> Z H)) could be reported as allowed.
+
 * The code generation now warns when ``FSWeakMixingAngleInput =
   Automatic`` can't calculate the weak mixing angle from the Fermi
   constant and falls back to the W pole mass, which is less precise,

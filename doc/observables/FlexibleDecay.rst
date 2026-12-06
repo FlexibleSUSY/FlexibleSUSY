@@ -306,6 +306,10 @@ The entries are:
    The results are printed in the blocks ``HIGGSBOUNDS`` and ``HIGGSSIGNALS``.
    The HiggsBounds and HiggsSignals datasets are given on the command line with
    ``--higgsbounds-dataset=<directory>`` and ``--higgssignals-dataset=<directory>``.
+   Decays of a neutral Higgs boson into other neutral Higgs bosons (e.g. H → h h,
+   h → a a) or into one of them and a Z boson (e.g. A → Z H) are passed to HiggsTools
+   as partial widths, so that the searches for these processes apply.  Decays into
+   other BSM particles are passed as undetected.
 #. Call Lilith (0 = no, 1 = yes; default 0).
    The Lilith database is given on the command line with ``--lilith-db=<file>``.
 #. Use the Higgs mixing matrices of the pole masses instead of the tree-level ones
@@ -327,8 +331,14 @@ Entries 2 to 4 and 9 influence only the calculation of Higgs decays.
 
 The loop library used by the decays is selected by entry 31 of the block
 ``FlexibleSUSY``.
-Decays are only calculated with 1 (COLLIER) or 2 (LoopTools); with the other
-loop libraries they are skipped.
+The loop-induced decays (e.g. :math:`h \to \gamma\gamma`, :math:`h \to g g`,
+:math:`h \to Z\gamma`) are only calculated with 1 (COLLIER) or 2 (LoopTools).
+With the other loop libraries, or if FlexibleSUSY was configured without
+COLLIER and LoopTools, all other decays are calculated, ``DCINFO`` contains a
+warning, and the outputs that need the loop-induced decays are skipped: the
+``EFFHIGGSCOUPLINGS`` block, the normalized effective couplings
+(``FlexibleDecay[6]``), HiggsTools (``FlexibleDecay[7]``) and Lilith
+(``FlexibleDecay[8]``).
 For example:
 
 .. code-block::

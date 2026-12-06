@@ -112,6 +112,12 @@ void CLASSNAME::calculate_decays()
    // up effective couplings or undetected widths
    clear();
 
+   if (!loop_library_for_loop_decays()) {
+      problems.add_warning(
+         "loop-induced decays not calculated: they need COLLIER or LoopTools "
+         "(FlexibleSUSY[31] = 1 or 2)");
+   }
+
 try {
    // initialise the SM before the decays of the particles are
    // calculated (possibly in parallel)
