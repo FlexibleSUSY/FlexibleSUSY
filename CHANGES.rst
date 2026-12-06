@@ -357,6 +357,17 @@ Fixed bugs
   118.75 GeV).  Found with the new check of user-defined EWSB
   solutions.
 
+* [commit XXXXXXXXX]: FlexibleDecay: decays with a Z boson in the final
+  state now all use the input Z pole mass (``SMINPUTS`` 4).  The decays of
+  a scalar into a scalar and a Z (e.g. A -> h Z, H -> A Z, squark -> squark Z) and of a fermion
+  into a fermion and a Z (e.g. neutralino or chargino -> neutralino or
+  chargino Z) used the Z pole mass recalculated from the model's
+  parameters, which differs from the input at the per-mille level.  The
+  phase space of every decay into a Z used the recalculated mass too, also
+  where the amplitude already used the input (e.g. A -> Z Z, H+ -> W+ Z).  The
+  affected widths change by up to about 1% (e.g. 0.15% for
+  chargino(2) -> chargino(1) Z in the MSSM example point).
+
 * [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
   MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the
   tree-level decays of an octet into two different octets, such as

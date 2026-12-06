@@ -1388,9 +1388,8 @@ FillSSVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
            assignments = assignments <> structName <> ".m_scalar = " <> paramsStruct <> ".physical_mass<" <>
                          CXXDiagrams`CXXNameOfField[scalar] <>
                          ">(idx_" <> ToString[scalarPos + 1] <> ");\n";
-           assignments = assignments <> structName <> ".m_vector = " <> paramsStruct <> ".physical_mass<" <>
-                         CXXDiagrams`CXXNameOfField[vector] <>
-                         ">(idx_" <> ToString[vectorPos + 1] <> ");\n";
+           assignments = assignments <> structName <> ".m_vector = " <>
+                         CreateVectorMassString[vector, "idx_" <> ToString[vectorPos + 1], paramsStruct] <> ";\n";
            assignments
           ];
 
@@ -1439,13 +1438,12 @@ FillFFVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
            assignments = assignments <> structName <> ".m_fermion = " <> paramsStruct <> ".physical_mass<" <>
                          CXXDiagrams`CXXNameOfField[fermion] <>
                          ">(idx_" <> ToString[fermionPos + 1] <> ");\n";
-           assignments = assignments <> structName <> ".m_vector = " <> paramsStruct <> ".physical_mass<" <>
-                         CXXDiagrams`CXXNameOfField[vector] <>
-                         ">(idx_" <> ToString[vectorPos + 1] <> ");\n";
+           assignments = assignments <> structName <> ".m_vector = " <>
+                         CreateVectorMassString[vector, "idx_" <> ToString[vectorPos + 1], paramsStruct] <> ";\n";
            assignments
           ];
 
-(* mass of a vector boson in the final state of S -> V V, V -> V S and V -> V V,
+(* mass of a vector boson in the final state of a decay amplitude,
    see final_state_vector_mass in src/decays/decay.hpp *)
 CreateVectorMassString[vector_, idx_String, paramsStruct_] :=
     "final_state_vector_mass<" <> CXXDiagrams`CXXNameOfField[vector] <> ">(" <>
