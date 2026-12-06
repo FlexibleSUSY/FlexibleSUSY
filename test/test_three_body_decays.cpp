@@ -21,6 +21,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "decays/decay_functions.hpp"
 #include "decays/three_body_decays.hpp"
 
 #include <array>
@@ -335,4 +336,37 @@ BOOST_AUTO_TEST_CASE(test_SFFV_width)
    BOOST_CHECK_LT(width.error, 1e-6 * width.value);
    BOOST_CHECK_THROW(SFFV_width({700., 150., 40., 0.}, sffv_diagrams(0.)),
                      std::invalid_argument);
+}
+
+// h -> Z f fbar through Z* with massless fermions against the single
+// off-shell width of decay_H_to_ZZ.inc (HDECAY, R_T(x) of Keung and
+// Marciano) for one fermion pair: deltaV = 2/9 sum_f (v_f^2 + a_f^2) and
+// |b_L|^2 + |b_R|^2 = 2 g^2/cw^2 (v_f^2 + a_f^2) give
+// Gamma = |g_hZZ|^2 (|b_L|^2 + |b_R|^2) R_T(x)/(1536 pi^3 m_h x)
+BOOST_AUTO_TEST_CASE(test_SFFV_width_single_off_shell_Z)
+{
+   using std::numbers::pi;
+   const double mh = 125.;
+   const double mZ = 91.1876;
+   const double x = mZ * mZ / (mh * mh);
+   const std::complex<double> ghZZ(60., 15.);
+   const std::complex<double> bL(0.3, -0.1);
+   const std::complex<double> bR(-0.05, 0.12);
+
+   Diagram d;
+   d.pairing = 3;
+   d.propagator = Propagator::vector;
+   d.aL = ghZZ;
+   d.bL = bL;
+   d.bR = bR;
+   d.mass = mZ;
+   d.kappa = 1. / (mZ * mZ);
+
+   const std::vector<Diagram> diagrams{d};
+   const auto width = SFFV_width({mh, 0., 0., mZ}, diagrams, {}, 1e-8);
+   const double expected = std::norm(ghZZ) * (std::norm(bL) + std::norm(bR)) *
+                           flexiblesusy::RT(x) /
+                           (1536. * pi * pi * pi * mh * x);
+
+   BOOST_CHECK_CLOSE_FRACTION(width.value, expected, 1e-8);
 }

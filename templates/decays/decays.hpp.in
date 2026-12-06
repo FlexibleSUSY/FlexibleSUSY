@@ -143,6 +143,16 @@ private:
 
    double get_alphas(@ModelName@_cxx_diagrams::context_base const&) const;
    double get_alpha(@ModelName@_cxx_diagrams::context_base const&) const;
+
+   /// whether the invisible widths of the Higgs bosons are needed (HiggsTools, Lilith)
+   bool needs_invisible_width() const;
+
+   /// whether the particle is the lightest of the potential LSPs and invisible
+   /// (electrically neutral and a colour singlet)
+   template<typename Field>
+   bool is_invisible_LSP(@ModelName@_cxx_diagrams::context_base const&,
+                         typename cxx_diagrams::field_indices<Field>::type const&) const;
+
    std::vector<std::tuple<int, int, int, double, std::string>> effhiggscouplings_block_input {};
 };
 
@@ -183,6 +193,51 @@ void @ModelName@_decays::check_ward_identity(
              << 100.*violation << "% due to higher-order effects";
          problems.add_warning(msg.str());
       }
+   }
+}
+
+inline bool @ModelName@_decays::needs_invisible_width() const
+{
+   return static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools)) ||
+          static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_lilith));
+}
+
+/**
+ * Returns true if the particle is the lightest of the potential LSPs
+ * (the first generation of the lightest field), electrically neutral and a
+ * colour singlet, i.e. if it leaves the detector unseen.
+ */
+template<typename Field>
+bool @ModelName@_decays::is_invisible_LSP(
+   @ModelName@_cxx_diagrams::context_base const& context,
+   typename cxx_diagrams::field_indices<Field>::type const& index) const
+{
+   using F = typename cxx_diagrams::remove_lorentz_conjugation<Field>::type;
+   if constexpr (type_list_contains_v<F, @ModelName@_cxx_diagrams::fields::potentialLSPparticles> &&
+                 F::electricCharge == 0 &&
+                 F::colorRep == @ModelName@_cxx_diagrams::fields::ParticleColorRep::singlet) {
+      if constexpr (F::numberOfGenerations > 1) {
+         if (index.at(0) != 0) {
+            return false;
+         }
+      }
+      double mLSP = std::numeric_limits<double>::infinity();
+      for_each_type<@ModelName@_cxx_diagrams::fields::potentialLSPparticles>(
+         [&context, &mLSP](auto arg) {
+            using T = typename decltype(arg)::type;
+            double current_mass;
+            if constexpr (T::numberOfGenerations == 1) {
+               current_mass = context.physical_mass<T>({});
+            }
+            else {
+               current_mass = context.physical_mass<T>({0});
+            }
+            if (current_mass < mLSP) { mLSP = current_mass; };
+         }
+      );
+      return mLSP == context.physical_mass<Field>(index);
+   } else {
+      return false;
    }
 }
 
@@ -236,40 +291,10 @@ double @ModelName@_decays::get_partial_width(
          std::is_same_v<typename FieldOut1::lorentz_conjugate, FieldOut2>
       ) {
          // at this point we know that FieldOut1 == FieldOut2 (if they are real) or FieldOut1 == bar|conj[FieldOut2]
-         // and are those particles potential LSPs
-         if constexpr (type_list_contains_v<typename cxx_diagrams::remove_lorentz_conjugation<FieldOut1>::type, @ModelName@_cxx_diagrams::fields::potentialLSPparticles>) {
-            // are final states charge and color neutral
-            if constexpr (FieldOut1::electricCharge == 0 && FieldOut1::colorRep == @ModelName@_cxx_diagrams::fields::ParticleColorRep::singlet) {
-               const double needInvWidth =
-                  static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools)) ||
-                  static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_lilith));
-               if (needInvWidth) {
-                  double mLSP = std::numeric_limits<double>::infinity();
-                  for_each_type<@ModelName@_cxx_diagrams::fields::potentialLSPparticles>(
-                     [context,&mLSP](auto arg) {
-                        using T = typename decltype(arg)::type;
-                        double current_mass;
-                        if constexpr (T::numberOfGenerations == 1) {
-                           current_mass = context.physical_mass<T>({});
-                        }
-                        else {
-                           current_mass = context.physical_mass<T>({0});
-                        }
-                        if (current_mass < mLSP) { mLSP = current_mass; };
-                     }
-                  );
-                  if (mLSP == context.physical_mass<FieldOut1>(indexOut1)) {
-                     if constexpr (FieldOut1::numberOfGenerations == 1) {
-                        neutral_higgs_effc.set_invisible_width(field_as_string<FieldIn>(indexIn), partialWidth);
-                     }
-                     else {
-                        if (indexOut1.at(0) == 0 && indexOut2.at(0) == 0) {
-                           neutral_higgs_effc.set_invisible_width(field_as_string<FieldIn>(indexIn), partialWidth);
-                        }
-                     }
-                  }
-               }
-            }
+         if (needs_invisible_width() &&
+             is_invisible_LSP<FieldOut1>(context, indexOut1) &&
+             is_invisible_LSP<FieldOut2>(context, indexOut2)) {
+            neutral_higgs_effc.set_invisible_width(field_as_string<FieldIn>(indexIn), partialWidth);
          }
       }
    }

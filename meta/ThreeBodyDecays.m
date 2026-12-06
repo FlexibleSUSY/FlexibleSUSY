@@ -81,7 +81,11 @@ the (sorted) vertices needed by the three-body decays.";
 CreateThreeBodyWidthPrototypes::usage = "";
 CreateThreeBodyWidthFunctions::usage = "";
 CallThreeBodyDecays::usage = "CallThreeBodyDecays[decays] returns the C++ code that \
-calculates the three-body decays of one particle and adds them to the decay table.";
+calculates the three-body decays of one particle and adds them to the decay table.  It \
+needs the sum of the tree-level two-body widths in the C++ variable tree_level_2body_width.";
+IsOffShellVVDecay::usage = "IsOffShellVVDecay[decay] returns True for a decay of the \
+Higgs boson into two fermions and a W or Z boson where at least one fermion can be a \
+BSM particle.";
 ColourMatrix::usage = "ColourMatrix[decay] returns the colour matrix of a three-body decay.";
 
 Begin["`Private`"];
@@ -468,14 +472,57 @@ IndexArray[f_, idx_String] :=
     "typename cxx_diagrams::field_indices<" <> CXXField[f] <> ">::type" <>
     If[TreeMasses`GetDimension[f] > 1, "{{" <> idx <> "}}", "{}"];
 
+(* h -> Z LSP LSP with Z -> nu nubar is invisible: adds its width to the
+   invisible width of the Higgs boson (for HiggsTools and Lilith) *)
+AddInvisibleWidth[decay:FSThreeBodyDecay[initial_, {f1_, f2_, v_}, __]] :=
+    "// with Z -> nu nubar invisible if LSPs\n" <>
+    "if (needs_invisible_width() && is_invisible_LSP<" <> CXXField[f1] <> ">(context, out_idx_1) && " <>
+    "is_invisible_LSP<" <> CXXField[f2] <> ">(context, out_idx_2)) {\n" <>
+    TextFormatting`IndentText[
+       "neutral_higgs_effc.add_invisible_width(field_as_string<" <> CXXField[initial] <>
+       ">(in_idx), BR_Z_to_invisible*partial_width);\n"] <>
+    "}\n" /; IsOffShellVVDecay[decay] && StripConj[v] === TreeMasses`GetZBoson[] && StripConj[f1] === StripConj[f2];
+AddInvisibleWidth[_] := "";
+
+(* C++ condition that one of the two fermions of S -> F F V is a BSM particle
+   ("true" or "false" if it doesn't depend on the indices gO1, gO2).  BSM
+   generations of a field with SM ones (e.g. heavy neutrinos) come after
+   them (TreeMasses`IsSMParticleElementwise). *)
+BSMFermionCondition[finalState_List] :=
+    Module[{conds},
+           conds = Table[
+              With[{sm = TreeMasses`IsSMParticleElementwise[StripConj[finalState[[n]]]]},
+                   Which[And @@ sm, Nothing,
+                         !(Or @@ sm), "true",
+                         True, "gO" <> ToString[n] <> " >= " <> ToString[First[FirstPosition[sm, False]] - 1]]],
+              {n, 2}];
+           Which[conds === {}, "false",
+                 MemberQ[conds, "true"], "true",
+                 True, StringRiffle[conds, " || "]]
+          ];
+
+(* S -> F F V of the Higgs boson with a W or Z and a BSM fermion.  The final
+   states with SM fermions are part of the decays h -> W W and h -> Z Z, which
+   include the off-shell vector bosons with SM decays (decay_H_to_WpWm.inc,
+   decay_H_to_ZZ.inc), as experiments and the LHC Higgs cross section working
+   group define them. *)
+IsOffShellVVDecay[FSThreeBodyDecay[initial_, finalState_List, __]] :=
+    StripConj[initial] === TreeMasses`GetHiggsBoson[] &&
+    DecayClass[initial, finalState] === "SFFV" &&
+    MemberQ[{TreeMasses`GetZBoson[], TreeMasses`GetWBoson[]}, StripConj[Last[finalState]]] &&
+    BSMFermionCondition[finalState] =!= "false";
+
 (* code for the decays of one particle, inside calculate_<particle>_decays,
-   where context, decays and gI1 are defined *)
-CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __]] :=
+   where context, decays and gI1 are defined; the decay is skipped if the C++
+   condition gate is false *)
+CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __], gate_String:"true"] :=
     Module[{dims = TreeMasses`GetDimension /@ finalState, idx, body, loops, symmetry},
            idx = Table["gO" <> ToString[n], {n, 3}];
            body = "const auto in_idx = " <> IndexArray[initial, "gI1"] <> ";\n" <>
                   StringJoin[Table["const auto out_idx_" <> ToString[n] <> " = " <>
                                    IndexArray[finalState[[n]], idx[[n]]] <> ";\n", {n, 3}]] <>
+                  If[gate === "true", "",
+                     "if (!(" <> gate <> ")) {\n" <> TextFormatting`IndentText["continue;\n"] <> "}\n"] <>
                   "if (context.physical_mass<" <> CXXField[StripConj[initial]] <> ">(in_idx) <= " <>
                   StringRiffle[Table[FinalStateMass[finalState[[n]], "out_idx_" <> ToString[n]], {n, 3}], " + "] <> ") {\n" <>
                   TextFormatting`IndentText["continue;\n"] <> "}\n";
@@ -493,10 +540,12 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __]] :=
                   "const auto width = " <> ThreeBodyWidthName[decay] <> "(context, in_idx, out_idx_1, out_idx_2, out_idx_3);\n" <>
                   "if (width) {\n" <>
                   TextFormatting`IndentText[
-                     "decays.set_decay(" <> symmetry <> "*(*width), {" <>
+                     "const double partial_width = " <> symmetry <> "*(*width);\n" <>
+                     "decays.set_decay(partial_width, {" <>
                      StringRiffle[Table[PDGCode[finalState[[n]], idx[[n]]], {n, 3}], ", "] <> "}, " <>
                      "create_process_string<" <> StringRiffle[CXXField /@ Join[{initial}, finalState], ", "] <>
-                     ">(in_idx, out_idx_1, out_idx_2, out_idx_3));\n"] <>
+                     ">(in_idx, out_idx_1, out_idx_2, out_idx_3));\n" <>
+                     AddInvisibleWidth[decay]] <>
                   "}\n";
            (* loops over the final-state indices; identical fields with non-decreasing indices *)
            loops = Reverse[Table[
@@ -517,9 +566,33 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __]] :=
            "// " <> ToString[initial] <> " -> " <> ToString[finalState] <> "\n" <> body
           ];
 
+(* C++ condition for S -> F F V of the Higgs boson: all two-body decays closed,
+   or a BSM fermion and the Higgs boson below the V V threshold *)
+OffShellVVGate[FSThreeBodyDecay[initial_, finalState_List, __]] :=
+    Module[{bsm = BSMFermionCondition[finalState], threshold},
+           threshold = "context.physical_mass<" <> CXXField[StripConj[initial]] <> ">(in_idx) < 2*" <>
+                       FinalStateMass[Last[finalState], "out_idx_3"];
+           "tree_level_2body_width == 0. || (" <>
+              If[bsm === "true", threshold, "(" <> bsm <> ") && " <> threshold] <> ")"
+          ];
+
+(* As in CalcHEP, the three-body decays of a particle are calculated only if
+   all its tree-level two-body decays are closed.  The decays of the Higgs
+   boson into a W or Z and BSM fermions below the V V threshold, where h -> V V
+   includes the off-shell vector bosons with SM decays only, are always
+   calculated. *)
 CallThreeBodyDecays[decays_List] :=
-    If[decays === {}, "",
-       "\n// three-body decays\n" <> StringJoin[CallThreeBodyDecay /@ decays]];
+    Module[{offShellVV = Select[decays, IsOffShellVVDecay], rest = Select[decays, !IsOffShellVVDecay[#]&]},
+           If[decays === {}, "",
+              "\n// three-body decays\n" <>
+              If[rest === {}, "",
+                 "// only if no tree-level two-body decay is open\n" <>
+                 "if (tree_level_2body_width == 0.) {\n" <>
+                 TextFormatting`IndentText[StringJoin[CallThreeBodyDecay /@ rest]] <> "}\n"] <>
+              If[offShellVV === {}, "",
+                 "// h -> V f f' with a BSM fermion below the V V threshold\n" <>
+                 StringJoin[CallThreeBodyDecay[#, OffShellVVGate[#]]& /@ offShellVV]]]
+          ];
 
 End[];
 

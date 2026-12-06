@@ -36,6 +36,10 @@
 
 namespace flexiblesusy {
 
+/// branching ratio of the Z boson into neutrinos, Gamma(invisible)/Gamma(Z)
+/// (PDG: 20.000 +- 0.055 %); used for the invisible width of h -> Z LSP LSP
+constexpr double BR_Z_to_invisible = 0.2;
+
 class Decay {
 public:
 
@@ -143,6 +147,8 @@ public:
                      std::pair<std::string, std::complex<double>> const&,
                      double partialW);
    void set_invisible_width(std::string const& p, double);
+   /// adds to the invisible width of p (e.g. of a three-body decay)
+   void add_invisible_width(std::string const& p, double);
    void push_back(NeutralHiggsEffectiveCouplings&& el) { effective_coupling_list.push_back(el); };
 
    std::size_t size() const noexcept { return effective_coupling_list.size(); }

@@ -1173,10 +1173,11 @@ CreateDecaysCalculationFunction[decaysList_, extraCode_String:""] :=
 
            body = If[extraCode === "",
                      StringJoin[CallPartialWidthCalculation /@ decayChannels],
-                     (* as CalcHEP: three-body decays only if no tree-level two-body decay is open *)
+                     (* the three-body decays depend on the tree-level two-body widths
+                        (ThreeBodyDecays`CallThreeBodyDecays) *)
                      "double tree_level_2body_width = 0.;\n" <>
                      StringJoin[CallPartialWidthCalculation[#, "tree_level_2body_width"]& /@ decayChannels] <>
-                     "\nif (tree_level_2body_width == 0.) {\n" <> TextFormatting`IndentText[extraCode] <> "}\n"
+                     extraCode
                     ];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                   "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;

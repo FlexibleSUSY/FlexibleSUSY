@@ -153,6 +153,23 @@ decays (e.g. :math:`h \to \gamma\gamma`) don't count.  Final states with
 In the MSSM the three-body widths agree with CalcHEP at the same parameters
 to :math:`2\cdot 10^{-4}`.
 
+One exception: below the :math:`VV` threshold (:math:`m_h < 2 m_V`), the decays
+of the Higgs boson into a :math:`W` or :math:`Z` boson and two fermions of
+which at least one is a BSM particle, e.g.
+:math:`h \to Z \tilde\chi^0_1 \tilde\chi^0_1` through an off-shell
+:math:`Z`, are always calculated when the three-body decays of the Higgs boson
+are enabled.  They are separate channels and not part of :math:`h \to Z Z`
+and :math:`h \to W W`, which include the off-shell vector bosons with their SM
+decays (``FlexibleDecay[4]``), as the LHC Higgs Cross Section Working Group and
+the experiments define them; the effective couplings passed to HiggsTools and
+Lilith don't change.  Final states with SM fermions only are part of
+:math:`h \to V V` and are calculated as three-body decays only if all
+two-body decays are closed.  BSM generations of a field with SM ones (e.g.
+heavy neutrinos) count as BSM particles.  With :math:`Z \to \nu\bar\nu`,
+:math:`h \to Z\,\mathrm{LSP}\,\mathrm{LSP}` is invisible: its width times
+BR(:math:`Z \to \nu\bar\nu`) = 0.2 is added to the invisible width of the
+Higgs boson passed to HiggsTools and Lilith.
+
 Known limitations: the width of a particle jumps at the threshold where its
 first two-body decay opens, since the three-body decays are then dropped
 (no propagator widths are used yet); loop-induced two-body decays of

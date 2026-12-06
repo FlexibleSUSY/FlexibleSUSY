@@ -139,12 +139,71 @@ TestEquality[Select[suDecays, MemberQ[#[[2]], VP | VG]&], {}];
 
 Print["testing the switch between two- and three-body decays ..."];
 
-(* the three-body decays are only calculated if no tree-level two-body decay is open *)
+(* the sum of the tree-level two-body widths is only calculated with three-body decays *)
 With[{code = Decays`Private`CreateDecaysCalculationFunction[{Chi, {}}, "// three-body\n"]},
-   TestEquality[StringContainsQ[code, "if (tree_level_2body_width == 0.) {"], True];
+   TestEquality[StringContainsQ[code, "double tree_level_2body_width = 0.;"], True];
+   TestEquality[StringContainsQ[code, "// three-body"], True];
 ];
 With[{code = Decays`Private`CreateDecaysCalculationFunction[{Chi, {}}]},
    TestEquality[StringContainsQ[code, "tree_level_2body_width"], False];
+];
+
+(* the three-body decays are only calculated if no tree-level two-body decay is open *)
+With[{code = ThreeBodyDecays`CallThreeBodyDecays[chiDecays]},
+   TestEquality[StringContainsQ[code, "if (tree_level_2body_width == 0.) {"], True];
+   TestEquality[StringContainsQ[code, "with a BSM fermion"], False];
+];
+
+Print["testing the decays h -> V f f' with BSM fermions ..."];
+
+hhDecays = ThreeBodyDecays`GetThreeBodyDecaysForParticle[hh, finalStateParticles];
+
+IsOffShellVV[fs_List] := ThreeBodyDecays`IsOffShellVVDecay /@ FindDecay[hhDecays, fs];
+
+TestEquality[IsOffShellVV[{Chi, Chi, VZ}], {True}];
+TestEquality[IsOffShellVV[{Cha, bar[Cha], VZ}], {True}];
+TestEquality[IsOffShellVV[{Cha, Chi, conj[VWm]}], {True}];
+(* SM fermions: part of h -> Z Z and h -> W W *)
+TestEquality[IsOffShellVV[{Fe, bar[Fe], VZ}], {False}];
+TestEquality[IsOffShellVV[{Fv, bar[Fv], VZ}], {False}];
+TestEquality[IsOffShellVV[{Fu, bar[Fd], VWm}], {False}];
+(* no W or Z *)
+TestEquality[IsOffShellVV[{hh, Chi, Chi}], {False}];
+(* only the Higgs boson has the special treatment of h -> V V *)
+TestEquality[ThreeBodyDecays`IsOffShellVVDecay /@
+                FindDecay[ThreeBodyDecays`GetThreeBodyDecaysForParticle[Ah, finalStateParticles], {Chi, Chi, VZ}],
+             {False}];
+
+(* BSM generations of a field with SM ones, e.g. heavy neutrinos *)
+TestEquality[ThreeBodyDecays`Private`BSMFermionCondition[{Chi, Chi, VZ}], "true"];
+TestEquality[ThreeBodyDecays`Private`BSMFermionCondition[{Fe, bar[Fe], VZ}], "false"];
+Block[{TreeMasses`IsSMParticleElementwise},
+   TreeMasses`IsSMParticleElementwise[Fv] = {True, True, True, False, False, False};
+   TreeMasses`IsSMParticleElementwise[Fe] = {True, True, True};
+   TestEquality[ThreeBodyDecays`Private`BSMFermionCondition[{Fv, bar[Fv], VZ}], "gO1 >= 3 || gO2 >= 3"];
+   TestEquality[ThreeBodyDecays`Private`BSMFermionCondition[{Fe, bar[Fv], VWm}], "gO2 >= 3"];
+];
+
+(* h -> Z LSP LSP with Z -> nu nubar adds to the invisible width *)
+TestEquality[StringContainsQ[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Chi, Chi, VZ}]]],
+                             "add_invisible_width(field_as_string<hh>(in_idx), BR_Z_to_invisible*partial_width)"], True];
+TestEquality[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Cha, Chi, conj[VWm]}]]], ""];
+TestEquality[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Fv, bar[Fv], VZ}]]], ""];
+
+(* below the V V threshold also with open two-body decays *)
+TestEquality[ThreeBodyDecays`Private`OffShellVVGate[First[FindDecay[hhDecays, {Chi, Chi, VZ}]]],
+             "tree_level_2body_width == 0. || (context.physical_mass<hh>(in_idx) < " <>
+             "2*final_state_vector_mass<VZ>(context, qedqcd.displayPoleMZ(), out_idx_3))"];
+
+(* calculated after the decays that need closed two-body decays *)
+With[{code = ThreeBodyDecays`CallThreeBodyDecays[hhDecays],
+      call = "partial_width_3body_hh_to_ChiChiVZ(context"},
+   TestEquality[StringContainsQ[code, "if (tree_level_2body_width == 0.) {"], True];
+   TestEquality[StringContainsQ[code, call], True];
+   TestEquality[First[First[StringPosition[code, "with a BSM fermion"]]] <
+                First[First[StringPosition[code, call]]], True];
+   TestEquality[First[First[StringPosition[code, "partial_width_3body_hh_to_FebarFeVZ(context"]]] <
+                First[First[StringPosition[code, "with a BSM fermion"]]], True];
 ];
 
 Print["testing the per-particle switch FSEnableThreeBodyDecays ..."];
