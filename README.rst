@@ -232,6 +232,10 @@ Building a FlexibleSUSY model
    already plenty of pre-installed model files in FlexibleSUSY's and
    SARAH's model directories that can be used.
 
+   With `Claude Code`_, the SARAH and FlexibleSUSY model files of a new
+   model can be created interactively from a physics description, see
+   `Creating a model with Claude Code`_.
+
 1. Create a new or re-initialize an existing FlexibleSUSY model
 
    .. code-block:: shell
@@ -695,11 +699,20 @@ additional libraries will be used
 .. code-block:: shell
 
     LDFLAGS = -static
-    LDLIBS  = -ldl
+    LDLIBS  = -lquadmath -ldl
 
 These linker-specific flags and additional libraries can be
 overwritten using ``--with-static-ldflags=`` and
 ``--with-static-ldlibs=``
+
+Static linking needs the static versions (``lib<name>.a``) of all
+libraries the executables use, including the C library, GSL and,
+if enabled, SQLite.  Many distributions don't install them by
+default or don't ship them at all, so ``configure`` links a test
+program statically and stops with the names of the missing libraries
+if that fails.  The Lilith interface can't be used with
+``--enable-static``, because its embedded Python loads modules as
+shared libraries.
 
 Example
 
@@ -1103,6 +1116,8 @@ References
 .. _nlohmann: https://github.com/nlohmann/json
 
 .. _`FlexibleSUSY model file`: doc/model_file.rst
+.. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
+.. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst

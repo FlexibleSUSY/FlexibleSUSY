@@ -39,14 +39,19 @@
 #include <boost/math/distributions/chi_squared.hpp>
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
 #include <map>
+#include <optional>
 #include <random>
+#include <string>
 #include <system_error>
+#include <tuple>
 #include <utility>
+#include <vector>
 
 #ifdef ENABLE_HIGGSTOOLS
 #include "Higgs/Predictions.hpp"
@@ -102,6 +107,55 @@ constexpr auto refModel = HP::ReferenceModel::SMHiggsInterp;
 // are calculated for many points through the Mathematica or Python
 // interface.  Changes of the dataset files after the first call are
 // therefore not seen.
+
+/// decay of a neutral Higgs boson into another one and a Z boson
+/// (chain_Z), or into two of them, by their names
+struct Decay_into_higgs_bosons {
+   bool chain_Z{};
+   std::string daughter1;
+   std::string daughter2;
+   bool operator<(Decay_into_higgs_bosons const& other) const
+   {
+      return std::tie(chain_Z, daughter1, daughter2) <
+             std::tie(other.chain_Z, other.daughter1, other.daughter2);
+   }
+};
+
+/// the partial widths of the decays of el into the Higgs bosons of
+/// the list (both charge-conjugate final states summed up), which
+/// HiggsTools takes as widths, as it has no effective couplings for them
+std::map<Decay_into_higgs_bosons, double>
+decays_into_higgs_bosons(NeutralHiggsEffectiveCouplings const& el,
+                         EffectiveCoupling_list const& states)
+{
+   constexpr int Z_pdg = 23;
+
+   const auto find_state = [&states](int pdgid) -> std::optional<std::string> {
+      for (auto const& state : states) {
+         if (state.pdgid != 0 && state.pdgid == std::abs(pdgid)) {
+            return state.particle;
+         }
+      }
+      return std::nullopt;
+   };
+
+   std::map<Decay_into_higgs_bosons, double> decays;
+   for (auto const& [pids, width] : el.two_body_widths) {
+      const auto state0 = find_state(pids[0]);
+      const auto state1 = find_state(pids[1]);
+      if (state0 && state1) {
+         const auto names = std::minmax(*state0, *state1);
+         decays[{.chain_Z = false,
+                 .daughter1 = names.first,
+                 .daughter2 = names.second}] += width;
+      } else if (state0 && std::abs(pids[1]) == Z_pdg) {
+         decays[{.chain_Z = true, .daughter1 = *state0}] += width;
+      } else if (state1 && std::abs(pids[0]) == Z_pdg) {
+         decays[{.chain_Z = true, .daughter1 = *state1}] += width;
+      }
+   }
+   return decays;
+}
 
 const Higgs::Bounds& get_higgsbounds(std::string const& higgsbounds_dataset)
 {
@@ -369,20 +423,9 @@ EffectiveCoupling_list get_normalized_effective_couplings(
 }
 
 #ifdef ENABLE_HIGGSTOOLS
-std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, double, std::string>>> call_higgstools(
-   EffectiveCoupling_list const& bsm_input,
-   Physical_input const& physical_input,
-   std::string const& higgsbounds_dataset, std::string const& higgssignals_dataset) {
-
-   // check location of databases
-   // HiggsBounds
-   if (higgsbounds_dataset.empty()) {
-      throw SetupError("Need to specify location of HiggsBounds database");
-   }
-
-   auto pred = Higgs::Predictions();
-   namespace HP = Higgs::predictions;
-
+void fill_higgstools_predictions(HP::Predictions& pred,
+                                 EffectiveCoupling_list const& bsm_input)
+{
    for (auto const& el : bsm_input) {
       auto effc = HP::NeutralEffectiveCouplings {};
       auto& s = pred.addParticle(HP::BsmParticle(
@@ -421,10 +464,43 @@ std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, doub
 
       // Higgs to LSP decay (if model contains one)
       s.setDecayWidth(HP::Decay::directInv, el.invWidth);
-
-      // all remaining partial widths
-      s.setDecayWidth("Undetected", "Undetected", el.get_undetected_width());
    }
+
+   // decays into other Higgs bosons, set after all states are added;
+   // the remaining partial widths are undetected
+   for (auto const& el : bsm_input) {
+      auto& s = pred.particle(el.particle);
+      double undetected_width = el.get_undetected_width();
+      for (auto const& [decay, width] :
+           decays_into_higgs_bosons(el, bsm_input)) {
+         if (decay.chain_Z) {
+            s.setDecayWidth(HP::ChainDecay::Z, decay.daughter1, width);
+         } else {
+            s.setDecayWidth(decay.daughter1, decay.daughter2, width);
+         }
+         undetected_width -= width;
+      }
+      s.setDecayWidth("Undetected", "Undetected",
+                      std::max(undetected_width, 0.));
+   }
+}
+
+std::tuple<std::optional<SignalResult>,
+           std::vector<std::tuple<int, double, double, std::string>>>
+call_higgstools(EffectiveCoupling_list const& bsm_input,
+                Physical_input const& physical_input,
+                std::string const& higgsbounds_dataset,
+                std::string const& higgssignals_dataset)
+{
+
+   // check location of databases
+   // HiggsBounds
+   if (higgsbounds_dataset.empty()) {
+      throw SetupError("Need to specify location of HiggsBounds database");
+   }
+
+   auto pred = Higgs::Predictions();
+   fill_higgstools_predictions(pred, bsm_input);
 
    std::vector<std::tuple<int, double, double, std::string>> hb_return {};
    if (path_exists(higgsbounds_dataset)) {

@@ -4,6 +4,61 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* FlexibleDecay calculates the decays also without COLLIER or LoopTools
+  (loop library 0 = softsusy or 3 = fflite in ``FlexibleSUSY[31]``, or
+  FlexibleSUSY configured without them): only the loop-induced decays,
+  such as h -> gamma gamma, h -> g g and h -> Z gamma, need these
+  libraries and are then skipped, with a warning in ``DCINFO``, together
+  with the outputs built from them (``EFFHIGGSCOUPLINGS``, the
+  normalized effective couplings, HiggsTools and Lilith).  Before, no
+  decays were calculated at all without these libraries, and FlexibleSUSY
+  configured without them didn't generate the decays.
+
+* HiggsBounds (``FlexibleDecay[7] = 1``) now applies the searches for
+  decays of a neutral Higgs boson into other Higgs bosons, such as
+  A -> Z H, H -> h h and h -> a a (with the daughters decaying into
+  b quarks, tau leptons, photons, muons, ...).  Before, these decays
+  were passed to HiggsBounds as undetected, so the corresponding
+  limits were never applied and points excluded by them (e.g. 2HDM
+  points with a large BR(A -> Z H)) could be reported as allowed.
+
+* The code generation now warns when ``FSWeakMixingAngleInput =
+  Automatic`` can't calculate the weak mixing angle from the Fermi
+  constant and falls back to the W pole mass, which is less precise,
+  and names the reason (e.g. more than 3 neutrino mass eigenstates, or
+  an SM-like VEV that isn't defined through the VEVs of the model).
+  Before, this happened silently.  The shipped models where the Fermi
+  constant can't be used (BLSM, BLSMlightZp, GrimusNeufeld, LRLR,
+  munuSSM, munuSSMSemiAnalytic, U1xMSSM3G) now set
+  ``FSWeakMixingAngleInput = FSMassW`` explicitly; their results don't
+  change.
+
+* FlexibleSUSY ships a skill for Claude Code (Anthropic's coding
+  assistant), ``.claude/skills/create-model/``, which helps to create a
+  new model interactively from a physics description: the SARAH model
+  files, the FlexibleSUSY model file and an SLHA input, followed by code
+  generation and validation.  Its helper script
+  ``check_sarah_model.m`` checks a SARAH model (tadpoles, mass
+  matrices, massless states, the SM-like VEV) and can be used on its
+  own.  See ``doc/create_model_with_claude.rst``.
+
+* For development with Claude Code, the repository has notes
+  (``CLAUDE.md`` in the root and in ``meta/``, ``src/decays/``,
+  ``templates/`` and ``config/``), a skill for cross-checks with SARAH,
+  SPheno, CalcHEP and other codes, a hook that formats the edited C++
+  code, and two scripts that check only the changed lines:
+  ``utils/tidy-check.sh`` (clang-tidy) and ``utils/wl-check.sh``
+  (CodeInspector for the Mathematica code).  The scripts can be used
+  without Claude Code.  See ``doc/claude_code.rst``.
+
+* Decays of scalars into a massless fermion-antifermion pair that has
+  only one chirality, such as h -> nu nubar in the SM, are no longer
+  generated: their width is zero at every order.  This shortens the code
+  generation and the decay calculation (SM: 8% of the run time with
+  decays) and removes the zero entries of these channels from the
+  ``DECAY`` blocks when the minimum branching ratio to print
+  (``FlexibleDecay[1]``) is 0.
+
 * The code generation checks a user-defined ``TreeLevelEWSBSolution``
   numerically against the tree-level EWSB equations of the model
   (including the loop tadpoles), and warns if it doesn't solve them.
@@ -46,6 +101,9 @@ New features
 
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
+* The shell tests no longer need the program ``numdiff``, which many
+  distributions don't package. They use the script ``utils/numdiff.sh``
+  instead, which needs only ``sh`` and ``awk``.
 
 * ``configure`` stops each Mathematica kernel it starts (to check
   Mathematica, SARAH, FeynArts, FormCalc and the model files) after
@@ -126,6 +184,14 @@ New features
   about 45% fewer instructions in the MSSM with 3-loop beta functions
   (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
   results change only at the level of rounding errors.
+
+* Models that fix a parameter with ``FSFindRoot`` or ``FSMinimize``
+  from the Higgs pole mass at the SUSY scale (e.g. SSMMhInput, where λ
+  is fixed by the input Higgs mass) no longer calculate the Higgs pole
+  mass a second time at the end of the SUSY-scale constraint: the last
+  evaluation of the root finder or minimizer has already calculated
+  it.  This makes a spectrum point of SSMMhInput 3-8% faster.  The
+  results don't change.
 
 * Faster calculation of the anomalous magnetic moments a_l: they are
   calculated at the mass of the lightest charged BSM particle, and the
@@ -224,6 +290,64 @@ Fixed bugs
   semi-analytic solver).  Points that converged before give the same
   result; points that still do not converge take about 2.5 times
   longer.
+
+* [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
+  the static libraries the executables need (e.g. ``libc.a``,
+  ``libgsl.a``) weren't installed, and the build then failed at the end
+  with "cannot find -lc", "cannot find -lgsl", ... (issue #638).
+  ``configure`` now links a test program statically and stops with the
+  names of the missing libraries.  It also refuses ``--enable-static``
+  together with Lilith, whose embedded Python can't work in a static
+  executable.
+
+* [commit XXXXXXXXX]: Models with the 2-loop NMSSM Higgs mass
+  corrections (``UseHiggs2LoopNMSSM``: NMSSM, lowNMSSM, CNMSSM, NUTNMSSM,
+  SMSSM, NUTSMSSM, UMSSM, E6SSM, CE6SSM, ...): the 2-loop singlet tadpole
+  was wrong.  Its O(alpha_b alpha_s) part was derived from the wrong
+  Higgs doublet, and in SMSSM and NUTSMSSM, where the effective mu
+  parameter also contains mu, the whole 2-loop singlet tadpole was off by
+  the factor lambda v_S / (sqrt(2) mu_eff).  Where the singlet soft mass
+  ``ms2`` is an EWSB output, the Higgs masses don't change and only the
+  printed ``ms2`` does (lowNMSSM example point: by 3e-4 relative).  In
+  SMSSM, CNMSSM and CE6SSM, where other parameters are fixed by the EWSB
+  conditions, the Higgs masses change; at the tested SMSSM points by
+  less than 1 MeV.
+
+* [commit XXXXXXXXX]: Two settings problems were not reported: a pole
+  mass loop order (``FlexibleSUSY[4]``) different from the EWSB loop
+  order (``FlexibleSUSY[5]``), which is inconsistent, now gives a
+  warning (once per process); and when the decays are skipped because
+  the loop library is softsusy or fflite, the ``DCINFO`` block now says
+  so (entry 3) instead of being left out.
+
+* [commit XXXXXXXXX]: The loop library can be chosen only once per
+  process.  A later request for another one (``FlexibleSUSY[31]`` in
+  the next SLHA input or Mathematica handle, or
+  ``FLEXIBLESUSY_LOOP_LIBRARY``) was ignored silently, so e.g. a second
+  handle in the Mathematica interface kept the loop library of the
+  first.  It is still ignored, but now with a warning.  A value of
+  ``FLEXIBLESUSY_LOOP_LIBRARY`` that isn't an integer (e.g.
+  ``collier``) is now reported as invalid; before, it selected softsusy
+  silently.
+
+* [commit XXXXXXXXX]: Mathematica interface: ``FS<Model>ToSLHA`` wrote the block
+  ``FlexibleSUSYUnitarity`` after ``FS<Model>CalculateObservables``
+  even if ``FS<Model>CalculateUnitarity`` hadn't been called, with
+  entry 0 = 0 ("unitarity limits not fulfilled"), entry 1 = 0 and
+  Q = 0, regardless of the parameter point.  The block is now written
+  only if the unitarity constraints have been calculated for the
+  current spectrum.
+
+* [commit XXXXXXXXX]: Programs that use FlexibleSUSY's C++ classes
+  directly, without choosing a loop library first (e.g. with
+  ``Loop_library::set()``), could crash ("double free or corruption",
+  segmentation fault) or hang in about 1% of runs, when the loop
+  library was first used by several threads at once.  This happens in
+  builds with threads enabled (loop library softsusy or fflite only),
+  for example in the test ``test_CMSSM_slha``.  The spectrum
+  generators ``run_<Model>.x`` and the Mathematica interface were not
+  affected, because they choose the loop library before any thread
+  starts.
 
 * [commit XXXXXXXXX]: GrimusNeufeld: the 1-loop tadpole entered the
   EWSB condition with the wrong sign, so that the EWSB was not solved at

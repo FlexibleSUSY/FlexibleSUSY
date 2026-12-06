@@ -23,6 +23,12 @@
 BeginPackage["Constraint`", {"CConversion`", "BetaFunction`", "Parameters`", "TextFormatting`", "TreeMasses`", "Utils`"}];
 
 ApplyConstraints::usage="";
+RemoveRedundantSolveEWSB::usage="Removes an FSSolveEWSBFor right after a
+root finder or minimizer that solves the EWSB in its function.";
+IsHiggsPoleMassCalculatedLast::usage="Returns True if the last of the
+given constraint settings is an FSFindRoot or FSMinimize whose function
+solves the EWSB and calculates the pole mass of the Higgs boson,
+followed by nothing but FSSolveEWSBFor.";
 CalculateScale::usage="";
 DefineInputParameters::usage="";
 InitialGuessAtLowScaleGaugeCouplings::usage="";
@@ -148,6 +154,30 @@ CreateSolveEWSBForPoleMasses[parameters_List, function_, modelPrefix_String] :=
     ];
 
 CreateSolveEWSBForPoleMasses // Utils`MakeUnknownInputDefinition;
+
+(* After a root finder or minimizer, the model holds the parameters of
+   the last evaluation of the function, together with the pole masses
+   calculated there.  If the function solved the EWSB and calculated the
+   pole mass of the Higgs boson, and only FSSolveEWSBFor follows (solving
+   the EWSB again at a solution of it), the SM-like Higgs pole mass needn't
+   be calculated again at the end of the constraint. *)
+IsHiggsPoleMassCalculatedLast[settings_List] :=
+    Module[{applied, higgs = TreeMasses`GetHiggsBoson[]},
+           applied = DeleteCases[
+               settings,
+               {FlexibleSUSY`FSTemporary[_], _} | \
+               FlexibleSUSY`FSRestrictParameter[__] | \
+               FlexibleSUSY`FSInitialSetting[__]
+           ];
+           applied = applied //. {a___, FlexibleSUSY`FSSolveEWSBFor[___]} :> {a};
+           applied =!= {} &&
+           MatchQ[Last[applied],
+                  (FlexibleSUSY`FSFindRoot | FlexibleSUSY`FSMinimize)[parameters_List, function_] /;
+                      !FreeQ[function, FlexibleSUSY`Pole[FlexibleSUSY`M[higgs | higgs[__]]]] &&
+                      CreateSolveEWSBForPoleMasses[parameters, function, ""] =!= ""]
+          ];
+
+IsHiggsPoleMassCalculatedLast // Utils`MakeUnknownInputDefinition;
 
 CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_List, function_, modelPrefix_String] :=
     Module[{type, stype},
@@ -299,9 +329,24 @@ ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
            result = Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
            result = result <> AddBetas[noMacros, modelPrefix];
            result = result <> "\n";
-           (result = result <> ApplyConstraint[#, modelPrefix])& /@ RemoveRepeatedYukawaSettings[noTemp];
+           (result = result <> ApplyConstraint[#, modelPrefix])& /@
+               RemoveRedundantSolveEWSB[RemoveRepeatedYukawaSettings[noTemp]];
            Return[result];
           ];
+
+(* A root finder or minimizer whose function calculates pole masses
+   solves the EWSB at each evaluation (CreateSolveEWSBForPoleMasses), and
+   the model keeps the parameters of the last evaluation.  An
+   FSSolveEWSBFor right after it (e.g. the one appended to SUSYScaleInput)
+   would solve the EWSB again for the same parameters, so it is left out. *)
+SolvesEWSB[(FlexibleSUSY`FSFindRoot | FlexibleSUSY`FSMinimize)[parameters_List, function_]] :=
+    CreateSolveEWSBForPoleMasses[parameters, function, ""] =!= "";
+SolvesEWSB[_] := False;
+
+RemoveRedundantSolveEWSB[settings_List] :=
+    settings //. {a___, b_?SolvesEWSB, FlexibleSUSY`FSSolveEWSBFor[___], c___} :> {a, b, c};
+
+RemoveRedundantSolveEWSB // Utils`MakeUnknownInputDefinition;
 
 (* Setting the elements of a Yukawa matrix one by one from the DR-bar
    masses, e.g. {Yu[1,1], ... upQuarksDRbar[1,1] ...}, {Yu[2,2], ...},

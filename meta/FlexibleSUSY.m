@@ -526,17 +526,6 @@ ReplaceSymbolsInUserInput[rules_] :=
            CheckParticleInPrecision /@
               {Unevaluated@FlexibleSUSY`HighPoleMassPrecision, Unevaluated@FlexibleSUSY`MediumPoleMassPrecision, Unevaluated@FlexibleSUSY`LowPoleMassPrecision};
 
-           (* decay calculation require 3- and 4-point loop functions *)
-           If[FlexibleSUSY`FSCalculateDecays && DisjointQ[FSLoopLibraries, {FSLoopTools, FSCOLLIER}] && FSEnableCompile,
-              Utils`FSFancyWarning[
-                 "Decay calculation requires a dedicated loop library.",
-                 " Currently it's either LoopTools or Collier but",
-                 " FlexibleSUSY was only configured with internal libraries.",
-                 " Disabling decays."
-              ];
-              FlexibleSUSY`FSCalculateDecays = False
-           ];
-
            With[{sarahVersion = DecomposeVersionString[SA`Version],
                  minimRequired = {4, 13, 0}},
               If[!TrueQ@Utils`VersionOrderGtEqThan[sarahVersion, minimRequired],
@@ -990,6 +979,21 @@ WriteInputParameterClass[inputParameters_List, files_List] :=
                       } ];
        ];
 
+(* Warns when FSWeakMixingAngleInput = Automatic can't use the Fermi
+   constant (muon decay, Delta r) and falls back to the W pole mass,
+   which is less precise (the shift in g1, g2, v can be of order 1e-3).
+   The reasons usually point to a SARAH model file that FlexibleSUSY
+   doesn't recognize as an extension of the SM, e.g. a missing
+   definition of the SM-like VEV. *)
+WarnAboutWeakMixingAngleFromMW[] :=
+    Utils`FSFancyWarning[
+       "The weak mixing angle can't be calculated from the Fermi constant (Delta r), ",
+       "so it is calculated from the W pole mass, which is less precise.  Reason(s): ",
+       If[WeinbergAngle`GetMuonDecayProblems[] === {}, "unknown",
+          StringRiffle[WeinbergAngle`GetMuonDecayProblems[], "; "]],
+       ".  Set FSWeakMixingAngleInput = FSMassW in the model file to choose this explicitly."
+    ];
+
 WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
                   {minimumScale_, maximumScale_}, files_List] :=
    Module[{applyConstraint = "", calculateScale, scaleGuess,
@@ -1047,11 +1051,15 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
           If[FlexibleSUSY`FSWeakMixingAngleInput === Automatic,
              If[WeinbergAngle`CheckMuonDecayRunning[],
                 FlexibleSUSY`FSWeakMixingAngleInput = FlexibleSUSY`FSFermiConstant,
+                WarnAboutWeakMixingAngleFromMW[];
                 FlexibleSUSY`FSWeakMixingAngleInput = FlexibleSUSY`FSMassW
                ];
             ];
           calculateThetaW   = ThresholdCorrections`CalculateThetaW[FlexibleSUSY`FSWeakMixingAngleInput];
           calculateSMHiggsPoleMass = LoopMasses`CalculateSMHiggsPoleMass[FlexibleSUSY`FSWeakMixingAngleInput];
+          If[calculateSMHiggsPoleMass =!= "" && Constraint`IsHiggsPoleMassCalculatedLast[settings],
+             calculateSMHiggsPoleMass = "// SM-like Higgs pole mass calculated by the last constraint setting\n";
+            ];
           fillHimalayaInput = Himalaya`FillHimalayaInput[FSHimalayaInput];
           twoLoopThresholdHeaders = ThresholdCorrections`GetTwoLoopThresholdHeaders[];
           WriteOut`ReplaceInFiles[files,
@@ -1164,11 +1172,16 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
           If[FlexibleSUSY`FSWeakMixingAngleInput === Automatic,
              If[WeinbergAngle`CheckMuonDecayRunning[],
                 FlexibleSUSY`FSWeakMixingAngleInput = FlexibleSUSY`FSFermiConstant,
+                WarnAboutWeakMixingAngleFromMW[];
                 FlexibleSUSY`FSWeakMixingAngleInput = FlexibleSUSY`FSMassW
                ];
             ];
           calculateThetaW   = ThresholdCorrections`CalculateThetaW[FlexibleSUSY`FSWeakMixingAngleInput];
           calculateSMHiggsPoleMass = LoopMasses`CalculateSMHiggsPoleMass[FlexibleSUSY`FSWeakMixingAngleInput];
+          If[calculateSMHiggsPoleMass =!= "" && initialGuessSettings === {} &&
+             Constraint`IsHiggsPoleMassCalculatedLast[innerSettings],
+             calculateSMHiggsPoleMass = "// SM-like Higgs pole mass calculated by the last constraint setting\n";
+            ];
           If[isBoundaryConstraint,
              saveBoundaryValueParameters = SemiAnalytic`SaveBoundaryValueParameters[semiAnalyticSolns];
             ];
@@ -2210,9 +2223,8 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
               an overhead with no speed up *)
            Block[{FlexibleSUSY`FSEnableParallelism = If[Length[decayParticles] < 2, False, FlexibleSUSY`FSEnableParallelism]},
               (* create list containing elements {field, {FSParticleDecay 'objects'}} *)
-              If[FlexibleSUSY`FSEnableParallelism,
+              If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the decay lists"],
                  Vertices`LoadVerticesIfNecessary[];
-                 LaunchKernels[];
                  DistributeDefinitions[contentOfPath, modelName];
                  ParallelEvaluate[
                     (* subkernels have different $Path variable than the main kernel
@@ -2843,8 +2855,9 @@ IndentText[
 "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) &&
      (spectrum_generator_settings.get(Spectrum_generator_settings::force_output) ||
       !problems.have_problem())) {
-   if (loop_library_for_decays) {
-      decays.calculate_decays();\n"
+   decays.calculate_decays();
+   // the effective couplings need the loop-induced decays
+   if (loop_library_for_loop_decays()) {\n"
 ] <>
 IndentText@IndentText@IndentText[
 "effc =
@@ -2873,8 +2886,10 @@ if (flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {
 ] <>
 IndentText[IndentText[
 "}
-else if (!loop_library_for_decays) {
-   WARNING(\"Decay module requires a dedicated loop library. Configure FlexibleSUSY with Collier or LoopTools and set appropriately flag 31 in Block FlexibleSUSY of the LesHouches input.\");
+else if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) ||
+         flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) ||
+         flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {
+   WARNING(\"The effective Higgs couplings, HiggsTools and Lilith need the loop-induced decays, which need COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2). They are skipped.\");
 }"
 ] <> "\n}"
 ];
@@ -2884,12 +2899,16 @@ ExampleSetDecaysSLHAOutput[] := "\
 const bool show_decays = !decays.get_problems().have_problem() ||
    spectrum_generator_settings.get(Spectrum_generator_settings::force_output);
 
-if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
+if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
    slha_io.set_dcinfo(decays.get_problems());
 }
 
-if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
+if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
    slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);
+}
+
+// the effective couplings need the loop-induced decays
+if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_loop_decays()) {
    if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block)) {
       slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());
    }
@@ -2918,10 +2937,7 @@ if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_
 ExampleCalculateCmdLineDecays[] :=
 FlexibleSUSY`FSModelName <> "_decays decays " <>
 "= " <> FlexibleSUSY`FSModelName <> "_decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);
-const bool loop_library_for_decays =
-   (Loop_library::get_type() == Loop_library::Library::Collier) ||
-   (Loop_library::get_type() == Loop_library::Library::Looptools);
-if (spectrum_generator.get_exit_code() == 0 && loop_library_for_decays) {
+if (spectrum_generator.get_exit_code() == 0) {
    decays.calculate_decays();
 }";
 
@@ -2956,12 +2972,7 @@ WriteUserExample[inputParameters_List, files_List] :=
               decaysIncludes = ExampleDecaysIncludes[];
               decaysObject =
                   IndentText[
-                     FlexibleSUSY`FSModelName <> "_decays decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);\n" <>
-                     "const bool loop_library_for_decays =\n" <>
-                     IndentText[
-                        "(Loop_library::get_type() == Loop_library::Library::Collier) ||\n" <>
-                        "(Loop_library::get_type() == Loop_library::Library::Looptools);\n"
-                     ]
+                     FlexibleSUSY`FSModelName <> "_decays decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);\n"
                   ];
               decaySettingsObj = "FlexibleDecay_settings flexibledecay_settings;\n";
               fillDecaySettings = "slha_io.fill(flexibledecay_settings);\n";
@@ -3090,7 +3101,10 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                                             "CalculateUnitarity\", LinkObject, LinkObject];\n";
               calculateUnitarityMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::warning = \"`1`\";\n";
-              setUnitarity = "slha_io.set_unitarity_infinite_s(settings, unitarityData);";
+              setUnitarity = "// written only if calculated with FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity\n" <>
+                             "   if (unitarityData) {\n" <>
+                             "      slha_io.set_unitarity_infinite_s(settings, *unitarityData);\n" <>
+                             "   }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,
               decaysData = FlexibleSUSY`FSModelName <> "_decays decays{};              ///< decays";
