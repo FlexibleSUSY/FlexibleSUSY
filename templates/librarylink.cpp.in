@@ -197,6 +197,7 @@ public:
 @getDecaysVirtualFunc@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
+   virtual const std::vector<ChargedHiggsInput>& get_charged_higgs_input() const = 0;
    virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<std::tuple<int, double, double, std::string>>&) = 0;
    virtual void set_lilith_results(const std::optional<SignalResult>&) = 0;
    virtual void calculate_spectrum(
@@ -227,6 +228,7 @@ public:
 @getSpectrumDecays@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
+   virtual const std::vector<ChargedHiggsInput>& get_charged_higgs_input() const override { return charged_higgs_input; };
    virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) override { higgssignals = hs; higgsbounds = hb; }
    virtual void set_lilith_results(const std::optional<SignalResult>& ll) override { lilith = ll; }
    virtual void calculate_spectrum(
@@ -247,6 +249,7 @@ private:
    @ModelName@_observables observables{};    ///< observables
    std::optional<UnitarityInfiniteS> unitarityData {}; ///< unitarity constraints, if calculated
    EffectiveCoupling_list normalized_higgs_effc {};
+   std::vector<ChargedHiggsInput> charged_higgs_input {}; ///< input of HiggsTools
    // results of FS@ModelName@CallHiggsTools and FS@ModelName@CallLilith,
    // written by FS@ModelName@ToSLHA
    std::optional<SignalResult> higgssignals {};
@@ -278,6 +281,10 @@ public:
    const EffectiveCoupling_list& get_normalized_higgs_effc() const {
       check_spectrum_pointer();
       return spectrum->get_normalized_higgs_effc();
+   }
+   const std::vector<ChargedHiggsInput>& get_charged_higgs_input() const {
+      check_spectrum_pointer();
+      return spectrum->get_charged_higgs_input();
    }
    void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) {
       check_spectrum_pointer();
@@ -1560,7 +1567,7 @@ DLLEXPORT int FS@ModelName@CallHiggsTools(
    return with_error_handling(link, "FS@ModelName@CallHiggsTools", [&] {
       auto& data = find_data(hid);
       auto [hs, higgsbounds_v] =
-         call_higgstools(data.get_normalized_higgs_effc(), data.get_physical_input(), hbDatabasePath, hsDatabasePath);
+         call_higgstools(data.get_normalized_higgs_effc(), data.get_charged_higgs_input(), data.get_physical_input(), hbDatabasePath, hsDatabasePath);
       data.set_higgstools_results(hs, higgsbounds_v);
       data.put_higgstools_results(link, hs, higgsbounds_v);
    });

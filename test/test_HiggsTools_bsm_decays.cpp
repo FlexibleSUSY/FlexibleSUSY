@@ -66,7 +66,7 @@ BOOST_AUTO_TEST_CASE(test_decays_into_higgs_bosons)
    list.push_back(std::move(A));
 
    HP::Predictions pred;
-   fill_higgstools_predictions(pred, list);
+   fill_higgstools_predictions(pred, list, {});
 
    auto const& pH = pred.particle("hh(2)");
    const double width_H = pH.totalWidth();

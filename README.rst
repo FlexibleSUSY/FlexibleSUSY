@@ -42,7 +42,7 @@ modification, extension and reuse.
   [1510.08071]_ and (if appropriate) [2110.13238]_.
 
   If you use **FlexibleDecay** in your work, please cite [2106.05038]_ and
-  [1211.2099]_. If you compute Higgs-physics constrainst using HiggsTools or
+  [1211.2099]_. If you compute Higgs-physics constraints using HiggsTools or
   Lilith please also cite [2603.12119]_ and (as appropriate) [2210.09332]_ or
   [1502.04138]_, [1908.03952]_, [2012.11408]_.
 
@@ -879,12 +879,15 @@ data using HiggsTools_. To enable HiggsTools, configure FlexibleSUSY as
 Note that depending on the system, HiggsTools library is installed either in
 `lib` or `lib64` directory. At runtime user has to provide directories
 containing HiggsSignals and HiggsBounds datasets (which are downloaded
-separatelly from HiggsTools) as
+separately from HiggsTools) as
 
 .. code-block:: shell
 
     models/<model>/run_<model>.x --higgsbounds-dataset=/path/to/HB/datasetdir \
        --higgssignals-dataset=/path/to/HS/datasetdir
+
+What is passed to HiggsTools, the output and the limitations are
+described in `doc/observables/higgstools.rst <doc/observables/higgstools.rst>`_.
 
 Lilith support
 ``````````````

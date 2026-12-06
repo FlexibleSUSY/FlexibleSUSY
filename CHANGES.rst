@@ -4,6 +4,18 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* HiggsBounds (``FlexibleDecay[7] = 1``) now also checks the singly
+  charged Higgs boson of a model (e.g. THDMs, MSSM, NMSSM), if its
+  decays are calculated: searches in top-quark decays (t -> H+ b), for
+  pp -> H+- t b and q q' -> H+-, at LEP (e+ e- -> H+ H-), and for H+-
+  produced together with a neutral Higgs boson.  Before, only the
+  neutral Higgs bosons were passed to HiggsBounds, so points excluded
+  by charged Higgs searches (such as a light charged Higgs boson with a
+  large coupling to the top quark) could be reported as allowed.  The
+  block ``HIGGSBOUNDS`` can therefore show stronger limits than before.
+  Production through vector-boson fusion or with W or Z bosons, and
+  doubly charged scalars, aren't included yet.
+
 * HiggsBounds (``FlexibleDecay[7] = 1``) now applies the searches for
   decays of a neutral Higgs boson into other Higgs bosons, such as
   A -> Z H, H -> h h and h -> a a (with the daughters decaying into

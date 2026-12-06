@@ -27,7 +27,12 @@
  */
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <complex>
+#include <cstddef>
+#include <utility>
+#include <vector>
 
 #include "@ModelName@_decays.hpp"
 #include "@ModelName@_mass_eigenstates_decoupling_scheme.hpp"
@@ -72,6 +77,8 @@ void CLASSNAME::clear()
    clear_problems();
    decay_table.clear();
    neutral_higgs_effc = {};
+   charged_higgs_input.clear();
+   widths_t_to_Hb.clear();
    effhiggscouplings_block_input.clear();
    initialised_sm.reset();
 }
@@ -114,6 +121,9 @@ try {
    // initialise the SM before the decays of the particles are
    // calculated (possibly in parallel)
    get_initialised_sm();
+   // a slot for each charged Higgs boson, filled by its decay function
+   charged_higgs_input.resize(@numberOfChargedHiggsInputs@);
+   widths_t_to_Hb.resize(@numberOfChargedHiggsInputs@);
 #ifdef ENABLE_THREADS
 @callAllDecaysFunctionsInThreads@
 #else
@@ -128,6 +138,8 @@ catch (std::exception& e) {
    // zero.  This is done also if the calculation was interrupted by an
    // exception, as the decays calculated until then are written out
    // with force output.
+   finalize_charged_higgs_input();
+
    for (auto& decays_list : decay_table) {
       for (const auto& problem : decays_list.remove_non_finite_widths()) {
          problems.add_error(problem);
@@ -136,6 +148,33 @@ catch (std::exception& e) {
          problems.add_warning(warning);
       }
    }
+}
+
+/**
+ * Removes the slots of the charged Higgs bosons that weren't filled
+ * (after an error), and sets BR(t -> H^+ b), which depends on all of
+ * them through the width of the top quark.
+ */
+void CLASSNAME::finalize_charged_higgs_input()
+{
+   std::vector<ChargedHiggsInput> filled;
+   std::vector<double> widths;
+   for (std::size_t i = 0; i < charged_higgs_input.size(); ++i) {
+      if (!charged_higgs_input[i].particle.empty()) {
+         filled.push_back(std::move(charged_higgs_input[i]));
+         widths.push_back(widths_t_to_Hb.at(i));
+      }
+   }
+   charged_higgs_input = std::move(filled);
+   widths_t_to_Hb = std::move(widths);
+
+   if (charged_higgs_input.empty()) {
+      return;
+   }
+   const double width_Wb = width_t_to_Wb(
+      qedqcd.displayPoleMt(), qedqcd.displayPoleMW(),
+      qedqcd.displayFermiConstant(), std::abs(qedqcd.get_complex_ckm()(2, 2)));
+   set_br_t_to_Hb(charged_higgs_input, widths_t_to_Hb, width_Wb);
 }
 
 double CLASSNAME::get_alphas(@ModelName@_cxx_diagrams::context_base const&  context) const

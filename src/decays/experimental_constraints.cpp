@@ -33,12 +33,18 @@
 #include "decays/decay.hpp"
 #include "decays/standard_model_decays.hpp"
 #include "error.hpp"
+#include "logger.hpp"
+#include "wrappers.hpp"
 
 #include <gsl/gsl_min.h>
 #include <gsl/gsl_errno.h>
 #include <boost/math/distributions/chi_squared.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <complex>
+#include <cstddef>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -100,6 +106,15 @@ constexpr double relMassError = 0.03;
 
 // Ref. model for computing brs and xsections on the HiggsTools side
 constexpr auto refModel = HP::ReferenceModel::SMHiggsInterp;
+
+// HiggsTools identifies the final states of BSM decays by the ids of the
+// particles in the predictions: a width set with setDecayWidth(id1, id2, w)
+// (or with a ChainDecay and an id) is matched by HiggsBounds to the
+// searches for these particles, with their masses and decays.  The id
+// "Undetected" is a dummy, not a particle in the predictions and not
+// special in HiggsTools: decays passed under it only add to the total
+// width (and so lower the other BRs), and no search ever applies to them.
+constexpr const char* undetected_id = "Undetected";
 
 // Loading a dataset takes much longer than evaluating it (HBDataSet 1.7:
 // 0.5 s vs. 2 ms), so the datasets are loaded once per path and kept
@@ -352,6 +367,69 @@ double chi2_to_pval(double chi2BSM, double chi2SM, int d) {
    return pval;
 }
 
+double width_t_to_Hb(double mt, double mb, double mH, std::complex<double> cL,
+                     std::complex<double> cR)
+{
+   if (mt <= mb + mH) {
+      return 0.;
+   }
+   const double p =
+      std::sqrt(Sqr(Sqr(mt) - Sqr(mb) - Sqr(mH)) - 4. * Sqr(mb * mH)) /
+      (2. * mt);
+   // sum over the spins of b, average over those of t (the colour
+   // factor is 1)
+   const double M2 =
+      0.5 * ((std::norm(cL) + std::norm(cR)) * (Sqr(mt) + Sqr(mb) - Sqr(mH)) +
+             4. * mt * mb * std::real(cL * std::conj(cR)));
+   return p / (8. * Pi * Sqr(mt)) * M2;
+}
+
+double width_t_to_Wb(double mt, double mW, double GF, double abs_Vtb)
+{
+   if (mt <= mW) {
+      return 0.;
+   }
+   const double x = Sqr(mW / mt);
+   return GF * Cube(mt) / (8. * Sqrt(2.) * Pi) * Sqr(abs_Vtb) * Sqr(1. - x) *
+          (1. + 2. * x);
+}
+
+double lep_charged_pair_ratio(double pL, double pR, double sw2, double mZ)
+{
+   // centre-of-mass energy of the LEP searches
+   constexpr double sqrt_s = 200.;
+   const double s = Sqr(sqrt_s);
+   const double propagator_ratio = s / (s - Sqr(mZ));
+   const auto sigma = [propagator_ratio](double pl, double pr) {
+      return Sqr(1. + pl * propagator_ratio) + Sqr(1. + pr * propagator_ratio);
+   };
+   // charged Higgs of a 2HDM (T_3 = 1/2, Q = 1) and electrons in the SM
+   const double cw2 = 1. - sw2;
+   const double pL_2HDM = Sqr(0.5 - sw2) / (sw2 * cw2);
+   const double pR_2HDM = -(0.5 - sw2) / cw2;
+   return sigma(pL, pR) / sigma(pL_2HDM, pR_2HDM);
+}
+
+void set_br_t_to_Hb(std::vector<ChargedHiggsInput>& charged_input,
+                    std::vector<double> const& widths_t_to_Hb,
+                    double width_t_to_Wb)
+{
+   if (widths_t_to_Hb.size() != charged_input.size()) {
+      throw SetupError(
+         "set_br_t_to_Hb: " + std::to_string(widths_t_to_Hb.size()) +
+         " widths for " + std::to_string(charged_input.size()) +
+         " charged states");
+   }
+   double width_t = width_t_to_Wb;
+   for (const double w : widths_t_to_Hb) {
+      width_t += w;
+   }
+   for (std::size_t i = 0; i < charged_input.size(); ++i) {
+      charged_input[i].br_t_to_Hb =
+         width_t > 0. ? widths_t_to_Hb[i] / width_t : 0.;
+   }
+}
+
 EffectiveCoupling_list get_normalized_effective_couplings(
    EffectiveCoupling_list const& bsm_input,
    Physical_input const& physical_input,
@@ -423,56 +501,328 @@ EffectiveCoupling_list get_normalized_effective_couplings(
 }
 
 #ifdef ENABLE_HIGGSTOOLS
-void fill_higgstools_predictions(HP::Predictions& pred,
-                                 EffectiveCoupling_list const& bsm_input)
+namespace
 {
-   for (auto const& el : bsm_input) {
-      auto effc = HP::NeutralEffectiveCouplings {};
-      auto& s = pred.addParticle(HP::BsmParticle(
-         el.particle, HP::ECharge::neutral, to_higgstools_cp(el.CP)));
-      s.setMass(el.mass);
-      s.setMassUnc(relMassError*el.mass); // set mass uncertainty to 3%
 
-      // quarks
-      effc.dd = el.dd.second;
-      effc.uu = el.uu.second;
-      effc.ss = el.ss.second;
-      effc.cc = el.cc.second;
-      effc.bb = el.bb.second;
-      effc.tt = el.tt.second;
+constexpr std::array<HP::Collider, 4> lhc_colliders{
+   HP::Collider::LHC8, HP::Collider::LHC13, HP::Collider::LHC13p6,
+   HP::Collider::LHC14};
 
-      // leptons
-      effc.ee = el.ee.second;
-      effc.mumu = el.mumu.second;
-      effc.tautau = el.tautau.second;
+double get_cxn(ChargedHiggsInput::LHC_cxn const& cxn, HP::Collider coll)
+{
+   switch (coll) {
+   case HP::Collider::LHC8:
+      return cxn.lhc8;
+   case HP::Collider::LHC13:
+      return cxn.lhc13;
+   case HP::Collider::LHC13p6:
+      return cxn.lhc13p6;
+   case HP::Collider::LHC14:
+      return cxn.lhc14;
+   default:
+      break;
+   }
+   return 0.;
+}
 
-      // gauge bosons
-      effc.WW = el.WW.second;
-      effc.ZZ = el.ZZ.second;
-      effc.gamgam = el.gamgam.second;
-      effc.Zgam = el.Zgam.second;
-      effc.gg = el.gg.second;
+void add_neutral_higgs(HP::Predictions& pred,
+                       NeutralHiggsEffectiveCouplings const& el)
+{
+   auto effc = HP::NeutralEffectiveCouplings{};
+   auto& s = pred.addParticle(HP::BsmParticle(el.particle, HP::ECharge::neutral,
+                                              to_higgstools_cp(el.CP)));
+   s.setMass(el.mass);
+   s.setMassUnc(relMassError * el.mass); // set mass uncertainty to 3%
 
-      effc.lam = el.lam;
+   // quarks
+   effc.dd = el.dd.second;
+   effc.uu = el.uu.second;
+   effc.ss = el.ss.second;
+   effc.cc = el.cc.second;
+   effc.bb = el.bb.second;
+   effc.tt = el.tt.second;
 
-      effectiveCouplingInput(s, effc, refModel, calcggH, calcHgamgam);
+   // leptons
+   effc.ee = el.ee.second;
+   effc.mumu = el.mumu.second;
+   effc.tautau = el.tautau.second;
 
-      // HiggsTools has no effective couplings for these channels, only widths
-      s.setDecayWidth(HP::Decay::emu,   el.emu_width);
-      s.setDecayWidth(HP::Decay::etau,  el.etau_width);
-      s.setDecayWidth(HP::Decay::mutau, el.mutau_width);
+   // gauge bosons
+   effc.WW = el.WW.second;
+   effc.ZZ = el.ZZ.second;
+   effc.gamgam = el.gamgam.second;
+   effc.Zgam = el.Zgam.second;
+   effc.gg = el.gg.second;
 
-      // Higgs to LSP decay (if model contains one)
-      s.setDecayWidth(HP::Decay::directInv, el.invWidth);
+   effc.lam = el.lam;
+
+   effectiveCouplingInput(s, effc, refModel, calcggH, calcHgamgam);
+
+   // HiggsTools has no effective couplings for these channels, only widths
+   s.setDecayWidth(HP::Decay::emu, el.emu_width);
+   s.setDecayWidth(HP::Decay::etau, el.etau_width);
+   s.setDecayWidth(HP::Decay::mutau, el.mutau_width);
+
+   // Higgs to LSP decay (if model contains one)
+   s.setDecayWidth(HP::Decay::directInv, el.invWidth);
+}
+
+/// HiggsTools' decay mode of a singly or doubly charged state into
+/// two SM particles, given by the absolute values of their PDG codes,
+/// sorted in ascending order
+std::optional<HP::Decay> to_higgstools_decay(int charge,
+                                             std::array<int, 2> const& pids)
+{
+   using D = HP::Decay;
+   static const std::map<std::array<int, 2>, D> singly{
+      {{1, 2}, D::ud},      {{2, 3}, D::us},    {{2, 5}, D::ub},
+      {{1, 4}, D::cd},      {{3, 4}, D::cs},    {{4, 5}, D::cb},
+      {{5, 6}, D::tb},      {{11, 12}, D::enu}, {{13, 14}, D::munu},
+      {{15, 16}, D::taunu}, {{23, 24}, D::WZ},  {{22, 24}, D::Wgam},
+   };
+   static const std::map<std::array<int, 2>, D> doubly{
+      {{24, 24}, D::WWsamesign},    {{11, 11}, D::eesamesign},
+      {{13, 13}, D::mumusamesign},  {{15, 15}, D::tautausamesign},
+      {{11, 13}, D::emusamesign},   {{11, 15}, D::etausamesign},
+      {{13, 15}, D::mutausamesign},
+   };
+   const auto& channels = charge == 1 ? singly : doubly;
+   const auto it = channels.find(pids);
+   if (it == channels.end()) {
+      return std::nullopt;
+   }
+   return it->second;
+}
+
+/// passes the decays of a charged state to HiggsTools
+///
+/// @param pdg_to_name names of the BSM states known to HiggsTools, by
+/// the absolute value of their PDG code
+void set_charged_higgs_decays(HP::BsmParticle& s, ChargedHiggsInput const& el,
+                              std::map<int, std::string> const& pdg_to_name)
+{
+   constexpr int W_pdg = 24;
+
+   std::map<HP::Decay, double> sm_widths;
+   std::map<std::string, double> chain_W_widths;
+   std::map<std::array<std::string, 2>, double> bsm_widths;
+   double undetected_width = 0.;
+
+   for (auto const& d : el.decays) {
+      // FlexibleDecay can give small negative widths, see
+      // Decays_list::set_decay
+      const double width = std::max(d.second.get_width(), 0.);
+      auto const& pids = d.second.get_final_state_particle_ids();
+      if (pids.size() != 2) {
+         undetected_width += width;
+         continue;
+      }
+      std::array<int, 2> abs_pids{std::abs(pids[0]), std::abs(pids[1])};
+      std::sort(abs_pids.begin(), abs_pids.end());
+
+      const auto name0 = pdg_to_name.find(abs_pids[0]);
+      const auto name1 = pdg_to_name.find(abs_pids[1]);
+      const bool bsm0 = name0 != pdg_to_name.end();
+      const bool bsm1 = name1 != pdg_to_name.end();
+
+      if (bsm0 && bsm1) {
+         bsm_widths[{name0->second, name1->second}] += width;
+      } else if (bsm0 && abs_pids[1] == W_pdg) {
+         chain_W_widths[name0->second] += width;
+      } else if (bsm1 && abs_pids[0] == W_pdg) {
+         chain_W_widths[name1->second] += width;
+      } else if (const auto decay = to_higgstools_decay(el.charge, abs_pids)) {
+         sm_widths[*decay] += width;
+      } else {
+         undetected_width += width;
+      }
    }
 
-   // decays into other Higgs bosons, set after all states are added;
-   // the remaining partial widths are undetected
-   for (auto const& el : bsm_input) {
+   for (auto const& [decay, width] : sm_widths) {
+      s.setDecayWidth(decay, width);
+   }
+   for (auto const& [name, width] : chain_W_widths) {
+      s.setDecayWidth(HP::ChainDecay::W, name, width);
+   }
+   for (auto const& [names, width] : bsm_widths) {
+      s.setDecayWidth(names[0], names[1], width);
+   }
+   s.setDecayWidth(undetected_id, undetected_id, undetected_width);
+}
+
+/// sets the production cross sections of a singly charged state that
+/// don't involve another BSM state
+void set_singly_charged_higgs_cxns(HP::BsmParticle& s,
+                                   ChargedHiggsInput const& el)
+{
+   namespace C = HP::EffectiveCouplingCxns;
+   using P = HP::Production;
+   const double m = el.mass;
+
+   for (const auto coll : lhc_colliders) {
+      // BR(t -> H+ b), set as a pseudo cross section
+      s.setCxn(coll, P::brtHpb, el.br_t_to_Hb);
+      s.setCxn(coll, P::Hpmtb,
+               C::ppHpmtb(coll, m, el.kappa_t, el.kappa_b, el.br_t_to_Hb));
+
+      // q qbar' -> H^+ and H^-
+      const double qqHpm = C::udHp(coll, m, el.g_ud.left, el.g_ud.right) +
+                           C::udHm(coll, m, el.g_ud.left, el.g_ud.right) +
+                           C::usHp(coll, m, el.g_us.left, el.g_us.right) +
+                           C::usHm(coll, m, el.g_us.left, el.g_us.right) +
+                           C::ubHp(coll, m, el.g_ub.left, el.g_ub.right) +
+                           C::ubHm(coll, m, el.g_ub.left, el.g_ub.right) +
+                           C::cdHp(coll, m, el.g_cd.left, el.g_cd.right) +
+                           C::cdHm(coll, m, el.g_cd.left, el.g_cd.right) +
+                           C::csHp(coll, m, el.g_cs.left, el.g_cs.right) +
+                           C::csHm(coll, m, el.g_cs.left, el.g_cs.right) +
+                           C::cbHp(coll, m, el.g_cb.left, el.g_cb.right) +
+                           C::cbHm(coll, m, el.g_cb.left, el.g_cb.right);
+      s.setCxn(coll, P::qqHpm, qqHpm);
+
+      // q qbar' -> H^± γ
+      s.setCxn(coll, P::udHpgam,
+               C::udHpgam(coll, m, el.g_ud.left, el.g_ud.right));
+      s.setCxn(coll, P::usHpgam,
+               C::usHpgam(coll, m, el.g_us.left, el.g_us.right));
+      s.setCxn(coll, P::ubHpgam,
+               C::ubHpgam(coll, m, el.g_ub.left, el.g_ub.right));
+      s.setCxn(coll, P::cdHpgam,
+               C::cdHpgam(coll, m, el.g_cd.left, el.g_cd.right));
+      s.setCxn(coll, P::csHpgam,
+               C::csHpgam(coll, m, el.g_cs.left, el.g_cs.right));
+      s.setCxn(coll, P::cbHpgam,
+               C::cbHpgam(coll, m, el.g_cb.left, el.g_cb.right));
+      s.setCxn(coll, P::udHmgam,
+               C::udHmgam(coll, m, el.g_ud.left, el.g_ud.right));
+      s.setCxn(coll, P::usHmgam,
+               C::usHmgam(coll, m, el.g_us.left, el.g_us.right));
+      s.setCxn(coll, P::ubHmgam,
+               C::ubHmgam(coll, m, el.g_ub.left, el.g_ub.right));
+      s.setCxn(coll, P::cdHmgam,
+               C::cdHmgam(coll, m, el.g_cd.left, el.g_cd.right));
+      s.setCxn(coll, P::csHmgam,
+               C::csHmgam(coll, m, el.g_cs.left, el.g_cs.right));
+      s.setCxn(coll, P::cbHmgam,
+               C::cbHmgam(coll, m, el.g_cb.left, el.g_cb.right));
+
+      // no HiggsTools functions for these
+      s.setCxn(coll, P::vbfHpm, get_cxn(el.cxn_vbf, coll));
+      s.setCxn(coll, P::HpmW, get_cxn(el.cxn_W, coll));
+      s.setCxn(coll, P::HpmZ, get_cxn(el.cxn_Z, coll));
+   }
+
+   // LEP cross sections are normalized; the reference model is ignored there
+   s.setNormalizedCxn(HP::Collider::LEP, P::pair, el.lep_pair_ratio, refModel);
+}
+
+void add_charged_higgs(HP::Predictions& pred, ChargedHiggsInput const& el,
+                       std::map<int, std::string> const& pdg_to_name)
+{
+   if (el.charge != 1 && el.charge != 2) {
+      throw SetupError("HiggsTools: charge of " + el.particle +
+                       " must be 1 or 2, but is " + std::to_string(el.charge));
+   }
+   const auto charge =
+      el.charge == 1 ? HP::ECharge::single : HP::ECharge::doubly;
+   auto& s =
+      pred.addParticle(HP::BsmParticle(el.particle, charge, HP::CP::undefined));
+   s.setMass(el.mass);
+   // no mass uncertainty: with one, HiggsTools' default (cautious)
+   // treatment of mass uncertainties doesn't apply limits on pairs of
+   // identical particles, such as the LEP limits on H^+ H^-
+   s.setMassUnc(0.);
+
+   set_charged_higgs_decays(s, el, pdg_to_name);
+
+   if (el.charge == 1) {
+      set_singly_charged_higgs_cxns(s, el);
+   }
+   for (const auto coll : lhc_colliders) {
+      s.setCxn(coll, HP::Production::pair, get_cxn(el.cxn_pair, coll));
+   }
+}
+
+/// sets the cross sections for the production of a charged state
+/// together with another BSM state; all states must have been added
+bool has_particle(HP::Predictions const& pred, std::string const& id)
+{
+   const auto ids = pred.particleIds();
+   return std::find(ids.cbegin(), ids.cend(), id) != ids.cend();
+}
+
+void set_charged_higgs_associated_cxns(HP::Predictions& pred,
+                                       ChargedHiggsInput const& el)
+{
+   for (auto const& partner : el.neutral_partners) {
+      if (!has_particle(pred, partner.particle)) {
+         VERBOSE_MSG("HiggsTools: " + partner.particle +
+                     " isn't passed to HiggsTools, "
+                     "skipping pp -> " +
+                     el.particle + " " + partner.particle);
+         continue;
+      }
+      const double m_phi = pred.particle(partner.particle).mass();
+      for (const auto coll : lhc_colliders) {
+         pred.setBsmPairCxn(coll, el.particle, partner.particle,
+                            HP::EffectiveCouplingCxns::ppHpmPhi(
+                               coll, el.mass, m_phi, partner.coupling));
+      }
+   }
+
+   for (auto const& partner : el.charged_partners) {
+      if (!has_particle(pred, partner.particle)) {
+         VERBOSE_MSG("HiggsTools: " + partner.particle +
+                     " isn't passed to HiggsTools, "
+                     "skipping pp -> " +
+                     el.particle + " " + partner.particle);
+         continue;
+      }
+      for (const auto coll : lhc_colliders) {
+         pred.setBsmPairCxn(coll, el.particle, partner.particle,
+                            get_cxn(partner.cxn, coll));
+      }
+   }
+}
+
+} // anonymous namespace
+
+std::map<std::string, int>
+fill_higgstools_predictions(HP::Predictions& pred,
+                            EffectiveCoupling_list const& neutral_input,
+                            std::vector<ChargedHiggsInput> const& charged_input)
+{
+   std::map<std::string, int> name_to_pdg;
+   std::map<int, std::string> pdg_to_name;
+
+   const auto register_state = [&](std::string const& name, int pdgid) {
+      if (!name_to_pdg.emplace(name, pdgid).second) {
+         throw SetupError("HiggsTools: state " + name + " is passed twice");
+      }
+      pdg_to_name.emplace(std::abs(pdgid), name);
+   };
+
+   for (auto const& el : neutral_input) {
+      add_neutral_higgs(pred, el);
+      register_state(el.particle, el.pdgid);
+   }
+   for (auto const& el : charged_input) {
+      register_state(el.particle, el.pdgid);
+   }
+   for (auto const& el : charged_input) {
+      add_charged_higgs(pred, el, pdg_to_name);
+   }
+   for (auto const& el : charged_input) {
+      set_charged_higgs_associated_cxns(pred, el);
+   }
+
+   // decays of the neutral states into other Higgs bosons, set after
+   // all states are added; the remaining partial widths are undetected
+   for (auto const& el : neutral_input) {
       auto& s = pred.particle(el.particle);
       double undetected_width = el.get_undetected_width();
       for (auto const& [decay, width] :
-           decays_into_higgs_bosons(el, bsm_input)) {
+           decays_into_higgs_bosons(el, neutral_input)) {
          if (decay.chain_Z) {
             s.setDecayWidth(HP::ChainDecay::Z, decay.daughter1, width);
          } else {
@@ -480,14 +830,25 @@ void fill_higgstools_predictions(HP::Predictions& pred,
          }
          undetected_width -= width;
       }
-      s.setDecayWidth("Undetected", "Undetected",
+      s.setDecayWidth(undetected_id, undetected_id,
                       std::max(undetected_width, 0.));
    }
+
+   return name_to_pdg;
+}
+
+std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, double, std::string>>> call_higgstools(
+   EffectiveCoupling_list const& bsm_input,
+   Physical_input const& physical_input,
+   std::string const& higgsbounds_dataset, std::string const& higgssignals_dataset) {
+   return call_higgstools(bsm_input, {}, physical_input, higgsbounds_dataset,
+                          higgssignals_dataset);
 }
 
 std::tuple<std::optional<SignalResult>,
            std::vector<std::tuple<int, double, double, std::string>>>
 call_higgstools(EffectiveCoupling_list const& bsm_input,
+                std::vector<ChargedHiggsInput> const& charged_input,
                 Physical_input const& physical_input,
                 std::string const& higgsbounds_dataset,
                 std::string const& higgssignals_dataset)
@@ -500,18 +861,17 @@ call_higgstools(EffectiveCoupling_list const& bsm_input,
    }
 
    auto pred = Higgs::Predictions();
-   fill_higgstools_predictions(pred, bsm_input);
+   const auto name_to_pdg =
+      fill_higgstools_predictions(pred, bsm_input, charged_input);
 
    std::vector<std::tuple<int, double, double, std::string>> hb_return {};
    if (path_exists(higgsbounds_dataset)) {
       const auto& bounds = get_higgsbounds(higgsbounds_dataset);
       auto hbResult = bounds(pred);
       for (auto const& _hb: hbResult.selectedLimits) {
-         auto found = std::find_if(
-            std::begin(bsm_input), std::end(bsm_input),
-            [&_hb](auto const& el) { return el.particle==_hb.first; }
-         );
-         hb_return.push_back({found->pdgid, _hb.second.obsRatio(), _hb.second.expRatio(), _hb.second.limit()->to_string()});
+         hb_return.push_back({name_to_pdg.at(_hb.first), _hb.second.obsRatio(),
+                              _hb.second.expRatio(),
+                              _hb.second.limit()->to_string()});
       }
    } else if (higgsbounds_dataset.empty()) {
       WARNING("Warning: no HiggsBounds database provided");

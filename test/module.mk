@@ -262,6 +262,7 @@ endif
 ifeq ($(ENABLE_HIGGSTOOLS), yes)
 TEST_SRC += \
 		$(DIR)/test_HiggsTools_bsm_decays.cpp \
+		$(DIR)/test_HiggsTools_charged.cpp \
 		$(DIR)/test_HiggsTools_datasets.cpp
 endif
 
@@ -447,11 +448,13 @@ endif
 ifeq ($(WITH_THDMII) $(FLEXIBLEDECAY_THDMII), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
-		$(DIR)/test_THDMII_FlexibleDecay.cpp
+		$(DIR)/test_THDMII_FlexibleDecay.cpp \
+		$(DIR)/test_THDMII_charged_higgs_input.cpp
 endif
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
-		$(DIR)/test_THDMII_FlexibleDecay.cpp
+		$(DIR)/test_THDMII_FlexibleDecay.cpp \
+		$(DIR)/test_THDMII_charged_higgs_input.cpp
 endif
 endif
 
@@ -1061,6 +1064,16 @@ $(DIR)/test_HiggsTools_bsm_decays.x: $(DIR)/test_HiggsTools_bsm_decays.o
 		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
 		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
 
+# includes HiggsTools headers to check the predictions passed to it
+$(DIR)/test_HiggsTools_charged.o $(DIR)/test_HiggsTools_charged.d: CPPFLAGS += $(HIGGSTOOLSFLAGS)
+
+# see test_lilith_interface.x
+$(DIR)/test_HiggsTools_charged.x: $(DIR)/test_HiggsTools_charged.o
+		@$(MSG)
+		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
+		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
+		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
+
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) distclean-$(MODNAME) \
 		clean-$(MODNAME)-dep clean-$(MODNAME)-log \
 		clean-$(MODNAME)-lib clean-$(MODNAME)-obj \
@@ -1580,6 +1593,7 @@ $(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.x: $(LIBSSMSemiAnalytic)
 $(DIR)/test_SSMSemiAnalytic_consistent_solutions.x: $(LIBSSMSemiAnalytic) $(LIBSSM)
 
 $(DIR)/test_THDMII_FlexibleDecay.x: $(LIBTHDMII)
+$(DIR)/test_THDMII_charged_higgs_input.x: $(LIBTHDMII)
 
 $(DIR)/test_THDMII_unitarity.x: $(LIBTHDMII)
 

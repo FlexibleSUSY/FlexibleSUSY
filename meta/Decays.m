@@ -46,6 +46,12 @@ GetVerticesForDecays::usage="gets required vertices for a list of decays";
 
 CreateBSMParticleAliasList::usage="";
 
+ChargedHiggsInputVertices::usage="ChargedHiggsInputVertices[decayParticles] returns the
+vertices (sorted with Vertices`SortFieldsInCp) needed to fill the input of HiggsTools for the
+charged Higgs boson, or {} if it isn't one of the decayParticles.";
+NumberOfChargedHiggsInputs::usage="NumberOfChargedHiggsInputs[decayParticles] returns the
+number of charged Higgs bosons (without Goldstones) passed to HiggsTools.";
+
 CallDecaysCalculationFunctions::usage="creates calls to functions calculating
 decays of the given particles.";
 CreateDecaysCalculationPrototypes::usage="creates prototypes for convenience
@@ -1141,10 +1147,163 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 
+(* ---- input of HiggsTools for the charged Higgs boson ---- *)
+
+(* the negatively charged component of a charged field *)
+NegativelyChargedField[field_] :=
+   If[TreeMasses`GetElectricCharge[field] < 0, field, Susyno`LieGroups`conj[field]];
+
+(* the charged Higgs boson, if its decays are calculated and it isn't only a Goldstone *)
+ChargedHiggsForHiggsTools[decayParticles_List] :=
+   Module[{h = TreeMasses`GetChargedHiggsBoson[]},
+      If[h =!= Null &&
+         MemberQ[decayParticles /. Susyno`LieGroups`conj -> Identity, h /. Susyno`LieGroups`conj -> Identity] &&
+         TreeMasses`GetDimensionWithoutGoldstones[h] > 0,
+         NegativelyChargedField[h /. Susyno`LieGroups`conj -> Identity],
+         Null
+      ]
+   ];
+
+NumberOfChargedHiggsInputs[decayParticles_List] :=
+   With[{h = ChargedHiggsForHiggsTools[decayParticles]},
+      If[h === Null, 0, TreeMasses`GetDimensionWithoutGoldstones[h]]
+   ];
+
+(* {field, C++ index} of a SM fermion as returned by TreeMasses`GetUpQuark[gen, True] etc.:
+   Fu[2] in models with generation indices, Ft without *)
+SplitFieldIndex[field_[index_Integer]] := {field, ToString[index]};
+SplitFieldIndex[field_] := {field, ""};
+
+ChargedHiggsQuarks[] :=
+   {SplitFieldIndex[TreeMasses`GetUpQuark[#, True]]& /@ {1, 2, 3},
+    SplitFieldIndex[TreeMasses`GetDownQuark[#, True]]& /@ {1, 2, 3}};
+
+(* neutral Higgs bosons that can be produced together with the charged one *)
+ChargedHiggsNeutralPartners[] :=
+   Select[DeleteCases[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, Null],
+          TreeMasses`GetDimensionWithoutGoldstones[#] > 0&];
+
+NegativelyChargedWBoson[] := NegativelyChargedField[TreeMasses`GetWBoson[]];
+
+ChargedHiggsInputVertices[decayParticles_List] :=
+   Module[{h = ChargedHiggsForHiggsTools[decayParticles], up, down, e, W},
+      If[h === Null, Return[{}]];
+      {up, down} = Map[First, ChargedHiggsQuarks[], {2}];
+      e = First @ SplitFieldIndex[TreeMasses`GetDownLepton[1, True]];
+      W = NegativelyChargedWBoson[];
+      Vertices`SortFieldsInCp /@ DeleteDuplicates @ Join[
+         Flatten[Table[{SARAH`bar[d], u, h}, {u, up}, {d, down}], 1],
+         {{h, Susyno`LieGroups`conj[h], TreeMasses`GetPhoton[]},
+          {h, Susyno`LieGroups`conj[h], TreeMasses`GetZBoson[]},
+          {SARAH`bar[e], e, TreeMasses`GetPhoton[]},
+          {SARAH`bar[e], e, TreeMasses`GetZBoson[]}},
+         {#, h, Susyno`LieGroups`conj[W]}& /@ ChargedHiggsNeutralPartners[]
+      ]
+   ];
+
+(* C++ evaluation of the vertex of fieldsWithIndices = {{field, "C++ index"}, ...}, with the
+   fields in the order in which the vertex is generated *)
+CXXVertexEvaluation[fieldsWithIndices_List] :=
+   Module[{fields = First /@ fieldsWithIndices, sorted, order},
+      sorted = Vertices`SortFieldsInCp[fields];
+      order = Flatten[Position[fields, #, {1}, 1, Heads -> False]& /@ sorted];
+      Utils`AssertWithMessage[Length[order] === Length[fields],
+         "Decays`CXXVertexEvaluation: cannot match the sorted fields " <> ToString[sorted] <>
+         " to " <> ToString[fields]];
+      "Vertex<" <> StringRiffle[CXXDiagrams`CXXNameOfField /@ sorted, ", "] <>
+      ">::evaluate(concatenate(" <>
+      StringRiffle[("typename cxx_diagrams::field_indices<" <> CXXDiagrams`CXXNameOfField[#[[1]]] <>
+                    ">::type {" <> #[[2]] <> "}")& /@ fieldsWithIndices[[order]], ", "] <>
+      "), context)"
+   ];
+
+(* index of a field in C++ code: the loop index if it has several components *)
+CXXIndexOf[field_, index_String] :=
+   If[TreeMasses`GetDimension[field] > 1, index, ""];
+
+(* code in the decay function of the charged Higgs boson h (inside the loop over gI1),
+   which fills charged_higgs_input with the input of HiggsTools *)
+CreateChargedHiggsInputFilling[h_, particleStart_Integer] :=
+   Module[{hIdx = CXXIndexOf[h /. Susyno`LieGroups`conj -> Identity, "gI1"], up, down, t, b, e, W, hName, lightPairs, partners},
+      {up, down} = ChargedHiggsQuarks[];
+      t = up[[3]]; b = down[[3]];
+      e = SplitFieldIndex[TreeMasses`GetDownLepton[1, True]];
+      W = NegativelyChargedWBoson[];
+      (* the field of the decay function, whose decays and mass are those of h *)
+      hName = CXXDiagrams`CXXNameOfField[h /. Susyno`LieGroups`conj -> Identity];
+      lightPairs = {{"g_ud", up[[1]], down[[1]]}, {"g_us", up[[1]], down[[2]]}, {"g_ub", up[[1]], down[[3]]},
+                    {"g_cd", up[[2]], down[[1]]}, {"g_cs", up[[2]], down[[2]]}, {"g_cb", up[[2]], down[[3]]}};
+      partners = ChargedHiggsNeutralPartners[];
+      "\n// input of HiggsTools for this charged Higgs boson, with the couplings
+// normalized to the SM of the decoupling scheme (not filled without it)
+if (sm_ref.g2 != 0.) {\n" <>
+      TextFormatting`IndentText[
+         "const int slot = " <> If[hIdx === "", "0", "gI1 - " <> ToString[Utils`MathIndexToCPP[particleStart]]] <> ";\n" <>
+         "ChargedHiggsInput input;\n" <>
+         "input.particle = field_as_string<" <> hName <> ">({" <> hIdx <> "});\n" <>
+         "input.pdgid = std::abs(" <> hName <> "::pdgids.at(" <> If[hIdx === "", "0", hIdx] <> "));\n" <>
+         "input.charge = 1;\n" <>
+         "input.mass = context.physical_mass<" <> hName <> ">(std::array<int, " <> If[hIdx === "", "0", "1"] <> ">{" <> hIdx <> "});\n" <>
+         "input.decays = decays;\n\n" <>
+         "// vertex bbar (c_L P_L + c_R P_R) t H^-, the h.c. of\n" <>
+         "// tbar (c_R^* P_L + c_L^* P_R) b H^+; kappa of arXiv:2006.06007\n" <>
+         "const auto vertex_tb = " <> CXXVertexEvaluation[{{SARAH`bar[b[[1]]], b[[2]]}, {t[[1]], t[[2]]}, {h, hIdx}}] <> ";\n" <>
+         "input.kappa_t = std::abs(vertex_tb.right()) / std::abs(sm_ref.yt);\n" <>
+         "input.kappa_b = std::abs(vertex_tb.left()) / std::abs(sm_ref.yb);\n" <>
+         "widths_t_to_Hb.at(slot) = width_t_to_Hb(qedqcd.displayPoleMt(), context.physical_mass<" <>
+            CXXDiagrams`CXXNameOfField[b[[1]]] <> ">(std::array<int, " <> If[b[[2]] === "", "0", "1"] <> ">{" <> b[[2]] <> "}), input.mass, vertex_tb.left(), vertex_tb.right());\n\n" <>
+         "// q qbar' -> H^+-, with -1/sqrt(2) ubar (g_L P_L + g_R P_R) d H^+\n" <>
+         "// + h.c. (eq. (2) of arXiv:2109.10366)\n" <>
+         "const auto light_quark_coupling = [](auto const& vertex) {\n" <>
+         TextFormatting`IndentText[
+            "return ChargedHiggsInput::Chiral_coupling{Sqrt(2.) * std::abs(vertex.right()), Sqrt(2.) * std::abs(vertex.left())};\n"
+         ] <>
+         "};\n" <>
+         StringJoin[("input." <> #[[1]] <> " = light_quark_coupling(" <>
+                     CXXVertexEvaluation[{{SARAH`bar[#[[3, 1]]], #[[3, 2]]}, {#[[2, 1]], #[[2, 2]]}, {h, hIdx}}] <> ");\n")& /@ lightPairs] <>
+         "\n// e+ e- -> H^+ H^- via photon and Z, relative to a 2HDM\n" <>
+         "const auto vertex_hhA = " <> CXXVertexEvaluation[{{h, hIdx}, {Susyno`LieGroups`conj[h], hIdx}, {TreeMasses`GetPhoton[], ""}}] <> ";\n" <>
+         "const auto vertex_hhZ = " <> CXXVertexEvaluation[{{h, hIdx}, {Susyno`LieGroups`conj[h], hIdx}, {TreeMasses`GetZBoson[], ""}}] <> ";\n" <>
+         "const auto vertex_eeA = " <> CXXVertexEvaluation[{{SARAH`bar[e[[1]]], e[[2]]}, {e[[1]], e[[2]]}, {TreeMasses`GetPhoton[], ""}}] <> ";\n" <>
+         "const auto vertex_eeZ = " <> CXXVertexEvaluation[{{SARAH`bar[e[[1]]], e[[2]]}, {e[[1]], e[[2]]}, {TreeMasses`GetZBoson[], ""}}] <> ";\n" <>
+         "// g(Z H^+ H^-)/g(photon H^+ H^-), both coefficients of the same\n" <>
+         "// momentum difference\n" <>
+         "const int hh_in = vertex_hhA.incoming_index();\n" <>
+         "const int hh_out = vertex_hhA.outgoing_index();\n" <>
+         "const double ratio_hh = std::real(vertex_hhZ.value(hh_in, hh_out) / vertex_hhA.value(hh_in, hh_out));\n" <>
+         "const double sw2 = Sqr(sm_ref.gY) / (Sqr(sm_ref.gY) + Sqr(sm_ref.g2));\n" <>
+         "input.lep_pair_ratio = lep_charged_pair_ratio(\n" <>
+         "   std::real(vertex_eeZ.left() / vertex_eeA.left()) * ratio_hh,\n" <>
+         "   std::real(vertex_eeZ.right() / vertex_eeA.right()) * ratio_hh,\n" <>
+         "   sw2, qedqcd.displayPoleMZ());\n" <>
+         If[partners === {}, "",
+            "\n// pp -> H^+- phi via W: g(H^+- W^-+ phi)/(g/2)\n" <>
+            "// (eqs. (10-11) of arXiv:2103.07484)\n" <>
+            StringJoin[
+               Function[phi,
+                  Module[{body, phiIdx = CXXIndexOf[phi, "gP"]},
+                     body = "const auto vertex = " <> CXXVertexEvaluation[{{phi, phiIdx}, {h, hIdx}, {Susyno`LieGroups`conj[W], ""}}] <> ";\n" <>
+                            "input.neutral_partners.push_back({field_as_string<" <> CXXDiagrams`CXXNameOfField[phi] <> ">({" <> phiIdx <> "}), " <>
+                            "std::abs(vertex.value(vertex.incoming_index(), vertex.outgoing_index())) / (0.5 * sm_ref.g2)});\n";
+                     If[phiIdx === "",
+                        "{\n" <> TextFormatting`IndentText[body] <> "}\n",
+                        "for (int gP = " <> ToString[Utils`MathIndexToCPP[TreeMasses`GetDimensionStartSkippingGoldstones[phi]]] <>
+                        "; gP < " <> ToString[TreeMasses`GetDimension[phi]] <> "; ++gP) {\n" <>
+                        TextFormatting`IndentText[body] <> "}\n"
+                     ]
+                  ]
+               ] /@ partners
+            ]
+         ] <>
+         "\ncharged_higgs_input.at(slot) = std::move(input);\n"
+      ] <>
+      "}\n"
+   ];
+
 CreateDecaysCalculationFunction[decaysList_] :=
     Module[{particle = First[decaysList], particleDim, particleStart,
             decayChannels = Last[decaysList],
-            runToScale = "", body = ""},
+            runToScale = "", body = "", chargedHiggs},
 
            particleDim = TreeMasses`GetDimension[particle];
            particleStart = TreeMasses`GetDimensionStartSkippingGoldstones[particle];
@@ -1159,10 +1318,14 @@ CreateDecaysCalculationFunction[decaysList_] :=
                  CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
                  "particle_model.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n";
 
+           chargedHiggs = ChargedHiggsForHiggsTools[{particle}];
            body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
-                  "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
+                  "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body <>
+                  If[chargedHiggs =!= Null, CreateChargedHiggsInputFilling[chargedHiggs, particleStart], ""];
            body =
+              If[chargedHiggs =!= Null,
+                 "// SM couplings of the decoupling scheme, set below\nSM_reference_couplings sm_ref{};\n", ""] <>
               "const int flag = 1;\n" <>
               "auto dec_model = [&] () -> std::unique_ptr<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_interface> {\n" <>
               TextFormatting`IndentText[
@@ -1195,6 +1358,8 @@ CreateDecaysCalculationFunction[decaysList_] :=
                     "sm.solve_ewsb_tree_level();\n" <>
                     "sm.calculate_DRbar_masses();\n" <>
                     "dm->fill_from(sm);\n" <>
+                    If[chargedHiggs =!= Null,
+                       "sm_ref = {sm.get_Yu(2, 2), sm.get_Yd(2, 2), sm.get_g2(), Sqrt(0.6) * sm.get_g1()};\n", ""] <>
                     "return dm;\n" <>
                     "break;\n"
                  ] <>

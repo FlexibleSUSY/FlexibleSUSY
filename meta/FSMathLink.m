@@ -296,6 +296,7 @@ CreateSpectrumDecaysEffCCalculation[modelName_] :=
            prototype = "virtual void calculate_normalized_effc(const Physical_input&, const softsusy::QedQcd&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) override;";
            args = "const Physical_input& physical_input, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings, const FlexibleDecay_settings& flexibledecay_settings";
            body = "normalized_higgs_effc = get_normalized_effective_couplings(decays.get_neutral_higgs_effc(), physical_input, qedqcd, settings, flexibledecay_settings);\n" <>
+                  "charged_higgs_input = decays.get_charged_higgs_input();\n" <>
                   "// HiggsTools and Lilith results of the previous couplings are outdated\n" <>
                   "higgssignals.reset();\n" <>
                   "higgsbounds.clear();\n" <>
