@@ -261,6 +261,7 @@ endif
 
 ifeq ($(ENABLE_HIGGSTOOLS), yes)
 TEST_SRC += \
+		$(DIR)/test_HiggsTools_bsm_decays.cpp \
 		$(DIR)/test_HiggsTools_datasets.cpp
 endif
 
@@ -1045,6 +1046,16 @@ $(DIR)/test_lilith_interface.x: $(DIR)/test_lilith_interface.o
 
 # see test_lilith_interface.x
 $(DIR)/test_HiggsTools_datasets.x: $(DIR)/test_HiggsTools_datasets.o
+		@$(MSG)
+		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
+		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
+		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
+
+# includes HiggsTools headers to check the predictions passed to it
+$(DIR)/test_HiggsTools_bsm_decays.o $(DIR)/test_HiggsTools_bsm_decays.d: CPPFLAGS += $(HIGGSTOOLSFLAGS)
+
+# see test_lilith_interface.x
+$(DIR)/test_HiggsTools_bsm_decays.x: $(DIR)/test_HiggsTools_bsm_decays.o
 		@$(MSG)
 		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
 		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
