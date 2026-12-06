@@ -229,6 +229,7 @@ TestEquality[StringContainsQ[ThreeBodyDecays`Private`AddInvisibleWidth[First[Fin
 Print["testing the per-particle switch FSEnableThreeBodyDecays ..."];
 
 Block[{FlexibleSUSY`FSDecayParticles = {Chi, Cha, Glu, Su, VZ},
+       FlexibleSUSY`FSCalculateDecays = True,
        FlexibleSUSY`FSEnableThreeBodyDecays},
    FlexibleSUSY`FSEnableThreeBodyDecays = True;
    FlexibleSUSY`Private`CheckThreeBodyDecaysOption[];
@@ -248,6 +249,15 @@ Block[{FlexibleSUSY`FSDecayParticles = {Chi, Cha, Glu, Su, VZ},
    TestEquality[FlexibleSUSY`Private`ThreeBodyDecayParticles[{Chi, Cha, Glu, Su, VZ}], {Chi, Cha}];
 
    FlexibleSUSY`FSEnableThreeBodyDecays = Chi;
+   FlexibleSUSY`Private`CheckThreeBodyDecaysOption[];
+   TestEquality[FlexibleSUSY`FSEnableThreeBodyDecays, False];
+
+   (* without decays, three-body decays are switched off (with a warning) *)
+   FlexibleSUSY`FSCalculateDecays = False;
+   FlexibleSUSY`FSEnableThreeBodyDecays = True;
+   FlexibleSUSY`Private`CheckThreeBodyDecaysOption[];
+   TestEquality[FlexibleSUSY`FSEnableThreeBodyDecays, False];
+   FlexibleSUSY`FSEnableThreeBodyDecays = {Chi};
    FlexibleSUSY`Private`CheckThreeBodyDecaysOption[];
    TestEquality[FlexibleSUSY`FSEnableThreeBodyDecays, False];
 ];

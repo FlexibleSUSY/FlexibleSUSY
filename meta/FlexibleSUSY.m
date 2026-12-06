@@ -616,6 +616,11 @@ CheckDecaysOptions[] :=
 (* FSEnableThreeBodyDecays: False, True or a list of particles from FSDecayParticles *)
 CheckThreeBodyDecaysOption[] :=
    Which[
+      FlexibleSUSY`FSEnableThreeBodyDecays =!= False && FlexibleSUSY`FSCalculateDecays =!= True,
+      Utils`FSFancyWarning[
+         "FSEnableThreeBodyDecays is set, but FSCalculateDecays is not True:",
+         " no decays are calculated. Ignoring FSEnableThreeBodyDecays."];
+      FlexibleSUSY`FSEnableThreeBodyDecays = False,
       BooleanQ[FlexibleSUSY`FSEnableThreeBodyDecays], Null,
       ListQ[FlexibleSUSY`FSEnableThreeBodyDecays],
       FlexibleSUSY`FSEnableThreeBodyDecays =
@@ -5057,6 +5062,21 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            If[FlexibleSUSY`FSCalculateDecays,
 
               FlexibleSUSY`FSDecayParticles = Select[FlexibleSUSY`FSDecayParticles, Decays`IsSupportedDecayParticle];
+
+              (* particles requested explicitly for three-body decays that
+                 were removed above, because they have no physical decays *)
+              If[ListQ[FlexibleSUSY`FSEnableThreeBodyDecays],
+                 With[{removed = Complement[FlexibleSUSY`FSEnableThreeBodyDecays, FlexibleSUSY`FSDecayParticles]},
+                    If[removed =!= {},
+                       Utils`FSFancyWarning[
+                          "Requested three-body decays of ", removed,
+                          ", which have no physical decays (massless, ghosts or",
+                          " Goldstone bosons only). Removing them."];
+                       FlexibleSUSY`FSEnableThreeBodyDecays =
+                          Select[FlexibleSUSY`FSEnableThreeBodyDecays, !MemberQ[removed, #]&]
+                    ]
+                 ]
+              ];
 
               With[{treeLevelOnly = Select[FlexibleSUSY`FSDecayParticles, Decays`GetMaxLoopOrderForDecay[#] === 0&]},
                  If[treeLevelOnly =!= {},

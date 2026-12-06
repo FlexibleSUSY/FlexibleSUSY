@@ -123,7 +123,13 @@ also be enabled for some particles only, e.g.
 
 where each particle must be a fermion or scalar in
 :mathematica:`FSDecayParticles` (others are removed with a warning).  This
-makes the code generation and compilation faster.  The three-body decays
+makes the code generation and compilation faster.  Three-body decays are
+only created for particles whose two-body decays are calculated, because
+they use the two-body widths (of the decaying particle and of the
+propagators): particles without physical decays (massless, ghosts or
+Goldstone bosons only) are removed with a warning, and with
+:mathematica:`FSCalculateDecays = False` the setting is ignored with a
+warning.  The three-body decays
 are created in three classes of final states, with all tree-level diagrams
 with one propagator and their interference:
 
