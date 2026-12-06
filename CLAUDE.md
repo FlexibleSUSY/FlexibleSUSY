@@ -18,6 +18,7 @@ these topics from elsewhere:
 | `config/CLAUDE.md` | Build system: progress counter, dependency files, stale objects in static libraries |
 | `.claude/skills/cross-check/` | Cross-checks with SARAH, SPheno, CalcHEP, NMSSMCALC; flavour references (flavio, FlavorKit) |
 | `.claude/skills/create-model/` | Creating a new model (SARAH and FlexibleSUSY files) |
+| `.claude/skills/test-change/` | Testing a change against the previous version: models, two trees, comparing generated code (`utils/compare_generated.py`) and outputs, timing, report |
 
 ## Layout
 
