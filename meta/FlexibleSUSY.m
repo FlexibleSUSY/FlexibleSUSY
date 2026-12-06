@@ -3271,7 +3271,8 @@ if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && " <>
    flexibledecay_settings.set(FlexibleDecay_settings::print_effc_block, 0.);
 }
 ";
-decayIndex = "const std::ptrdiff_t n_fd_settings = 9;";
+(* all FlexibleDecay settings except calculate_decays, as in put_fd_settings *)
+decayIndex = "const std::ptrdiff_t n_fd_settings = FlexibleDecay_settings::NUMBER_OF_OPTIONS - 1;";
 fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
              ];
            WriteOut`ReplaceInFiles[files,
