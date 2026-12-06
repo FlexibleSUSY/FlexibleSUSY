@@ -50,6 +50,7 @@
 #include <iomanip>
 #include <ios>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <sstream>
 #include <type_traits>
@@ -121,6 +122,10 @@ private:
    /// widths in the propagators of the three-body decays (false: zero
    /// widths, as in SPheno)
    static constexpr bool use_propagator_widths {true};
+   unsigned number_of_three_body_threads(unsigned) const;
+   /// guards neutral_higgs_effc in the three-body decays (static: the
+   /// class stays copyable)
+   inline static std::mutex neutral_higgs_effc_mutex{};
    @ModelName@_decay_table decay_table{};
    FlexibleDecay_problems problems{};
    EffectiveCoupling_list neutral_higgs_effc {};

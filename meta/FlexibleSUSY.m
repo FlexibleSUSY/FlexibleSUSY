@@ -2413,9 +2413,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            WriteOut`ReplaceInFiles[files,
                           { "@callAllDecaysFunctions@" -> IndentText[callAllDecaysFunctions],
                             "@callThreeBodyDecaysFunctions@" -> IndentText[
-                               ThreeBodyDecays`CallThreeBodyDecaysFunctions[First /@ threeBodyDecays, False]],
-                            "@callThreeBodyDecaysFunctionsInThreads@" -> IndentText[IndentText[
-                               ThreeBodyDecays`CallThreeBodyDecaysFunctions[First /@ threeBodyDecays, True]]],
+                               ThreeBodyDecays`CallThreeBodyDecaysFunctions[First /@ threeBodyDecays]],
                             "@clearThreeBodyModels@" -> IndentText[
                                ThreeBodyDecays`ClearThreeBodyModels[threeBodyDecays]],
                             "@threeBodyModelsMembers@" -> IndentText[
@@ -3249,7 +3247,8 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
    calcNormalizedEffC -> 0,
    callHiggsTools -> 0,
    callLilith -> 0,
-   usePoleHiggsMixings -> 1
+   usePoleHiggsMixings -> 1,
+   threeBodyThreads -> 0
 };\n";
                addFDOptions1 = ", Sequence @@ fdDefaultSettings";
                addFDOptions2 = "| fdSettings";
@@ -3263,7 +3262,8 @@ OptionValue[printEffCBlock],
 OptionValue[calcNormalizedEffC],
 OptionValue[callHiggsTools],
 OptionValue[callLilith],
-OptionValue[usePoleHiggsMixings]";
+OptionValue[usePoleHiggsMixings],
+OptionValue[threeBodyThreads]";
 setDecayOptions =
 "FlexibleDecay_settings flexibledecay_settings;
 flexibledecay_settings.set(FlexibleDecay_settings::min_br_to_print, pars.next());
@@ -3275,6 +3275,7 @@ flexibledecay_settings.set(FlexibleDecay_settings::calculate_normalized_effc, pa
 flexibledecay_settings.set(FlexibleDecay_settings::call_higgstools, pars.next());
 flexibledecay_settings.set(FlexibleDecay_settings::call_lilith, pars.next());
 flexibledecay_settings.set(FlexibleDecay_settings::use_pole_higgs_mixings, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::three_body_threads, pars.next());
 // as run_<M>.x: no EFFHIGGSCOUPLINGS block in models with a CP-violating Higgs sector
 if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && " <> FlexibleSUSY`FSModelName <> "_info::is_CP_violating_Higgs_sector) {
    static bool warned = false;

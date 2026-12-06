@@ -45,9 +45,10 @@ namespace three_body
  * propagator is i/(q^2 - M^2 + i M Gamma) for a scalar and
  * i (-g^{mu nu} + kappa q^mu q^nu)/(q^2 - M^2 + i M Gamma) for a vector,
  * with kappa = 1/M^2 in unitary gauge (0 for a massless vector).  A width
- * in a vector propagator breaks gauge invariance at order Gamma/M.  As in
- * CalcHEP, the width is used only near the pole, |q^2 - M^2| < 2.7 M Gamma,
- * and fades out continuously up to |q^2 - M^2| = sqrt(2.7^2 + 1) M Gamma.
+ * in a vector propagator breaks gauge invariance at order Gamma/M.  In the
+ * widths (*_width), a propagator has its width only if q^2 comes within
+ * sqrt(2.7^2 + 1) M Gamma of the pole in the Dalitz region (as CalcHEP),
+ * otherwise zero width.
  *
  * A diagram with a fermion chain in the other direction is brought into
  * canonical form with sbar_x G s_y = -s'bar_y G' s'_x, G' = C G^T C^-1
@@ -126,7 +127,7 @@ Polynomial SFFV_coefficients(const std::array<double, 4>& masses,
 std::complex<double> evaluate(const Polynomial&, double s12, double s23);
 
 /// |M|^2 summed over all spins at the phase-space point (s12, s23), with
-/// the full widths in all propagators (the *_width functions fade them out)
+/// the widths of the diagrams in all propagators
 double FFFF_squared_amplitude(const std::array<double, 4>& masses, double s12,
                               double s23, std::span<const Diagram> diagrams,
                               const Colour_matrix& colour = {});
@@ -149,6 +150,17 @@ bool is_resonant(const std::array<double, 4>& masses, const Diagram& d);
  * @param pdg PDG code (of the particle or the antiparticle)
  */
 double sm_width(int pdg) noexcept;
+
+/**
+ * Number of threads for the three-body decays.
+ *
+ * @param requested number of threads (FlexibleDecay[10]), 0 = automatic:
+ *    the cores available to the process (CPU affinity on Linux) minus the
+ *    load average of the last minute, at least 1
+ * @param tasks number of tasks (upper limit)
+ * @return number of threads, at least 1
+ */
+unsigned number_of_threads(unsigned requested, unsigned tasks);
 inline bool FFFF_is_resonant(const std::array<double, 4>& masses,
                              const Diagram& d)
 {

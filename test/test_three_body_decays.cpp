@@ -24,11 +24,13 @@
 #include "decays/decay_functions.hpp"
 #include "decays/three_body_decays.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
 #include <numbers>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 using namespace flexiblesusy::three_body;
@@ -396,7 +398,20 @@ BOOST_AUTO_TEST_CASE(test_SFFV_width_propagator_width_range)
    // sqrt(2.7^2 + 1) mZ Gamma = 654 GeV^2: no effect of the width
    BOOST_CHECK_EQUAL(width_with(2.4952), width_with(0.));
 
-   // inside 2.7 mZ Gamma = 7387 GeV^2 for Gamma = 30 GeV: the full width,
-   // which only reduces the width (1/|den|^2 smaller)
+   // within sqrt(2.7^2 + 1) mZ Gamma = 7876 GeV^2 for Gamma = 30 GeV: the
+   // width is used, which reduces the decay width (1/|den|^2 smaller)
    BOOST_CHECK_LT(width_with(30.), width_with(0.));
+}
+
+BOOST_AUTO_TEST_CASE(test_number_of_threads)
+{
+   // requested, at most the number of tasks, at least 1
+   BOOST_CHECK_EQUAL(number_of_threads(4, 30), 4U);
+   BOOST_CHECK_EQUAL(number_of_threads(4, 2), 2U);
+   BOOST_CHECK_EQUAL(number_of_threads(4, 0), 1U);
+   // automatic
+   const unsigned n = number_of_threads(0, 1000);
+   BOOST_CHECK_GE(n, 1U);
+   BOOST_CHECK_LE(n, std::max(1U, std::thread::hardware_concurrency()));
+   BOOST_CHECK_EQUAL(number_of_threads(0, 1), 1U);
 }

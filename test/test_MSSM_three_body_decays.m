@@ -148,17 +148,21 @@ With[{code = Decays`Private`CreateDecaysCalculationFunction[{Chi, {}}]},
    TestEquality[StringContainsQ[code, "three_body_models"], False];
 ];
 With[{code = ThreeBodyDecays`CreateThreeBodyDecaysFunctions[{{Chi, chiDecays}}]},
-   TestEquality[StringContainsQ[code, "void CLASSNAME::calculate_Chi_three_body_decays()"], True];
+   TestEquality[StringContainsQ[code, "void CLASSNAME::calculate_Chi_three_body_decays(int gI1)"], True];
    TestEquality[StringContainsQ[code, "const auto& dec_model = three_body_models_Chi.at(gI1);"], True];
    TestEquality[StringContainsQ[code, "three_body_models_Chi.at(gI1).reset();"], True];
    (* no switch on the two-body decays: a final state is calculated if no propagator is resonant *)
    TestEquality[StringContainsQ[code, "tree_level_2body_width"], False];
 ];
-With[{code = ThreeBodyDecays`CallThreeBodyDecaysFunctions[{Chi, Cha}, True]},
+(* one task for each state, also without ENABLE_THREADS *)
+With[{code = ThreeBodyDecays`CallThreeBodyDecaysFunctions[{Chi, Cha}]},
    TestEquality[StringStartsQ[code, "set_propagator_widths();"], True];
-   TestEquality[StringContainsQ[code, "tp.run_task([this] () { calculate_Cha_three_body_decays(); });"], True];
+   TestEquality[StringContainsQ[code, "Thread_pool tp(number_of_three_body_threads(6));"], True];
+   TestEquality[StringContainsQ[code, "for (int i = 0; i < 2; ++i) {"], True];
+   TestEquality[StringContainsQ[code, "tp.run_packaged_task([this, i] { calculate_Cha_three_body_decays(i); })"], True];
+   TestEquality[StringContainsQ[code, "r.get();"], True];
 ];
-TestEquality[ThreeBodyDecays`CallThreeBodyDecaysFunctions[{}, True], ""];
+TestEquality[ThreeBodyDecays`CallThreeBodyDecaysFunctions[{}], ""];
 TestEquality[StringContainsQ[ThreeBodyDecays`CreateThreeBodyModelsMembers[{{Chi, chiDecays}}],
                              "std::array<std::unique_ptr<MSSM_mass_eigenstates_interface>, 4> three_body_models_Chi{};"], True];
 
@@ -206,6 +210,9 @@ TestEquality[StringContainsQ[ThreeBodyDecays`CallThreeBodyDecays[FindDecay[hhDec
 TestEquality[StringContainsQ[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Chi, Chi, VZ}]]],
                              "add_invisible_width(field_as_string<hh>(in_idx), BR_Z_to_invisible*partial_width)"], True];
 TestEquality[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Cha, Chi, conj[VWm]}]]], ""];
+(* the states of the Higgs boson add to its invisible width in parallel *)
+TestEquality[StringContainsQ[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Chi, Chi, VZ}]]],
+                             "const std::lock_guard<std::mutex> lock(neutral_higgs_effc_mutex);"], True];
 
 Print["testing the per-particle switch FSEnableThreeBodyDecays ..."];
 

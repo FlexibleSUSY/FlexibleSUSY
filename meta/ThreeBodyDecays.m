@@ -85,16 +85,16 @@ calculates the three-body decays of one particle and adds them to the decay tabl
 IsHiggsVVDecay::usage = "IsHiggsVVDecay[decay] returns True for a decay of the Higgs \
 boson into two fermions and a W or Z boson.";
 CreateThreeBodyDecaysPrototypes::usage = "CreateThreeBodyDecaysPrototypes[threeBodyDecays] \
-returns the prototypes of the functions calculate_<particle>_three_body_decays(); \
+returns the prototypes of the functions calculate_<particle>_three_body_decays(state); \
 threeBodyDecays = {{particle, decays}, ...}.";
 CreateThreeBodyDecaysFunctions::usage = "CreateThreeBodyDecaysFunctions[threeBodyDecays] \
-returns the definitions of the functions calculate_<particle>_three_body_decays().";
+returns the definitions of the functions calculate_<particle>_three_body_decays(state).";
 ClearThreeBodyModels::usage = "ClearThreeBodyModels[threeBodyDecays] returns the code \
 that resets the kept models of the decaying states.";
 CreateThreeBodyModelsMembers::usage = "CreateThreeBodyModelsMembers[threeBodyDecays] returns \
 the members that keep the models of the decaying states.";
-CallThreeBodyDecaysFunctions::usage = "CallThreeBodyDecaysFunctions[particles, threads] \
-returns the calls of calculate_<particle>_three_body_decays(), after the two-body decays.";
+CallThreeBodyDecaysFunctions::usage = "CallThreeBodyDecaysFunctions[particles] returns the \
+calls of calculate_<particle>_three_body_decays(state) in parallel, after the two-body decays.";
 ColourMatrix::usage = "ColourMatrix[decay] returns the colour matrix of a three-body decay.";
 
 Begin["`Private`"];
@@ -491,6 +491,8 @@ AddInvisibleWidth[decay:FSThreeBodyDecay[initial_, {f1_, f2_, v_}, __]] :=
     "if (needs_invisible_width() && is_invisible_LSP<" <> CXXField[f1] <> ">(context, out_idx_1) && " <>
     "is_invisible_LSP<" <> CXXField[f2] <> ">(context, out_idx_2)) {\n" <>
     TextFormatting`IndentText[
+       "// the states of the Higgs boson are calculated in parallel\n" <>
+       "const std::lock_guard<std::mutex> lock(neutral_higgs_effc_mutex);\n" <>
        "neutral_higgs_effc.add_invisible_width(field_as_string<" <> CXXField[initial] <>
        ">(in_idx), BR_Z_to_invisible*partial_width);\n"] <>
     "}\n" /; IsHiggsVVDecay[decay] && StripConj[v] === TreeMasses`GetZBoson[] && StripConj[f1] === StripConj[f2];
@@ -590,7 +592,7 @@ ThreeBodyDecaysFunctionName[particle_, scope_:""] :=
     "_three_body_decays";
 
 CreateThreeBodyDecaysPrototypes[threeBodyDecays_List] :=
-    StringJoin[("void " <> ThreeBodyDecaysFunctionName[First[#]] <> "();\n")& /@ threeBodyDecays];
+    StringJoin[("void " <> ThreeBodyDecaysFunctionName[First[#]] <> "(int);\n")& /@ threeBodyDecays];
 
 (* members, in the private part of the class *)
 CreateThreeBodyModelsMembers[threeBodyDecays_List] :=
@@ -604,35 +606,45 @@ ClearThreeBodyModels[threeBodyDecays_List] :=
     StringJoin[("for (auto& m : " <> Decays`ThreeBodyModelsName[First[#]] <> ") {\n" <>
                 TextFormatting`IndentText["m.reset();\n"] <> "}\n")& /@ threeBodyDecays];
 
+(* the three-body decays of one state gI1 of the particle; they only write
+   to the decay list of this state, so the states can be calculated in
+   parallel *)
 CreateThreeBodyDecaysFunction[{particle_, decays_List}] :=
     Module[{dim = TreeMasses`GetDimension[particle], body},
-           body = "const auto& dec_model = " <> Decays`ThreeBodyModelsName[particle] <> ".at(" <>
-                     If[dim > 1, "gI1", "0"] <> ");\n" <>
-                  "if (!dec_model) {\n" <> TextFormatting`IndentText["continue;\n"] <> "}\n" <>
+           body = "const auto& dec_model = " <> Decays`ThreeBodyModelsName[particle] <> ".at(gI1);\n" <>
+                  "if (!dec_model) {\n" <> TextFormatting`IndentText["return;\n"] <> "}\n" <>
                   "context_base context {dec_model.get()};\n" <>
                   "auto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                      "_decays(" <> If[dim > 1, "gI1", ""] <> ");\n\n" <>
                   CallThreeBodyDecays[decays] <>
-                  "\n" <> Decays`ThreeBodyModelsName[particle] <> ".at(" <> If[dim > 1, "gI1", "0"] <> ").reset();\n";
-           "void " <> ThreeBodyDecaysFunctionName[particle, "CLASSNAME"] <> "()\n{\n" <>
-           TextFormatting`IndentText[
-              "for (int gI1 = 0; gI1 < " <> ToString[dim] <> "; ++gI1) {\n" <>
-              TextFormatting`IndentText[body] <> "}\n"] <>
-           "}\n"
+                  "\n" <> Decays`ThreeBodyModelsName[particle] <> ".at(gI1).reset();\n";
+           "void " <> ThreeBodyDecaysFunctionName[particle, "CLASSNAME"] <> "(int gI1)\n{\n" <>
+           TextFormatting`IndentText[body] <> "}\n"
           ];
 
 CreateThreeBodyDecaysFunctions[threeBodyDecays_List] :=
     StringRiffle[CreateThreeBodyDecaysFunction /@ threeBodyDecays, "\n"];
 
-(* after the two-body decays of all particles: the widths of the propagators
-   are their total two-body widths *)
-CallThreeBodyDecaysFunctions[particles_List, threads_] :=
-    If[particles === {}, "",
-       "set_propagator_widths();\n" <>
-       If[threads,
-          "Thread_pool tp(std::min(std::thread::hardware_concurrency(), " <> ToString[Length[particles]] <> "u));\n" <>
-             StringJoin[("tp.run_task([this] () { " <> ThreeBodyDecaysFunctionName[#] <> "(); });\n")& /@ particles],
-          StringJoin[(ThreeBodyDecaysFunctionName[#] <> "();\n")& /@ particles]]];
+(* after the two-body decays of all particles (the widths of the propagators
+   are their total two-body widths): one task for each state, in parallel
+   with three_body_threads threads, independently of ENABLE_THREADS, as
+   they don't use the loop libraries.  The futures pass on exceptions. *)
+CallThreeBodyDecaysFunctions[particles_List] :=
+    Module[{nTasks = Plus @@ (TreeMasses`GetDimension /@ particles)},
+       If[particles === {}, "",
+          "set_propagator_widths();\n" <>
+          "{\n" <>
+          TextFormatting`IndentText[
+             "Thread_pool tp(number_of_three_body_threads(" <> ToString[nTasks] <> "));\n" <>
+             "std::vector<std::future<void>> results;\n" <>
+             "results.reserve(" <> ToString[nTasks] <> ");\n" <>
+             StringJoin[("for (int i = 0; i < " <> ToString[TreeMasses`GetDimension[#]] <> "; ++i) {\n" <>
+                         TextFormatting`IndentText[
+                            "results.push_back(tp.run_packaged_task([this, i] { " <>
+                            ThreeBodyDecaysFunctionName[#] <> "(i); }));\n"] <>
+                         "}\n")& /@ particles] <>
+             "for (auto& r : results) {\n" <> TextFormatting`IndentText["r.get();\n"] <> "}\n"] <>
+          "}\n"]];
 
 End[];
 

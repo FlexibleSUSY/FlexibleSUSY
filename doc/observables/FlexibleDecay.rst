@@ -163,11 +163,16 @@ missing.  Final states with :math:`m_0 - m_1 - m_2 - m_3 < 10^{-6} m_0` are
 treated as closed.  The three-body decays are calculated after the two-body
 decays of all particles.  The propagators have the total two-body widths of
 the decay table, or for the Z boson, W boson and top quark, which aren't in
-it, their SM widths.  As in CalcHEP, a width is used only near the pole,
-for :math:`|q^2 - M^2| < 2.7\, M\Gamma`, and fades out continuously up to
-:math:`|q^2 - M^2| = \sqrt{2.7^2 + 1}\, M\Gamma`: far from the pole a fixed
-width is not a better approximation than none (the imaginary part of the
-self-energy depends on :math:`q^2`) and breaks gauge invariance.  SPheno
+it, their SM widths.  As in CalcHEP, a width is used only near the pole:
+a propagator has its width if its :math:`q^2` comes within
+:math:`\sqrt{2.7^2 + 1}\, M\Gamma` of the pole in the Dalitz region, and
+zero width otherwise.  Far from the pole a fixed width is not a better
+approximation than none (the imaginary part of the self-energy depends on
+:math:`q^2`) and breaks gauge invariance.  CalcHEP fades the width out
+between :math:`2.7\, M\Gamma` and :math:`\sqrt{2.7^2 + 1}\, M\Gamma` at
+each phase-space point; FlexibleDecay decides for the whole diagram,
+because an integrand with kinks converges much more slowly, so the two
+differ only for a diagram that is partly near its pole.  SPheno
 uses no widths in these propagators; the constant
 ``use_propagator_widths`` in the generated ``<model>_decays.hpp``
 switches them off for such comparisons.  Where all two-body decays of a
@@ -237,6 +242,7 @@ The runtime options are set in the ``FlexibleDecay`` block of the SLHA_ input fi
      7   0       # call HiggsTools
      8   0       # call Lilith
      9   1       # use pole Higgs mixings in decays
+    10   0       # number of threads for three-body decays (0 = automatic)
 
 The entries are:
 
@@ -289,6 +295,16 @@ The entries are:
    in the decays (0 = no, 1 = yes; default 1).
    With 1, the mixing matrices that diagonalize the loop-corrected Higgs mass
    matrices replace the tree-level ones in the couplings.
+#. Number of threads for the three-body decays (default 0 = automatic).
+   The three-body decays of the decaying states are calculated in parallel,
+   after the two-body decays (also when FlexibleSUSY is configured without
+   multi-threading, as they don't use the loop libraries).  With 0 the
+   number of threads is the number of cores available to the process (on
+   Linux the CPU affinity, which respects e.g. ``taskset`` and batch
+   systems) minus the load average of the last minute, at least 1, so that
+   parallel runs of a scan don't oversubscribe the machine; the load average
+   lags behind by up to a minute.  The results don't depend on the number of
+   threads.
 
 Entries 2 to 4 and 9 influence only the calculation of Higgs decays.
 
@@ -329,7 +345,8 @@ __ https://github.com/FlexibleSUSY/FlexibleSUSY#mathematica-interface
         calcNormalizedEffC -> 0,            (* FlexibleDecay[6] *)
         callHiggsTools -> 0,                (* FlexibleDecay[7] *)
         callLilith -> 0,                    (* FlexibleDecay[8] *)
-        usePoleHiggsMixings -> 1            (* FlexibleDecay[9] *)
+        usePoleHiggsMixings -> 1,           (* FlexibleDecay[9] *)
+        threeBodyThreads -> 0               (* FlexibleDecay[10] *)
       }
     ];
 

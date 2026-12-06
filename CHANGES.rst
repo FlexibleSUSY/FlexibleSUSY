@@ -65,7 +65,9 @@ New features
   with BSM fermions (e.g. h -> Z neutralino neutralino through an
   off-shell Z) they are three-body decays.  h -> Z LSP LSP with
   Z -> nu nubar is added to the invisible width of the Higgs boson passed
-  to HiggsTools and Lilith.
+  to HiggsTools and Lilith.  The three-body decays are calculated in
+  parallel (new entry ``FlexibleDecay[10]``: number of threads, default
+  0 = automatic from the available cores and the load).
 
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM

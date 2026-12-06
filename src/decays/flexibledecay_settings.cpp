@@ -20,6 +20,7 @@
 #include "error.hpp"
 #include "string_format.hpp"
 
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -27,18 +28,19 @@
 namespace flexiblesusy {
 
 namespace {
-const std::array<std::string, FlexibleDecay_settings::NUMBER_OF_OPTIONS> descriptions = {
-   "calculate particle decays",
-   "minimum BR to print",
-   "include higher order corrections in decays",
-   "use Thomson alpha(0) instead of alpha(m) in decays to γγ and γZ",
-   "off-shell decays into VV pair",
-   "print loop-induced Higgs couplings",
-   "calculate effective couplings normalized to SM",
-   "call HiggsTools",
-   "call Lilith",
-   "use pole Higgs mixings in decays"
-};
+const std::array<std::string, FlexibleDecay_settings::NUMBER_OF_OPTIONS>
+   descriptions = {
+      "calculate particle decays",
+      "minimum BR to print",
+      "include higher order corrections in decays",
+      "use Thomson alpha(0) instead of alpha(m) in decays to γγ and γZ",
+      "off-shell decays into VV pair",
+      "print loop-induced Higgs couplings",
+      "calculate effective couplings normalized to SM",
+      "call HiggsTools",
+      "call Lilith",
+      "use pole Higgs mixings in decays",
+      "number of threads for three-body decays (0 = automatic)"};
 
 bool is_integer(double value)
 {
@@ -146,6 +148,10 @@ void FlexibleDecay_settings::set(Settings o, double value)
    case use_pole_higgs_mixings: // 9 [bool]
       assert_bool(value, descriptions.at(o).c_str());
       break;
+   case three_body_threads: // 10 [int >= 0]
+      assert_integer(value, descriptions.at(o).c_str());
+      assert_ge(value, 0, descriptions.at(o).c_str());
+      break;
    default:
       break;
    }
@@ -161,18 +167,27 @@ void FlexibleDecay_settings::set(const FlexibleDecay_settings::Settings_t& s)
 /**
  * Resets all FlexibleDecay settings to their defaults.
  *
- * | enum                                       | possible values                                                | default value            |
+ * | enum                                       | possible values | default
+ * value            |
  * |--------------------------------------------|----------------------------------------------------------------|--------------------------|
- * | calculate_decays                           | 0 (no) or 1 (yes)                                              | 1 (= enabled)            |
- * | min_br_to_print                            | 0 to 1 (0 = print all channels)                                | 1e-5                     |
- * | include_higher_order_corrections           | two digits: tens = SM order (0 - 4), units = BSM order (0 - 1) | 41 (SM: N^4LO, BSM: NLO) |
- * | use_Thomson_alpha_in_Phigamgam_and_PhigamZ | 0 (no) or 1 (yes)                                              | 1 (= enabled)            |
- * | offshell_VV_decays                         | 0 (no) or 1 (single offshell) or 2 (double offshell)           | 2 (= double offshell)    |
- * | print_effc_block                           | 0 (no) or 1 (yes)                                              | 1 (= enabled)            |
- * | calculate_normalized_effc                  | 0 (no) or 1 (yes)                                              | 0 (= disabled)           |
- * | call_higgstools                            | 0 (no) or 1 (yes)                                              | 0 (= disabled)           |
- * | call_lilith                                | 0 (no) or 1 (yes)                                              | 0 (= disabled)           |
- * | use_pole_higgs_mixings                     | 0 (no) or 1 (yes)                                              | 1 (= enabled)            |
+ * | calculate_decays                           | 0 (no) or 1 (yes) | 1 (=
+ * enabled)            | | min_br_to_print                            | 0 to 1
+ * (0 = print all channels)                                | 1e-5 | |
+ * include_higher_order_corrections           | two digits: tens = SM order (0 -
+ * 4), units = BSM order (0 - 1) | 41 (SM: N^4LO, BSM: NLO) | |
+ * use_Thomson_alpha_in_Phigamgam_and_PhigamZ | 0 (no) or 1 (yes) | 1 (=
+ * enabled)            | | offshell_VV_decays                         | 0 (no)
+ * or 1 (single offshell) or 2 (double offshell)           | 2 (= double
+ * offshell)    | | print_effc_block                           | 0 (no) or 1
+ * (yes)                                              | 1 (= enabled) | |
+ * calculate_normalized_effc                  | 0 (no) or 1 (yes) | 0 (=
+ * disabled)           | | call_higgstools                            | 0 (no)
+ * or 1 (yes)                                              | 0 (= disabled) | |
+ * call_lilith                                | 0 (no) or 1 (yes) | 0 (=
+ * disabled)           | | use_pole_higgs_mixings                     | 0 (no)
+ * or 1 (yes)                                              | 1 (= enabled) | |
+ * three_body_threads                         | 0 (automatic) or number of
+ * threads                             | 0 (= automatic)          |
  */
 void FlexibleDecay_settings::reset()
 {
@@ -186,6 +201,7 @@ void FlexibleDecay_settings::reset()
    values[call_higgstools]                            = 0.0;
    values[call_lilith]                                = 0.0;
    values[use_pole_higgs_mixings]                     = 1.0;
+   values[three_body_threads] = 0.0;
 }
 
 Decay_corrections FlexibleDecay_settings::get_decay_corrections() const

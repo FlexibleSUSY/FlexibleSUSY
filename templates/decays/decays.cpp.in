@@ -120,15 +120,11 @@ try {
    {
 @callAllDecaysFunctionsInThreads@
    }
-   // three-body decays, after all two-body decays
-   {
-@callThreeBodyDecaysFunctionsInThreads@
-   }
 #else
 @callAllDecaysFunctions@
+#endif
    // three-body decays, after all two-body decays
 @callThreeBodyDecaysFunctions@
-#endif
 }
 catch (std::exception& e) {
    problems.add_fatal_error(e.what());
@@ -156,6 +152,19 @@ double CLASSNAME::get_alphas(@ModelName@_cxx_diagrams::context_base const&  cont
 double CLASSNAME::get_alpha(@ModelName@_cxx_diagrams::context_base const&  context) const
 {
    return Sqr(unit_charge(context))/(4.*Pi);
+}
+
+/**
+ * Size of the thread pool for the three-body decays (FlexibleDecay[10], see
+ * three_body::number_of_threads): 0 for one thread, then the tasks run in
+ * the calling thread.
+ */
+unsigned CLASSNAME::number_of_three_body_threads(unsigned tasks) const
+{
+   const auto requested = static_cast<unsigned>(
+      flexibledecay_settings.get(FlexibleDecay_settings::three_body_threads));
+   const unsigned n = three_body::number_of_threads(requested, tasks);
+   return n > 1 ? n : 0;
 }
 
 /**

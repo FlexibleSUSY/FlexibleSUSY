@@ -22,16 +22,22 @@
 #include <gsl/gsl_integration.h>
 #include <gsl/gsl_math.h>
 
+#ifdef __linux__
+#include <sched.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
 #include <cstddef>
+#include <cstdlib> // getloadavg (POSIX)
 #include <memory>
 #include <numbers>
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace flexiblesusy
@@ -47,33 +53,43 @@ constexpr std::size_t max_intervals = 200;
 /// relative mass difference below which a decay is treated as closed
 constexpr double degenerate_threshold = 1e-6;
 
-/// range |q^2 - M^2| < R M Gamma in which a propagator has its width, as
-/// in CalcHEP (BWrange)
+/// a propagator has its width if its q^2 comes within
+/// sqrt(R^2 + 1) M Gamma of the pole, with R = 2.7 as in CalcHEP (BWrange)
 constexpr double breit_wigner_range = 2.7;
 
+double sqr(double x) { return x * x; }
+
 /**
- * Square of the imaginary part of a propagator denominator with
- * x = q^2 - M^2 and w = M Gamma, as in CalcHEP: w^2 for |x| < R w, then
- * decreasing continuously to 0 at |x| = sqrt(R^2 + 1) w, and 0 beyond.
- * Far from the pole the width is a higher-order effect that the fixed
- * width doesn't describe (the imaginary part of the self-energy depends on
- * q^2), and it breaks gauge invariance in vector propagators.
+ * Width of the propagator of a diagram in the integration: its width if
+ * q^2 comes within sqrt(R^2 + 1) M Gamma of the pole in the Dalitz region,
+ * otherwise 0.  As in CalcHEP, the width is used only near the pole: far
+ * from it, a fixed width is not a better approximation than none (the
+ * imaginary part of the self-energy depends on q^2), and it breaks gauge
+ * invariance in vector propagators.  Unlike CalcHEP, which fades the width
+ * out between R M Gamma and sqrt(R^2 + 1) M Gamma at each phase-space
+ * point, the decision is made for the whole diagram: an integrand with
+ * kinks converges much more slowly.
  */
-double faded_width_sq(double x, double w)
+double width_near_pole(const std::array<double, 4>& m, const Diagram& d)
 {
-   constexpr double r_sq = breit_wigner_range * breit_wigner_range;
-   const double x_sq = x * x;
-   const double w_sq = w * w;
-   if (x_sq >= (r_sq + 1.) * w_sq) {
+   if (d.width <= 0.) {
       return 0.;
    }
-   if (x_sq > r_sq * w_sq) {
-      return (r_sq + 1.) * w_sq - x_sq;
-   }
-   return w_sq;
+   // range of q^2: (m_a + m_b)^2 ... (m0 - m_l)^2, with a, b the particles
+   // the propagator decays into and l the other one
+   const int l = d.pairing;
+   const double ma = m[l == 1 ? 2 : 1];
+   const double mb = m[l == 3 ? 2 : 3];
+   const double q_sq_min = sqr(ma + mb);
+   const double q_sq_max = sqr(m[0] - m[l]);
+   const double m_sq = sqr(d.mass);
+   const double distance = m_sq < q_sq_min   ? q_sq_min - m_sq
+                           : m_sq > q_sq_max ? m_sq - q_sq_max
+                                             : 0.;
+   const double range =
+      std::sqrt(sqr(breit_wigner_range) + 1.) * d.mass * d.width;
+   return distance < range ? d.width : 0.;
 }
-
-double sqr(double x) { return x * x; }
 
 /// generated coefficients of a class of decays (FFFF or SFFS)
 using Coefficients = Polynomial (*)(const std::array<double, 4>&,
@@ -89,9 +105,9 @@ public:
    Squared_amplitude(Coefficients coefficients, std::size_t n_monomials,
                      const std::array<double, 4>& masses,
                      std::span<const Diagram> diagrams,
-                     const Colour_matrix& colour, bool fade_widths)
-      : fade_widths(fade_widths), m_sq_sum(sqr(masses[0]) + sqr(masses[1]) +
-                                           sqr(masses[2]) + sqr(masses[3])),
+                     const Colour_matrix& colour)
+      : m_sq_sum(sqr(masses[0]) + sqr(masses[1]) + sqr(masses[2]) +
+                 sqr(masses[3])),
         n_monomials(n_monomials), diagrams(diagrams),
         inverse_denominators(diagrams.size())
    {
@@ -118,10 +134,8 @@ public:
          const double q_sq =
             d.pairing == 1 ? s23 : (d.pairing == 2 ? s13 : s12);
          const double re = q_sq - sqr(d.mass);
-         const double w = d.mass * d.width;
-         const double im_sq = fade_widths ? faded_width_sq(re, w) : w * w;
-         const double im = std::sqrt(im_sq);
-         const double abs_sq = re * re + im_sq;
+         const double im = d.mass * d.width;
+         const double abs_sq = re * re + im * im;
          inverse_denominators[i] =
             std::complex<double>(re / abs_sq, -im / abs_sq);
       }
@@ -175,7 +189,6 @@ private:
       double factor{};
    };
 
-   bool fade_widths{}; ///< widths only near the pole (faded_width_sq)
    double m_sq_sum{};
    std::size_t n_monomials{};
    std::span<const Diagram> diagrams;
@@ -284,6 +297,10 @@ Width_result width(const char* name, Coefficients coefficients,
       return result;
    }
 
+   for (auto& d : contributing) {
+      d.width = width_near_pole(masses, d);
+   }
+
    for (const auto& d : diagrams) {
       if (d.pairing < 1 || d.pairing > 3) {
          throw std::invalid_argument(std::string(name) + ": invalid pairing " +
@@ -305,8 +322,8 @@ Width_result width(const char* name, Coefficients coefficients,
       gsl_integration_workspace_alloc(max_intervals),
       &gsl_integration_workspace_free);
 
-   Squared_amplitude sq(coefficients, n_monomials, masses, contributing, colour,
-                        true);
+   Squared_amplitude sq(coefficients, n_monomials, masses, contributing,
+                        colour);
    Integration_parameters params{masses,        &sq,     inner_workspace.get(),
                                  rel_tolerance, s23_min, s23_max};
 
@@ -315,12 +332,16 @@ Width_result width(const char* name, Coefficients coefficients,
    outer.params = &params;
 
    // By default, GSL aborts if the requested precision is not reached.
-   // The error estimate is returned instead.
-   gsl_error_handler_t* error_handler = gsl_set_error_handler_off();
+   // The error estimate is returned instead.  The handler is global and the
+   // widths are calculated in parallel, so it is switched off once and not
+   // restored (as in root_finder.hpp).
+   [[maybe_unused]] static const bool gsl_error_handler_off = [] {
+      gsl_set_error_handler_off();
+      return true;
+   }();
    const int status = gsl_integration_qag(
       &outer, 0., 0.5 * std::numbers::pi, 0., rel_tolerance, max_intervals,
       GSL_INTEG_GAUSS21, outer_workspace.get(), &result.value, &result.error);
-   gsl_set_error_handler(error_handler);
 
    if (status != GSL_SUCCESS) {
       result.error = std::max(result.error, std::abs(result.value));
@@ -342,6 +363,45 @@ std::complex<double> evaluate(const Polynomial& c, double s12, double s23)
           c[4] * (s12 * s23) + c[5] * (s23 * s23) + c[6] * (s12 * s12 * s12) +
           c[7] * (s12 * s12 * s23) + c[8] * (s12 * s23 * s23) +
           c[9] * (s23 * s23 * s23);
+}
+
+namespace
+{
+
+/// number of cores this process may run on
+unsigned available_cores()
+{
+#ifdef __linux__
+   cpu_set_t set;
+   CPU_ZERO(&set);
+   if (sched_getaffinity(0, sizeof(set), &set) == 0) {
+      const int n = CPU_COUNT(&set);
+      if (n > 0) {
+         return static_cast<unsigned>(n);
+      }
+   }
+#endif
+   return std::max(1U, std::thread::hardware_concurrency());
+}
+
+/// average number of running processes in the last minute, 0 if unknown
+double load_average()
+{
+   double load = 0.;
+   return getloadavg(&load, 1) == 1 && load > 0. ? load : 0.;
+}
+
+} // anonymous namespace
+
+unsigned number_of_threads(unsigned requested, unsigned tasks)
+{
+   unsigned n = requested;
+   if (n == 0) {
+      const double free =
+         static_cast<double>(available_cores()) - std::round(load_average());
+      n = free >= 1. ? static_cast<unsigned>(free) : 1U;
+   }
+   return std::max(1U, std::min(n, tasks));
 }
 
 double sm_width(int pdg) noexcept
@@ -381,7 +441,7 @@ double FFFF_squared_amplitude(const std::array<double, 4>& masses, double s12,
                               double s23, std::span<const Diagram> diagrams,
                               const Colour_matrix& colour)
 {
-   Squared_amplitude sq(&FFFF_coefficients, 6, masses, diagrams, colour, false);
+   Squared_amplitude sq(&FFFF_coefficients, 6, masses, diagrams, colour);
    return sq(s12, s23);
 }
 
@@ -389,7 +449,7 @@ double SFFS_squared_amplitude(const std::array<double, 4>& masses, double s12,
                               double s23, std::span<const Diagram> diagrams,
                               const Colour_matrix& colour)
 {
-   Squared_amplitude sq(&SFFS_coefficients, 6, masses, diagrams, colour, false);
+   Squared_amplitude sq(&SFFS_coefficients, 6, masses, diagrams, colour);
    return sq(s12, s23);
 }
 
@@ -413,8 +473,7 @@ double SFFV_squared_amplitude(const std::array<double, 4>& masses, double s12,
                               double s23, std::span<const Diagram> diagrams,
                               const Colour_matrix& colour)
 {
-   Squared_amplitude sq(&SFFV_coefficients, 10, masses, diagrams, colour,
-                        false);
+   Squared_amplitude sq(&SFFV_coefficients, 10, masses, diagrams, colour);
    return sq(s12, s23);
 }
 
