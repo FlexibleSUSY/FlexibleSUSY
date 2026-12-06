@@ -137,6 +137,18 @@ With[{dec = FindDecay[suDecays, {Sv, Fd, bar[Fe]}]},
 (* no final-state photons or gluons *)
 TestEquality[Select[suDecays, MemberQ[#[[2]], VP | VG]&], {}];
 
+Print["testing the numerical colour algebra ..."];
+
+(* ColorMath's o: trace of generators, t = lambda/2 *)
+TestEquality[ThreeBodyDecays`Private`EvaluateColour[Superscript[ColorMath`CMo, {1, 1}], {}], 1/2];
+TestEquality[ThreeBodyDecays`Private`EvaluateColour[Superscript[ColorMath`CMo, {1, 2, 3}], {}], I/4];
+TestEquality[ThreeBodyDecays`Private`EvaluateColour[Superscript[ColorMath`CMo, {1, 2, 1, 2}], {}], -1/8];
+(* the form of MRSSM2 (gluino and sgluon vertices), with free indices *)
+With[{expr = -2 Superscript[ColorMath`CMo, {a, b, d, c}] + 2 Superscript[ColorMath`CMo, {a, c, b, d}]},
+   TestEquality[NumericQ[ThreeBodyDecays`Private`EvaluateColour[expr, {a -> 1, b -> 2, c -> 1, d -> 2}]], True];
+];
+TestEquality[ThreeBodyDecays`Private`EvaluateColour[ColorMath`TR ColorMath`Nc, {}], 3/2];
+
 Print["testing the switch between two- and three-body decays ..."];
 
 (* the three-body decays are calculated after the two-body decays of all

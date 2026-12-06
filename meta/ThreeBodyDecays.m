@@ -247,6 +247,9 @@ EvaluateColour[expr_, rules_List] :=
                   (Dot @@ (GellMann[[#]]/2& /@ {as}))[[i, j]],
                Superscript[ColorMath`CMf, {a_Integer, b_Integer, c_Integer}] :> fNum[a, b, c],
                Superscript[ColorMath`CMd, {a_Integer, b_Integer, c_Integer}] :> dNum[a, b, c],
+               (* trace of generators, e.g. in diagrams with several colour octets *)
+               Superscript[ColorMath`CMo, {as__Integer}] :> Tr[Dot @@ (GellMann[[#]]/2& /@ {as})],
+               ColorMath`Nc -> 3, ColorMath`TR -> 1/2,
                Subscript[Superscript[Symbol["ColorMath`CM\[Delta]"], i_Integer], j_Integer] :> KroneckerDelta[i, j],
                Superscript[Symbol["ColorMath`CM\[CapitalDelta]"], {a_Integer, b_Integer}] :> KroneckerDelta[a, b]}},
            Utils`AssertOrQuit[NumericQ[res], ThreeBodyDecays::colourexpr, expr];
