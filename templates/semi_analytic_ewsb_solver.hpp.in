@@ -78,8 +78,8 @@ private:
    double precision{1.e-5};       ///< precision goal
    @ModelName@_semi_analytic_solutions* solutions{nullptr}; ///< semi-analytic solutions calculator
 
-   void set_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_solver*);
-   template <typename It> void set_best_ewsb_solution(@ModelName@_mass_eigenstates&, It, It);
+   void set_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_vector_t&);
+   template <typename It> void set_best_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_vector_t&, It, It);
 
    int solve_tree_level(@ModelName@_mass_eigenstates&);
    int solve_iteratively(@ModelName@_mass_eigenstates&);
