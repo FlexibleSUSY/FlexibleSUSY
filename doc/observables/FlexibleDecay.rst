@@ -203,6 +203,11 @@ The entries are:
    Other production modes (vector-boson fusion, H^± W, H^± Z, pp → H⁺H⁻) are
    not included, as HiggsTools has no cross sections for them; nor are
    doubly charged scalars.
+
+   Decays of a neutral Higgs boson into other neutral Higgs bosons (e.g. H → h h,
+   h → a a) or into one of them and a Z boson (e.g. A → Z H) are passed to HiggsTools
+   as partial widths, so that the searches for these processes apply.  Decays into
+   other BSM particles are passed as undetected.
 #. Call Lilith (0 = no, 1 = yes; default 0).
    The Lilith database is given on the command line with ``--lilith-db=<file>``.
 #. Use the Higgs mixing matrices of the pole masses instead of the tree-level ones
