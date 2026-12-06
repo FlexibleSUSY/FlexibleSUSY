@@ -65,6 +65,12 @@ std::string format_decay(double br, const Container& pids, const std::string& na
       written += std::snprintf(buf + written, SLHA_MAX_LINE_LENGTH - written,
                                " %9d", pids[i]);
    }
+   // pad to three particles, so that the comments of two- and three-body
+   // decays are aligned
+   for (int i = nda; i < 3; i++) {
+      written += std::snprintf(buf + written, SLHA_MAX_LINE_LENGTH - written,
+                               " %9s", "");
+   }
    written += std::snprintf(buf + written, SLHA_MAX_LINE_LENGTH - written,
                             "  # %s\n", name.c_str());
    return std::string(buf);
