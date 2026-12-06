@@ -7,7 +7,7 @@ Observables`DefineObservable[
 FlexibleSUSYObservable`DeltaF2[qf_[iIn_] -> qf_[iOut_], contr_, loopN_],
    GetObservableType        -> {8},
    GetObservableName        -> "qfiIn_to_qfiOut_DeltaF2_contr_loopN",
-   GetObservableDescription -> "Delta F = 2 coefficients of qf$(iIn+1) -> qf$(iOut+1) contr at loopN loops",
+   GetObservableDescription -> "Delta F = 2 Wilson coefficients of qf$(iIn+1) -> qf$(iOut+1)",
    CalculateObservable      -> "calculate_qf_DeltaF2_contr_loopN(iIn, iOut, model, qedqcd, physical_input)",
    GetObservablePrototype   -> "calculate_qf_DeltaF2_contr_loopN(int qi, int qo, auto model, auto qedqcd, const Physical_input& physical_input = Physical_input())"
 ];

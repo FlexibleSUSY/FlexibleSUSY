@@ -242,7 +242,7 @@ PutFirstEntryOfObservable[obs_, link_String, key_:Automatic] :=
     Observables`GetObservableName[obs] <> ")(0)));\n";
 
 (* rule key -> {"name" -> observable(index), ...} with complex entries, for
-   observables whose entries are Wilson coefficients (BrDLToDL, DeltaF2);
+   observables whose entries are Wilson coefficients (DLToDLCoefficients, DeltaF2);
    names is a list of {name, index} with the 0-based indices of the entries *)
 PutCoefficientsOfObservable[obs_, link_String, key_, names:{{_String, _Integer}..}] :=
     "MLPutFunction(" <> link <> ", \"Rule\", 2);\n" <>

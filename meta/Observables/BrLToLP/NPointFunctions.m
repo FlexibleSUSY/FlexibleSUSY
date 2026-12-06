@@ -1,5 +1,5 @@
 (* Settings of the n-point function l q -> l' q (1: incoming lepton, 2: quark,
-   3: outgoing lepton, 4: quark), the same as for d l -> d' l' in BrDLToDL with
+   3: outgoing lepton, 4: quark), the same as for d l -> d' l' in DLToDLCoefficients with
    the roles of quarks and leptons exchanged: tree-level exchange of vector
    and scalar bosons; at one loop the vector and scalar penguins of the lepton
    line (the photon penguin is added from the lepton-photon form factors) and
@@ -62,7 +62,7 @@ amplitudes[1, Present] = {
 order[] = {3, 1, 4, 2};
 
 (* boxes in D dimensions: FormCalc's Fierz rearrangement is wrong with
-   Dimension -> 4 (see BrDLToDL, DeltaF2) *)
+   Dimension -> 4 (see DLToDLCoefficients, DeltaF2) *)
 regularization[1] = {
    boxAll -> D
 };

@@ -102,7 +102,7 @@ Module[{npf, fields, sp, dc, basis, keepHere},
    fields = Flatten@NPointFunctions`GetProcess@npf;
    sp[i_] := SARAH`DiracSpinor[fields[[i]], 0, 0];
    dc[a_, b__, c_] := NPointFunctions`DiracChain[sp@a, b, sp@c];
-   (* the same basis as in BrDLToDL: S_XY, V_XY, T_XX of [3 ... 1][4 ... 2]
+   (* the same basis as in DLToDLCoefficients: S_XY, V_XY, T_XX of [3 ... 1][4 ... 2]
       with P_X acting on 1 and P_Y on 2; the tensor chains are FormCalc's
       antisymmetrized gamma^[mu gamma^nu] = -I sigma^munu *)
    basis = With[{l = SARAH`Lorentz, R = 6, L = 7},

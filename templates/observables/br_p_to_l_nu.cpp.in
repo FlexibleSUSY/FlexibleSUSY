@@ -210,7 +210,7 @@ int sm_like_higgs_index(const @ModelName@_mass_eigenstates& model,
 /**
  * Coefficients of the effective Lagrangian of d nu_j -> u l from the
  * n-point function, L = sum_XY C_XY [ubar ... d][lbar ... nu_j] (with the
- * same signs as in BrDLToDL: G4 = i npf = -i C_XY).
+ * same signs as in DLToDLCoefficients: G4 = i npf = -i C_XY).
  */
 Operators to_coefficients(const std::array<std::complex<double>, number_of_operators>& values)
 {

@@ -77,7 +77,7 @@ Module[{npf, fields, sp, dc, basis, keepHere},
       LoopTools`D0i[i_, Repeated[_, {6}], mm__] :> LoopTools`D0i[i, Sequence@@Array[0&, 6], mm]
    };
    (* vector boson propagator at q^2 = 0 also in the penguins with a
-      self-energy on an external leg (see BrDLToDL) *)
+      self-energy on an external leg (see DLToDLCoefficients) *)
    npf = npf /. Plus[Power[m_[_[{_}]], 2], Times[-1, Power[m_[v_NPointFunctions`GenericV], 2]]] :>
       -m[v]^2;
    fields = Flatten@NPointFunctions`GetProcess@npf;
@@ -105,7 +105,7 @@ Module[{npf, fields, sp, dc, basis, keepHere},
 ];
 
 (* The loop level {0, 1} means the leading order of each coefficient (see
-   BrDLToDL): tree level where present, otherwise one loop. *)
+   DLToDLCoefficients): tree level where present, otherwise one loop. *)
 Create[obs:FlexibleSUSYObservable`BrLToLP[lep_[_] -> _, contr_, loopN_]] :=
 Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
    keep, levels, className, parts = {}, names, withTree},

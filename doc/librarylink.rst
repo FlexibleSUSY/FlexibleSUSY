@@ -499,13 +499,13 @@ Output
 
 The keys are the observables as written in the model file.  Observables
 with a branching ratio (``BrLTo3L``, ``BrPToLNu``, ``BrLToLP``, ...) map
-to the branching ratio.  The Wilson coefficients of ``BrDLToDL`` and
+to the branching ratio.  The Wilson coefficients of ``DLToDLCoefficients`` and
 ``DeltaF2`` map to a list of rules with the complex new-physics
 coefficients in the flavio basis, e.g. for CMSSMCKM
 
 .. code-block:: mathematica
 
-    FlexibleSUSYObservable``BrDLToDL[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]},
+    FlexibleSUSYObservable``DLToDLCoefficients[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]},
        {Vectors, Scalars, Boxes}, {0, 1}] ->
        {"C7" -> -0.00175215 + 4.08649*10^-8 I, "C7p" -> ..., "C8" -> ...,
         "C8p" -> ..., "C9" -> ..., "C9p" -> ..., "C10" -> ..., "C10p" -> ...,
@@ -514,7 +514,7 @@ coefficients in the flavio basis, e.g. for CMSSMCKM
        {"CVLL" -> -5.67056*10^-13 + 2.07095*10^-14 I, "CVRR" -> ..., "CVLR" -> ...,
         "CSLL" -> ..., "CSRR" -> ..., "CSLR" -> ..., "CTLL" -> ..., "CTRR" -> ...}
 
-For neutrinos in the final state, ``BrDLToDL`` gives the coefficients
+For neutrinos in the final state, ``DLToDLCoefficients`` gives the coefficients
 ``"CL"`` and ``"CR"`` of flavio.
 
 FS<model>GetProblems and FS<model>GetWarnings

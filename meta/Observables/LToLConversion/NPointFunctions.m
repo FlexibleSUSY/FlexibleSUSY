@@ -54,7 +54,7 @@ amplitudes[1, Present] = {
 
 order[] = {3, 1, 4, 2};
 
-(* all boxes in D dimensions (see BrDLToDL) *)
+(* all boxes in D dimensions (see DLToDLCoefficients) *)
 regularization[1] = {
    boxAll -> D
 };

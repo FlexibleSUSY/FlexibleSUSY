@@ -17,13 +17,13 @@
 // ====================================================================
 
 #define BOOST_TEST_DYN_LINK
-#define BOOST_TEST_MODULE test_S3_br_d_l_to_d_l
+#define BOOST_TEST_MODULE test_S3_d_l_to_d_l_coefficients
 
 #include <boost/test/unit_test.hpp>
 
 #include "S3_slha_io.hpp"
 #include "S3_two_scale_spectrum_generator.hpp"
-#include "observables/S3_br_d_l_to_d_l.hpp"
+#include "observables/S3_d_l_to_d_l_coefficients.hpp"
 #include "observables/S3_delta_f2.hpp"
 
 #include "loop_libraries/loop_library.hpp"
@@ -122,10 +122,10 @@ BOOST_AUTO_TEST_CASE(test_tree_level_leptoquark)
    // b -> s tau tau and b -> s nu_tau nu_tau at tree level (S3 exchange)
    // plus one loop
    const auto tautau =
-      S3_br_d_l_to_d_l::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+      S3_d_l_to_d_l_coefficients::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
          2, 1, 2, 2, model, qedqcd);
    const auto nunu =
-      S3_br_d_l_to_d_l::calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
+      S3_d_l_to_d_l_coefficients::calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
          2, 1, 2, 2, model, qedqcd);
 
    const auto C9 = tautau[5];
@@ -148,10 +148,10 @@ BOOST_AUTO_TEST_CASE(test_tree_level_leptoquark)
    // b -> s mu tau at tree level: y(b mu) y(s tau) is non-zero, y(b tau)
    // y(s mu) is zero, so one of the two lepton orderings vanishes
    const auto taumu =
-      S3_br_d_l_to_d_l::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+      S3_d_l_to_d_l_coefficients::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
          2, 1, 2, 1, model, qedqcd);
    const auto mutau =
-      S3_br_d_l_to_d_l::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+      S3_d_l_to_d_l_coefficients::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
          2, 1, 1, 2, model, qedqcd);
    const auto& lfv = std::abs(taumu[5]) > std::abs(mutau[5]) ? taumu : mutau;
    const auto& other = std::abs(taumu[5]) > std::abs(mutau[5]) ? mutau : taumu;

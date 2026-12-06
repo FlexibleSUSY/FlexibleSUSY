@@ -43,7 +43,7 @@ e.g. ``13150202 4141`` for :math:`C^u_{V,LL}` of
 written to ``WC_<model>.json`` in flavio's names (sectors ``mutau``, ``taue``,
 ``mue``, e.g. ``CVLL_taumuuu``), from which flavio predicts e.g.
 :math:`\text{BR}(\tau \to \pi^0 \ell)` and, together with the coefficients
-of :math:`s \to d \tau \ell` from ``BrDLToDL``, :math:`\text{BR}(\tau \to K^0
+of :math:`s \to d \tau \ell` from ``DLToDLCoefficients``, :math:`\text{BR}(\tau \to K^0
 \ell)`. The amplitude of :math:`\ell q \to \ell' q` is calculated at zero
 external momenta at the leading order of each coefficient: tree-level
 exchange of vector and scalar bosons where present, otherwise one loop

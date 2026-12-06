@@ -94,11 +94,11 @@ New features
   predicts :math:`\Delta M_s, \Delta M_d, \epsilon_K` etc.  Enabled in the
   models with a CKM matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2, S3).
 
-* ``BrDLToDL``, ``BrLToLP``: the box diagrams with scalars that couple
+* ``DLToDLCoefficients``, ``BrLToLP``: the box diagrams with scalars that couple
   fermion-number violating to a quark and a lepton (leptoquarks such as S3)
   are included; they give e.g. the primed and scalar coefficients of
   :math:`b \to s \ell\ell` in S3, which have no tree-level part.  All box
-  diagrams of ``BrDLToDL``, ``BrLToLP`` and ``LToLConversion`` are calculated
+  diagrams of ``DLToDLCoefficients``, ``BrLToLP`` and ``LToLConversion`` are calculated
   in D dimensions (results in the MSSM unchanged).
 
 * New observable ``BrLToLP``: the branching ratios of
@@ -108,7 +108,7 @@ New features
   dipole coefficients :math:`C_\gamma`, so that flavio predicts also e.g.
   :math:`\mu \to e` conversion, :math:`\tau \to \rho\ell` and
   :math:`\tau \to K^0 \ell` (with the new
-  :math:`s \to d \tau \ell` entries of ``BrDLToDL``).  Enabled in the
+  :math:`s \to d \tau \ell` entries of ``DLToDLCoefficients``).  Enabled in the
   models with a CKM matrix.
 
 * The script ``utils/calc_flavio_observables.py`` calculates flavour
@@ -129,7 +129,7 @@ New features
   :math:`d_i \to d_j \nu\bar{\nu}` (written to ``WC_MSSMCKM.json`` for
   flavio).
 
-* ``BrDLToDL`` calculates also :math:`b \to s \nu\bar{\nu}` when the
+* ``DLToDLCoefficients`` calculates also :math:`b \to s \nu\bar{\nu}` when the
   lepton is a neutrino: the coefficients :math:`C_L, C_R` of the flavio
   basis are written to ``WC_<model>.json`` (so that flavio predicts e.g.
   :math:`\text{BR}(B \to K^{(*)} \nu\bar{\nu})`) and to the FLHA blocks
@@ -142,7 +142,7 @@ New features
   :math:`\text{BR}(K_L \to \pi^0 \nu\bar{\nu})` (also calculated by
   ``utils/calc_flavio_observables.py`` by default).
 
-* New observable ``BrDLToDL``: the 1-loop Wilson coefficients of
+* New observable ``DLToDLCoefficients``: the 1-loop Wilson coefficients of
   :math:`d_i \ell \to d_j \ell` (e.g. :math:`b \to s \mu\mu`) from box
   diagrams, Z and scalar penguins and the photon penguin.  The coefficients C7,
   C8, C9, C10, CS, CP and their primed counterparts (flavio/SuperIso
@@ -162,7 +162,7 @@ New features
   :math:`s \to d` also the dipole coefficients C7, C8 are written to
   ``WC_<model>.json`` (e.g. for BR(B->Xdgamma)).  ``WC_<model>.json`` now only
   contains coefficients normalized as in the flavio basis: C7, C8 of
-  :math:`b \to s` are taken from ``BrDLToDL``, as ``bsgamma`` normalizes them
+  :math:`b \to s` are taken from ``DLToDLCoefficients``, as ``bsgamma`` normalizes them
   with the W mass and :math:`g_2` of the model instead of :math:`G_F`
   (a difference of a few percent); ``bsgamma`` no longer writes to the file.
   The loop level can be ``{0, 1}``, the leading order of each coefficient
@@ -562,7 +562,7 @@ Fixed bugs
 * [commit 641ace734]: The code generation failed for models based on a SARAH
   submodel (e.g. ``MSSM/CPV`` in MSSMCPV, ``NMSSM/CPV`` in NMSSMCPV) when
   the model file asked for one of the observables ``BrLTo3L``,
-  ``LToLConversion`` or ``BrDLToDL`` ("Model File does not exist!").
+  ``LToLConversion`` or ``DLToDLCoefficients`` ("Model File does not exist!").
 
 * [commit e626fe1ff]: In models with complex Yukawa couplings or soft
   parameters (e.g. CMSSMCPV, MSSMCPV, NMSSMCPV), the RG running could fail

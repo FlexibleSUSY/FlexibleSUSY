@@ -255,7 +255,7 @@ double tree_mass(const context_base& context, int i)
 /**
  * Returns the generation index of the SM-like CP-even Higgs boson: the one
  * whose pole mass is closest to the SM Higgs mass of the input
- * (FlexibleSUSYInput[1]), see BrDLToDL.  Diagrams with only SM fields and
+ * (FlexibleSUSYInput[1]), see DLToDLCoefficients.  Diagrams with only SM fields and
  * this Higgs boson are removed as SM contributions.
  */
 int sm_like_higgs_index(const @ModelName@_mass_eigenstates& model,
@@ -280,7 +280,7 @@ int sm_like_higgs_index(const @ModelName@_mass_eigenstates& model,
 
 /// amplitude from the n-point functions of the two colour structures
 /// (the generated functions return i times the amplitude G4 divided by -i,
-/// see BrDLToDL: the coefficients of L are minus the n-point function)
+/// see DLToDLCoefficients: the coefficients of L are minus the n-point function)
 template <npf_function direct, npf_function crossed>
 Amplitude amplitude(const @ModelName@_mass_eigenstates& model, int qi, int qo,
                     int sm_like_higgs)

@@ -20,7 +20,7 @@
 
 *)
 
-(* The flavour observables (BrDLToDL, DeltaF2, BrPToLNu, BrLToLP) are
+(* The flavour observables (DLToDLCoefficients, DeltaF2, BrPToLNu, BrLToLP) are
    returned by FSCMSSMCKMCalculateObservables with the keys as written in
    the model file, and agree with the FWCOEF, IMFWCOEF and
    FlexibleSUSYLowEnergy blocks of the SLHA output of the same handle. *)
@@ -69,8 +69,8 @@ TestEquality[MatchQ[obsML, {CMSSMCKM -> {__Rule}}], True];
 
 obsML = CMSSMCKM /. obsML;
 
-bsmumu = FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]}, {Vectors, Scalars, Boxes}, {0, 1}];
-bsnunu = FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[1]} -> {Fd[2], Fv[1]}, {Vectors, Scalars, Boxes}, {0, 1}];
+bsmumu = FlexibleSUSYObservable`DLToDLCoefficients[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]}, {Vectors, Scalars, Boxes}, {0, 1}];
+bsnunu = FlexibleSUSYObservable`DLToDLCoefficients[{Fd[3], Fv[1]} -> {Fd[2], Fv[1]}, {Vectors, Scalars, Boxes}, {0, 1}];
 bsmix  = FlexibleSUSYObservable`DeltaF2[Fd[3] -> Fd[2], {Vectors, Scalars, Boxes}, {0, 1}];
 pimunu = FlexibleSUSYObservable`BrPToLNu[{Fu[1], Fd[1]}, Fe[2], {Vectors, Scalars}];
 taumupi = FlexibleSUSYObservable`BrLToLP[Fe[3] -> Fe[2], {Vectors, Scalars, Boxes}, {0, 1}];

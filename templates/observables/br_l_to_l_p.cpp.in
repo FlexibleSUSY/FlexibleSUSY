@@ -212,7 +212,7 @@ std::array<std::complex<double>, number_of_operators> no_npf(
 
 /**
  * @return four-fermion coefficients from the photon penguin of the lepton
- *         line (lepton-photon form factors ff, see BrDLToDL) for the quark
+ *         line (lepton-photon form factors ff, see DLToDLCoefficients) for the quark
  *         Q of generation g (without overall i)
  */
 template <class Q, class A, class T>
@@ -234,7 +234,7 @@ Operators embed_photon(const @ModelName@_mass_eigenstates& model, const T& ff, i
 
 /**
  * @return four-fermion coefficients of the n-point function (without
- *         overall i; tensor operators with sigma^munu, see BrDLToDL)
+ *         overall i; tensor operators with sigma^munu, see DLToDLCoefficients)
  */
 template <npf_function Name>
 Operators fix_tensors_sign(const @ModelName@_mass_eigenstates& model, int li, int lo, int g)
@@ -257,7 +257,7 @@ constexpr double tree_level_threshold = 1e-6;
 
 /**
  * Coefficients of L = sum C_XY (lbar' Gamma_X l)(qbar Gamma_Y q) for one
- * quark: -npf (see the G4 convention in BrDLToDL), plus the photon penguin
+ * quark: -npf (see the G4 convention in DLToDLCoefficients), plus the photon penguin
  * at one loop; at the leading order the tree level is used for each
  * coefficient where it is present, otherwise one loop.
  */
@@ -341,7 +341,7 @@ Result forge(int li, int lo,
 
    if (write_json) {
       // L contains -A2_X/2 m_l (lbar' sigma^munu P_X l) F_munu with the
-      // form factors A2_L, A2_R (see BrDLToDL) and the mass of the incoming
+      // form factors A2_L, A2_R (see DLToDLCoefficients) and the mass of the incoming
       // lepton
       const double ml = context.mass<Lepton>({li});
       write_flavio_json(res, li, lo, model.get_scale(),

@@ -11,7 +11,7 @@ LoopLevelLabel[n_Integer] := ToString[n] <> " loop";
    (codes 4141, 4241), i.e. 2 C_L and 2 C_R of flavio *)
 WriteOut`WriteObservable[
    blockName_,
-   obs:FlexibleSUSYObservable`BrDLToDL[{_[qI_], lep_[lI_]} -> {_[qO_], _[lO_]}, contr_, loopN_]
+   obs:FlexibleSUSYObservable`DLToDLCoefficients[{_[qI_], lep_[lI_]} -> {_[qO_], _[lO_]}, contr_, loopN_]
 ] /; !TreeMasses`IsElectricallyCharged[lep] :=
 Switch[blockName,
    "FWCOEF"|"IMFWCOEF",
@@ -36,7 +36,7 @@ Switch[blockName,
 
 WriteOut`WriteObservable[
    blockName_,
-   obs:FlexibleSUSYObservable`BrDLToDL[{_[qI_], _[lI_]} -> {_[qO_], _[lO_]}, contr_, loopN_]
+   obs:FlexibleSUSYObservable`DLToDLCoefficients[{_[qI_], _[lI_]} -> {_[qO_], _[lO_]}, contr_, loopN_]
 ] :=
 Switch[blockName,
    "FWCOEF"|"IMFWCOEF",

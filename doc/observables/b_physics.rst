@@ -30,7 +30,7 @@ As an example, below is the corresponding part from ``MRSSM2CKM``
 The Wilson coefficients of :math:`d_i \ell \to d_j \ell` (e.g.
 :math:`b \to s \mu\mu`) are calculated at one loop with
 NPointFunctions [2402.14630]_ by adding
-``FlexibleSUSYObservable`BrDLToDL`` to the block ``FWCOEF`` of
+``FlexibleSUSYObservable`DLToDLCoefficients`` to the block ``FWCOEF`` of
 ``ExtraSLHAOutputBlocks``, as in ``CMSSMCKM`` and ``MRSSM2CKM``:
 
 .. code-block:: mathematica
@@ -38,8 +38,8 @@ NPointFunctions [2402.14630]_ by adding
     ExtraSLHAOutputBlocks = {
         ...
         {FWCOEF, {
-                {1, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]}, {Vectors, Scalars, Boxes}, {0, 1}]},
-                {2, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[1]} -> {Fd[2], Fe[1]}, {Vectors, Scalars, Boxes}, {0, 1}]}
+                {1, FlexibleSUSYObservable`DLToDLCoefficients[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]}, {Vectors, Scalars, Boxes}, {0, 1}]},
+                {2, FlexibleSUSYObservable`DLToDLCoefficients[{Fd[3], Fe[1]} -> {Fd[2], Fe[1]}, {Vectors, Scalars, Boxes}, {0, 1}]}
             }
         },
         {IMFWCOEF, { (* the same entries *) }}
@@ -154,7 +154,7 @@ from these blocks (its program ``flha.x``).
 :math:`b \to s \nu\bar{\nu}`
 ++++++++++++++++++++++++++++++++
 
-With a neutrino as lepton, ``BrDLToDL`` calculates the coefficients of
+With a neutrino as lepton, ``DLToDLCoefficients`` calculates the coefficients of
 :math:`b \to s \nu\bar{\nu}` (:math:`B \to K^{(*)} \nu\bar{\nu}`), e.g.
 for the three neutrino flavours
 
@@ -162,9 +162,9 @@ for the three neutrino flavours
 
    {FWCOEF, {
       ...
-      {3, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[1]} -> {Fd[2], Fv[1]}, {Vectors, Scalars, Boxes}, {0, 1}]},
-      {4, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[2]} -> {Fd[2], Fv[2]}, {Vectors, Scalars, Boxes}, {0, 1}]},
-      {5, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fv[3]} -> {Fd[2], Fv[3]}, {Vectors, Scalars, Boxes}, {0, 1}]}}}
+      {3, FlexibleSUSYObservable`DLToDLCoefficients[{Fd[3], Fv[1]} -> {Fd[2], Fv[1]}, {Vectors, Scalars, Boxes}, {0, 1}]},
+      {4, FlexibleSUSYObservable`DLToDLCoefficients[{Fd[3], Fv[2]} -> {Fd[2], Fv[2]}, {Vectors, Scalars, Boxes}, {0, 1}]},
+      {5, FlexibleSUSYObservable`DLToDLCoefficients[{Fd[3], Fv[3]} -> {Fd[2], Fv[3]}, {Vectors, Scalars, Boxes}, {0, 1}]}}}
 
 as in CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3. The coefficients are those of the flavio
 basis,
@@ -214,8 +214,8 @@ from them.
 Lepton flavour violation and other quarks
 ++++++++++++++++++++++++++++++++++++++++++++
 
-The leptons of ``BrDLToDL`` can have different flavours,
-``BrDLToDL[{Fd[3], Fe[1]} -> {Fd[2], Fe[2]}, ...]`` gives the coefficients
+The leptons of ``DLToDLCoefficients`` can have different flavours,
+``DLToDLCoefficients[{Fd[3], Fe[1]} -> {Fd[2], Fe[2]}, ...]`` gives the coefficients
 of the operators :math:`(\bar{s} \ldots b)(\bar{\mu} \ldots e)`
 (``C9_bsemu`` etc. in ``WC_<model>.json``; flavio's names give the
 unbarred lepton first; FLHA fermion code 03051311). With neutrinos, it gives
@@ -226,7 +226,7 @@ diagonal. Their phases depend on the arbitrary phases of the lepton mass
 eigenstates, which don't matter for branching ratios (there is no Standard
 Model amplitude to interfere with).
 
-``BrDLToDL`` also writes the dipole coefficients :math:`C_7, C_7', C_8, C_8'`
+``DLToDLCoefficients`` also writes the dipole coefficients :math:`C_7, C_7', C_8, C_8'`
 of each quark transition to ``WC_<model>.json`` (``C7_bs``, ``C7_bd``,
 ``C7_sd``, ...), with :math:`V_{tb} V_{ts}^*`, :math:`V_{tb} V_{td}^*` and
 :math:`V_{ts} V_{td}^*` in the normalization and :math:`m_b`, :math:`m_s` in
@@ -309,14 +309,14 @@ They calculate the coefficients of all transitions of down-type quarks (:math:`b
 After a normal ``FlexibleSUSY`` run you'll find in the run directory a file called ``WC_MODELNAME.json``.
 It contains the new physics contributions to the Wilson coefficients in the
 flavio basis of the weak effective theory in the WCxf format [1712.05298]_,
-all from ``BrDLToDL``: :math:`C_7, C_7', C_8, C_8'`,
+all from ``DLToDLCoefficients``: :math:`C_7, C_7', C_8, C_8'`,
 :math:`C_9, C_9', C_{10}, C_{10}', C_S, C_S', C_P, C_P'`
 for :math:`b \to s \ell\ell`, :math:`b \to d \ell\ell` and
 :math:`s \to d \ell\ell` (e.g. ``C9_bsmumu``), and
 :math:`C_L, C_R` for :math:`b \to s \nu\bar{\nu}` and
 :math:`s \to d \nu\bar{\nu}` (e.g. ``CL_bsnumunumu``).
 The file is written anew for each parameter point (the coefficients of all
-``BrDLToDL`` observables of the point are collected).
+``DLToDLCoefficients`` observables of the point are collected).
 This is an input to the flavio_ package by D. Straub.
 To use it, first, install ``flavio`` as expained here_.
 In the ``utils`` directory of ``FlexibleSUSY`` there's a script

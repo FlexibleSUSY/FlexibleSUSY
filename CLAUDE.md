@@ -104,7 +104,7 @@ make -j4                               # runs the meta code, then compiles
   `configure` checks FeynArts and FormCalc with a kernel too: if a check fails (seen while
   another code generation was running, probably for lack of a licence), it reports
   "ok (not installed)" and disables the package, and the next code generation then silently leaves
-  out the NPointFunctions observables (`BrLTo3L`, `LToLConversion`, `BrDLToDL`; only
+  out the NPointFunctions observables (`BrLTo3L`, `LToLConversion`, `DLToDLCoefficients`; only
   "Warning: ... FeynArts or FormCalc are disabled" in the log), so their tests aren't built.
   Configure only when no other main kernel runs, and check those lines of its output.
 - **Recreating a model after its model file changed:** `models/<M>/FlexibleSUSY.m` is a copy
@@ -541,7 +541,7 @@ amplitudes and the trilinear vertices, and only touch the s -> infinity step sep
   FormCalc's Fierz rearrangement (`FermionOrder`, here {3, 1, 4, 2}) of one-loop amplitudes is wrong with
   `Dimension -> 4` (e.g. -2 instead of +1 for crossed Goldstone boxes, checked with FeynArts/FormCalc alone), right
   with `Dimension -> D`: compute every box topology that needs Fierz in D dimensions (`regularization[1]`; UV-finite
-  boxes don't change), as BrLTo3L, BrDLToDL, LToLConversion and DeltaF2 do. All observables' `FlexibleSUSY.m` files
+  boxes don't change), as BrLTo3L, DLToDLCoefficients, LToLConversion and DeltaF2 do. All observables' `FlexibleSUSY.m` files
   are loaded into one context: helper symbols (e.g. `contributionsAt`, `CreateNPF`) must have names unique to the
   observable, or a later observable silently redefines an earlier one's.
   NPointFunction runs in a subkernel, so a filter can't use data of the main kernel; FeynArts' couplings are there

@@ -54,7 +54,7 @@ namespace @ModelName@_b_to_s_gamma {
  * They are normalized with g2^2/(8 mW^2) at the scale of the model
  * instead of G_F/sqrt(2), so they differ from the flavio basis by a few
  * percent and are not written to WC_@ModelName@.json (the coefficients
- * in the flavio basis are written by BrDLToDL).
+ * in the flavio basis are written by DLToDLCoefficients).
  */
 std::array<std::complex<double>, 4> calculate_b_to_s_gamma(
    const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd)

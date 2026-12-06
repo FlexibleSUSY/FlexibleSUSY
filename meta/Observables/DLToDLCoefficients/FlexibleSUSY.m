@@ -1,4 +1,4 @@
-FlexibleSUSY`WriteClass[obs:FlexibleSUSYObservable`BrDLToDL, slha_, files_] :=
+FlexibleSUSY`WriteClass[obs:FlexibleSUSYObservable`DLToDLCoefficients, slha_, files_] :=
 Module[
    {
       observables = DeleteDuplicates@Cases[Observables`GetRequestedObservables@slha, _obs],
@@ -40,15 +40,15 @@ Module[
    }
 ];
 
-Create[manyObservables:{__FlexibleSUSYObservable`BrDLToDL}] := {
+Create[manyObservables:{__FlexibleSUSYObservable`DLToDLCoefficients}] := {
    DeleteDuplicates[Join@@#[[All,1]]],
    StringRiffle[#[[All, 2]], "\n\n"],
    StringRiffle[#[[All, 3]], "\n\n"],
    StringRiffle[#[[All, 4]], "\n\n"]
 }&[Create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _]]];
 
-BrDLToDL::errLoop = "BrDLToDL: the loop level must be 0, 1 or {0, 1}, not `1`.";
-BrDLToDL::errContr = "BrDLToDL: no diagrams at loop level `1` for the contributions `2`.";
+DLToDLCoefficients::errLoop = "DLToDLCoefficients: the loop level must be 0, 1 or {0, 1}, not `1`.";
+DLToDLCoefficients::errContr = "DLToDLCoefficients: no diagrams at loop level `1` for the contributions `2`.";
 
 (* contributions with diagrams at each loop level (see NPointFunctions.m) *)
 contributionsAt[0] = {"Vectors", "Scalars"};
@@ -59,7 +59,7 @@ contributionsAt[1] = {"Vectors", "Scalars", "Boxes"};
 CreateNPF[qd_, lep_, keep_List, level:(0|1), obs_, name_String] :=
 Module[{npf, fields, sp, dc, basis, keepHere},
    keepHere = Select[keep, MemberQ[contributionsAt[level], SymbolName@#]&];
-   Utils`AssertOrQuit[keepHere =!= {}, BrDLToDL::errContr, level, SymbolName /@ keep];
+   Utils`AssertOrQuit[keepHere =!= {}, DLToDLCoefficients::errContr, level, SymbolName /@ keep];
    npf = NPointFunctions`NPointFunction[
       {qd, lep},
       {qd, lep},
@@ -117,12 +117,12 @@ Module[{npf, fields, sp, dc, basis, keepHere},
    otherwise at one loop (decided numerically in the C++ code), and C7, C8 at
    one loop.  At loop level 1 the tree-level n-point function is generated
    too, to warn at run time if a tree-level part is missed. *)
-Create[obs:FlexibleSUSYObservable`BrDLToDL[{qd_[_], lep_[_]} -> _, contr_, loopN_]] :=
+Create[obs:FlexibleSUSYObservable`DLToDLCoefficients[{qd_[_], lep_[_]} -> _, contr_, loopN_]] :=
 Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
    keep, levels, className, tree = {{}, ""}, loop = {{}, ""}, treeName, loopName,
    withTree},
    keep = If[Head@contr === List, contr, {contr}];
-   Utils`AssertOrQuit[MatchQ[loopN, 0 | 1 | {0, 1}], BrDLToDL::errLoop, loopN];
+   Utils`AssertOrQuit[MatchQ[loopN, 0 | 1 | {0, 1}], DLToDLCoefficients::errLoop, loopN];
    levels = Flatten@{loopN};
    Print["Contributions: ", SymbolName/@keep];
    Print["Loop level: ", loopN];

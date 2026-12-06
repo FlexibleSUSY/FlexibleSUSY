@@ -17,14 +17,14 @@
 // ====================================================================
 
 #define BOOST_TEST_DYN_LINK
-#define BOOST_TEST_MODULE test_CMSSMCKM_br_d_l_to_d_l
+#define BOOST_TEST_MODULE test_CMSSMCKM_d_l_to_d_l_coefficients
 
 #include <boost/test/unit_test.hpp>
 
 #include "CMSSMCKM_FFV_form_factors.hpp"
 #include "CMSSMCKM_b_to_s_gamma.hpp"
 #include "CMSSMCKM_slha_io.hpp"
-#include "observables/CMSSMCKM_br_d_l_to_d_l.hpp"
+#include "observables/CMSSMCKM_d_l_to_d_l_coefficients.hpp"
 #include "observables/CMSSMCKM_br_l_to_l_p.hpp"
 #include "observables/CMSSMCKM_br_p_to_l_nu.hpp"
 #include "observables/CMSSMCKM_delta_f2.hpp"
@@ -224,7 +224,7 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
    wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 
    // b -> s mu mu: indices of b, s, mu
-   const auto res = CMSSMCKM_br_d_l_to_d_l::
+   const auto res = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
                                                          qedqcd);
 
@@ -290,7 +290,7 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
    // Declaring the heavy H as SM-like removes its diagrams with SM loops
    // (H exchange with W/top loops), which changes CS, but not CP.
    const Physical_input pi_h;
-   const auto res_h = CMSSMCKM_br_d_l_to_d_l::
+   const auto res_h = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
                                                          qedqcd, pi_h);
    BOOST_CHECK_EQUAL(res_h[9], res[9]);
@@ -298,7 +298,7 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
 
    Physical_input pi_H;
    pi_H.set(Physical_input::mh_pole, model.get_physical().Mhh(1));
-   const auto res_H = CMSSMCKM_br_d_l_to_d_l::
+   const auto res_H = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
                                                          qedqcd, pi_H);
    BOOST_CHECK_GT(std::abs(res_H[9] - res[9]), 1e-2 * std::abs(res[9]));
@@ -329,11 +329,11 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_nu_nu)
 
    wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 
-   const auto mumu = CMSSMCKM_br_d_l_to_d_l::
+   const auto mumu = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
                                                          qedqcd);
    // b -> s nu_mu nu_mu: C_L and C_R in the last two entries
-   const auto nunu = CMSSMCKM_br_d_l_to_d_l::
+   const auto nunu = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
                                                          qedqcd);
 
@@ -384,7 +384,7 @@ BOOST_AUTO_TEST_CASE(test_s_to_d_nu_nu)
    wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 
    // s -> d nu_mu nu_mu (K -> pi nu nu)
-   const auto sd = CMSSMCKM_br_d_l_to_d_l::
+   const auto sd = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(1, 0, 1, 1, model,
                                                          qedqcd);
 
@@ -407,7 +407,7 @@ BOOST_AUTO_TEST_CASE(test_s_to_d_nu_nu)
    // The coefficients of d -> s, calculated from the amplitude of the
    // opposite transition (with its own quark phase convention), are the
    // complex conjugates, and the json file gets the same values.
-   const auto ds = CMSSMCKM_br_d_l_to_d_l::
+   const auto ds = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(0, 1, 1, 1, model,
                                                          qedqcd);
 
@@ -463,17 +463,17 @@ BOOST_AUTO_TEST_CASE(test_lepton_flavour_violation)
    wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 
    // b -> s e+ mu-: (sbar ... b)(mubar ... e), only from boxes
-   const auto emu = CMSSMCKM_br_d_l_to_d_l::
+   const auto emu = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 0, 1, model,
                                                          qedqcd);
-   const auto mumu = CMSSMCKM_br_d_l_to_d_l::
+   const auto mumu = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
                                                          qedqcd);
    BOOST_CHECK_GT(std::abs(emu[5]), 1e-6 * std::abs(mumu[5]));
 
    // s -> d nu_e -> nu_mu and the opposite transitions of quarks and
    // neutrinos (hermitian conjugate operator)
-   const auto sd = CMSSMCKM_br_d_l_to_d_l::
+   const auto sd = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(1, 0, 0, 1, model,
                                                          qedqcd);
    BOOST_CHECK_GT(std::abs(sd[11]), 0.);
@@ -493,7 +493,7 @@ BOOST_AUTO_TEST_CASE(test_lepton_flavour_violation)
    BOOST_CHECK_CLOSE(CL.imag(), -sd[11].imag(), 1e-10);
    BOOST_CHECK(!j.at("values").contains("CL_sdnuenumu"));
 
-   const auto ds = CMSSMCKM_br_d_l_to_d_l::
+   const auto ds = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(0, 1, 1, 0, model,
                                                          qedqcd);
    BOOST_CHECK_CLOSE(ds[11].real(), sd[11].real(), 1e-6);
@@ -524,10 +524,10 @@ BOOST_AUTO_TEST_CASE(test_dipoles_b_to_d)
 
    wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 
-   const auto bs = CMSSMCKM_br_d_l_to_d_l::
+   const auto bs = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
                                                          qedqcd);
-   const auto bd = CMSSMCKM_br_d_l_to_d_l::
+   const auto bd = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 0, 1, 1, model,
                                                          qedqcd);
 
