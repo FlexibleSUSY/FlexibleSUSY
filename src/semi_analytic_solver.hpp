@@ -21,8 +21,11 @@
 
 #include "rg_flow.hpp"
 
+#include <functional>
 #include <memory>
 #include <vector>
+
+#include <Eigen/Core>
 
 /**
  * @file semi_analytic_solver.hpp
@@ -89,6 +92,9 @@ public:
    void set_running_precision(Two_scale_running_precision*);
    /// set initial guesser
    void set_initial_guesser(Initial_guesser*);
+   /// set access to the parameters damped in a second attempt
+   void set_outer_damping(std::function<Eigen::ArrayXd()>,
+                          std::function<void(const Eigen::ArrayXd&)>);
    /// solves the boundary value problem
    void solve();
 
@@ -145,6 +151,16 @@ private:
    Two_scale_running_precision* running_precision_calculator{nullptr}; ///< RG running precision calculator
    double running_precision{1.0e-3};           ///< RG running precision
    double scale{0.};                           ///< current scale
+   /// returns the parameters damped in the second attempt
+   std::function<Eigen::ArrayXd()> get_damped_parameters{};
+   /// sets the parameters damped in the second attempt
+   std::function<void(const Eigen::ArrayXd&)> set_damped_parameters{};
+
+   /// damping factor a of the second attempt: x <- x + a (g(x) - x)
+   static constexpr double damping_factor = 0.5;
+   /// maximum number of iterations of the damped attempt, relative to the
+   /// undamped one
+   static constexpr int damped_max_iterations_factor = 3;
 
    bool accuracy_goal_reached() const; ///< check if accuracy goal is reached
    void check_setup() const;           ///< check the setup
@@ -159,6 +175,7 @@ private:
       const std::vector<std::shared_ptr<Slider> >&) const; ///< sort the outer sliders w.r.t. scale
 
    void run_outer_sliders();           ///< run all outer iteration sliders
+   bool iterate(int, bool);            ///< (damped) iteration
 };
 
 } // namespace flexiblesusy
