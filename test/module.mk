@@ -351,6 +351,11 @@ TEST_SRC += \
 		$(DIR)/test_CMSSMCKM_br_d_l_to_d_l.cpp
 endif
 
+ifeq ($(WITH_CMSSMCKM) $(ENABLE_LIBRARYLINK) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
+TEST_META += \
+		$(DIR)/test_CMSSMCKM_librarylink.m
+endif
+
 ifeq ($(WITH_S3) $(ENABLE_COLLIER) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
 TEST_SRC += \
 		$(DIR)/test_S3_br_d_l_to_d_l.cpp

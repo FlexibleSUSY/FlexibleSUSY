@@ -230,14 +230,30 @@ PutExpression[expr:h_Symbol[args___], link_String] :=
     StringJoin[PutExpression[#, link]& /@ {args}];
 Utils`MakeUnknownInputDefinition[PutExpression];
 
-(* rule key -> Re(observable(0)), the key as written in the model file;
+(* rule key -> Re(observable(0)), the key as written in the model file
+   (by default the observable itself);
    for observables whose first entry is the real observable and the
-   others are Wilson coefficients (BrLTo3L, LToLConversion) *)
-PutFirstEntryOfObservable[obs_, link_String] :=
+   others are Wilson coefficients (BrLTo3L, LToLConversion, BrPToLNu,
+   BrLToLP) *)
+PutFirstEntryOfObservable[obs_, link_String, key_:Automatic] :=
     "MLPutFunction(" <> link <> ", \"Rule\", 2);\n" <>
-    PutExpression[obs, link] <>
+    PutExpression[If[key === Automatic, obs, key], link] <>
     "MLPutReal(" <> link <> ", Re(OBSERVABLE(" <>
     Observables`GetObservableName[obs] <> ")(0)));\n";
+
+(* rule key -> {"name" -> observable(index), ...} with complex entries, for
+   observables whose entries are Wilson coefficients (BrDLToDL, DeltaF2);
+   names is a list of {name, index} with the 0-based indices of the entries *)
+PutCoefficientsOfObservable[obs_, link_String, key_, names:{{_String, _Integer}..}] :=
+    "MLPutFunction(" <> link <> ", \"Rule\", 2);\n" <>
+    PutExpression[key, link] <>
+    "MLPutFunction(" <> link <> ", \"List\", " <> ToString[Length[names]] <> ");\n" <>
+    StringJoin[
+       ("MLPutFunction(" <> link <> ", \"Rule\", 2);\n" <>
+        "MLPutString(" <> link <> ", \"" <> #[[1]] <> "\");\n" <>
+        "MLPut(" <> link <> ", OBSERVABLE(" <> Observables`GetObservableName[obs] <>
+        ")(" <> ToString[#[[2]]] <> "));\n")& /@ names
+    ];
 
 PutObservable[obs_[sub_], type_, link_String, heads_:{}] :=
     PutObservable[sub, type, link, Join[heads, {obs}]];
