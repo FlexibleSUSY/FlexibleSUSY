@@ -148,6 +148,13 @@ New features
   clang++); now the largest takes 17 s and 1.3 GB (9 s and 0.6 GB with
   clang++).  The results don't change.
 
+* Faster code generation of the tree-level unitarity constraints
+  (``FSUnitarityConstraints = True``, the default) in models with many
+  scalars: the step takes about 30 s instead of 4.5 minutes in the
+  MRSSM2 and 4 s instead of 41 s in the NMSSM.  The generated
+  expressions can look different, but the results don't change (the
+  scattering matrices agree to 1e-16).
+
 * Faster calculation of the pole masses: the 1-loop self-energy matrices
   now calculate each loop function and each coupling once per matrix
   instead of once per matrix element.  A spectrum point (without decays)
