@@ -166,8 +166,15 @@ decays of the particle.  If a propagator can be on shell, the final state is
 the two-body decay followed by the decay of that particle, in the
 narrow-width approximation, and is left out: the contributions of its other,
 off-shell diagrams and their interference with the resonant one are then
-missing.  Final states with :math:`m_0 - m_1 - m_2 - m_3 < 10^{-6} m_0` are
-treated as closed.  The three-body decays are calculated after the two-body
+missing.  This matters when the on-shell channel is suppressed: e.g. for a
+bino-like :math:`\tilde\chi^0_1` and a wino-like :math:`\tilde\chi^0_2`
+about 100 GeV apart with a heavy higgsino (:math:`\mu = 3` TeV), the
+:math:`\tilde\chi^0_2\tilde\chi^0_1 Z` coupling is small, and with
+:math:`m_{\tilde e_L} = 240` (600) GeV
+:math:`\tilde\chi^0_2 \to \tilde\chi^0_1 e^+e^-` through selectrons is
+1800 (16) times what the :math:`Z` chain gives, so the width of
+:math:`\tilde\chi^0_2` is underestimated accordingly.  Final states with
+:math:`m_0 - m_1 - m_2 - m_3 < 10^{-6} m_0` are treated as closed.  The three-body decays are calculated after the two-body
 decays of all particles.  The propagators have the total two-body widths of
 the decay table, or for the Z boson, W boson and top quark, which aren't in
 it, their SM widths.  As in CalcHEP, a width is used only near the pole:
@@ -180,7 +187,10 @@ between :math:`2.7\, M\Gamma` and :math:`\sqrt{2.7^2 + 1}\, M\Gamma` at
 each phase-space point; FlexibleDecay decides for the whole diagram,
 because an integrand with kinks converges much more slowly, so the two
 differ only for a diagram that is partly near its pole.  SPheno
-uses no widths in these propagators; the constant
+uses no widths in these propagators, and for a final state with an on-shell
+propagator it drops only the terms with that propagator (its square and its
+interference with the other diagrams) and keeps the other diagrams; the
+constant
 ``use_propagator_widths`` in the generated ``<model>_decays.hpp``
 switches them off for such comparisons.  Where all two-body decays of a
 particle are closed, this is the same as in CalcHEP/micrOMEGAs, and in the
@@ -210,11 +220,13 @@ heavy neutrinos) count as BSM particles.  With :math:`Z \to \nu\bar\nu`,
 BR(:math:`Z \to \nu\bar\nu`) = 0.2 is added to the invisible width of the
 Higgs boson passed to HiggsTools and Lilith.
 
-Known limitations: near the threshold of a two-body decay (within a few
-widths of the propagator) the narrow-width approximation fails, and the width
-of the final state changes discontinuously at the threshold, from the
-three-body width below it to the two-body width times the branching ratio
-above it; loop-induced two-body decays of
+Known limitations: the width of a final state changes discontinuously at
+the threshold where a propagator can go on shell, from the three-body width
+below it to the two-body width times the branching ratio above it, which
+vanishes at the threshold; the narrow-width result reaches the full width
+only a few GeV above the threshold (set by the kinematics, not by the width
+of the propagator); off-shell diagrams of final states with an on-shell
+propagator are missing (see above); loop-induced two-body decays of
 fermions (e.g. :math:`\tilde\chi^0_2 \to \tilde\chi^0_1\gamma`) are not
 calculated; for small mass differences (:math:`\lesssim 1` GeV) the decays
 into quarks should be replaced by hadronic final states
