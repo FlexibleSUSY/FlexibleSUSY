@@ -3,6 +3,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "THDMII_input_parameters.hpp"
 #include "THDMII_two_scale_spectrum_generator.hpp"
 #include "decays/THDMII_decays.hpp"
 #include "decays/experimental_constraints.hpp"
@@ -12,8 +13,6 @@
 #include "physical_input.hpp"
 #include "spectrum_generator_settings.hpp"
 
-#include <algorithm>
-#include <cmath>
 #include <sstream>
 #include <string>
 #include <vector>
