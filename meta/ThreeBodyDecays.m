@@ -597,10 +597,11 @@ ThreeBodyDecaysFunctionName[particle_, scope_:""] :=
 CreateThreeBodyDecaysPrototypes[threeBodyDecays_List] :=
     StringJoin[("void " <> ThreeBodyDecaysFunctionName[First[#]] <> "(int);\n")& /@ threeBodyDecays];
 
-(* members, in the private part of the class *)
+(* members, in the private part of the class; shared_ptr keeps the class
+   copyable (the models are only set during calculate_decays()) *)
 CreateThreeBodyModelsMembers[threeBodyDecays_List] :=
     StringJoin[("/// models of the states of " <> ToString[First[#]] <> ", for the three-body decays\n" <>
-                "std::array<std::unique_ptr<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_interface>, " <>
+                "std::array<std::shared_ptr<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_interface>, " <>
                 ToString[TreeMasses`GetDimension[First[#]]] <> "> " <> Decays`ThreeBodyModelsName[First[#]] <> "{};\n")& /@
                threeBodyDecays];
 

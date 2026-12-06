@@ -176,7 +176,7 @@ With[{code = ThreeBodyDecays`CallThreeBodyDecaysFunctions[{Chi, Cha}]},
 ];
 TestEquality[ThreeBodyDecays`CallThreeBodyDecaysFunctions[{}], ""];
 TestEquality[StringContainsQ[ThreeBodyDecays`CreateThreeBodyModelsMembers[{{Chi, chiDecays}}],
-                             "std::array<std::unique_ptr<MSSM_mass_eigenstates_interface>, 4> three_body_models_Chi{};"], True];
+                             "std::array<std::shared_ptr<MSSM_mass_eigenstates_interface>, 4> three_body_models_Chi{};"], True];
 
 (* the propagators have the total widths of the two-body decays *)
 TestEquality[StringContainsQ[ThreeBodyDecays`Private`CreateThreeBodyWidthFunction[First[chiDecays]],

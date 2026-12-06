@@ -154,6 +154,9 @@ double CLASSNAME::get_alpha(@ModelName@_cxx_diagrams::context_base const&  conte
    return Sqr(unit_charge(context))/(4.*Pi);
 }
 
+// the copy constructor of the class is defaulted: the members must stay copyable
+static_assert(std::is_copy_constructible_v<CLASSNAME>);
+
 /**
  * Size of the thread pool for the three-body decays (FlexibleDecay[10], see
  * three_body::number_of_threads): 0 for one thread, then the tasks run in
