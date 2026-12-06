@@ -29,6 +29,10 @@
 #include "two_scale_solver.hpp"
 
 #include <algorithm>
+#include <functional>
+#include <utility>
+
+#include <Eigen/Core>
 
 /**
  * @file semi_analytic_solver.cpp
@@ -113,6 +117,17 @@ void RGFlow<Semi_analytic>::add_outer(Single_scale_matching* mc, Model* m1, Mode
  * the next, semianalytic step is applied. This is iterated until
  * either the maximum number of iterations is reached or the precision goal
  * is achieved (defined by the convergence_tester for the outer iteration).
+ *
+ * If the outer iteration doesn't converge and the parameters to damp
+ * have been set with set_outer_damping(), the solver starts again
+ * from the initial guess with a damped outer iteration, x <- x + a
+ * (g(x) - x), where x are these parameters (the EWSB output
+ * parameters) before and g(x) after the outer step.  This converges
+ * to solutions that are fixed points of the undamped iteration, but
+ * repulsive (the undamped iteration oscillates around them), e.g. at
+ * tree level close to the focus point, where the EWSB solution
+ * depends strongly on the scale.  Points at which the undamped
+ * iteration converges are not affected.
  */
 void RGFlow<Semi_analytic>::solve()
 {
@@ -126,30 +141,71 @@ void RGFlow<Semi_analytic>::solve()
    initial_guess();
 
    iteration = 0;
-   bool accuracy_reached = false;
-   // flag for non-convergence in iteration
-   bool no_conv_inner_iteration = false;
+
+   if (iterate(max_iterations, false)) {
+      VERBOSE_MSG("convergence reached after " << iteration << " iterations");
+      return;
+   }
+
+   if (get_damped_parameters && set_damped_parameters) {
+      VERBOSE_MSG("no convergence after "
+                  << iteration << " iterations, starting a damped iteration");
+      outer_convergence_tester->restart();
+      initial_guess();
+      if (iterate(damped_max_iterations_factor * max_iterations, true)) {
+         VERBOSE_MSG("convergence reached after " << iteration
+                                                  << " iterations");
+         return;
+      }
+   }
+
+   throw NoConvergenceError(max_iterations);
+}
+
+/**
+ * Runs at most max_it outer iterations.
+ *
+ * In a damped iteration the parameters set with set_outer_damping()
+ * are moved only by a fraction a of the outer step.  The convergence
+ * tester then compares two damped states, so its accuracy is a times
+ * the residual of the undamped map.
+ *
+ * @param max_it maximum number of iterations
+ * @param damped whether the outer iteration is damped
+ * @return true if the accuracy goal has been reached and the last
+ * inner iteration has converged
+ */
+bool RGFlow<Semi_analytic>::iterate(int max_it, bool damped)
+{
    RGFlow<Two_scale> inner_solver;
-   while (iteration < max_iterations && !accuracy_reached) {
+
+   for (int it = 0; it < max_it; ++it) {
       update_running_precision();
       // reset problem flags on each iteration step
       clear_problems();
-      no_conv_inner_iteration = false;
+      bool no_conv_inner_iteration = false;
       prepare_inner_iteration(inner_solver);
       try {
          inner_solver.solve();
       } catch (const NoConvergenceError&) {
          no_conv_inner_iteration = true;
       }
-      run_outer_sliders();
-      accuracy_reached = accuracy_goal_reached();
+      if (damped) {
+         const Eigen::ArrayXd x = get_damped_parameters();
+         run_outer_sliders();
+         set_damped_parameters(x +
+                               damping_factor * (get_damped_parameters() - x));
+      } else {
+         run_outer_sliders();
+      }
+      const bool accuracy_reached = accuracy_goal_reached();
       ++iteration;
+      if (accuracy_reached) {
+         return !no_conv_inner_iteration;
+      }
    }
 
-   if (!accuracy_reached || no_conv_inner_iteration)
-      throw NoConvergenceError(max_iterations);
-
-   VERBOSE_MSG("convergence reached after " << iteration << " iterations");
+   return false;
 }
 
 /**
@@ -272,6 +328,22 @@ void RGFlow<Semi_analytic>::set_initial_guesser(Initial_guesser* ig)
 }
 
 /**
+ * Sets the access to the parameters that are damped if the outer
+ * iteration doesn't converge (usually the EWSB output parameters).
+ * Without them (default), there is no damped second attempt.
+ *
+ * @param getter function that returns the parameters
+ * @param setter function that sets the parameters
+ */
+void RGFlow<Semi_analytic>::set_outer_damping(
+   std::function<Eigen::ArrayXd()> getter,
+   std::function<void(const Eigen::ArrayXd&)> setter)
+{
+   get_damped_parameters = std::move(getter);
+   set_damped_parameters = std::move(setter);
+}
+
+/**
  * Set RG running precision calculator.
  *
  * @param rp running precision calculator
@@ -356,6 +428,8 @@ void RGFlow<Semi_analytic>::reset()
    running_precision_calculator = nullptr;
    running_precision = 1.0e-3;
    scale = 0;
+   get_damped_parameters = nullptr;
+   set_damped_parameters = nullptr;
 }
 
 /**
