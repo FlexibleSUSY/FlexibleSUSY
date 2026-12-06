@@ -174,6 +174,9 @@ struct Width_result {
    double error{}; ///< estimate of the absolute error
 };
 
+/// default relative tolerance of the integration over the Dalitz region
+constexpr double default_rel_tolerance = 1e-4;
+
 /**
  * Partial width of F0 -> F1 F2 F3 (FFFF_width, averaged over the spin of
  * F0), S0 -> S1 F2 F3 (SFFS_width) or S0 -> F1 F2 V3 (SFFV_width, massive
@@ -183,19 +186,26 @@ struct Width_result {
  * go on shell inside the Dalitz region; otherwise std::invalid_argument is
  * thrown (see is_resonant).  The integration doesn't map resonance peaks yet,
  * so on-shell propagators with a narrow width are not integrated reliably.
+ *
+ * The integration stops when the error estimate is below rel_tolerance times
+ * the width or below abs_tolerance (in GeV), whichever is larger.  An absolute
+ * tolerance saves most of the run time spent on negligible channels.
  */
 Width_result FFFF_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
                         const Colour_matrix& colour = {},
-                        double rel_tolerance = 1e-4);
+                        double rel_tolerance = default_rel_tolerance,
+                        double abs_tolerance = 0.);
 Width_result SFFS_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
                         const Colour_matrix& colour = {},
-                        double rel_tolerance = 1e-4);
+                        double rel_tolerance = default_rel_tolerance,
+                        double abs_tolerance = 0.);
 Width_result SFFV_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
                         const Colour_matrix& colour = {},
-                        double rel_tolerance = 1e-4);
+                        double rel_tolerance = default_rel_tolerance,
+                        double abs_tolerance = 0.);
 
 } // namespace three_body
 } // namespace flexiblesusy

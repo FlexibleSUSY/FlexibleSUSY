@@ -207,6 +207,7 @@ struct Integration_parameters {
    Squared_amplitude* squared_amplitude{nullptr};
    gsl_integration_workspace* inner_workspace{nullptr};
    double rel_tolerance{};
+   double inner_abs_tolerance{}; ///< absolute tolerance of the s12 integral
    double s23_min{}, s23_max{};
    double s23{};
 };
@@ -257,8 +258,9 @@ double outer_integrand(double phi, void* params)
 
    double result = 0.;
    double error = 0.;
-   gsl_integration_qag(&inner, lo, hi, 0., p->rel_tolerance / 3., max_intervals,
-                       GSL_INTEG_GAUSS21, p->inner_workspace, &result, &error);
+   gsl_integration_qag(&inner, lo, hi, p->inner_abs_tolerance,
+                       p->rel_tolerance / 3., max_intervals, GSL_INTEG_GAUSS21,
+                       p->inner_workspace, &result, &error);
 
    return jacobian * result;
 }
@@ -272,7 +274,8 @@ Width_result width(const char* name, Coefficients coefficients,
                    std::size_t n_monomials, int n_spin,
                    const std::array<double, 4>& masses,
                    std::span<const Diagram> diagrams,
-                   const Colour_matrix& colour, double rel_tolerance)
+                   const Colour_matrix& colour, double rel_tolerance,
+                   double abs_tolerance)
 {
    Width_result result;
 
@@ -328,10 +331,24 @@ Width_result width(const char* name, Coefficients coefficients,
       gsl_integration_workspace_alloc(max_intervals),
       &gsl_integration_workspace_free);
 
+   const double norm =
+      1. / (256. * n_spin * std::pow(std::numbers::pi, 3) * m0 * m0 * m0);
+   // absolute tolerances of the integrals without the normalization; the
+   // Jacobian of the s23 substitution integrates to s23_max - s23_min, so the
+   // errors of the s12 integrals add up to at most a third of the outer one
+   const double outer_abs_tolerance = std::max(0., abs_tolerance) / norm;
+   const double inner_abs_tolerance =
+      outer_abs_tolerance / (3. * (s23_max - s23_min));
+
    Squared_amplitude sq(coefficients, n_monomials, masses, contributing,
                         colour);
-   Integration_parameters params{masses,        &sq,     inner_workspace.get(),
-                                 rel_tolerance, s23_min, s23_max};
+   Integration_parameters params{.masses = masses,
+                                 .squared_amplitude = &sq,
+                                 .inner_workspace = inner_workspace.get(),
+                                 .rel_tolerance = rel_tolerance,
+                                 .inner_abs_tolerance = inner_abs_tolerance,
+                                 .s23_min = s23_min,
+                                 .s23_max = s23_max};
 
    gsl_function outer;
    outer.function = &outer_integrand;
@@ -346,15 +363,14 @@ Width_result width(const char* name, Coefficients coefficients,
       return true;
    }();
    const int status = gsl_integration_qag(
-      &outer, 0., 0.5 * std::numbers::pi, 0., rel_tolerance, max_intervals,
-      GSL_INTEG_GAUSS21, outer_workspace.get(), &result.value, &result.error);
+      &outer, 0., 0.5 * std::numbers::pi, outer_abs_tolerance, rel_tolerance,
+      max_intervals, GSL_INTEG_GAUSS21, outer_workspace.get(), &result.value,
+      &result.error);
 
    if (status != GSL_SUCCESS) {
       result.error = std::max(result.error, std::abs(result.value));
    }
 
-   const double norm =
-      1. / (256. * n_spin * std::pow(std::numbers::pi, 3) * m0 * m0 * m0);
    result.value *= norm;
    result.error *= norm;
 
@@ -461,18 +477,20 @@ double SFFS_squared_amplitude(const std::array<double, 4>& masses, double s12,
 
 Width_result FFFF_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
-                        const Colour_matrix& colour, double rel_tolerance)
+                        const Colour_matrix& colour, double rel_tolerance,
+                        double abs_tolerance)
 {
    return width("FFFF_width", &FFFF_coefficients, 6, 2, masses, diagrams,
-                colour, rel_tolerance);
+                colour, rel_tolerance, abs_tolerance);
 }
 
 Width_result SFFS_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
-                        const Colour_matrix& colour, double rel_tolerance)
+                        const Colour_matrix& colour, double rel_tolerance,
+                        double abs_tolerance)
 {
    return width("SFFS_width", &SFFS_coefficients, 6, 1, masses, diagrams,
-                colour, rel_tolerance);
+                colour, rel_tolerance, abs_tolerance);
 }
 
 double SFFV_squared_amplitude(const std::array<double, 4>& masses, double s12,
@@ -485,14 +503,15 @@ double SFFV_squared_amplitude(const std::array<double, 4>& masses, double s12,
 
 Width_result SFFV_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
-                        const Colour_matrix& colour, double rel_tolerance)
+                        const Colour_matrix& colour, double rel_tolerance,
+                        double abs_tolerance)
 {
    if (!(masses[3] > 0.)) {
       throw std::invalid_argument(
          "SFFV_width: the vector boson must be massive");
    }
    return width("SFFV_width", &SFFV_coefficients, 10, 1, masses, diagrams,
-                colour, rel_tolerance);
+                colour, rel_tolerance, abs_tolerance);
 }
 
 } // namespace three_body

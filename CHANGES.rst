@@ -67,7 +67,9 @@ New features
   Z -> nu nubar is added to the invisible width of the Higgs boson passed
   to HiggsTools and Lilith.  The three-body decays are calculated in
   parallel (new entry ``FlexibleDecay[10]``: number of threads, default
-  0 = automatic from the available cores and the load).
+  0 = automatic from the available cores and the load).  The widths are
+  integrated to 1e-4 relative precision, or to 1e-6 of the two-body width
+  of the decaying particle, whichever is larger.
 
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM

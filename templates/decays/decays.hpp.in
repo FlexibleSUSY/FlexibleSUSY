@@ -122,6 +122,9 @@ private:
    /// widths in the propagators of the three-body decays (false: zero
    /// widths, as in SPheno)
    static constexpr bool use_propagator_widths {true};
+   /// absolute integration tolerance of the three-body widths, relative to
+   /// the two-body width of the decaying state (0: relative tolerance only)
+   static constexpr double three_body_negligible_width {1e-6};
    unsigned number_of_three_body_threads(unsigned) const;
    /// guards neutral_higgs_effc in the three-body decays (static: the
    /// class stays copyable)

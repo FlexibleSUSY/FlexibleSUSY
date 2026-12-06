@@ -286,6 +286,27 @@ BOOST_AUTO_TEST_CASE(test_SFFS_width)
    BOOST_CHECK_LT(width.error, 1e-6 * width.value);
 }
 
+// an absolute tolerance stops the integration early, within that tolerance
+BOOST_AUTO_TEST_CASE(test_width_absolute_tolerance)
+{
+   const std::array<double, 4> masses{700., 150., 40., 9.};
+   const double expected = 0.0014909544748263628;
+
+   // negligible absolute tolerance: the relative one decides
+   const auto tight = SFFS_width(masses, sffs_diagrams(0.), {}, 1e-8, 1e-20);
+   BOOST_CHECK_CLOSE_FRACTION(tight.value, expected, 1e-5);
+
+   for (const double abs_tolerance : {1e-8, 1e-6, 1e-4, 1e-2}) {
+      const auto width =
+         SFFS_width(masses, sffs_diagrams(0.), {}, 1e-8, abs_tolerance);
+      BOOST_TEST_MESSAGE("abs_tolerance = " << abs_tolerance
+                                            << ": width = " << width.value
+                                            << " +- " << width.error);
+      BOOST_CHECK_LE(std::abs(width.value - expected),
+                     abs_tolerance + 1e-5 * expected);
+   }
+}
+
 namespace
 {
 

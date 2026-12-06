@@ -149,8 +149,15 @@ couplings are those of the two-body decays.  They are written to the
 count in the total widths and branching ratios.  They make the calculation
 of the decays slower: in the MSSM with three-body decays of all sfermions,
 neutralinos, charginos, the gluino and the Higgs bosons, the spectrum and
-decays of a point with a compressed electroweakino spectrum took 0.25 s
-instead of 0.06 s (one thread).
+decays of a point with a compressed electroweakino spectrum took 0.15 s
+instead of 0.06 s (one thread).  The widths are integrated to a relative
+precision of :math:`10^{-4}`, or to :math:`10^{-6}` of the two-body width
+of the decaying particle, whichever is larger: channels with branching
+ratios below about :math:`10^{-6}`, which took most of the run time, have
+only this absolute precision.  The constant ``three_body_negligible_width``
+in the generated ``<model>_decays.hpp`` sets this fraction (0: relative
+precision only).  Particles without open two-body decays are integrated to
+the relative precision.
 
 A three-body final state is calculated if none of its propagators can be on
 shell, i.e. if for no propagator both the two-body decay into it and its decay

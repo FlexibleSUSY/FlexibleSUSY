@@ -367,7 +367,8 @@ ThreeBodyWidthArguments[FSThreeBodyDecay[initial_, finalState_List, __], qualifi
            "const " <> If[qualified, ns <> "::", ""] <> "context_base& context, " <>
            "typename cxx_diagrams::field_indices<" <> field[initial] <> ">::type const& idx_0" <>
            StringJoin[MapIndexed[", typename cxx_diagrams::field_indices<" <> field[#1] <> ">::type const& idx_" <>
-                                 ToString[First[#2]]&, finalState]]
+                                 ToString[First[#2]]&, finalState]] <>
+           ", double abs_tolerance"
           ];
 
 CreateThreeBodyWidthPrototype[decay_FSThreeBodyDecay] :=
@@ -469,7 +470,7 @@ CreateThreeBodyWidthFunction[decay:FSThreeBodyDecay[initial_, finalState_List, d
                   "}\n\n" <>
                   ColourMatrixCode[colour] <> "\n" <>
                   "return three_body::" <> DecayClass[initial, finalState] <>
-                     "_width(masses, diagrams, colour).value;\n";
+                     "_width(masses, diagrams, colour, three_body::default_rel_tolerance, abs_tolerance).value;\n";
            "std::optional<double> " <> ThreeBodyWidthName[decay, "CLASSNAME"] <> "(" <>
               ThreeBodyWidthArguments[decay] <> ") const\n{\n" <> TextFormatting`IndentText[body] <> "}\n"
           ];
@@ -553,7 +554,7 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __], gate_S
                                    StringRiffle[("(" <> # <> " ? 1 : 0)")& /@ same, " + "] <>
                                    "; return n_equal == 3 ? 1./6. : (n_equal == 1 ? 0.5 : 1.); }()"]];
            body = body <>
-                  "const auto width = " <> ThreeBodyWidthName[decay] <> "(context, in_idx, out_idx_1, out_idx_2, out_idx_3);\n" <>
+                  "const auto width = " <> ThreeBodyWidthName[decay] <> "(context, in_idx, out_idx_1, out_idx_2, out_idx_3, abs_tolerance);\n" <>
                   "if (width) {\n" <>
                   TextFormatting`IndentText[
                      "const double partial_width = " <> symmetry <> "*(*width);\n" <>
@@ -619,7 +620,9 @@ CreateThreeBodyDecaysFunction[{particle_, decays_List}] :=
                   "if (!dec_model) {\n" <> TextFormatting`IndentText["return;\n"] <> "}\n" <>
                   "context_base context {dec_model.get()};\n" <>
                   "auto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
-                     "_decays(" <> If[dim > 1, "gI1", ""] <> ");\n\n" <>
+                     "_decays(" <> If[dim > 1, "gI1", ""] <> ");\n" <>
+                  "// absolute integration tolerance, from the two-body width\n" <>
+                  "const double abs_tolerance = three_body_negligible_width*decays.get_total_width();\n\n" <>
                   CallThreeBodyDecays[decays] <>
                   "\n" <> Decays`ThreeBodyModelsName[particle] <> ".at(gI1).reset();\n";
            "void " <> ThreeBodyDecaysFunctionName[particle, "CLASSNAME"] <> "(int gI1)\n{\n" <>
