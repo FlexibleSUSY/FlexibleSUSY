@@ -341,13 +341,66 @@ This will result in an output like
 Other flavio observables can be given after the file name; arguments such as
 a :math:`q^2` bin are appended with colons, e.g. ``'<Rmue>(B+->Kll):1.1:6'``.
 
+**Global likelihood with smelli.**
+With the option ``--smelli`` the script calculates the global likelihood of
+the point with smelli_ [1810.07698]_, which combines several hundred flavour
+measurements (and, for SMEFT input, electroweak precision data) with their
+correlations. Install it with ``pip install smelli``. The coefficients are
+given to smelli in the weak effective theory at the scale written in the
+``.json`` file, from where they are run to the scales of the measurements
+(the electroweak precision likelihood ``likelihood_lept.yaml`` doesn't depend
+on them and is zero).
+
+.. code-block:: bash
+
+    python3 /path/to/calc_flavio_observables.py --smelli --pulls 3 WC_CMSSMCKM.json
+
+prints, for each likelihood of smelli and in total, the difference of the
+log-likelihood to the Standard Model and :math:`\Delta\chi^2 = -2\Delta\log L`
+(negative values mean that the point fits the data better than the Standard
+Model), and the three observables with the largest pulls from their measurements
+(in standard deviations, column ``pull exp.``):
+
+.. code-block:: text
+
+    likelihood                        Delta log L  Delta chi^2
+    fast_likelihood_quarks.yaml            0.7779      -1.5559
+    fast_likelihood_leptons.yaml          -0.0063       0.0127
+    likelihood_lept.yaml                   0.0000      -0.0000
+    likelihood_rd_rds.yaml                -0.0791       0.1582
+    likelihood_lfu_fccc.yaml               0.0068      -0.0135
+    likelihood_lfu_fcnc.yaml               0.0022      -0.0044
+    likelihood_bcpv.yaml                  -0.0003       0.0006
+    likelihood_bqnunu.yaml                -0.0055       0.0110
+    likelihood_lfv.yaml                    0.0000      -0.0000
+    global                                 0.6957      -1.3914
+
+                                            th. unc.    experiment     exp. unc.        theory  pull exp.   pull SM
+    (<dBR/dq2>(B+->Kmumu), 4.0, 5.0)    2.451738e-09  2.210667e-08  1.777983e-09  3.514118e-08   4.303847 -0.556106
+    (<BR>(D0->pienu), 2, 2.98)          1.455737e-05  3.275710e-04  1.972809e-05  2.255619e-04   4.160641 -0.077286
+    (<dBR/dq2>(Bs->phimumu), 2.5, 4.0)  6.273832e-09  2.344502e-08  2.856436e-09  5.118212e-08   4.023667 -0.431173
+
+(here for the CMSSMCKM point of ``models/CMSSMCKM/LesHouches.in.CMSSMCKM``).
+The other columns are explained in the smelli documentation.
+Setting up the likelihood takes about 15 s and the evaluation of a point about
+30 s. smelli estimates the experimental covariances by Monte Carlo, so the
+likelihood changes in the second decimal place from one run to the next.
+For a scan, call smelli from Python and set up ``smelli.GlobalLikelihood(eft='WET', basis='flavio')``
+only once; then each point needs only ``parameter_point(wilson.Wilson.load_wc(open(file)))``.
+Observables given on the command line are calculated as well; without them,
+``--smelli`` doesn't print the default flavio observables.
+
 .. [1008.0762] Flavour Les Houches Accord, `arxiv:1008.0762 <https://arxiv.org/abs/1008.0762>`_
 .. [1712.05298] WCxf, `arxiv:1712.05298 <https://arxiv.org/abs/1712.05298>`_
+.. [1810.07698] smelli, `arxiv:1810.07698 <https://arxiv.org/abs/1810.07698>`_
 .. [2402.14630] NPointFunctions, `CPC 302 (2024) 109244 <https://inspirehep.net/literature/2760779>`_ [`arxiv:2402.14630 <https://arxiv.org/abs/2402.14630>`_]
 
 .. _flavio: https://flav-io.github.io/
 
+.. _smelli: https://github.com/smelli/smelli
+
 .. _here: https://flav-io.github.io/docs/installation.html
+
 ++++++++++++++++++++++++++++++++++++++++++++
 Meson mixing (:math:`\Delta F = 2`)
 ++++++++++++++++++++++++++++++++++++++++++++

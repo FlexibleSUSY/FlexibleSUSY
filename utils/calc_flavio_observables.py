@@ -4,7 +4,7 @@ that FlexibleSUSY writes to WC_<model>.json (WCxf format, flavio basis).
 
 Usage:
 
-   calc_flavio_observables.py WC_<model>.json [observable ...]
+   calc_flavio_observables.py [--smelli] [--pulls N] WC_<model>.json [observable ...]
 
 An observable that depends on arguments, e.g. a q^2 bin, is given as
 name:arg1:arg2, e.g. '<Rmue>(B+->Kll):1.1:6'. Without observables, one or
@@ -18,6 +18,15 @@ tau -> rho l, pi l, K l). Each observable is printed
 with its Standard Model prediction and the ratio of the two (if the
 Standard Model prediction isn't zero).
 Requires the flavio and wilson packages.
+
+With --smelli, the global likelihood of the point is calculated with smelli
+instead (or in addition, if observables are given): for each likelihood of
+smelli and in total, the difference of the log-likelihood to the Standard
+Model, Delta log L, and Delta chi^2 = -2 Delta log L (negative values mean
+a better fit than the Standard Model). With --pulls N, the N observables
+with the largest pulls from the experimental values are printed as well.
+Requires the smelli package; setting up the likelihood takes about 15 s and
+the evaluation of a point about 30 s.
 
 Coefficients that are missing in the file are taken as zero by flavio:
 R_K and R_K* need the coefficients of b -> s mu mu and b -> s e e, and the
@@ -95,16 +104,51 @@ def parse_observable(text):
     return name, [float(a) for a in args]
 
 
+def print_observables(coeffs, observables):
+    """Prints the prediction of each flavio observable, its Standard Model
+    prediction and the ratio of the two"""
+    import flavio
+
+    for obs in observables:
+        name, obs_args = parse_observable(obs)
+        np_value = flavio.np_prediction(name, coeffs, *obs_args)
+        sm_value = flavio.sm_prediction(name, *obs_args)
+        ratio = f'{np_value/sm_value:.6f}' if sm_value != 0 else '-'
+        print(f'{obs:24s} = {np_value:.6e}   SM: {sm_value:.6e}'
+              f'   ratio: {ratio}')
+
+
+def print_likelihood(coeffs, pulls):
+    """Prints the global likelihood of smelli relative to the Standard
+    Model and, if pulls > 0, the observables with the largest pulls"""
+    import smelli
+
+    likelihood = smelli.GlobalLikelihood(eft='WET', basis='flavio')
+    point = likelihood.parameter_point(coeffs)
+    print(f'{"likelihood":32s} {"Delta log L":>12s} {"Delta chi^2":>12s}')
+    for name, value in point.log_likelihood_dict().items():
+        print(f'{name:32s} {value:12.4f} {-2*value:12.4f}')
+    if pulls > 0:
+        table = point.obstable().head(pulls)
+        print()
+        print(table.to_string())
+
+
 def main():
     """Main program"""
     parser = argparse.ArgumentParser(
         description=__doc__.split('\n\n', maxsplit=1)[0])
     parser.add_argument('json_file', help='WCxf file written by FlexibleSUSY')
-    parser.add_argument('observables', nargs='*', default=DEFAULT_OBSERVABLES,
-                        help='flavio observables (default: %(default)s)')
+    parser.add_argument('observables', nargs='*',
+                        help='flavio observables (default without --smelli: '
+                        + ', '.join(DEFAULT_OBSERVABLES) + ')')
+    parser.add_argument('--smelli', action='store_true',
+                        help='calculate the global likelihood with smelli')
+    parser.add_argument('--pulls', type=int, default=0, metavar='N',
+                        help='with --smelli: print the N observables with the '
+                        'largest pulls')
     args = parser.parse_args()
 
-    import flavio
     from wilson import Wilson
 
     try:
@@ -113,13 +157,10 @@ def main():
     except OSError as error:
         sys.exit(f'error: cannot read {args.json_file}: {error}')
 
-    for obs in args.observables:
-        name, obs_args = parse_observable(obs)
-        np_value = flavio.np_prediction(name, coeffs, *obs_args)
-        sm_value = flavio.sm_prediction(name, *obs_args)
-        ratio = f'{np_value/sm_value:.6f}' if sm_value != 0 else '-'
-        print(f'{obs:24s} = {np_value:.6e}   SM: {sm_value:.6e}'
-              f'   ratio: {ratio}')
+    if args.observables or not args.smelli:
+        print_observables(coeffs, args.observables or DEFAULT_OBSERVABLES)
+    if args.smelli:
+        print_likelihood(coeffs, args.pulls)
 
 
 if __name__ == '__main__':

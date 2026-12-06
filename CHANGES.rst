@@ -117,6 +117,10 @@ New features
   BR(B+->Knunu), BR(K+->pinunu)), or any flavio observable given on the
   command line.  It replaces ``utils/calc_b_to_s_gamma.py``, which only
   calculated BR(B->Xsgamma) and has been removed.
+  With ``--smelli``, it calculates the global likelihood of the point
+  relative to the Standard Model with smelli (Delta chi^2 in total and for
+  each group of measurements), and with ``--pulls N`` it prints the N
+  observables that deviate most from their measurements.
 
 * New model file MSSMCKM: the MSSM with the CKM matrix of the input
   (``VCKMIN``), the soft-breaking parameters given at the scale Qin
