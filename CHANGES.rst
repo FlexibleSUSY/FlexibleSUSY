@@ -122,6 +122,12 @@ New features
   each group of measurements), and with ``--pulls N`` it prints the N
   observables that deviate most from their measurements.
 
+* The script ``utils/calc_eos_observables.py`` calculates b -> s gamma,
+  b -> s l l and b -> c l nu observables (BR(B->Xsgamma), BR(Bs->mumu),
+  R_K, R_K*, BR(B->K(*)mumu), R(D), R(D*)) with EOS from
+  ``WC_<model>.json``, as an alternative to flavio with independent hadronic
+  input.
+
 * New model file MSSMCKM: the MSSM with the CKM matrix of the input
   (``VCKMIN``), the soft-breaking parameters given at the scale Qin
   (``EXTPAR 0``) in the super-CKM basis (blocks ``MSQ2IN``, ``TUIN``, ...,

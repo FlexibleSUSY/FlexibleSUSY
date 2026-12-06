@@ -390,14 +390,51 @@ only once; then each point needs only ``parameter_point(wilson.Wilson.load_wc(op
 Observables given on the command line are calculated as well; without them,
 ``--smelli`` doesn't print the default flavio observables.
 
+**Observables with EOS.**
+The same file can be used with EOS_ [2111.15428]_, an independent code with
+its own hadronic input (form factors, non-local contributions). The script
+``utils/calc_eos_observables.py`` runs the coefficients to 4.2 GeV and
+translates them to the EOS basis with wilson, adds them to the Standard Model
+values of EOS and calculates BR(B -> X_s gamma), BR(B_s -> mu mu), R_K, R_K*,
+the B -> K(*) mu mu branching ratios in the bin 1.1 < q^2 < 6 GeV^2, R(D)
+and R(D*). Install EOS with ``pip install eoshep``; then
+
+.. code-block:: bash
+
+    python3 /path/to/calc_eos_observables.py WC_CMSSMCKM.json
+
+prints (here for the CMSSMCKM point above)
+
+.. code-block:: text
+
+    B->X_sgamma::BR(E_min)@NLO   = 3.432761e-04   SM: 3.365325e-04   ratio: 1.020038
+    B_q->ll::BR                  = 3.338947e-09   SM: 3.347845e-09   ratio: 0.997342
+    B->Kll::R_K                  = 1.000766e+00   SM: 1.000765e+00   ratio: 1.000001
+    B->K^*ll::R_K^*              = 9.963897e-01   SM: 9.963755e-01   ratio: 1.000014
+    B->Kll::BR                   = 1.548439e-07   SM: 1.553312e-07   ratio: 0.996863
+    B->K^*ll::BR                 = 1.882840e-07   SM: 1.885432e-07   ratio: 0.998625
+    B->Dlnu::R_D                 = 2.950641e-01   SM: 2.956162e-01   ratio: 0.998132
+    B->D^*lnu::R_D^*             = 2.539658e-01   SM: 2.540017e-01   ratio: 0.999859
+
+The ratios to the Standard Model agree with those of flavio to about 1e-4
+(1e-3 for B -> K* mu mu), while the predictions themselves differ by the
+different hadronic input of the two codes. wilson doesn't translate the
+coefficients of meson mixing and of b -> s nu nu to the EOS basis, so these
+are only available with flavio. To calculate other EOS observables, add them
+to the list ``OBSERVABLES`` in the script, with their kinematic variables and
+options (see the EOS documentation).
+
 .. [1008.0762] Flavour Les Houches Accord, `arxiv:1008.0762 <https://arxiv.org/abs/1008.0762>`_
 .. [1712.05298] WCxf, `arxiv:1712.05298 <https://arxiv.org/abs/1712.05298>`_
+.. [2111.15428] EOS, `arxiv:2111.15428 <https://arxiv.org/abs/2111.15428>`_
 .. [1810.07698] smelli, `arxiv:1810.07698 <https://arxiv.org/abs/1810.07698>`_
 .. [2402.14630] NPointFunctions, `CPC 302 (2024) 109244 <https://inspirehep.net/literature/2760779>`_ [`arxiv:2402.14630 <https://arxiv.org/abs/2402.14630>`_]
 
 .. _flavio: https://flav-io.github.io/
 
 .. _smelli: https://github.com/smelli/smelli
+
+.. _EOS: https://eos.github.io/
 
 .. _here: https://flav-io.github.io/docs/installation.html
 
