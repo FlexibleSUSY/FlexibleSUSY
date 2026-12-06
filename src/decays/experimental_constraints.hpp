@@ -35,6 +35,7 @@
 #include "spectrum_generator_settings.hpp"
 #include "decays/flexibledecay_settings.hpp"
 
+#include <complex>
 #include <map>
 #include <optional>
 #include <string>
@@ -133,6 +134,44 @@ struct ChargedHiggsInput {
    LHC_cxn cxn_pair{}; ///< non-resonant pp -> H^+ H^- (or H^++ H^--)
    std::vector<Charged_partner> charged_partners{};
 };
+
+/**
+ * @brief SM couplings at the decay scale of a charged Higgs boson, to
+ * which its couplings to quarks are normalized.
+ *
+ * They are those of the SM that the decoupling scheme of the decays
+ * matches to, not of the BSM model, where v or M_W can get extra
+ * contributions (e.g. from the vev of an SU(2) triplet).
+ */
+struct SM_reference_couplings {
+   double yt{}; ///< top Yukawa coupling, m_t = yt v/√2
+   double yb{}; ///< bottom Yukawa coupling, m_b = yb v/√2
+   double g2{}; ///< SU(2)_L gauge coupling
+   double gY{}; ///< U(1)_Y gauge coupling (not GUT normalized)
+};
+
+/// Γ(t -> H^+ b) at tree level for the interaction
+/// b̄ (c_L P_L + c_R P_R) t H^- + h.c.
+double width_t_to_Hb(double mt, double mb, double mH, std::complex<double> cL,
+                     std::complex<double> cR);
+
+/// Γ(t -> W^+ b) in the SM at tree level, for m_b = 0
+double width_t_to_Wb(double mt, double mW, double GF, double abs_Vtb);
+
+/// σ(e+ e- -> H^+ H^-) relative to that of the charged Higgs of a 2HDM,
+/// from the s-channel photon and Z exchange.  pL and pR are
+/// g(Z e_X e_X) g(Z H^+ H^-) / [g(γ e e) g(γ H^+ H^-)] for left- and
+/// right-handed electrons (X = L, R); sw2 is sin^2 θ_W.
+double lep_charged_pair_ratio(double pL, double pR, double sw2, double mZ);
+
+/**
+ * Sets ChargedHiggsInput::br_t_to_Hb of the singly charged states,
+ * given the widths Γ(t -> H_i^+ b) in the same order and Γ(t -> W b).
+ * The total width of the top quark is the sum of these.
+ */
+void set_br_t_to_Hb(std::vector<ChargedHiggsInput>&,
+                    std::vector<double> const& widths_t_to_Hb,
+                    double width_t_to_Wb);
 
 #ifdef ENABLE_HIGGSTOOLS
 /// adds the neutral and charged states to HiggsTools' predictions and

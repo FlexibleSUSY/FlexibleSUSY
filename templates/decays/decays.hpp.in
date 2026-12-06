@@ -38,6 +38,7 @@
 #include "decays/flexibledecay_settings.hpp"
 #include "decays/decay_amplitudes.hpp"
 #include "decays/decay.hpp"
+#include "decays/experimental_constraints.hpp"
 #include "logger.hpp"
 #include "lowe.h"
 #include "physical_input.hpp"
@@ -82,6 +83,8 @@ public:
    void clear_problems();
    void calculate_decays();
    EffectiveCoupling_list get_neutral_higgs_effc() const {return neutral_higgs_effc;};
+   /// input of HiggsTools for the charged Higgs bosons
+   const std::vector<ChargedHiggsInput>& get_charged_higgs_input() const { return charged_higgs_input; }
    std::vector<std::tuple<int, int, int, double, std::string>> get_effhiggscouplings_block_input() const {
       return effhiggscouplings_block_input;
    }
@@ -117,10 +120,16 @@ private:
    @ModelName@_decay_table decay_table{};
    FlexibleDecay_problems problems{};
    EffectiveCoupling_list neutral_higgs_effc {};
+   /// input of HiggsTools for the charged Higgs bosons; each is written
+   /// by its decay function, in its own slot, as they can run in parallel
+   std::vector<ChargedHiggsInput> charged_higgs_input{};
+   /// Γ(t -> H_i^+ b), in the order of charged_higgs_input
+   std::vector<double> widths_t_to_Hb{};
    /// SM initialised from qedqcd, shared by the decays of all particles
    std::shared_ptr<const standard_model::Standard_model> initialised_sm{};
 
    standard_model::Standard_model const& get_initialised_sm();
+   void finalize_charged_higgs_input();
    double get_decay_scale(double) const;
 
    template<typename FieldIn, typename FieldOut1, typename FieldOut2>

@@ -2312,6 +2312,8 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            With[{Wm = If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, TreeMasses`GetWBoson[], Susyno`LieGroups`conj[TreeMasses`GetWBoson[]]]},
               AppendTo[decaysVertices, {TreeMasses`GetHiggsBoson[], Susyno`LieGroups`conj[Wm], Wm}]
            ];
+           (* vertices of the input of HiggsTools for the charged Higgs boson *)
+           decaysVertices = DeleteDuplicates @ Join[decaysVertices, Decays`ChargedHiggsInputVertices[decayParticles]];
 
            enableDecaysCalculationThreads = False;
            callAllDecaysFunctions = Decays`CallDecaysCalculationFunctions[decayParticles, enableDecaysCalculationThreads];
@@ -2357,6 +2359,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                             "@decaysListGettersFunctions@" -> decaysListGettersFunctions,
                             "@initDecayTable@" -> IndentText[WrapLines[initDecayTable]],
                             "@numberOfDecayParticles@" -> ToString[numberOfDecayParticles],
+                            "@numberOfChargedHiggsInputs@" -> ToString[Decays`NumberOfChargedHiggsInputs[decayParticles]],
                             "@create_BSM_particle_list@" -> Last@bsmParticleAliasList,
                             "@gs_name@" -> ToString[TreeMasses`GetStrongCoupling[]],
                             "@solver@" -> solver,
@@ -2879,7 +2882,7 @@ IndentText[
 #ifdef ENABLE_HIGGSTOOLS
 if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools)) {
          std::tie(hs, higgsbounds_v) =
-            call_higgstools(effc, physical_input, higgsbounds_dataset, higgssignals_dataset);
+            call_higgstools(effc, decays.get_charged_higgs_input(), physical_input, higgsbounds_dataset, higgssignals_dataset);
 }
 #endif
 #ifdef ENABLE_LILITH

@@ -186,6 +186,23 @@ The entries are:
    The results are printed in the blocks ``HIGGSBOUNDS`` and ``HIGGSSIGNALS``.
    The HiggsBounds and HiggsSignals datasets are given on the command line with
    ``--higgsbounds-dataset=<directory>`` and ``--higgssignals-dataset=<directory>``.
+   Besides the neutral Higgs bosons, HiggsBounds gets the singly charged Higgs boson
+   of the model (SARAH's ``ChargedHiggs``), if its decays are calculated, with
+   its decays and
+
+   * BR(t → H⁺b), from the tree-level widths Γ(t → H⁺b) and Γ(t → W⁺b),
+   * its couplings to t b̄ normalized to the SM Yukawa couplings (κ_t, κ_b of
+     arXiv:2006.06007), for pp → H^± t b,
+   * its couplings to the light quarks (arXiv:2109.10366), for q q̄' → H^±,
+   * the cross section of e⁺e⁻ → H⁺H⁻ at LEP relative to that of a 2HDM,
+     from s-channel photon and Z exchange,
+   * its coupling to W^± and a neutral Higgs boson φ, for pp → H^± φ.
+
+   The couplings are evaluated at the decay scale of the charged Higgs boson and
+   normalized to those of the SM the decoupling scheme matches to.
+   Other production modes (vector-boson fusion, H^± W, H^± Z, pp → H⁺H⁻) are
+   not included, as HiggsTools has no cross sections for them; nor are
+   doubly charged scalars.
 #. Call Lilith (0 = no, 1 = yes; default 0).
    The Lilith database is given on the command line with ``--lilith-db=<file>``.
 #. Use the Higgs mixing matrices of the pole masses instead of the tree-level ones

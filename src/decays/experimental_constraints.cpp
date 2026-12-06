@@ -34,6 +34,7 @@
 #include "decays/standard_model_decays.hpp"
 #include "error.hpp"
 #include "logger.hpp"
+#include "wrappers.hpp"
 
 #include <gsl/gsl_min.h>
 #include <gsl/gsl_errno.h>
@@ -41,6 +42,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <complex>
+#include <cstddef>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -302,6 +306,69 @@ double chi2_to_pval(double chi2BSM, double chi2SM, int d) {
    boost::math::chi_squared dist(d);
    const double pval = chi2BSM<=chi2SM ? 1 : boost::math::cdf(complement(dist, chi2BSM-chi2SM));
    return pval;
+}
+
+double width_t_to_Hb(double mt, double mb, double mH, std::complex<double> cL,
+                     std::complex<double> cR)
+{
+   if (mt <= mb + mH) {
+      return 0.;
+   }
+   const double p =
+      std::sqrt(Sqr(Sqr(mt) - Sqr(mb) - Sqr(mH)) - 4. * Sqr(mb * mH)) /
+      (2. * mt);
+   // sum over the spins of b, average over those of t (the colour
+   // factor is 1)
+   const double M2 =
+      0.5 * ((std::norm(cL) + std::norm(cR)) * (Sqr(mt) + Sqr(mb) - Sqr(mH)) +
+             4. * mt * mb * std::real(cL * std::conj(cR)));
+   return p / (8. * Pi * Sqr(mt)) * M2;
+}
+
+double width_t_to_Wb(double mt, double mW, double GF, double abs_Vtb)
+{
+   if (mt <= mW) {
+      return 0.;
+   }
+   const double x = Sqr(mW / mt);
+   return GF * Cube(mt) / (8. * Sqrt(2.) * Pi) * Sqr(abs_Vtb) * Sqr(1. - x) *
+          (1. + 2. * x);
+}
+
+double lep_charged_pair_ratio(double pL, double pR, double sw2, double mZ)
+{
+   // centre-of-mass energy of the LEP searches
+   constexpr double sqrt_s = 200.;
+   const double s = Sqr(sqrt_s);
+   const double propagator_ratio = s / (s - Sqr(mZ));
+   const auto sigma = [propagator_ratio](double pl, double pr) {
+      return Sqr(1. + pl * propagator_ratio) + Sqr(1. + pr * propagator_ratio);
+   };
+   // charged Higgs of a 2HDM (T_3 = 1/2, Q = 1) and electrons in the SM
+   const double cw2 = 1. - sw2;
+   const double pL_2HDM = Sqr(0.5 - sw2) / (sw2 * cw2);
+   const double pR_2HDM = -(0.5 - sw2) / cw2;
+   return sigma(pL, pR) / sigma(pL_2HDM, pR_2HDM);
+}
+
+void set_br_t_to_Hb(std::vector<ChargedHiggsInput>& charged_input,
+                    std::vector<double> const& widths_t_to_Hb,
+                    double width_t_to_Wb)
+{
+   if (widths_t_to_Hb.size() != charged_input.size()) {
+      throw SetupError(
+         "set_br_t_to_Hb: " + std::to_string(widths_t_to_Hb.size()) +
+         " widths for " + std::to_string(charged_input.size()) +
+         " charged states");
+   }
+   double width_t = width_t_to_Wb;
+   for (const double w : widths_t_to_Hb) {
+      width_t += w;
+   }
+   for (std::size_t i = 0; i < charged_input.size(); ++i) {
+      charged_input[i].br_t_to_Hb =
+         width_t > 0. ? widths_t_to_Hb[i] / width_t : 0.;
+   }
 }
 
 EffectiveCoupling_list get_normalized_effective_couplings(
@@ -605,7 +672,10 @@ void add_charged_higgs(HP::Predictions& pred, ChargedHiggsInput const& el,
    auto& s =
       pred.addParticle(HP::BsmParticle(el.particle, charge, HP::CP::undefined));
    s.setMass(el.mass);
-   s.setMassUnc(relMassError * el.mass);
+   // no mass uncertainty: with one, HiggsTools' default (cautious)
+   // treatment of mass uncertainties doesn't apply limits on pairs of
+   // identical particles, such as the LEP limits on H^+ H^-
+   s.setMassUnc(0.);
 
    set_charged_higgs_decays(s, el, pdg_to_name);
 

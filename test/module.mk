@@ -447,11 +447,13 @@ endif
 ifeq ($(WITH_THDMII) $(FLEXIBLEDECAY_THDMII), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
-		$(DIR)/test_THDMII_FlexibleDecay.cpp
+		$(DIR)/test_THDMII_FlexibleDecay.cpp \
+		$(DIR)/test_THDMII_charged_higgs_input.cpp
 endif
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
-		$(DIR)/test_THDMII_FlexibleDecay.cpp
+		$(DIR)/test_THDMII_FlexibleDecay.cpp \
+		$(DIR)/test_THDMII_charged_higgs_input.cpp
 endif
 endif
 
@@ -1580,6 +1582,7 @@ $(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.x: $(LIBSSMSemiAnalytic)
 $(DIR)/test_SSMSemiAnalytic_consistent_solutions.x: $(LIBSSMSemiAnalytic) $(LIBSSM)
 
 $(DIR)/test_THDMII_FlexibleDecay.x: $(LIBTHDMII)
+$(DIR)/test_THDMII_charged_higgs_input.x: $(LIBTHDMII)
 
 $(DIR)/test_THDMII_unitarity.x: $(LIBTHDMII)
 

@@ -9,6 +9,9 @@
 
 #include "Higgs/Predictions.hpp"
 
+#include <cmath>
+#include <complex>
+#include <numbers>
 #include <vector>
 
 using namespace flexiblesusy;
@@ -205,4 +208,101 @@ BOOST_AUTO_TEST_CASE(test_invalid_input)
    const auto Hp = make_singly_charged_higgs();
    BOOST_CHECK_THROW(fill_higgstools_predictions(pred2, {}, {Hp, Hp}),
                      SetupError);
+}
+
+// Γ(t -> H^+ b) of a type-II 2HDM for m_b = 0: G_F m_t^3/(8√2 π)
+// cot^2 β (1 - m_H^2/m_t^2)^2
+BOOST_AUTO_TEST_CASE(test_width_t_to_Hb)
+{
+   const double mt = 172.5;
+   const double mH = 120.;
+   const double v = 246.22;
+   const double cot_beta = 0.5;
+   const double GF = 1. / (std::numbers::sqrt2 * v * v);
+   const std::complex<double> cR = std::numbers::sqrt2 * mt * cot_beta / v;
+
+   const double expected =
+      GF * mt * mt * mt / (8. * std::numbers::sqrt2 * std::numbers::pi) *
+      cot_beta * cot_beta * std::pow(1. - mH * mH / (mt * mt), 2);
+
+   BOOST_CHECK_CLOSE_FRACTION(width_t_to_Hb(mt, 0., mH, 0., cR), expected,
+                              1e-14);
+   // the same with the chiralities exchanged
+   BOOST_CHECK_CLOSE_FRACTION(width_t_to_Hb(mt, 0., mH, cR, 0.), expected,
+                              1e-14);
+   // a complex phase doesn't matter
+   BOOST_CHECK_CLOSE_FRACTION(
+      width_t_to_Hb(mt, 0., mH, 0., cR * std::polar(1., 0.7)), expected, 1e-14);
+   // closed channel
+   BOOST_CHECK_EQUAL(width_t_to_Hb(mt, 4.2, 170., 1., 1.), 0.);
+}
+
+BOOST_AUTO_TEST_CASE(test_width_t_to_Wb)
+{
+   const double mt = 172.5;
+   const double mW = 80.379;
+   const double GF = 1.1663787e-5;
+   const double x = mW * mW / (mt * mt);
+   const double expected = GF * mt * mt * mt /
+                           (8. * std::numbers::sqrt2 * std::numbers::pi) *
+                           std::pow(1. - x, 2) * (1. + 2. * x);
+
+   BOOST_CHECK_CLOSE_FRACTION(width_t_to_Wb(mt, mW, GF, 1.), expected, 1e-14);
+   // about 1.5 GeV at tree level
+   BOOST_CHECK_CLOSE_FRACTION(width_t_to_Wb(mt, mW, GF, 1.), 1.48, 0.01);
+}
+
+// σ(e+ e- -> H^+ H^-) relative to the charged Higgs of a 2HDM
+BOOST_AUTO_TEST_CASE(test_lep_charged_pair_ratio)
+{
+   const double sw2 = 0.23;
+   const double cw2 = 1. - sw2;
+   const double mZ = 91.1876;
+   const double sw = std::sqrt(sw2);
+   const double cw = std::sqrt(cw2);
+
+   // Z couplings relative to the photon couplings, g(Z f f)/g(γ f f)
+   // = (T_3 - Q s_W^2)/(Q s_W c_W)
+   const auto ratio = [&](double T3, double Q) {
+      return (T3 - Q * sw2) / (Q * sw * cw);
+   };
+   const double eL = ratio(-0.5, -1.);
+   const double eR = ratio(0., -1.);
+
+   // doublet: 1
+   const double doublet = ratio(0.5, 1.);
+   BOOST_CHECK_CLOSE_FRACTION(
+      lep_charged_pair_ratio(eL * doublet, eR * doublet, sw2, mZ), 1., 1e-14);
+   // the same for H^-, whose couplings are both of opposite sign
+   BOOST_CHECK_CLOSE_FRACTION(lep_charged_pair_ratio(eL * ratio(-0.5, -1.),
+                                                     eR * ratio(-0.5, -1.), sw2,
+                                                     mZ),
+                              1., 1e-14);
+
+   // SU(2) singlet (T_3 = 0): weaker Z coupling, photon exchange only
+   // without the Z
+   const double singlet = ratio(0., 1.);
+   const double s = 200. * 200.;
+   const double prop = s / (s - mZ * mZ);
+   const auto sigma = [prop](double pL, double pR) {
+      return std::pow(1. + pL * prop, 2) + std::pow(1. + pR * prop, 2);
+   };
+   const double expected =
+      sigma(eL * singlet, eR * singlet) / sigma(eL * doublet, eR * doublet);
+   BOOST_CHECK_CLOSE_FRACTION(
+      lep_charged_pair_ratio(eL * singlet, eR * singlet, sw2, mZ), expected,
+      1e-14);
+   BOOST_CHECK_LT(expected, 1.);
+   BOOST_CHECK_CLOSE_FRACTION(lep_charged_pair_ratio(0., 0., sw2, mZ),
+                              2. / sigma(eL * doublet, eR * doublet), 1e-14);
+}
+
+BOOST_AUTO_TEST_CASE(test_set_br_t_to_Hb)
+{
+   std::vector<ChargedHiggsInput> input(2);
+   set_br_t_to_Hb(input, {0.1, 0.3}, 1.6);
+   BOOST_CHECK_CLOSE_FRACTION(input[0].br_t_to_Hb, 0.05, 1e-14);
+   BOOST_CHECK_CLOSE_FRACTION(input[1].br_t_to_Hb, 0.15, 1e-14);
+
+   BOOST_CHECK_THROW(set_br_t_to_Hb(input, {0.1}, 1.6), SetupError);
 }
