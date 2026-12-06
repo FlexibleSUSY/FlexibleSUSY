@@ -4,6 +4,14 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* HiggsBounds (``FlexibleDecay[7] = 1``) now applies the searches for
+  decays of a neutral Higgs boson into other Higgs bosons, such as
+  A -> Z H, H -> h h and h -> a a (with the daughters decaying into
+  b quarks, tau leptons, photons, muons, ...).  Before, these decays
+  were passed to HiggsBounds as undetected, so the corresponding
+  limits were never applied and points excluded by them (e.g. 2HDM
+  points with a large BR(A -> Z H)) could be reported as allowed.
+
 * The code generation now warns when ``FSWeakMixingAngleInput =
   Automatic`` can't calculate the weak mixing angle from the Fermi
   constant and falls back to the W pole mass, which is less precise,
