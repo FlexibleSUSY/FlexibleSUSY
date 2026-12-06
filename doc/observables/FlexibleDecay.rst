@@ -201,8 +201,14 @@ Entries 2 to 4 and 9 influence only the calculation of Higgs decays.
 
 The loop library used by the decays is selected by entry 31 of the block
 ``FlexibleSUSY``.
-Decays are only calculated with 1 (COLLIER) or 2 (LoopTools); with the other
-loop libraries they are skipped.
+The loop-induced decays (e.g. :math:`h \to \gamma\gamma`, :math:`h \to g g`,
+:math:`h \to Z\gamma`) are only calculated with 1 (COLLIER) or 2 (LoopTools).
+With the other loop libraries, or if FlexibleSUSY was configured without
+COLLIER and LoopTools, all other decays are calculated, ``DCINFO`` contains a
+warning, and the outputs that need the loop-induced decays are skipped: the
+``EFFHIGGSCOUPLINGS`` block, the normalized effective couplings
+(``FlexibleDecay[6]``), HiggsTools (``FlexibleDecay[7]``) and Lilith
+(``FlexibleDecay[8]``).
 For example:
 
 .. code-block::

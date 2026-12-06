@@ -1127,7 +1127,12 @@ CallPartialWidthCalculation[decay_FSParticleDecay] :=
 
                  "}\n"
                    ]
-             ]
+             ];
+           (* loop-induced decays need COLLIER or LoopTools *)
+           If[GetDecayTopologiesAndDiagramsAtLoopOrder[decay, 0] === {},
+              body = "if (loop_library_for_loop_decays()) {\n" <> TextFormatting`IndentText[body] <> "}\n"
+             ];
+           body
           ];
 
 CreateDecaysCalculationFunctionName[particle_, scope_:""] :=

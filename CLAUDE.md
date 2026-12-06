@@ -218,8 +218,11 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 - **Observables that re-solve the model:** `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
   run a copy of the model to M_SUSY and call `solve_ewsb()` with the model's EWSB loop
   order, so they depend on loop tadpoles, not only on their own amplitudes.
-- **Decays are only calculated with Collier or LoopTools.** With softsusy or fflite they
-  are skipped, with only a message on the terminal.
+- **Loop-induced decays are only calculated with Collier or LoopTools.** With softsusy or fflite
+  (or without Collier/LoopTools configured) the other decays are calculated, the loop-induced
+  channels are skipped (a warning in DCINFO; generated code: `loop_library_for_loop_decays()` around
+  channels without tree-level diagrams), and so are the outputs built from them (EFFHIGGSCOUPLINGS,
+  normalized effective couplings, HiggsTools, Lilith).
 - **Block `FlexibleDecay` (`src/decays/flexibledecay_settings.cpp`):**
 
   | Entry | Setting |
@@ -369,7 +372,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   the element function for each element (loop functions and vertices evaluated n(n+1)/2 times); since then it
   stores them in tables (`make_index_table`, `src/index_table.hpp`) and gives bitwise the same result, which
   `test_MSSM_self_energy_matrices` checks.
-  The shipped `LesHouches.in.<M>` use loop library 0 (softsusy), so the decays are skipped there.
+  The shipped `LesHouches.in.<M>` use loop library 0 (softsusy), so the loop-induced decays are skipped there.
 - **Loop functions at zero external momenta:** the NPointFunctions boxes (BrLTo3L, LToLConversion) call
   `Loop_library::get().D(...)` with all momenta 0. There COLLIER expands in the vanishing Gram determinant (`calcDgpf`):
   ~17 us per call, it allocates and frees large arrays each time (most page faults of an MRSSM2 run) and loses up to 2e-9

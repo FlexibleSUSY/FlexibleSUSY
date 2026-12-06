@@ -708,6 +708,10 @@ ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
 		$(DIR)/test_SM_FlexibleDecay.cpp
 endif
+ifeq ($(ENABLE_COLLIER),yes)
+TEST_SH += \
+		$(DIR)/test_SM_decays_without_loop_library.sh
+endif
 endif
 
 ifeq ($(ENABLE_FEYNARTS) $(ENABLE_FORMCALC) $(TEST_META_SRC_ENABLED),yes yes yes)

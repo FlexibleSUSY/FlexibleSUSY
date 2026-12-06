@@ -526,17 +526,6 @@ ReplaceSymbolsInUserInput[rules_] :=
            CheckParticleInPrecision /@
               {Unevaluated@FlexibleSUSY`HighPoleMassPrecision, Unevaluated@FlexibleSUSY`MediumPoleMassPrecision, Unevaluated@FlexibleSUSY`LowPoleMassPrecision};
 
-           (* decay calculation require 3- and 4-point loop functions *)
-           If[FlexibleSUSY`FSCalculateDecays && DisjointQ[FSLoopLibraries, {FSLoopTools, FSCOLLIER}] && FSEnableCompile,
-              Utils`FSFancyWarning[
-                 "Decay calculation requires a dedicated loop library.",
-                 " Currently it's either LoopTools or Collier but",
-                 " FlexibleSUSY was only configured with internal libraries.",
-                 " Disabling decays."
-              ];
-              FlexibleSUSY`FSCalculateDecays = False
-           ];
-
            With[{sarahVersion = DecomposeVersionString[SA`Version],
                  minimRequired = {4, 13, 0}},
               If[!TrueQ@Utils`VersionOrderGtEqThan[sarahVersion, minimRequired],
@@ -2866,8 +2855,9 @@ IndentText[
 "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) &&
      (spectrum_generator_settings.get(Spectrum_generator_settings::force_output) ||
       !problems.have_problem())) {
-   if (loop_library_for_decays) {
-      decays.calculate_decays();\n"
+   decays.calculate_decays();
+   // the effective couplings need the loop-induced decays
+   if (loop_library_for_loop_decays()) {\n"
 ] <>
 IndentText@IndentText@IndentText[
 "effc =
@@ -2896,8 +2886,10 @@ if (flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {
 ] <>
 IndentText[IndentText[
 "}
-else if (!loop_library_for_decays) {
-   WARNING(\"Decay module requires a dedicated loop library. Configure FlexibleSUSY with Collier or LoopTools and set appropriately flag 31 in Block FlexibleSUSY of the LesHouches input.\");
+else if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) ||
+         flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) ||
+         flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {
+   WARNING(\"The effective Higgs couplings, HiggsTools and Lilith need the loop-induced decays, which need COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2). They are skipped.\");
 }"
 ] <> "\n}"
 ];
@@ -2908,11 +2900,15 @@ const bool show_decays = !decays.get_problems().have_problem() ||
    spectrum_generator_settings.get(Spectrum_generator_settings::force_output);
 
 if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
-   slha_io.set_dcinfo(loop_library_for_decays ? decays.get_problems() : FlexibleDecay_problems::no_loop_library());
+   slha_io.set_dcinfo(decays.get_problems());
 }
 
-if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
+if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
    slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);
+}
+
+// the effective couplings need the loop-induced decays
+if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_loop_decays()) {
    if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block)) {
       slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());
    }
@@ -2941,10 +2937,7 @@ if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_
 ExampleCalculateCmdLineDecays[] :=
 FlexibleSUSY`FSModelName <> "_decays decays " <>
 "= " <> FlexibleSUSY`FSModelName <> "_decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);
-const bool loop_library_for_decays =
-   (Loop_library::get_type() == Loop_library::Library::Collier) ||
-   (Loop_library::get_type() == Loop_library::Library::Looptools);
-if (spectrum_generator.get_exit_code() == 0 && loop_library_for_decays) {
+if (spectrum_generator.get_exit_code() == 0) {
    decays.calculate_decays();
 }";
 
@@ -2979,12 +2972,7 @@ WriteUserExample[inputParameters_List, files_List] :=
               decaysIncludes = ExampleDecaysIncludes[];
               decaysObject =
                   IndentText[
-                     FlexibleSUSY`FSModelName <> "_decays decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);\n" <>
-                     "const bool loop_library_for_decays =\n" <>
-                     IndentText[
-                        "(Loop_library::get_type() == Loop_library::Library::Collier) ||\n" <>
-                        "(Loop_library::get_type() == Loop_library::Library::Looptools);\n"
-                     ]
+                     FlexibleSUSY`FSModelName <> "_decays decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);\n"
                   ];
               decaySettingsObj = "FlexibleDecay_settings flexibledecay_settings;\n";
               fillDecaySettings = "slha_io.fill(flexibledecay_settings);\n";
