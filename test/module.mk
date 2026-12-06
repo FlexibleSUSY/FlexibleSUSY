@@ -65,6 +65,7 @@ TEST_SRC := \
 		$(DIR)/test_max_abs_re_eigenvalue.cpp \
 		$(DIR)/test_composite_root_finder.cpp \
 		$(DIR)/test_hVV_4body.cpp \
+		$(DIR)/test_three_body_decays.cpp \
 		$(DIR)/test_logger.cpp \
 		$(DIR)/test_derivative.cpp \
 		$(DIR)/test_eigen_utils.cpp \
@@ -181,7 +182,8 @@ ifeq ($(WITH_MSSM), yes)
 TEST_META += \
 		$(DIR)/test_MSSM_colour_factors.m \
 		$(DIR)/test_MSSM_decay_symmetry_factors.m \
-		$(DIR)/test_MSSM_unsupported_vertices.m
+		$(DIR)/test_MSSM_unsupported_vertices.m \
+		$(DIR)/test_MSSM_three_body_decays.m
 endif
 
 ifneq ($(OPERATING_SYSTEM),Darwin)

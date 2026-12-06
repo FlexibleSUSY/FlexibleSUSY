@@ -23,13 +23,9 @@ double CLASSNAME::get_partial_width<Higgs, WpBoson, WmBoson>(
    };
 
    // single off-shell decay H -> W W* -> W f f'
-   bool bsm_final_states = false;
+   // with the SM decays of the off-shell vector boson (the definition of
+   // h -> VV); BSM pairs are three-body decays of their own
    const auto three_body = [&] {
-      if (check_3body_Vff_decay<BSMForWdecay, WpBoson>(context, mHOS, indexOut1)) {
-         bsm_final_states = true;
-         return 0.;
-      }
-
       // absolute value of baru d W+ vertex (no CKM and no PL projector)
       const double g2 = context.model.get_g2();
       const double gWud = g2/std::sqrt(2.0);
@@ -62,15 +58,6 @@ double CLASSNAME::get_partial_width<Higgs, WpBoson, WmBoson>(
       flexibledecay_settings.get(FlexibleDecay_settings::offshell_VV_decays);
    const auto width =
       hVV_width(x, offshell_VV_decays, four_body, three_body, two_body);
-
-   if (bsm_final_states) {
-      const std::string index_as_string =
-         indexIn.size() == 0 ? "" : "(" + std::to_string(indexIn.at(0)) + ")";
-      WARNING("Warning in H" + index_as_string +
-              "->WW decays: Single off-shell decays H->Wff' assume no possible "
-              "BSM particles in the final state. Turning off.");
-      return 0.;
-   }
 
    const double res = width.value;
    static constexpr double errorThresholdPerc = 0.1;

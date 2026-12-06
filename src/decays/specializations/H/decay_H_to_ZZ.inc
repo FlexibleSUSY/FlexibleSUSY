@@ -29,13 +29,9 @@ double CLASSNAME::get_partial_width<Higgs,ZBoson,ZBoson>(
    };
 
    // single off-shell decay H -> Z Z* -> Z f fbar
-   bool bsm_final_states = false;
+   // with the SM decays of the off-shell vector boson (the definition of
+   // h -> VV); BSM pairs are three-body decays of their own
    const auto three_body = [&] {
-      if (check_3body_Vff_decay<BSMForZdecay,ZBoson>(context, mHOS, indexOut1)) {
-         bsm_final_states = true;
-         return 0.;
-      }
-
       const double sw2 = Sqr(std::sin(context.model.ThetaW()));
       const double deltaV = 7.0/12.0 - 10.0/9.0*sw2 + 40.0/27.0*Sqr(sw2);
       const double g2 = context.model.get_g2();
@@ -66,15 +62,6 @@ double CLASSNAME::get_partial_width<Higgs,ZBoson,ZBoson>(
       flexibledecay_settings.get(FlexibleDecay_settings::offshell_VV_decays);
    const auto width =
       hVV_width(x, offshell_VV_decays, four_body, three_body, two_body);
-
-   if (bsm_final_states) {
-      const std::string index_as_string =
-         indexIn.size() == 0 ? "" : "(" + std::to_string(indexIn.at(0)) + ")";
-      WARNING("Warning in H" + index_as_string +
-              "->ZZ decays: Single off-shell decays H->Zff' assume no possible "
-              "BSM particles in the final state. Turning off.");
-      return 0.;
-   }
 
    const double res = width.value;
    static constexpr double errorThresholdPerc = 0.1;

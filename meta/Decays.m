@@ -44,7 +44,6 @@ FSParticleDecay of particle -> finalState, or {} if no diagram contributes.  Get
 calls it for every final state; the code generation calls it in parallel, one task per decay.";
 GetVerticesForDecays::usage="gets required vertices for a list of decays";
 
-CreateBSMParticleAliasList::usage="";
 
 CallDecaysCalculationFunctions::usage="creates calls to functions calculating
 decays of the given particles.";
@@ -65,6 +64,8 @@ Returns {declarations, definitions}: the declarations as one string, and
 the definitions as a list of strings, one for each decay, so that they can
 be distributed over several files.";
 CreatePartialWidthSpecializations::usage="creates specialized functions for particular decays.";
+ThreeBodyModelsName::usage="ThreeBodyModelsName[particle]: name of the member that keeps \
+the model of each state of the particle for its three-body decays.";
 
 Begin["`Private`"];
 
@@ -219,59 +220,6 @@ SimplifiedName[particle_ /; TreeMasses`GetGluon[] =!= Null && particle === TreeM
 SimplifiedName[particle_ /; TreeMasses`GetChargedHiggsBoson[] =!= Null && particle === If[GetElectricCharge[TreeMasses`GetChargedHiggsBoson[]] < 0, TreeMasses`GetChargedHiggsBoson[], Susyno`LieGroups`conj[TreeMasses`GetChargedHiggsBoson[]]]] := "Hm";
 SimplifiedName[particle_ /; TreeMasses`GetChargedHiggsBoson[] =!= Null && particle === If[GetElectricCharge[TreeMasses`GetChargedHiggsBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetChargedHiggsBoson[]], TreeMasses`GetChargedHiggsBoson[]]] := "Hp";
 SimplifiedName[particle_] := particle;
-
-CreateBSMParticleAliasList[namespace_:""] :=
-   Module[{bsmForZdecay, bsmForWdecay},
-      bsmForZdecay =
-         Select[
-            Prepend[#, TreeMasses`GetZBoson[]]& /@
-               DeleteDuplicates@Sort@Tuples[Join[TreeMasses`GetSusyParticles[], SARAH`AntiField /@ TreeMasses`GetSusyParticles[]], 2],
-            IsPossibleNonZeroVertex[#, True]&
-         ];
-      bsmForZdecay =
-         Join[
-            bsmForZdecay,
-            Select[
-               Prepend[#, TreeMasses`GetZBoson[]]& /@
-                  DeleteDuplicates@Sort@Tuples[{
-                     Join[TreeMasses`GetSusyParticles[], TreeMasses`FSAntiField /@ TreeMasses`GetSusyParticles[]],
-                     Join[TreeMasses`GetSMParticles[], TreeMasses`FSAntiField /@ TreeMasses`GetSMParticles[]]
-                  }],
-               IsPossibleNonZeroVertex[#, True]&
-            ]
-         ];
-      bsmForWdecay =
-         Select[Prepend[#, If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]]] & /@
-            DeleteDuplicates@Sort@Tuples[Join[TreeMasses`GetSusyParticles[], SARAH`AntiField /@ TreeMasses`GetSusyParticles[]], 2],
-            IsPossibleNonZeroVertex[#, True]&
-         ];
-      bsmForWdecay =
-         Join[
-            bsmForWdecay,
-            Select[
-               Prepend[#, If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]]]& /@
-                  DeleteDuplicates@Sort@Tuples[{
-                     Join[TreeMasses`GetSusyParticles[], SARAH`AntiField /@ TreeMasses`GetSusyParticles[]],
-                     Join[TreeMasses`GetSMParticles[], SARAH`AntiField /@ TreeMasses`GetSMParticles[]]
-                  }],
-               IsPossibleNonZeroVertex[#, True]&
-            ]
-         ];
-
-      {
-         Join[bsmForZdecay, bsmForWdecay],
-         "// List of potential Z boson decay products excluding pure SM decays\n" <>
-         "using BSMForZdecay = type_list<\n" <>
-         TextFormatting`IndentText@StringRiffle[
-            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForZdecay), ",\n"
-         ] <> If[Length@bsmForZdecay > 0, "\n", ""] <> ">;\n\n" <>
-         "// List of potential W boson decay products excluding pure SM decays\n" <>
-         "using BSMForWdecay = type_list<\n" <>
-         TextFormatting`IndentText@StringRiffle[
-            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForWdecay), ",\n"
-         ] <> If[Length@bsmForWdecay > 0, "\n", ""] <> ">;"
-      }
-   ];
 
 GetGenericTypeName[p_?TreeMasses`IsScalar] := GenericScalarName[];
 GetGenericTypeName[p_?TreeMasses`IsVector] := GenericVectorName[];
@@ -1146,7 +1094,9 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 
-CreateDecaysCalculationFunction[decaysList_] :=
+(* keepModel: keep the model of each state for its three-body decays,
+   which are calculated after the two-body decays of all particles *)
+CreateDecaysCalculationFunction[decaysList_, keepModel_:False] :=
     Module[{particle = First[decaysList], particleDim, particleStart,
             decayChannels = Last[decaysList],
             runToScale = "", body = ""},
@@ -1167,6 +1117,13 @@ CreateDecaysCalculationFunction[decaysList_] :=
            body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                   "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
+           (* the decays of the neutral Higgs bosons write to neutral_higgs_effc
+              (partial widths and the code below), and the decay functions of
+              the particles run in parallel with ENABLE_THREADS *)
+           If[MemberQ[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, particle],
+              body = "\n// the decays of the neutral Higgs bosons write to neutral_higgs_effc\n" <>
+                     "const std::lock_guard<std::mutex> effc_lock(neutral_higgs_effc_mutex);" <> body;
+             ];
            body =
               "const int flag = 1;\n" <>
               "auto dec_model = [&] () -> std::unique_ptr<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_interface> {\n" <>
@@ -1254,6 +1211,10 @@ CreateDecaysCalculationFunction[decaysList_] :=
                   "}\n"],
                   ""
                   ];
+           If[keepModel,
+              body = body <> "\n// for the three-body decays\n" <>
+                     ThreeBodyModelsName[particle] <> ".at(" <> If[particleDim > 1, "gI1", "0"] <> ") = std::move(dec_model);\n";
+             ];
            If[particleDim > 1,
               body = LoopOverIndexCollection[body, {{"gI1", Utils`MathIndexToCPP@particleStart, particleDim}}] <> "\n";
              ];
@@ -1262,8 +1223,13 @@ CreateDecaysCalculationFunction[decaysList_] :=
            <> body <> "\n}\n"
           ];
 
-CreateDecaysCalculationFunctions[particleDecays_List] :=
-    Utils`StringJoinWithSeparator[CreateDecaysCalculationFunction /@ particleDecays, "\n"];
+(* threeBodyParticles: the particles with three-body decays *)
+CreateDecaysCalculationFunctions[particleDecays_List, threeBodyParticles_List:{}] :=
+    Utils`StringJoinWithSeparator[
+       CreateDecaysCalculationFunction[#, MemberQ[threeBodyParticles, First[#]]]& /@ particleDecays, "\n"];
+
+(* member that keeps the model of each state of a particle for its three-body decays *)
+ThreeBodyModelsName[particle_] := "three_body_models_" <> CConversion`ToValidCSymbolString[particle];
 
 CallDecaysFunction[particle_, arg_:"model", obj_:""] :=
     obj <> CreateDecaysCalculationFunctionName[particle] <> "();\n";

@@ -13,7 +13,10 @@ tree level; for scalars, a decay without a tree-level amplitude is calculated
 at one loop with all particles of the model in the loop (e.g.
 :math:`h \to \gamma\gamma, gg, Z\gamma`). Known higher-order SM QED, QCD and
 electroweak corrections are added where possible. Decays of fermions and
-vectors are calculated at tree level only.
+vectors are calculated at tree level only.  Optionally, tree-level
+three-body decays of fermions and scalars are calculated, for the final
+states in which no intermediate particle can be on shell (see
+`Three-body decays`_).
 
 The decays are calculated in a modified :math:`\overline{\text{MS}}` scheme in
 which heavy BSM particles decouple: the SM-like couplings are fixed by the SM
@@ -101,6 +104,140 @@ violation), or ``Left out.`` for loop-induced decays into two different
 colour octets, which aren't supported yet.  A channel with ``No
 diagrams.`` doesn't appear in the ``DECAY`` blocks.
 
+Three-body decays
+~~~~~~~~~~~~~~~~~
+
+Tree-level three-body decays (in development) are enabled in the model file with
+
+.. code-block:: mathematica
+
+  FSEnableThreeBodyDecays = True;
+
+(default :mathematica:`False`).  With :mathematica:`True` they are created
+for all fermions and scalars in :mathematica:`FSDecayParticles`.  They can
+also be enabled for some particles only, e.g.
+
+.. code-block:: mathematica
+
+  FSEnableThreeBodyDecays = {Chi, Cha, Glu};
+
+where each particle must be a fermion or scalar in
+:mathematica:`FSDecayParticles` (others are removed with a warning).  This
+makes the code generation and compilation faster.  Three-body decays are
+only created for particles whose two-body decays are calculated, because
+they use the two-body widths (of the decaying particle and of the
+propagators): particles without physical decays (massless, ghosts or
+Goldstone bosons only) are removed with a warning, and with
+:mathematica:`FSCalculateDecays = False` the setting is ignored with a
+warning.  The three-body decays
+are created in three classes of final states, with all tree-level diagrams
+with one propagator and their interference:
+
+* fermions into three fermions, :math:`F \to F f f'` (e.g.
+  :math:`\tilde\chi^0_2 \to \tilde\chi^0_1 f\bar f`,
+  :math:`\tilde\chi^\pm_1 \to \tilde\chi^0_1 f\bar f'`,
+  :math:`\tilde g \to \tilde\chi q\bar q'`), through scalars and massive vectors;
+* scalars into a scalar and two fermions, :math:`S \to S' f\bar f'` (e.g.
+  :math:`\tilde t \to b\,\tilde\nu\,\ell^+`, :math:`H \to A f\bar f`), through
+  scalars, massive vectors and fermions;
+* scalars into two fermions and a massive vector, :math:`S \to f\bar f' V` (e.g.
+  :math:`\tilde t \to b W^+ \tilde\chi^0_1`, :math:`H^+ \to b\bar b W^+`), through
+  fermions, scalars and massive vectors.
+
+Massive vectors propagate in unitary gauge; Goldstone bosons, ghosts and
+massless vectors are not used as propagators, and photons and gluons are not
+used as final-state vectors.  The squared amplitudes are generic expressions
+(``utils/three_body_decays/``); the widths are integrated numerically over
+the Dalitz plot.  The final-state particles have their pole masses (a
+final-state Z boson its input pole mass, as in the two-body decays), the
+couplings are those of the two-body decays.  They are written to the
+``DECAY`` blocks with three daughters, next to the two-body decays, and
+count in the total widths and branching ratios.  They make the calculation
+of the decays slower: in the MSSM with three-body decays of all sfermions,
+neutralinos, charginos, the gluino and the Higgs bosons, the spectrum and
+decays of a point with a compressed electroweakino spectrum took 0.15 s
+instead of 0.06 s (one thread).  The widths are integrated to a relative
+precision of :math:`10^{-4}`, or to :math:`10^{-6}` of the two-body width
+of the decaying particle, whichever is larger: channels with branching
+ratios below about :math:`10^{-6}`, which took most of the run time, have
+only this absolute precision.  The constant ``three_body_negligible_width``
+in the generated ``<model>_decays.hpp`` sets this fraction (0: relative
+precision only).  Particles without open two-body decays are integrated to
+the relative precision.
+
+A three-body final state is calculated if none of its propagators can be on
+shell, i.e. if for no propagator both the two-body decay into it and its decay
+into the two other final-state particles are open, independently of the other
+decays of the particle.  If a propagator can be on shell, the final state is
+the two-body decay followed by the decay of that particle, in the
+narrow-width approximation, and is left out: the contributions of its other,
+off-shell diagrams and their interference with the resonant one are then
+missing.  This matters when the on-shell channel is suppressed: e.g. for a
+bino-like :math:`\tilde\chi^0_1` and a wino-like :math:`\tilde\chi^0_2`
+about 100 GeV apart with a heavy higgsino (:math:`\mu = 3` TeV), the
+:math:`\tilde\chi^0_2\tilde\chi^0_1 Z` coupling is small, and with
+:math:`m_{\tilde e_L} = 240` (600) GeV
+:math:`\tilde\chi^0_2 \to \tilde\chi^0_1 e^+e^-` through selectrons is
+1800 (16) times what the :math:`Z` chain gives, so the width of
+:math:`\tilde\chi^0_2` is underestimated accordingly.  Final states with
+:math:`m_0 - m_1 - m_2 - m_3 < 10^{-6} m_0` are treated as closed.  The three-body decays are calculated after the two-body
+decays of all particles.  The propagators have the total two-body widths of
+the decay table, or for the Z boson, W boson and top quark, which aren't in
+it, their SM widths.  As in CalcHEP, a width is used only near the pole:
+a propagator has its width if its :math:`q^2` comes within
+:math:`\sqrt{2.7^2 + 1}\, M\Gamma` of the pole in the Dalitz region, and
+zero width otherwise.  Far from the pole a fixed width is not a better
+approximation than none (the imaginary part of the self-energy depends on
+:math:`q^2`) and breaks gauge invariance.  CalcHEP fades the width out
+between :math:`2.7\, M\Gamma` and :math:`\sqrt{2.7^2 + 1}\, M\Gamma` at
+each phase-space point; FlexibleDecay decides for the whole diagram,
+because an integrand with kinks converges much more slowly, so the two
+differ only for a diagram that is partly near its pole.  SPheno
+uses no widths in these propagators, and for a final state with an on-shell
+propagator it drops only the terms with that propagator (its square and its
+interference with the other diagrams) and keeps the other diagrams; the
+constant
+``use_propagator_widths`` in the generated ``<model>_decays.hpp``
+switches them off for such comparisons.  Where all two-body decays of a
+particle are closed, this is the same as in CalcHEP/micrOMEGAs, and in the
+MSSM the three-body widths agree with CalcHEP at the same parameters to
+:math:`2\cdot 10^{-4}`.
+Within a few widths below a pole the treatment of the width matters at the
+percent level: in the MSSM, :math:`\tilde\chi^+_1 \to \tilde\chi^0_1 f\bar f'`
+with a mass difference 0.03--2.7 GeV below :math:`M_W` is 0.8--1.4 % smaller
+than in CalcHEP, and :math:`\tilde\chi^0_2 \to \tilde\chi^0_1 f\bar f` 2.4 GeV
+below :math:`M_Z` 2--3 % smaller, because FlexibleDecay keeps the width in
+the whole diagram, where CalcHEP drops it away from the pole.  A
+:math:`q^2`-dependent width (:math:`M\Gamma \to q^2\Gamma/M`) would lie
+about half way between the two, so this is the uncertainty of the width
+prescription.  Without propagator widths the same channels are up to 70 %
+larger (0.03 GeV below :math:`M_W`).
+
+The decays of the Higgs boson into a :math:`W` or :math:`Z` boson and two SM
+fermions are not three-body decays: they are part of :math:`h \to Z Z` and
+:math:`h \to W W`, which include the off-shell vector bosons with their SM
+decays (``FlexibleDecay[4]``), as the LHC Higgs Cross Section Working Group and
+the experiments define them; the effective couplings passed to HiggsTools and
+Lilith don't change.  With a BSM fermion, e.g.
+:math:`h \to Z \tilde\chi^0_1 \tilde\chi^0_1` through an off-shell :math:`Z`,
+they are three-body decays.  BSM generations of a field with SM ones (e.g.
+heavy neutrinos) count as BSM particles.  With :math:`Z \to \nu\bar\nu`,
+:math:`h \to Z\,\mathrm{LSP}\,\mathrm{LSP}` is invisible: its width times
+BR(:math:`Z \to \nu\bar\nu`) = 0.2 is added to the invisible width of the
+Higgs boson passed to HiggsTools and Lilith.
+
+Known limitations: the width of a final state changes discontinuously at
+the threshold where a propagator can go on shell, from the three-body width
+below it to the two-body width times the branching ratio above it, which
+vanishes at the threshold; the narrow-width result reaches the full width
+only a few GeV above the threshold (set by the kinematics, not by the width
+of the propagator); off-shell diagrams of final states with an on-shell
+propagator are missing (see above); loop-induced two-body decays of
+fermions (e.g. :math:`\tilde\chi^0_2 \to \tilde\chi^0_1\gamma`) are not
+calculated; for small mass differences (:math:`\lesssim 1` GeV) the decays
+into quarks should be replaced by hadronic final states
+(e.g. :math:`\tilde\chi^\pm \to \tilde\chi^0\pi^\pm`).
+
 Configuration
 +++++++++++++
 
@@ -140,6 +277,7 @@ The runtime options are set in the ``FlexibleDecay`` block of the SLHA_ input fi
      7   0       # call HiggsTools
      8   0       # call Lilith
      9   1       # use pole Higgs mixings in decays
+    10   0       # number of threads for three-body decays (0 = automatic)
 
 The entries are:
 
@@ -196,6 +334,16 @@ The entries are:
    in the decays (0 = no, 1 = yes; default 1).
    With 1, the mixing matrices that diagonalize the loop-corrected Higgs mass
    matrices replace the tree-level ones in the couplings.
+#. Number of threads for the three-body decays (default 0 = automatic).
+   The three-body decays of the decaying states are calculated in parallel,
+   after the two-body decays (also when FlexibleSUSY is configured without
+   multi-threading, as they don't use the loop libraries).  With 0 the
+   number of threads is the number of cores available to the process (on
+   Linux the CPU affinity, which respects e.g. ``taskset`` and batch
+   systems) minus the load average of the last minute, at least 1, so that
+   parallel runs of a scan don't oversubscribe the machine; the load average
+   lags behind by up to a minute.  The results don't depend on the number of
+   threads.
 
 Entries 2 to 4 and 9 influence only the calculation of Higgs decays.
 
@@ -242,7 +390,8 @@ __ https://github.com/FlexibleSUSY/FlexibleSUSY#mathematica-interface
         calcNormalizedEffC -> 0,            (* FlexibleDecay[6] *)
         callHiggsTools -> 0,                (* FlexibleDecay[7] *)
         callLilith -> 0,                    (* FlexibleDecay[8] *)
-        usePoleHiggsMixings -> 1            (* FlexibleDecay[9] *)
+        usePoleHiggsMixings -> 1,           (* FlexibleDecay[9] *)
+        threeBodyThreads -> 0               (* FlexibleDecay[10] *)
       }
     ];
 
@@ -456,9 +605,15 @@ Corrections in NMSSMCALC but not in FlexibleDecay
 * Three-body decays below threshold: :math:`\phi \to t t^*`,
   :math:`A_i \to Z^* h_j`, :math:`\phi \to W^{\mp *} H^\pm`,
   :math:`H^+ \to t^* b` and similar (``ON-SHELL = 0``), and off-shell Higgs
-  pairs [1312.4788, sec. 5.1]. FlexibleDecay includes
+  pairs [1312.4788, sec. 5.1]. By default FlexibleDecay includes
   off-shell decays only for :math:`\phi \to VV^*` and :math:`V^*V^*`
-  (:math:`V = W, Z`).
+  (:math:`V = W, Z`).  With three-body decays of the Higgs bosons enabled,
+  the final states of the off-shell top quark, :math:`Z`, :math:`W` and
+  Higgs bosons decaying into fermions are calculated (e.g.
+  :math:`\phi \to t\bar b W^-`, :math:`A_i \to h_j f\bar f`,
+  :math:`H^+ \to b\bar b W^+`, and :math:`\phi \to h_j f\bar f` through
+  an off-shell :math:`h_k`), but not final states with two bosons from an
+  off-shell particle (e.g. :math:`h_k^* \to W W`).
 * With ``iewh = 2``: NLO SUSY-EW and SUSY-QCD corrections to the two-body
   on-shell decays of the neutral Higgs bosons into fermions, :math:`VV`,
   :math:`hZ`, Higgs pairs, charginos, neutralinos and squarks [1907.12060],
