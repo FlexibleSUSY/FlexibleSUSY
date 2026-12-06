@@ -2324,6 +2324,16 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                     Function[particle, {particle, #}& /@
                        Decays`GetFinalStatesForParticle[particle, maxFinalStateParticles, finalStateParticles]] /@
                     decayParticles);
+                 (* ParallelMap would distribute the definitions that the decays
+                    depend on itself, among them SARAH's InvMat[n][a__Integer] =
+                    result[[a]] (made with Set), whose evaluation on the main
+                    kernel gives harmless Part::pkspec1 messages (cf.
+                    Decays`CreateTotalAmplitudeSpecializations).  Distribute
+                    them here with only these messages silenced. *)
+                 Quiet[
+                    DistributeDefinitions[Decays`CreateParticleDecay, decayTasks],
+                    {Part::pkspec1}
+                 ];
                  decaysLists =
                     AbsoluteTiming @ ParallelMap[
                        Decays`CreateParticleDecay @@ #&,
