@@ -309,6 +309,29 @@ Fixed bugs
   default); decays into a vector boson and a BSM pair are three-body
   decays of their own.
 
+* [commit XXXXXXXXX]: The two-scale solver did not converge in parts
+  of the parameter space close to the boundary of electroweak symmetry
+  breaking, although a solution exists there.  In the CMSSM this is the
+  focus-point region with light higgsinos: e.g. at m12 = 500 GeV,
+  tan(beta) = 10, A0 = 0 all points with m0 = 3.7 - 4.1 TeV
+  (mu = 120 - 330 GeV) were reported with "no convergence" or even
+  "no ewsb", so scans lost this region.  The iteration oscillated
+  around the solution.  If the iteration does not converge, the solver
+  now starts again with a damped iteration, which converges at these
+  points (up to m0 = 4.1 TeV in the example; mu agrees with the
+  semi-analytic solver).  Points that converged before give the same
+  result; points that still do not converge take about 2.5 times
+  longer.
+
+* [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
+  the static libraries the executables need (e.g. ``libc.a``,
+  ``libgsl.a``) weren't installed, and the build then failed at the end
+  with "cannot find -lc", "cannot find -lgsl", ... (issue #638).
+  ``configure`` now links a test program statically and stops with the
+  names of the missing libraries.  It also refuses ``--enable-static``
+  together with Lilith, whose embedded Python can't work in a static
+  executable.
+
 * [commit XXXXXXXXX]: Models with the 2-loop NMSSM Higgs mass
   corrections (``UseHiggs2LoopNMSSM``: NMSSM, lowNMSSM, CNMSSM, NUTNMSSM,
   SMSSM, NUTSMSSM, UMSSM, E6SSM, CE6SSM, ...): the 2-loop singlet tadpole
