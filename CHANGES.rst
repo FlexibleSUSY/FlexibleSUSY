@@ -259,6 +259,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
+  the static libraries the executables need (e.g. ``libc.a``,
+  ``libgsl.a``) weren't installed, and the build then failed at the end
+  with "cannot find -lc", "cannot find -lgsl", ... (issue #638).
+  ``configure`` now links a test program statically and stops with the
+  names of the missing libraries.  It also refuses ``--enable-static``
+  together with Lilith, whose embedded Python can't work in a static
+  executable.
+
 * [commit XXXXXXXXX]: Models with the 2-loop NMSSM Higgs mass
   corrections (``UseHiggs2LoopNMSSM``: NMSSM, lowNMSSM, CNMSSM, NUTNMSSM,
   SMSSM, NUTSMSSM, UMSSM, E6SSM, CE6SSM, ...): the 2-loop singlet tadpole

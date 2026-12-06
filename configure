@@ -2262,6 +2262,77 @@ check_lilith() {
 }
 
 #_____________________________________________________________________
+check_static_linking() {
+    # With --enable-static, the executables of the models are linked
+    # statically, which needs a static version of every library they
+    # link (libc, libm, GSL, ...).  Many distributions don't ship them,
+    # so try to link a test program with the same libraries here instead
+    # of failing at the end of the build.
+    [ "x$enable_static" = xyes ] || return 0
+
+    # The embedded Python interpreter of the Lilith interface loads
+    # Python modules (numpy, ...) as shared libraries, which a static
+    # executable can't do.
+    if [ "x$enable_lilith" = xyes ] ; then
+        message "Error: the Lilith interface can't be used with --enable-static,"
+        message "  because the embedded Python loads modules as shared libraries."
+        message "  Configure without --with-lilith, or without --enable-static."
+        exit 1
+    fi
+
+    checking_msg "static linking (--enable-static)"
+
+    local _src="${BASEDIR}/conftest_static.cpp"
+    local _exe="${BASEDIR}/conftest_static.x"
+    local _log="${BASEDIR}/conftest_static.log"
+    at_exit "rm -f \"${_src}\" \"${_exe}\" \"${_log}\""
+
+    printf "%s\n" "int main() { return 0; }" > "${_src}"
+
+    # the libraries of the link rule of the executables
+    # (templates/module.mk.in), without the archives that FlexibleSUSY
+    # builds itself (they don't exist yet)
+    local _libs="" _arg
+    for _arg in ${LOOPFUNCLIBS} ${GM2CALCLIBS} ${HIGGSTOOLSLIBS} ${PYTHONLIBS} \
+                ${HIMALAYALIBS} ${GSLLIBS} ${SQLITELIBS} ${TSILLIBS} ${FLIBS} \
+                ${THREADLIBS} ${LDLIBS} ; do
+        case "${_arg}" in
+            -*) _libs="${_libs} ${_arg}" ;;
+            *) [ -e "${_arg}" ] && _libs="${_libs} ${_arg}" ;;
+        esac
+    done
+    local _cmd="${CXX} ${CXXFLAGS} ${LDFLAGS} -o ${_exe} ${_src}${_libs}"
+
+    logmsg "Linking a test program statically:"
+    logmsg "   ${_cmd}"
+
+    if eval "${_cmd}" > "${_log}" 2>&1 ; then
+        result "ok"
+        return 0
+    fi
+
+    cat "${_log}" >> "$logfile"
+    result "failed"
+
+    # names of the libraries the linker didn't find (GNU ld, lld: "cannot
+    # find -lgsl", "unable to find library -lgsl")
+    local _missing
+    _missing=$(sed -n 's/.*find \(library \)\{0,1\}-l\([^ :]*\).*/\2/p' "${_log}" | sort -u | tr '\n' ' ')
+
+    message "Error: The executables can't be linked statically (--enable-static)."
+    if [ -n "${_missing}" ] ; then
+        message "  No static version of these libraries was found: ${_missing}"
+        message "  Install their static versions (lib<name>.a; some distributions ship them"
+        message "  in separate packages), or configure without --enable-static."
+    else
+        message "  The linker error is in ${logfile}."
+        message "  Configure without --enable-static, or adjust --with-static-ldflags"
+        message "  and --with-static-ldlibs."
+    fi
+    exit 1
+}
+
+#_____________________________________________________________________
 check_himalaya_incl() {
     check_header "himalaya/version.hpp" "$himalaya_inc_dir"
     if test "x$found_hdr" = "x" ; then
@@ -4081,6 +4152,7 @@ if test "x${enable_compile}" = "xyes"; then
     check_random_number_generator
     check_std_threads
     check_thread_libs
+    check_static_linking
 fi
 
 enable_defines
