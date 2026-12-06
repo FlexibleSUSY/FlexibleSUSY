@@ -186,6 +186,16 @@ switches them off for such comparisons.  Where all two-body decays of a
 particle are closed, this is the same as in CalcHEP/micrOMEGAs, and in the
 MSSM the three-body widths agree with CalcHEP at the same parameters to
 :math:`2\cdot 10^{-4}`.
+Within a few widths below a pole the treatment of the width matters at the
+percent level: in the MSSM, :math:`\tilde\chi^+_1 \to \tilde\chi^0_1 f\bar f'`
+with a mass difference 0.03--2.7 GeV below :math:`M_W` is 0.8--1.4 % smaller
+than in CalcHEP, and :math:`\tilde\chi^0_2 \to \tilde\chi^0_1 f\bar f` 2.4 GeV
+below :math:`M_Z` 2--3 % smaller, because FlexibleDecay keeps the width in
+the whole diagram, where CalcHEP drops it away from the pole.  A
+:math:`q^2`-dependent width (:math:`M\Gamma \to q^2\Gamma/M`) would lie
+about half way between the two, so this is the uncertainty of the width
+prescription.  Without propagator widths the same channels are up to 70 %
+larger (0.03 GeV below :math:`M_W`).
 
 The decays of the Higgs boson into a :math:`W` or :math:`Z` boson and two SM
 fermions are not three-body decays: they are part of :math:`h \to Z Z` and
