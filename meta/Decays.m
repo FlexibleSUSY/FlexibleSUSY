@@ -1112,6 +1112,13 @@ CreateDecaysCalculationFunction[decaysList_, keepModel_:False] :=
            body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                   "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
+           (* the decays of the neutral Higgs bosons write to neutral_higgs_effc
+              (partial widths and the code below), and the decay functions of
+              the particles run in parallel with ENABLE_THREADS *)
+           If[MemberQ[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, particle],
+              body = "\n// the decays of the neutral Higgs bosons write to neutral_higgs_effc\n" <>
+                     "const std::lock_guard<std::mutex> effc_lock(neutral_higgs_effc_mutex);" <> body;
+             ];
            body =
               "const int flag = 1;\n" <>
               "auto dec_model = [&] () -> std::unique_ptr<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_interface> {\n" <>

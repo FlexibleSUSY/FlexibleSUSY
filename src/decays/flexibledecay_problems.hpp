@@ -19,8 +19,9 @@
 #ifndef FLEXIBLEDECAY_PROBLEMS_H
 #define FLEXIBLEDECAY_PROBLEMS_H
 
-#include <vector>
+#include <mutex>
 #include <string>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -32,11 +33,15 @@ namespace flexiblesusy {
  * suppresses the decay output unless force output is set.  Other
  * errors (add_error), e.g. a channel set to zero because its width
  * isn't finite, are reported without suppressing the output.
+ *
+ * The decays of the particles can be calculated in parallel threads, so
+ * the functions that add problems are guarded by a mutex.
  */
 class FlexibleDecay_problems {
 public:
    void clear()
    {
+      const std::lock_guard<std::mutex> lock(mutex.m);
       warning_strings.clear();
       error_strings.clear();
       incomplete = false;
@@ -60,16 +65,40 @@ public:
          "(FlexibleSUSY[31] = 1 or 2)");
       return problems;
    }
-   void add_warning(std::string const& warning) {warning_strings.push_back(warning);}
-   void add_error(std::string const& error) {error_strings.push_back(error);}
+   void add_warning(std::string const& warning)
+   {
+      const std::lock_guard<std::mutex> lock(mutex.m);
+      warning_strings.push_back(warning);
+   }
+   void add_error(std::string const& error)
+   {
+      const std::lock_guard<std::mutex> lock(mutex.m);
+      error_strings.push_back(error);
+   }
    /// adds an error that interrupted the decay calculation
    void add_fatal_error(std::string const& error)
    {
+      const std::lock_guard<std::mutex> lock(mutex.m);
       error_strings.push_back(error);
       incomplete = true;
    }
 
 private:
+   /// a mutex that a copy doesn't share, so that the class stays copyable
+   struct Copyable_mutex {
+      std::mutex m;
+      Copyable_mutex() = default;
+      Copyable_mutex(const Copyable_mutex&) noexcept {}
+      Copyable_mutex(Copyable_mutex&&) noexcept {}
+      Copyable_mutex& operator=(const Copyable_mutex&) noexcept
+      {
+         return *this;
+      }
+      Copyable_mutex& operator=(Copyable_mutex&&) noexcept { return *this; }
+      ~Copyable_mutex() = default;
+   };
+
+   Copyable_mutex mutex{};
    std::vector<std::string> warning_strings {};
    std::vector<std::string> error_strings {};
    bool incomplete{false};

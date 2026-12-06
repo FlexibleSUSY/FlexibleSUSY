@@ -126,8 +126,8 @@ private:
    /// the two-body width of the decaying state (0: relative tolerance only)
    static constexpr double three_body_negligible_width {1e-6};
    unsigned number_of_three_body_threads(unsigned) const;
-   /// guards neutral_higgs_effc in the three-body decays (static: the
-   /// class stays copyable)
+   /// guards neutral_higgs_effc in the decays of the neutral Higgs bosons,
+   /// which run in parallel threads (static: the class stays copyable)
    inline static std::mutex neutral_higgs_effc_mutex{};
    @ModelName@_decay_table decay_table{};
    FlexibleDecay_problems problems{};
