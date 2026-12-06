@@ -3868,8 +3868,10 @@ cat <<EOF
   --with-optional-modules=  Load optional FlexibleSUSY modules
                             (for example the \`test' or \`examples' module)
   --with-pthread-libdir=    Path to search for pthread library
-  --with-shared-ldflags=    Linker flags for shared library linking (default: $SHARED_LDFLAGS)
-  --with-shared-ldlibs=     Additional libraries to be linked during shared library linking (default: $SHARED_LDLIBS)
+  --with-shared-ldflags=    Linker flags for the executables of the models (not the tests),
+                            without --enable-static (default: $SHARED_LDFLAGS)
+  --with-shared-ldlibs=     Additional libraries for the executables of the models,
+                            without --enable-static (default: $SHARED_LDLIBS)
   --with-shared-lib-cmd=    Command to make shared library (default: $SHARED_LIB_CMD)
   --with-shared-lib-ext=    File extension for shared library (default: $SHARED_LIB_EXT)
   --with-solvers=           Comma separated list of RG solver algorithms
@@ -3877,8 +3879,10 @@ cat <<EOF
                             possible values: all $available_solvers
   --with-sqlite-libdir=     Path to search for SQLite library
   --with-sqlite-incdir=     Path to search for SQLite header
-  --with-static-ldflags=    Linker flags for static linking (default: $STATIC_LDFLAGS)
-  --with-static-ldlibs=     Additional libraries to be linked during static linking (default: $STATIC_LDLIBS)
+  --with-static-ldflags=    Linker flags for the executables of the models (not the tests),
+                            with --enable-static (default: $STATIC_LDFLAGS)
+  --with-static-ldlibs=     Additional libraries for the executables of the models,
+                            with --enable-static (default: $STATIC_LDLIBS)
   --with-static-lib-cmd=    Command to make static library (default: $STATIC_LIB_CMD)
   --with-static-lib-ext=    File extension for static library (default: $STATIC_LIB_EXT)
   --with-tsil-libdir=       Path to search for TSIL library
