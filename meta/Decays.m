@@ -65,6 +65,8 @@ Returns {declarations, definitions}: the declarations as one string, and
 the definitions as a list of strings, one for each decay, so that they can
 be distributed over several files.";
 CreatePartialWidthSpecializations::usage="creates specialized functions for particular decays.";
+ThreeBodyModelsName::usage="ThreeBodyModelsName[particle]: name of the member that keeps \
+the model of each state of the particle for its three-body decays.";
 
 Begin["`Private`"];
 
@@ -1041,13 +1043,10 @@ CallPDGCodeGetter[particle_, idx_String, namespace_] :=
            result <> ")"
           ];
 
-(* treeWidthVar: name of a C++ variable to which the widths of tree-level
-   decays are added (e.g. to decide whether three-body decays are needed) *)
-CallPartialWidthCalculation[decay_FSParticleDecay, treeWidthVar_String:""] :=
+CallPartialWidthCalculation[decay_FSParticleDecay] :=
     Module[{initialState = GetInitialState[decay], initialStateDim,
             finalState = GetFinalState[decay], finalStateDims, functionArgs = "",
-            pdgsList = "", loopIndices, body = "", finalStateStarts, skip,
-            countWidth, widthCall},
+            pdgsList = "", loopIndices, body = "", finalStateStarts, skip},
            initialStateDim = TreeMasses`GetDimension[initialState];
            finalStateDims = TreeMasses`GetDimension /@ finalState;
            finalStateStarts = TreeMasses`GetDimensionStartSkippingGoldstones /@ finalState;
@@ -1087,9 +1086,7 @@ CallPartialWidthCalculation[decay_FSParticleDecay, treeWidthVar_String:""] :=
               ] <> ") {\n" <> TextFormatting`IndentText["continue;\n"] <> "}\n"
                 ];
            (* call decay *)
-           countWidth = treeWidthVar =!= "" && IsPossibleTreeLevelDecay[decay, True];
-           widthCall = CreatePartialWidthCalculationName[decay] <> "(" <> functionArgs <> ")";
-                      body = "decays.set_decay(" <> If[countWidth, "width", widthCall] <> ", " <> pdgsList <>
+                      body = "decays.set_decay(" <> CreatePartialWidthCalculationName[decay] <> "(" <> functionArgs <> "), " <> pdgsList <>
                ", create_process_string<" <> CXXNameOfField[initialState] <> ", " <> StringRiffle[CXXNameOfField/@finalState, ", "] <> ">(" <>
                   If[initialStateDim > 1, "{gI1}", "{}"] <> "," <>
                   StringRiffle[
@@ -1101,11 +1098,6 @@ CallPartialWidthCalculation[decay_FSParticleDecay, treeWidthVar_String:""] :=
                   ], ","] <>
                   ")" <>
            ");\n";
-           If[countWidth,
-              body = "{\n" <> TextFormatting`IndentText[
-                        "const double width = " <> widthCall <> ";\n" <>
-                        treeWidthVar <> " += width;\n" <> body] <> "}\n";
-             ];
 
            loopIndices = Reverse[Select[MapIndexed[With[{idx = First[#2]},
                                                         If[#1 > 1,
@@ -1151,9 +1143,9 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 
-(* extraCode: further decays of the particle (e.g. three-body decays), in
-   the scope where context and decays are defined *)
-CreateDecaysCalculationFunction[decaysList_, extraCode_String:""] :=
+(* keepModel: keep the model of each state for its three-body decays,
+   which are calculated after the two-body decays of all particles *)
+CreateDecaysCalculationFunction[decaysList_, keepModel_:False] :=
     Module[{particle = First[decaysList], particleDim, particleStart,
             decayChannels = Last[decaysList],
             runToScale = "", body = ""},
@@ -1171,14 +1163,7 @@ CreateDecaysCalculationFunction[decaysList_, extraCode_String:""] :=
                  CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
                  "particle_model.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n";
 
-           body = If[extraCode === "",
-                     StringJoin[CallPartialWidthCalculation /@ decayChannels],
-                     (* the three-body decays depend on the tree-level two-body widths
-                        (ThreeBodyDecays`CallThreeBodyDecays) *)
-                     "double tree_level_2body_width = 0.;\n" <>
-                     StringJoin[CallPartialWidthCalculation[#, "tree_level_2body_width"]& /@ decayChannels] <>
-                     extraCode
-                    ];
+           body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                   "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
            body =
@@ -1267,6 +1252,10 @@ CreateDecaysCalculationFunction[decaysList_, extraCode_String:""] :=
                   "}\n"],
                   ""
                   ];
+           If[keepModel,
+              body = body <> "\n// for the three-body decays\n" <>
+                     ThreeBodyModelsName[particle] <> ".at(" <> If[particleDim > 1, "gI1", "0"] <> ") = std::move(dec_model);\n";
+             ];
            If[particleDim > 1,
               body = LoopOverIndexCollection[body, {{"gI1", Utils`MathIndexToCPP@particleStart, particleDim}}] <> "\n";
              ];
@@ -1275,9 +1264,13 @@ CreateDecaysCalculationFunction[decaysList_, extraCode_String:""] :=
            <> body <> "\n}\n"
           ];
 
-CreateDecaysCalculationFunctions[particleDecays_List, extraCode_Association:<||>] :=
+(* threeBodyParticles: the particles with three-body decays *)
+CreateDecaysCalculationFunctions[particleDecays_List, threeBodyParticles_List:{}] :=
     Utils`StringJoinWithSeparator[
-       CreateDecaysCalculationFunction[#, Lookup[extraCode, Key[First[#]], ""]]& /@ particleDecays, "\n"];
+       CreateDecaysCalculationFunction[#, MemberQ[threeBodyParticles, First[#]]]& /@ particleDecays, "\n"];
+
+(* member that keeps the model of each state of a particle for its three-body decays *)
+ThreeBodyModelsName[particle_] := "three_body_models_" <> CConversion`ToValidCSymbolString[particle];
 
 CallDecaysFunction[particle_, arg_:"model", obj_:""] :=
     obj <> CreateDecaysCalculationFunctionName[particle] <> "();\n";

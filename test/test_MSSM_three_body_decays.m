@@ -139,40 +139,53 @@ TestEquality[Select[suDecays, MemberQ[#[[2]], VP | VG]&], {}];
 
 Print["testing the switch between two- and three-body decays ..."];
 
-(* the sum of the tree-level two-body widths is only calculated with three-body decays *)
-With[{code = Decays`Private`CreateDecaysCalculationFunction[{Chi, {}}, "// three-body\n"]},
-   TestEquality[StringContainsQ[code, "double tree_level_2body_width = 0.;"], True];
-   TestEquality[StringContainsQ[code, "// three-body"], True];
+(* the three-body decays are calculated after the two-body decays of all
+   particles, with the models kept from the two-body decays *)
+With[{code = Decays`Private`CreateDecaysCalculationFunction[{Chi, {}}, True]},
+   TestEquality[StringContainsQ[code, "three_body_models_Chi.at(gI1) = std::move(dec_model);"], True];
 ];
 With[{code = Decays`Private`CreateDecaysCalculationFunction[{Chi, {}}]},
+   TestEquality[StringContainsQ[code, "three_body_models"], False];
+];
+With[{code = ThreeBodyDecays`CreateThreeBodyDecaysFunctions[{{Chi, chiDecays}}]},
+   TestEquality[StringContainsQ[code, "void CLASSNAME::calculate_Chi_three_body_decays()"], True];
+   TestEquality[StringContainsQ[code, "const auto& dec_model = three_body_models_Chi.at(gI1);"], True];
+   TestEquality[StringContainsQ[code, "three_body_models_Chi.at(gI1).reset();"], True];
+   (* no switch on the two-body decays: a final state is calculated if no propagator is resonant *)
    TestEquality[StringContainsQ[code, "tree_level_2body_width"], False];
 ];
-
-(* the three-body decays are only calculated if no tree-level two-body decay is open *)
-With[{code = ThreeBodyDecays`CallThreeBodyDecays[chiDecays]},
-   TestEquality[StringContainsQ[code, "if (tree_level_2body_width == 0.) {"], True];
-   TestEquality[StringContainsQ[code, "with a BSM fermion"], False];
+With[{code = ThreeBodyDecays`CallThreeBodyDecaysFunctions[{Chi, Cha}, True]},
+   TestEquality[StringStartsQ[code, "set_propagator_widths();"], True];
+   TestEquality[StringContainsQ[code, "tp.run_task([this] () { calculate_Cha_three_body_decays(); });"], True];
 ];
+TestEquality[ThreeBodyDecays`CallThreeBodyDecaysFunctions[{}, True], ""];
+TestEquality[StringContainsQ[ThreeBodyDecays`CreateThreeBodyModelsMembers[{{Chi, chiDecays}}],
+                             "std::array<std::unique_ptr<MSSM_mass_eigenstates_interface>, 4> three_body_models_Chi{};"], True];
 
-Print["testing the decays h -> V f f' with BSM fermions ..."];
+(* the propagators have the total widths of the two-body decays *)
+TestEquality[StringContainsQ[ThreeBodyDecays`Private`CreateThreeBodyWidthFunction[First[chiDecays]],
+                             "d.width = propagator_width(fieldPDG<"], True];
+
+Print["testing the decays h -> V f f' ..."];
 
 hhDecays = ThreeBodyDecays`GetThreeBodyDecaysForParticle[hh, finalStateParticles];
 
-IsOffShellVV[fs_List] := ThreeBodyDecays`IsOffShellVVDecay /@ FindDecay[hhDecays, fs];
+IsHiggsVV[fs_List] := ThreeBodyDecays`IsHiggsVVDecay /@ FindDecay[hhDecays, fs];
 
-TestEquality[IsOffShellVV[{Chi, Chi, VZ}], {True}];
-TestEquality[IsOffShellVV[{Cha, bar[Cha], VZ}], {True}];
-TestEquality[IsOffShellVV[{Cha, Chi, conj[VWm]}], {True}];
-(* SM fermions: part of h -> Z Z and h -> W W *)
-TestEquality[IsOffShellVV[{Fe, bar[Fe], VZ}], {False}];
-TestEquality[IsOffShellVV[{Fv, bar[Fv], VZ}], {False}];
-TestEquality[IsOffShellVV[{Fu, bar[Fd], VWm}], {False}];
+TestEquality[IsHiggsVV[{Chi, Chi, VZ}], {True}];
+TestEquality[IsHiggsVV[{Cha, bar[Cha], VZ}], {True}];
+TestEquality[IsHiggsVV[{Cha, Chi, conj[VWm]}], {True}];
 (* no W or Z *)
-TestEquality[IsOffShellVV[{hh, Chi, Chi}], {False}];
+TestEquality[IsHiggsVV[{hh, Chi, Chi}], {False}];
+(* SM fermions only: part of h -> Z Z and h -> W W, not created *)
+TestEquality[FindDecay[hhDecays, {Fe, bar[Fe], VZ}], {}];
+TestEquality[FindDecay[hhDecays, {Fv, bar[Fv], VZ}], {}];
+TestEquality[FindDecay[hhDecays, {Fu, bar[Fd], VWm}], {}];
 (* only the Higgs boson has the special treatment of h -> V V *)
-TestEquality[ThreeBodyDecays`IsOffShellVVDecay /@
-                FindDecay[ThreeBodyDecays`GetThreeBodyDecaysForParticle[Ah, finalStateParticles], {Chi, Chi, VZ}],
-             {False}];
+With[{ahDecays = ThreeBodyDecays`GetThreeBodyDecaysForParticle[Ah, finalStateParticles]},
+   TestEquality[ThreeBodyDecays`IsHiggsVVDecay /@ FindDecay[ahDecays, {Chi, Chi, VZ}], {False}];
+   TestEquality[Length[FindDecay[ahDecays, {Fe, bar[Fe], VZ}]], 1];
+];
 
 (* BSM generations of a field with SM ones, e.g. heavy neutrinos *)
 TestEquality[ThreeBodyDecays`Private`BSMFermionCondition[{Chi, Chi, VZ}], "true"];
@@ -183,28 +196,16 @@ Block[{TreeMasses`IsSMParticleElementwise},
    TestEquality[ThreeBodyDecays`Private`BSMFermionCondition[{Fv, bar[Fv], VZ}], "gO1 >= 3 || gO2 >= 3"];
    TestEquality[ThreeBodyDecays`Private`BSMFermionCondition[{Fe, bar[Fv], VWm}], "gO2 >= 3"];
 ];
+(* such a condition skips the SM generations *)
+TestEquality[StringContainsQ[ThreeBodyDecays`Private`CallThreeBodyDecay[First[FindDecay[hhDecays, {Chi, Chi, VZ}]],
+                                                                        "gO1 >= 3 || gO2 >= 3"],
+                             "if (!(gO1 >= 3 || gO2 >= 3)) {"], True];
+TestEquality[StringContainsQ[ThreeBodyDecays`CallThreeBodyDecays[FindDecay[hhDecays, {Chi, Chi, VZ}]], "if (!("], False];
 
 (* h -> Z LSP LSP with Z -> nu nubar adds to the invisible width *)
 TestEquality[StringContainsQ[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Chi, Chi, VZ}]]],
                              "add_invisible_width(field_as_string<hh>(in_idx), BR_Z_to_invisible*partial_width)"], True];
 TestEquality[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Cha, Chi, conj[VWm]}]]], ""];
-TestEquality[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Fv, bar[Fv], VZ}]]], ""];
-
-(* below the V V threshold also with open two-body decays *)
-TestEquality[ThreeBodyDecays`Private`OffShellVVGate[First[FindDecay[hhDecays, {Chi, Chi, VZ}]]],
-             "tree_level_2body_width == 0. || (context.physical_mass<hh>(in_idx) < " <>
-             "2*final_state_vector_mass<VZ>(context, qedqcd.displayPoleMZ(), out_idx_3))"];
-
-(* calculated after the decays that need closed two-body decays *)
-With[{code = ThreeBodyDecays`CallThreeBodyDecays[hhDecays],
-      call = "partial_width_3body_hh_to_ChiChiVZ(context"},
-   TestEquality[StringContainsQ[code, "if (tree_level_2body_width == 0.) {"], True];
-   TestEquality[StringContainsQ[code, call], True];
-   TestEquality[First[First[StringPosition[code, "with a BSM fermion"]]] <
-                First[First[StringPosition[code, call]]], True];
-   TestEquality[First[First[StringPosition[code, "partial_width_3body_hh_to_FebarFeVZ(context"]]] <
-                First[First[StringPosition[code, "with a BSM fermion"]]], True];
-];
 
 Print["testing the per-particle switch FSEnableThreeBodyDecays ..."];
 

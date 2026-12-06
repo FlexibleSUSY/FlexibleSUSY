@@ -2365,7 +2365,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                        {#, ThreeBodyDecays`GetThreeBodyDecaysForParticle[#, finalStateParticles]}& /@
                           ThreeBodyDecayParticles[decayParticles]]},
                    Print["Creation of three-body decay amplitudes took", FSRound[First[res], 1], "s"];
-                   Last[res]],
+                   Select[Last[res], Last[#] =!= {}&]],
               {}
            ];
 
@@ -2382,9 +2382,10 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            callAllDecaysFunctions = Decays`CallDecaysCalculationFunctions[decayParticles, enableDecaysCalculationThreads];
            enableDecaysCalculationThreads = True;
            callAllDecaysFunctionsInThreads = Decays`CallDecaysCalculationFunctions[decayParticles, enableDecaysCalculationThreads];
-           decaysCalculationPrototypes = Decays`CreateDecaysCalculationPrototypes[decaysLists];
-           decaysCalculationFunctions = Decays`CreateDecaysCalculationFunctions[decaysLists,
-              Association[(#[[1]] -> ThreeBodyDecays`CallThreeBodyDecays[#[[2]]])& /@ threeBodyDecays]];
+           decaysCalculationPrototypes = Decays`CreateDecaysCalculationPrototypes[decaysLists] <> "\n" <>
+              ThreeBodyDecays`CreateThreeBodyDecaysPrototypes[threeBodyDecays];
+           decaysCalculationFunctions = Decays`CreateDecaysCalculationFunctions[decaysLists, First /@ threeBodyDecays] <> "\n" <>
+              ThreeBodyDecays`CreateThreeBodyDecaysFunctions[threeBodyDecays];
            partialWidthCalculationPrototypes = Decays`CreatePartialWidthCalculationPrototypes[decaysLists] <> "\n" <>
               ThreeBodyDecays`CreateThreeBodyWidthPrototypes[Join @@ (Last /@ threeBodyDecays)];
            partialWidthCalculationFunctions = Decays`CreatePartialWidthCalculationFunctions[decaysLists, FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> "\n" <>
@@ -2411,7 +2412,15 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
 
            WriteOut`ReplaceInFiles[files,
                           { "@callAllDecaysFunctions@" -> IndentText[callAllDecaysFunctions],
-                            "@callAllDecaysFunctionsInThreads@" -> IndentText[callAllDecaysFunctionsInThreads],
+                            "@callThreeBodyDecaysFunctions@" -> IndentText[
+                               ThreeBodyDecays`CallThreeBodyDecaysFunctions[First /@ threeBodyDecays, False]],
+                            "@callThreeBodyDecaysFunctionsInThreads@" -> IndentText[IndentText[
+                               ThreeBodyDecays`CallThreeBodyDecaysFunctions[First /@ threeBodyDecays, True]]],
+                            "@clearThreeBodyModels@" -> IndentText[
+                               ThreeBodyDecays`ClearThreeBodyModels[threeBodyDecays]],
+                            "@threeBodyModelsMembers@" -> IndentText[
+                               ThreeBodyDecays`CreateThreeBodyModelsMembers[threeBodyDecays]],
+                            "@callAllDecaysFunctionsInThreads@" -> IndentText[IndentText[callAllDecaysFunctionsInThreads]],
                             "@decaysGetters@" -> IndentText[WrapLines[decaysGetters]],
                             "@decaysCalculationPrototypes@" -> IndentText[decaysCalculationPrototypes],
                             "@decaysCalculationFunctions@" -> WrapLines[decaysCalculationFunctions],

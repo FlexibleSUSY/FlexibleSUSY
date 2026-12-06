@@ -72,6 +72,8 @@ void CLASSNAME::clear()
    clear_problems();
    decay_table.clear();
    neutral_higgs_effc = {};
+   propagator_widths.clear();
+@clearThreeBodyModels@
    effhiggscouplings_block_input.clear();
    initialised_sm.reset();
 }
@@ -115,9 +117,17 @@ try {
    // calculated (possibly in parallel)
    get_initialised_sm();
 #ifdef ENABLE_THREADS
+   {
 @callAllDecaysFunctionsInThreads@
+   }
+   // three-body decays, after all two-body decays
+   {
+@callThreeBodyDecaysFunctionsInThreads@
+   }
 #else
 @callAllDecaysFunctions@
+   // three-body decays, after all two-body decays
+@callThreeBodyDecaysFunctions@
 #endif
 }
 catch (std::exception& e) {
@@ -146,6 +156,32 @@ double CLASSNAME::get_alphas(@ModelName@_cxx_diagrams::context_base const&  cont
 double CLASSNAME::get_alpha(@ModelName@_cxx_diagrams::context_base const&  context) const
 {
    return Sqr(unit_charge(context))/(4.*Pi);
+}
+
+/**
+ * Sets the widths of the propagators of the three-body decays to the total
+ * widths in the decay table, i.e. of the two-body decays.
+ */
+void CLASSNAME::set_propagator_widths()
+{
+   propagator_widths.clear();
+   for (const auto& decays : decay_table) {
+      propagator_widths[std::abs(decays.get_particle_id())] = decays.get_total_width();
+   }
+}
+
+/**
+ * Returns the width of a propagator of a three-body decay: its total
+ * two-body width, or for the Z, W and top quark, which aren't in the
+ * decay table, their SM width; 0 without use_propagator_widths.
+ */
+double CLASSNAME::propagator_width(int pdg) const
+{
+   if constexpr (!use_propagator_widths) {
+      return 0.;
+   }
+   const auto found = propagator_widths.find(std::abs(pdg));
+   return found != propagator_widths.end() ? found->second : three_body::sm_width(pdg);
 }
 
 template <typename Field>

@@ -45,6 +45,7 @@
 #include "type_list.hpp"
 #include "wrappers.hpp"
 
+#include <array>
 #include <cmath>
 #include <iomanip>
 #include <ios>
@@ -52,6 +53,7 @@
 #include <optional>
 #include <sstream>
 #include <type_traits>
+#include <unordered_map>
 #include <vector>
 
 namespace flexiblesusy {
@@ -116,6 +118,9 @@ private:
    Physical_input physical_input;
    FlexibleDecay_settings flexibledecay_settings {};
    static constexpr bool run_to_decay_particle_scale {true};
+   /// widths in the propagators of the three-body decays (false: zero
+   /// widths, as in SPheno)
+   static constexpr bool use_propagator_widths {true};
    @ModelName@_decay_table decay_table{};
    FlexibleDecay_problems problems{};
    EffectiveCoupling_list neutral_higgs_effc {};
@@ -143,6 +148,13 @@ private:
 
    double get_alphas(@ModelName@_cxx_diagrams::context_base const&) const;
    double get_alpha(@ModelName@_cxx_diagrams::context_base const&) const;
+
+   /// total two-body widths by |PDG code|: the widths of the propagators of
+   /// the three-body decays
+   std::unordered_map<int, double> propagator_widths{};
+   void set_propagator_widths();
+   double propagator_width(int pdg) const;
+@threeBodyModelsMembers@
 
    /// whether the invisible widths of the Higgs bosons are needed (HiggsTools, Lilith)
    bool needs_invisible_width() const;

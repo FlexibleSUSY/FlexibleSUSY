@@ -14,8 +14,9 @@ at one loop with all particles of the model in the loop (e.g.
 :math:`h \to \gamma\gamma, gg, Z\gamma`). Known higher-order SM QED, QCD and
 electroweak corrections are added where possible. Decays of fermions and
 vectors are calculated at tree level only.  Optionally, tree-level
-three-body decays of fermions and scalars are calculated for particles
-without open two-body decays (see `Three-body decays`_).
+three-body decays of fermions and scalars are calculated, for the final
+states in which no intermediate particle can be on shell (see
+`Three-body decays`_).
 
 The decays are calculated in a modified :math:`\overline{\text{MS}}` scheme in
 which heavy BSM particles decouple: the SM-like couplings are fixed by the SM
@@ -143,36 +144,55 @@ used as final-state vectors.  The squared amplitudes are generic expressions
 (``utils/three_body_decays/``); the widths are integrated numerically over
 the Dalitz plot.  The final-state particles have their pole masses (a
 final-state Z boson its input pole mass, as in the two-body decays), the
-couplings are those of the two-body decays.
+couplings are those of the two-body decays.  They are written to the
+``DECAY`` blocks with three daughters, next to the two-body decays, and
+count in the total widths and branching ratios.  They make the calculation
+of the decays slower: in the MSSM with three-body decays of all sfermions,
+neutralinos, charginos, the gluino and the Higgs bosons, the spectrum and
+decays of a point with a compressed electroweakino spectrum took 0.25 s
+instead of 0.06 s (one thread).
 
-As in CalcHEP/micrOMEGAs, the three-body decays of a particle are calculated
-only if the widths of its tree-level two-body decays add up to zero, i.e. if
-all of them are kinematically closed (or vanish).  Loop-induced two-body
-decays (e.g. :math:`h \to \gamma\gamma`) don't count.  Final states with
-:math:`m_0 - m_1 - m_2 - m_3 < 10^{-6} m_0` are treated as closed.
-In the MSSM the three-body widths agree with CalcHEP at the same parameters
-to :math:`2\cdot 10^{-4}`.
+A three-body final state is calculated if none of its propagators can be on
+shell, i.e. if for no propagator both the two-body decay into it and its decay
+into the two other final-state particles are open, independently of the other
+decays of the particle.  If a propagator can be on shell, the final state is
+the two-body decay followed by the decay of that particle, in the
+narrow-width approximation, and is left out: the contributions of its other,
+off-shell diagrams and their interference with the resonant one are then
+missing.  Final states with :math:`m_0 - m_1 - m_2 - m_3 < 10^{-6} m_0` are
+treated as closed.  The three-body decays are calculated after the two-body
+decays of all particles.  The propagators have the total two-body widths of
+the decay table, or for the Z boson, W boson and top quark, which aren't in
+it, their SM widths.  As in CalcHEP, a width is used only near the pole,
+for :math:`|q^2 - M^2| < 2.7\, M\Gamma`, and fades out continuously up to
+:math:`|q^2 - M^2| = \sqrt{2.7^2 + 1}\, M\Gamma`: far from the pole a fixed
+width is not a better approximation than none (the imaginary part of the
+self-energy depends on :math:`q^2`) and breaks gauge invariance.  SPheno
+uses no widths in these propagators; the constant
+``use_propagator_widths`` in the generated ``<model>_decays.hpp``
+switches them off for such comparisons.  Where all two-body decays of a
+particle are closed, this is the same as in CalcHEP/micrOMEGAs, and in the
+MSSM the three-body widths agree with CalcHEP at the same parameters to
+:math:`2\cdot 10^{-4}`.
 
-One exception: below the :math:`VV` threshold (:math:`m_h < 2 m_V`), the decays
-of the Higgs boson into a :math:`W` or :math:`Z` boson and two fermions of
-which at least one is a BSM particle, e.g.
-:math:`h \to Z \tilde\chi^0_1 \tilde\chi^0_1` through an off-shell
-:math:`Z`, are always calculated when the three-body decays of the Higgs boson
-are enabled.  They are separate channels and not part of :math:`h \to Z Z`
-and :math:`h \to W W`, which include the off-shell vector bosons with their SM
+The decays of the Higgs boson into a :math:`W` or :math:`Z` boson and two SM
+fermions are not three-body decays: they are part of :math:`h \to Z Z` and
+:math:`h \to W W`, which include the off-shell vector bosons with their SM
 decays (``FlexibleDecay[4]``), as the LHC Higgs Cross Section Working Group and
 the experiments define them; the effective couplings passed to HiggsTools and
-Lilith don't change.  Final states with SM fermions only are part of
-:math:`h \to V V` and are calculated as three-body decays only if all
-two-body decays are closed.  BSM generations of a field with SM ones (e.g.
+Lilith don't change.  With a BSM fermion, e.g.
+:math:`h \to Z \tilde\chi^0_1 \tilde\chi^0_1` through an off-shell :math:`Z`,
+they are three-body decays.  BSM generations of a field with SM ones (e.g.
 heavy neutrinos) count as BSM particles.  With :math:`Z \to \nu\bar\nu`,
 :math:`h \to Z\,\mathrm{LSP}\,\mathrm{LSP}` is invisible: its width times
 BR(:math:`Z \to \nu\bar\nu`) = 0.2 is added to the invisible width of the
 Higgs boson passed to HiggsTools and Lilith.
 
-Known limitations: the width of a particle jumps at the threshold where its
-first two-body decay opens, since the three-body decays are then dropped
-(no propagator widths are used yet); loop-induced two-body decays of
+Known limitations: near the threshold of a two-body decay (within a few
+widths of the propagator) the narrow-width approximation fails, and the width
+of the final state changes discontinuously at the threshold, from the
+three-body width below it to the two-body width times the branching ratio
+above it; loop-induced two-body decays of
 fermions (e.g. :math:`\tilde\chi^0_2 \to \tilde\chi^0_1\gamma`) are not
 calculated; for small mass differences (:math:`\lesssim 1` GeV) the decays
 into quarks should be replaced by hadronic final states
@@ -523,9 +543,15 @@ Corrections in NMSSMCALC but not in FlexibleDecay
 * Three-body decays below threshold: :math:`\phi \to t t^*`,
   :math:`A_i \to Z^* h_j`, :math:`\phi \to W^{\mp *} H^\pm`,
   :math:`H^+ \to t^* b` and similar (``ON-SHELL = 0``), and off-shell Higgs
-  pairs [1312.4788, sec. 5.1]. FlexibleDecay includes
+  pairs [1312.4788, sec. 5.1]. By default FlexibleDecay includes
   off-shell decays only for :math:`\phi \to VV^*` and :math:`V^*V^*`
-  (:math:`V = W, Z`).
+  (:math:`V = W, Z`).  With three-body decays of the Higgs bosons enabled,
+  the final states of the off-shell top quark, :math:`Z`, :math:`W` and
+  Higgs bosons decaying into fermions are calculated (e.g.
+  :math:`\phi \to t\bar b W^-`, :math:`A_i \to h_j f\bar f`,
+  :math:`H^+ \to b\bar b W^+`, and :math:`\phi \to h_j f\bar f` through
+  an off-shell :math:`h_k`), but not final states with two bosons from an
+  off-shell particle (e.g. :math:`h_k^* \to W W`).
 * With ``iewh = 2``: NLO SUSY-EW and SUSY-QCD corrections to the two-body
   on-shell decays of the neutral Higgs bosons into fermions, :math:`VV`,
   :math:`hZ`, Higgs pairs, charginos, neutralinos and squarks [1907.12060],

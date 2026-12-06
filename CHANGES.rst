@@ -54,15 +54,18 @@ New features
   development): F -> F f f' (e.g. neutralino, chargino and gluino
   decays in compressed spectra), S -> S' f f' (e.g. stop -> b sneutrino
   l) and S -> f f' V with a massive vector (e.g. stop -> b W neutralino),
-  with all diagrams with one propagator and their interference.  As in CalcHEP, a particle gets three-body decays only if
-  all its tree-level two-body decays are closed.  In the MSSM the widths
-  agree with CalcHEP at the same parameters within 2e-4.  Decays of the
-  Higgs boson into a W or Z boson and BSM fermions below the VV
-  threshold (e.g. h -> Z neutralino neutralino through an off-shell Z)
-  are always calculated, as
-  separate channels next to h -> ZZ and h -> WW, which keep the SM decays
-  of the W and Z.  h -> Z LSP LSP with Z -> nu nubar is added to the
-  invisible width of the Higgs boson passed to HiggsTools and Lilith.
+  with all diagrams with one propagator and their interference.  A
+  three-body final state is calculated if none of its propagators can be
+  on shell; otherwise it is a two-body decay followed by a decay.  As in
+  CalcHEP, the propagators have the total two-body widths near the pole
+  only.  Where all two-body decays
+  are closed, the widths agree with CalcHEP in the MSSM within 2e-4.
+  Decays of the Higgs boson into a W or Z boson and SM fermions remain
+  part of h -> ZZ and h -> WW, which keep the SM decays of the W and Z;
+  with BSM fermions (e.g. h -> Z neutralino neutralino through an
+  off-shell Z) they are three-body decays.  h -> Z LSP LSP with
+  Z -> nu nubar is added to the invisible width of the Higgs boson passed
+  to HiggsTools and Lilith.
 
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM

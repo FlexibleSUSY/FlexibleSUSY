@@ -370,3 +370,33 @@ BOOST_AUTO_TEST_CASE(test_SFFV_width_single_off_shell_Z)
 
    BOOST_CHECK_CLOSE_FRACTION(width.value, expected, 1e-8);
 }
+
+BOOST_AUTO_TEST_CASE(test_SFFV_width_propagator_width_range)
+{
+   const double mh = 125.;
+   const double mZ = 91.1876;
+
+   Diagram d;
+   d.pairing = 3;
+   d.propagator = Propagator::vector;
+   d.aL = 60.;
+   d.bL = 0.3;
+   d.bR = -0.05;
+   d.mass = mZ;
+   d.kappa = 1. / (mZ * mZ);
+
+   const std::array<double, 4> masses{mh, 0., 0., mZ};
+   const auto width_with = [&](double gamma) {
+      d.width = gamma;
+      const std::vector<Diagram> diagrams{d};
+      return SFFV_width(masses, diagrams, {}, 1e-10).value;
+   };
+
+   // |q^2 - mZ^2| >= mZ^2 - (mh - mZ)^2 = 7173 GeV^2 is far outside
+   // sqrt(2.7^2 + 1) mZ Gamma = 654 GeV^2: no effect of the width
+   BOOST_CHECK_EQUAL(width_with(2.4952), width_with(0.));
+
+   // inside 2.7 mZ Gamma = 7387 GeV^2 for Gamma = 30 GeV: the full width,
+   // which only reduces the width (1/|den|^2 smaller)
+   BOOST_CHECK_LT(width_with(30.), width_with(0.));
+}
