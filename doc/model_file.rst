@@ -882,8 +882,12 @@ In models with flavour mixing of the quarks (or leptons), the SLHA-2
 standard gives the soft-breaking squared masses and trilinear
 couplings in the super-CKM (super-PMNS) basis, the basis where the
 Yukawa couplings are diagonal and the CKM matrix is in the PDG
-convention.  The SLHA output of FlexibleSUSY uses this basis.  To read
-the input in the same basis, rotate it to the interaction basis with
+convention.  The SLHA output of FlexibleSUSY uses this basis.  The input,
+however, is not rotated implicitly: ``LHInput[p]`` is the value of the
+input block as given, so ``{mq2, LHInput[mq2]}`` sets ``mq2`` in the
+interaction basis (in models without quark flavour mixing the two
+bases coincide).  To read the input in the super-CKM basis, rotate it
+to the interaction basis with
 ``SLHA[Z]``, where ``Z`` is one of the fermion mixing matrices ``ZDL``,
 ``ZDR``, ``ZUL``, ``ZUR``, ``ZEL`` and ``ZER`` (SARAH's names in the
 MSSM).  ``SLHA[Z]`` is the mixing matrix of the SLHA output,
