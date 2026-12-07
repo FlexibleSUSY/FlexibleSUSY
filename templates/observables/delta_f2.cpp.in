@@ -24,12 +24,6 @@
  * @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
  */
 
-// A generic sum of the boxes can have more than 20 class insertions (e.g.
-// in the MRSSM), the default size limit of boost::mpl::vector (as for the
-// lists in the decays).
-#define BOOST_MPL_CFG_NO_PREPROCESSED_HEADERS
-#define BOOST_MPL_LIMIT_VECTOR_SIZE 50
-
 #include <algorithm>
 #include <array>
 #include <cmath>

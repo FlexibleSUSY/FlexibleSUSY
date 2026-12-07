@@ -17,19 +17,16 @@
 // ====================================================================
 
 #include "numerics2.hpp"
+#include <algorithm>
 #include <cmath>
+#include <span>
 
 namespace flexiblesusy {
 
-bool is_finite(const double* v, long length) noexcept
+bool is_finite(std::span<const double> v) noexcept
 {
-   for (long i = 0; i < length; ++i) {
-      if (!std::isfinite(v[i])) {
-         return false;
-      }
-   }
-
-   return true;
+   return std::all_of(v.begin(), v.end(),
+                      [](double x) { return std::isfinite(x); });
 }
 
 } // namespace flexiblesusy

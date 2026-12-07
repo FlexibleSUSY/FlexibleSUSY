@@ -408,6 +408,17 @@ the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
  ``Automatic`` (default) (recommended)  chose most precise method automatically                
 ====================================== =======================================================
 
+With ``Automatic``, the weak mixing angle is calculated from
+:math:`G_F` if FlexibleSUSY's :math:`\Delta r` calculation supports the
+model, and otherwise from :math:`M_W`, with a warning during the code
+generation that gives the reason.  :math:`\Delta r` needs, among other
+things, the 3 light neutrinos of the SM (no additional neutrino mass
+eigenstates) and the SM-like VEV defined through the VEVs of the model
+(in SARAH's ``parameters.m``, e.g. ``DependenceSPheno -> Sqrt[v1^2 +
+v2^2]`` for the parameter with ``Description -> "EW-VEV"``).  Models
+for which :math:`\Delta r` isn't possible should set ``FSMassW``
+explicitly.
+
 Example: Automatically chose most precise method to determine the weak
 mixing angle::
 
@@ -974,6 +985,15 @@ enumerating the tadpole expressions. The order of the enumeration
 refers to the order of the list ``DEFINITION[EWSB][VEVs]`` in the
 SARAH model file.
 
+Note: The code generation checks the solution numerically: it
+evaluates it at random real parameter values (including the tadpoles),
+in the given order, and inserts it into the tree-level EWSB equations.
+If they aren't solved, a warning is printed.  Typical errors are a
+wrong normalization of the hypercharge coupling (FlexibleSUSY uses the
+GUT-normalized ``g1``) and wrong signs of the tadpole terms.  Solutions
+that can't be evaluated at random values (e.g. ``Which[]`` depending on
+an input parameter) are not checked.
+
 Automatic input of unspecified model parameters
 '''''''''''''''''''''''''''''''''''''''''''''''
 
@@ -1052,6 +1072,15 @@ convergence criteria are used:
   the model at the SUSY scale between two successive iterations is
   less than the precision goal (``FlexibleSUSY[0]``, see `SLHA input
   file`_).
+
+- In both cases the Yukawa matrices (``Yu``, ``Yd``, ``Ye``) must
+  converge as well: their relative change in the Frobenius norm,
+  :math:`|Y_\text{new} - Y_\text{old}| / |Y_\text{old}|`, must be less
+  than the precision goal.  The masses don't depend on the flavour
+  structure of the Yukawa matrices (the quark and lepton mixing), which
+  can converge more slowly, e.g. through tan(beta)-enhanced
+  flavour-violating threshold corrections, and the flavour observables
+  depend on it.
 
 To create a custom convergence tester, the ``FSConvergenceCheck``
 variable must be set to a list containing the running masses and/or

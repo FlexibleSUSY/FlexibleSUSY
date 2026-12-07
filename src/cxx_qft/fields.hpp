@@ -140,11 +140,9 @@ namespace flexiblesusy::cxx_diagrams {
    constexpr ParticleColorRep color_conj() {
       if constexpr (is_triplet<Field>) {
          return ParticleColorRep::anti_triplet;
-      }
-      else if (is_anti_triplet<Field>) {
+      } else if constexpr (is_anti_triplet<Field>) {
          return ParticleColorRep::triplet;
-      }
-      else {
+      } else {
          return Field::colorRep;
       }
    }
@@ -208,6 +206,33 @@ namespace flexiblesusy::cxx_diagrams {
       using type = Field;
    };
 
+   /// whether a field is its own Lorentz conjugate (real scalar or
+   /// vector, Majorana fermion)
+   template <class Field>
+   concept is_lorentz_self_conjugate =
+      std::is_same_v<typename Field::lorentz_conjugate, Field>;
+
+   /// whether a field is Lorentz conjugated with bar (fermions, ghosts)
+   /// rather than with conj (scalars, vectors)
+   template <class Field>
+   concept is_conjugated_with_bar =
+      Field::particleType == ParticleType::fermion ||
+      Field::particleType == ParticleType::ghost;
+
+   // Lorentz conjugation of self-conjugate fields
+   template <class Field>
+      requires(is_lorentz_self_conjugate<Field> &&
+               is_conjugated_with_bar<Field>)
+   struct bar<Field> {
+      using type = Field;
+   };
+   template <class Field>
+      requires(is_lorentz_self_conjugate<Field> &&
+               !is_conjugated_with_bar<Field>)
+   struct conj<Field> {
+      using type = Field;
+   };
+
    // Remove Lorentz conjugation
    template <class Field>
    struct remove_lorentz_conjugation {
@@ -225,7 +250,9 @@ namespace flexiblesusy::cxx_diagrams {
    };
 
    template <class Field>
-   struct is_scalar : public std::false_type {};
+   struct is_scalar
+      : public std::bool_constant<Field::particleType == ParticleType::scalar> {
+   };
 
    template <class Field>
    struct is_scalar<bar<Field> > : public is_scalar<Field> {};
@@ -234,7 +261,8 @@ namespace flexiblesusy::cxx_diagrams {
    struct is_scalar<conj<Field> > : public is_scalar<Field> {};
 
    template <class Field>
-   struct is_fermion : public std::false_type {};
+   struct is_fermion : public std::bool_constant<Field::particleType ==
+                                                 ParticleType::fermion> {};
 
    template <class Field>
    struct is_fermion<bar<Field> > : public is_fermion<Field> {};
@@ -243,7 +271,9 @@ namespace flexiblesusy::cxx_diagrams {
    struct is_fermion<conj<Field> > : public is_fermion<Field> {};
 
    template <class Field>
-   struct is_vector : public std::false_type {};
+   struct is_vector
+      : public std::bool_constant<Field::particleType == ParticleType::vector> {
+   };
 
    template <class Field>
    struct is_vector<bar<Field> > : public is_vector<Field> {};
@@ -252,7 +282,9 @@ namespace flexiblesusy::cxx_diagrams {
    struct is_vector<conj<Field> > : public is_vector<Field> {};
 
    template <class Field>
-   struct is_ghost : public std::false_type {};
+   struct is_ghost
+      : public std::bool_constant<Field::particleType == ParticleType::ghost> {
+   };
 
    template <class Field>
    struct is_ghost<bar<Field> > : public is_ghost<Field> {};
@@ -260,7 +292,7 @@ namespace flexiblesusy::cxx_diagrams {
    template <class Field>
    struct is_ghost<conj<Field> > : public is_ghost<Field> {};
 
-   } // namespace generic_fields
+   } // namespace fields
 
    using fields::bar;
    using fields::conj;

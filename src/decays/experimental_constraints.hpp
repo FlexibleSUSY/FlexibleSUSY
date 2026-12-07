@@ -40,6 +40,13 @@
 #include <optional>
 #include <utility>
 
+#ifdef ENABLE_HIGGSTOOLS
+namespace Higgs::predictions
+{
+class Predictions;
+} // namespace Higgs::predictions
+#endif
+
 namespace flexiblesusy {
 
 EffectiveCoupling_list get_normalized_effective_couplings(
@@ -62,6 +69,10 @@ struct SignalResult {
 double chi2_to_pval(double /* chi2BSM */, double /* chi2SM */, int /*dim*/);
 
 #ifdef ENABLE_HIGGSTOOLS
+/// adds the neutral Higgs bosons to HiggsTools' predictions
+void fill_higgstools_predictions(Higgs::predictions::Predictions&,
+                                 EffectiveCoupling_list const&);
+
 std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, double, std::string>>> call_higgstools(
    EffectiveCoupling_list const&,
    Physical_input const&,

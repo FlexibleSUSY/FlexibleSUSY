@@ -328,21 +328,10 @@ CreateModelDecaysCalculation[modelName_] :=
     Module[{prototype = "", body = "", function = ""},
            prototype = "void " <> CreateModelDecaysCalculationName[] <> "();";
            body = "check_spectrum_pointer();\n" <>
-                  "const bool loop_library_for_decays =\n" <>
-                  TextFormatting`IndentText[
-                     "(Loop_library::get_type() == Loop_library::Library::Collier) ||\n" <>
-                     "(Loop_library::get_type() == Loop_library::Library::Looptools);\n"
-                  ] <>
                   "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {\n" <>
-                     TextFormatting`IndentText[
-                        "if (loop_library_for_decays) {\n" <>
                   TextFormatting`IndentText["spectrum->" <> CreateSpectrumDecaysCalculationName[] <>
-                                            "(qedqcd, physical_input, flexibledecay_settings);\n"] <> "}\n" <>
-                        "else if (!loop_library_for_decays) {\n" <>
-                           TextFormatting`IndentText[
-         "WARNING(\"Decay module requires a dedicated loop library. Configure FlexibleSUSY with Collier or LoopTools and set appropriately flag 31 in Block FlexibleSUSY of the LesHouches input.\");\n"
-                           ] <> "}\n"
-                        ] <> "}\n";
+                                            "(qedqcd, physical_input, flexibledecay_settings);\n"] <>
+                  "}\n";
            function = "\n" <> CreateSeparatorLine[] <> "\n\n" <>
                       "void Model_data::" <> CreateModelDecaysCalculationName[] <> "()\n{\n" <>
                       TextFormatting`IndentText[body] <> "}\n";
@@ -353,18 +342,14 @@ CreateModelDecaysEffCCalculation[modelName_] :=
     Module[{prototype = "", body = "", function = ""},
            prototype = "void calculate_normalized_effc();";
            body = "check_spectrum_pointer();\n" <>
-                  "const bool loop_library_for_decays =\n" <>
-                  TextFormatting`IndentText[
-                     "(Loop_library::get_type() == Loop_library::Library::Collier) ||\n" <>
-                     "(Loop_library::get_type() == Loop_library::Library::Looptools);\n"
-                  ] <>
                   "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {\n" <>
                      TextFormatting`IndentText[
-                        "if (loop_library_for_decays) {\n" <>
+                        "// the effective couplings need the loop-induced decays\n" <>
+                        "if (loop_library_for_loop_decays()) {\n" <>
                   TextFormatting`IndentText["spectrum->calculate_normalized_effc(physical_input, qedqcd, settings, flexibledecay_settings);\n"] <> "}\n" <>
-                        "else if (!loop_library_for_decays) {\n" <>
+                        "else {\n" <>
                            TextFormatting`IndentText[
-         "WARNING(\"Decay module requires a dedicated loop library. Configure FlexibleSUSY with Collier or LoopTools and set appropriately flag 31 in Block FlexibleSUSY of the LesHouches input.\");\n"
+         "WARNING(\"The effective Higgs couplings need the loop-induced decays, which need COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2). They are skipped.\");\n"
                            ] <> "}\n"
                         ] <> "}\n";
            function = "\n" <> CreateSeparatorLine[] <> "\n\n" <>
@@ -375,22 +360,16 @@ CreateModelDecaysEffCCalculation[modelName_] :=
 
 FillDecaysSLHAData[] :=
     "const auto& decays_problems = decays.get_problems();\n" <>
-    "const bool loop_library_for_decays =\n" <>
-    TextFormatting`IndentText[
-      "(Loop_library::get_type() == Loop_library::Library::Collier) ||\n" <>
-      "(Loop_library::get_type() == Loop_library::Library::Looptools);\n"
-    ] <>
-    "if (loop_library_for_decays || force_output) {\n" <>
-    TextFormatting`IndentText["slha_io.set_dcinfo(decays_problems);\n"] <>
-    "}\n" <>
+    "slha_io.set_dcinfo(decays_problems);\n" <>
     "// an error in the decay calculation leaves the decay table incomplete\n" <>
-    "if ((!decays_problems.have_problem() && loop_library_for_decays) || force_output) {\n" <>
+    "if (!decays_problems.have_problem() || force_output) {\n" <>
     TextFormatting`IndentText[
        "slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);\n" <>
-       "if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block)) {\n" <>
+       "// the effective couplings need the loop-induced decays\n" <>
+       "if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && loop_library_for_loop_decays()) {\n" <>
           TextFormatting`IndentText["slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());\n"] <>
        "}\n" <>
-       "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc)) {\n" <>
+       "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) && loop_library_for_loop_decays()) {\n" <>
           TextFormatting`IndentText[
              "slha_io.set_normalized_effectivecouplings_block(get_normalized_higgs_effc());\n" <>
              "slha_io.set_imnormalized_effectivecouplings_block(get_normalized_higgs_effc());\n"
