@@ -20,7 +20,6 @@
 
 *)
 
-(* @todo: rename diagram to insertion *)
 BeginPackage["Decays`",
    {"SARAH`", "CConversion`", "CXXDiagrams`", "TreeMasses`", "TextFormatting`", "Utils`", "Vertices`"}
 ];
@@ -262,15 +261,15 @@ CreateBSMParticleAliasList[namespace_:""] :=
       {
          Join[bsmForZdecay, bsmForWdecay],
          "// List of potential Z boson decay products excluding pure SM decays\n" <>
-         "typedef boost::mpl::list<\n" <>
+         "using BSMForZdecay = type_list<\n" <>
          TextFormatting`IndentText@StringRiffle[
-            ("boost::mpl::list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForZdecay), ",\n"
-         ] <> If[Length@bsmForZdecay > 0, "\n", ""] <> "> BSMForZdecay;\n\n" <>
+            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForZdecay), ",\n"
+         ] <> If[Length@bsmForZdecay > 0, "\n", ""] <> ">;\n\n" <>
          "// List of potential W boson decay products excluding pure SM decays\n" <>
-         "typedef boost::mpl::list<\n" <>
+         "using BSMForWdecay = type_list<\n" <>
          TextFormatting`IndentText@StringRiffle[
-            ("boost::mpl::list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForWdecay), ",\n"
-         ] <> If[Length@bsmForWdecay > 0, "\n", ""] <> "> BSMForWdecay;"
+            ("type_list<" <> CXXDiagrams`CXXNameOfField[#1, prefixNamespace -> namespace] <> ", " <> CXXDiagrams`CXXNameOfField[#2, prefixNamespace -> namespace] <> ">")& @@@ (Drop[#, {1}]& /@ bsmForWdecay), ",\n"
+         ] <> If[Length@bsmForWdecay > 0, "\n", ""] <> ">;"
       }
    ];
 
@@ -305,7 +304,10 @@ IsElectricChargeConservingDecay[initialParticle_, finalState_List] :=
            PossibleZeroQ[chargeSum]
           ];
 
-(* @todo handle more than 2 particles in final state and non-SM color representations *)
+(* Handles 2-body final states with the colour representations S, T, -T
+   and O; other representations (e.g. sextets, or epsilon_ijk couplings
+   T -> -T -T) are treated as colour-violating, so these channels are not
+   generated. *)
 IsColorInvariantDecay[initialParticle_, finalState_List] :=
     Module[{initialStateRep, finalStateReps, result = True},
            If[Length[finalState] == 2,
@@ -316,12 +318,12 @@ IsColorInvariantDecay[initialParticle_, finalState_List] :=
                                   (finalStateReps === Sort[{-T, T}]) ||
                                   (finalStateReps === {O, O}));,
                      T|-T, result = ((finalStateReps === Sort[{initialStateRep, S}]) ||
-                                     (finalStateReps === Sort[{O, T}]) ||
-                                     (finalStateReps === Sort[{O, -T}]));,
+                                     (finalStateReps === Sort[{initialStateRep, O}]));,
+                     (* O -> O O' with different octets is only kept if it
+                        has a tree-level amplitude, see CreateParticleDecay *)
                      O, result = ((finalStateReps === Sort[{O, S}]) ||
-                                  (finalStateReps === Sort[{-T, T}])
-                                  (* for now we only handle octet decays to symmetric final state *)
-                                  || (finalStateReps === {O, O} && SameQ@@finalState));,
+                                  (finalStateReps === Sort[{-T, T}]) ||
+                                  (finalStateReps === {O, O}));,
                      _, result = False; (* unhandled case *)
                     ];
              ];
@@ -360,6 +362,46 @@ IsScalarToScalarAndMasslessVector[initialParticle_, finalState_List] :=
     Length[finalState] === 2 &&
     Count[finalState, _?TreeMasses`IsScalar] === 1 &&
     Count[finalState, _?(TreeMasses`IsVector[#] && TreeMasses`IsMassless[#]&)] === 1;
+
+(* Returns "L" or "R" if the Dirac fermion has only a left- or only a
+   right-handed component in SARAH's DiracSpinors definition of the
+   eigenstates (e.g. Fv -> {vL, 0} in the SM), None otherwise (both
+   components, Majorana fermions, unknown fields). *)
+GetSingleChirality[field_] :=
+    Module[{base = field //. {HoldPattern[SARAH`bar[f_]] :> f, HoldPattern[Susyno`LieGroups`conj[f_]] :> f}, components},
+           components = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`DiracSpinors],
+                              Rule[f_, c_List] /; f === base :> c];
+           Which[MatchQ[components, {{Except[0], 0}}], "L",
+                 MatchQ[components, {{0, Except[0]}}], "R",
+                 True, None]
+          ];
+
+(* Returns True for the decay of a scalar into a fermion and an
+   antifermion that are both massless and have only one chirality, the
+   same one, such as h -> nu nubar in the SM.  Its width is 0 at every
+   order: the amplitude is ubar(p1) (A P_L + B P_R) v(p2) (other Lorentz
+   structures reduce to it with the Dirac equation, giving terms
+   proportional to the masses, which vanish), and each scalar bilinear
+   needs both chiralities of one of the fermions.  Equivalently, the
+   massless fermion and antifermion have helicities -1/2 and +1/2 (or
+   +1/2 and -1/2), so the final state has J_z = +-1 along the decay axis,
+   which a spin-0 particle can't decay into.  This holds for any flavour
+   structure, also with lepton flavour violation.  (S -> nu nu, without
+   the antifermion, isn't forbidden by chirality: nu_L^T C nu_L is a
+   valid scalar bilinear.  In the SM it is forbidden by lepton number.)
+   Without this filter, the decay is generated as a 1-loop amplitude
+   (W and Z loops) that gives 0 for every pair of generations. *)
+IsScalarToMasslessChiralFermionPair[initialParticle_, finalState:{f1_, f2_}] :=
+    TreeMasses`IsScalar[initialParticle] &&
+    TreeMasses`IsFermion[f1] && TreeMasses`IsFermion[f2] &&
+    Count[finalState, HoldPattern[SARAH`bar[_]]] === 1 &&
+    TreeMasses`IsMassless[f1] && TreeMasses`IsMassless[f2] &&
+    GetSingleChirality[f1] =!= None &&
+    GetSingleChirality[f1] === GetSingleChirality[f2];
+
+IsScalarToMasslessChiralFermionPair[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsScalarToMasslessChiralFermionPair];
 
 (* CP property of a scalar: 1 (CP-even) or -1 (CP-odd) if all its
    states are CP eigenstates of this CP property, 0 otherwise.  SARAH
@@ -552,8 +594,9 @@ GetMaxLoopOrderForDecay[initialParticle_] :=
 GetContributingGraphsForDecay[initialParticle_, finalParticles_List] :=
     GetContributingGraphsForDecay[initialParticle, finalParticles, GetMaxLoopOrderForDecay[initialParticle]];
 
-(* defines a fixed ordering for final state particles  *)
-(* @todo decide on what this ordering actually will be *)
+(* defines a fixed ordering for final state particles: the order of
+   Vertices`SortCp, then S V (not V S), bar[F] F and conj[V] V (except
+   W+ W-), which is the order the decay amplitudes expect *)
 OrderFinalState[initialParticle_?TreeMasses`IsScalar, finalParticles_List] :=
     Module[{orderedFinalState},
            orderedFinalState = First[Vertices`SortCp[SARAH`Cp[Join[{initialParticle}, finalParticles]]]];
@@ -673,12 +716,12 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
            (* list with {S, S}, {V,V}, etc *)
            genericFinalStates = GetAllowedGenericFinalStates[particle, exactNumberOfProducts];
 
-           (* @todo checks on colour and Lorentz structure *)
            isPossibleDecay[finalState_] := (IsPhysicalFinalState[finalState] &&
                                             IsElectricChargeConservingDecay[particle, finalState] &&
                                             IsColorInvariantDecay[particle, finalState] &&
                                             !FinalStateContainsInitialState[particle, finalState] &&
                                             !IsScalarToScalarAndMasslessVector[particle, finalState] &&
+                                            !IsScalarToMasslessChiralFermionPair[particle, finalState] &&
                                             !IsCPForbiddenScalarDecay[particle, finalState] &&
                                             (* e.g. R-parity: skips searching diagrams that can't exist *)
                                             !Vertices`ViolatesGlobalSymmetryQ[Join[{TreeMasses`FSAntiField[particle]}, finalState]]);
@@ -688,22 +731,75 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
 
 Utils`MakeUnknownInputDefinition[GetFinalStatesForParticle];
 
+(* True for O -> O O' with two different colour octets in the final
+   state.  Its amplitude is in general a f^{abc} A + d^{abc} B, with two
+   colour structures, while a decay amplitude here has a single overall
+   colour factor.  A tree-level vertex of three octets is always
+   proportional to f^{abc}, so the tree-level decay is fine (colour factor
+   f^2/8 = 3 in squared_color_generator), but a loop-induced one is not
+   supported (issue #260).  With identical octets only d^{abc} survives,
+   by Bose (or Fermi) symmetry. *)
+IsOctetToDifferentOctetsDecay[particle_, finalState:{_, _}] :=
+    TreeMasses`GetColorRepresentation[particle] === O &&
+    (TreeMasses`GetColorRepresentation /@ finalState) === {O, O} &&
+    !SameQ @@ finalState;
+
+IsOctetToDifferentOctetsDecay[_, _List] := False;
+
 CreateParticleDecay[particle_, finalState_List] :=
-    Module[{allGraphs, decay},
+    Module[{allGraphs, decay, isTreeLevel},
            allGraphs = GetAllContributingGraphsForDecay[particle, finalState, GetMaxLoopOrderForDecay[particle]];
            decay = FSParticleDecay[particle, finalState, RemoveUnsupportedDiagrams[allGraphs]];
-           (* The 1-loop diagrams are only used without a tree-level amplitude. *)
-           If[!IsPossibleTreeLevelDecay[decay, True],
-              WarnAboutDiscardedDiagrams[particle, finalState,
-                 Join @@ Cases[allGraphs, {1, toposAndDiags_} :> toposAndDiags]];
-             ];
-           If[GetDecayTopologiesAndDiagrams[decay] === {},
-              {},
-              {DeleteDiagramsVanishingDueToColor[decay]}
+           isTreeLevel = IsPossibleTreeLevelDecay[decay, True];
+           Which[
+              GetDecayTopologiesAndDiagrams[decay] === {},
+                 {},
+              IsOctetToDifferentOctetsDecay[particle, finalState] && !isTreeLevel,
+                 If[IsPossibleOneLoopDecay[decay],
+                    Utils`FSFancyWarning[
+                       "The loop-induced decay " <> ToString[particle] <> " -> " <>
+                       ToString[finalState] <> " into two different colour octets " <>
+                       "is not supported and is left out, although it may be non-zero: " <>
+                       "its amplitude can have two colour structures (f and d)."
+                    ];
+                   ];
+                 {},
+              True,
+                 (* The 1-loop diagrams are only used without a tree-level amplitude. *)
+                 If[!isTreeLevel,
+                    WarnAboutDiscardedDiagrams[particle, finalState,
+                       Join @@ Cases[allGraphs, {1, toposAndDiags_} :> toposAndDiags]];
+                   ];
+                 {DeleteDiagramsVanishingDueToColor[decay]}
            ]
     ];
 
 Utils`MakeUnknownInputDefinition[CreateParticleDecay];
+
+(* width of the "Creating amplitude for ..." lines, as the separator
+   lines of the code generation, and of their status part *)
+$decayMessageWidth = 70;
+$decayStatusWidth = 14;
+
+(* pads str with dots to the width n, without truncating a longer str *)
+PadWithDots[str_String, n_Integer] := StringPadRight[str, Max[n, StringLength[str]], "."];
+
+(* Status printed after "Creating amplitude for ...": a final state
+   that passes the filters of GetFinalStatesForParticle can still have no
+   diagram, e.g. h -> nu nu in the SM, where no vertex violates lepton
+   number.  Such a channel gets no amplitude and no C++ code. *)
+GetDecayCreationStatus[particle_, finalState_List, decay_List] :=
+    Which[
+       MatchQ[decay, {__FSParticleDecay}] &&
+          AnyTrue[decay, GetDecayTopologiesAndDiagrams[#] =!= {}&],
+          "Done.",
+       IsOctetToDifferentOctetsDecay[particle, finalState],
+          "Left out.",
+       True,
+          "No diagrams."
+    ];
+
+Utils`MakeUnknownInputDefinition[GetDecayCreationStatus];
 
 (* outputs list of FSParticleDecay objects *)
 GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalStateParticles_List] :=
@@ -718,10 +814,12 @@ GetDecaysForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFinalSta
               Map[
                  (
                     If[!FlexibleSUSY`FSEnableParallelism,
-                       WriteString["stdout", StringPadRight["   - Creating amplitude for " <> ToString@particle <> " -> " <> ToString@#, 64, "."]];
+                       WriteString["stdout", PadWithDots["   - Creating amplitude for " <> ToString@particle <> " -> " <> ToString@#, $decayMessageWidth - $decayStatusWidth]];
                     ];
                     With[{decay = CreateParticleDecay[particle, #]},
-                       If[!FlexibleSUSY`FSEnableParallelism, Print[" Done."]];
+                       If[!FlexibleSUSY`FSEnableParallelism,
+                          (* right-aligned status, so that the lines end in column $decayMessageWidth *)
+                          Print[StringPadLeft[" " <> GetDecayCreationStatus[particle, #, decay], $decayStatusWidth, "."]]];
                        decay
                     ]
                  )&,
@@ -1029,7 +1127,12 @@ CallPartialWidthCalculation[decay_FSParticleDecay] :=
 
                  "}\n"
                    ]
-             ]
+             ];
+           (* loop-induced decays need COLLIER or LoopTools *)
+           If[GetDecayTopologiesAndDiagramsAtLoopOrder[decay, 0] === {},
+              body = "if (loop_library_for_loop_decays()) {\n" <> TextFormatting`IndentText[body] <> "}\n"
+             ];
+           body
           ];
 
 CreateDecaysCalculationFunctionName[particle_, scope_:""] :=
@@ -1140,8 +1243,9 @@ CreateDecaysCalculationFunction[decaysList_] :=
                   "found->width = decays.get_total_width();\n" <>
                   "found->mass = context.physical_mass<" <> ToString@particle <> ">({" <> If[particleDim > 1, "gI1", ""] <> "});\n" <>
                   "found->calculate_undetected_br();\n" <>
+                  "found->set_two_body_widths(decays);\n" <>
                   "found->CP = CP_property::" <> If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], "undefined", "even"], "odd"] <> ";\n" <>
-                  "found->pdgid = boost::hana::unpack(" <> ToString@particle <> "::pdgids, _to_array<" <> ToString@particle <> "::numberOfGenerations>).at(" <> If[particleDim > 1, "gI1", "0"] <> ");\n" <>
+                  "found->pdgid = " <> ToString@particle <> "::pdgids.at(" <> If[particleDim > 1, "gI1", "0"] <> ");\n" <>
                   "const auto _indices = concatenate(" <> StringRiffle[Table["typename cxx_diagrams::field_indices<" <> ToString@particle <> ">::type {" <> If[particleDim > 1, "gI1", ""] <> "}", {i, 4}], ", "] <> ");\n" <>
                   "const auto h4vertex = Vertex<" <> StringRiffle[Table[ToString@particle, {i, 4}], ", "] <> ">::evaluate(_indices, context);\n" <>
                   "found->lam = std::real(h4vertex.value());\n"
@@ -1297,21 +1401,9 @@ FillSVVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
                          CXXDiagrams`CXXNameOfField[GetInitialState[decay]] <>
                          ">(idx_1);\n";
            assignments = assignments <> structName <> ".m_vector_1 = " <>
-                         If[IsMassless[First[GetFinalState[decay]]],
-                            "0.",
-                            If[IsZBoson[First[GetFinalState[decay]]],
-                               "qedqcd.displayPoleMZ()",
-                               paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[First[GetFinalState[decay]]] <> ">(idx_2)"
-                            ]
-                         ] <> ";\n";
+                         CreateVectorMassString[First[GetFinalState[decay]], "idx_2", paramsStruct] <> ";\n";
            assignments = assignments <> structName <> ".m_vector_2 = " <>
-                         If[IsMassless[Last[GetFinalState[decay]]],
-                            "0.",
-                            If[IsZBoson[Last[GetFinalState[decay]]],
-                               "qedqcd.displayPoleMZ()",
-                               paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[Last[GetFinalState[decay]]] <> ">(idx_3)"
-                            ]
-                         ] <> ";\n";
+                         CreateVectorMassString[Last[GetFinalState[decay]], "idx_3", paramsStruct] <> ";\n";
            assignments
           ];
 
@@ -1353,12 +1445,11 @@ FillFFVDecayAmplitudeMasses[decay_FSParticleDecay, modelName_, structName_, para
            assignments
           ];
 
-(* mass of a vector boson in the final state, as in FillSVVDecayAmplitudeMasses *)
+(* mass of a vector boson in the final state of S -> V V, V -> V S and V -> V V,
+   see final_state_vector_mass in src/decays/decay.hpp *)
 CreateVectorMassString[vector_, idx_String, paramsStruct_] :=
-    Which[TreeMasses`IsMassless[vector], "0.",
-          TreeMasses`IsZBoson[vector], "qedqcd.displayPoleMZ()",
-          True, paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[vector] <> ">(" <> idx <> ")"
-    ];
+    "final_state_vector_mass<" <> CXXDiagrams`CXXNameOfField[vector] <> ">(" <>
+    paramsStruct <> ", qedqcd.displayPoleMZ(), " <> idx <> ")";
 
 (* decaying vector boson, idx_1; the same mass as in the phase space *)
 FillInitialVectorMass[decay_FSParticleDecay, structName_, paramsStruct_] :=
@@ -1918,7 +2009,10 @@ SymmetryFactorForInsertion[edges_List, fieldAssociation_List] :=
       (* vertices 1, 2 and 3 are the external ones *)
       internal = Cases[edges, ({a_, b_} -> f_) /; a > 3 && b > 3 :> {{a, b}, f}];
       baseField[f_] := (f /. fieldAssociation) /. SARAH`bar | Susyno`LieGroups`conj -> Identity;
-      selfConjugateQ[f_] := SARAH`AntiField[baseField[f]] === baseField[f];
+      (* SARAH`AntiField of a Majorana fermion is conj[f] until SARAH
+         defines conj[f] = f in a later step *)
+      selfConjugateQ[f_] := TreeMasses`IsMajoranaFermion[baseField[f]] ||
+                            SARAH`AntiField[baseField[f]] === baseField[f];
       selfLoops = Cases[internal, {{a_, a_}, f_} :> f];
       bubbles = Select[GatherBy[internal, Sort[First[#]]&], Length[#] === 2&];
       Which[
@@ -2448,8 +2542,7 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
            Print[""];
            FSFancyLine[];
            Print["Creating a C++ code for decay amplitudes..."];
-           If[FlexibleSUSY`FSEnableParallelism,
-              LaunchKernels[];
+           If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the decay amplitudes"],
               (* FlexibleSUSY`M and Susyno`LieGroups`M (from SARAH) both exist
                  on the main kernel, with both contexts on $ContextPath and
                  FlexibleSUSY` first.  The subkernels get copies of both, with
@@ -2460,6 +2553,21 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
                  Global` on a subkernel but in SARAH` on the main kernel. *)
               ParallelEvaluate[Off[Susyno`LieGroups`M::shdw, FlexibleSUSY`M::shdw], DistributedContexts->None];
               ParallelEvaluate[(BeginPackage[#];EndPackage[];)& /@ contextsToDistribute, DistributedContexts->All];
+              (* ParallelMap would distribute the definitions that the decays
+                 depend on itself.  Among them are SARAH's
+                 InvMat[n][a__Integer] = result[[a]], defined with Set, so
+                 that collecting them on the main kernel evaluates
+                 result[[a]] with the symbol a and gives harmless
+                 Part::pkspec1 messages (SARAH silences them when it makes
+                 the definitions).  They are distributed here, with only
+                 these messages silenced; Quiet around ParallelMap would
+                 also hide messages from the subkernels. *)
+              With[{decays = Flatten[Last /@ particleDecays, 1]},
+                 Quiet[
+                    DistributeDefinitions[CreateTotalAmplitudeSpecialization, decays],
+                    {Part::pkspec1}
+                 ]
+              ];
               specializations =
                  AbsoluteTiming@ParallelMap[
                     CreateTotalAmplitudeSpecialization[#, modelName]&,

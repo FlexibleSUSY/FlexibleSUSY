@@ -75,7 +75,7 @@ define /@ {
    DynamicCoupProgess@trace :> showProgress["   "]<>")",
    DynamicCoupProgess[_] :> showProgress["   "],
    progressCurrentGV[_] :> showProgress[],
-   DynamicMMgaugeName[_] :> showTerms[ Length[DEFINITION[NameOfStates[[rotNr]]][GaugeSector]], 2],
+   DynamicMMgaugeName[name_] :> showTerms[ Length[DEFINITION[name][GaugeSector]], 2],
    DynamicNameMass[_] :> showTerms[Length@If[nameMassQ,nameMassQ=False;mixBasis,nameMassQ=True;mixBasisNoFV], 5, ": "]
 }
 

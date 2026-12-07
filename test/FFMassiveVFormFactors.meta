@@ -339,7 +339,7 @@ FFMassiveVFormFactorsCreateInterface[inFermion_ -> outFermion_, spectator_, loop
             IndentText[
                "context_base context {model};\n" <>
                "std::array<int, " <> ToString @ numberOfIndices1 <> "> indices1 = {" <>
-                     (* TODO: Specify indices correctly *)
+                     (* generation index of the fermion, 0 for any other index *)
                        If[TreeMasses`GetDimension[inFermion] =!= 1,
                           " generationIndex1" <>
                           If[numberOfIndices1 =!= 1,

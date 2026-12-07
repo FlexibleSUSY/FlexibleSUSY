@@ -25,6 +25,8 @@ BeginPackage["WeinbergAngle`", {"SARAH`", "CConversion`", "Parameters`", "SelfEn
                                 "Utils`", "Vertices`"}];
 
 CheckMuonDecayRunning::usage="";
+GetMuonDecayProblems::usage="Returns the reasons why the weak mixing
+angle can't be calculated from the Fermi constant (muon decay)";
 InitMuonDecay::usage="";
 
 DefSMhyperCoupling::usage="";
@@ -50,8 +52,20 @@ CreateDeltaVBCalculation::usage="";
 Begin["`Private`"];
 
 MuonDecayWorks = True;
+muonDecayProblems = {};
 
 CheckMuonDecayRunning[] := MuonDecayWorks;
+
+GetMuonDecayProblems[] := DeleteDuplicates[muonDecayProblems];
+
+(* switches off the calculation of the weak mixing angle from the Fermi
+   constant and records the reason, for the warning in FlexibleSUSY.m *)
+DisableMuonDecay[reason__] :=
+    Module[{msg = StringJoin[ToString /@ {reason}]},
+           MuonDecayWorks = False;
+           AppendTo[muonDecayProblems, msg];
+           FSDebugPrint["WeinbergAngle", "Error: ", msg];
+          ];
 
 CheckMuonDecayInputRequirements[] :=
     Module[{requiredSymbols, availPars, areDefined},
@@ -63,7 +77,7 @@ CheckMuonDecayInputRequirements[] :=
                             Parameters`GetModelParameters[],
                             Parameters`GetOutputParameters[]];
            areDefined = MemberQ[availPars, #]& /@ requiredSymbols;
-           FSDebugPrint["WeinbergAngle", "Error: Unknown symbol: ", #]& /@
+           DisableMuonDecay["the SM field or parameter ", #, " is unknown"]& /@
               Cases[Utils`Zip[areDefined, requiredSymbols], {False, p_} :> p];
            And @@ areDefined
           ];
@@ -71,7 +85,9 @@ CheckMuonDecayInputRequirements[] :=
 (*prepare usage of muon decay method*)
 InitMuonDecay[eigenstates_:FlexibleSUSY`FSEigenstates] :=
     Module[{},
-           MuonDecayWorks = CheckMuonDecayInputRequirements[];
+           MuonDecayWorks = True;
+           muonDecayProblems = {};
+           CheckMuonDecayInputRequirements[];
            (*enable usage of routine SARAH`InsFields*)
            SA`CurrentStates = eigenstates;
            SARAH`InitVertexCalculation[eigenstates, False];
@@ -135,12 +151,10 @@ YukawaMatching[] :=
                       TreeMasses`GetSMTauLeptonMultiplet[]};
            yukawa = {SARAH`UpYukawa, SARAH`DownYukawa, SARAH`ElectronYukawa};
            If[(Parameters`GetParameterDimensions /@ yukawa) != {{3, 3}, {3, 3}, {3, 3}},
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: Not all SM Yukawas are 3x3 matrices"];];
+              DisableMuonDecay["Not all SM Yukawas are 3x3 matrices"];];
            prefactor = Table[ThresholdCorrections`YukawaToMassPrefactor[fermion[[i]], yukawa[[i]]], {i, 3}];
            If[!(And @@ Not /@ NumericQ /@ prefactor),
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: Prefactors of SM Yukawas cannot be determined"];];
+              DisableMuonDecay["Prefactors of SM Yukawas cannot be determined"];];
            If[!MuonDecayWorks,
               Return[""]];
            result = Parameters`CreateLocalConstRefs[prefactor] <> "\n";
@@ -179,8 +193,7 @@ FindMass2[masses_List, particle_] :=
     Module[{massExpr},
            massExpr = Cases[masses, TreeMasses`FSMassMatrix[{mass_}, particle, ___] :> mass];
            If[Head[massExpr] =!= List || massExpr === {},
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: Could not find mass of ", particle, " in masses list"];
+              DisableMuonDecay["Could not find mass of ", particle, " in masses list"];
               Return[1]];
            TreeMasses`ReplaceDependenciesReverse[massExpr[[1]]]
           ];
@@ -197,13 +210,11 @@ UnmixedZMass2[] :=
                                             {j, i + 1, Length[ZMassMatrix]}], 1];
            submatrix = Cases[submatrixList, x_ /; And @@ (FreeQ[x, #] & /@ extraGaugeCouplings)];
            If[Length[submatrix] != 1,
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: Photon-Z mass matrix could not be identified"];
+              DisableMuonDecay["Photon-Z mass matrix could not be identified"];
               Return[1]];
            mass2Eigenvalues = Eigenvalues[submatrix];
            If[Length[mass2Eigenvalues] != 2 || !MemberQ[mass2Eigenvalues, 0],
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: Determination of UnmixedZMass2 failed"];
+              DisableMuonDecay["Determination of UnmixedZMass2 failed"];
               Return[1]];
            Select[mass2Eigenvalues, # =!= 0 &][[1]] /. Parameters`ApplyGUTNormalization[]
           ];
@@ -220,13 +231,11 @@ UnmixedWMass2[] :=
                                             {j, i + 1, Length[WMassMatrix]}], 1];
            submatrix = Cases[submatrixList, x_ /; And @@ (FreeQ[x, #] & /@ extraGaugeCouplings)];
            If[Length[submatrix] != 1,
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: W mass matrix could not be identified"];
+              DisableMuonDecay["W mass matrix could not be identified"];
               Return[0]];
            mass2Eigenvalues = Eigenvalues[submatrix];
            If[Length[DeleteDuplicates[mass2Eigenvalues]] != 1,
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: Determination of UnmixedWMass2 failed"];
+              DisableMuonDecay["Determination of UnmixedWMass2 failed"];
               Return[0]];
            mass2Eigenvalues[[1]] /. Parameters`ApplyGUTNormalization[]
           ];
@@ -267,8 +276,7 @@ GellMannNishijimaRelationHolds[] :=
 RhoZero[] :=
     Module[{hyperchargePos, leftPos, vevlist},
            If[!GellMannNishijimaRelationHolds[],
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: the Gell-Mann-Nishijima relation does not hold"];
+              DisableMuonDecay["the Gell-Mann-Nishijima relation does not hold"];
               Return[1]];
            hyperchargePos = Position[SARAH`Gauge, x_ /; !FreeQ[x, SARAH`hypercharge], {1}][[1, 1]];
            leftPos = Position[SARAH`Gauge, x_ /; !FreeQ[x, SARAH`left], {1}][[1, 1]];
@@ -280,8 +288,7 @@ RhoZero[] :=
                                  (SA`DimensionGG[fieldname, leftPos] - 1) / 2,
                                  -SA`ChargeGG[fieldname, hyperchargePos]}];
            If[!FreeQ[vevlist, None],
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: determination of electric charge did not work"];
+              DisableMuonDecay["determination of electric charge did not work"];
               Return[1]];
            Simplify[Plus @@ ((#[[3]]^2 - #[[4]]^2 + #[[3]]) Abs[#[[1]] #[[2]] Sqrt[2]]^2 & /@ vevlist) /
                        Plus @@ (2 #[[4]]^2 Abs[#[[1]] #[[2]] Sqrt[2]]^2 & /@ vevlist),
@@ -325,8 +332,9 @@ HiggsTopVertices[higgsName_] :=
 HiggsContributions2LoopSM[] :=
     Module[{higgsVEV = TreeMasses`GetSMVEVExpr[Undefined], higgsDep},
            If[higgsVEV === Undefined,
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: SM like Higgs vev does not exist"];
+              DisableMuonDecay["the SM-like VEV (SARAH's VEVSM, the parameter with ",
+                               "Description -> \"EW-VEV\") is not defined through the VEVs of the model; ",
+                               "with several VEVs it needs e.g. DependenceSPheno -> Sqrt[v1^2 + v2^2]"];
               Return[0]];
            higgsDep = (Abs[#[[2]]]^2 - Abs[#[[3]]]^2) RHO2[FlexibleSUSY`M[#[[1]]]/MT] &;
            Simplify[3 (GFERMI MT higgsVEV / (8 Pi^2 Sqrt[2]))^2 *
@@ -449,21 +457,18 @@ DeltaVBwave[includeGoldstones_:False] :=
            neutrinofields = TreeMasses`GetSMNeutralLeptons[];
            If[Length[neutrinofields] == 1,
               If[TreeMasses`GetDimension[neutrinofields[[1]]] != 3,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: DeltaVBwave does not work since there are not 3 neutrinos (but ", TreeMasses`GetDimension[neutrinofields[[1]]], ")"];
+                 DisableMuonDecay["DeltaVBwave does not work since there are not 3 neutrinos (but ", TreeMasses`GetDimension[neutrinofields[[1]]], ")"];
                  Return[{}]];
               neutrinoresult =
                  {WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {SARAH`gO1}, neutrinofields[[1]]},
                                         CompleteWaveResult[neutrinofields[[1]], includeGoldstones]]},
               If[Length[neutrinofields] != 3,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: DeltaVBwave does not work since there are ",
+                 DisableMuonDecay["DeltaVBwave does not work since there are ",
                             "neither 1 nor 3 neutrino fields"];
                  Return[{}]];
               If[TreeMasses`GetDimension[neutrinofields[[1]]] != 1 ||
                     TreeMasses`GetDimension[neutrinofields[[2]]] != 1,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: definition of neutrino fields not supported"];
+                 DisableMuonDecay["definition of neutrino fields not supported"];
                  Return[{}]];
               neutrinoresult =
                  {WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {}, neutrinofields[[1]]},
@@ -473,21 +478,18 @@ DeltaVBwave[includeGoldstones_:False] :=
            chargedleptonfields = TreeMasses`GetSMChargedLeptons[];
            If[Length[chargedleptonfields] == 1,
               If[TreeMasses`GetDimension[chargedleptonfields[[1]]] != 3,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: DeltaVBwave does not work since there are not 3 charged leptons"];
+                 DisableMuonDecay["DeltaVBwave does not work since there are not 3 charged leptons"];
                  Return[{}]];
               chargedleptonresult =
                  {WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {SARAH`gO1}, chargedleptonfields[[1]]},
                                         CompleteWaveResult[chargedleptonfields[[1]], includeGoldstones]]},
               If[Length[chargedleptonfields] != 3,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: DeltaVBwave does not work since there are ",
+                 DisableMuonDecay["DeltaVBwave does not work since there are ",
                             "neither 1 nor 3 charged lepton fields"];
                  Return[{}]];
               If[TreeMasses`GetDimension[chargedleptonfields[[1]]] != 1 ||
                     TreeMasses`GetDimension[chargedleptonfields[[2]]] != 1,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: definition of charged lepton fields not supported"];
+                 DisableMuonDecay["definition of charged lepton fields not supported"];
                  Return[{}]];
               chargedleptonresult =
                  {WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {}, chargedleptonfields[[1]]},
@@ -651,8 +653,7 @@ VertexTreeResult[part1_, part2_] :=
               part2withindex = part2[{SARAH`gO2}],
               part2withindex = part2];
            If[TreeMasses`GetDimension[SARAH`VectorW] != 1,
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: W boson is not defined uniquely or at all"];
+              DisableMuonDecay["W boson is not defined uniquely or at all"];
               Return[1]];
            SARAH`Cp[part2withindex, part1withindex, GetWPlusBoson[]][SARAH`PL]
           ];
@@ -674,15 +675,13 @@ DeltaVBvertex[includeGoldstones_:False] :=
            neutrinofields = TreeMasses`GetSMNeutralLeptons[];
            chargedleptonfields = TreeMasses`GetSMChargedLeptons[];
            If[Length[neutrinofields] != Length[chargedleptonfields],
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: DeltaVBvertex does not work since the numbers of ",
+              DisableMuonDecay["DeltaVBvertex does not work since the numbers of ",
                          "neutrino and charged lepton fields are different"];
               Return[{}]];
            If[Length[neutrinofields] == 1,
               If[TreeMasses`GetDimension[neutrinofields[[1]]] != 3 ||
                     TreeMasses`GetDimension[chargedleptonfields[[1]]] != 3,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: DeltaVBvertex does not work since there are ",
+                 DisableMuonDecay["DeltaVBvertex does not work since there are ",
                             "not 3 neutrinos and 3 charged leptons"];
                  Return[{}]];
               result = {WeinbergAngle`DeltaVB[{WeinbergAngle`fsvertex, {SARAH`gO1, SARAH`gO2}},
@@ -690,15 +689,13 @@ DeltaVBvertex[includeGoldstones_:False] :=
                                                                    SARAH`bar[neutrinofields[[1]]],
                                                                    includeGoldstones]]},
               If[Length[neutrinofields] != 3,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: DeltaVBvertex does not work since there are ",
+                 DisableMuonDecay["DeltaVBvertex does not work since there are ",
                             "neither 1 nor 3 neutrino fields"];
                  Return[{}]];
               If[Or @@ ((TreeMasses`GetDimension[#] != 1) & /@
                            {neutrinofields[[1]], neutrinofields[[2]],
                             chargedleptonfields[[1]], chargedleptonfields[[2]]}),
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: definition of neutrino or charged lepton fields not supported"];
+                 DisableMuonDecay["definition of neutrino or charged lepton fields not supported"];
                  Return[{}]];
               result = {WeinbergAngle`DeltaVB[{WeinbergAngle`fsvertex, {}, chargedleptonfields[[1]],
                                                neutrinofields[[1]]},
@@ -811,15 +808,13 @@ DeltaVBbox[includeGoldstones_:False] :=
            neutrinofields = TreeMasses`GetSMNeutralLeptons[];
            chargedleptonfields = TreeMasses`GetSMChargedLeptons[];
            If[Length[neutrinofields] != Length[chargedleptonfields],
-              MuonDecayWorks = False;
-              FSDebugPrint["WeinbergAngle", "Error: DeltaVBbox does not work since the numbers of ",
+              DisableMuonDecay["DeltaVBbox does not work since the numbers of ",
                          "neutrino and charged lepton fields are different"];
               Return[{}]];
            If[Length[neutrinofields] == 1,
               If[TreeMasses`GetDimension[neutrinofields[[1]]] != 3 ||
                     TreeMasses`GetDimension[chargedleptonfields[[1]]] != 3,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: DeltaVBbox does not work since there are ",
+                 DisableMuonDecay["DeltaVBbox does not work since there are ",
                             "not 3 neutrinos and 3 charged leptons"];
                  Return[{}]];
               result = {WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, {SARAH`gO1, SARAH`gO2,
@@ -830,15 +825,13 @@ DeltaVBbox[includeGoldstones_:False] :=
                                                                 SARAH`bar[chargedleptonfields[[1]]],
                                                                 includeGoldstones]]},
               If[Length[neutrinofields] != 3,
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: DeltaVBbox does not work since there are ",
+                 DisableMuonDecay["DeltaVBbox does not work since there are ",
                             "neither 1 nor 3 neutrino fields"];
                  Return[{}]];
               If[Or @@ ((TreeMasses`GetDimension[#] != 1) & /@
                            {neutrinofields[[1]], neutrinofields[[2]],
                             chargedleptonfields[[1]], chargedleptonfields[[2]]}),
-                 MuonDecayWorks = False;
-                 FSDebugPrint["WeinbergAngle", "Error: definition of neutrino or charged lepton fields not supported"];
+                 DisableMuonDecay["definition of neutrino or charged lepton fields not supported"];
                  Return[{}]];
               result = {WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, {}},
                                               CompleteBoxResult[chargedleptonfields[[2]],
@@ -884,16 +877,29 @@ CreateContributionPrototype[deltaVBcontri_WeinbergAngle`DeltaVB] :=
 
 (*creates C++ code for given part of deltaVB*)
 (*based on CreateNPointFunction from SelfEnergies.m*)
-CreateDeltaVBContribution[deltaVBcontri_WeinbergAngle`DeltaVB, vertexRules_List] :=
-    Module[{expr, functionName, type, prototype, decl, body},
+(* The loop functions and couplings are calculated once and stored in
+   tables (see SelfEnergies`TabulateCalls), instead of once in each
+   iteration of the innermost sum.  The terms of the sum are added one
+   by one, in the same order as in the expression, so that the result
+   doesn't change to the last bit. *)
+CreateDeltaVBContribution[deltaVBcontri_WeinbergAngle`DeltaVB, vertexRules_List, couplingHeads_List] :=
+    Module[{expr, simp, terms, fixed, tableDefs, termStrs, functionName, type, prototype, decl, body},
            expr = ReleaseHold[deltaVBcontri[[2]]];
            functionName = CreateContributionPrototype[deltaVBcontri];
            type = CConversion`CreateCType[CConversion`ScalarType[CConversion`complexScalarCType]];
            prototype = type <> " " <> functionName <> ";\n";
            decl = "\n" <> type <> " CLASSNAME::" <> functionName <> "\n{\n";
+           simp = Parameters`SimplifyForCConversion[expr /. vertexRules /. a_[List[i__]] :> a[i]];
+           terms = If[Head[simp] === Plus, List @@ simp, {simp}];
+           (* the external indices are function arguments *)
+           fixed = CConversion`ToValidCSymbolString /@ deltaVBcontri[[1, 2]];
+           {tableDefs, termStrs} = SelfEnergies`TabulateCalls[terms, couplingHeads, {}, fixed];
            body = Parameters`CreateLocalConstRefs[expr] <> "\n";
-           body = body <> "const " <> type <> " result = " <>
-                  Parameters`ExpressionToString[expr /. vertexRules /. a_[List[i__]] :> a[i]] <> ";\n";
+           body = body <> tableDefs <> If[tableDefs =!= "", "\n", ""];
+           body = body <> type <> " result;\n\n" <>
+                  If[Head[simp] === Plus,
+                     StringJoin[("result += " <> # <> ";\n")& /@ termStrs],
+                     "result = " <> First[termStrs] <> ";\n"];
            body = body <> "\nreturn result;\n";
            body = TextFormatting`IndentText[TextFormatting`WrapLines[body]];
            decl = decl <> body <> "}\n";
@@ -920,15 +926,16 @@ PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, {___}},
 (*creates C++ code for needed couplings and all parts of deltaVB*)
 (*based on CreateNPointFunctions from SelfEnergies.m*)
 CreateDeltaVBContributions[deltaVBcontris_List, vertexRules_List] :=
-    Module[{relevantVertexRules, prototypes = "", defs = "", vertexFunctionNames = {}, p, d},
+    Module[{relevantVertexRules, prototypes = "", defs = "", vertexFunctionNames = {}, couplingHeads, p, d},
            Print["Converting vertex functions ..."];
            relevantVertexRules = Cases[vertexRules, r:(Rule[a_, b_] /; !FreeQ[deltaVBcontris, a])];
            {prototypes, defs, vertexFunctionNames} =
               SelfEnergies`CreateVertexExpressions[relevantVertexRules, False];
+           couplingHeads = DeleteDuplicates @ Cases[vertexFunctionNames, (Rule | RuleDelayed)[_, h_Symbol[___]] :> h];
            Print["Generating C++ code for deltaVB ..."];
            For[k = 1, k <= Length[deltaVBcontris], k++,
                FSDebugPrint["WeinbergAngle", "   ", PrintDeltaVBContributionName[deltaVBcontris[[k]]]];
-               {p, d} = CreateDeltaVBContribution[deltaVBcontris[[k]], vertexFunctionNames];
+               {p, d} = CreateDeltaVBContribution[deltaVBcontris[[k]], vertexFunctionNames, couplingHeads];
                prototypes = prototypes <> p;
                defs = defs <> d];
            {prototypes, defs}

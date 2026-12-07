@@ -19,7 +19,6 @@
 #ifndef FIXED_POINT_ITERATOR_H
 #define FIXED_POINT_ITERATOR_H
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <string>
@@ -166,8 +165,6 @@ private:
  * converges slowly.  In this case subsequent steps are very close to
  * each other, but \f$x_n\f$ might not be close to the true fixed
  * point.
- *
- * @todo implement check for no progress towards solution
  */
 template <std::size_t dimension, class Convergence_tester = fixed_point_iterator::Convergence_tester_relative<dimension>>
 class Fixed_point_iterator : public EWSB_solver {
@@ -198,10 +195,7 @@ private:
    int fixed_point_iterator_iterate();
    void print_state(std::size_t) const;
 
-   static bool is_finite(const Vector_t& v) {
-      return std::any_of(v.data(), v.data() + v.size(),
-                         [](double x) { return std::isfinite(x); });
-   }
+   static bool is_finite(const Vector_t& v) { return v.allFinite(); }
 };
 
 /**
