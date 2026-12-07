@@ -4,6 +4,14 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The loop libraries Collier and LoopTools can change the UV divergence
+  :math:`\Delta_{\text{UV}}` at run time
+  (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
+  the softsusy library).  New tests use it to check that the observables of
+  several models (MSSM, MSSMCPV, NMSSM, MRSSM2, DiracGauginos, S3,
+  ScalarLeptoquarks, GrimusNeufeld) don't depend on
+  :math:`\Delta_{\text{UV}}`.
+
 * FlexibleDecay calculates the decays also without COLLIER or LoopTools
   (loop library 0 = softsusy or 3 = fflite in ``FlexibleSUSY[31]``, or
   FlexibleSUSY configured without them): only the loop-induced decays,

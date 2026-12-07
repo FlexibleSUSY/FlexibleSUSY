@@ -88,6 +88,7 @@
 extern "C" {
 void initialize_collier_impl();
 void set_mu2_uv_impl(double*);
+void set_delta_uv_impl(double*);
 
 BOOST_PP_SEQ_FOR_EACH(IMPL, A_ARGS_N, A_SEQ)
 BOOST_PP_SEQ_FOR_EACH(IMPL, B_ARGS_N, B_SEQ)
@@ -147,6 +148,15 @@ void Collier::initialize() noexcept
    initialize_collier_impl();
    futils::flush();
    futils::swap();
+}
+
+bool Collier::set_delta_uv(double delta) noexcept
+{
+   set_delta_uv_impl(&delta);
+   b_cache.clear();
+   c_cache.clear();
+   d_cache.clear();
+   return true;
 }
 
 void Collier::set_mu2_uv(double scl2_in) noexcept
