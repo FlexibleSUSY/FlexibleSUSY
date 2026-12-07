@@ -1073,6 +1073,15 @@ convergence criteria are used:
   less than the precision goal (``FlexibleSUSY[0]``, see `SLHA input
   file`_).
 
+- In both cases the Yukawa matrices (``Yu``, ``Yd``, ``Ye``) must
+  converge as well: their relative change in the Frobenius norm,
+  :math:`|Y_\text{new} - Y_\text{old}| / |Y_\text{old}|`, must be less
+  than the precision goal.  The masses don't depend on the flavour
+  structure of the Yukawa matrices (the quark and lepton mixing), which
+  can converge more slowly, e.g. through tan(beta)-enhanced
+  flavour-violating threshold corrections, and the flavour observables
+  depend on it.
+
 To create a custom convergence tester, the ``FSConvergenceCheck``
 variable must be set to a list containing the running masses and/or
 running parameters to be compared between two successive iterations.

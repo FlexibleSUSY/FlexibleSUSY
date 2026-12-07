@@ -4,6 +4,14 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The loop libraries Collier and LoopTools can change the UV divergence
+  :math:`\Delta_{\text{UV}}` at run time
+  (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
+  the softsusy library).  New tests use it to check that the observables of
+  several models (MSSM, MSSMCPV, NMSSM, MRSSM2, DiracGauginos, S3,
+  ScalarLeptoquarks, GrimusNeufeld) don't depend on
+  :math:`\Delta_{\text{UV}}`.
+
 * FlexibleDecay calculates the decays also without COLLIER or LoopTools
   (loop library 0 = softsusy or 3 = fflite in ``FlexibleSUSY[31]``, or
   FlexibleSUSY configured without them): only the loop-induced decays,
@@ -294,6 +302,18 @@ Fixed bugs
   of a leptoquark model a neutrino loop gave C10(b s e e) = -0.28 at
   Q = M_Z instead of 0.  They now agree with COLLIER.  Results with
   COLLIER or LoopTools don't change.
+
+* [commit XXXXXXXXX]: The two-scale and semi-analytic solvers could stop
+  before the flavour structure of the Yukawa matrices had converged,
+  because the default convergence test (``FSConvergenceCheck =
+  Automatic``) only compared the masses.  Flavour observables could
+  then come from an unconverged point: e.g. in an MSSM with flavour
+  violation in the squark sector (large (delta^d_LR)_23), C7 of
+  b -> s gamma came out as +0.027 instead of -0.079 at one point of a
+  scan, and the electron EDM was 1e5 times too large, while the
+  neighbouring points were fine.  The default convergence test now
+  also requires the Yukawa matrices to converge.  This can take one
+  more iteration; results change within the precision goal.
 
 * [commit XXXXXXXXX]: The semi-analytic solver did not converge at
   tree level (``FlexibleSUSY[4] = [5] = 0``) in parts of the
