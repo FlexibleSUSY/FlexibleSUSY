@@ -300,6 +300,20 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In the models with three Dirac or Majorana
+  neutrinos (UMSSM, MSSMD5O), the PMNS matrix of the SLHA output was
+  always zero, and the phases of the flavour-violating lepton
+  soft-breaking parameters and of the slepton mixing matrices in the
+  output weren't those of the super-PMNS basis of SLHA2.  The PMNS matrix is now calculated from the running lepton mixing,
+  in the PDG convention (without Majorana phases for Dirac neutrinos,
+  with Majorana phases in (-pi, pi] for Majorana neutrinos),
+  and the lepton sector of the output is in the super-PMNS basis.
+  The PMNS matrix is now written to the blocks ``UPMNS`` and
+  ``IMUPMNS`` prescribed by SLHA2, instead of ``VPMNS`` and
+  ``IMVPMNS``, in all models with lepton flavour violation
+  (``MODSEL 6``); programs that read the old block names must be
+  adapted.
+
 * [commit XXXXXXXXX]: In the models with a CKM matrix (CMSSMCKM,
   MRSSM2, MRSSM2CKM), the flavour-violating soft-breaking inputs
   (off-diagonal entries of ``MSQ2IN``, ``MSU2IN``, ``MSD2IN``,

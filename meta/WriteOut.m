@@ -1233,6 +1233,22 @@ CalculateCKMMatrix[] :=
            result
           ];
 
+(* True if mm is the left-handed mixing matrix {mm, right} of Dirac neutrinos *)
+IsDiracNeutrinoMixing[mm_] :=
+    Module[{neutrinos = TreeMasses`GetSMNeutralLeptons[]},
+           Length[neutrinos] === 1 &&
+           TreeMasses`IsDiracFermion[First[neutrinos]] &&
+           MatchQ[TreeMasses`FindMixingMatrixSymbolFor[First[neutrinos]], {mm, _}]
+          ];
+
+(* True if mm is the mixing matrix of Majorana neutrinos *)
+IsMajoranaNeutrinoMixing[mm_] :=
+    Module[{neutrinos = TreeMasses`GetSMNeutralLeptons[]},
+           Length[neutrinos] === 1 &&
+           TreeMasses`IsMajoranaFermion[First[neutrinos]] &&
+           TreeMasses`FindMixingMatrixSymbolFor[First[neutrinos]] === mm
+          ];
+
 CalculatePMNSMatrix[] :=
     Module[{result = ""},
            If[MemberQ[Parameters`GetOutputParameters[], SARAH`ElectronMatrixL] &&
@@ -1240,7 +1256,11 @@ CalculatePMNSMatrix[] :=
               SARAH`getDimParameters[SARAH`ElectronMatrixL] === {3,3} &&
               SARAH`getDimParameters[SARAH`ElectronMatrixL] === SARAH`getDimParameters[SARAH`NeutrinoMM]
               ,
-              result = "pmns = " <>
+              (* mixing of the DR-bar neutrino mass eigenstates *)
+              result = CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> " = get_" <>
+              CConversion`ToValidCSymbolString[SARAH`NeutrinoMM] <> "()" <>
+              If[Parameters`IsRealParameter[SARAH`NeutrinoMM], ".cast<std::complex<double> >()", ""] <> ";\n";
+              result = result <> "pmns = " <>
               CreateSLHAFermionMixingMatrixName[SARAH`ElectronMatrixL] <> " * " <>
               CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ".adjoint();\n";
               (* convert PMNS matrix to PDG convention *)
@@ -1254,6 +1274,15 @@ CalculatePMNSMatrix[] :=
                  CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ", " <>
                  CreateSLHAFermionMixingMatrixName[SARAH`ElectronMatrixL] <> ", " <>
                  CreateSLHAFermionMixingMatrixName[SARAH`ElectronMatrixR] <> ");\n";
+                 (* Dirac neutrinos can be rephased: the Majorana phases aren't physical *)
+                 Which[IsDiracNeutrinoMixing[SARAH`NeutrinoMM],
+                       result = result <> "PMNS_parameters::remove_majorana_phases(pmns, " <>
+                       CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ");\n",
+                       (* the signs of Majorana neutrinos aren't physical *)
+                       IsMajoranaNeutrinoMixing[SARAH`NeutrinoMM],
+                       result = result <> "PMNS_parameters::restrict_majorana_phases(pmns, " <>
+                       CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ");\n"
+                      ];
                 ];
               ,
               result = "pmns << 1, 0, 0, 0, 1, 0, 0, 0, 1;\n";
