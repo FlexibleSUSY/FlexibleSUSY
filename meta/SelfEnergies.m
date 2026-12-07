@@ -692,7 +692,8 @@ ReplaceCallInString[str_String, call_String, lookup_String] :=
 
    Returns {tables, the term's C++ string with the calls replaced by
    table look-ups}. *)
-TabulateCallsInTerm[term_, termStr_String, ext_List, fixed_List, couplingHeads_List, tables_Association] :=
+TabulateCallsInTerm[term_, termStr_String, ext_List, fixed_List, couplingHeads_List, tables_Association,
+                    tabulateTwoExternal_:False] :=
     Module[{newTables = tables, str = termStr, extSyms, sums, ranges,
             calls, call, callStr, vars, extVars, toNorm, normCall, normVars,
             actualVars, key, lookup},
@@ -710,11 +711,12 @@ TabulateCallsInTerm[term_, termStr_String, ext_List, fixed_List, couplingHeads_L
                {callStr, call} = c;
                vars = TableIndices[call, fixed];
                extVars = Intersection[vars, extSyms];
-               (* calls that depend on both external indices are evaluated for each element *)
-               If[Length[extVars] > 1 || !And @@ (KeyExistsQ[ranges, #]& /@ vars) ||
+               (* calls that depend on both external indices are evaluated for each element,
+                  unless tabulateTwoExternal is True *)
+               If[(Length[extVars] > 1 && !tabulateTwoExternal) || !And @@ (KeyExistsQ[ranges, #]& /@ vars) ||
                   StringFreeQ[str, callStr], Continue[]];
                (* a call with gO2 uses the same table as the same call with gO1 *)
-               toNorm = If[extVars === {}, {},
+               toNorm = If[Length[extVars] =!= 1, {},
                            {First[extVars] -> Symbol[Context[Evaluate[First[extVars]]] <> First[First[ext]]]}];
                normCall = call /. toNorm;
                normVars = Sort[vars /. toNorm];
@@ -760,20 +762,38 @@ CreateNPointFunctionMatrix[_SelfEnergies`Tadpole, ___] := { "", "" };
    external index are calculated once and stored in tables, instead
    of once for each element.  The results are the same to the last
    bit. *)
+(* whether a tabulated call depends on the momentum p *)
+DependsOnMomentumQ[call_] :=
+    StringContainsQ[CConversion`RValueToCFormString[call], RegularExpression["\\bp\\b"]];
+
 CreateNPointFunctionMatrix[nPointFunction_, {isSum_, terms_List}, couplingHeads_List] :=
-    Module[{fields, dim1, dim2, functionName, type, prototype, def,
-            ext, tableDefs, termStrs, hermitian, fill},
+    Module[{fields, dim1, dim2, name, type, prototype, def,
+            ext, tables = Association[], str, termStrs, hermitian, fill,
+            tableList, indep, dep, indepNames, couplingsDef, implDef, wrapperDef},
            fields = GetField[nPointFunction] /. {f1_, f2_}[_] :> {f1, f2};
            If[!ListQ[fields], fields = {fields, fields}];
            {dim1, dim2} = GetDimension /@ fields;
            If[dim1 == 1, Return[{ "", "" }]];
            Utils`AssertOrQuit[dim1 == dim2, CreateNPointFunctionMatrix::dims, fields, dim1, dim2];
            ext = {"gO1" -> {0, dim1 - 1}, "gO2" -> {0, dim2 - 1}};
-           {tableDefs, termStrs} = TabulateCalls[terms, couplingHeads, ext, {}];
+           termStrs = Table[
+               {tables, str} = TabulateCallsInTerm[terms[[i]], CConversion`RValueToCFormString[terms[[i]]],
+                                                   ext, {}, couplingHeads, tables, True];
+               str, {i, Length[terms]}];
+           (* the tables that don't depend on the momentum (couplings, A0)
+              are calculated once by name_couplings(), so that a pole mass
+              iteration over the momentum can reuse them *)
+           tableList = Normal[tables];
+           indep = Select[tableList, !DependsOnMomentumQ[#[[1, 1]]]&];
+           dep = Select[tableList, DependsOnMomentumQ[#[[1, 1]]]&];
+           indepNames = Last /@ indep;
            hermitian = (IsScalar[fields[[1]]] || IsVector[fields[[1]]]) && SelfEnergyIsSymmetric[fields[[1]]];
-           functionName = CreateFunctionPrototypeMatrix[nPointFunction, 1];
+           name = CreateFunctionName[nPointFunction, 1];
            type = CConversion`CreateCType[CConversion`MatrixType[CConversion`complexScalarCType, dim1, dim1]];
-           prototype = type <> " " <> functionName <> ";\n";
+           prototype = type <> " " <> name <> "(double p) const;\n" <>
+                       "auto " <> name <> "_couplings() const;\n" <>
+                       "template <class Couplings>\n" <>
+                       type <> " " <> name <> "(double p, const Couplings&) const;\n";
            fill = "for (int gO1 = 0; gO1 < " <> ToString[dim1] <> "; gO1++) {\n" <>
                   "   for (int gO2 = " <> If[hermitian, "gO1", "0"] <> "; gO2 < " <> ToString[dim2] <> "; gO2++) {\n" <>
                   IndentText[IndentText[
@@ -782,14 +802,31 @@ CreateNPointFunctionMatrix[nPointFunction_, {isSum_, terms_List}, couplingHeads_
                       "\nself_energy(gO1, gO2) = result * oneOver16PiSqr;"]] <> "\n" <>
                   "   }\n}\n" <>
                   If[hermitian, "\nHermitianize(self_energy);\n", ""];
-           def = "\n" <> type <> " CLASSNAME::" <> functionName <> "\n{\n" <>
-                 IndentText[WrapLines[
-                     type <> " self_energy;\n\n" <>
-                     tableDefs <>
-                     If[tableDefs =!= "", "\n", ""] <>
-                     fill <>
-                     "\nreturn self_energy;"]] <>
-                 "\n}\n";
+           couplingsDef =
+               "\n/// momentum-independent tables of " <> name <> "(p)\n" <>
+               "auto CLASSNAME::" <> name <> "_couplings() const\n{\n" <>
+               IndentText[WrapLines[
+                   StringJoin[StringReplace[CreateTableDefinition[#, {}], StartOfString ~~ "const auto " -> "auto "]& /@ indep] <>
+                   If[indep =!= {}, "\n", ""] <>
+                   "return std::make_tuple(" <> StringRiffle[("std::move(" <> # <> ")")& /@ indepNames, ", "] <> ");"]] <>
+               "\n}\n";
+           implDef =
+               "\n/// " <> name <> "(p) with the tables of " <> name <> "_couplings()\n" <>
+               "template <class Couplings>\n" <>
+               type <> " CLASSNAME::" <> name <> "(double p, const Couplings&" <>
+               If[indep =!= {}, " couplings", ""] <> ") const\n{\n" <>
+               IndentText[WrapLines[
+                   type <> " self_energy;\n\n" <>
+                   If[indep =!= {}, "const auto& [" <> StringRiffle[indepNames, ", "] <> "] = couplings;\n", ""] <>
+                   StringJoin[CreateTableDefinition[#, {}]& /@ dep] <>
+                   "\n" <> fill <>
+                   "\nreturn self_energy;"]] <>
+               "\n}\n";
+           wrapperDef =
+               "\n" <> type <> " CLASSNAME::" <> name <> "(double p) const\n{\n" <>
+               IndentText["return " <> name <> "(p, " <> name <> "_couplings());"] <>
+               "\n}\n";
+           def = couplingsDef <> implDef <> wrapperDef;
            { prototype, def }
           ];
 

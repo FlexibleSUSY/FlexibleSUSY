@@ -179,6 +179,14 @@ New features
   ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
   50% longer to compile.
 
+* Faster calculation of the pole masses with momentum iteration: the
+  couplings and the other momentum-independent parts of the 1-loop
+  self-energy matrices are now calculated once per pole mass calculation
+  instead of once for every momentum.  This makes a spectrum point about
+  45% faster in the MSSMCPV (mainly the Higgs pole masses, which are also
+  calculated in every iteration of the solver), 8% faster in the MRSSM2
+  and 2-4% faster in the MSSM and THDMII.  The results don't change.
+
 * Faster calculation of the weak mixing angle: the BSM box, vertex and
   external wave-function corrections to the muon decay (Δr), which
   depend on the model but not on the iterated sin(theta_W), are now
