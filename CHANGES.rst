@@ -310,6 +310,18 @@ Fixed bugs
   the old version.  The cache now depends on the modification time of
   these files.
 
+* [commit XXXXXXXXX]: The two-scale and semi-analytic solvers could stop
+  before the flavour structure of the Yukawa matrices had converged,
+  because the default convergence test (``FSConvergenceCheck =
+  Automatic``) only compared the masses.  Flavour observables could
+  then come from an unconverged point: e.g. in an MSSM with flavour
+  violation in the squark sector (large (delta^d_LR)_23), C7 of
+  b -> s gamma came out as +0.027 instead of -0.079 at one point of a
+  scan, and the electron EDM was 1e5 times too large, while the
+  neighbouring points were fine.  The default convergence test now
+  also requires the Yukawa matrices to converge.  This can take one
+  more iteration; results change within the precision goal.
+
 * [commit XXXXXXXXX]: The semi-analytic solver did not converge at
   tree level (``FlexibleSUSY[4] = [5] = 0``) in parts of the
   focus-point region, although a solution exists there: e.g. in
