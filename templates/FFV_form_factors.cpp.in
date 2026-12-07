@@ -258,10 +258,12 @@ std::valarray<std::complex<double>> FFV_SSF<Fj, Fi, V, SA, SB, F>::value(
 
          const auto mS = context.mass<SA>(scalarFieldIndicesIn);
          const auto mF = context.mass<F>(fermionFieldIndicesIn);
-         const auto x = Power2(mF/mS);
-         const auto LoopFunctionA = FA(x);
-         const auto LoopFunctionB = FB(x);
-         const auto LoopFunctionC = FC(x);
+         // loop functions times 1/mS^2, finite for mS -> 0 (issue #306)
+         const auto mF2 = Power2(mF);
+         const auto mS2 = Power2(mS);
+         const auto LoopFunctionA = FA_over_mS2(mF2, mS2);
+         const auto LoopFunctionB = FB_over_mS2(mF2, mS2);
+         const auto LoopFunctionC = FC_over_mS2(mF2, mS2);
 
          // SARAH returns this coupling as some expression and momenta difference:
          // incoming momenta of one scalar comes with + sign,
@@ -293,9 +295,7 @@ std::valarray<std::complex<double>> FFV_SSF<Fj, Fi, V, SA, SB, F>::value(
             - vertexOut.right()* vertexIn.right() * mF/mj * LoopFunctionC/3.
             - mi/mj * vertexOut.left() * vertexIn.right() * LoopFunctionB/12.;
 
-         const std::complex<double> massFactor = Power2(1.0/mS);
-
-         res += oneOver32PiSqr * vector_boson_coupling * massFactor
+         res += oneOver32PiSqr * vector_boson_coupling
             * std::valarray<std::complex<double>> {A1L, A1R, A2L, A2R};
       }
    }
@@ -349,10 +349,13 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
 
          const auto mF = context.mass<FA>(fermionFieldIndicesIn);
          const auto mS = context.mass<S>(scalarFieldIndicesIn);
-         const auto x = Power2(mF/mS);
-         const auto LoopFunctionD = FD(x);
-         const auto LoopFunctionE = FE(x);
-         const auto LoopFunctionF = FF(x);
+         // loop functions times 1/mS^2, finite for mS -> 0 (issue #306)
+         const auto mF2 = Power2(mF);
+         const auto mS2 = Power2(mS);
+         const auto LoopFunctionD = FD_over_mS2(mF2, mS2);
+         const auto LoopFunctionE = FE_over_mS2(mF2, mS2);
+         // mF FF(x), finite for mF -> 0
+         const auto mF_LoopFunctionF = mF_FF_over_mS2(mF, mS2);
 
          const std::complex<double> vector_boson_coupling{vertexEmit.left()};
 
@@ -362,19 +365,17 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
          // eq. 19 of hep-ph/9510309 (possibly with different sign)
          const std::complex<double> A2L =
             - vertexOut.left() * vertexIn.right() * LoopFunctionE/12.0
-            - vertexOut.left()* vertexIn.left() * mF/mj * LoopFunctionF * 2./3.
+            - vertexOut.left()* vertexIn.left() * mF_LoopFunctionF/mj * 2./3.
             - mi/mj * vertexOut.right() * vertexIn.left() * LoopFunctionE/12.0;
          // eq. 18 & 18 of hep-ph/9510309 after replacement L <-> R (possibly with different sign)
          const std::complex<double> A1R =
             - 1./18. * vertexOut.left() * vertexIn.right() * LoopFunctionD;
          const std::complex<double> A2R =
             - vertexOut.right() * vertexIn.left() * LoopFunctionE/12.0
-            - vertexOut.right()* vertexIn.right() * mF/mj * LoopFunctionF * 2./3.
+            - vertexOut.right()* vertexIn.right() * mF_LoopFunctionF/mj * 2./3.
             - mi/mj * vertexOut.left() * vertexIn.right() * LoopFunctionE/12.0;
 
-         const std::complex<double> massFactor = Power2(1.0/mS);
-
-         res += oneOver32PiSqr * vector_boson_coupling * massFactor
+         res += oneOver32PiSqr * vector_boson_coupling
             * std::valarray<std::complex<double>> {A1L, A1R, A2L, A2R};
       }
    }
