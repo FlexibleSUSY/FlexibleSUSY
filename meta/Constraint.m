@@ -309,8 +309,46 @@ ApplyConstraint[p_, _] :=
           Quit[1];
          ];
 
+(* fermion mixing matrices that SLHA[m] can refer to: those of the
+   SLHA output (WriteOut`ConvertYukawaCouplingsToSLHA) *)
+GetSLHAFermionMixingMatrices[] :=
+    Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
+            SARAH`DownMatrixR, SARAH`UpMatrixR,
+            SARAH`ElectronMatrixL, SARAH`ElectronMatrixR},
+           MemberQ[Parameters`GetOutputParameters[], #]&];
+
+(* local C++ variable that holds SLHA[m] *)
+CreateSLHAMixingSymbol[m_] :=
+    Symbol["Global`" <> CConversion`ToValidCSymbolString[m] <> "SLHA"];
+
+(* SLHA[m] in the settings: calculate the SLHA fermion mixing matrices
+   from the current Yukawa couplings and store the ones used in local
+   variables, which replace SLHA[m] in the settings (SLHA[m] can't be
+   converted to C++ directly, because e.g. Conj[SLHA[m]] is turned
+   into Conj[SLHA][m]) *)
+(* the arguments m of all SLHA[m] in expr; SARAH turns Conj[SLHA[m]]
+   into Conj[SLHA][m] when the model file is read *)
+GetSLHAMixingArguments[expr_] :=
+    DeleteDuplicates[Join[
+        Cases[expr, SARAH`Conj[FlexibleSUSY`SLHA][m_] :> m, {0, Infinity}],
+        Cases[expr, FlexibleSUSY`SLHA[m_] :> m, {0, Infinity}]]];
+
+CalculateSLHAFermionMixings[settings_List, modelPrefix_String] :=
+    Module[{mixings = GetSLHAMixingArguments[settings]},
+           If[mixings === {}, Return[""]];
+           modelPrefix <> "calculate_fermion_mixings_slha();\n" <>
+           StringJoin[
+               "const auto " <> CConversion`ToValidCSymbolString[CreateSLHAMixingSymbol[#]] <>
+               " = " <> modelPrefix <> "get_" <> CConversion`ToValidCSymbolString[#] <> "_slha();\n"& /@ mixings]
+          ];
+
+ReplaceSLHAMixings[expr_] :=
+    expr /. {SARAH`Conj[FlexibleSUSY`SLHA][m_] :> SARAH`Conj[CreateSLHAMixingSymbol[m]],
+             FlexibleSUSY`SLHA[m_] :> CreateSLHAMixingSymbol[m]};
+
 ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
-    Module[{result, noMacros, noTemp},
+    Module[{result, noMacros, noTemp, slhaMixings},
+           slhaMixings = CalculateSLHAFermionMixings[settings, modelPrefix];
            noMacros = DeleteCases[
                settings,
                FlexibleSUSY`FSMinimize[__] | \
@@ -326,7 +364,9 @@ ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
                FlexibleSUSY`FSRestrictParameter[__] | \
                FlexibleSUSY`FSInitialSetting[__]
            ];
-           result = Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
+           {noMacros, noTemp} = ReplaceSLHAMixings[{noMacros, noTemp}];
+           result = slhaMixings;
+           result = result <> Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
            result = result <> AddBetas[noMacros, modelPrefix];
            result = result <> "\n";
            (result = result <> ApplyConstraint[#, modelPrefix])& /@
@@ -502,11 +542,18 @@ CheckSetting[patt:{parameter_[idx1_Integer, idx2_Integer], value_}, constraintNa
           ];
 
 CheckSetting[patt:{parameter_, value_}, constraintName_String, isInitial_] :=
-    Module[{outputParameters, modelPars},
+    Module[{outputParameters, modelPars, slha},
            outputParameters = Parameters`GetOutputParameters[];
            If[MemberQ[outputParameters, parameter],
               Print["Error: In constraint ", constraintName, ": ", InputForm[patt]];
               Print["   ", parameter, " is a output parameter!"];
+              Return[False];
+             ];
+           slha = Complement[GetSLHAMixingArguments[value], GetSLHAFermionMixingMatrices[]];
+           If[slha =!= {} || !FreeQ[value, FlexibleSUSY`SLHA[] | FlexibleSUSY`SLHA[_, __]],
+              Print["Error: In constraint ", constraintName, ": ", InputForm[patt]];
+              Print["   SLHA[m] needs one argument m, one of the fermion mixing matrices ",
+                    GetSLHAFermionMixingMatrices[], "."];
               Return[False];
              ];
            If[isInitial,

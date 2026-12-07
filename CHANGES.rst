@@ -4,6 +4,14 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The loop libraries Collier and LoopTools can change the UV divergence
+  :math:`\Delta_{\text{UV}}` at run time
+  (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
+  the softsusy library).  New tests use it to check that the observables of
+  several models (MSSM, MSSMCPV, NMSSM, MRSSM2, DiracGauginos, S3,
+  ScalarLeptoquarks, GrimusNeufeld) don't depend on
+  :math:`\Delta_{\text{UV}}`.
+
 * FlexibleDecay calculates the decays also without COLLIER or LoopTools
   (loop library 0 = softsusy or 3 = fflite in ``FlexibleSUSY[31]``, or
   FlexibleSUSY configured without them): only the loop-induced decays,
@@ -21,6 +29,14 @@ New features
   were passed to HiggsBounds as undetected, so the corresponding
   limits were never applied and points excluded by them (e.g. 2HDM
   points with a large BR(A -> Z H)) could be reported as allowed.
+
+* In the boundary conditions of a model file, ``SLHA[ZDL]`` (and
+  likewise ``ZDR``, ``ZUL``, ``ZUR``, ``ZEL``, ``ZER``) is the fermion
+  mixing matrix of the super-CKM basis of the SLHA output, calculated
+  from the Yukawa couplings at the scale of the boundary condition.
+  It reads soft-breaking parameters given in the super-CKM basis, e.g.
+  ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  See
+  ``doc/model_file.rst``.
 
 * The code generation now warns when ``FSWeakMixingAngleInput =
   Automatic`` can't calculate the weak mixing angle from the Fermi
@@ -293,6 +309,49 @@ Fixed bugs
   tests or programs, ``source conanrun.sh`` adds the libraries to the
   library path.  LoopTools, COLLIER and Himalaya, which the README listed
   too, are not available in Conan's package index.
+
+* [commit XXXXXXXXX]: In the models with a CKM matrix (CMSSMCKM,
+  MRSSM2, MRSSM2CKM), the flavour-violating soft-breaking inputs
+  (off-diagonal entries of ``MSQ2IN``, ``MSU2IN``, ``MSD2IN``,
+  ``MSL2IN``, ``MSE2IN``, ``TUIN``, ``TDIN``, ``TEIN``) were not read
+  in the SLHA2 super-CKM basis, although the output of the same
+  quantities is in that basis.  With the CKM phase (``VCKMIN 4`` not
+  0), an off-diagonal input came out with the opposite sign and an
+  extra phase: e.g. ``MSQ2IN(2,3) = +0.2 m^2`` at the output scale gave
+  ``MSQ2(2,3) = -0.2 m^2``, ``IMMSQ2(2,3) = +0.004 m^2``, so mass
+  insertions taken from the literature interfered with the SM
+  amplitude with the wrong sign (b -> s gamma, B_s mixing, ...).  In
+  CMSSMCKM the GUT-scale inputs were moreover rotated with the quark
+  and lepton mixing of the SUSY scale.  The inputs are now in the
+  super-CKM basis of SLHA2 (CKM matrix in the PDG convention), the same
+  basis as the output, so that an SLHA output read back as input gives
+  the same point.  Input files with off-diagonal soft-breaking entries
+  for these models now describe a different point than before;
+  flavour-diagonal and universal inputs (e.g. the CMSSM) are not
+  affected.
+
+* [commit XXXXXXXXX]: With loop library 0 (softsusy,
+  ``FlexibleSUSY[31] = 0``, the default in the shipped SLHA inputs), the
+  loop functions C0 and D0 at zero external momenta were set to 0 when
+  two particles in the loop are massless.  Observables that use them,
+  such as the penguin and box diagrams of l -> 3l' and mu-e conversion,
+  then depended on the renormalization scale and could be wrong when
+  two massless particles (e.g. neutrinos) run in the loop: in b -> s l l
+  of a leptoquark model a neutrino loop gave C10(b s e e) = -0.28 at
+  Q = M_Z instead of 0.  They now agree with COLLIER.  Results with
+  COLLIER or LoopTools don't change.
+
+* [commit XXXXXXXXX]: The two-scale and semi-analytic solvers could stop
+  before the flavour structure of the Yukawa matrices had converged,
+  because the default convergence test (``FSConvergenceCheck =
+  Automatic``) only compared the masses.  Flavour observables could
+  then come from an unconverged point: e.g. in an MSSM with flavour
+  violation in the squark sector (large (delta^d_LR)_23), C7 of
+  b -> s gamma came out as +0.027 instead of -0.079 at one point of a
+  scan, and the electron EDM was 1e5 times too large, while the
+  neighbouring points were fine.  The default convergence test now
+  also requires the Yukawa matrices to converge.  This can take one
+  more iteration; results change within the precision goal.
 
 * [commit XXXXXXXXX]: The semi-analytic solver did not converge at
   tree level (``FlexibleSUSY[4] = [5] = 0``) in parts of the

@@ -112,7 +112,8 @@ TEST_SRC := \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
 		$(DIR)/test_looplibrary_environment.cpp \
-		$(DIR)/test_loop_library_change_warning.cpp
+		$(DIR)/test_loop_library_change_warning.cpp \
+		$(DIR)/test_loop_library_softsusy_ir.cpp
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
@@ -254,6 +255,19 @@ TEST_SRC += \
 		$(DIR)/test_looplibrary_fflite.cpp
 endif
 
+# UV finiteness of all observables (needs Collier for Delta_UV): one test
+# per model, generated from test_uv_finiteness.cpp.in, with the input
+# test/data/uv_finiteness/<model>.in.spc (not the SM, whose observables,
+# being BSM contributions only, are all zero)
+UV_FINITENESS_MODELS := \
+		DiracGauginos GrimusNeufeld MRSSM2 MSSM MSSMCPV NMSSM S3 \
+		ScalarLeptoquarks
+
+ifeq ($(ENABLE_COLLIER), yes)
+TEST_SRC += \
+		$(foreach M,$(UV_FINITENESS_MODELS),$(if $(filter yes,$(WITH_$(M))),$(DIR)/test_$(M)_uv_finiteness.cpp))
+endif
+
 ifeq ($(ENABLE_LILITH), yes)
 TEST_SRC += \
 		$(DIR)/test_lilith_interface.cpp
@@ -354,7 +368,8 @@ endif
 
 ifeq ($(WITH_CMSSMCKM),yes)
 TEST_SRC += \
-		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp
+		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp \
+		$(DIR)/test_CMSSMCKM_super_ckm_input.cpp
 endif
 
 ifeq ($(WITH_MRSSM2),yes)
@@ -1156,7 +1171,11 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		@rm -f $@ $(@:.xml=.log)
 		@$(PTR); \
 		printf "%s" "AppendTo[\$$Path, \"./meta/\"]; \
-		CheckAbort[Get[\"$<\"]; Quit[TestSuite\`GetNumberOfFailedTests[]], \
+		CheckAbort[Check[Get[\"$<\"], \
+		Print[\"Error: syntax error in the test file\"]; Quit[1], \
+		{Syntax::sntx, Syntax::sntxf, Syntax::sntxi, Syntax::tsntxi, \
+		Syntax::bktmcp, Syntax::sntue}]; \
+		Quit[TestSuite\`GetNumberOfFailedTests[]], \
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
 
@@ -1229,6 +1248,11 @@ $(DIR)/test_looplibrary_looptools.cpp: $(DIR)/test_looplibrary.cpp.in
 	@cp $< $@
 $(DIR)/test_looplibrary_looptools.x: CPPFLAGS += -DLIBRARY_TYPE=2
 endif
+
+$(DIR)/test_%_uv_finiteness.cpp: $(DIR)/test_uv_finiteness.cpp.in
+	@sed 's/@ModelName@/$*/g' $< > $@
+
+$(foreach M,$(UV_FINITENESS_MODELS),$(eval $(DIR)/test_$(M)_uv_finiteness.x: $$(LIB$(M))))
 
 ifeq ($(ENABLE_FFLITE), yes)
 $(DIR)/test_looplibrary_fflite.cpp: $(DIR)/test_looplibrary.cpp.in
@@ -1357,6 +1381,8 @@ $(DIR)/test_MRSSM2_l_to_lgamma.x: $(LIBMRSSM2)
 $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_CMSSMCKM_super_ckm_input.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
 

@@ -44,6 +44,12 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
   basis (sfermion mixings: z -> z diag(vL^dagger, vR^T), PR #802). To check an SLHA output, rebuild
   Z^dagger m^2 Z from the mixing and MASS blocks at tree-level pole masses (`FlexibleSUSY[4] = [5] = 0`)
   and compare it with the soft-mass blocks; mixing matrices must be unitary including their `IM` blocks.
+  Inputs in the super-CKM basis must be rotated with the same matrices: `SLHA[ZDL]` in a model file becomes
+  a local copy of `model->get_ZDL_slha()` after `calculate_fermion_mixings_slha()` (SVD of the current Yukawas, then
+  `to_pdg_convention`), which the constraint calls first (#940; `Constraint.m` replaces `SLHA[m]` by a symbol before the C++
+  conversion, which would turn `Conj[SLHA[ZDR]]` into `Conj(SLHA)(ZDR)`). The plain `ZDL` in a constraint is the stored matrix of
+  the last `calculate_DRbar_masses()`, i.e. of another scale (M_SUSY in a GUT-scale constraint) and with the phases of
+  the diagonalization.
 - **CKM matrix:** the built-in SM (`model_specific/SM/standard_model.cpp`) has a unit CKM matrix:
   `initialise_from_input(qedqcd)` puts the running masses on the diagonal of the Yukawa matrices and
   ignores the CKM matrix of `qedqcd`. The same holds for every model with `{Yu, Automatic}` (SM, MSSM,

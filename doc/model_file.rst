@@ -875,6 +875,38 @@ Example::
        {mq2, 2 g2^2 LHInput[mq2]}
     };
 
+Soft-breaking parameters in the super-CKM basis
+"""""""""""""""""""""""""""""""""""""""""""""""
+
+In models with flavour mixing of the quarks (or leptons), the SLHA-2
+standard gives the soft-breaking squared masses and trilinear
+couplings in the super-CKM (super-PMNS) basis, the basis where the
+Yukawa couplings are diagonal and the CKM matrix is in the PDG
+convention.  The SLHA output of FlexibleSUSY uses this basis.  The input,
+however, is not rotated implicitly: ``LHInput[p]`` is the value of the
+input block as given, so ``{mq2, LHInput[mq2]}`` sets ``mq2`` in the
+interaction basis (in models without quark flavour mixing the two
+bases coincide).  To read the input in the super-CKM basis, rotate it
+to the interaction basis with
+``SLHA[Z]``, where ``Z`` is one of the fermion mixing matrices ``ZDL``,
+``ZDR``, ``ZUL``, ``ZUR``, ``ZEL`` and ``ZER`` (SARAH's names in the
+MSSM).  ``SLHA[Z]`` is the mixing matrix of the SLHA output,
+calculated from the Yukawa couplings at the scale of the boundary
+condition, so that an SLHA output file read back as input gives the
+same point.  Example (from ``model_files/CMSSMCKM/FlexibleSUSY.m.in``)::
+
+    HighScaleInput = {
+       {T[Yd], MatMul[Tp[SLHA[ZDR]], LHInput[T[Yd]], SLHA[ZDL]]},
+       {mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]},
+       {md2, MatMul[Tp[SLHA[ZDR]], LHInput[md2], Conj[SLHA[ZDR]]]},
+       ...
+    };
+
+The mixing matrices without ``SLHA[]`` (``ZDL`` etc.) are those of the
+last calculation of the DR-bar masses, possibly at another scale, and
+their phases are those of the diagonalization, so they must not be used
+for this purpose.
+
 It is also possible to access the :math:`\beta` functions on the
 r.h.s. of an assignment using the ``BETA`` head: ``BETA[p]``
 represents the :math:`\beta` function of the parameter ``p`` using the
@@ -1072,6 +1104,15 @@ convergence criteria are used:
   the model at the SUSY scale between two successive iterations is
   less than the precision goal (``FlexibleSUSY[0]``, see `SLHA input
   file`_).
+
+- In both cases the Yukawa matrices (``Yu``, ``Yd``, ``Ye``) must
+  converge as well: their relative change in the Frobenius norm,
+  :math:`|Y_\text{new} - Y_\text{old}| / |Y_\text{old}|`, must be less
+  than the precision goal.  The masses don't depend on the flavour
+  structure of the Yukawa matrices (the quark and lepton mixing), which
+  can converge more slowly, e.g. through tan(beta)-enhanced
+  flavour-violating threshold corrections, and the flavour observables
+  depend on it.
 
 To create a custom convergence tester, the ``FSConvergenceCheck``
 variable must be set to a list containing the running masses and/or
