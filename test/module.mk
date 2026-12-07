@@ -112,7 +112,8 @@ TEST_SRC := \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
 		$(DIR)/test_looplibrary_environment.cpp \
-		$(DIR)/test_loop_library_change_warning.cpp
+		$(DIR)/test_loop_library_change_warning.cpp \
+		$(DIR)/test_loop_library_softsusy_ir.cpp
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
