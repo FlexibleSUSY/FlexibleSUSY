@@ -83,9 +83,10 @@ double c0_zero_momenta(double m12, double m22, double m32, double q2) noexcept
  * D0 at zero momenta.  The IR divergent cases with two or more
  * massless lines are evaluated in dimensional regularization with
  * mu_IR = mu_UV = Q, from C0 by partial fractions:
- * D0(0, 0, a, b) = (C0(0, 0, a) - C0(0, 0, b))/(a - b).
- * With three or four massless lines (power-like IR divergence) it
- * returns 0, as COLLIER does.  Otherwise softsusy::d0() is used.
+ * D0(0, 0, a, b) = (C0(0, 0, a) - C0(0, 0, b))/(a - b),
+ * D0(0, 0, 0, a) = C0(0, 0, a)/a (the scaleless C0(0, 0, 0) vanishes),
+ * D0(0, 0, 0, 0) = 0.  COLLIER agrees, except for D0(0, 0, 0, a), where
+ * it returns 0.  Otherwise softsusy::d0() is used.
  */
 double d0_zero_momenta(double m12, double m22, double m32, double m42,
                        double q2) noexcept
@@ -99,8 +100,11 @@ double d0_zero_momenta(double m12, double m22, double m32, double m42,
       }
    }
 
-   if (nmassive <= 1) {
+   if (nmassive == 0) {
       return 0.;
+   }
+   if (nmassive == 1) {
+      return c0_two_massless(massive[0], q2) / massive[0];
    }
    if (nmassive == 2) {
       // (C0(0, 0, a) - C0(0, 0, b))/(a - b), written with

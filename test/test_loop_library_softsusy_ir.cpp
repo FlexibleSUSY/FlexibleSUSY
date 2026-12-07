@@ -90,8 +90,11 @@ BOOST_AUTO_TEST_CASE(test_D0_massless_analytic)
       lib.D0(0., 0., 0., 0., 0., 0., 0., 0., a, a * (1 + 1e-9), q2).real(),
       dlim, 1e-6);
 
-   // three massless lines: power-like IR divergence, 0 as in COLLIER
-   BOOST_CHECK_EQUAL(lib.D0(0., 0., 0., 0., 0., 0., 0., 0., 0., a, q2).real(),
+   // three massless lines: C0(0, 0, a)/a, as the scaleless C0(0, 0, 0)
+   // vanishes (COLLIER returns 0 here)
+   BOOST_CHECK_CLOSE(lib.D0(0., 0., 0., 0., 0., 0., 0., 0., 0., a, q2).real(),
+                     c0_ir(a, q2) / a, 1e-12);
+   BOOST_CHECK_EQUAL(lib.D0(0., 0., 0., 0., 0., 0., 0., 0., 0., 0., q2).real(),
                      0.);
 
    looplibrary::Dcoeff_t d{};
@@ -116,10 +119,15 @@ BOOST_AUTO_TEST_CASE(test_IR_divergent_C0_D0_vs_Collier)
    BOOST_TEST_MESSAGE("C0(0,0,a): softsusy " << ss_c0 << ", Collier " << cl_c0);
    BOOST_CHECK_CLOSE(ss_c0.real(), cl_c0.real(), 1e-8);
 
-   const std::array<std::array<double, 4>, 3> masses = {{
+   // two massless lines and a light one (m = 1 GeV); D0(0, 0, 0, a) isn't
+   // compared, because COLLIER returns 0 there instead of the
+   // dimensional-regularization value
+   const double m2 = 1.;
+   const std::array<std::array<double, 4>, 4> masses = {{
       {0., 0., a, b},
       {0., a, 0., b},
-      {0., 0., 0., a},
+      {0., 0., m2, a},
+      {m2, 0., 0., b},
    }};
 
    for (const auto& m : masses) {
