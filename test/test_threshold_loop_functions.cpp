@@ -45,6 +45,33 @@ const char PATH_SEPARATOR =
 
 using namespace flexiblesusy;
 
+// D0 at zero momentum for heavy masses with a spread of a few percent
+// (MRSSM2 sleptons and neutralinos).  Before the nodes of the divided
+// difference were scaled, the polynomial part of x log(x) lost 2.5e-9.
+// Reference values: divided differences with 200 digits (mpmath),
+// confirmed by a numerical integration over the Feynman parameters.
+BOOST_AUTO_TEST_CASE(test_D0_heavy_nearly_degenerate)
+{
+   using namespace flexiblesusy::threshold_loop_functions;
+
+   struct Values {
+      double m12, m22, m32, m42, d0;
+   };
+
+   const Values values[] = {
+      {957997.58728676219, 957997.58728676219, 998812.54749839008,
+       967935.78388883907, 1.76916463671315e-13},
+      {1046540.9400157914, 991946.2671180655, 998957.42545691098,
+       998957.42545691098, 1.6371946793024939e-13},
+   };
+
+   for (const auto& v : values) {
+      BOOST_CHECK_CLOSE_FRACTION(D0(std::sqrt(v.m12), std::sqrt(v.m22),
+                                    std::sqrt(v.m32), std::sqrt(v.m42)),
+                                 v.d0, 1e-12);
+   }
+}
+
 BOOST_AUTO_TEST_CASE( test_C0 )
 {
    using namespace flexiblesusy::threshold_loop_functions;

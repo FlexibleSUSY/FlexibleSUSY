@@ -19,6 +19,8 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE looplibrary LIBRARY_TYPE test
 
+#include <array>
+#include <cmath>
 #include <complex>
 #include <boost/test/unit_test.hpp>
 #include <boost/test/tools/floating_point_comparison.hpp>
@@ -233,6 +235,95 @@ BOOST_AUTO_TEST_CASE(test_D) {
    BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d33].real(), -5.64568234854199e-08, 1e-12 );
 }
 
+// The D tensor at vanishing external momenta, where the Gram determinant
+// vanishes, is calculated in closed form (COLLIER's expansion in the Gram
+// determinant loses up to 1e-9 for nearly degenerate masses; LoopTools gives
+// NaN for D_i and D_ij, and a wrong D0 for three equal masses).  Reference
+// values: divided differences of x^p log(x) with 700 digits (mpmath).
+BOOST_AUTO_TEST_CASE(zero_test_four_point_D) {
+   const auto check = [](double m02, double m12, double m22, double m32,
+                         const std::array<double, D_N>& expected) {
+      std::array<std::complex<double>, D_N> d{};
+      Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m02, m12, m22, m32, 50);
+      for (int i = 0; i < D_N; i++) {
+         BOOST_TEST_INFO("coefficient " << i);
+         BOOST_CHECK_CLOSE_FRACTION(d[i].real(), expected[i], 2e-12);
+         BOOST_CHECK_EQUAL(d[i].imag(), 0.);
+      }
+   };
+
+   // well separated masses
+   check(1e4, 4e4, 9e4, 1.6e5,
+         {4.611058503907498e-11, -1.253919237930915e-11, -8.946667386655321e-12, -6.619932428480963e-12, -1.273002438487297e-6, 5.393586136551537e-12, 2.024215797510753e-12, 1.548948592734967e-12, 3.108179003113268e-12, 1.20947201789512e-12, 1.907864573160524e-12});
+   // nearly degenerate masses
+   check(1e4, 1.002e4, 1.004e4, 1.006e4,
+         {1.65671642780784e-9, -4.143439537243601e-10, -4.140136014485743e-10, -4.136839067778973e-10, -8.308416367808752e-6, 1.65781571934671e-10, 8.28357037599613e-11, 8.278071556299024e-11, 1.655613372092444e-10, 8.272572736601917e-11, 1.653416659846486e-10});
+   // three equal masses
+   check(2.5e5, 2.5e5, 2.5e5, 2.25e6,
+         {6.320305876241883e-13, -1.888505388719393e-13, -1.888505388719393e-13, -6.547897100837054e-14, -1.444827944613941e-7, 8.608234859839888e-14, 4.304117429919944e-14, 1.668584167514149e-14, 8.608234859839888e-14, 1.668584167514149e-14, 1.542144598294609e-14});
+
+#if LIBRARY_TYPE == 2
+   // single coefficients
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 2.5e5, 2.5e5, 2.5e5, 2.25e6, 50).real(), 6.320305876241883e-13, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D3(0, 0, 0, 0, 0, 0, 2.5e5, 2.5e5, 2.5e5, 2.25e6, 50).real(), -6.547897100837054e-14, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D23(0, 0, 0, 0, 0, 0, 1e4, 4e4, 9e4, 1.6e5, 50).real(), 1.20947201789512e-12, 2e-12 );
+#endif
+}
+
+// IR-divergent 3- and 4-point functions at zero momenta (two or more
+// massless propagators), in dimensional regularization with mu_IR = mu_UV
+// = Q.  The references are COLLIER's own reduction at zero momenta, which
+// FlexibleSUSY replaces by the closed form; LoopTools gives NaN here.
+BOOST_AUTO_TEST_CASE(zero_test_IR_divergent_C_D) {
+   const auto check_c = [](double m02, double m12, double m22,
+                           const std::array<double, C_N>& expected) {
+      std::array<std::complex<double>, C_N> c{};
+      Loop_library::get().C(c, 0, 0, 0, m02, m12, m22, 50);
+      for (int i = 0; i < C_N; i++) {
+         BOOST_TEST_INFO("C(" << m02 << ", " << m12 << ", " << m22 << "), coefficient " << i);
+         BOOST_CHECK_CLOSE_FRACTION(c[i].real(), expected[i], 1e-12);
+      }
+   };
+   const auto check_d = [](double m02, double m12, double m22, double m32,
+                           const std::array<double, D_N>& expected) {
+      std::array<std::complex<double>, D_N> d{};
+      Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m02, m12, m22, m32, 50);
+      for (int i = 0; i < D_N; i++) {
+         BOOST_TEST_INFO("D(" << m02 << ", " << m12 << ", " << m22 << ", " << m32 << "), coefficient " << i);
+         BOOST_CHECK_CLOSE_FRACTION(d[i].real(), expected[i], 1e-12);
+      }
+   };
+
+   check_c(0, 0, 7, {4.237304080532618e-01, -2.475794897409166e-01, 7.142857142857142e-02, 8.665282140932082e-01, 1.809260090336270e-01, -2.380952380952380e-02, -2.380952380952382e-02});
+   check_c(0, 3, 0, {1.271136905586679e+00, 1.666666666666667e-01, -7.189017861266728e-01, 1.078352679190009e+00, -5.555555555555558e-02, -5.555555555555550e-02, 5.163048944548188e-01});
+   check_c(1, 0, 0, {4.912023005428146e+00, -2.706011502714073e+00, -2.706011502714073e+00, 1.353005751357037e+00, 1.915118779587160e+00, 9.575593897935799e-01, 1.915118779587160e+00});
+   check_d(0, 0, 3, 7, {-2.118516243833542e-01, 1.178305740964390e-01, -1.518860852956654e-02, -8.620915279957260e-03, -5.295611627420024e-02, -8.384472135529798e-02, 5.062869509855523e-03, 2.873638426652420e-03, 3.831154395605406e-03, 1.231715114250098e-03, 1.641923312402322e-03});
+   check_d(0, 3, 0, 7, {-2.118516243833542e-01, -1.518860852956656e-02, 1.178305740964390e-01, -8.620915279957246e-03, -5.295611627420022e-02, 3.831154395605456e-03, 5.062869509855502e-03, 1.231715114250080e-03, -8.384472135529795e-02, 2.873638426652421e-03, 1.641923312402329e-03});
+   check_d(1, 0, 0, 7, {-7.480487662291474e-01, 4.097386688288593e-01, 4.097386688288593e-01, -1.512176794322856e-02, -8.107958954397139e-02, -2.890321284255888e-01, -1.445160642127944e-01, 5.040589314409518e-03, -2.890321284255888e-01, 5.040589314409516e-03, 2.288057530117459e-03});
+
+   // analytic: C0(0, 0, M^2) = (1 - log(M^2/Q^2))/M^2, and the 4-point
+   // function with three massless propagators by partial fractions,
+   // D0(0, 0, 0, M^2) = C0(0, 0, M^2)/M^2 (COLLIER returns 0 here)
+   const double m2 = 7, q2 = 50;
+   const double c0 = (1 - std::log(m2/q2))/m2;
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 0, 0, m2, q2).real(), c0, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, m2, 0, 0, q2).real(), c0, 1e-14 );
+   std::array<std::complex<double>, D_N> d{};
+   Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, 0, 0, 0, m2, q2);
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d0].real(), c0/m2, 1e-14 );
+
+   // scaleless functions vanish
+   std::array<std::complex<double>, C_N> c{};
+   Loop_library::get().C(c, 0, 0, 0, 0, 0, 0, q2);
+   for (int i = 0; i < C_N; i++) {
+      BOOST_CHECK_EQUAL(c[i].real(), 0.);
+   }
+   Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, q2);
+   for (int i = 0; i < D_N; i++) {
+      BOOST_CHECK_EQUAL(d[i].real(), 0.);
+   }
+}
+
 // Repeated calls with the same arguments give the same tensor (COLLIER
 // caches them), a different scale gives a different one, and the
 // library's scale is right after a repeated call.
@@ -288,6 +379,8 @@ BOOST_AUTO_TEST_CASE(test_set_delta_uv) {
    lib.B(b, p2, m02, m12, scl2);
    std::array<std::complex<double>, C_N> c{}, c_delta{};
    lib.C(c, 1, 2, 7, 40, 50, 60, scl2);
+   std::array<std::complex<double>, C_N> c_zero{}, c_zero_delta{};
+   lib.C(c_zero, 0, 0, 0, 40, 0, 60, scl2);
    const auto d0 = lib.D0(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, scl2);
 
    BOOST_REQUIRE(lib.set_delta_uv(delta));
@@ -303,6 +396,11 @@ BOOST_AUTO_TEST_CASE(test_set_delta_uv) {
    BOOST_CHECK_CLOSE_FRACTION( c_delta[looplibrary::c0].real(), c[looplibrary::c0].real(), 1e-12 );
    BOOST_CHECK_CLOSE_FRACTION( c_delta[looplibrary::c00].real(), c[looplibrary::c00].real() + delta/4, 1e-12 );
    BOOST_CHECK_CLOSE_FRACTION( lib.D0(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, scl2).real(), d0.real(), 1e-12 );
+   // at zero momenta (closed form): C00 shifted, the IR-divergent C0 not
+   lib.C(c_zero_delta, 0, 0, 0, 40, 0, 60, scl2);
+   BOOST_CHECK_CLOSE_FRACTION( c_zero_delta[looplibrary::c0].real(), c_zero[looplibrary::c0].real(), 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( c_zero_delta[looplibrary::c00].real(), c_zero[looplibrary::c00].real() + delta/4, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( lib.C00(0, 0, 0, 40, 0, 60, scl2).real(), c_zero[looplibrary::c00].real() + delta/4, 1e-12 );
 
    // back to MS-bar/DR-bar
    BOOST_REQUIRE(lib.set_delta_uv(0));

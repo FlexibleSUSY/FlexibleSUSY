@@ -257,6 +257,23 @@ New features
   faster in the MSSMCPV.  The results change only at the level of
   rounding errors.
 
+* Faster and more precise flavour violating observables with COLLIER and
+  LoopTools (``FlexibleSUSY[31] = 1, 2``): the 3- and 4-point loop
+  functions at zero external momenta, which the diagrams of ``BrLTo3L``,
+  ``LToLConversion`` and the other NPointFunctions observables need, are
+  now calculated in closed form instead of by the loop library's tensor
+  reduction.  A spectrum point with all observables and decays is about
+  2.3 (COLLIER) and 2.7 (LoopTools) times faster in the MRSSM2.  COLLIER's
+  values were off by up to 2e-9 for nearly degenerate masses.  With
+  LoopTools, loop functions with two or more massless propagators (for
+  example neutrinos or massless quarks in the loop) were NaN, so that
+  observables of models with such diagrams, e.g. the leptoquark model S3,
+  were NaN; and D0 was wrong when three masses in the loop were equal.
+  With COLLIER, the 4-point function with three massless propagators was
+  0.  These infrared divergent functions are now evaluated in dimensional
+  regularization with the infrared scale equal to the renormalization
+  scale, like the softsusy loop library (see above).
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG
