@@ -80,6 +80,12 @@ contains
       call SetDeltaIR_cll(0d0, 0d0)
    end
 
+   subroutine set_delta_uv_dummy(delta) bind(C, name='set_delta_uv_impl')
+      real(C_DOUBLE), intent(in) :: delta
+
+      call SetDeltaUV_cll(delta)
+   end
+
    subroutine set_mu2_uv_dummy(scl2) bind(C, name='set_mu2_uv_impl')
       real(C_DOUBLE), intent(in) :: scl2
 

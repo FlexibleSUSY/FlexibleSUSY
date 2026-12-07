@@ -36,6 +36,10 @@ FLEXIBLESUSY_GIT_COMMIT_FILE := \
 REMOVE_EXPORT_MARKERS := \
 		$(DIR)/remove_export_markers.sh
 
+# runs a Mathematica script, waiting for a free licence
+RUN_MATHEMATICA := \
+		$(DIR)/run_mathematica.sh
+
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) clean-$(MODNAME)-dep \
 		clean-$(MODNAME)-lib clean-$(MODNAME)-obj distclean-$(MODNAME)
 
@@ -49,6 +53,7 @@ install-src::
 		$(Q)install -m u=rw,g=r,o=r $(CONFIG_MK) $(CONFIG_INSTALL_DIR)
 		$(Q)install -m u=rw,g=r,o=r $(DEPGEN_SRC) $(CONFIG_INSTALL_DIR)
 		$(Q)install -m u=rwx,g=r,o=r $(MATH_INC_PATHS) $(CONFIG_INSTALL_DIR)
+		$(Q)install -m u=rwx,g=r,o=r $(RUN_MATHEMATICA) $(CONFIG_INSTALL_DIR)
 		$(Q)$(INSTALL_STRIPPED) $(MAKEFILE_IN) $(CONFIG_INSTALL_DIR) -m u=rw,g=r,o=r
 		$(Q)$(INSTALL_STRIPPED) $(REMOVE_EXPORT_MARKERS) $(CONFIG_INSTALL_DIR) -m u=rwx,g=r,o=r
 		$(Q)$(INSTALL_STRIPPED) $(INSTALL_STRIPPED) $(CONFIG_INSTALL_DIR) -m u=rwx,g=r,o=r
@@ -80,8 +85,24 @@ clean::         clean-$(MODNAME)
 
 distclean::     distclean-$(MODNAME)
 
+# depgen is built while make remakes its makefiles (the dependency
+# files), after which make restarts and resets the progress counter, so
+# it isn't counted (MSG_NO_PROGRESS)
+$(DEPGEN_OBJ): $(DEPGEN_SRC)
+		@$(MSG_NO_PROGRESS)
+		$(Q)$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
 $(DEPGEN_EXE): $(DEPGEN_OBJ)
-		@$(MSG)
+		@$(MSG_NO_PROGRESS)
 		$(Q)$(CXX) $(CXXFLAGS) -o $@ $^ $(LDLIBS)
 
 ALLEXE += $(DEPGEN_EXE)
+
+# The dependency files need depgen, and make remakes them before
+# anything else, so depgen would be compiled before the code generation.
+# Compile it afterwards instead, so that the output of the code
+# generation comes first.  This adds no work: any make target generates
+# the code of every model first.
+ifeq ($(ENABLE_META),yes)
+$(DEPGEN_OBJ) $(DEPGEN_EXE): | $(addsuffix /00_DELETE_ME_TO_RERUN_METACODE,$(MODELS))
+endif

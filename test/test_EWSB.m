@@ -422,6 +422,45 @@ TestEquality[subFreePhases, {Sign[m12]}];
 TestEquality[Sort[Rule[#[[1]],Expand[#[[2]]]]& /@ subSolution],
              Sort[Rule[#[[1]],Expand[#[[2]]]]& /@ {m12 -> Sign[m12] Sqrt[-(m0^2 + x)], AzeroSqr -> -(m0^2 + y)}]];
 
+Print["testing the numerical check of user-defined EWSB solutions ..."];
+
+SeedRandom[42];
+
+(* MSSM-like tree-level equations with tadpoles *)
+chkEqs = {
+   mHd2 vd + \[Mu]^2 vd - B[\[Mu]] vu + g2^2 (vd^2 - vu^2) vd/8 - tadpole[1],
+   mHu2 vu + \[Mu]^2 vu - B[\[Mu]] vd - g2^2 (vd^2 - vu^2) vu/8 - tadpole[2]
+};
+
+(* sequential solution: B[mu] uses the new mu *)
+chkSol = {
+   \[Mu] -> Sign[\[Mu]] Sqrt[(mHd2 vd^2 - mHu2 vu^2 + g2^2 (vd^2 - vu^2) (vd^2 + vu^2)/8 - vd tadpole[1] + vu tadpole[2])/(vu^2 - vd^2)],
+   B[\[Mu]] -> (mHd2 vd + \[Mu]^2 vd + g2^2 (vd^2 - vu^2) vd/8 - tadpole[1])/vu
+};
+
+chk = EWSB`CheckEWSBSolution[chkEqs, chkSol, {}, {\[Mu], B[\[Mu]]}];
+TestEquality[chk[[1]], True];
+
+(* wrong sign of a tadpole *)
+chk = EWSB`CheckEWSBSolution[chkEqs, chkSol /. (B[\[Mu]] -> e_) :> (B[\[Mu]] -> (e /. tadpole[1] -> -tadpole[1])), {}, {\[Mu], B[\[Mu]]}];
+TestEquality[chk[[1]], False];
+
+(* wrong normalization of a gauge coupling *)
+chk = EWSB`CheckEWSBSolution[chkEqs, chkSol /. g2 -> Sqrt[3/5] g2, {}, {\[Mu], B[\[Mu]]}];
+TestEquality[chk[[1]], False];
+
+(* EWSB substitutions with a parameter fixed by them: vd, vu from tan(beta) *)
+chkSubs = {vd -> v Cos[ArcTan[TanBeta]], vu -> v Sin[ArcTan[TanBeta]]};
+chk = EWSB`CheckEWSBSolution[chkEqs /. mHu2 -> mHu2 + 0 TanBeta,
+                             {mHd2 -> (B[\[Mu]] vu - \[Mu]^2 vd - g2^2 (vd^2 - vu^2) vd/8 + tadpole[1])/vd,
+                              mHu2 -> (B[\[Mu]] vd - \[Mu]^2 vu + g2^2 (vd^2 - vu^2) vu/8 + tadpole[2])/vu},
+                             chkSubs, {mHd2, mHu2}];
+TestEquality[chk[[1]], True];
+
+(* a solution that can't be evaluated *)
+chk = EWSB`CheckEWSBSolution[chkEqs, {\[Mu] -> Which[n == 1, mHd2], B[\[Mu]] -> mHu2}, {}, {\[Mu], B[\[Mu]]}];
+TestEquality[chk[[1]], Indeterminate];
+
 Print["testing the signed roots of user-defined EWSB solutions ..."];
 
 Parameters`SetModelParameters[{\[Mu], B[\[Mu]], \[Lambda], vS, vd, mHd2}];

@@ -138,6 +138,14 @@ void @ModelName@_spectrum_generator<Semi_analytic>::run_except(const softsusy::Q
    solver.set_outer_convergence_tester(&outer_ct);
    solver.set_running_precision(&precision);
    solver.set_initial_guesser(&initial_guesser);
+   // parameters damped if the outer iteration doesn't converge
+   solver.set_outer_damping(
+      [&ewsb_solver, &model] () {
+         return ewsb_solver.get_ewsb_output_parameters(model);
+      },
+      [&ewsb_solver, &model] (const Eigen::ArrayXd& x) {
+         ewsb_solver.set_ewsb_output_parameters(model, x);
+      });
    solver.add_inner(&low_scale_constraint, &model);
    solver.add_inner(&high_scale_constraint, &model);
    solver.add_inner(&susy_scale_constraint, &model);

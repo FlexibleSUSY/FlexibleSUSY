@@ -39,7 +39,7 @@ constexpr double mixing_imag_tolerance = 1e-10;
  * rounding errors (always false for a real matrix)
  */
 template <class Derived>
-bool has_imaginary_part(const Eigen::DenseBase<Derived>& z)
+bool has_imaginary_part(const Eigen::MatrixBase<Derived>& z)
 {
    using Scalar = typename Derived::Scalar;
    if constexpr (std::is_same_v<Scalar, std::complex<double>>) {

@@ -34,6 +34,15 @@ from a list of equations";
 FindSolutionAndFreePhases::usage="Finds solution to the EWSB and free
 phases / signs."
 
+CheckEWSBSolution::usage="CheckEWSBSolution[equations, solution,
+substitutions, ewsbOutputParameters] checks a (user-defined) solution of
+the EWSB equations numerically at random real parameter values,
+including the tadpoles.  The solutions are evaluated in the given order,
+each with the values of the previous ones, as in the generated code.
+EWSB substitutions are applied to the equations; parameters fixed by
+them are iterated to their fixed point.  Returns {True, maxResidual},
+{False, maxResidual} or {Indeterminate, reason}.";
+
 SignedRoot::usage="SignedRoot[Sign[p], c, k] is a free sign of a
 user-defined EWSB solution of the form p = c + Sign[p] k Sqrt[X]: the
 numerical EWSB solvers set p = c + Sign[p] Sign(k) |x - c|, so that
@@ -674,6 +683,82 @@ FindSolution[equations_List, parametersFixedByEWSB_List] :=
            (* substitute back unique parameters *)
            makeParsUnique = Reverse /@ makeParsUnique;
            solution /. makeParsUnique
+          ];
+
+(* ===== numerical check of user-defined EWSB solutions ===== *)
+
+IsUserSymbol[x_Symbol] := !MemberQ[{"System`"}, Context[x]];
+IsUserSymbol[_] := False;
+
+MakeCheckable[expr_] :=
+    expr /. {
+        HoldPattern[Susyno`LieGroups`conj[x_]] :> x,
+        Conjugate[x_] :> x,
+        SARAH`sum[i_, a_, b_, e_] :> Sum[e, {i, a, b}],
+        FlexibleSUSY`GUTNormalization[g_] :> Parameters`GetGUTNormalization[g]
+    };
+
+(* relative residual of an equation at the given values: |sum of terms| / max |term| *)
+RelativeResidual[eq_, rules_List] :=
+    Module[{terms, scale},
+           terms = N[If[Head[eq] === Plus, List @@ eq, {eq}] /. rules];
+           If[!VectorQ[terms, NumericQ], Return[Indeterminate]];
+           scale = Max[Abs[terms]];
+           If[scale == 0, 0, Abs[Total[terms]] / scale]
+          ];
+
+(* evaluates the solution at one random point; returns the maximum relative
+   residual of the equations, or Indeterminate *)
+CheckEWSBSolutionAtPoint[eqs_List, sol_List, subs_List, vars_List, maxIterations_Integer] :=
+    Module[{sgn = RandomChoice[{-1, 1}], rnd, subVals, vals, it, newSubVals,
+            converged = False, signRules, res},
+           signRules = {Sign[_] -> sgn, FlexibleSUSY`Phase[_] -> sgn};
+           rnd = Thread[vars -> RandomChoice[{-1, 1}, Length[vars]] RandomReal[{0.2, 2}, Length[vars]]];
+           (* parameters fixed by the EWSB substitutions start at random values *)
+           subVals = Thread[(First /@ subs) -> RandomReal[{0.2, 2}, Length[subs]]];
+           For[it = 0, it < maxIterations && !converged, it++,
+               vals = {};
+               Do[AppendTo[vals, sol[[k, 1]] -> N[sol[[k, 2]] /. Join[signRules, vals, subVals, rnd]]],
+                  {k, Length[sol]}];
+               If[subs === {}, converged = True; Break[]];
+               newSubVals = Thread[(First /@ subs) -> N[(Last /@ subs) /. Join[signRules, vals, rnd]]];
+               converged = TrueQ[And @@ MapThread[Abs[#1 - #2] <= 1*^-13 Max[1, Abs[#1]]&,
+                                                  {Last /@ newSubVals, Last /@ subVals}]];
+               subVals = newSubVals;
+              ];
+           If[!TrueQ[converged] || !VectorQ[Last /@ vals, NumericQ], Return[Indeterminate]];
+           (* skip points without a real solution *)
+           If[TrueQ[Max[Abs[Im[Last /@ vals]]] > 1*^-10 Max[1, Max[Abs[Last /@ vals]]]], Return[Indeterminate]];
+           res = RelativeResidual[#, Join[signRules, vals, subVals, rnd]]& /@ eqs;
+           If[!VectorQ[res, NumericQ], Return[Indeterminate]];
+           Max[res]
+          ];
+
+CheckEWSBSolution[equations_List, solution_List, substitutions_List, ewsbOutputParameters_List,
+                  numberOfPoints_Integer:20] :=
+    Module[{eqs, sol, subs, outs, compound, plain, vars, res, numeric, eqsSubs},
+           sol  = MakeCheckable[{#[[1]], #[[2]]}& /@ (List @@@ solution)];
+           subs = MakeCheckable[{#[[1]], #[[2]]}& /@ (List @@@ substitutions)];
+           outs = First /@ sol;
+           eqs  = MakeCheckable[equations];
+           eqsSubs = If[subs === {}, eqs, Parameters`ReplaceAllRespectingSARAHHeads[eqs, Rule @@@ subs]];
+           (* parameters: compound ones (B[mu], T[lambda], tadpole[1], Yu[1,1]) first, then plain symbols *)
+           compound = DeleteDuplicates @ Cases[{eqs, Last /@ sol, Last /@ subs},
+                         e : (h_Symbol[__]) /; IsUserSymbol[h] && h =!= FlexibleSUSY`Phase &&
+                                              !MemberQ[outs, e] && !MemberQ[First /@ subs, e],
+                         {0, Infinity}];
+           plain = DeleteDuplicates @ Cases[{eqs, Last /@ sol, Last /@ subs} /. Thread[compound -> 0] /.
+                                              (Sign | FlexibleSUSY`Phase)[_] -> 0,
+                         _Symbol?IsUserSymbol, {0, Infinity}, Heads -> False];
+           plain = Complement[plain, outs, First /@ subs];
+           vars = Join[compound, plain];
+           res = Table[CheckEWSBSolutionAtPoint[eqsSubs, sol, subs, vars, 100], {numberOfPoints}];
+           numeric = Cases[res, _?NumericQ];
+           Which[numeric === {},
+                 {Indeterminate, "the solution could not be evaluated at real parameter values"},
+                 Max[numeric] > 1*^-8, {False, Max[numeric]},
+                 True, {True, Max[numeric]}
+                ]
           ];
 
 IsSquareRoot[Power[x_, 1/2]] := !NumericQ[x];

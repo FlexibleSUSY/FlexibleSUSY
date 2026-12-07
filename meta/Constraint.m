@@ -23,6 +23,12 @@
 BeginPackage["Constraint`", {"CConversion`", "BetaFunction`", "Parameters`", "TextFormatting`", "TreeMasses`", "Utils`"}];
 
 ApplyConstraints::usage="";
+RemoveRedundantSolveEWSB::usage="Removes an FSSolveEWSBFor right after a
+root finder or minimizer that solves the EWSB in its function.";
+IsHiggsPoleMassCalculatedLast::usage="Returns True if the last of the
+given constraint settings is an FSFindRoot or FSMinimize whose function
+solves the EWSB and calculates the pole mass of the Higgs boson,
+followed by nothing but FSSolveEWSBFor.";
 CalculateScale::usage="";
 DefineInputParameters::usage="";
 InitialGuessAtLowScaleGaugeCouplings::usage="";
@@ -148,6 +154,30 @@ CreateSolveEWSBForPoleMasses[parameters_List, function_, modelPrefix_String] :=
     ];
 
 CreateSolveEWSBForPoleMasses // Utils`MakeUnknownInputDefinition;
+
+(* After a root finder or minimizer, the model holds the parameters of
+   the last evaluation of the function, together with the pole masses
+   calculated there.  If the function solved the EWSB and calculated the
+   pole mass of the Higgs boson, and only FSSolveEWSBFor follows (solving
+   the EWSB again at a solution of it), the SM-like Higgs pole mass needn't
+   be calculated again at the end of the constraint. *)
+IsHiggsPoleMassCalculatedLast[settings_List] :=
+    Module[{applied, higgs = TreeMasses`GetHiggsBoson[]},
+           applied = DeleteCases[
+               settings,
+               {FlexibleSUSY`FSTemporary[_], _} | \
+               FlexibleSUSY`FSRestrictParameter[__] | \
+               FlexibleSUSY`FSInitialSetting[__]
+           ];
+           applied = applied //. {a___, FlexibleSUSY`FSSolveEWSBFor[___]} :> {a};
+           applied =!= {} &&
+           MatchQ[Last[applied],
+                  (FlexibleSUSY`FSFindRoot | FlexibleSUSY`FSMinimize)[parameters_List, function_] /;
+                      !FreeQ[function, FlexibleSUSY`Pole[FlexibleSUSY`M[higgs | higgs[__]]]] &&
+                      CreateSolveEWSBForPoleMasses[parameters, function, ""] =!= ""]
+          ];
+
+IsHiggsPoleMassCalculatedLast // Utils`MakeUnknownInputDefinition;
 
 CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_List, function_, modelPrefix_String] :=
     Module[{type, stype},
@@ -279,8 +309,46 @@ ApplyConstraint[p_, _] :=
           Quit[1];
          ];
 
+(* fermion mixing matrices that SLHA[m] can refer to: those of the
+   SLHA output (WriteOut`ConvertYukawaCouplingsToSLHA) *)
+GetSLHAFermionMixingMatrices[] :=
+    Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
+            SARAH`DownMatrixR, SARAH`UpMatrixR,
+            SARAH`ElectronMatrixL, SARAH`ElectronMatrixR},
+           MemberQ[Parameters`GetOutputParameters[], #]&];
+
+(* local C++ variable that holds SLHA[m] *)
+CreateSLHAMixingSymbol[m_] :=
+    Symbol["Global`" <> CConversion`ToValidCSymbolString[m] <> "SLHA"];
+
+(* SLHA[m] in the settings: calculate the SLHA fermion mixing matrices
+   from the current Yukawa couplings and store the ones used in local
+   variables, which replace SLHA[m] in the settings (SLHA[m] can't be
+   converted to C++ directly, because e.g. Conj[SLHA[m]] is turned
+   into Conj[SLHA][m]) *)
+(* the arguments m of all SLHA[m] in expr; SARAH turns Conj[SLHA[m]]
+   into Conj[SLHA][m] when the model file is read *)
+GetSLHAMixingArguments[expr_] :=
+    DeleteDuplicates[Join[
+        Cases[expr, SARAH`Conj[FlexibleSUSY`SLHA][m_] :> m, {0, Infinity}],
+        Cases[expr, FlexibleSUSY`SLHA[m_] :> m, {0, Infinity}]]];
+
+CalculateSLHAFermionMixings[settings_List, modelPrefix_String] :=
+    Module[{mixings = GetSLHAMixingArguments[settings]},
+           If[mixings === {}, Return[""]];
+           modelPrefix <> "calculate_fermion_mixings_slha();\n" <>
+           StringJoin[
+               "const auto " <> CConversion`ToValidCSymbolString[CreateSLHAMixingSymbol[#]] <>
+               " = " <> modelPrefix <> "get_" <> CConversion`ToValidCSymbolString[#] <> "_slha();\n"& /@ mixings]
+          ];
+
+ReplaceSLHAMixings[expr_] :=
+    expr /. {SARAH`Conj[FlexibleSUSY`SLHA][m_] :> SARAH`Conj[CreateSLHAMixingSymbol[m]],
+             FlexibleSUSY`SLHA[m_] :> CreateSLHAMixingSymbol[m]};
+
 ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
-    Module[{result, noMacros, noTemp},
+    Module[{result, noMacros, noTemp, slhaMixings},
+           slhaMixings = CalculateSLHAFermionMixings[settings, modelPrefix];
            noMacros = DeleteCases[
                settings,
                FlexibleSUSY`FSMinimize[__] | \
@@ -296,12 +364,29 @@ ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
                FlexibleSUSY`FSRestrictParameter[__] | \
                FlexibleSUSY`FSInitialSetting[__]
            ];
-           result = Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
+           {noMacros, noTemp} = ReplaceSLHAMixings[{noMacros, noTemp}];
+           result = slhaMixings;
+           result = result <> Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
            result = result <> AddBetas[noMacros, modelPrefix];
            result = result <> "\n";
-           (result = result <> ApplyConstraint[#, modelPrefix])& /@ RemoveRepeatedYukawaSettings[noTemp];
+           (result = result <> ApplyConstraint[#, modelPrefix])& /@
+               RemoveRedundantSolveEWSB[RemoveRepeatedYukawaSettings[noTemp]];
            Return[result];
           ];
+
+(* A root finder or minimizer whose function calculates pole masses
+   solves the EWSB at each evaluation (CreateSolveEWSBForPoleMasses), and
+   the model keeps the parameters of the last evaluation.  An
+   FSSolveEWSBFor right after it (e.g. the one appended to SUSYScaleInput)
+   would solve the EWSB again for the same parameters, so it is left out. *)
+SolvesEWSB[(FlexibleSUSY`FSFindRoot | FlexibleSUSY`FSMinimize)[parameters_List, function_]] :=
+    CreateSolveEWSBForPoleMasses[parameters, function, ""] =!= "";
+SolvesEWSB[_] := False;
+
+RemoveRedundantSolveEWSB[settings_List] :=
+    settings //. {a___, b_?SolvesEWSB, FlexibleSUSY`FSSolveEWSBFor[___], c___} :> {a, b, c};
+
+RemoveRedundantSolveEWSB // Utils`MakeUnknownInputDefinition;
 
 (* Setting the elements of a Yukawa matrix one by one from the DR-bar
    masses, e.g. {Yu[1,1], ... upQuarksDRbar[1,1] ...}, {Yu[2,2], ...},
@@ -457,11 +542,18 @@ CheckSetting[patt:{parameter_[idx1_Integer, idx2_Integer], value_}, constraintNa
           ];
 
 CheckSetting[patt:{parameter_, value_}, constraintName_String, isInitial_] :=
-    Module[{outputParameters, modelPars},
+    Module[{outputParameters, modelPars, slha},
            outputParameters = Parameters`GetOutputParameters[];
            If[MemberQ[outputParameters, parameter],
               Print["Error: In constraint ", constraintName, ": ", InputForm[patt]];
               Print["   ", parameter, " is a output parameter!"];
+              Return[False];
+             ];
+           slha = Complement[GetSLHAMixingArguments[value], GetSLHAFermionMixingMatrices[]];
+           If[slha =!= {} || !FreeQ[value, FlexibleSUSY`SLHA[] | FlexibleSUSY`SLHA[_, __]],
+              Print["Error: In constraint ", constraintName, ": ", InputForm[patt]];
+              Print["   SLHA[m] needs one argument m, one of the fermion mixing matrices ",
+                    GetSLHAFermionMixingMatrices[], "."];
               Return[False];
              ];
            If[isInitial,
