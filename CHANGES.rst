@@ -30,6 +30,14 @@ New features
   limits were never applied and points excluded by them (e.g. 2HDM
   points with a large BR(A -> Z H)) could be reported as allowed.
 
+* In the boundary conditions of a model file, ``SLHA[ZDL]`` (and
+  likewise ``ZDR``, ``ZUL``, ``ZUR``, ``ZEL``, ``ZER``) is the fermion
+  mixing matrix of the super-CKM basis of the SLHA output, calculated
+  from the Yukawa couplings at the scale of the boundary condition.
+  It reads soft-breaking parameters given in the super-CKM basis, e.g.
+  ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  See
+  ``doc/model_file.rst``.
+
 * The code generation now warns when ``FSWeakMixingAngleInput =
   Automatic`` can't calculate the weak mixing angle from the Fermi
   constant and falls back to the W pole mass, which is less precise,
@@ -402,6 +410,26 @@ New features
 
 Fixed bugs
 ----------
+
+* [commit XXXXXXXXX]: In the models with a CKM matrix (CMSSMCKM,
+  MRSSM2, MRSSM2CKM), the flavour-violating soft-breaking inputs
+  (off-diagonal entries of ``MSQ2IN``, ``MSU2IN``, ``MSD2IN``,
+  ``MSL2IN``, ``MSE2IN``, ``TUIN``, ``TDIN``, ``TEIN``) were not read
+  in the SLHA2 super-CKM basis, although the output of the same
+  quantities is in that basis.  With the CKM phase (``VCKMIN 4`` not
+  0), an off-diagonal input came out with the opposite sign and an
+  extra phase: e.g. ``MSQ2IN(2,3) = +0.2 m^2`` at the output scale gave
+  ``MSQ2(2,3) = -0.2 m^2``, ``IMMSQ2(2,3) = +0.004 m^2``, so mass
+  insertions taken from the literature interfered with the SM
+  amplitude with the wrong sign (b -> s gamma, B_s mixing, ...).  In
+  CMSSMCKM the GUT-scale inputs were moreover rotated with the quark
+  and lepton mixing of the SUSY scale.  The inputs are now in the
+  super-CKM basis of SLHA2 (CKM matrix in the PDG convention), the same
+  basis as the output, so that an SLHA output read back as input gives
+  the same point.  Input files with off-diagonal soft-breaking entries
+  for these models now describe a different point than before;
+  flavour-diagonal and universal inputs (e.g. the CMSSM) are not
+  affected.
 
 * [commit XXXXXXXXX]: With loop library 0 (softsusy,
   ``FlexibleSUSY[31] = 0``, the default in the shipped SLHA inputs), the

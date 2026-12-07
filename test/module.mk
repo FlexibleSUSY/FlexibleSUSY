@@ -369,7 +369,8 @@ endif
 
 ifeq ($(WITH_CMSSMCKM),yes)
 TEST_SRC += \
-		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp
+		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp \
+		$(DIR)/test_CMSSMCKM_super_ckm_input.cpp
 endif
 
 ifeq ($(WITH_CMSSMCKM) $(ENABLE_COLLIER) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
@@ -1186,7 +1187,11 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		@rm -f $@ $(@:.xml=.log)
 		@$(PTR); \
 		printf "%s" "AppendTo[\$$Path, \"./meta/\"]; \
-		CheckAbort[Get[\"$<\"]; Quit[TestSuite\`GetNumberOfFailedTests[]], \
+		CheckAbort[Check[Get[\"$<\"], \
+		Print[\"Error: syntax error in the test file\"]; Quit[1], \
+		{Syntax::sntx, Syntax::sntxf, Syntax::sntxi, Syntax::tsntxi, \
+		Syntax::bktmcp, Syntax::sntue}]; \
+		Quit[TestSuite\`GetNumberOfFailedTests[]], \
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
 
@@ -1396,6 +1401,8 @@ $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 $(DIR)/test_CMSSMCKM_d_l_to_d_l_coefficients.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_S3_d_l_to_d_l_coefficients.x: $(LIBS3)
+
+$(DIR)/test_CMSSMCKM_super_ckm_input.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
 

@@ -159,6 +159,12 @@ MatchingScaleInput={};
 AutomaticInputAtMSUSY = True; (* input unfixed parameters at MSUSY *)
 TreeLevelEWSBSolution = {};
 Pole;
+SLHA::usage="SLHA[m] is the fermion mixing matrix m (e.g. ZDL, ZUR, ZEL) of the
+super-CKM/PMNS basis of the SLHA output: the mixing matrix that
+diagonalizes the current Yukawa couplings, rephased so that the CKM
+(and PMNS) matrix is in the PDG convention.  Use it in the
+constraints to read soft-breaking parameters in the super-CKM basis,
+e.g. {mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}.";
 LowEnergyConstant;
 LowEnergyGaugeCoupling;
 FSMinimize;
