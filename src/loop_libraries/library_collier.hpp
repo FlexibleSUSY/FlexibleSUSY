@@ -68,6 +68,7 @@ class Collier : public Loop_library_interface
 {
 private:
    double current_mu2_uv;
+   double delta_uv{0.}; ///< UV divergence Delta, see set_delta_uv()
    Tensor_cache<6, Bcoeff_t> b_cache{};
    Tensor_cache<10, Ccoeff_t> c_cache{};
    Tensor_cache<15, Dcoeff_t> d_cache{};

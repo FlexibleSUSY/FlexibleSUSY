@@ -152,6 +152,15 @@ The effect was measured for ``run_<M>.x``, which runs one point per
 process; a program that calculates many points in one process may
 already reuse its heap.
 
+Almost all of these page faults came from COLLIER's 4-point functions
+at vanishing external momenta (box diagrams of mu -> 3e and mu-e
+conversion), where COLLIER expands in the vanishing Gram determinant
+and allocates and frees large arrays on each call. Since FlexibleSUSY
+2.9.1 these functions are calculated in closed form instead: the same
+MRSSM2 point then runs in 177 ms (11000 page faults) with the default
+build, and the glibc tunables no longer gain anything there. They may
+still help with other allocation-heavy external libraries.
+
 Calling the spectrum generator
 ------------------------------
 

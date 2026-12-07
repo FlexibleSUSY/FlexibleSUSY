@@ -265,11 +265,13 @@ endif
 LOOP_DIR := $(DIR)/loop_libraries
 
 LOOP_SRC := \
-		$(LOOP_DIR)/loop_library.cpp
+		$(LOOP_DIR)/loop_library.cpp \
+		$(LOOP_DIR)/zero_momentum.cpp
 
 LOOP_HDR := \
 		$(LOOP_DIR)/loop_library.hpp \
-		$(LOOP_DIR)/loop_library_interface.hpp
+		$(LOOP_DIR)/loop_library_interface.hpp \
+		$(LOOP_DIR)/zero_momentum.hpp
 
 LIBFLEXI_SRC += $(LOOP_SRC)
 LIBFLEXI_HDR += $(LOOP_HDR)

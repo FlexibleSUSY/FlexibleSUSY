@@ -18,6 +18,7 @@
 
 #include "library_collier.hpp"
 #include "fortran_utils.hpp"
+#include "zero_momentum.hpp"
 #include <boost/preprocessor/arithmetic/sub.hpp>
 #include <boost/preprocessor/cat.hpp>
 #include <boost/preprocessor/repetition/repeat.hpp>
@@ -153,6 +154,7 @@ void Collier::initialize() noexcept
 bool Collier::set_delta_uv(double delta) noexcept
 {
    set_delta_uv_impl(&delta);
+   delta_uv = delta;
    b_cache.clear();
    c_cache.clear();
    d_cache.clear();
@@ -236,6 +238,14 @@ void Collier::C(Ccoeff_t& c, C_ARGS) noexcept
       return;
    }
 
+   // COLLIER expands in the vanishing Gram determinant here, which is slow;
+   // with two massless propagators the closed form also has the IR
+   // divergences in the same dimensional regularization as D
+   if (zero_momentum_C(c, p10, p21, p20, m02, m12, m22, scl2_in, delta_uv)) {
+      c_cache.insert(key, c);
+      return;
+   }
+
    set_mu2_uv(scl2_in);
    get_C_impl(c.data(), &p10, &p21, &p20, &m02, &m12, &m22);
    c_cache.insert(key, c);
@@ -260,6 +270,16 @@ void Collier::D(Dcoeff_t& d, D_ARGS) noexcept
 
    if (const auto* cached = d_cache.find(key)) {
       d = *cached;
+      return;
+   }
+
+   // COLLIER expands in the vanishing Gram determinant here, which is slow
+   // (it allocates and frees large arrays on each call) and loses up to 1e-9
+   // for nearly degenerate masses; with three massless propagators it
+   // returns D0 = 0 instead of C0(0, 0, M^2)/M^2
+   if (zero_momentum_D(d, p10, p21, p32, p30, p20, p31, m02, m12, m22, m32,
+                       scl2_in)) {
+      d_cache.insert(key, d);
       return;
    }
 
