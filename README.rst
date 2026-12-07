@@ -167,7 +167,7 @@ To install these libraries, run in the FlexibleSUSY directory
     conan install . --build=missing -pr:h ./conan_profile
 
 The profile ``conan_profile`` adds settings that some of the packages
-need to build with current compilers and CMake.  The libraries are
+need to build with current compilers.  The libraries are
 installed as shared libraries, so before running FlexibleSUSY's tests
 or programs, add them to the library path with
 

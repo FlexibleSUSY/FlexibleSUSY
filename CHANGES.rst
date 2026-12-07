@@ -288,7 +288,7 @@ Fixed bugs
   described in the README, failed: ``conanfile.txt`` was written for
   Conan 1, while ``pip install conan`` installs Conan 2 since 2023.  It
   now works with Conan 2 (``conan install . --build=missing -pr:h
-  ./conan_profile``) and installs Boost 1.83, Eigen 3.4, GM2Calc 2.2 and
+  ./conan_profile``) and installs Boost 1.83, Eigen 3.4, GM2Calc 2.3.1 and
   TSIL 1.45; ``configure`` finds them as before.  Before running the
   tests or programs, ``source conanrun.sh`` adds the libraries to the
   library path.  LoopTools, COLLIER and Himalaya, which the README listed

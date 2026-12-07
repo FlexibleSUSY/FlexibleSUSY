@@ -1,13 +1,13 @@
 # Dependencies of FlexibleSUSY for Conan 2, see README.rst:
 #   conan install . --build=missing -pr:h ./conan_profile
-# Boost 1.83 is the version GM2Calc 2.2.0 requires.  Boost is shared, as
-# the tests link Boost.Test dynamically; run them after
-# `source conanrun.sh`.
+# Boost 1.83 is the version ConanCenter's GM2Calc recipe requires.
+# Boost is shared, as the tests link Boost.Test dynamically; run them
+# after `source conanrun.sh`.
 
 [requires]
 boost/1.83.0
 eigen/3.4.0
-gm2calc/2.2.0
+gm2calc/2.3.1
 tsil/1.45
 
 [options]
