@@ -313,6 +313,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleDecay: the higher-order QCD corrections to
+  the decay of a CP-even scalar into two gluons were calculated with 6
+  instead of 5 light quark flavours when the scalar is heavier than the
+  top quark, although they are calculated with the top quark integrated
+  out.  This made the width too small by about 2.5% for scalar masses
+  between the top mass and about 265 GeV, where these corrections stop
+  being applied (m_H < 1.67 m_t(m_H), with the running top mass).  The
+  decays of CP-odd scalars and of the SM-like Higgs boson weren't
+  affected.
+
 * [commit XXXXXXXXX]: In the models with three Dirac or Majorana
   neutrinos (UMSSM, MSSMD5O), the PMNS matrix of the SLHA output was
   always zero, and the phases of the flavour-violating lepton

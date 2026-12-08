@@ -28,6 +28,9 @@ double CLASSNAME::get_partial_width<Higgs, Gluon, Gluon>(
    const double tau = Sqr(mH/(2.*mt));
    // the analytic form o corrections is valid for small tau
    if (flexibledecay_settings.get_decay_corrections().sm > 0 && Nf >= 5 && tau < 0.7) {
+      // number of active light flavours: the corrections are calculated
+      // in the effective theory with the top quark integrated out
+      static constexpr int Nf = 5;
       auto qedqcd_ = qedqcd;
       qedqcd_.to(mH);
       // 5-flavour SM alpha_s
