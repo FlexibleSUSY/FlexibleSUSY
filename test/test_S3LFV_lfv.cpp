@@ -54,10 +54,12 @@
 #include <boost/test/unit_test.hpp>
 
 #include "S3LFV_input_parameters.hpp"
+#include "S3LFV_mass_eigenstates.hpp" // IWYU pragma: keep (needed by the conversion header)
 #include "S3LFV_observables.hpp"
 #include "S3LFV_slha_io.hpp"
 #include "S3LFV_spectrum_generator.hpp"
 #include "S3LFV_two_scale_spectrum_generator.hpp"
+#include "observables/S3LFV_l_to_l_conversion.hpp"
 
 #include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
@@ -67,7 +69,9 @@
 #include "two_scale_solver.hpp"
 
 #include <array>
+#include <complex>
 #include <cstddef>
+#include <numbers>
 #include <string>
 #include <tuple>
 
@@ -147,4 +151,65 @@ BOOST_AUTO_TEST_CASE(test_first_generation_boxes)
 {
    const Observables ref = {7.8129e-10, 4.4652e-12, 5.9927e-05, 1.1528e-04};
    check(calculate("test/data/S3LFV/d_u_large.in"), ref, 4);
+}
+
+/**
+ * mu -> e conversion at one loop, u quark: the leptoquark box with an
+ * internal up-type quark on the lepton line and an internal charged
+ * lepton on the quark line.  With the couplings y_{1e}, y_{1mu} of
+ * d_u_large.in and an extra y_{1tau}, it is the only one-loop diagram
+ * that depends on y_{1tau}.  In the limit of massless internal
+ * fermions it changes the vector coefficient by
+ * Delta C / C_tree = -|y_{1tau}|^2 / (32 pi^2), where C_tree is the
+ * tree-level leptoquark exchange (independent of the CKM matrix).
+ */
+BOOST_AUTO_TEST_CASE(test_conversion_leptoquark_box)
+{
+   S3LFV_slha_io slha_io;
+   slha_io.read_from_file("test/data/S3LFV/d_u_large.in");
+
+   Spectrum_generator_settings settings;
+   softsusy::QedQcd qedqcd;
+   S3LFV_input_parameters input;
+   LToLConversion_settings lto;
+   slha_io.fill(settings);
+   slha_io.fill(qedqcd);
+   slha_io.fill(input);
+   slha_io.fill(lto);
+   settings.set(Spectrum_generator_settings::calculate_observables, 0);
+   settings.set(Spectrum_generator_settings::loop_library, 1);
+   Loop_library::set(1);
+
+   S3LFV_spectrum_generator<Two_scale> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.run(qedqcd, input);
+   BOOST_REQUIRE(!spectrum_generator.get_problems().have_problem());
+
+   using S3LFV_l_to_l_conversion::Nucleus;
+   const auto coefficients = [&](double y1tau, bool one_loop) {
+      auto model = spectrum_generator.get_model();
+      model.set_YS3L(0, 2, y1tau);
+      model.calculate_DRbar_masses();
+      return one_loop ? S3LFV_l_to_l_conversion::calculate_FeFe_forAll_1loop(
+                           1, 0, Nucleus::Al, model, lto, qedqcd, false)
+                      : S3LFV_l_to_l_conversion::calculate_FeFe_forAll_0loop(
+                           1, 0, Nucleus::Al, model, lto, qedqcd, false);
+   };
+
+   const double y1tau = 1.;
+   // coefficients of (ebar gamma P_L mu)(ubar gamma P_L u) and
+   // (ebar gamma P_L mu)(ubar gamma P_R u)
+   const int VLL = 3 + 4, VLR = 3 + 5;
+   const auto tree = coefficients(0., false);
+   const auto loop0 = coefficients(0., true);
+   const auto loop1 = coefficients(y1tau, true);
+
+   const double ratio = std::real((loop1(VLL) - loop0(VLL)) / tree(VLL));
+   const double expected =
+      -y1tau * y1tau / (32 * std::numbers::pi * std::numbers::pi);
+   BOOST_TEST_MESSAGE("Delta C_VLL / C_tree = " << ratio << ", expected "
+                                                << expected);
+   BOOST_CHECK_CLOSE_FRACTION(ratio, expected, 1e-3);
+   BOOST_CHECK_SMALL(std::abs(loop1(VLR) - loop0(VLR)),
+                     1e-6 * std::abs(tree(VLL)));
 }

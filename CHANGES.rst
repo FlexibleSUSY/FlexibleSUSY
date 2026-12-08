@@ -317,6 +317,18 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: l -> 3l' (``BrLTo3L``) and mu -> e conversion
+  (``LToLConversion``) at one loop left out every box diagram with a
+  charged lepton, or (in the conversion) a quark of the same type as the
+  nucleon's quark, in the loop.  In leptoquark models this removed the
+  boxes with a Z boson and a leptoquark and part of the boxes with two
+  leptoquarks: in the S3 leptoquark model with couplings to the first
+  generation, the one-loop conversion rate was 40% too small.  Boxes
+  with charged leptons and a neutral scalar with flavour-violating
+  couplings (general two-Higgs-doublet models) were missing too.  They
+  are now included, and agree with an independent calculation; models
+  without such couplings (e.g. MSSM, GrimusNeufeld) don't change.
+
 * [commit XXXXXXXXX]: l -> l' gamma (``BrLToLGamma``), l -> 3l'
   (``BrLTo3L``) and l -> l' conversion (``LToLConversion``) solved the
   electroweak symmetry breaking conditions again, with loop tadpoles, at
