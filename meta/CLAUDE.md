@@ -79,6 +79,11 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   definition is used silently: for the LibraryLink it put the whole observable as one symbol name, so
   `FS<M>CalculateObservables` failed with `LibraryFunction::typerr` (bug in BrLTo3L/LToLConversion
   after #583). `FSMathLink`Private`PutExpression` puts an expression on the link as it is.
+  The requested observables are checked once, at the start of `MakeFlexibleSUSY`, by
+  `Observables`CheckObservables` (unknown symbols, missing context, unsupported form, invalid fields and
+  generations, with 1-based indices before `DecreaseIndexLiterals`). An observable with arguments should define
+  `CheckObservableArguments[obs]` (list of problems) next to its `DefineObservable`; test:
+  `test/test_MSSM_check_observables.m`.
 - **Soft scalar masses aren't all hermitian:** `SARAH`ListSoftBreakingScalarMasses` also contains the
   soft masses that mix two different fields with the same quantum numbers (SARAH's `SA`ListM2ijOFF`,
   e.g. `mlHd2` in the RPV MSSM, the square 3x3 `meEX2` and `muUX2` in U1xMSSM3G). Only the others,
