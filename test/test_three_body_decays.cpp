@@ -482,5 +482,23 @@ BOOST_AUTO_TEST_CASE(test_number_of_threads)
    const unsigned n = number_of_threads(0, 1000);
    BOOST_CHECK_GE(n, 1U);
    BOOST_CHECK_LE(n, std::max(1U, std::thread::hardware_concurrency()));
+   BOOST_CHECK_LE(n, max_automatic_threads);
    BOOST_CHECK_EQUAL(number_of_threads(0, 1), 1U);
+   // an explicit request isn't capped
+   BOOST_CHECK_EQUAL(number_of_threads(max_automatic_threads + 4, 1000),
+                     max_automatic_threads + 4);
+}
+
+// SMT siblings (same package and core id) count once, unknown ids each
+BOOST_AUTO_TEST_CASE(test_count_physical_cores)
+{
+   using Ids = std::vector<std::array<int, 2>>;
+   BOOST_CHECK_EQUAL(count_physical_cores(Ids{}), 0U);
+   // 2 cores with 2 threads each, listed as Linux does (siblings apart)
+   BOOST_CHECK_EQUAL(count_physical_cores(Ids{{0, 0}, {0, 1}, {0, 0}, {0, 1}}),
+                     2U);
+   // same core id in two packages
+   BOOST_CHECK_EQUAL(count_physical_cores(Ids{{0, 0}, {1, 0}}), 2U);
+   // unknown topology
+   BOOST_CHECK_EQUAL(count_physical_cores(Ids{{-1, -1}, {-1, -1}, {0, 3}}), 3U);
 }

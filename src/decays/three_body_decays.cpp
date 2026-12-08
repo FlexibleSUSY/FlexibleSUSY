@@ -32,6 +32,7 @@
 #include <complex>
 #include <cstddef>
 #include <cstdlib> // getloadavg (POSIX)
+#include <fstream>
 #include <memory>
 #include <numbers>
 #include <span>
@@ -410,17 +411,40 @@ std::complex<double> evaluate(const Polynomial& c, double s12, double s23)
 namespace
 {
 
-/// number of cores this process may run on
+#ifdef __linux__
+/// integer in a sysfs file, -1 if it can't be read
+int read_sysfs_int(const std::string& path)
+{
+   std::ifstream file(path);
+   int value = -1;
+   if (!(file >> value)) {
+      return -1;
+   }
+   return value;
+}
+#endif
+
+/**
+ * Number of physical cores this process may run on: on Linux the CPUs of
+ * the affinity mask (which respects e.g. taskset and batch systems), with
+ * SMT siblings counted once; elsewhere the number of hardware threads.
+ */
 unsigned available_cores()
 {
 #ifdef __linux__
    cpu_set_t set;
    CPU_ZERO(&set);
-   if (sched_getaffinity(0, sizeof(set), &set) == 0) {
-      const int n = CPU_COUNT(&set);
-      if (n > 0) {
-         return static_cast<unsigned>(n);
+   if (sched_getaffinity(0, sizeof(set), &set) == 0 && CPU_COUNT(&set) > 0) {
+      std::vector<std::array<int, 2>> ids;
+      for (int cpu = 0; cpu < CPU_SETSIZE; ++cpu) {
+         if (CPU_ISSET(cpu, &set)) {
+            const std::string dir = "/sys/devices/system/cpu/cpu" +
+                                    std::to_string(cpu) + "/topology/";
+            ids.push_back({read_sysfs_int(dir + "physical_package_id"),
+                           read_sysfs_int(dir + "core_id")});
+         }
       }
+      return std::max(1U, count_physical_cores(ids));
    }
 #endif
    return std::max(1U, std::thread::hardware_concurrency());
@@ -435,6 +459,23 @@ double load_average()
 
 } // anonymous namespace
 
+unsigned count_physical_cores(std::span<const std::array<int, 2>> ids)
+{
+   std::vector<std::array<int, 2>> known;
+   unsigned unknown = 0;
+   for (const auto& id : ids) {
+      if (id[0] < 0 || id[1] < 0) {
+         ++unknown;
+      } else {
+         known.push_back(id);
+      }
+   }
+   std::sort(known.begin(), known.end());
+   const auto distinct = static_cast<unsigned>(
+      std::unique(known.begin(), known.end()) - known.begin());
+   return distinct + unknown;
+}
+
 unsigned number_of_threads(unsigned requested, unsigned tasks)
 {
    unsigned n = requested;
@@ -442,6 +483,7 @@ unsigned number_of_threads(unsigned requested, unsigned tasks)
       const double free =
          static_cast<double>(available_cores()) - std::round(load_average());
       n = free >= 1. ? static_cast<unsigned>(free) : 1U;
+      n = std::min(n, max_automatic_threads);
    }
    return std::max(1U, std::min(n, tasks));
 }

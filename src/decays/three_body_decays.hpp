@@ -153,16 +153,29 @@ bool is_resonant(const std::array<double, 4>& masses, const Diagram& d);
  */
 double sm_width(int pdg) noexcept;
 
+/// largest number of threads chosen automatically: more add CPU time
+/// without making the three-body decays faster (the longest task and the
+/// serial part remain)
+constexpr unsigned max_automatic_threads = 8;
+
 /**
  * Number of threads for the three-body decays.
  *
  * @param requested number of threads (FlexibleDecay[10]), 0 = automatic:
- *    the cores available to the process (CPU affinity on Linux) minus the
- *    load average of the last minute, at least 1
+ *    the physical cores available to the process (CPU affinity on Linux,
+ *    SMT siblings counted once) minus the load average of the last minute,
+ *    at least 1 and at most max_automatic_threads
  * @param tasks number of tasks (upper limit)
  * @return number of threads, at least 1
  */
 unsigned number_of_threads(unsigned requested, unsigned tasks);
+
+/**
+ * Number of distinct physical cores among logical CPUs, given by their
+ * (package id, core id).  A CPU with an unknown id (< 0) counts as a core
+ * of its own.
+ */
+unsigned count_physical_cores(std::span<const std::array<int, 2>> ids);
 inline bool FFFF_is_resonant(const std::array<double, 4>& masses,
                              const Diagram& d)
 {

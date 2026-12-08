@@ -341,12 +341,18 @@ The entries are:
    The three-body decays of the decaying states are calculated in parallel,
    after the two-body decays (also when FlexibleSUSY is configured without
    multi-threading, as they don't use the loop libraries).  With 0 the
-   number of threads is the number of cores available to the process (on
-   Linux the CPU affinity, which respects e.g. ``taskset`` and batch
-   systems) minus the load average of the last minute, at least 1, so that
-   parallel runs of a scan don't oversubscribe the machine; the load average
-   lags behind by up to a minute.  The results don't depend on the number of
-   threads.
+   number of threads is the number of physical cores available to the
+   process (on Linux the CPU affinity, which respects e.g. ``taskset`` and
+   batch systems, with the hardware threads of a core counted once; elsewhere
+   the number of hardware threads) minus the load average of the last
+   minute, at least 1 and at most 8, so that parallel runs of a scan don't
+   oversubscribe the machine; the load average lags behind by up to a
+   minute.  More threads add CPU time without making the decays faster:
+   4 threads gave about 90% of the possible gain, 8 about all of it, as the
+   rest of the run and the longest single decay remain.  The decaying states
+   with the most work (open channels times the squared number of diagrams)
+   start first.  A value > 0 is used as given (at most one thread per
+   decaying state).  The results don't depend on the number of threads.
 
 Entries 2 to 4 and 9 influence only the calculation of Higgs decays.
 

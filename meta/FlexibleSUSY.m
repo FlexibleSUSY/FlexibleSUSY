@@ -2426,7 +2426,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            WriteOut`ReplaceInFiles[files,
                           { "@callAllDecaysFunctions@" -> IndentText[callAllDecaysFunctions],
                             "@callThreeBodyDecaysFunctions@" -> IndentText[
-                               ThreeBodyDecays`CallThreeBodyDecaysFunctions[First /@ threeBodyDecays]],
+                               ThreeBodyDecays`CallThreeBodyDecaysFunctions[threeBodyDecays]],
                             "@clearThreeBodyModels@" -> IndentText[
                                ThreeBodyDecays`ClearThreeBodyModels[threeBodyDecays]],
                             "@threeBodyModelsMembers@" -> IndentText[

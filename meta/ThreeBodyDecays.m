@@ -536,8 +536,10 @@ IsHiggsVVDecay[FSThreeBodyDecay[initial_, finalState_List, __]] :=
    calculate_<particle>_three_body_decays, where context, decays, gI1,
    abs_tolerance, estimate and estimated_width are defined; the decay is
    skipped if the C++ condition gate is false.  With estimate, the rough
-   width is only added to estimated_width. *)
-CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __], gate_String:"true"] :=
+   width is only added to estimated_width.  With mode "weight" (in
+   three_body_weight_<particle>), an open channel only adds the square of
+   its number of diagrams to weight. *)
+CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, diagrams_List, __], gate_String:"true", mode_String:"width"] :=
     Module[{dims = TreeMasses`GetDimension /@ finalState, idx, body, loops, symmetry},
            idx = Table["gO" <> ToString[n], {n, 3}];
            body = "const auto in_idx = " <> IndexArray[initial, "gI1"] <> ";\n" <>
@@ -558,7 +560,9 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __], gate_S
                                 "[&] { const int n_equal = " <>
                                    StringRiffle[("(" <> # <> " ? 1 : 0)")& /@ same, " + "] <>
                                    "; return n_equal == 3 ? 1./6. : (n_equal == 1 ? 0.5 : 1.); }()"]];
-           body = body <>
+           body = If[mode === "weight",
+                  body <> "weight += " <> ToString[ThreeBodyDiagramCount[diagrams]^2] <> ".;\n",
+                  body <>
                   "const auto width = " <> ThreeBodyWidthName[decay] <> "(context, in_idx, out_idx_1, out_idx_2, out_idx_3, abs_tolerance, estimate);\n" <>
                   "if (width) {\n" <>
                   TextFormatting`IndentText[
@@ -573,7 +577,7 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __], gate_S
                         ">(in_idx, out_idx_1, out_idx_2, out_idx_3));\n" <>
                         AddInvisibleWidth[decay]] <>
                      "}\n"] <>
-                  "}\n";
+                  "}\n"];
            (* loops over the final-state indices; identical fields with non-decreasing indices *)
            loops = Reverse[Table[
                       If[dims[[n]] > 1,
@@ -597,16 +601,25 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __], gate_S
    on shell (three_body::is_resonant); otherwise it is part of a two-body
    decay followed by the decay of the propagator particle (narrow-width
    approximation).  h -> V f f' are calculated only with a BSM fermion. *)
-CallThreeBodyDecays[decays_List] :=
+CallThreeBodyDecays[decays_List, mode_String:"width"] :=
     If[decays === {}, "",
-       StringJoin[CallThreeBodyDecay[#, If[IsHiggsVVDecay[#], BSMFermionCondition[#[[2]]], "true"]]& /@ decays]];
+       StringJoin[CallThreeBodyDecay[#, If[IsHiggsVVDecay[#], BSMFermionCondition[#[[2]]], "true"], mode]& /@ decays]];
+
+(* number of diagrams of a decay, with the states of the propagators;
+   the cost of |M|^2 grows like its square *)
+ThreeBodyDiagramCount[diagrams_List] :=
+    Total[(TreeMasses`GetDimension[#[[2]]] - TreeMasses`GetDimensionStartSkippingGoldstones[#[[2]]] + 1)& /@ diagrams];
 
 ThreeBodyDecaysFunctionName[particle_, scope_:""] :=
     scope <> If[scope =!= "", "::", ""] <> "calculate_" <> CConversion`ToValidCSymbolString[particle] <>
     "_three_body_decays";
 
+ThreeBodyWeightFunctionName[particle_, scope_:""] :=
+    scope <> If[scope =!= "", "::", ""] <> "three_body_weight_" <> CConversion`ToValidCSymbolString[particle];
+
 CreateThreeBodyDecaysPrototypes[threeBodyDecays_List] :=
-    StringJoin[("void " <> ThreeBodyDecaysFunctionName[First[#]] <> "(int);\n")& /@ threeBodyDecays];
+    StringJoin[("void " <> ThreeBodyDecaysFunctionName[First[#]] <> "(int);\n" <>
+                "double " <> ThreeBodyWeightFunctionName[First[#]] <> "(int) const;\n")& /@ threeBodyDecays];
 
 (* members, in the private part of the class; shared_ptr keeps the class
    copyable (the models are only set during calculate_decays()) *)
@@ -651,27 +664,63 @@ CreateThreeBodyDecaysFunction[{particle_, decays_List}] :=
            TextFormatting`IndentText[body] <> "}\n"
           ];
 
+(* rough measure of the work of the three-body decays of one state gI1, to
+   start the longest tasks first: the open channels, each weighted with the
+   square of its number of diagrams *)
+CreateThreeBodyWeightFunction[{particle_, decays_List}] :=
+    Module[{body},
+           body = "const auto& dec_model = " <> Decays`ThreeBodyModelsName[particle] <> ".at(gI1);\n" <>
+                  "if (!dec_model) {\n" <> TextFormatting`IndentText["return 0.;\n"] <> "}\n" <>
+                  "context_base context {dec_model.get()};\n" <>
+                  "double weight = 0.;\n\n" <>
+                  CallThreeBodyDecays[decays, "weight"] <>
+                  "\nreturn weight;\n";
+           "double " <> ThreeBodyWeightFunctionName[particle, "CLASSNAME"] <> "(int gI1) const\n{\n" <>
+           TextFormatting`IndentText[body] <> "}\n"
+          ];
+
 CreateThreeBodyDecaysFunctions[threeBodyDecays_List] :=
-    StringRiffle[CreateThreeBodyDecaysFunction /@ threeBodyDecays, "\n"];
+    StringRiffle[Join[CreateThreeBodyDecaysFunction /@ threeBodyDecays,
+                      CreateThreeBodyWeightFunction /@ threeBodyDecays], "\n"];
 
 (* after the two-body decays of all particles (the widths of the propagators
    are their total two-body widths): one task for each state, in parallel
    with three_body_threads threads, independently of ENABLE_THREADS, as
-   they don't use the loop libraries.  The futures pass on exceptions. *)
-CallThreeBodyDecaysFunctions[particles_List] :=
-    Module[{nTasks = Plus @@ (TreeMasses`GetDimension /@ particles)},
+   they don't use the loop libraries.  The tasks with the most work start
+   first, as the run can't end before the longest task.  The futures pass on
+   exceptions. *)
+CallThreeBodyDecaysFunctions[threeBodyDecays_List] :=
+    Module[{particles = First /@ threeBodyDecays, nTasks},
+       nTasks = Plus @@ (TreeMasses`GetDimension /@ particles);
        If[particles === {}, "",
           "set_propagator_widths();\n" <>
           "{\n" <>
           TextFormatting`IndentText[
-             "Thread_pool tp(number_of_three_body_threads(" <> ToString[nTasks] <> "));\n" <>
-             "std::vector<std::future<void>> results;\n" <>
-             "results.reserve(" <> ToString[nTasks] <> ");\n" <>
+             "struct Three_body_task {\n" <>
+             TextFormatting`IndentText[
+                "double weight{};\n" <>
+                "void (CLASSNAME::*calculate)(int){};\n" <>
+                "int index{};\n"] <>
+             "};\n" <>
+             "std::vector<Three_body_task> tasks;\n" <>
+             "tasks.reserve(" <> ToString[nTasks] <> ");\n" <>
              StringJoin[("for (int i = 0; i < " <> ToString[TreeMasses`GetDimension[#]] <> "; ++i) {\n" <>
                          TextFormatting`IndentText[
-                            "results.push_back(tp.run_packaged_task([this, i] { " <>
-                            ThreeBodyDecaysFunctionName[#] <> "(i); }));\n"] <>
+                            "tasks.push_back({" <> ThreeBodyWeightFunctionName[#] <> "(i), &" <>
+                            ThreeBodyDecaysFunctionName[#, "CLASSNAME"] <> ", i});\n"] <>
                          "}\n")& /@ particles] <>
+             "// the heaviest first; stable: equal weights keep their order\n" <>
+             "std::stable_sort(tasks.begin(), tasks.end(),\n" <>
+             "   [](const auto& a, const auto& b) { return a.weight > b.weight; });\n" <>
+             "const auto n_working = static_cast<unsigned>(std::count_if(\n" <>
+             "   tasks.cbegin(), tasks.cend(), [](const auto& t) { return t.weight > 0.; }));\n" <>
+             "Thread_pool tp(number_of_three_body_threads(n_working));\n" <>
+             "std::vector<std::future<void>> results;\n" <>
+             "results.reserve(tasks.size());\n" <>
+             "for (const auto& t : tasks) {\n" <>
+             TextFormatting`IndentText[
+                "results.push_back(tp.run_packaged_task([this, t] { (this->*t.calculate)(t.index); }));\n"] <>
+             "}\n" <>
              "for (auto& r : results) {\n" <> TextFormatting`IndentText["r.get();\n"] <> "}\n"] <>
           "}\n"]];
 

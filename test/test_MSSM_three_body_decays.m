@@ -166,13 +166,26 @@ With[{code = ThreeBodyDecays`CreateThreeBodyDecaysFunctions[{{Chi, chiDecays}}]}
    (* no switch on the two-body decays: a final state is calculated if no propagator is resonant *)
    TestEquality[StringContainsQ[code, "tree_level_2body_width"], False];
 ];
-(* one task for each state, also without ENABLE_THREADS *)
-With[{code = ThreeBodyDecays`CallThreeBodyDecaysFunctions[{Chi, Cha}]},
+(* one task for each state, also without ENABLE_THREADS, the heaviest first *)
+With[{code = ThreeBodyDecays`CallThreeBodyDecaysFunctions[{{Chi, chiDecays}, {Cha, {}}}]},
    TestEquality[StringStartsQ[code, "set_propagator_widths();"], True];
-   TestEquality[StringContainsQ[code, "Thread_pool tp(number_of_three_body_threads(6));"], True];
+   TestEquality[StringContainsQ[code, "tasks.reserve(6);"], True];
    TestEquality[StringContainsQ[code, "for (int i = 0; i < 2; ++i) {"], True];
-   TestEquality[StringContainsQ[code, "tp.run_packaged_task([this, i] { calculate_Cha_three_body_decays(i); })"], True];
+   TestEquality[StringContainsQ[code, "tasks.push_back({three_body_weight_Cha(i), &CLASSNAME::calculate_Cha_three_body_decays, i});"], True];
+   TestEquality[StringContainsQ[code, "std::stable_sort("], True];
+   TestEquality[StringContainsQ[code, "Thread_pool tp(number_of_three_body_threads(n_working));"], True];
+   TestEquality[StringContainsQ[code, "(this->*t.calculate)(t.index)"], True];
    TestEquality[StringContainsQ[code, "r.get();"], True];
+];
+(* the weight of a state: open channels times the squared number of diagrams *)
+With[{code = ThreeBodyDecays`CreateThreeBodyDecaysFunctions[{{Chi, chiDecays}}]},
+   TestEquality[StringContainsQ[code, "double CLASSNAME::three_body_weight_Chi(int gI1) const"], True];
+   TestEquality[StringContainsQ[code, "weight += "], True];
+];
+(* 6 states of each squark propagator *)
+With[{n = ThreeBodyDecays`Private`ThreeBodyDiagramCount[
+                {ThreeBodyDecays`ThreeBodyDiagram[1, Sd, {}, {}], ThreeBodyDecays`ThreeBodyDiagram[2, Su, {}, {}]}]},
+   TestEquality[n, 12];
 ];
 TestEquality[ThreeBodyDecays`CallThreeBodyDecaysFunctions[{}], ""];
 TestEquality[StringContainsQ[ThreeBodyDecays`CreateThreeBodyModelsMembers[{{Chi, chiDecays}}],
