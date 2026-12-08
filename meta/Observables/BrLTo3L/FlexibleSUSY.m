@@ -63,14 +63,14 @@ Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors,
             "@class_boxes@"   -> boxes
          }
       ]&,
-      prototype <> " {
+      StringReplace[prototype, " = true" -> ""] <> " {
       return forge<
          fields::@L@, fields::@Ph@,
          @photon_penguin@,
          @class_scalars@,
          @class_vectors@,
          @class_boxes@
-      >(nI, nO, nA, model, qedqcd);\n}"
+      >(nI, nO, nA, model, qedqcd, run_to_msusy);\n}"
    ];
 
    {npfVertices, npfCode, prototype <> ";", definition}
