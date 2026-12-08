@@ -264,7 +264,7 @@ endif
 # being BSM contributions only, are all zero)
 UV_FINITENESS_MODELS := \
 		DiracGauginos GrimusNeufeld GrimusNeufeldLFV MRSSM2 MSSM MSSMCPV NMSSM S3 \
-		ScalarLeptoquarks
+		S3LFV ScalarLeptoquarks
 
 ifeq ($(ENABLE_COLLIER), yes)
 TEST_SRC += \
@@ -504,6 +504,13 @@ endif
 ifeq ($(WITH_GrimusNeufeldLFV) $(ENABLE_COLLIER), yes yes)
 TEST_SRC += \
 		$(DIR)/test_GrimusNeufeldLFV_seesaw.cpp
+endif
+
+# mu -> e gamma, mu -> 3e and mu -> e conversion of the S3 leptoquark vs
+# analytic results (needs Collier)
+ifeq ($(WITH_S3LFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_S3LFV_lfv.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -1385,6 +1392,7 @@ $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
+$(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
