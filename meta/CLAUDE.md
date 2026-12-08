@@ -43,6 +43,10 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
   `bar` evaluates unnamed patterns too: `SARAH`bar[_]` is `_` and `bar[_Symbol]` is `_Symbol` (`bar[f_]` stays), so
   `Count[{bar[Fv], Fv}, bar[_]]` is 2. Wrap such patterns in `HoldPattern` as well.
+- **Field names that clash with FeynArts:** a SARAH field or real variable named `S`, `F`, `V`, `U` or `T` breaks
+  SARAH's FeynArts model file: e.g. a real singlet `S` (ScalarLeptoquarks) puts `S` into `SARAH`realVar`, and after the
+  fields become FeynArts' `S[n]` SARAH drops the conjugation of every scalar. `NPointFunctions`CheckFeynArtsNames`
+  stops the code generation of NPointFunctions observables in that case.
 - **Global symmetries in SARAH models:** `Global` lists them (e.g. `{Z[2], RParity}` in the MSSM,
   `{U[1], RSymmetry}` in the MRSSM), with charges per superfield component; `SA`ChargeGlobal[field,
   sym]` gives them for mass eigenstates too. Z[N] charges are phases (`-1`, `Exp[2 Pi I/3]`), and
