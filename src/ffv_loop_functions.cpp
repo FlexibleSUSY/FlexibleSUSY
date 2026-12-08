@@ -323,6 +323,11 @@ double FF(double r)
 //  gauge (r = mF^2/mV^2).  The monopoles of the diagrams with a would-be
 //  Goldstone boson are in FA (FFV_SSF) and FO (FFV_VSF, FFV_SVF); for
 //  a neutral fermion in a W loop the sum is the F_gamma(r) of Inami, Lim.
+//  FH = 4 OneLoopFunctionH of meta/AMuon/Analytic_Loop_Functions.m (the
+//  analytic loop functions of the vector diagrams, #216), which confirms
+//  its form; the factor 4 belongs to the 1/18 in FFV_VVF.  Both the form
+//  and the normalization were also checked against the q^2 slope of the
+//  diagram calculated with FeynArts/FormCalc.
 double FH(double r)
 {
    if (std::abs(r - 1.0) < series_range) {
