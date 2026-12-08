@@ -70,17 +70,17 @@ constexpr std::array<double, 25> fd_series = {
     5.1000000000000001e-01, -4.8923076923076925e-01,  4.7008547008547008e-01,
    -4.5238095238095238e-01
 };
-// FH: series to y^24, max rel. error 1.3e-21 for |y| <= 0.2
+// FH: series to y^24, max rel. error 2.2e-21 for |y| <= 0.2
 constexpr std::array<double, 25> fh_series = {
-    2.7000000000000000e+01, -6.9000000000000004e+00,  2.7999999999999998e+00,
-   -1.4142857142857144e+00,  8.1428571428571428e-01, -5.1190476190476186e-01,
-    3.4285714285714286e-01, -2.4090909090909091e-01,  1.7575757575757575e-01,
-   -1.3216783216783218e-01,  1.0189810189810190e-01, -8.0219780219780226e-02,
-    6.4285714285714279e-02, -5.2310924369747901e-02,  4.3137254901960784e-02,
-   -3.5990712074303405e-02,  3.0340557275541795e-02, -2.5814536340852130e-02,
-    2.2146274777853726e-02, -1.9141727837380010e-02,  1.6657255787690572e-02,
-   -1.4584980237154150e-02,  1.2842809364548496e-02, -1.1367521367521368e-02,
-    1.0109890109890111e-02
+    1.2000000000000000e+01, -3.6000000000000001e+00,  1.6000000000000001e+00,
+   -8.5714285714285710e-01,  5.1428571428571423e-01, -3.3333333333333331e-01,
+    2.2857142857142856e-01, -1.6363636363636364e-01,  1.2121212121212122e-01,
+   -9.2307692307692313e-02,  7.1928071928071935e-02, -5.7142857142857141e-02,
+    4.6153846153846156e-02, -3.7815126050420166e-02,  3.1372549019607843e-02,
+   -2.6315789473684209e-02,  2.2291021671826627e-02, -1.9047619047619049e-02,
+    1.6404647983595352e-02, -1.4229249011857707e-02,  1.2422360248447204e-02,
+   -1.0909090909090910e-02,  9.6321070234113709e-03, -8.5470085470085479e-03,
+    7.6190476190476190e-03
 };
 // FI: series to y^24, max rel. error 1.1e-20 for |y| <= 0.2
 constexpr std::array<double, 25> fi_series = {
@@ -318,7 +318,11 @@ double FF(double r)
 }
 
 //  One loop function for the form factor F1 which is the coefficient
-//  of ubar(pp,mj) \gamma^\mu u(p,mi), for the FFV_VVF contribution.
+//  of ubar(pp,mj) \gamma^\mu u(p,mi), for the FFV_VVF contribution:
+//  the photon monopole of the vector-vector-fermion diagram in Feynman
+//  gauge (r = mF^2/mV^2).  The monopoles of the diagrams with a would-be
+//  Goldstone boson are in FA (FFV_SSF) and FO (FFV_VSF, FFV_SVF); for
+//  a neutral fermion in a W loop the sum is the F_gamma(r) of Inami, Lim.
 double FH(double r)
 {
    if (std::abs(r - 1.0) < series_range) {
@@ -326,15 +330,13 @@ double FH(double r)
    }
 
    if (is_zero(r)) {
-      return 41.0;
-   } else if (is_zero(1.0 - r)){
-      return 27.0;
-   } else {
-      return (41.0 - 207.0 * r + 279.0 * r * r - 113.0 * r * r * r + 6.0 * r * r * (-15.0 + 13.0 * r)
-              * std::log(r)) / Power4(1.0 - r);
-      //return (5.0 - 27.0 * r + 27.0 * r * r - 5.0 * r * r * r + 6.0 * (r - 3.0) * r * r * std::log(r)) /
-      //        Power4(1.0 - r);
+      return 20.0;
    }
+
+   return 4.0 *
+          (5.0 - 27.0 * r + 27.0 * r * r - 5.0 * r * r * r +
+           6.0 * (r - 3.0) * r * r * std::log(r)) /
+          Power4(1.0 - r);
 }
 
 //  One loop function for the form factor F1 which is the coefficient
@@ -449,6 +451,36 @@ double FN(double r, double s)
       return s * (r * Power2(r - s) * std::log(r) + (r - 1.0) * ((r - s) * (s - 1.0) - (r - 1.0)
                               * r * std::log(r/s))) / Power2(1.0 - r) / Power2(r - s) / (s - 1.0);
    }
+}
+
+/**
+ * One loop function for the form factor F1 (photon monopole) of the
+ * FFV_VSF and FFV_SVF contributions, where the photon is emitted from
+ * the vector-scalar-photon vertex,
+ *
+ *    FO(x, w) = 12 Int_simplex a b / (a + b w + c x)^2
+ *             = -6 (u^2 log u)[1, 1, w, w, x]
+ *
+ * with x = mF^2/mV^2, w = mS^2/mV^2 and the divided difference of
+ * u^2 log u, which is numerically stable for (nearly) equal arguments.
+ * FO(x, 1) = (1 - 6x + 3x^2 + 2x^3 - 6x^2 log x)/(1 - x)^4, FO(1, 1) = 1/2.
+ */
+double FO(double x, double w)
+{
+   if (x > 0. && w > 0.) {
+      return -6. * divided_difference(Log_kernel::x2_log_x,
+                                      std::array<double, 5>{1., 1., w, w, x});
+   }
+
+   if (is_zero(x) && w > 0.) {
+      // limit x -> 0
+      if (is_zero(w - 1.)) {
+         return 1.;
+      }
+      return 6. * ((1. + w) * std::log(w) - 2. * (w - 1.)) / Power3(w - 1.);
+   }
+
+   return 0.;
 }
 
 } // namespace one_loop

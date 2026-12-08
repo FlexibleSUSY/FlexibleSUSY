@@ -313,6 +313,18 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The photon monopole of loops with a W boson (or
+  another massive vector boson with its Goldstone boson), which enters
+  l -> 3l' (``BrLTo3L``) and mu -> e conversion (``LToLConversion``)
+  through the photon penguin, was wrong: the vector-vector-fermion
+  contribution used a wrong loop function, and the contributions with a
+  W and a Goldstone boson in the loop were missing.  In models where the
+  lepton flavour violation comes from the mixing of heavy neutrinos with
+  the light ones (e.g. a type-I seesaw), the monopole was 17-25% too
+  small.  It now agrees with the standard result (Inami, Lim).  l -> l' gamma,
+  the anomalous magnetic moments and the EDMs use only the dipole and
+  don't change.
+
 * [commit XXXXXXXXX]: In the models with three Dirac or Majorana
   neutrinos (UMSSM, MSSMD5O), the PMNS matrix of the SLHA output was
   always zero, and the phases of the flavour-violating lepton
