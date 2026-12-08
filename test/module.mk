@@ -112,7 +112,8 @@ TEST_SRC := \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
 		$(DIR)/test_looplibrary_environment.cpp \
-		$(DIR)/test_loop_library_change_warning.cpp
+		$(DIR)/test_loop_library_change_warning.cpp \
+		$(DIR)/test_loop_library_softsusy_ir.cpp
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
@@ -367,7 +368,8 @@ endif
 
 ifeq ($(WITH_CMSSMCKM),yes)
 TEST_SRC += \
-		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp
+		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp \
+		$(DIR)/test_CMSSMCKM_super_ckm_input.cpp
 endif
 
 ifeq ($(WITH_MRSSM2),yes)
@@ -1169,7 +1171,11 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		@rm -f $@ $(@:.xml=.log)
 		@$(PTR); \
 		printf "%s" "AppendTo[\$$Path, \"./meta/\"]; \
-		CheckAbort[Get[\"$<\"]; Quit[TestSuite\`GetNumberOfFailedTests[]], \
+		CheckAbort[Check[Get[\"$<\"], \
+		Print[\"Error: syntax error in the test file\"]; Quit[1], \
+		{Syntax::sntx, Syntax::sntxf, Syntax::sntxi, Syntax::tsntxi, \
+		Syntax::bktmcp, Syntax::sntue}]; \
+		Quit[TestSuite\`GetNumberOfFailedTests[]], \
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
 
@@ -1375,6 +1381,8 @@ $(DIR)/test_MRSSM2_l_to_lgamma.x: $(LIBMRSSM2)
 $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_CMSSMCKM_super_ckm_input.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
 
