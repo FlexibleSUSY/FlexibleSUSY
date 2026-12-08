@@ -93,6 +93,7 @@ TEST_SRC := \
 		$(DIR)/test_sm_higher_loop_higgs.cpp \
 		$(DIR)/test_sm_mw.cpp \
 		$(DIR)/test_sminput.cpp \
+		$(DIR)/test_slha_format.cpp \
 		$(DIR)/test_slha_io.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_mt_calculation.cpp \
