@@ -160,6 +160,12 @@ MatchingScaleInput={};
 AutomaticInputAtMSUSY = True; (* input unfixed parameters at MSUSY *)
 TreeLevelEWSBSolution = {};
 Pole;
+SLHA::usage="SLHA[m] is the fermion mixing matrix m (e.g. ZDL, ZUR, ZEL) of the
+super-CKM/PMNS basis of the SLHA output: the mixing matrix that
+diagonalizes the current Yukawa couplings, rephased so that the CKM
+(and PMNS) matrix is in the PDG convention.  Use it in the
+constraints to read soft-breaking parameters in the super-CKM basis,
+e.g. {mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}.";
 LowEnergyConstant;
 LowEnergyGaugeCoupling;
 FSMinimize;
@@ -1711,7 +1717,8 @@ WriteSemiAnalyticEWSBSolverClass[ewsbEquations_List, parametersFixedByEWSB_List,
             setEWSBSolution = "", fillArrayWithEWSBParameters = "",
             solveEwsbWithTadpoles = "", getEWSBParametersFromVector = "",
             setEWSBParametersFromLocalCopies = "", applyEWSBSubstitutions = "",
-            setModelParametersFromEWSB = ""},
+            setModelParametersFromEWSB = "", getEWSBOutputParameters = "",
+            setEWSBOutputParameters = ""},
            semiAnalyticSubs = SemiAnalytic`GetSemiAnalyticEWSBSubstitutions[solutions];
            additionalEwsbSubs = Complement[ewsbSubstitutions, semiAnalyticSubs];
            independentEwsbEquations = EWSB`GetLinearlyIndependentEqs[ewsbEquations, parametersFixedByEWSB, ewsbSubstitutions];
@@ -1743,6 +1750,8 @@ WriteSemiAnalyticEWSBSolverClass[ewsbEquations_List, parametersFixedByEWSB_List,
            getEWSBParametersFromVector  = EWSB`GetEWSBParametersFromVector[parametersFixedByEWSB, freePhases, "ewsb_pars"];
            setEWSBParametersFromLocalCopies = EWSB`SetEWSBParametersFromLocalCopies[parametersFixedByEWSB, "model."];
            setModelParametersFromEWSB   = EWSB`SetModelParametersFromEWSB[parametersFixedByEWSB, additionalEwsbSubs, "model."];
+           getEWSBOutputParameters      = EWSB`FillInitialGuessArray[parametersFixedByEWSB, {}, "x"];
+           setEWSBOutputParameters      = EWSB`SetEWSBSolution[parametersFixedByEWSB, freePhases, "x", "model."];
            applyEWSBSubstitutions       = EWSB`ApplyEWSBSubstitutions[parametersFixedByEWSB, additionalEwsbSubs];
            WriteOut`ReplaceInFiles[files,
                           { "@calculateOneLoopTadpolesNoStruct@" -> IndentText[calculateOneLoopTadpolesNoStruct],
@@ -1759,6 +1768,8 @@ WriteSemiAnalyticEWSBSolverClass[ewsbEquations_List, parametersFixedByEWSB_List,
                             "@setEWSBSolution@"              -> IndentText[setEWSBSolution],
                             "@applyEWSBSubstitutions@"       -> IndentText[IndentText[WrapLines[applyEWSBSubstitutions]]],
                             "@setModelParametersFromEWSB@"   -> IndentText[WrapLines[setModelParametersFromEWSB]],
+                            "@getEWSBOutputParameters@"      -> IndentText[getEWSBOutputParameters],
+                            "@setEWSBOutputParameters@"      -> IndentText[setEWSBOutputParameters],
                             Sequence @@ GeneralReplacementRules[]
                           } ];
           ];
