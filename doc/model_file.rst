@@ -1026,6 +1026,18 @@ GUT-normalized ``g1``) and wrong signs of the tadpole terms.  Solutions
 that can't be evaluated at random values (e.g. ``Which[]`` depending on
 an input parameter) are not checked.
 
+Note: If the EWSB conditions are quadratic in a parameter ``p``, its
+solution can select one of the two roots with an input parameter
+``Sign[p]``, in the form ``p -> c + Sign[p] k Sqrt[X]``, where ``c``
+and ``k`` don't depend on the EWSB output parameters (example:
+``SMSSM``, where ``Sign[\[Mu]]`` is the sign of the effective mu
+parameter).  The tree-level solution is only used by the fixed-point
+iteration; the other EWSB solvers (root finders) then search for
+``p = c + Sign[p] Sign(k) |x - c|``, so that they find the root
+selected by ``Sign[p]`` too.  If ``Sign[p]`` appears in the solution
+for ``p`` in another form, a warning is printed during code generation
+and the root finders can find either root.
+
 Automatic input of unspecified model parameters
 '''''''''''''''''''''''''''''''''''''''''''''''
 

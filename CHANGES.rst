@@ -322,6 +322,20 @@ Fixed bugs
   aren't applied).  The decays of CP-odd scalars and of the SM-like Higgs
   boson weren't affected.
 
+* [commit XXXXXXXXX]: In the models with three Dirac or Majorana
+  neutrinos (UMSSM, MSSMD5O), the PMNS matrix of the SLHA output was
+  always zero, and the phases of the flavour-violating lepton
+  soft-breaking parameters and of the slepton mixing matrices in the
+  output weren't those of the super-PMNS basis of SLHA2.  The PMNS matrix is now calculated from the running lepton mixing,
+  in the PDG convention (without Majorana phases for Dirac neutrinos,
+  with Majorana phases in (-pi, pi] for Majorana neutrinos),
+  and the lepton sector of the output is in the super-PMNS basis.
+  The PMNS matrix is now written to the blocks ``UPMNS`` and
+  ``IMUPMNS`` prescribed by SLHA2, instead of ``VPMNS`` and
+  ``IMVPMNS``, in all models with lepton flavour violation
+  (``MODSEL 6``); programs that read the old block names must be
+  adapted.
+
 * [commit XXXXXXXXX]: Lines of the SLHA output longer than 199
   characters were cut, together with their line break, so that the next
   entry continued on the same line and was lost to SLHA readers.  This
@@ -512,6 +526,15 @@ Fixed bugs
   178 GeV, with BR(phiO -> gluino anti-gluino) = 42%.  Loop-induced
   decays of an octet into two different octets are still not
   calculated (issue #260); the code generation now warns about them.
+
+* [commit XXXXXXXXX]: SMSSM, TMSSM: the sign of the effective mu
+  parameter (``MINPAR`` entry 4, ``SignMu``) was only respected by the
+  first EWSB solver (fixed-point iteration).  If it failed, the
+  fallback root finders could return a solution with the opposite sign
+  of mu_eff, without a warning.  Now all EWSB solvers find the solution
+  with the sign selected by ``SignMu``.  This applies to every model
+  whose user-defined ``TreeLevelEWSBSolution`` selects a root with
+  ``Sign[p]``; the code generation warns if it can't be imposed.
 
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without
