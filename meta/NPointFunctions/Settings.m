@@ -138,6 +138,17 @@ Module[{res},
       )
 ];
 
+(* keep the mass of external particle i only to first order (see ExpandToFirstOrder) *)
+ApplySetting[tree_?IsTree, settingName:mass, tQ_ -> {str_String, FirstOrder :> _[i_Integer]}] :=
+Module[{res},
+   res = With[{pos = i}, ReplacePart[#, pos -> {FirstOrder @@ (First /@ #[[pos]])}]&];
+   tree /. node[t:_?IsTopology/; tQ@t, rest__] :>
+      (
+         PrintInfo[tQ, settingName, str];
+         node[t, rest] /. node[g_?IsGeneric, __] :>  res
+      )
+];
+
 ApplySetting // secure;
 
 PrintInfo[tQ_Symbol, settingName_Symbol, str_String, finalStr_String:""] :=

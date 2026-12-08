@@ -463,6 +463,21 @@ Fixed bugs
   it gave UV-divergent scalar coefficients.  The boson now carries zero
   momentum, as in the other diagrams.
 
+* [commit XXXXXXXXX]: In the four-fermion coefficients of the
+  NPointFunctions observables (b -> s l l and the other d -> d' l l and
+  d -> d' nu nu transitions, l -> 3l', mu-e conversion, l -> l' q q),
+  the penguin diagrams with the boson attached to the loop dropped the
+  terms proportional to the masses of the external fermions.  The
+  scalar and pseudoscalar coefficients (C_S, C_P, C_S', C_P'), which are
+  themselves proportional to these masses, were therefore incomplete
+  where their chirality flip isn't enhanced by a heavy particle in the
+  loop: in the S3 leptoquark model they changed by factors of order one
+  to ten (they are small there, e.g. C_S(b s mu mu) ~ 1e-8).  In the
+  MSSM and MRSSM they change by 0.1-2%, as do some vector coefficients
+  (C10 by about 0.2%); the lepton flavour violating rates in the MSSM
+  change by less than 1e-6.  These diagrams now keep the external
+  masses to first order.
+
 * [commit e119023db]: Changes of the NPointFunctions code or of an
   observable's settings in ``meta/`` didn't invalidate the amplitudes
   cached in ``Output/<model>/.../NPointFunctions/``, so after an update

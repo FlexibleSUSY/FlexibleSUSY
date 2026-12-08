@@ -85,6 +85,8 @@ chains[1] = {
 };
 
 mass[1] = {
+   triangleT -> {"initial quark mass to first order", FirstOrder :> ExternalMass[1]},
+   triangleT -> {"final quark mass to first order", FirstOrder :> ExternalMass[3]},
    inSelfT -> {"keep initial quark mass untouched", Hold :> ExternalMass[1]},
    outSelfT -> {"keep final quark mass untouched", Hold :> ExternalMass[3]}
 };

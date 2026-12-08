@@ -73,6 +73,8 @@ chains[1] = {
 };
 
 mass[1] = {
+   triangleT -> {"initial lepton mass to first order", FirstOrder :> ExternalMass[1]},
+   triangleT -> {"final lepton mass to first order", FirstOrder :> ExternalMass[3]},
    inSelfT -> {"keep initial lepton mass untouched", Hold :> ExternalMass[1]},
    outSelfT -> {"keep final lepton mass untouched", Hold :> ExternalMass[3]}
 };
