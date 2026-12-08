@@ -38,6 +38,19 @@ New features
   ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  See
   ``doc/model_file.rst``.
 
+* UMSSM builds the neutrino Yukawa couplings from the PMNS matrix of
+  the input (block ``UPMNSIN``) and the neutrino masses (``SMINPUTS``
+  8, 12, 14), as the CKM models build the up-quark Yukawa couplings
+  from the CKM matrix, so that the ``UPMNS`` output gives the input
+  PMNS matrix back.  Before, ``UPMNSIN`` was ignored and the neutrino
+  Yukawa couplings were diagonal.  The parameters of UMSSM are real: a
+  CP phase delta of the input is replaced by 0 or pi, with a warning,
+  and the Majorana phases, which aren't physical for Dirac neutrinos,
+  are ignored.  Without ``UPMNSIN`` the results don't change.  In
+  other models, the PMNS matrix can be used in the low-scale
+  constraint of the model file as ``PMNS`` (see
+  ``doc/model_file.rst``).
+
 * The code generation now warns when ``FSWeakMixingAngleInput =
   Automatic`` can't calculate the weak mixing angle from the Fermi
   constant and falls back to the W pole mass, which is less precise,

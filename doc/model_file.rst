@@ -395,6 +395,23 @@ Example: In the CMSSM ``LowScaleInput`` is given as follows::
        {vu, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Sin[ArcTan[TanBeta]]}
     };
 
+In the low-scale constraint, the Yukawa couplings can also be built
+from the fermion masses and mixing matrices of the SLHA input:
+``upQuarksDRbar``, ``downQuarksDRbar``, ``downLeptonsDRbar`` and
+``neutrinoDRbar`` are the diagonal matrices of the DR-bar masses (for
+the neutrinos: the pole masses ``SMINPUTS`` 12, 14 and 8), and ``CKM``
+and ``PMNS`` are the CKM and PMNS matrices of the input blocks
+``VCKMIN`` and ``UPMNSIN``, in the PDG convention.  Example: the CKM
+models (``model_files/CMSSMCKM/FlexibleSUSY.m.in``) and UMSSM, with
+Dirac neutrinos (``W = Yv l.Hu.vR``)::
+
+    {Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / vu},
+    {Yv, Sqrt[2] Tp[MatMul[neutrinoDRbar, Adj[PMNS]]] / vu},
+
+If a real model parameter is set from ``PMNS``, the real PMNS matrix is
+used: a phase delta of the input is replaced by 0 or pi (with a
+warning), and the Majorana phases are dropped.
+
 The method to determine the weak mixing angle can be chosen by setting
 the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
 ``FSFermiConstant`` or ``FSMassW``.  ``FSWeakMixingAngleInput`` is set to

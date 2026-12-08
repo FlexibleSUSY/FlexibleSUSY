@@ -67,7 +67,9 @@ LowScaleInput = {
     {Yu, Automatic},
     {Yd, Automatic},
     {Ye, Automatic},
-    {Yv, Sqrt[2] neutrinoDRbar / vu},
+    (* Dirac neutrinos: W = Yv l.Hu.vR, so that the PMNS matrix of
+       the input (UPMNSIN) is ZEL ZVL^+ for diagonal Ye *)
+    {Yv, Sqrt[2] Tp[MatMul[neutrinoDRbar, Adj[PMNS]]] / vu},
     {vd, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Cos[ArcTan[TanBeta]]},
     {vu, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Sin[ArcTan[TanBeta]]}
 };
