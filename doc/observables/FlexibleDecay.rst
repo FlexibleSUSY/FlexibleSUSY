@@ -150,7 +150,16 @@ used as final-state vectors.  The squared amplitudes are generic expressions
 (``utils/three_body_decays/``); the widths are integrated numerically over
 the Dalitz plot.  The final-state particles have their pole masses (a
 final-state Z boson its input pole mass, as in the two-body decays), the
-couplings are those of the two-body decays.  They are written to the
+couplings are those of the two-body decays.  The pole masses, also of the
+SM-like particles (top and bottom quarks, W boson) in the final state and
+in the propagators, are those calculated in the model, not the measured
+ones: the W mass is a prediction of the model, and the quarks can mix with
+further quarks in models with an extended quark sector.  So the
+thresholds of channels with a top quark or a W boson, and the positions of
+their resonances, depend on the precision of the pole masses, set by the
+pole mass loop order (``FlexibleSUSY[4]``) and the QCD corrections to the
+top pole mass (``FlexibleSUSY[13]``); with ``FlexibleSUSY[4] = 0`` they
+are tree-level masses at the scale of the pole masses.  They are written to the
 ``DECAY`` blocks with three daughters, next to the two-body decays, and
 count in the total widths and branching ratios.  They make the calculation
 of the decays slower: in the MSSM with three-body decays of all sfermions,
