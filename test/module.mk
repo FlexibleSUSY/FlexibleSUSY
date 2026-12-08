@@ -476,6 +476,8 @@ endif
 ifeq ($(WITH_THDMII),yes)
 TEST_SRC += \
 		$(DIR)/test_THDMII_unitarity.cpp
+TEST_SH += \
+		$(DIR)/test_THDMII_closed_channel_couplings.sh
 endif
 
 ifeq ($(ENABLE_GM2CALC) $(WITH_THDMII),yes yes)

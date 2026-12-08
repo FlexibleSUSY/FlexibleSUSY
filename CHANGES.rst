@@ -313,6 +313,18 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Some Higgs couplings passed to HiggsTools and
+  Lilith (and written to ``NORMALIZEDEFFHIGGSCOUPLINGS``) were zero:
+
+  - the coupling of a CP-even or CP-odd Higgs boson lighter than twice
+    a down-type quark mass (e.g. below 2 m_b) to that quark; it is now
+    the tree-level coupling, as for up-type quarks;
+  - the h -> WW and h -> ZZ couplings when, with ``FlexibleDecay[4] =
+    1``, the decay is switched off because the off-shell W or Z could
+    decay into BSM particles (e.g. a light neutralino).  The coupling is
+    now taken from the width with SM final states, and the switched-off
+    channel is reported in ``DCINFO``.
+
 * [commit XXXXXXXXX]: Lines of the SLHA output longer than 199
   characters were cut, together with their line break, so that the next
   entry continued on the same line and was lost to SLHA readers.  This
