@@ -496,10 +496,15 @@ Result forge(
       }
    } else {
       // leading order of each coefficient: tree level if present, otherwise
-      // one loop (the one-loop part of a coefficient with a tree-level part
-      // is an incomplete next-to-leading order correction)
+      // one loop (the one-loop four-fermion part of a coefficient with a
+      // tree-level part is an incomplete next-to-leading order correction).
+      // The photon penguin is added in both cases: it is UV finite and gauge
+      // independent by itself, and it is the same for both lepton
+      // chiralities, so choosing it per element of the chiral basis would
+      // put half of it into C10 (e.g. S3 with tree-level V_LL and a photon
+      // penguin from other couplings).
       for (int i = 0; i < number_of_operators; i++) {
-         CXY[i] = at_tree_level(i) ? tree[i] : loop[i];
+         CXY[i] = at_tree_level(i) ? tree[i] - photon_l[i] : loop[i];
       }
    }
 

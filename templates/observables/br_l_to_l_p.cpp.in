@@ -259,7 +259,8 @@ constexpr double tree_level_threshold = 1e-6;
  * Coefficients of L = sum C_XY (lbar' Gamma_X l)(qbar Gamma_Y q) for one
  * quark: -npf (see the G4 convention in DLToDLCoefficients), plus the photon penguin
  * at one loop; at the leading order the tree level is used for each
- * coefficient where it is present, otherwise one loop.
+ * coefficient where it is present, otherwise one loop; the photon penguin is
+ * added in both cases.
  */
 template <class Q, class Photon, npf_function npf_tree, npf_function npf_loop, int levels>
 Operators coefficients(const @ModelName@_mass_eigenstates& model, int li, int lo, int g,
@@ -267,8 +268,10 @@ Operators coefficients(const @ModelName@_mass_eigenstates& model, int li, int lo
 {
    const Operators tree = - fix_tensors_sign<npf_tree>(model, li, lo, g);
    Operators loop = - fix_tensors_sign<npf_loop>(model, li, lo, g);
+   Operators photon_q = Operators::Zero();
    if constexpr ((levels & one_loop) != 0) {
-      loop -= embed_photon<Q, Photon>(model, form_factors, g);
+      photon_q = embed_photon<Q, Photon>(model, form_factors, g);
+      loop -= photon_q;
    }
 
    if constexpr (levels == tree_level) {
@@ -279,8 +282,12 @@ Operators coefficients(const @ModelName@_mass_eigenstates& model, int li, int lo
 
    const double loop_scale = loop.abs().maxCoeff();
    Operators res;
+   // The photon penguin is added also to coefficients with a tree-level part:
+   // it is UV finite and gauge independent by itself and the same for both
+   // quark chiralities, so choosing it per element of the chiral basis would
+   // split it between the vector and axial-vector couplings.
    for (int i = 0; i < number_of_operators; i++) {
-      res[i] = std::abs(tree[i]) > tree_level_threshold * loop_scale ? tree[i] : loop[i];
+      res[i] = std::abs(tree[i]) > tree_level_threshold * loop_scale ? tree[i] - photon_q[i] : loop[i];
    }
    return res;
 }
