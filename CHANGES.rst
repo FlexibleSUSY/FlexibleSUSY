@@ -411,6 +411,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Installing the dependencies with Conan, as
+  described in the README, failed: ``conanfile.txt`` was written for
+  Conan 1, while ``pip install conan`` installs Conan 2 since 2023.  It
+  now works with Conan 2 (``conan install . --build=missing -pr:h
+  ./conan_profile``) and installs Boost 1.83, Eigen 3.4, GM2Calc 2.3.1 and
+  TSIL 1.45; ``configure`` finds them as before.  Before running the
+  tests or programs, ``source conanrun.sh`` adds the libraries to the
+  library path.  LoopTools, COLLIER and Himalaya, which the README listed
+  too, are not available in Conan's package index.
+
 * [commit XXXXXXXXX]: In the models with a CKM matrix (CMSSMCKM,
   MRSSM2, MRSSM2CKM), the flavour-violating soft-breaking inputs
   (off-diagonal entries of ``MSQ2IN``, ``MSU2IN``, ``MSD2IN``,
@@ -441,6 +451,24 @@ Fixed bugs
   of a leptoquark model a neutrino loop gave C10(b s e e) = -0.28 at
   Q = M_Z instead of 0.  They now agree with COLLIER.  Results with
   COLLIER or LoopTools don't change.
+
+* [commit e119023db]: The NPointFunctions observables (l -> 3l',
+  mu-e conversion) took the momentum of the Higgs or gauge boson that
+  connects a self-energy on an external leg to the other fermion line
+  from the external fermion's mass, which differs between the two legs.
+  The UV divergences of these diagrams then didn't cancel completely, by
+  a relative amount of about (m_1^2 - m_2^2)/m_h^2 of the two external
+  fermions.  For leptons this is below 1e-6 (or 2e-4 with a tau) of the
+  scalar contributions and has no visible effect; for quarks (b -> s)
+  it gave UV-divergent scalar coefficients.  The boson now carries zero
+  momentum, as in the other diagrams.
+
+* [commit e119023db]: Changes of the NPointFunctions code or of an
+  observable's settings in ``meta/`` didn't invalidate the amplitudes
+  cached in ``Output/<model>/.../NPointFunctions/``, so after an update
+  of FlexibleSUSY the code generation could reuse amplitudes computed by
+  the old version.  The cache now depends on the modification time of
+  these files.
 
 * [commit XXXXXXXXX]: The two-scale and semi-analytic solvers could stop
   before the flavour structure of the Yukawa matrices had converged,

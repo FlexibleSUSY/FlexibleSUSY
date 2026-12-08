@@ -241,9 +241,9 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
       std::complex<double>{3.05129046E-03, -9.13915613E-10},  // C10
       std::complex<double>{7.04410187E-04, -8.19654950E-10},  // C10'
       std::complex<double>{4.10353012E-03, 5.20276584E-11},   // CS
-      std::complex<double>{1.06977738E-04, 5.30590584E-13},   // CS'
+      std::complex<double>{1.06990153E-04, 5.30590584E-13},   // CS'
       std::complex<double>{-4.07912284E-03, -5.59862880E-11}, // CP
-      std::complex<double>{1.06361824E-04, 6.31344265E-13},   // CP'
+      std::complex<double>{1.06373922E-04, 6.31344265E-13},   // CP'
    };
    // The imaginary parts (from the CKM phase, 1e-8 of the real parts here)
    // are compared relative to the modulus: they are sensitive to the
