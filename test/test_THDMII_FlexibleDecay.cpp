@@ -304,6 +304,23 @@ Block UERMIX
    BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_Ah_to_barFuFu(&m, 1, 1, 1),
                               5.1697352441808561e-06, 2e-16);
 
+   // h -> gluon gluon: the QCD corrections are calculated with the top
+   // quark integrated out (5 light flavours), so they must not depend on
+   // whether the decaying scalar is heavier than the top quark
+   {
+      softsusy::QedQcd qedqcd_light_top(qedqcd);
+      softsusy::QedQcd qedqcd_heavy_top(qedqcd);
+      qedqcd_light_top.setMass(softsusy::mTop, 120.);
+      qedqcd_heavy_top.setMass(softsusy::mTop, 130.);
+      THDMII_decays decays_light_top(m, qedqcd_light_top, physical_input,
+                                     flexibledecay_settings);
+      THDMII_decays decays_heavy_top(m, qedqcd_heavy_top, physical_input,
+                                     flexibledecay_settings);
+      BOOST_CHECK_CLOSE_FRACTION(
+         decays_light_top.partial_width_hh_to_VGVG(&m, 0),
+         decays_heavy_top.partial_width_hh_to_VGVG(&m, 0), 1e-15);
+   }
+
    // -----------------------------------------------------
    // decays without higher-order SM corrections
 

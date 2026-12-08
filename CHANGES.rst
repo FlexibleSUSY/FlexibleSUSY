@@ -313,6 +313,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleDecay: the higher-order QCD corrections to
+  the decay of a CP-even scalar into two gluons were calculated with 6
+  instead of 5 light quark flavours when the scalar is heavier than the
+  top quark, although they are calculated with the top quark integrated
+  out.  This made the width too small by about 2.5% for scalar masses
+  between the top mass and about 280 GeV (above that, these corrections
+  aren't applied).  The decays of CP-odd scalars and of the SM-like Higgs
+  boson weren't affected.
+
 * [commit XXXXXXXXX]: Lines of the SLHA output longer than 199
   characters were cut, together with their line break, so that the next
   entry continued on the same line and was lost to SLHA readers.  This
