@@ -76,7 +76,8 @@ Install required libraries and packages (if not already done)
 .. code-block:: shell
 
     pip install conan
-    conan install . --build=missing
+    conan profile detect
+    conan install . --build=missing -pr:h ./conan_profile
     sudo apt-get install libgsl-dev
     ./install-sarah
 
@@ -150,23 +151,42 @@ default, so they are passed to ``configure``:
        --with-eigen-incdir="$(brew --prefix eigen)/include/eigen3" \
        --with-gsl-config="$(brew --prefix gsl)/bin/gsl-config"
 
-The required and optional libraries Boost_, `Eigen 3`_, GM2Calc_,
-LoopTools_, Himalaya_ and TSIL_ can be also installed using the Conan_
-package manager.  If not already installed, Conan can be installed
-with pip
+The required and optional libraries Boost_, `Eigen 3`_, GM2Calc_ and
+TSIL_ can be also installed using the Conan_ package manager (version
+2).  If not already installed, Conan can be installed with pip
 
 .. code-block:: shell
 
     pip install conan
+    conan profile detect
 
-To install the libraries required by FlexibleSUSY, run
+To install these libraries, run in the FlexibleSUSY directory
 
 .. code-block:: shell
 
-    conan install . --build=missing
+    conan install . --build=missing -pr:h ./conan_profile
 
-The `GNU scientific library`_ can currently not be installed via
-Conan_.
+The profile ``conan_profile`` adds settings that some of the packages
+need to build with current compilers.  The libraries are
+installed as shared libraries, so before running FlexibleSUSY's tests
+or programs, add them to the library path with
+
+.. code-block:: shell
+
+    source conanrun.sh
+
+On macOS, ``DYLD_LIBRARY_PATH``, which ``conanrun.sh`` sets, is
+removed from the environment of system programs such as ``make`` and
+``/bin/sh``, so the tests run by ``make`` don't find the Boost
+libraries.  Build with the path to them stored in the programs
+instead:
+
+.. code-block:: shell
+
+    make CXX="clang++ -Wl,-rpath,$(PKG_CONFIG_PATH=. pkg-config --variable=libdir boost)"
+
+The `GNU scientific library`_, LoopTools_, COLLIER_ and Himalaya_
+must be installed in another way.
 
 If the required libraries are installed via Conan or the operating
 system's package manager, they will be found automatically by
@@ -231,6 +251,10 @@ Building a FlexibleSUSY model
    of your model (e.g. MSSM, NMSSM, etc.).  Note, that there are
    already plenty of pre-installed model files in FlexibleSUSY's and
    SARAH's model directories that can be used.
+
+   With `Claude Code`_, the SARAH and FlexibleSUSY model files of a new
+   model can be created interactively from a physics description, see
+   `Creating a model with Claude Code`_.
 
 1. Create a new or re-initialize an existing FlexibleSUSY model
 
@@ -695,11 +719,20 @@ additional libraries will be used
 .. code-block:: shell
 
     LDFLAGS = -static
-    LDLIBS  = -ldl
+    LDLIBS  = -lquadmath -ldl
 
 These linker-specific flags and additional libraries can be
 overwritten using ``--with-static-ldflags=`` and
 ``--with-static-ldlibs=``
+
+Static linking needs the static versions (``lib<name>.a``) of all
+libraries the executables use, including the C library, GSL and,
+if enabled, SQLite.  Many distributions don't install them by
+default or don't ship them at all, so ``configure`` links a test
+program statically and stops with the names of the missing libraries
+if that fails.  The Lilith interface can't be used with
+``--enable-static``, because its embedded Python loads modules as
+shared libraries.
 
 Example
 
@@ -783,9 +816,6 @@ or
 .. code-block:: shell
 
     ./configure --with-loop-libraries=looptools
-
-If LoopTools has been installed via Conan_, the configure will
-automatically find the paths to the LoopTools library.
 
 To use the LoopTools library and header files from a specific
 directory, run ``configure`` via
@@ -1076,6 +1106,7 @@ Further reading
 * `SLHA input parameters`_
 * `Observables`_
 * `Neutral gauge bosons in models with an extra U(1)`_
+* `Running faster: settings for parameter scans`_
 
 
 References
@@ -1102,11 +1133,14 @@ References
 .. _nlohmann: https://github.com/nlohmann/json
 
 .. _`FlexibleSUSY model file`: doc/model_file.rst
+.. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
+.. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst
 .. _`Observables`: doc/observables.rst
 .. _`Neutral gauge bosons in models with an extra U(1)`: doc/extra_u1_gauge_bosons.rst
+.. _`Running faster: settings for parameter scans`: doc/performance.rst
 
 .. [hep-ph:0104145] `CPC 143 (2002) 305-331 <https://inspirehep.net/record/555481>`_ [`arxiv:hep-ph/0104145 <http://arxiv.org/abs/hep-ph/0104145>`_]
 .. [0909.2863] `CPC 181 (2010) 1077-1086 <https://inspirehep.net/record/831371>`_ [`arxiv:0909.2863 <http://arxiv.org/abs/0909.2863>`_]
