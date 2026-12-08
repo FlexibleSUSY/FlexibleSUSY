@@ -210,6 +210,21 @@ Module[{kernels = {}, attempt = 0, maxAttempts = 30, wait = 10},
 ];
 LaunchSubkernel // secure;
 
+CheckFeynArtsNames::errName = "The SARAH model has the field or real variable(s) `1`, named like \
+FeynArts' field heads S, F, V, U, T. SARAH's FeynArts model file is then wrong (e.g. a real field S \
+removes the conjugation of every FeynArts scalar S[n]), and so are the NPointFunctions observables \
+(BrLTo3L, LToLConversion, ...). Rename the field(s) in the SARAH model.";
+CheckFeynArtsNames[] :=
+Module[{faHeads = {"S", "F", "V", "U", "T"}, names},
+   names = Join[
+      Flatten@Table[First /@ SARAH`Particles@states, {states, SARAH`NameOfStates}],
+      Flatten@{SARAH`realVar}
+   ];
+   names = Select[DeleteDuplicates@names, MatchQ[#, _Symbol] && MemberQ[faHeads, SymbolName@#]&];
+   Utils`AssertOrQuit[names === {}, CheckFeynArtsNames::errName, SymbolName /@ names];
+];
+CheckFeynArtsNames // secure;
+
 NPointFunction::errOption = "Value `1` for `2` option must match any from `3`.";
 NPointFunction::errModelFile = "The FeynArts model file `1` was not created.";
 NPointFunction[
@@ -222,6 +237,7 @@ Module[{
       particleNamespaceFile, kernel, currentDirectory,
       npf, metaInfo = {{inFields, outFields}, {opts}}
    },
+   CheckFeynArtsNames[];
    {npfDir, fcDir, faModel, particleNamesFile, particleNamespaceFile} = OutputPaths[];
    If[DirectoryQ@npfDir === False, CreateDirectory@npfDir];
    If[Utils`FSGetOption[{opts}, UseCache],
