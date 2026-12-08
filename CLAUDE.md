@@ -215,9 +215,12 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   The spectrum (self-energies, tadpoles, `weinberg_angle`) uses the same library as the
   observables and decays, so a library-level change (e.g. of the UV constant Delta)
   also moves the DR-bar/pole-mass point.
-- **Observables that re-solve the model:** `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
-  run a copy of the model to M_SUSY and call `solve_ewsb()` with the model's EWSB loop
-  order, so they depend on loop tadpoles, not only on their own amplitudes.
+- **Scale of a_l and the LFV observables:** `AMM`, `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
+  are calculated at the mass of the lightest charged BSM particle (`AMM`AMMGetMLCP`), with one run
+  model shared by all of them (`<M>_amm::run_to_amm_scale()`, `RunToAMMScale` in `meta/Observables.m`):
+  RG running, then tree-level DR-bar masses. They don't re-solve the EWSB there: tree-level masses
+  must come from the DR-bar parameters, not from a solution with loop tadpoles (bug fixed 2026-12;
+  before, the LFV observables did, which shifted mu in the MSSM).
 - **Loop-induced decays are only calculated with Collier or LoopTools.** With softsusy or fflite
   (or without Collier/LoopTools configured) the other decays are calculated, the loop-induced
   channels are skipped (a warning in DCINFO; generated code: `loop_library_for_loop_decays()` around

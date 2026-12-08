@@ -237,7 +237,11 @@ New features
   change.  The new functions ``<Model>_amm::run_to_amm_scale()``,
   ``calculate_amm_at_amm_scale()`` and
   ``calculate_amm_uncertainty_at_amm_scale()`` calculate several a_l
-  from one run model.
+  from one run model.  The lepton flavour violating observables
+  l -> l' gamma, l -> 3l' and l -> l' conversion, calculated at the same
+  scale, now share this run model too (see the fix below); the generated
+  LFV functions take an optional last argument ``run_to_msusy``
+  (default ``true``).
 
 * The programs are no longer linked with the Python library when Lilith
   is not enabled (Lilith is the only part of FlexibleSUSY that embeds
@@ -312,6 +316,20 @@ New features
 
 Fixed bugs
 ----------
+
+* [commit XXXXXXXXX]: l -> l' gamma (``BrLToLGamma``), l -> 3l'
+  (``BrLTo3L``) and l -> l' conversion (``LToLConversion``) solved the
+  electroweak symmetry breaking conditions again, with loop tadpoles, at
+  the scale of their calculation (the mass of the lightest charged BSM
+  particle), and used the result in the tree-level masses of their loop
+  diagrams.  In models whose EWSB output parameters are not the soft
+  Higgs masses, e.g. the MSSM with mu and B mu as output, this changed
+  mu (by 0.3% at an MSSM test point) and with it the chargino,
+  neutralino and sfermion masses, so these observables used a different
+  mu than the anomalous magnetic moments and the rest of the output:
+  BR(mu -> e gamma) changed by up to 2% per class of diagrams at that
+  point.  They now use the DR-bar parameters at that scale as they are,
+  like the anomalous magnetic moments.
 
 * [commit XXXXXXXXX]: l -> 3l' (``BrLTo3L``) and mu -> e conversion
   (``LToLConversion``) left out all diagrams with a W or Z boson in the
