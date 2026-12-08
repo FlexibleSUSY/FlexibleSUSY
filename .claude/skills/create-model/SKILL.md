@@ -132,7 +132,7 @@ Report what was checked and what wasn't:
 ## Pitfalls
 
 - **Patterns in SARAH:** `conj[_]` and `bar[_]` evaluate inside patterns. Use `HoldPattern` in any Mathematica you write against SARAH's output.
-- **Field names:** don't name a SARAH field `S`, `F`, `V`, `U` or `T` (FeynArts' field heads): the FeynArts model file SARAH writes for the NPointFunctions observables (`BrLTo3L`, `LToLConversion`) is then wrong, and the code generation stops with an error.
+- **Field names:** don't name a SARAH field `S`, `F`, `V`, `U` or `T` (FeynArts' field heads): the FeynArts model file SARAH writes for the NPointFunctions observables (`BrLTo3L`, `LToLConversion`) would be wrong, so the code generation stops with an error (real gauge-eigenstate components with these names, such as the singlet `S` of ScalarLeptoquarks, are handled).
 - **Global symmetries:** a symmetry that some term breaks counts as broken. FlexibleSUSY then generates decays it would forbid, which cost time but give zero widths.
 - **Models sharing a SARAH model** must not be generated in parallel: they share SARAH's cache in `Output/<SARAHModel>/`.
 - **Generated code:** never edit the files in `models/<Model>/` to fix the model. Change the SARAH or model file and regenerate.

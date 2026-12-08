@@ -324,8 +324,12 @@ Fixed bugs
   (``BrLTo3L``, ``LToLConversion``, ``BrDLToDL``) were wrong without
   any warning: in ScalarLeptoquarks the leptoquark contributions were
   missing entirely (tree-level mu -> e conversion rate 0, at one loop
-  only the photon penguin).  The code generation now stops with an
-  error that names the field, which must be renamed in the SARAH
+  only the photon penguin).  These observables are now correct in
+  ScalarLeptoquarks, also when the model was generated before: the
+  FeynArts model file is written again.  A SARAH model with a field
+  (rather than a real gauge-eigenstate component) of such a name still
+  can't be used with these observables: the code generation stops with
+  an error that names the field, which must be renamed in the SARAH
   model.  Models without these observables, including the shipped
   ScalarLeptoquarks model file, are not affected.
 

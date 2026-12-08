@@ -31,6 +31,13 @@ MakeModelFile[sarahInputDirs_, sarahOutputDir_, sarahStartArguments:{__String}, 
    SARAH`SARAH@SARAH`OutputDirectory = sarahOutputDir;
    (* the model was already initialized in the main kernel: don't print it again *)
    Block[{Print}, SARAH`Start @@ sarahStartArguments];
+   (* SARAH's conj[x] is x when x or its head is in realVar.  A real field of
+      another eigenstate set named like a FeynArts field head, such as the
+      gauge-eigenstate singlet S of ScalarLeptoquarks, would therefore drop the
+      conjugation of every FeynArts scalar S[n] in the model file. Fields of the
+      eigenstates used here can't have such names (CheckFeynArtsNames). *)
+   SARAH`realVar = DeleteCases[SARAH`realVar,
+      s_Symbol /; MemberQ[{"S", "F", "V", "U", "T"}, SymbolName@s]];
    SA`CurrentStates = eigenstates;
    SARAH`InitVertexCalculation[eigenstates, False];
    SARAH`partDefinition = SARAH`ParticleDefinitions@eigenstates;

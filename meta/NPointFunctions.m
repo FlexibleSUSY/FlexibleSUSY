@@ -210,17 +210,15 @@ Module[{kernels = {}, attempt = 0, maxAttempts = 30, wait = 10},
 ];
 LaunchSubkernel // secure;
 
-CheckFeynArtsNames::errName = "The SARAH model has the field or real variable(s) `1`, named like \
-FeynArts' field heads S, F, V, U, T. SARAH's FeynArts model file is then wrong (e.g. a real field S \
-removes the conjugation of every FeynArts scalar S[n]), and so are the NPointFunctions observables \
-(BrLTo3L, LToLConversion, ...). Rename the field(s) in the SARAH model.";
+(* heads of FeynArts' fields; MakeModelFile.m has its own copy (it runs in a subkernel) *)
+$FeynArtsHeads = {"S", "F", "V", "U", "T"};
+CheckFeynArtsNames::errName = "The SARAH model has the field(s) `1`, named like FeynArts' field \
+heads S, F, V, U, T. SARAH's FeynArts model file would be wrong, and so would the NPointFunctions \
+observables (BrLTo3L, LToLConversion, ...). Rename the field(s) in the SARAH model.";
 CheckFeynArtsNames[] :=
-Module[{faHeads = {"S", "F", "V", "U", "T"}, names},
-   names = Join[
-      Flatten@Table[First /@ SARAH`Particles@states, {states, SARAH`NameOfStates}],
-      Flatten@{SARAH`realVar}
-   ];
-   names = Select[DeleteDuplicates@names, MatchQ[#, _Symbol] && MemberQ[faHeads, SymbolName@#]&];
+Module[{names},
+   names = Flatten@Table[First /@ SARAH`Particles@states, {states, SARAH`NameOfStates}];
+   names = Select[DeleteDuplicates@names, MatchQ[#, _Symbol] && MemberQ[$FeynArtsHeads, SymbolName@#]&];
    Utils`AssertOrQuit[names === {}, CheckFeynArtsNames::errName, SymbolName /@ names];
 ];
 CheckFeynArtsNames // secure;
@@ -244,7 +242,11 @@ Module[{
       npf = GetCache[inFields, outFields, npfDir, metaInfo];
       If[npf =!= Null, Return@npf];
    ];
-   If[FileExistsQ[faModel <> ".mod"] === False,
+   (* a model file written by an older MakeModelFile.m may be wrong (e.g. without the conjugated
+      scalars of ScalarLeptoquarks), so it is written again *)
+   If[FileExistsQ[faModel <> ".mod"] === False ||
+      AbsoluteTime@FileDate[faModel <> ".mod", "Modification"] <
+      AbsoluteTime@FileDate[FileNameJoin@{FlexibleSUSY`$flexiblesusyMetaDir, "NPointFunctions", "MakeModelFile.m"}, "Modification"],
       kernel = LaunchSubkernel[];
       WriteModelFile@kernel;
       CloseKernels@kernel;
