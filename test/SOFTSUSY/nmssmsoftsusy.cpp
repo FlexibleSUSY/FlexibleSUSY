@@ -175,9 +175,12 @@ void NmssmSoftsusy::doTadpoles(double mt, double sinthDRbar) {
       tausqtad_(&rmtausq, &mAsq, &msnusq, &mstau1sq, &mstau2sq, &sintau, 
         	&costau, &scalesq, &amu, &tanb, &vev2, &s1tau, &s2tau);
       
-      //rescale T1 to get TS
+      //rescale T1 to get TS from O(at as) and T2 to get TS from
+      //O(ab as): the potential depends on S only through mu_eff H_d
+      //(stop mixing) and mu_eff H_u (sbottom mixing), respectively
+      //(was s1b, i.e. the H_d tadpole, for O(ab as))
       double sss = s1s * sqr(vev * cos(atan(tanb)) / s);
-      double ssb = s1b * sqr(vev * sin(atan(tanb)) / s);
+      double ssb = s2b * sqr(vev * sin(atan(tanb)) / s);
 
       if (!testNan(s1s * s1t * s1b * s1tau * s2s * s2t * s2b * s2tau 
                    * sss * ssb)) {

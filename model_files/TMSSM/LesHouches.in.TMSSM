@@ -30,7 +30,7 @@ Block MINPAR                 # Input parameters
     1   400                  # m0
     2   200                  # m12
     3   2                    # TanBeta
-    4   1                    # SignMu
+    4   1                    # sign(mu_eff), mu_eff = mu + lambda vT/2
     5   -500                 # Azero
     6   1000                 # MTinput
 Block EXTPAR

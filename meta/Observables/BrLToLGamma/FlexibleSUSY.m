@@ -3,7 +3,7 @@ Begin@"FlexibleSUSY`Private`";
 WriteClass[obs:FlexibleSUSYObservable`BrLToLGamma, slha_, files_] :=
 Module[{
       observables = DeleteDuplicates@Cases[Observables`GetRequestedObservables@slha, _obs],
-      LToLGammaFields, properStates, wrongFields,
+      LToLGammaFields,
       prototypes = "", definitions = ""
    },
 
@@ -14,20 +14,7 @@ Module[{
       }
    ];
 
-   properStates = Cases[
-      LToLGammaFields,
-      Rule[a_?IsLepton, {b_?IsLepton, c_ /; c === GetPhoton[]}] -> (a -> {b, c})
-   ];
-   wrongFields = Complement[LToLGammaFields, properStates];
-   If[wrongFields =!= {},
-      Utils`FSFancyWarning[
-         "BrLToLGamma works only for leptons and a photon.",
-         " Removing requested process(es): ",
-         Riffle[ToString/@wrongFields, ", "]
-      ];
-      LToLGammaFields = properStates;
-   ];
-
+   (* the fields are checked by Observables`CheckObservables *)
    If[LToLGammaFields =!= {},
       Utils`PrintHeadline["Creating " <> SymbolName@obs <> " class ..."];
 

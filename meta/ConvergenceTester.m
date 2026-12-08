@@ -38,6 +38,8 @@ CountNumberOfParameters[parameter_[__]] :=
 CountNumberOfParameters[parameter_] :=
     If[Parameters`IsRealParameter[parameter], 1, 2] * (Times @@ Parameters`GetParameterDimensions[parameter]);
 
+CountNumberOfParameters[RelDiffNorm[_]] := 1;
+
 (* Maps tensor indices to linear space *)
 IndexMapping[{_}, {i1_String}] :=
     i1;
@@ -62,6 +64,12 @@ CalcDifference[FlexibleSUSY`M[particle_], offset_Integer, diff_String] :=
               result = result <> IndentText[body] <> "\n}\n";
              ];
            Return[result];
+          ];
+
+CalcDifference[RelDiffNorm[parameter_], offset_Integer, diff_String] :=
+    Module[{parStr = ToValidCSymbolString[parameter]},
+           diff <> "[" <> ToString[offset] <> "] = " <>
+           "RelDiffNorm(OLD(" <> parStr <> "),NEW(" <> parStr <> "));\n"
           ];
 
 CalcDifference[parameter_[], offset_Integer, diff_String] :=
@@ -126,8 +134,19 @@ CreateCompareFunction[crit_ /; crit === Automatic] :=
              ];
            particles = Select[particles, (!TreeMasses`IsMassless[#] && !IsGhost[#] && !IsGoldstone[#])&];
            particles = FlexibleSUSY`M /@ particles;
-           CreateCompareFunction[particles]
+           CreateCompareFunction[Join[particles, GetYukawaMatricesToCompare[]]]
           ];
+
+(* The Yukawa matrices are compared as well, because the masses don't
+   change with the flavour structure (mixing of the quarks and
+   leptons), which can converge more slowly, e.g. through
+   tan(beta)-enhanced flavour-violating threshold corrections.  They
+   are compared by their relative change in the Frobenius norm, which
+   isn't affected by the rounding noise of small entries. *)
+GetYukawaMatricesToCompare[] :=
+    RelDiffNorm /@ Select[{SARAH`UpYukawa, SARAH`DownYukawa, SARAH`ElectronYukawa},
+                          (Parameters`IsModelParameter[#] &&
+                           Length[Parameters`GetParameterDimensions[#]] == 2)&];
 
 CreateCompareFunction[parameters_List] :=
     Module[{result, numberOfParameters, i, offset = 0},

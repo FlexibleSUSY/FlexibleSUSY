@@ -5,6 +5,8 @@
 #include "spectrum_generator_settings.hpp"
 #include "error.hpp"
 
+#include <string>
+
 using namespace flexiblesusy;
 
 BOOST_AUTO_TEST_CASE( test_get )
@@ -245,4 +247,22 @@ BOOST_AUTO_TEST_CASE( test_set_invalid )
    BOOST_CHECK_THROW(s.set(Spectrum_generator_settings::higgs_4loop_correction_at_as3, -1), flexiblesusy::Error);
    BOOST_CHECK_THROW(s.set(Spectrum_generator_settings::higgs_4loop_correction_at_as3, 0.1), flexiblesusy::Error);
 
+}
+
+BOOST_AUTO_TEST_CASE(test_inconsistency_warnings)
+{
+   Spectrum_generator_settings s;
+
+   // default settings are consistent
+   BOOST_CHECK(get_inconsistency_warnings(s).empty());
+
+   s.set(Spectrum_generator_settings::pole_mass_loop_order, 2);
+   s.set(Spectrum_generator_settings::ewsb_loop_order, 2);
+   BOOST_CHECK(get_inconsistency_warnings(s).empty());
+
+   s.set(Spectrum_generator_settings::ewsb_loop_order, 1);
+   const auto warnings = get_inconsistency_warnings(s);
+   BOOST_REQUIRE_EQUAL(warnings.size(), 1);
+   BOOST_CHECK(warnings[0].find("FlexibleSUSY[4] = 2") != std::string::npos);
+   BOOST_CHECK(warnings[0].find("FlexibleSUSY[5] = 1") != std::string::npos);
 }

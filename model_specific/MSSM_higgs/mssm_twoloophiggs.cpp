@@ -22,6 +22,7 @@
 #include "Li2.hpp"
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <utility>
 
 #ifdef ENABLE_THREADS
@@ -52,14 +53,15 @@ double phi(double x, double y, double z)
    const double xp = 0.5 * (1 + (u - v) - lambda);
    const double xm = 0.5 * (1 - (u - v) - lambda);
 
-   return 1./lambda * (2*logabs(xp)*logabs(xm) - logabs(u)*logabs(v) -
-                       2*(Li2(xp) + Li2(xm)) + M_PI*M_PI/3.);
+   return 1. / lambda *
+          (2 * logabs(xp) * logabs(xm) - logabs(u) * logabs(v) -
+           2 * (Li2(xp) + Li2(xm)) + std::numbers::pi * std::numbers::pi / 3.);
 }
 
 /// First derivative of phi[t,T,g] w.r.t. T
 double dphi_010(double t, double T, double g)
 {
-   constexpr double Pi2 = M_PI * M_PI;
+   constexpr double Pi2 = std::numbers::pi * std::numbers::pi;
    const double g2 = sqr(g);
    const double abbr = (-4*t*T)/g2 + sqr(1 - t/g - T/g);
    const double rabbr = sqrtabs(abbr);
@@ -315,7 +317,7 @@ double self_energy_pseudoscalar_2loop_at_as_mssm_with_tadpoles_mst1_eq_mst2(
    double sxt, double cxt, double scale2, double mu,
    double tanb, double vev2, double gs)
 {
-   constexpr double Pi2 = M_PI * M_PI;
+   constexpr double Pi2 = std::numbers::pi * std::numbers::pi;
    const double g = sqr(mg);
    const double g2 = sqr(g);
    const double q = scale2;

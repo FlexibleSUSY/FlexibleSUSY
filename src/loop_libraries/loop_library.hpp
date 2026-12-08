@@ -20,7 +20,9 @@
 #define LOOP_LIBRARY_H
 
 #include "loop_library_interface.hpp"
+#include <atomic>
 #include <memory>
+#include <mutex>
 
 namespace flexiblesusy
 {
@@ -34,9 +36,13 @@ public:
    static looplibrary::Loop_library_interface& get();
 
 private:
-   static Library type_;
+   /// type of the library; set after lib_, so that a thread that
+   /// reads a type other than Undefined finds lib_ initialized
+   static std::atomic<Library> type_;
    static std::unique_ptr<looplibrary::Loop_library_interface> lib_;
+   static std::mutex mutex_; ///< serializes the initialization
    static void set_default();
+   static void set_unlocked(int);
 
    Loop_library() {}
    Loop_library(Loop_library const&);

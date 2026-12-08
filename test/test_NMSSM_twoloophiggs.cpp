@@ -49,6 +49,20 @@ Eigen::Matrix3d pseudoscalar_ab_as(const Point& p)
          p.scale2, 1. / p.tanb, p.vev2, p.lam, p.svev(), p.as);
 }
 
+Eigen::Matrix3d higgs_at_as(const Point& p)
+{
+   return nmssm_twoloophiggs::self_energy_higgs_2loop_at_as_nmssm(
+      p.mt, p.mg, p.mst12, p.mst22, p.sxt, std::sqrt(1. - p.sxt * p.sxt),
+      p.scale2, p.tanb, p.vev2, p.lam, p.svev(), p.as, p.mu);
+}
+
+Eigen::Matrix3d higgs_ab_as_with_tadpoles_added(const Point& p)
+{
+   return nmssm_twoloophiggs::self_energy_higgs_2loop_ab_as_nmssm(
+      p.mb, p.mg, p.msb12, p.msb22, p.sxb, std::sqrt(1. - p.sxb * p.sxb),
+      p.scale2, 1. / p.tanb, p.vev2, p.lam, p.svev(), p.as, p.mu);
+}
+
 Eigen::Matrix3d higgs_ab_as(const Point& p)
 {
    return nmssm_twoloophiggs::self_energy_higgs_2loop_ab_as_nmssm_with_tadpoles(
@@ -150,6 +164,51 @@ BOOST_AUTO_TEST_CASE(test_mssm_limit)
                                        1e-6);
             BOOST_CHECK_CLOSE_FRACTION(a.dot(pseudoscalar_ab_as(p) * a), dma2_b,
                                        1e-6);
+         }
+      }
+   }
+}
+
+// At O(at as) (O(ab as)) the effective potential depends on S only through
+// mu_eff H_d (mu_eff H_u), i.e. through the stop (sbottom) mixing. Hence the
+// tadpoles T_i = (1/v_i) dV/dv_i obey vS^2 T_S = vd^2 T_d (vu^2 T_u), and the
+// second derivatives that FlexibleSUSY adds to the CP-even mass matrix
+// (tadpole-subtracted matrix + tadpoles) obey
+// d^2V/dS^2 = (vd/vS)^2 d^2V/dHd^2 ((vu/vS)^2 d^2V/dHu^2).
+BOOST_AUTO_TEST_CASE(test_singlet_tadpole)
+{
+   for (const double lam : {0.3, -0.3}) {
+      for (const double mu : {150., -150.}) {
+         Point p;
+         p.lam = lam;
+         p.mu = mu;
+         const double gs = std::sqrt(4. * std::numbers::pi * p.as);
+         const double cb = 1. / std::sqrt(1. + p.tanb * p.tanb);
+         const double vd = std::sqrt(p.vev2) * cb;
+         const double vu = std::sqrt(p.vev2) * p.tanb * cb;
+         const double vs = std::numbers::sqrt2 * p.svev();
+
+         const Eigen::Vector3d tt =
+            nmssm_twoloophiggs::tadpole_higgs_2loop_at_as_nmssm(
+               p.mt * p.mt, p.mg, p.mst12, p.mst22, p.sxt,
+               std::sqrt(1. - p.sxt * p.sxt), p.scale2, p.mu, p.tanb, p.vev2,
+               gs, p.svev());
+         const Eigen::Vector3d tb =
+            nmssm_twoloophiggs::tadpole_higgs_2loop_ab_as_nmssm(
+               p.mb * p.mb, p.mg, p.msb12, p.msb22, p.sxb,
+               std::sqrt(1. - p.sxb * p.sxb), p.scale2, p.mu, 1. / p.tanb,
+               p.vev2, gs, p.svev());
+         const Eigen::Matrix3d st = higgs_at_as(p);
+         const Eigen::Matrix3d sb = higgs_ab_as_with_tadpoles_added(p);
+
+         BOOST_TEST_CONTEXT("lambda = " << lam << ", mu = " << mu)
+         {
+            BOOST_CHECK_CLOSE_FRACTION(vs * vs * tt(2), vd * vd * tt(0), 1e-12);
+            BOOST_CHECK_CLOSE_FRACTION(vs * vs * tb(2), vu * vu * tb(1), 1e-12);
+            BOOST_CHECK_CLOSE_FRACTION(vs * vs * st(2, 2), vd * vd * st(0, 0),
+                                       1e-10);
+            BOOST_CHECK_CLOSE_FRACTION(vs * vs * sb(2, 2), vu * vu * sb(1, 1),
+                                       1e-10);
          }
       }
    }
