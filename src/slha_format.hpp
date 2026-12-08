@@ -19,7 +19,10 @@
 #ifndef SLHA_FORMAT_H
 #define SLHA_FORMAT_H
 
+#include <cstddef>
+#include <cstdio>
 #include <string>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -48,163 +51,108 @@ extern const char * const format_total_width;
 /// SLHA line formatter for the EFFECTIVECOUPLINGS block
 extern const char * const format_effectivecouplings;
 
-namespace {
-   /// maximum line length in SLHA output
-   constexpr unsigned SLHA_MAX_LINE_LENGTH = 200;
-} // namespace
+/**
+ * Formats one line of SLHA output with printf-style format and arguments.
+ * The line is never cut: the SLHA standard (hep-ph/0311123, Section 3)
+ * limits neither the line length nor the length of strings, and a cut
+ * line would lose its newline and run into the next entry.
+ */
+template <typename... Args>
+std::string format_slha_line(const char* format, Args... args)
+{
+   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): printf formats
+   const int n = std::snprintf(nullptr, 0, format, args...);
+   if (n <= 0) {
+      return {};
+   }
+   std::vector<char> buf(static_cast<std::size_t>(n) + 1);
+   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): printf formats
+   (void)std::snprintf(buf.data(), buf.size(), format, args...);
+   return {buf.data(), static_cast<std::size_t>(n)};
+}
+
+/**
+ * Returns a message for a string entry of SPINFO, DCINFO or OBSINFO
+ * (format (1x,I5,3x,A)): one message per line, so line breaks and other
+ * control characters are replaced by spaces.
+ */
+std::string format_slha_message(std::string message);
 
 template <typename Container>
 std::string format_decay(double br, const Container& pids, const std::string& name)
 {
    const int nda = pids.size();
-   char buf[SLHA_MAX_LINE_LENGTH] = { 0 };
-   int written = 0;
-   written += std::snprintf(buf + written, SLHA_MAX_LINE_LENGTH - written,
-                            "   %16.8E  %2d  ", br, nda);
+   std::string line = format_slha_line("   %16.8E  %2d  ", br, nda);
    for (int i = 0; i < nda; i++) {
-      written += std::snprintf(buf + written, SLHA_MAX_LINE_LENGTH - written,
-                               " %9d", pids[i]);
+      line += format_slha_line(" %9d", static_cast<int>(pids[i]));
    }
-   written += std::snprintf(buf + written, SLHA_MAX_LINE_LENGTH - written,
-                            "  # %s\n", name.c_str());
-   return std::string(buf);
+   line += format_slha_line("  # %s\n", name.c_str());
+   return line;
 }
 
 #define FORMAT_MASS(pdg, mass, name)                                           \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int pdg_ = (pdg);                                                  \
-      const double mass_ = (mass);                                             \
-      const std::string name_ = (name);                                        \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, mass_formatter, pdg_, mass_,    \
-                    name_.c_str());                                            \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::mass_formatter, static_cast<int>(pdg),                   \
+      static_cast<double>(mass), std::string(name).c_str())
 
 #define FORMAT_MIXING_MATRIX(i, k, entry, name)                                \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int i_ = (i);                                                      \
-      const int k_ = (k);                                                      \
-      const double entry_ = (entry);                                           \
-      const std::string name_ = (name);                                        \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, mixing_matrix_formatter, i_,    \
-                    k_, entry_, name_.c_str());                                \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(::flexiblesusy::mixing_matrix_formatter,   \
+                                    static_cast<int>(i), static_cast<int>(k),  \
+                                    static_cast<double>(entry),                \
+                                    std::string(name).c_str())
 
 #define FORMAT_VECTOR(i, entry, name)                                          \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int i_ = (i);                                                      \
-      const double entry_ = (entry);                                           \
-      const std::string name_ = (name);                                        \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, vector_formatter, i_, entry_,   \
-                    name_.c_str());                                            \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::vector_formatter, static_cast<int>(i),                   \
+      static_cast<double>(entry), std::string(name).c_str())
 
 #define FORMAT_ELEMENT(pdg, value, name)                                       \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int pdg_ = (pdg);                                                  \
-      const double value_ = (value);                                           \
-      const std::string name_ = (name);                                        \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, single_element_formatter, pdg_, \
-                    value_, name_.c_str());                                    \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::single_element_formatter, static_cast<int>(pdg),         \
+      static_cast<double>(value), std::string(name).c_str())
 
 #define FORMAT_SCALE(n)                                                        \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const double n_ = (n);                                                   \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, scale_formatter, n_);           \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(::flexiblesusy::scale_formatter,           \
+                                    static_cast<double>(n))
 
 #define FORMAT_NUMBER(n, str)                                                  \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const double n_ = (n);                                                   \
-      const std::string str_ = (str);                                          \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, number_formatter, n_,           \
-                    str_.c_str());                                             \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(::flexiblesusy::number_formatter,          \
+                                    static_cast<double>(n),                    \
+                                    std::string(str).c_str())
 
 #define FORMAT_SPINFO(n, str)                                                  \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int n_ = (n);                                                      \
-      const std::string str_ = (str);                                          \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, spinfo_formatter, n_,           \
-                    str_.c_str());                                             \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::spinfo_formatter, static_cast<int>(n),                   \
+      ::flexiblesusy::format_slha_message(str).c_str())
 
 #define FORMAT_OBSINFO(i, j, str)                                              \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int i_ = (i);                                                      \
-      const int j_ = (j);                                                      \
-      const std::string str_ = (str);                                          \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, obsinfo_formatter, i_, j_,      \
-                    str_.c_str());                                             \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::obsinfo_formatter, static_cast<int>(i),                  \
+      static_cast<int>(j), ::flexiblesusy::format_slha_message(str).c_str())
 
 #define FORMAT_RANK_THREE_TENSOR(i, j, k, entry, name)                         \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int i_ = (i);                                                      \
-      const int j_ = (j);                                                      \
-      const int k_ = (k);                                                      \
-      const double entry_ = (entry);                                           \
-      const std::string name_ = (name);                                        \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, tensor_formatter, i_, j_, k_,   \
-                    entry_, name_.c_str());                                    \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::tensor_formatter, static_cast<int>(i),                   \
+      static_cast<int>(j), static_cast<int>(k), static_cast<double>(entry),    \
+      std::string(name).c_str())
 
 #define FORMAT_WILSON_COEFFICIENTS(f, m, x, y, ph, entry, name)                \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const std::string f_ = (f);                                              \
-      const std::string m_ = (m);                                              \
-      const int x_ = (x);                                                      \
-      const int y_ = (y);                                                      \
-      const int ph_ = (ph);                                                    \
-      const double entry_ = (entry);                                           \
-      const std::string name_ = (name);                                        \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, wilson_formatter, f_.c_str(),   \
-                    m_.c_str(), x_, y_, ph_, entry_, name_.c_str());           \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::wilson_formatter, std::string(f).c_str(),                \
+      std::string(m).c_str(), static_cast<int>(x), static_cast<int>(y),        \
+      static_cast<int>(ph), static_cast<double>(entry),                        \
+      std::string(name).c_str())
 
 #define FORMAT_TOTAL_WIDTH(pdg, width, name)                                   \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int pdg_ = (pdg);                                                  \
-      const double width_ = (width);                                           \
-      const std::string name_ = (name);                                        \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, format_total_width,             \
-                    pdg_, width_, name_.c_str());                              \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::format_total_width, static_cast<int>(pdg),               \
+      static_cast<double>(width), std::string(name).c_str())
 
 #define FORMAT_EFFECTIVECOUPLINGS(pdg1, pdg2, pdg3, width, comment)            \
-   [&] {                                                                       \
-      char buf[SLHA_MAX_LINE_LENGTH];                                          \
-      const int pdg1_ = (pdg1);                                                \
-      const int pdg2_ = (pdg2);                                                \
-      const int pdg3_ = (pdg3);                                                \
-      const double width_ = (width);                                           \
-      const std::string comment_ = (comment);                                  \
-      std::snprintf(buf, SLHA_MAX_LINE_LENGTH, format_effectivecouplings,      \
-                    pdg1_, pdg2_, pdg3_, width_, comment_.c_str());            \
-      return std::string(buf);                                                 \
-   }()
+   ::flexiblesusy::format_slha_line(                                           \
+      ::flexiblesusy::format_effectivecouplings, static_cast<int>(pdg1),       \
+      static_cast<int>(pdg2), static_cast<int>(pdg3),                          \
+      static_cast<double>(width), std::string(comment).c_str())
 
 } // namespace flexiblesusy
 

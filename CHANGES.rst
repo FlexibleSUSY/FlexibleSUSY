@@ -313,6 +313,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Lines of the SLHA output longer than 199
+  characters were cut, together with their line break, so that the next
+  entry continued on the same line and was lost to SLHA readers.  This
+  could happen with long warnings or problem descriptions in ``SPINFO``,
+  ``DCINFO`` and ``OBSINFO`` (e.g. the following entry ``5`` with the
+  model name was then missing) and with long comments.  Lines are now
+  written in full, as the SLHA standard sets no maximum line length, and
+  line breaks inside a message are replaced by spaces, so that each
+  message stays one entry.
+
 * [commit XXXXXXXXX]: With the loop library COLLIER
   (``FlexibleSUSY[31] = 1``), a loop function that COLLIER can't
   calculate, e.g. a 4-point function at vanishing external momenta with
