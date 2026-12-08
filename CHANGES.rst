@@ -341,6 +341,24 @@ Fixed bugs
   Q = M_Z instead of 0.  They now agree with COLLIER.  Results with
   COLLIER or LoopTools don't change.
 
+* [commit e119023db]: The NPointFunctions observables (l -> 3l',
+  mu-e conversion) took the momentum of the Higgs or gauge boson that
+  connects a self-energy on an external leg to the other fermion line
+  from the external fermion's mass, which differs between the two legs.
+  The UV divergences of these diagrams then didn't cancel completely, by
+  a relative amount of about (m_1^2 - m_2^2)/m_h^2 of the two external
+  fermions.  For leptons this is below 1e-6 (or 2e-4 with a tau) of the
+  scalar contributions and has no visible effect; for quarks (b -> s)
+  it gave UV-divergent scalar coefficients.  The boson now carries zero
+  momentum, as in the other diagrams.
+
+* [commit e119023db]: Changes of the NPointFunctions code or of an
+  observable's settings in ``meta/`` didn't invalidate the amplitudes
+  cached in ``Output/<model>/.../NPointFunctions/``, so after an update
+  of FlexibleSUSY the code generation could reuse amplitudes computed by
+  the old version.  The cache now depends on the modification time of
+  these files.
+
 * [commit XXXXXXXXX]: The two-scale and semi-analytic solvers could stop
   before the flavour structure of the Yukawa matrices had converged,
   because the default convergence test (``FSConvergenceCheck =
