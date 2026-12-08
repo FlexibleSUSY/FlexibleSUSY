@@ -6,6 +6,7 @@
 # - New (untracked) files: the whole file (clang-format -i).
 # - Templates (*.in, templates/) are skipped: clang-format breaks @placeholders@.
 # - Generated model code (models/<M>/) is skipped.
+# - Files listed in .clang-format-ignore are skipped.
 # Does nothing if jq or clang-format isn't installed, and never fails the edit.
 
 command -v jq >/dev/null 2>&1 && command -v clang-format >/dev/null 2>&1 || exit 0
@@ -26,6 +27,16 @@ rel=${f#"$root"/}
 case "$rel" in
    templates/*|models/*) exit 0 ;;
 esac
+
+# Files listed in .clang-format-ignore (e.g. Fortran in a .cpp file) are
+# skipped here too, as clang-format < 18 doesn't read that file.
+if [ -f "$root/.clang-format-ignore" ]; then
+   while IFS= read -r pattern; do
+      case "$pattern" in ''|'#'*) continue ;; esac
+      # shellcheck disable=SC2254 # the pattern is a glob on purpose
+      case "$rel" in $pattern) exit 0 ;; esac
+   done < "$root/.clang-format-ignore"
+fi
 
 cd "$root" || exit 0
 if git ls-files --error-unmatch -- "$rel" >/dev/null 2>&1; then

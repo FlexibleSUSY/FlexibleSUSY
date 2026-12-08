@@ -316,8 +316,10 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   treats `.m` files as Objective-C, so restrict it to C++ paths.
   In Claude Code, the project hook `.claude/hooks/clang-format.sh` (registered in
   `.claude/settings.json`) formats the changed lines of each C++ file after every edit, and whole new
-  files; it skips `templates/`, `*.in` and the generated `models/<M>/` code, so format C++ inside
-  templates by hand. It can also reformat lines next to an edit, so review the diff before committing.
+  files; it skips `templates/`, `*.in`, the generated `models/<M>/` code and the files in `.clang-format-ignore`
+  (`src/loop_libraries/libcollier_wrapper.cpp` is Fortran, preprocessed by cpp), so format C++ inside templates by hand.
+  `.clang-format-ignore` also keeps `git clang-format` (clang-format >= 18) and `utils/tidy-check.sh` off that file.
+  It can also reformat lines next to an edit, so review the diff before committing.
 - **clang-tidy:** `.clang-tidy` enables all checks (`*`) minus a list. Run it only on
   changed lines (`git diff -U0 <base> | clang-tidy-diff -p1 ...` with `-std=c++20` and
   the include paths of the build), as existing code has many findings. The list switches
