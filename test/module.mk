@@ -246,7 +246,8 @@ endif
 
 ifeq ($(ENABLE_COLLIER), yes)
 TEST_SRC += \
-		$(DIR)/test_looplibrary_collier.cpp
+		$(DIR)/test_looplibrary_collier.cpp \
+		$(DIR)/test_loop_library_collier_errors.cpp
 endif
 
 endif # shooting

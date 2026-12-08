@@ -22,7 +22,9 @@
 #include "loop_library_interface.hpp"
 
 #include <array>
+#include <complex>
 #include <cstddef>
+#include <initializer_list>
 #include <unordered_map>
 
 #define REDEFINE(R, ARGS, NAME)                                                \
@@ -71,8 +73,12 @@ private:
    Tensor_cache<6, Bcoeff_t> b_cache{};
    Tensor_cache<10, Ccoeff_t> c_cache{};
    Tensor_cache<15, Dcoeff_t> d_cache{};
+   /// error flags of COLLIER (-1 to -10) that have been reported
+   std::array<bool, 11> error_reported{};
    void initialize() noexcept;
    void set_mu2_uv(double) noexcept;
+   void check_error(const char*,
+                    std::initializer_list<std::complex<double>>) noexcept;
 
 public:
    Collier() : current_mu2_uv(1.0) { initialize(); }

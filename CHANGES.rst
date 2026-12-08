@@ -313,6 +313,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: With the loop library COLLIER
+  (``FlexibleSUSY[31] = 1``), a loop function that COLLIER can't
+  calculate, e.g. a 4-point function at vanishing external momenta with
+  three massless propagators, was silently set to 0, because COLLIER
+  reports such errors only through a flag that FlexibleSUSY didn't read.
+  FlexibleSUSY now reads the flag after each call and prints a warning
+  with the arguments of the loop function, once per kind of error.  No
+  such error occurs at the example points of the shipped models.
+
 * [commit XXXXXXXXX]: Installing the dependencies with Conan, as
   described in the README, failed: ``conanfile.txt`` was written for
   Conan 1, while ``pip install conan`` installs Conan 2 since 2023.  It
