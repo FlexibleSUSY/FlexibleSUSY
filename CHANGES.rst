@@ -318,9 +318,10 @@ Fixed bugs
   instead of 5 light quark flavours when the scalar is heavier than the
   top quark, although they are calculated with the top quark integrated
   out.  This made the width too small by about 2.5% for scalar masses
-  between the top mass and about 280 GeV (above that, these corrections
-  aren't applied).  The decays of CP-odd scalars and of the SM-like Higgs
-  boson weren't affected.
+  between the top mass and about 265 GeV, where these corrections stop
+  being applied (m_H < 1.67 m_t(m_H), with the running top mass).  The
+  decays of CP-odd scalars and of the SM-like Higgs boson weren't
+  affected.
 
 * [commit XXXXXXXXX]: In the models with three Dirac or Majorana
   neutrinos (UMSSM, MSSMD5O), the PMNS matrix of the SLHA output was
