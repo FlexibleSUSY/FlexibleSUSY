@@ -162,8 +162,11 @@ of the decaying particle, whichever is larger: channels with branching
 ratios below about :math:`10^{-6}`, which took most of the run time, have
 only this absolute precision.  The constant ``three_body_negligible_width``
 in the generated ``<model>_decays.hpp`` sets this fraction (0: relative
-precision only).  Particles without open two-body decays are integrated to
-the relative precision.
+precision only).  For particles without open two-body decays, the fraction
+is taken of a rough estimate of the sum of their three-body widths (one
+Gauss-Kronrod rule per integration); otherwise channels that vanish up to
+rounding, such as flavour-violating ones in a model without flavour mixing,
+would be integrated to the iteration limit (seconds each).
 
 A three-body final state is calculated if none of its propagators can be on
 shell, i.e. if for no propagator both the two-body decay into it and its decay

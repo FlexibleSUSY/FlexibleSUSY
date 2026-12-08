@@ -207,6 +207,25 @@ Width_result SFFV_width(const std::array<double, 4>& masses,
                         double rel_tolerance = default_rel_tolerance,
                         double abs_tolerance = 0.);
 
+/**
+ * Rough estimates of FFFF_width, SFFS_width and SFFV_width: one 21-point
+ * Gauss-Kronrod rule in each of the two integrations (441 evaluations of the
+ * squared amplitude, without adaptive refinement).  They give the scale of the
+ * absolute integration tolerance for a particle without two-body decays, for
+ * which the widths of channels that vanish up to rounding (e.g. flavour
+ * violating ones without flavour violation) would otherwise be integrated to
+ * the iteration limit.
+ */
+double FFFF_width_estimate(const std::array<double, 4>& masses,
+                           std::span<const Diagram> diagrams,
+                           const Colour_matrix& colour = {});
+double SFFS_width_estimate(const std::array<double, 4>& masses,
+                           std::span<const Diagram> diagrams,
+                           const Colour_matrix& colour = {});
+double SFFV_width_estimate(const std::array<double, 4>& masses,
+                           std::span<const Diagram> diagrams,
+                           const Colour_matrix& colour = {});
+
 } // namespace three_body
 } // namespace flexiblesusy
 

@@ -210,6 +210,7 @@ struct Integration_parameters {
    double inner_abs_tolerance{}; ///< absolute tolerance of the s12 integral
    double s23_min{}, s23_max{};
    double s23{};
+   bool estimate{false}; ///< one Gauss-Kronrod rule instead of qag
 };
 
 /// limits of s12 at fixed s23
@@ -258,9 +259,15 @@ double outer_integrand(double phi, void* params)
 
    double result = 0.;
    double error = 0.;
-   gsl_integration_qag(&inner, lo, hi, p->inner_abs_tolerance,
-                       p->rel_tolerance / 3., max_intervals, GSL_INTEG_GAUSS21,
-                       p->inner_workspace, &result, &error);
+   if (p->estimate) {
+      double resabs = 0.;
+      double resasc = 0.;
+      gsl_integration_qk21(&inner, lo, hi, &result, &error, &resabs, &resasc);
+   } else {
+      gsl_integration_qag(
+         &inner, lo, hi, p->inner_abs_tolerance, p->rel_tolerance / 3.,
+         max_intervals, GSL_INTEG_GAUSS21, p->inner_workspace, &result, &error);
+   }
 
    return jacobian * result;
 }
@@ -268,14 +275,16 @@ double outer_integrand(double phi, void* params)
 /**
  * Integrates the squared amplitude over the Dalitz plot,
  * Gamma = 1/(256 pi^3 m0^3) int ds23 ds12 sum_spins |M|^2 / n_spin,
- * with n_spin the number of spin states of the decaying particle.
+ * with n_spin the number of spin states of the decaying particle.  With
+ * estimate = true, one 21-point Gauss-Kronrod rule is used in each
+ * integration instead of the adaptive integration.
  */
 Width_result width(const char* name, Coefficients coefficients,
                    std::size_t n_monomials, int n_spin,
                    const std::array<double, 4>& masses,
                    std::span<const Diagram> diagrams,
                    const Colour_matrix& colour, double rel_tolerance,
-                   double abs_tolerance)
+                   double abs_tolerance, bool estimate = false)
 {
    Width_result result;
 
@@ -348,11 +357,22 @@ Width_result width(const char* name, Coefficients coefficients,
                                  .rel_tolerance = rel_tolerance,
                                  .inner_abs_tolerance = inner_abs_tolerance,
                                  .s23_min = s23_min,
-                                 .s23_max = s23_max};
+                                 .s23_max = s23_max,
+                                 .estimate = estimate};
 
    gsl_function outer;
    outer.function = &outer_integrand;
    outer.params = &params;
+
+   if (estimate) {
+      double resabs = 0.;
+      double resasc = 0.;
+      gsl_integration_qk21(&outer, 0., 0.5 * std::numbers::pi, &result.value,
+                           &result.error, &resabs, &resasc);
+      result.value *= norm;
+      result.error *= norm;
+      return result;
+   }
 
    // By default, GSL aborts if the requested precision is not reached.
    // The error estimate is returned instead.  The handler is global and the
@@ -512,6 +532,37 @@ Width_result SFFV_width(const std::array<double, 4>& masses,
    }
    return width("SFFV_width", &SFFV_coefficients, 10, 1, masses, diagrams,
                 colour, rel_tolerance, abs_tolerance);
+}
+
+double FFFF_width_estimate(const std::array<double, 4>& masses,
+                           std::span<const Diagram> diagrams,
+                           const Colour_matrix& colour)
+{
+   return width("FFFF_width_estimate", &FFFF_coefficients, 6, 2, masses,
+                diagrams, colour, default_rel_tolerance, 0., true)
+      .value;
+}
+
+double SFFS_width_estimate(const std::array<double, 4>& masses,
+                           std::span<const Diagram> diagrams,
+                           const Colour_matrix& colour)
+{
+   return width("SFFS_width_estimate", &SFFS_coefficients, 6, 1, masses,
+                diagrams, colour, default_rel_tolerance, 0., true)
+      .value;
+}
+
+double SFFV_width_estimate(const std::array<double, 4>& masses,
+                           std::span<const Diagram> diagrams,
+                           const Colour_matrix& colour)
+{
+   if (!(masses[3] > 0.)) {
+      throw std::invalid_argument(
+         "SFFV_width_estimate: the vector boson must be massive");
+   }
+   return width("SFFV_width_estimate", &SFFV_coefficients, 10, 1, masses,
+                diagrams, colour, default_rel_tolerance, 0., true)
+      .value;
 }
 
 } // namespace three_body

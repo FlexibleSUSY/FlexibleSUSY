@@ -368,7 +368,7 @@ ThreeBodyWidthArguments[FSThreeBodyDecay[initial_, finalState_List, __], qualifi
            "typename cxx_diagrams::field_indices<" <> field[initial] <> ">::type const& idx_0" <>
            StringJoin[MapIndexed[", typename cxx_diagrams::field_indices<" <> field[#1] <> ">::type const& idx_" <>
                                  ToString[First[#2]]&, finalState]] <>
-           ", double abs_tolerance"
+           ", double abs_tolerance, bool estimate"
           ];
 
 CreateThreeBodyWidthPrototype[decay_FSThreeBodyDecay] :=
@@ -469,6 +469,9 @@ CreateThreeBodyWidthFunction[decay:FSThreeBodyDecay[initial_, finalState_List, d
                                             TextFormatting`IndentText["return std::nullopt;\n"] <> "}\n"] <>
                   "}\n\n" <>
                   ColourMatrixCode[colour] <> "\n" <>
+                  "if (estimate) {\n" <>
+                  TextFormatting`IndentText["return three_body::" <> DecayClass[initial, finalState] <>
+                                            "_width_estimate(masses, diagrams, colour);\n"] <> "}\n\n" <>
                   "return three_body::" <> DecayClass[initial, finalState] <>
                      "_width(masses, diagrams, colour, three_body::default_rel_tolerance, abs_tolerance).value;\n";
            "std::optional<double> " <> ThreeBodyWidthName[decay, "CLASSNAME"] <> "(" <>
@@ -495,7 +498,7 @@ AddInvisibleWidth[decay:FSThreeBodyDecay[initial_, {f1_, f2_, v_}, __]] :=
     "if (needs_invisible_width() && is_invisible_LSP<" <> CXXField[f1] <> ">(context, out_idx_1) && " <>
     "is_invisible_LSP<" <> CXXField[f2] <> ">(context, out_idx_2)) {\n" <>
     TextFormatting`IndentText[
-       "// the states of the Higgs boson are calculated in parallel\n" <>
+       "// the Higgs states run in parallel\n" <>
        "const std::lock_guard<std::mutex> lock(neutral_higgs_effc_mutex);\n" <>
        "neutral_higgs_effc.add_invisible_width(field_as_string<" <> CXXField[initial] <>
        ">(in_idx), BR_Z_to_invisible*partial_width);\n"] <>
@@ -530,8 +533,10 @@ IsHiggsVVDecay[FSThreeBodyDecay[initial_, finalState_List, __]] :=
     MemberQ[{TreeMasses`GetZBoson[], TreeMasses`GetWBoson[]}, StripConj[Last[finalState]]];
 
 (* code for the decays of one particle, inside
-   calculate_<particle>_three_body_decays, where context, decays and gI1 are
-   defined; the decay is skipped if the C++ condition gate is false *)
+   calculate_<particle>_three_body_decays, where context, decays, gI1,
+   abs_tolerance, estimate and estimated_width are defined; the decay is
+   skipped if the C++ condition gate is false.  With estimate, the rough
+   width is only added to estimated_width. *)
 CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __], gate_String:"true"] :=
     Module[{dims = TreeMasses`GetDimension /@ finalState, idx, body, loops, symmetry},
            idx = Table["gO" <> ToString[n], {n, 3}];
@@ -554,15 +559,20 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, __], gate_S
                                    StringRiffle[("(" <> # <> " ? 1 : 0)")& /@ same, " + "] <>
                                    "; return n_equal == 3 ? 1./6. : (n_equal == 1 ? 0.5 : 1.); }()"]];
            body = body <>
-                  "const auto width = " <> ThreeBodyWidthName[decay] <> "(context, in_idx, out_idx_1, out_idx_2, out_idx_3, abs_tolerance);\n" <>
+                  "const auto width = " <> ThreeBodyWidthName[decay] <> "(context, in_idx, out_idx_1, out_idx_2, out_idx_3, abs_tolerance, estimate);\n" <>
                   "if (width) {\n" <>
                   TextFormatting`IndentText[
                      "const double partial_width = " <> symmetry <> "*(*width);\n" <>
-                     "decays.set_decay(partial_width, {" <>
-                     StringRiffle[Table[PDGCode[finalState[[n]], idx[[n]]], {n, 3}], ", "] <> "}, " <>
-                     "create_process_string<" <> StringRiffle[CXXField /@ Join[{initial}, finalState], ", "] <>
-                     ">(in_idx, out_idx_1, out_idx_2, out_idx_3));\n" <>
-                     AddInvisibleWidth[decay]] <>
+                     "if (estimate) {\n" <>
+                     TextFormatting`IndentText["estimated_width += partial_width;\n"] <>
+                     "} else {\n" <>
+                     TextFormatting`IndentText[
+                        "decays.set_decay(partial_width, {" <>
+                        StringRiffle[Table[PDGCode[finalState[[n]], idx[[n]]], {n, 3}], ", "] <> "}, " <>
+                        "create_process_string<" <> StringRiffle[CXXField /@ Join[{initial}, finalState], ", "] <>
+                        ">(in_idx, out_idx_1, out_idx_2, out_idx_3));\n" <>
+                        AddInvisibleWidth[decay]] <>
+                     "}\n"] <>
                   "}\n";
            (* loops over the final-state indices; identical fields with non-decreasing indices *)
            loops = Reverse[Table[
@@ -621,9 +631,21 @@ CreateThreeBodyDecaysFunction[{particle_, decays_List}] :=
                   "context_base context {dec_model.get()};\n" <>
                   "auto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                      "_decays(" <> If[dim > 1, "gI1", ""] <> ");\n" <>
-                  "// absolute integration tolerance, from the two-body width\n" <>
-                  "const double abs_tolerance = three_body_negligible_width*decays.get_total_width();\n\n" <>
-                  CallThreeBodyDecays[decays] <>
+                  "// absolute integration tolerance: a fraction of the two-body width or,\n" <>
+                  "// for a state without two-body decays, of a rough estimate of the\n" <>
+                  "// three-body widths (first pass); without it, channels that vanish up to\n" <>
+                  "// rounding would be integrated to the iteration limit\n" <>
+                  "double abs_tolerance = three_body_negligible_width*decays.get_total_width();\n" <>
+                  "const bool needs_estimate = three_body_negligible_width > 0. && !(abs_tolerance > 0.);\n" <>
+                  "double estimated_width = 0.;\n\n" <>
+                  "for (const bool estimate : {true, false}) {\n" <>
+                  TextFormatting`IndentText[
+                     "if (estimate && !needs_estimate) {\n" <> TextFormatting`IndentText["continue;\n"] <> "}\n" <>
+                     CallThreeBodyDecays[decays] <>
+                     "if (estimate) {\n" <>
+                     TextFormatting`IndentText["abs_tolerance = three_body_negligible_width*estimated_width;\n"] <>
+                     "}\n"] <>
+                  "}\n" <>
                   "\n" <> Decays`ThreeBodyModelsName[particle] <> ".at(gI1).reset();\n";
            "void " <> ThreeBodyDecaysFunctionName[particle, "CLASSNAME"] <> "(int gI1)\n{\n" <>
            TextFormatting`IndentText[body] <> "}\n"

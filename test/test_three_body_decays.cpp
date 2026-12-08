@@ -379,6 +379,36 @@ BOOST_AUTO_TEST_CASE(test_SFFV_width)
                      std::invalid_argument);
 }
 
+// the rough estimates agree with the integrated widths to a few per cent at
+// most (they only set the scale of an absolute tolerance)
+BOOST_AUTO_TEST_CASE(test_width_estimate)
+{
+   const double g = 0.65;
+   const std::vector<FFFF_diagram> muon{
+      make_diagram(1, Propagator::vector, g / std::numbers::sqrt2, 0.,
+                   g / std::numbers::sqrt2, 0., 1e4)};
+   const std::array<double, 4> mu_masses{1., 0., 0.3, 0.};
+   BOOST_CHECK_CLOSE_FRACTION(FFFF_width_estimate(mu_masses, muon),
+                              FFFF_width(mu_masses, muon, {}, 1e-8).value,
+                              1e-2);
+
+   const std::array<double, 4> sffs_masses{700., 150., 40., 9.};
+   BOOST_CHECK_CLOSE_FRACTION(
+      SFFS_width_estimate(sffs_masses, sffs_diagrams(0.)),
+      SFFS_width(sffs_masses, sffs_diagrams(0.), {}, 1e-8).value, 1e-2);
+
+   const std::array<double, 4> sffv_masses{700., 150., 40., 91.2};
+   BOOST_CHECK_CLOSE_FRACTION(
+      SFFV_width_estimate(sffv_masses, sffv_diagrams(0.)),
+      SFFV_width(sffv_masses, sffv_diagrams(0.), {}, 1e-8).value, 1e-2);
+   BOOST_CHECK_THROW(
+      SFFV_width_estimate({700., 150., 40., 0.}, sffv_diagrams(0.)),
+      std::invalid_argument);
+
+   // closed phase space
+   BOOST_CHECK_EQUAL(FFFF_width_estimate({10., 5., 3., 3.}, muon), 0.);
+}
+
 // h -> Z f fbar through Z* with massless fermions against the single
 // off-shell width of decay_H_to_ZZ.inc (HDECAY, R_T(x) of Keung and
 // Marciano) for one fermion pair: deltaV = 2/9 sum_f (v_f^2 + a_f^2) and
