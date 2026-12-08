@@ -313,6 +313,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: l -> 3l' (``BrLTo3L``) and mu -> e conversion
+  (``LToLConversion``) left out all diagrams with a W or Z boson in the
+  loop (only the photon penguins kept them): the Z penguins and the boxes
+  with W bosons were missing.  In models where the lepton flavour
+  violation comes from the mixing of heavy neutrinos with the light ones
+  (type-I seesaw, GrimusNeufeld) these are the leading contributions:
+  BR(mu -> 3e) was 6-8 times too small, and the conversion rate 50-150
+  times.  They are now included, and both observables
+  agree with the analytic results of the type-I seesaw (Alonso et al.,
+  1209.2679, Ilakovac, Pilaftsis, hep-ph/9403398) to better than 1%.
+  Models whose lepton flavour violation comes only from new scalars and
+  fermions (e.g. the MSSM) don't change.
+
 * [commit XXXXXXXXX]: The photon monopole of loops with a W boson (or
   another massive vector boson with its Goldstone boson), which enters
   l -> 3l' (``BrLTo3L``) and mu -> e conversion (``LToLConversion``)

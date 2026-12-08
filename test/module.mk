@@ -263,7 +263,7 @@ endif
 # test/data/uv_finiteness/<model>.in.spc (not the SM, whose observables,
 # being BSM contributions only, are all zero)
 UV_FINITENESS_MODELS := \
-		DiracGauginos GrimusNeufeld MRSSM2 MSSM MSSMCPV NMSSM S3 \
+		DiracGauginos GrimusNeufeld GrimusNeufeldLFV MRSSM2 MSSM MSSMCPV NMSSM S3 \
 		ScalarLeptoquarks
 
 ifeq ($(ENABLE_COLLIER), yes)
@@ -498,6 +498,12 @@ endif
 ifeq ($(WITH_UMSSM), yes)
 TEST_SRC += \
 		$(DIR)/test_UMSSM_pmns.cpp
+endif
+
+# W and Z loops of BrLTo3L, LToLConversion vs a type-I seesaw (needs Collier)
+ifeq ($(WITH_GrimusNeufeldLFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_GrimusNeufeldLFV_seesaw.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -1377,6 +1383,8 @@ $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
+
+$(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 

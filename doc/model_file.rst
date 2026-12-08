@@ -1354,7 +1354,11 @@ photon.  ``n`` is the loop order (0 or 1), ``contr`` the contributions
 included: ``All``, ``NoScalars`` or ``Penguins``.  The supported nuclei
 ``N`` are ``Al``, ``Au`` and ``Ti``.  ``BrLTo3L`` and
 ``LToLConversion`` need FeynArts and FormCalc; without them they are
-left out with a warning.
+left out with a warning.  At one loop they include the photon and Z
+penguins and the boxes, also those with W and Z bosons in the loop
+(Feynman gauge), which dominate when the lepton flavour violation comes
+from neutrino mixing; boxes with a photon or gluon in the loop are left
+out.
 
 Example (MSSM)::
 
