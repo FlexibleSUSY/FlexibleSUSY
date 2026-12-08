@@ -94,6 +94,7 @@ TEST_SRC := \
 		$(DIR)/test_sm_higher_loop_higgs.cpp \
 		$(DIR)/test_sm_mw.cpp \
 		$(DIR)/test_sminput.cpp \
+		$(DIR)/test_slha_format.cpp \
 		$(DIR)/test_slha_io.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_mt_calculation.cpp \
@@ -181,6 +182,7 @@ endif
 
 ifeq ($(WITH_MSSM), yes)
 TEST_META += \
+		$(DIR)/test_MSSM_check_observables.m \
 		$(DIR)/test_MSSM_colour_factors.m \
 		$(DIR)/test_MSSM_decay_symmetry_factors.m \
 		$(DIR)/test_MSSM_unsupported_vertices.m \
@@ -247,7 +249,8 @@ endif
 
 ifeq ($(ENABLE_COLLIER), yes)
 TEST_SRC += \
-		$(DIR)/test_looplibrary_collier.cpp
+		$(DIR)/test_looplibrary_collier.cpp \
+		$(DIR)/test_loop_library_collier_errors.cpp
 endif
 
 endif # shooting
