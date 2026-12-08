@@ -495,6 +495,11 @@ TEST_SRC += \
 		$(DIR)/test_GrimusNeufeld_ewsb.cpp
 endif
 
+ifeq ($(WITH_UMSSM), yes)
+TEST_SRC += \
+		$(DIR)/test_UMSSM_pmns.cpp
+endif
+
 ifneq ($(findstring two_scale,$(SOLVERS)),)
 ifeq ($(WITH_CMSSM) $(WITH_CMSSMSemiAnalytic), yes yes)
 TEST_SH += \
@@ -1370,6 +1375,8 @@ $(DIR)/test_MRSSM2_FlexibleDecay.x: $(LIBMRSSM2)
 $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
