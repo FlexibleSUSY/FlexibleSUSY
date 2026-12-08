@@ -133,17 +133,23 @@ BOOST_AUTO_TEST_CASE( test_amu_chargino_dominance )
    const auto model = setup_MRSSM2(input, qedqcd, settings);
    const auto data = calc_amm_sets(model, qedqcd, settings);
 
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.ae, -2.0825031661019949e-15, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.amu, -8.8990990810185124e-11, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.atau, -2.3323312714524165e-08, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.ae, -2.0824837387572526e-15, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.amu, -8.8990161056936719e-11, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.atau, -2.3323112926817177e-08, 1e-7);
 
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.ae, -1.8019406457152465e-15, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.amu, -8.1719300481563679e-11, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.atau, -2.207203001934572e-08, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.ae, -1.8019237854409949e-15,
+                              1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.amu, -8.1718537130258333e-11,
+                              1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.atau, -2.2071840687162271e-08,
+                              1e-7);
 
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.ae, -1.1468824936542875e-15, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.amu, -5.3713523714967649e-11, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.atau, -1.4151110782475472e-08, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.ae,
+                              -1.1468687227694148e-15, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.amu,
+                              -5.3712892439395643e-11, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.atau,
+                              -1.4150958375182028e-08, 1e-7);
 
    check_uncertainty(data);
 }
@@ -181,17 +187,22 @@ BOOST_AUTO_TEST_CASE( test_amu_neutralino_dominance )
    const auto model = setup_MRSSM2(input, qedqcd, settings);
    const auto data = calc_amm_sets(model, qedqcd, settings);
 
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.ae, 1.5869696382545575e-16, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.amu, 6.8302375916443017e-12, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.atau, 3.942387224198737e-09, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.ae, 1.5869730872875296e-16, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.amu, 6.8302526908987654e-12, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L.atau, 3.942404581073994e-09, 1e-7);
 
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.ae, 1.3740153891433592e-16, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.amu, 6.274336563654111e-12, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.atau, 3.7317209639323539e-09, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.ae, 1.3740183692741605e-16, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.amu, 6.2743504173477769e-12,
+                              1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD.atau, 3.731737386610629e-09,
+                              1e-7);
 
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.ae, 7.9653070906802407e-16, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.amu, 3.4454139896377721e-11, 1e-7);
-   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.atau, 1.1700102338909448e-08, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.ae,
+                              7.9653310592097113e-16, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.amu,
+                              3.4454243497447138e-11, 1e-7);
+   BOOST_CHECK_CLOSE_FRACTION(data.a_1L_2LQCD_2LBarrZee.atau,
+                              1.1700144244958019e-08, 1e-7);
 
    check_uncertainty(data);
 }

@@ -2,6 +2,14 @@ FSModelName = "MRSSM2CKM";
 FSEigenstates = SARAH`EWSB;
 FSDefaultSARAHModel = MRSSM;
 
+(* the CKM matrix of the input is complex, so the Yukawa couplings and
+   the soft-breaking squared masses are complex; the parameters of the
+   Higgs sector and the Dirac masses are real (no CP violation in the
+   Higgs and gaugino sectors) *)
+RealParameters = { \[Mu], MuD, MuU, B[\[Mu]], B[MuD], B[MuU],
+                   LamTD, LamTU, LamSD, LamSU, MDBS, MDWBT, MDGoc,
+                   mHd2, mHu2, mS2, mT2, moc2, mRd2, mRu2 };
+
 OnlyLowEnergyFlexibleSUSY = True;
 
 MINPAR = {

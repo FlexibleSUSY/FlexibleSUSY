@@ -70,7 +70,6 @@ ParameterDefinitions = {
 
 {YS3L, { Description -> "S3-Yukawa-Coupling",
          LaTeX -> "Y_{S3}",
-         Real -> True,
          LesHouches -> YS3L,
          OutputName -> YS3L }
 }

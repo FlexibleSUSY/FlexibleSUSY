@@ -313,6 +313,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: S3, MRSSM2 and MRSSM2CKM built the up-quark
+  Yukawa couplings from the complex CKM matrix of the input, but their
+  parameters were real, so the imaginary part was dropped.  The CKM
+  matrix of the output was then wrong (for the shipped inputs |V_ub| =
+  0.0022 instead of 0.0040, and no CP phase), and so were the quark
+  flavour observables that depend on it, such as b -> s gamma.  The
+  parameters of S3 (including the leptoquark couplings ``YS3L``) and of
+  MRSSM2CKM are now complex, except those of the Hermitian scalar
+  potential (in MRSSM2CKM also the Higgs-sector and Dirac gaugino mass
+  parameters), so that the CKM matrix of the input is used as given.
+  MRSSM2 now has no quark flavour mixing (CKM = 1), as CMSSM and MSSM;
+  use MRSSM2CKM for quark flavour mixing in the MRSSM.
+
 * [commit XXXXXXXXX]: l -> 3l' (``BrLTo3L``) and mu -> e conversion
   (``LToLConversion``) left out all diagrams with a W or Z boson in the
   loop (only the photon penguins kept them): the Z penguins and the boxes

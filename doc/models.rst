@@ -79,7 +79,8 @@ Standard Model and simple extensions
      - S3\*
      - SM extended by the scalar leptoquark :math:`S_3` (SU(2) triplet);
        example of flavour observables (:math:`a_\ell`,
-       :math:`\ell\to\ell'\gamma`, :math:`b\to s\gamma`).
+       :math:`\ell\to\ell'\gamma`, :math:`b\to s\gamma`); complex
+       parameters for the CKM matrix.
    * - ScalarLeptoquarks
      - Leptoquarks/ScalarLeptoquarks
      - SM extended by a singlet scalar leptoquark and a scalar singlet,
@@ -455,10 +456,12 @@ R-symmetric models and Dirac gauginos
    * - MRSSM2
      - MRSSM
      - The MRSSM with the singlet and triplet VEVs :math:`v_S`,
-       :math:`v_T` as EWSB outputs; many observables.
+       :math:`v_T` as EWSB outputs; many observables.  No quark
+       flavour mixing (CKM = 1).
    * - MRSSM2CKM
      - MRSSM
-     - MRSSM2 with CKM quark mixing and :math:`b\to s\gamma`.
+     - MRSSM2 with CKM quark mixing (complex parameters) and
+       :math:`b\to s\gamma`.
    * - MRSSMEFTHiggs
      - MRSSM
      - MRSSM with the Higgs mass from FlexibleEFTHiggs.

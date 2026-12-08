@@ -3,6 +3,10 @@ FSModelName = "@CLASSNAME@";
 FSEigenstates = SARAH`EWSB;
 FSDefaultSARAHModel = S3;
 
+(* the CKM matrix of the input is complex, so the Yukawa couplings
+   are complex; the parameters of the Hermitian potential are real *)
+RealParameters = { mu2, \[Lambda], mS3, lambdaS3, lambdaHS3 };
+
 MINPAR = {{1, LambdaIN}};
 
 EXTPAR = {
