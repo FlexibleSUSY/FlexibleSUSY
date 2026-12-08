@@ -21,9 +21,10 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
    static constexpr double color_factor = squared_color_generator<PseudoscalarHiggs, bar<DownTypeQuark>::type, DownTypeQuark>();
 
    if (indexOut1 != indexOut2) {
-      if (!is_zero(HQQbarVertexDR.left()) || !is_zero(HQQbarVertexDR.right())) {
-         const double mdqOS1 = context.physical_mass<DownTypeQuark>(indexOut1);
-         const double mdqOS2 = context.physical_mass<DownTypeQuark>(indexOut2);
+      const double mdqOS1 = context.physical_mass<DownTypeQuark>(indexOut1);
+      const double mdqOS2 = context.physical_mass<DownTypeQuark>(indexOut2);
+      if (mAOS > mdqOS1 + mdqOS2 && (!is_zero(HQQbarVertexDR.left()) ||
+                                     !is_zero(HQQbarVertexDR.right()))) {
          const auto xOS1 = Sqr(mdqOS1/mAOS);
          const auto xOS2 = Sqr(mdqOS2/mAOS);
          const double phase_space = 1./(8.*Pi) * std::sqrt(KallenLambda(1., xOS1, xOS2));
@@ -43,8 +44,31 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
    const auto xOS = Sqr(mdqOS/mAOS);
    const auto xDR = Sqr(mdqDR/mAOS);
 
-   // below the threshold the decay into a quark pair is closed
+   // below the threshold the decay into a quark pair is closed; the
+   // effective coupling (used by HiggsTools and Lilith) is then the
+   // tree-level one, as for a closed decay into up-type quarks
    if (4.*std::max(xDR, xOS) > 1.) {
+      if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) !=
+             0 ||
+          flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) !=
+             0 ||
+          flexibledecay_settings.get(
+             FlexibleDecay_settings::calculate_normalized_effc) != 0) {
+         const auto HQQbarVertexP =
+            0.5 * (HQQbarVertexDR.right() - HQQbarVertexDR.left());
+         neutral_higgs_effc.add_coupling(
+            field_as_string<PseudoscalarHiggs>(indexIn),
+            {bar<DownTypeQuark>::pdgids.at(indexOut1.at(0)),
+             DownTypeQuark::pdgids.at(indexOut2.at(0))},
+            std::pair<std::string, std::complex<double>>{
+               field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
+                  field_as_string<bar<DownTypeQuark>::type>(indexOut1) + "-" +
+                  field_as_string<DownTypeQuark>(indexOut2),
+               std::imag(HQQbarVertexP) * 1i},
+            0 // decay channel kinematically closed, doesn't contribute to total
+              // width
+         );
+      }
       return 0.;
    }
 

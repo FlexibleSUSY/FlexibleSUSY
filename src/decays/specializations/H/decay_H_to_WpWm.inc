@@ -27,7 +27,6 @@ double CLASSNAME::get_partial_width<Higgs, WpBoson, WmBoson>(
    const auto three_body = [&] {
       if (check_3body_Vff_decay<BSMForWdecay, WpBoson>(context, mHOS, indexOut1)) {
          bsm_final_states = true;
-         return 0.;
       }
 
       // absolute value of baru d W+ vertex (no CKM and no PL projector)
@@ -63,15 +62,6 @@ double CLASSNAME::get_partial_width<Higgs, WpBoson, WmBoson>(
    const auto width =
       hVV_width(x, offshell_VV_decays, four_body, three_body, two_body);
 
-   if (bsm_final_states) {
-      const std::string index_as_string =
-         indexIn.size() == 0 ? "" : "(" + std::to_string(indexIn.at(0)) + ")";
-      WARNING("Warning in H" + index_as_string +
-              "->WW decays: Single off-shell decays H->Wff' assume no possible "
-              "BSM particles in the final state. Turning off.");
-      return 0.;
-   }
-
    const double res = width.value;
    static constexpr double errorThresholdPerc = 0.1;
    if (width.error * 100 > errorThresholdPerc * res) {
@@ -86,11 +76,26 @@ double CLASSNAME::get_partial_width<Higgs, WpBoson, WmBoson>(
        flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
    ) {
       neutral_higgs_effc.add_coupling(
-         field_as_string<Higgs>(indexIn),
-         {-24, 24},
-         std::pair<std::string, double> {field_as_string<Higgs>(indexIn) + "-" + field_as_string<WpBoson>(indexOut1) + "-" + field_as_string<WmBoson>(indexOut2), std::sqrt(res)},
-         res
-      );
+         field_as_string<Higgs>(indexIn), {-24, 24},
+         std::pair<std::string, double>{field_as_string<Higgs>(indexIn) + "-" +
+                                           field_as_string<WpBoson>(indexOut1) +
+                                           "-" +
+                                           field_as_string<WmBoson>(indexOut2),
+                                        std::sqrt(res)},
+         bsm_final_states ? 0. : res);
+   }
+
+   // The single off-shell width assumes that the virtual W decays only into
+   // SM fermions. If it could decay into BSM particles, the channel is
+   // switched off. The effective coupling above (used by HiggsTools and
+   // Lilith) is still given by the width with SM final states, which is
+   // what the SM reference uses as well.
+   if (bsm_final_states) {
+      problems.add_warning(create_process_string<Higgs, WpBoson, WmBoson>(
+                              indexIn, indexOut1, indexOut2) +
+                           ": possible BSM final states of the off-shell W, "
+                           "channel switched off");
+      return 0.;
    }
 
    return res;
