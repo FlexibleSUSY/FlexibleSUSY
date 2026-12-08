@@ -52,7 +52,15 @@ if [ -z "$tidy_diff" ]; then
 fi
 [ -n "$tidy_diff" ] || { echo "tidy-check: clang-tidy-diff not found (set CLANG_TIDY_DIFF)" >&2; exit 2; }
 
-diff=$(git diff -U0 "$base" -- '*.cpp' '*.hpp' '*.h' ':!templates/*' ':!models/*')
+# files listed in .clang-format-ignore (e.g. Fortran in a .cpp file) aren't C++
+excludes=()
+if [ -f .clang-format-ignore ]; then
+   while IFS= read -r pattern; do
+      case "$pattern" in ''|'#'*) continue ;; esac
+      excludes+=(":(exclude,glob)$pattern")
+   done < .clang-format-ignore
+fi
+diff=$(git diff -U0 "$base" -- '*.cpp' '*.hpp' '*.h' ':!templates/*' ':!models/*' "${excludes[@]}")
 if [ -z "$diff" ]; then
    echo "tidy-check: no C++ changes relative to $base"
    exit 0

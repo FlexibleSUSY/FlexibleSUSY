@@ -115,6 +115,19 @@ New features
   FlexibleSUSY pass; LRLR prints the warning, because SARAH's model file
   gives one of the three neutral Goldstone bosons the code 36.
 
+* The code generation now checks the observables requested in
+  ``ExtraSLHAOutputBlocks`` of the model file before it starts, and stops
+  with an error message that names the observable and the problem (issue
+  #71): an unknown or misspelt observable (such as the removed
+  ``FlexibleSUSYObservable`aMuon``), an observable without the
+  ``FlexibleSUSYObservable``` context, one with arguments of the wrong
+  form (e.g. ``BrLTo3L`` without the loop order), or one with a field or
+  generation index that the model doesn't have (e.g. ``AMM[Fe[4]]``).
+  Before, such observables weren't checked.  A ``BrLToLGamma`` of fields
+  other than leptons and a photon is now an error instead of a warning.
+  The description of the observables in ``doc/model_file.rst``, which
+  still listed removed observables, was updated.
+
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
 * The shell tests no longer need the program ``numdiff``, which many
@@ -314,6 +327,35 @@ Fixed bugs
   (``MODSEL 6``); programs that read the old block names must be
   adapted.
 
+* [commit XXXXXXXXX]: Lines of the SLHA output longer than 199
+  characters were cut, together with their line break, so that the next
+  entry continued on the same line and was lost to SLHA readers.  This
+  could happen with long warnings or problem descriptions in ``SPINFO``,
+  ``DCINFO`` and ``OBSINFO`` (e.g. the following entry ``5`` with the
+  model name was then missing) and with long comments.  Lines are now
+  written in full, as the SLHA standard sets no maximum line length, and
+  line breaks inside a message are replaced by spaces, so that each
+  message stays one entry.
+
+* [commit XXXXXXXXX]: With the loop library COLLIER
+  (``FlexibleSUSY[31] = 1``), a loop function that COLLIER can't
+  calculate, e.g. a 4-point function at vanishing external momenta with
+  three massless propagators, was silently set to 0, because COLLIER
+  reports such errors only through a flag that FlexibleSUSY didn't read.
+  FlexibleSUSY now reads the flag after each call and prints a warning
+  with the arguments of the loop function, once per kind of error.  No
+  such error occurs at the example points of the shipped models.
+
+* [commit XXXXXXXXX]: Installing the dependencies with Conan, as
+  described in the README, failed: ``conanfile.txt`` was written for
+  Conan 1, while ``pip install conan`` installs Conan 2 since 2023.  It
+  now works with Conan 2 (``conan install . --build=missing -pr:h
+  ./conan_profile``) and installs Boost 1.83, Eigen 3.4, GM2Calc 2.3.1 and
+  TSIL 1.45; ``configure`` finds them as before.  Before running the
+  tests or programs, ``source conanrun.sh`` adds the libraries to the
+  library path.  LoopTools, COLLIER and Himalaya, which the README listed
+  too, are not available in Conan's package index.
+
 * [commit XXXXXXXXX]: In the models with a CKM matrix (CMSSMCKM,
   MRSSM2, MRSSM2CKM), the flavour-violating soft-breaking inputs
   (off-diagonal entries of ``MSQ2IN``, ``MSU2IN``, ``MSD2IN``,
@@ -344,6 +386,24 @@ Fixed bugs
   of a leptoquark model a neutrino loop gave C10(b s e e) = -0.28 at
   Q = M_Z instead of 0.  They now agree with COLLIER.  Results with
   COLLIER or LoopTools don't change.
+
+* [commit e119023db]: The NPointFunctions observables (l -> 3l',
+  mu-e conversion) took the momentum of the Higgs or gauge boson that
+  connects a self-energy on an external leg to the other fermion line
+  from the external fermion's mass, which differs between the two legs.
+  The UV divergences of these diagrams then didn't cancel completely, by
+  a relative amount of about (m_1^2 - m_2^2)/m_h^2 of the two external
+  fermions.  For leptons this is below 1e-6 (or 2e-4 with a tau) of the
+  scalar contributions and has no visible effect; for quarks (b -> s)
+  it gave UV-divergent scalar coefficients.  The boson now carries zero
+  momentum, as in the other diagrams.
+
+* [commit e119023db]: Changes of the NPointFunctions code or of an
+  observable's settings in ``meta/`` didn't invalidate the amplitudes
+  cached in ``Output/<model>/.../NPointFunctions/``, so after an update
+  of FlexibleSUSY the code generation could reuse amplitudes computed by
+  the old version.  The cache now depends on the modification time of
+  these files.
 
 * [commit XXXXXXXXX]: The two-scale and semi-analytic solvers could stop
   before the flavour structure of the Yukawa matrices had converged,

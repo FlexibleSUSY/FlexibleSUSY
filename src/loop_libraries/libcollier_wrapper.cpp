@@ -93,6 +93,17 @@ contains
       call SetMuIR2_cll(scl2)
    end
 
+   ! returns the error flag of COLLIER (0: no error, < 0: error) of the
+   ! calls since the last reset, and resets it
+   subroutine get_and_reset_error_flag_dummy(flag) bind(C, name='get_and_reset_error_flag_impl')
+      integer(C_INT), intent(out) :: flag
+      integer :: ef
+
+      call GetErrFlag_cll(ef)
+      flag = ef
+      if (ef /= 0) call InitErrFlag_cll()
+   end
+
    subroutine A0_dummy(res, m02) bind(C, name='A0_impl')
       complex(C_DOUBLE_COMPLEX), intent(in) :: m02
       complex(C_DOUBLE_COMPLEX), intent(out) :: res
