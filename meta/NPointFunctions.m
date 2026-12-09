@@ -210,19 +210,6 @@ Module[{kernels = {}, attempt = 0, maxAttempts = 30, wait = 10},
 ];
 LaunchSubkernel // secure;
 
-(* heads of FeynArts' fields; MakeModelFile.m has its own copy (it runs in a subkernel) *)
-$FeynArtsHeads = {"S", "F", "V", "U", "T"};
-CheckFeynArtsNames::errName = "The SARAH model has the field(s) `1`, named like FeynArts' field \
-heads S, F, V, U, T. SARAH's FeynArts model file would be wrong, and so would the NPointFunctions \
-observables (BrLTo3L, LToLConversion, ...). Rename the field(s) in the SARAH model.";
-CheckFeynArtsNames[] :=
-Module[{names},
-   names = Flatten@Table[First /@ SARAH`Particles@states, {states, SARAH`NameOfStates}];
-   names = Select[DeleteDuplicates@names, MatchQ[#, _Symbol] && MemberQ[$FeynArtsHeads, SymbolName@#]&];
-   Utils`AssertOrQuit[names === {}, CheckFeynArtsNames::errName, SymbolName /@ names];
-];
-CheckFeynArtsNames // secure;
-
 NPointFunction::errOption = "Value `1` for `2` option must match any from `3`.";
 NPointFunction::errModelFile = "The FeynArts model file `1` was not created.";
 NPointFunction[
@@ -235,7 +222,6 @@ Module[{
       particleNamespaceFile, kernel, currentDirectory,
       npf, metaInfo = {{inFields, outFields}, {opts}}
    },
-   CheckFeynArtsNames[];
    {npfDir, fcDir, faModel, particleNamesFile, particleNamespaceFile} = OutputPaths[];
    If[DirectoryQ@npfDir === False, CreateDirectory@npfDir];
    If[Utils`FSGetOption[{opts}, UseCache],

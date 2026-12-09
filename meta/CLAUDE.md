@@ -43,13 +43,14 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
   `bar` evaluates unnamed patterns too: `SARAH`bar[_]` is `_` and `bar[_Symbol]` is `_Symbol` (`bar[f_]` stays), so
   `Count[{bar[Fv], Fv}, bar[_]]` is 2. Wrap such patterns in `HoldPattern` as well.
-- **Field names that clash with FeynArts:** a SARAH field or real variable named `S`, `F`, `V`, `U` or `T` breaks
-  SARAH's FeynArts model file: e.g. a real singlet `S` (ScalarLeptoquarks) puts `S` into `SARAH`realVar`, and after the
-  fields become FeynArts' `S[n]` SARAH drops the conjugation of every scalar (`conj[x]` is `x` when `x` or its head is
-  in `realVar`). `NPointFunctions/MakeModelFile.m` removes such names from `realVar` before `MakeFeynArts` (they are
-  gauge-eigenstate components, not fields of the eigenstates written), and `NPointFunctions`CheckFeynArtsNames` stops
-  the code generation for a field of any eigenstate set with such a name. The FeynArts model file is cached in
-  `Output/<model>/<eigenstates>/FeynArts/` and written again only when it is older than `MakeModelFile.m`.
+- **Symbols that clash with FeynArts:** SARAH writes the FeynArts field classes with its own symbols `S`, `F`, `V`, `U`,
+  `T`, so a model symbol with such a name is the same symbol. A real field `S` (ScalarLeptoquarks) is in `SARAH`realVar`,
+  and since `conj[x]` is `x` when `x` or its head is in `realVar`, SARAH dropped the conjugation of every FeynArts scalar
+  `S[n]`. `NPointFunctions/MakeModelFile.m` removes such names from `realVar` before `MakeFeynArts`. Complex superfields
+  `S`, `T` (MRSSM) don't change the model file. Renaming such fields in a copy of the SARAH model isn't transparent: SARAH
+  derives parameter names from field names (soft masses `m<S>2`, Dirac masses `MD<B><S>`), which then no longer match
+  `parameters.m`. The FeynArts model file is cached in `Output/<model>/<eigenstates>/FeynArts/` and written again only
+  when it is older than `MakeModelFile.m`.
 - **Global symmetries in SARAH models:** `Global` lists them (e.g. `{Z[2], RParity}` in the MSSM,
   `{U[1], RSymmetry}` in the MRSSM), with charges per superfield component; `SA`ChargeGlobal[field,
   sym]` gives them for mass eigenstates too. Z[N] charges are phases (`-1`, `Exp[2 Pi I/3]`), and
