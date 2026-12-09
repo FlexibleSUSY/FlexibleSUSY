@@ -1144,6 +1144,7 @@ Further reading
 * `meta code documentation`_
 * `SLHA input parameters`_
 * `Observables`_
+* `Tadpoles and EWSB`_
 * `Neutral gauge bosons in models with an extra U(1)`_
 * `Running faster: settings for parameter scans`_
 
@@ -1178,6 +1179,7 @@ References
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst
 .. _`Observables`: doc/observables.rst
+.. _`Tadpoles and EWSB`: doc/tadpoles.rst
 .. _`Neutral gauge bosons in models with an extra U(1)`: doc/extra_u1_gauge_bosons.rst
 .. _`Running faster: settings for parameter scans`: doc/performance.rst
 

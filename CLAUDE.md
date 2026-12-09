@@ -395,6 +395,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 | Creating a new model (SARAH + FlexibleSUSY files) with Claude: the skill, keep it up to date with pitfalls found | `.claude/skills/create-model/SKILL.md`, `doc/create_model_with_claude.rst` |
 | Shipped models, each with a one-line description and the feature it illustrates | `doc/models.rst` |
 | SLHA input entries (except `FlexibleDecay`) | `doc/slha_input.rst` |
+| Tadpoles, EWSB, the parameters used inside the loops (`FSSolveEWSBTreeLevelFor`) | `doc/tadpoles.rst` |
 | FlexibleDecay: options, LibraryLink use, comparison with NMSSMCALC | `doc/observables/FlexibleDecay.rst` |
 | The Mathematica interface | `doc/librarylink.rst` |
 | FlexibleEFTHiggs | `doc/FlexibleEFTHiggs.rst` |

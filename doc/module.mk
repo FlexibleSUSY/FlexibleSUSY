@@ -19,7 +19,8 @@ DOC_TMPL     := \
 		$(DIR)/model_file.rst \
 		$(DIR)/models.rst \
 		$(DIR)/performance.rst \
-		$(DIR)/slha_input.rst
+		$(DIR)/slha_input.rst \
+		$(DIR)/tadpoles.rst
 
 DOC_INSTALL_DIR := $(INSTALL_DIR)/$(DIR)
 
