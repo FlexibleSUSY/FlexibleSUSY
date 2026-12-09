@@ -334,6 +334,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Lilith (``FlexibleDecay[8] = 1``) failed with
+  "KeyError: 'VBF13'", and no Lilith output was written, when a Higgs
+  boson in the mass window 123-128 GeV that isn't CP-even had equal
+  couplings to W and Z bosons: e.g. a CP-odd state, or the SM-like
+  Higgs boson of a CP-violating model (MSSMCPV, NMSSMCPV, ...).  The
+  two couplings are now passed to Lilith 1e-6 apart, which changes the
+  likelihood by a negligible amount.
+
 * [commit XXXXXXXXX]: Lilith (``FlexibleDecay[8] = 1``): the SM reference
   likelihood, from which the p-values are calculated, depended on the
   order of the Higgs bosons in the mass window 123-128 GeV when they
