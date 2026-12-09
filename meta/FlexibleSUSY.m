@@ -2516,8 +2516,7 @@ WriteCXXDiagramClass[vertices_List, files_List,
     Module[{fields = "", cxxVerticesParts = {},
             massFunctions, physicalMassFunctions,
             unitCharge,
-            sarahOutputDir = SARAH`$sarahCurrentOutputMainDir,
-            outputDir, cxxDiagramsDir, createdVerticesFile, fileHandle,
+            createdVerticesFile, fileHandle,
             cxxQFTVerticesFiles},
 
         massFunctions = CXXDiagrams`CreateMassFunctions[];
@@ -2525,24 +2524,21 @@ WriteCXXDiagramClass[vertices_List, files_List,
         fields = CXXDiagrams`CreateFields[PotentialLSPParticles];
 
         If[vertices =!= {},
-
             cxxVerticesParts = CXXDiagrams`CreateVertices[vertices];
-
-            (* Document which vertices are created. This is mainly useful for
-               unit testing. See e.g test/test_MSSM_npointfunctions.m *)
-            outputDir = FileNameJoin[{sarahOutputDir, ToString[FlexibleSUSY`FSEigenstates]}];
-            cxxDiagramsDir = FileNameJoin[{outputDir, "CXXDiagrams"}];
-            createdVerticesFile = FileNameJoin[{cxxDiagramsDir, "CreatedVertices.m"}];
-
-            If[DirectoryQ[cxxDiagramsDir] === False,
-                CreateDirectory[cxxDiagramsDir]];
-
-            (* There is a bug in WriteString[] in older Mathematica versions
-               that causes the files to be left open. *)
-            fileHandle = OpenWrite[createdVerticesFile];
-            Write[fileHandle, vertices];
-            Close[fileHandle];
         ];
+
+        (* Document which vertices are created, for the tests that define the
+           vertices they need in addition (e.g. test/test_SM_npointfunctions.meta).
+           The list belongs to this model: several models can share one SARAH
+           model, but each has its own <M>_vertices.hpp.  Written also if it is
+           empty, so that no list of an earlier code generation is left over. *)
+        createdVerticesFile = FileNameJoin[{cxxQFTVerticesOutputDirectory,
+            FlexibleSUSY`FSModelName <> "_created_vertices.m"}];
+        (* There is a bug in WriteString[] in older Mathematica versions
+           that causes the files to be left open. *)
+        fileHandle = OpenWrite[createdVerticesFile];
+        Write[fileHandle, vertices];
+        Close[fileHandle];
 
         unitCharge = CXXDiagrams`CreateUnitCharge[];
         AppendTo[cxxVerticesParts, {"", unitCharge}];
