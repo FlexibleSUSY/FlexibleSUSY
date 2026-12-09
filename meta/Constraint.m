@@ -52,6 +52,13 @@ GetSMMatchingScale::usage="returns SM matching scale from low-energy data set";
 InitialApplyConstraint::usage="apply constaints before calculating the mass spectrum";
 SetTemporarily::usage="SetTemporarily[settings, modelPrefix, capture] sets the FSTemporary[] parameters of the\nsettings and restores their old values when the enclosing C++ scope is left";
 
+RestrictPMNSToReal::usage="RestrictPMNSToReal[settings] returns C++
+code that replaces the PMNS matrix of the low-scale constraint by the
+real PMNS matrix (e^(i delta) -> +1 or -1, without Majorana phases) if
+the settings set a real model parameter from the PMNS matrix, and warns
+if the input phase delta is thereby changed.  Otherwise the real part of
+the complex PMNS matrix would be used, which is not unitary.";
+
 Begin["`Private`"];
 
 allBetaFunctions = {};
@@ -879,6 +886,36 @@ SetRestrictions[settings_List] :=
 
 InitialApplyConstraint[settings_List] :=
     SetTemporarily[settings] <> "\n" <> SetRestrictions[settings];
+
+(* True if a real model parameter is set from an expression that
+   contains the symbol with the given name *)
+SetsRealParameterFrom[settings_List, name_String] :=
+    AnyTrue[
+        Cases[settings, {par_, value_} /; value =!= Automatic :> {par, value}],
+        (Parameters`IsModelParameter[#[[1]]] &&
+         Parameters`IsRealParameter[#[[1]]] &&
+         !FreeQ[#[[2]], s_Symbol /; SymbolName[Unevaluated[s]] === name])&
+    ];
+
+RestrictPMNSToReal[settings_List] :=
+    If[SetsRealParameterFrom[settings, "PMNS"],
+       "// The model parameters set from the PMNS matrix are real: use the\n" <>
+       "// real PMNS matrix, with e^(i delta) = +1 or -1 and without\n" <>
+       "// Majorana phases.\n" <>
+       "pmns = qedqcd.get_real_pmns().cast<std::complex<double> >();\n" <>
+       "{\n" <>
+       IndentText[
+           "const double delta = qedqcd.displayPMNS().delta;\n" <>
+           "if (!is_zero(std::sin(delta), 1e-10)) {\n" <>
+           IndentText[
+               "WARNING(\"The parameters of this model are real, so the PMNS phase delta = \"\n" <>
+               "        << delta << \" is replaced by \" << (std::cos(delta) >= 0 ? \"0\" : \"pi\"));\n"
+           ] <>
+           "}\n"
+       ] <>
+       "}\n",
+       ""
+      ];
 
 End[];
 

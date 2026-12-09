@@ -477,6 +477,35 @@ BOOST_AUTO_TEST_CASE( test_complex_PMNS_pdg_convention_consistent )
 // checks that the Majorana phases of a PMNS matrix in PDG convention
 // are removed by rephasing the (Dirac) neutrinos, without changing the
 // other parameters
+// delta = pi conserves CP (J_CP = 0), but can't be removed by
+// rephasing: the PDG convention must keep it
+BOOST_AUTO_TEST_CASE(test_complex_PMNS_pdg_convention_delta_pi)
+{
+   PMNS_parameters pmns_pars;
+
+   pmns_pars.theta_12 = 0.5764;
+   pmns_pars.theta_13 = 0.1472;
+   pmns_pars.theta_23 = 0.7101;
+   pmns_pars.delta = M_PI;
+
+   const Eigen::Matrix<std::complex<double>, 3, 3> expected(
+      pmns_pars.get_complex_pmns());
+   Eigen::Matrix<std::complex<double>, 3, 3> pmns(expected);
+
+   std::mt19937 generator;
+   Eigen::Matrix<std::complex<double>, 3, 3> vv, ue;
+   random_cue_matrix(vv, generator);
+   random_cue_matrix(ue, generator);
+   Eigen::Matrix<std::complex<double>, 3, 3> ve(pmns * vv);
+
+   PMNS_parameters::to_pdg_convention(pmns, vv, ve, ue);
+
+   BOOST_CHECK(is_equal(pmns, expected, 1.e-10));
+   BOOST_CHECK(is_equal(
+      pmns, Eigen::Matrix<std::complex<double>, 3, 3>(ve * vv.adjoint()),
+      1.e-10));
+}
+
 BOOST_AUTO_TEST_CASE(test_complex_PMNS_remove_majorana_phases)
 {
    PMNS_parameters pmns_pars;

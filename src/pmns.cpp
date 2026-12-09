@@ -20,6 +20,7 @@
 #include "ew_input.hpp"
 
 #include <cmath>
+#include <complex>
 #include <limits>
 
 namespace flexiblesusy {
@@ -214,15 +215,23 @@ void PMNS_parameters::to_pdg_convention(
       const double c12 = std::sqrt(1 - sqr(s12));
       const double s23 = sanitize_hypot(std::abs(pmns(1,2)) / c13);
       const double c23 = std::sqrt(1 - sqr(s23));
-      const double jcp = std::imag(pmns(1,2) * std::conj(pmns(0,2))
-                                   * pmns(0,1) * std::conj(pmns(1,1)));
       const double side1 = s12*s23;
       const double side2 = c12*c23*s13;
-      const double cosdelta = sanitize_hypot(
-         is_zero(jcp) ? 1 // delta is removable
-         : (sqr(side1) + sqr(side2) - std::norm(pmns(2,0))) / (2*side1*side2));
-      const double sindelta = std::sqrt(1 - sqr(cosdelta));
-      const std::complex<double> p(cosdelta, sindelta); // Exp[I delta]
+      // delta is removable only if one of the angles vanishes, not
+      // for J_CP = 0 (delta = pi conserves CP, but is physical).
+      // cos(delta) from |U_31|, sin(delta) from the Jarlskog invariant
+      // J_CP = s12 c12 s23 c23 s13 c13^2 sin(delta), which keeps
+      // sin(delta) precise near delta = 0 or pi.
+      std::complex<double> p(1., 0.); // Exp[I delta]
+      if (!is_zero(side1 * side2)) {
+         const double jcp = std::imag(pmns(1, 2) * std::conj(pmns(0, 2)) *
+                                      pmns(0, 1) * std::conj(pmns(1, 1)));
+         const double cosdelta =
+            (sqr(side1) + sqr(side2) - std::norm(pmns(2, 0))) /
+            (2 * side1 * side2);
+         const double sindelta = jcp / (side1 * side2 * c13_sq);
+         p = std::polar(1., std::atan2(sindelta, cosdelta));
+      }
       calc_phase_factors(pmns, p, o, l);
 
       const auto a1 = phase(o*pmns(0,0));
