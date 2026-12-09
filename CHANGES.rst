@@ -329,6 +329,18 @@ Fixed bugs
   are now included, and agree with an independent calculation; models
   without such couplings (e.g. MSSM, GrimusNeufeld) don't change.
 
+* [commit XXXXXXXXX]: in models whose SARAH model has a real field
+  named like a FeynArts field class (``S``, ``F``, ``V``, ``U``,
+  ``T``), such as the real singlet ``S`` of the shipped
+  ScalarLeptoquarks, the observables calculated with NPointFunctions
+  (``BrLTo3L``, ``LToLConversion``, ``BrDLToDL``) were wrong without
+  any warning: in ScalarLeptoquarks the leptoquark contributions were
+  missing entirely (tree-level mu -> e conversion rate 0, at one loop
+  only the photon penguin).  These observables are now correct, also
+  when the model was generated before: the FeynArts model file is
+  written again.  Models without these observables, including the
+  shipped ScalarLeptoquarks model file, are not affected.
+
 * [commit XXXXXXXXX]: l -> l' gamma (``BrLToLGamma``), l -> 3l'
   (``BrLTo3L``) and l -> l' conversion (``LToLConversion``) solved the
   electroweak symmetry breaking conditions again, with loop tadpoles, at
