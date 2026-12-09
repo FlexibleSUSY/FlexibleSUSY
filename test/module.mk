@@ -93,6 +93,7 @@ TEST_SRC := \
 		$(DIR)/test_sm_higher_loop_higgs.cpp \
 		$(DIR)/test_sm_mw.cpp \
 		$(DIR)/test_sminput.cpp \
+		$(DIR)/test_slha_format.cpp \
 		$(DIR)/test_slha_io.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_mt_calculation.cpp \
@@ -181,6 +182,7 @@ endif
 
 ifeq ($(WITH_MSSM), yes)
 TEST_META += \
+		$(DIR)/test_MSSM_check_observables.m \
 		$(DIR)/test_MSSM_colour_factors.m \
 		$(DIR)/test_MSSM_decay_symmetry_factors.m \
 		$(DIR)/test_MSSM_unsupported_vertices.m
@@ -246,7 +248,8 @@ endif
 
 ifeq ($(ENABLE_COLLIER), yes)
 TEST_SRC += \
-		$(DIR)/test_looplibrary_collier.cpp
+		$(DIR)/test_looplibrary_collier.cpp \
+		$(DIR)/test_loop_library_collier_errors.cpp
 endif
 
 endif # shooting
@@ -261,8 +264,8 @@ endif
 # test/data/uv_finiteness/<model>.in.spc (not the SM, whose observables,
 # being BSM contributions only, are all zero)
 UV_FINITENESS_MODELS := \
-		DiracGauginos GrimusNeufeld MRSSM2 MSSM MSSMCPV NMSSM S3 \
-		ScalarLeptoquarks
+		DiracGauginos GrimusNeufeld GrimusNeufeldLFV MRSSM2 MSSM MSSMCPV NMSSM S3 \
+		S3LFV ScalarLeptoquarks
 
 ifeq ($(ENABLE_COLLIER), yes)
 TEST_SRC += \
@@ -436,7 +439,8 @@ endif
 ifeq ($(WITH_CNMSSM), yes)
 TEST_SRC += \
 		$(DIR)/test_CNMSSM_ewsb.cpp \
-		$(DIR)/test_CNMSSM_semi_analytic_solutions.cpp
+		$(DIR)/test_CNMSSM_semi_analytic_solutions.cpp \
+		$(DIR)/test_CNMSSM_sign_vS.cpp
 endif
 
 ifeq ($(WITH_CE6SSM), yes)
@@ -506,6 +510,31 @@ ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
 		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
 		$(DIR)/test_GrimusNeufeld_ewsb.cpp
+endif
+
+ifeq ($(WITH_UMSSM), yes)
+TEST_SRC += \
+		$(DIR)/test_UMSSM_pmns.cpp
+endif
+
+# W and Z loops of BrLTo3L, LToLConversion vs a type-I seesaw (needs Collier)
+ifeq ($(WITH_GrimusNeufeldLFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_GrimusNeufeldLFV_seesaw.cpp
+endif
+
+# mu -> e gamma, mu -> 3e and mu -> e conversion of the S3 leptoquark vs
+# analytic results (needs Collier)
+ifeq ($(WITH_S3LFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_S3LFV_lfv.cpp
+endif
+
+# tree-level mu -> e conversion of the S1 leptoquark of ScalarLeptoquarks
+# (needs Collier)
+ifeq ($(WITH_ScalarLeptoquarksLFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_ScalarLeptoquarksLFV_lfv.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -1384,6 +1413,12 @@ $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 
+$(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
+
+$(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
+$(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
+$(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
+
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
 $(DIR)/test_MRSSM2_amm.x: $(LIBMRSSM2)
@@ -1590,6 +1625,8 @@ $(DIR)/test_CMSSMCPVSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMCPVSemiAna
 $(DIR)/test_CNMSSM_ewsb.x: $(LIBCNMSSM)
 
 $(DIR)/test_CNMSSM_semi_analytic_solutions.x: $(LIBCNMSSM)
+
+$(DIR)/test_CNMSSM_sign_vS.x: $(LIBCNMSSM)
 
 $(DIR)/test_CNMSSM_consistent_solutions.x: $(LIBCNMSSM) $(LIBNMSSM)
 

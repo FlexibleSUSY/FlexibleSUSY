@@ -309,6 +309,12 @@ ApplyConstraint[p_, _] :=
           Quit[1];
          ];
 
+(* In constraints and initial guesses, Sign[p] is the input parameter
+   Sign[p], if there is one, not the sign of the current value of p. *)
+ReplaceSignInputs[expr_] :=
+    expr /. Sign[p_] /; Parameters`IsInputParameter[Sign[p]] :>
+       Global`INPUTPARAMETER[CConversion`ToValidCSymbol[Sign[p]]];
+
 (* fermion mixing matrices that SLHA[m] can refer to: those of the
    SLHA output (WriteOut`ConvertYukawaCouplingsToSLHA) *)
 GetSLHAFermionMixingMatrices[] :=
@@ -346,8 +352,10 @@ ReplaceSLHAMixings[expr_] :=
     expr /. {SARAH`Conj[FlexibleSUSY`SLHA][m_] :> SARAH`Conj[CreateSLHAMixingSymbol[m]],
              FlexibleSUSY`SLHA[m_] :> CreateSLHAMixingSymbol[m]};
 
-ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
-    Module[{result, noMacros, noTemp, slhaMixings},
+ApplyConstraints[settingsWithSigns_List, modelPrefix_String:"MODEL->"] :=
+    Module[{result, noMacros, noTemp, settings, slhaMixings},
+           settings = If[MatchQ[#, {_, _}], {#[[1]], ReplaceSignInputs[#[[2]]]}, ReplaceSignInputs[#]]& /@
+                      settingsWithSigns;
            slhaMixings = CalculateSLHAFermionMixings[settings, modelPrefix];
            noMacros = DeleteCases[
                settings,

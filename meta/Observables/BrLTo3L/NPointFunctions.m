@@ -18,16 +18,16 @@ diagrams[0, Absent] = {
 
 diagrams[1, Present] = {
    Vectors -> {
-      penguinT -> {"remove external leptons", FreeQ[LoopFields@##, FieldPattern[#, 1|3]]&},
-      penguinT -> {"remove loop vectors", FreeQ[LoopFields@##, FeynArts`V]&}
+      penguinT -> {"remove external leptons", FreeQ[LoopFields@##, FieldPattern[#, 1|3]]&}
    },
    Scalars -> {
-      penguinT -> {"remove external leptons", FreeQ[LoopFields@##, FieldPattern[#, 1|3]]&},
-      penguinT -> {"remove loop vectors", FreeQ[LoopFields@##, FeynArts`V]&}
+      penguinT -> {"remove external leptons", FreeQ[LoopFields@##, FieldPattern[#, 1|3]]&}
    },
+   (* boxes with fields of the external types in the loop are kept: they
+      contribute e.g. with leptoquarks (an internal quark of the target type
+      or an internal charged lepton) *)
    Boxes -> {
-      boxAll -> {"remove external leptons", FreeQ[LoopFields@##, FieldPattern[#, 1|2|3|4]]&},
-      boxAll -> {"remove loop vectors", FreeQ[LoopFields@##, FeynArts`V]&}
+      boxAll -> {"remove massless loop vectors", FreeQ[LoopFields@##, v:FeynArts`V[__] /; FeynArts`TheMass[v] === 0]&}
    }
 };
 

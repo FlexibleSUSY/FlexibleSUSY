@@ -43,6 +43,14 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
   `bar` evaluates unnamed patterns too: `SARAH`bar[_]` is `_` and `bar[_Symbol]` is `_Symbol` (`bar[f_]` stays), so
   `Count[{bar[Fv], Fv}, bar[_]]` is 2. Wrap such patterns in `HoldPattern` as well.
+- **Symbols that clash with FeynArts:** SARAH writes the FeynArts field classes with its own symbols `S`, `F`, `V`, `U`,
+  `T`, so a model symbol with such a name is the same symbol. A real field `S` (ScalarLeptoquarks) is in `SARAH`realVar`,
+  and since `conj[x]` is `x` when `x` or its head is in `realVar`, SARAH dropped the conjugation of every FeynArts scalar
+  `S[n]`. `NPointFunctions/MakeModelFile.m` removes such names from `realVar` before `MakeFeynArts`. Complex superfields
+  `S`, `T` (MRSSM) don't change the model file. Renaming such fields in a copy of the SARAH model isn't transparent: SARAH
+  derives parameter names from field names (soft masses `m<S>2`, Dirac masses `MD<B><S>`), which then no longer match
+  `parameters.m`. The FeynArts model file is cached in `Output/<model>/<eigenstates>/FeynArts/` and written again only
+  when it is older than `MakeModelFile.m`.
 - **Global symmetries in SARAH models:** `Global` lists them (e.g. `{Z[2], RParity}` in the MSSM,
   `{U[1], RSymmetry}` in the MRSSM), with charges per superfield component; `SA`ChargeGlobal[field,
   sym]` gives them for mass eigenstates too. Z[N] charges are phases (`-1`, `Exp[2 Pi I/3]`), and
@@ -79,6 +87,11 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   definition is used silently: for the LibraryLink it put the whole observable as one symbol name, so
   `FS<M>CalculateObservables` failed with `LibraryFunction::typerr` (bug in BrLTo3L/LToLConversion
   after #583). `FSMathLink`Private`PutExpression` puts an expression on the link as it is.
+  The requested observables are checked once, at the start of `MakeFlexibleSUSY`, by
+  `Observables`CheckObservables` (unknown symbols, missing context, unsupported form, invalid fields and
+  generations, with 1-based indices before `DecreaseIndexLiterals`). An observable with arguments should define
+  `CheckObservableArguments[obs]` (list of problems) next to its `DefineObservable`; test:
+  `test/test_MSSM_check_observables.m`.
 - **Soft scalar masses aren't all hermitian:** `SARAH`ListSoftBreakingScalarMasses` also contains the
   soft masses that mix two different fields with the same quantum numbers (SARAH's `SA`ListM2ijOFF`,
   e.g. `mlHd2` in the RPV MSSM, the square 3x3 `meEX2` and `muUX2` in U1xMSSM3G). Only the others,

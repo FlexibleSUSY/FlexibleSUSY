@@ -115,6 +115,19 @@ New features
   FlexibleSUSY pass; LRLR prints the warning, because SARAH's model file
   gives one of the three neutral Goldstone bosons the code 36.
 
+* The code generation now checks the observables requested in
+  ``ExtraSLHAOutputBlocks`` of the model file before it starts, and stops
+  with an error message that names the observable and the problem (issue
+  #71): an unknown or misspelt observable (such as the removed
+  ``FlexibleSUSYObservable`aMuon``), an observable without the
+  ``FlexibleSUSYObservable``` context, one with arguments of the wrong
+  form (e.g. ``BrLTo3L`` without the loop order), or one with a field or
+  generation index that the model doesn't have (e.g. ``AMM[Fe[4]]``).
+  Before, such observables weren't checked.  A ``BrLToLGamma`` of fields
+  other than leptons and a photon is now an error instead of a warning.
+  The description of the observables in ``doc/model_file.rst``, which
+  still listed removed observables, was updated.
+
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
 * The shell tests no longer need the program ``numdiff``, which many
@@ -335,7 +348,11 @@ New features
   change.  The new functions ``<Model>_amm::run_to_amm_scale()``,
   ``calculate_amm_at_amm_scale()`` and
   ``calculate_amm_uncertainty_at_amm_scale()`` calculate several a_l
-  from one run model.
+  from one run model.  The lepton flavour violating observables
+  l -> l' gamma, l -> 3l' and l -> l' conversion, calculated at the same
+  scale, now share this run model too (see the fix below); the generated
+  LFV functions take an optional last argument ``run_to_msusy``
+  (default ``true``).
 
 * The programs are no longer linked with the Python library when Lilith
   is not enabled (Lilith is the only part of FlexibleSUSY that embeds
@@ -410,6 +427,124 @@ New features
 
 Fixed bugs
 ----------
+
+* [commit XXXXXXXXX]: An input ``Sign[p]`` of an EWSB output parameter
+  that is determined numerically (no analytic solution of the EWSB
+  equations) was ignored, e.g. the sign of vS (``MINPAR`` entry 4) in
+  CNMSSM: both signs gave the same output, and the sign of vS
+  (and so of mu_eff) was set by the initial guess.  The numerical EWSB
+  solvers now start with the requested sign and reject solutions with
+  the other sign; if no solution with the requested sign is found, the
+  point is flagged with "no ewsb".  In addition, ``Sign[p]`` in the
+  constraints and initial guesses of a model file now means the input
+  ``Sign[p]``; before, it was the sign of the current value of the
+  parameter p.
+
+* [commit XXXXXXXXX]: CNMSSM missed valid points: its EWSB equations
+  have several solutions, and the fixed initial guess (kappa = 0.1,
+  vS = 1000 GeV, m0^2 = MZ^2) led to the valid one only at few points.
+  At the other points the spectrum was reported with tachyons,
+  non-perturbative kappa or no convergence, so scans discarded valid
+  points (e.g. on a grid of 180 points with 30 valid solutions, the
+  old guess found 2).  The initial guess is now scaled to the inputs
+  (vS = Sign[vS] sqrt(2) m12/|lambda|, kappa = lambda/3,
+  m0^2 = m12^2) and finds 26 of the 30.
+
+* [commit XXXXXXXXX]: l -> 3l' (``BrLTo3L``) and mu -> e conversion
+  (``LToLConversion``) at one loop left out every box diagram with a
+  charged lepton, or (in the conversion) a quark of the same type as the
+  nucleon's quark, in the loop.  In leptoquark models this removed the
+  boxes with a Z boson and a leptoquark and part of the boxes with two
+  leptoquarks: in the S3 leptoquark model with couplings to the first
+  generation, the one-loop conversion rate was 40% too small.  Boxes
+  with charged leptons and a neutral scalar with flavour-violating
+  couplings (general two-Higgs-doublet models) were missing too.  They
+  are now included, and agree with an independent calculation; models
+  without such couplings (e.g. MSSM, GrimusNeufeld) don't change.
+
+* [commit XXXXXXXXX]: in models whose SARAH model has a real field
+  named like a FeynArts field class (``S``, ``F``, ``V``, ``U``,
+  ``T``), such as the real singlet ``S`` of the shipped
+  ScalarLeptoquarks, the observables calculated with NPointFunctions
+  (``BrLTo3L``, ``LToLConversion``, ``BrDLToDL``) were wrong without
+  any warning: in ScalarLeptoquarks the leptoquark contributions were
+  missing entirely (tree-level mu -> e conversion rate 0, at one loop
+  only the photon penguin).  These observables are now correct, also
+  when the model was generated before: the FeynArts model file is
+  written again.  Models without these observables, including the
+  shipped ScalarLeptoquarks model file, are not affected.
+
+* [commit XXXXXXXXX]: l -> l' gamma (``BrLToLGamma``), l -> 3l'
+  (``BrLTo3L``) and l -> l' conversion (``LToLConversion``) solved the
+  electroweak symmetry breaking conditions again, with loop tadpoles, at
+  the scale of their calculation (the mass of the lightest charged BSM
+  particle), and used the result in the tree-level masses of their loop
+  diagrams.  In models whose EWSB output parameters are not the soft
+  Higgs masses, e.g. the MSSM with mu and B mu as output, this changed
+  mu (by 0.3% at an MSSM test point) and with it the chargino,
+  neutralino and sfermion masses, so these observables used a different
+  mu than the anomalous magnetic moments and the rest of the output:
+  BR(mu -> e gamma) changed by up to 2% per class of diagrams at that
+  point.  They now use the DR-bar parameters at that scale as they are,
+  like the anomalous magnetic moments.
+
+* [commit XXXXXXXXX]: l -> 3l' (``BrLTo3L``) and mu -> e conversion
+  (``LToLConversion``) left out all diagrams with a W or Z boson in the
+  loop (only the photon penguins kept them): the Z penguins and the boxes
+  with W bosons were missing.  In models where the lepton flavour
+  violation comes from the mixing of heavy neutrinos with the light ones
+  (type-I seesaw, GrimusNeufeld) these are the leading contributions:
+  BR(mu -> 3e) was 6-8 times too small, and the conversion rate 50-150
+  times.  They are now included, and both observables
+  agree with the analytic results of the type-I seesaw (Alonso et al.,
+  1209.2679, Ilakovac, Pilaftsis, hep-ph/9403398) to better than 1%.
+  Models whose lepton flavour violation comes only from new scalars and
+  fermions (e.g. the MSSM) don't change.
+
+* [commit XXXXXXXXX]: The photon monopole of loops with a W boson (or
+  another massive vector boson with its Goldstone boson), which enters
+  l -> 3l' (``BrLTo3L``) and mu -> e conversion (``LToLConversion``)
+  through the photon penguin, was wrong: the vector-vector-fermion
+  contribution used a wrong loop function, and the contributions with a
+  W and a Goldstone boson in the loop were missing.  In models where the
+  lepton flavour violation comes from the mixing of heavy neutrinos with
+  the light ones (e.g. a type-I seesaw), the monopole was 17-25% too
+  small.  It now agrees with the standard result (Inami, Lim).  l -> l' gamma,
+  the anomalous magnetic moments and the EDMs use only the dipole and
+  don't change.
+
+* [commit XXXXXXXXX]: In the models with three Dirac or Majorana
+  neutrinos (UMSSM, MSSMD5O), the PMNS matrix of the SLHA output was
+  always zero, and the phases of the flavour-violating lepton
+  soft-breaking parameters and of the slepton mixing matrices in the
+  output weren't those of the super-PMNS basis of SLHA2.  The PMNS matrix is now calculated from the running lepton mixing,
+  in the PDG convention (without Majorana phases for Dirac neutrinos,
+  with Majorana phases in (-pi, pi] for Majorana neutrinos),
+  and the lepton sector of the output is in the super-PMNS basis.
+  The PMNS matrix is now written to the blocks ``UPMNS`` and
+  ``IMUPMNS`` prescribed by SLHA2, instead of ``VPMNS`` and
+  ``IMVPMNS``, in all models with lepton flavour violation
+  (``MODSEL 6``); programs that read the old block names must be
+  adapted.
+
+* [commit XXXXXXXXX]: Lines of the SLHA output longer than 199
+  characters were cut, together with their line break, so that the next
+  entry continued on the same line and was lost to SLHA readers.  This
+  could happen with long warnings or problem descriptions in ``SPINFO``,
+  ``DCINFO`` and ``OBSINFO`` (e.g. the following entry ``5`` with the
+  model name was then missing) and with long comments.  Lines are now
+  written in full, as the SLHA standard sets no maximum line length, and
+  line breaks inside a message are replaced by spaces, so that each
+  message stays one entry.
+
+* [commit XXXXXXXXX]: With the loop library COLLIER
+  (``FlexibleSUSY[31] = 1``), a loop function that COLLIER can't
+  calculate, e.g. a 4-point function at vanishing external momenta with
+  three massless propagators, was silently set to 0, because COLLIER
+  reports such errors only through a flag that FlexibleSUSY didn't read.
+  FlexibleSUSY now reads the flag after each call and prints a warning
+  with the arguments of the loop function, once per kind of error.  No
+  such error occurs at the example points of the shipped models.
 
 * [commit XXXXXXXXX]: Installing the dependencies with Conan, as
   described in the README, failed: ``conanfile.txt`` was written for
@@ -597,6 +732,15 @@ Fixed bugs
   178 GeV, with BR(phiO -> gluino anti-gluino) = 42%.  Loop-induced
   decays of an octet into two different octets are still not
   calculated (issue #260); the code generation now warns about them.
+
+* [commit XXXXXXXXX]: SMSSM, TMSSM: the sign of the effective mu
+  parameter (``MINPAR`` entry 4, ``SignMu``) was only respected by the
+  first EWSB solver (fixed-point iteration).  If it failed, the
+  fallback root finders could return a solution with the opposite sign
+  of mu_eff, without a warning.  Now all EWSB solvers find the solution
+  with the sign selected by ``SignMu``.  This applies to every model
+  whose user-defined ``TreeLevelEWSBSolution`` selects a root with
+  ``Sign[p]``; the code generation warns if it can't be imposed.
 
 * [commit XXXXXXXXX]: With COLLIER installed in a default library path
   and ``./configure --with-loop-libraries=collier`` without

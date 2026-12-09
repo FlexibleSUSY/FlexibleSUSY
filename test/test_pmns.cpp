@@ -473,3 +473,82 @@ BOOST_AUTO_TEST_CASE( test_complex_PMNS_pdg_convention_consistent )
 }
 
 #endif
+
+// checks that the Majorana phases of a PMNS matrix in PDG convention
+// are removed by rephasing the (Dirac) neutrinos, without changing the
+// other parameters
+BOOST_AUTO_TEST_CASE(test_complex_PMNS_remove_majorana_phases)
+{
+   PMNS_parameters pmns_pars;
+
+   pmns_pars.theta_12 = 0.5764;
+   pmns_pars.theta_13 = 0.1472;
+   pmns_pars.theta_23 = 0.7101;
+   pmns_pars.delta = 4.3354;
+   pmns_pars.alpha_1 = 1.234;
+   pmns_pars.alpha_2 = -2.345;
+
+   Eigen::Matrix<std::complex<double>, 3, 3> pmns(pmns_pars.get_complex_pmns());
+
+   pmns_pars.alpha_1 = 0.;
+   pmns_pars.alpha_2 = 0.;
+
+   const Eigen::Matrix<std::complex<double>, 3, 3> pmns_no_alpha(
+      pmns_pars.get_complex_pmns());
+
+   std::mt19937 generator;
+   Eigen::Matrix<std::complex<double>, 3, 3> vv;
+   random_cue_matrix(vv, generator);
+   const Eigen::Matrix<std::complex<double>, 3, 3> ve(pmns * vv);
+
+   PMNS_parameters::remove_majorana_phases(pmns, vv);
+
+   BOOST_CHECK(is_equal(pmns, pmns_no_alpha, 1.e-14));
+   BOOST_CHECK(is_equal(
+      pmns, Eigen::Matrix<std::complex<double>, 3, 3>(ve * vv.adjoint()),
+      1.e-14));
+   BOOST_CHECK(is_unitary(vv, 1.e-14));
+}
+
+// checks that the signs of Majorana neutrinos are chosen such that the
+// Majorana phases are in (-pi, pi], without changing the other
+// parameters
+BOOST_AUTO_TEST_CASE(test_complex_PMNS_restrict_majorana_phases)
+{
+   PMNS_parameters pmns_pars;
+
+   pmns_pars.theta_12 = 0.5764;
+   pmns_pars.theta_13 = 0.1472;
+   pmns_pars.theta_23 = 0.7101;
+   pmns_pars.delta = 4.3354;
+   pmns_pars.alpha_1 = 1.234;
+   pmns_pars.alpha_2 = -2.345;
+
+   const Eigen::Matrix<std::complex<double>, 3, 3> expected(
+      pmns_pars.get_complex_pmns());
+
+   // alpha_i -> alpha_i + 2 pi
+   pmns_pars.alpha_1 += 2 * M_PI;
+   pmns_pars.alpha_2 -= 2 * M_PI;
+
+   Eigen::Matrix<std::complex<double>, 3, 3> pmns(pmns_pars.get_complex_pmns());
+
+   BOOST_REQUIRE(!is_equal(pmns, expected, 1.e-14));
+
+   std::mt19937 generator;
+   Eigen::Matrix<std::complex<double>, 3, 3> vv;
+   random_cue_matrix(vv, generator);
+   const Eigen::Matrix<std::complex<double>, 3, 3> ve(pmns * vv);
+
+   PMNS_parameters::restrict_majorana_phases(pmns, vv);
+
+   BOOST_CHECK(is_equal(pmns, expected, 1.e-14));
+   BOOST_CHECK(is_equal(
+      pmns, Eigen::Matrix<std::complex<double>, 3, 3>(ve * vv.adjoint()),
+      1.e-14));
+
+   // phases already in (-pi, pi] are kept
+   PMNS_parameters::restrict_majorana_phases(pmns, vv);
+
+   BOOST_CHECK(is_equal(pmns, expected, 1.e-14));
+}

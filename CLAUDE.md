@@ -215,9 +215,12 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   The spectrum (self-energies, tadpoles, `weinberg_angle`) uses the same library as the
   observables and decays, so a library-level change (e.g. of the UV constant Delta)
   also moves the DR-bar/pole-mass point.
-- **Observables that re-solve the model:** `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
-  run a copy of the model to M_SUSY and call `solve_ewsb()` with the model's EWSB loop
-  order, so they depend on loop tadpoles, not only on their own amplitudes.
+- **Scale of a_l and the LFV observables:** `AMM`, `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
+  are calculated at the mass of the lightest charged BSM particle (`AMM`AMMGetMLCP`), with one run
+  model shared by all of them (`<M>_amm::run_to_amm_scale()`, `RunToAMMScale` in `meta/Observables.m`):
+  RG running, then tree-level DR-bar masses. They don't re-solve the EWSB there: tree-level masses
+  must come from the DR-bar parameters, not from a solution with loop tadpoles (bug fixed 2026-12;
+  before, the LFV observables did, which shifted mu in the MSSM).
 - **Loop-induced decays are only calculated with Collier or LoopTools.** With softsusy or fflite
   (or without Collier/LoopTools configured) the other decays are calculated, the loop-induced
   channels are skipped (a warning in DCINFO; generated code: `loop_library_for_loop_decays()` around
@@ -316,8 +319,10 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   treats `.m` files as Objective-C, so restrict it to C++ paths.
   In Claude Code, the project hook `.claude/hooks/clang-format.sh` (registered in
   `.claude/settings.json`) formats the changed lines of each C++ file after every edit, and whole new
-  files; it skips `templates/`, `*.in` and the generated `models/<M>/` code, so format C++ inside
-  templates by hand. It can also reformat lines next to an edit, so review the diff before committing.
+  files; it skips `templates/`, `*.in`, the generated `models/<M>/` code and the files in `.clang-format-ignore`
+  (`src/loop_libraries/libcollier_wrapper.cpp` is Fortran, preprocessed by cpp), so format C++ inside templates by hand.
+  `.clang-format-ignore` also keeps `git clang-format` (clang-format >= 18) and `utils/tidy-check.sh` off that file.
+  It can also reformat lines next to an edit, so review the diff before committing.
 - **clang-tidy:** `.clang-tidy` enables all checks (`*`) minus a list. Run it only on
   changed lines (`git diff -U0 <base> | clang-tidy-diff -p1 ...` with `-std=c++20` and
   the include paths of the build), as existing code has many findings. The list switches

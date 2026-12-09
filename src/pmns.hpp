@@ -45,6 +45,16 @@ struct PMNS_parameters {
    static void to_pdg_convention(Eigen::Matrix<std::complex<double>,3,3>&,
                                  Eigen::Matrix<std::complex<double>,3,3>&,
                                  Eigen::Matrix<std::complex<double>,3,3>&);
+   /// removes the Majorana phases from a PMNS matrix in PDG convention by
+   /// rephasing the neutrinos (Vv -> P Vv), allowed for Dirac neutrinos
+   static void
+   remove_majorana_phases(Eigen::Matrix<std::complex<double>, 3, 3>& pmns,
+                          Eigen::Matrix<std::complex<double>, 3, 3>& Vv);
+   /// flips the signs of Majorana neutrinos (Vv -> S Vv), so that the
+   /// Majorana phases of a PMNS matrix in PDG convention are in (-pi, pi]
+   static void
+   restrict_majorana_phases(Eigen::Matrix<std::complex<double>, 3, 3>& pmns,
+                            Eigen::Matrix<std::complex<double>, 3, 3>& Vv);
 
    double theta_12{0.}, theta_13{0.}, theta_23{0.},
       delta{0.}, alpha_1{0.}, alpha_2{0.};
