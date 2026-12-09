@@ -125,8 +125,21 @@ void @ModelName@_spectrum_generator_interface<T>::run(
 {
    softsusy::QedQcd qedqcd = qedqcd_;
 
+   // run_except() resets the model and the problems, but it isn't
+   // reached if the SM input parameters fail below
+   model.clear();
+   eft.clear();
+   problems.clear();
+
    try {
-      qedqcd.to(qedqcd.displayPoleMZ());
+      try {
+         qedqcd.to(qedqcd.displayPoleMZ());
+      } catch (const NoConvergenceError& error) {
+         // the iteration of the SM(5) parameters didn't converge: report
+         // it as an error, as flagging a non-convergence would only reach
+         // the problems of the BVP solver, which run_except() sets up
+         throw Error(error.what_detailed());
+      }
       this->run_except(qedqcd, input);
    } catch (...) {
       this->translate_exception_to_problem(model);

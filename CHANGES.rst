@@ -334,6 +334,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: When the iteration that determines the Standard
+  Model parameters at MZ from the ``SMINPUTS`` did not converge (e.g.
+  for an unphysical alpha_s(MZ) = 30), the spectrum generator wrote an
+  all-zero spectrum, no problem in ``SPINFO`` and exited with status 0.
+  The point is now flagged as a problem ("exception thrown" with the
+  reason) and the exit status is non-zero.
+
 * [commit XXXXXXXXX]: An input ``Sign[p]`` of an EWSB output parameter
   that is determined numerically (no analytic solution of the EWSB
   equations) was ignored, e.g. the sign of vS (``MINPAR`` entry 4) in
