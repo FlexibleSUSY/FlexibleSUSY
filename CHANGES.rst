@@ -317,6 +317,20 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with complex parameters whose SARAH
+  model declares the charged Higgs mixing matrix ZP real (e.g.
+  CMSSMCKM, and the models based on SARAH's MSSM or NMSSM without
+  CP violation), ZP was stored as a complex matrix, although the
+  couplings of these models are only valid for a real ZP.  Its rows
+  could thus get arbitrary complex phases, which change observables
+  such as b -> s gamma.  In the shipped models the imaginary part of
+  ZP was tiny (below 1e-8, from the CKM phase in the loop corrections
+  to the pole masses), so the results change only in the last digits.
+  ZP is now real and is calculated from the real part of the charged
+  Higgs mass matrix; the block ``IMCHARGEMIX`` is no longer written.
+  If the mass matrix has a non-negligible imaginary part, which these
+  models can't describe, the point gets the warning "imprecise MHpm".
+
 * [commit XXXXXXXXX]: An input ``Sign[p]`` of an EWSB output parameter
   that is determined numerically (no analytic solution of the EWSB
   equations) was ignored, e.g. the sign of vS (``MINPAR`` entry 4) in
