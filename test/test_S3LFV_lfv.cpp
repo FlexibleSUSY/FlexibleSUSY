@@ -54,7 +54,6 @@
 #include <boost/test/unit_test.hpp>
 
 #include "S3LFV_input_parameters.hpp"
-#include "S3LFV_mass_eigenstates.hpp" // IWYU pragma: keep (needed by the conversion header)
 #include "S3LFV_observables.hpp"
 #include "S3LFV_slha_io.hpp"
 #include "S3LFV_spectrum_generator.hpp"

@@ -1358,7 +1358,14 @@ left out with a warning.  At one loop they include the photon and Z
 penguins and the boxes, also those with W and Z bosons in the loop
 (Feynman gauge), which dominate when the lepton flavour violation comes
 from neutrino mixing; boxes with a photon or gluon in the loop are left
-out.
+out.  The result at one loop is the one-loop amplitude alone, without
+the tree-level one.  In models with lepton flavour violation at tree
+level (e.g. leptoquarks contributing to the conversion), the one-loop
+penguins and boxes are therefore only a part of the one-loop corrections
+to the tree-level amplitude: the vertex corrections and self-energies of
+the tree-level couplings and the boxes with a photon or gluon are
+missing, so the boxes with W and Z bosons are an incomplete,
+gauge-dependent set there.
 
 Example (MSSM)::
 
