@@ -35,7 +35,6 @@ BeginPackage["FlexibleSUSY`",
               "SelfEnergies`",
               "Vertices`",
               "Phases`",
-              "LatticeUtils`",
               "LoopMasses`",
               "WriteOut`",
               "Constraint`",
@@ -332,7 +331,6 @@ FSEWSBSolvers = { FPIRelative, GSLHybridS, GSLBroyden };
 
 (* BVP solvers *)
 TwoScaleSolver;      (* two-scale algorithm *)
-LatticeSolver;       (* lattice algorithm *)
 SemiAnalyticSolver;  (* semi-analytic algorithm *)
 ShootingSolver;      (* shooting method, can be used for FlexibleEFTHiggs *)
 FSBVPSolvers = { TwoScaleSolver };
@@ -448,7 +446,7 @@ numberOfModelParameters = 0;
 allEWSBSolvers = { GSLHybrid, GSLHybridS, GSLBroyden, GSLNewton,
                    FPIRelative, FPIAbsolute, FPITadpole };
 
-allBVPSolvers = { TwoScaleSolver, LatticeSolver, SemiAnalyticSolver, ShootingSolver };
+allBVPSolvers = { TwoScaleSolver, SemiAnalyticSolver, ShootingSolver };
 
 HaveEWSBSolver[solver_] := MemberQ[FlexibleSUSY`FSEWSBSolvers, solver];
 
@@ -2778,7 +2776,6 @@ GetBVPSolverHeaderName[solver_] :=
            FlexibleSUSY`TwoScaleSolver, "two_scale",
            FlexibleSUSY`SemiAnalyticSolver, "semi_analytic",
            FlexibleSUSY`ShootingSolver, "shooting",
-           FlexibleSUSY`LatticeSolver, "lattice",
            _, Print["Error: invalid BVP solver requested: ", solver];
               Quit[1];
           ];
@@ -2788,7 +2785,6 @@ GetBVPSolverEnabledMacro[solver_] :=
            FlexibleSUSY`TwoScaleSolver, "ENABLE_TWO_SCALE_SOLVER",
            FlexibleSUSY`SemiAnalyticSolver, "ENABLE_SEMI_ANALYTIC_SOLVER",
            FlexibleSUSY`ShootingSolver, "ENABLE_SHOOTING_SOLVER",
-           FlexibleSUSY`LatticeSolver, "ENABLE_LATTICE_SOLVER",
            _, Print["Error: invalid BVP solver requested: ", solver];
               Quit[1];
           ];
@@ -2797,7 +2793,6 @@ GetBVPSolverSLHAOptionKey[solver_] :=
     Switch[solver,
            FlexibleSUSY`TwoScaleSolver, "1",
            FlexibleSUSY`SemiAnalyticSolver, "2",
-           FlexibleSUSY`LatticeSolver, "3",
            FlexibleSUSY`ShootingSolver, "4",
            _, Print["Error: invalid BVP solver requested: ", solver];
               Quit[1];
@@ -2808,7 +2803,6 @@ GetBVPSolverTemplateParameter[solver_] :=
            FlexibleSUSY`TwoScaleSolver, "Two_scale",
            FlexibleSUSY`SemiAnalyticSolver, "Semi_analytic",
            FlexibleSUSY`ShootingSolver, "Shooting",
-           FlexibleSUSY`LatticeSolver, "Lattice",
            _, Print["Error: invalid BVP solver requested: ", solver];
               Quit[1];
           ];
@@ -4553,7 +4547,7 @@ ConvertBetaFunctions[susyBetaFunctionsSARAH_, susyBreakingBetaFunctionsSARAH_] :
     ];
 
 SetupMassMatrices[allParameters_] :=
-		Module[{Lat$massMatrices, massMatrices,
+		Module[{vertexMassMatrices, massMatrices,
 		        allIntermediateOutputParameters,
 		        allIntermediateOutputParameterIndexReplacementRules},
            allIndexReplacementRules = Join[
@@ -4563,12 +4557,12 @@ SetupMassMatrices[allParameters_] :=
              Global`downLeptonsDRbar[i_,j_] :> Global`downLeptonsDRbar[i-1,j-1]}
 		       ];
 
-		       Lat$massMatrices = TreeMasses`ConvertSarahMassMatrices[] /.
+		       vertexMassMatrices = TreeMasses`ConvertSarahMassMatrices[] /.
 		         Parameters`ApplyGUTNormalization[] //.
 		         { SARAH`sum[j_, start_, end_, expr_] :> (Sum[expr, {j,start,end}]) };
 
-		       massMatrices = Lat$massMatrices /. allIndexReplacementRules;
-		       Lat$massMatrices = LatticeUtils`FixDiagonalization[Lat$massMatrices];
+		       massMatrices = vertexMassMatrices /. allIndexReplacementRules;
+		       vertexMassMatrices = Vertices`FixDiagonalization[vertexMassMatrices];
 
 		       allIntermediateOutputParameters =
 		         Parameters`GetIntermediateOutputParameterDependencies[
@@ -4581,7 +4575,7 @@ SetupMassMatrices[allParameters_] :=
 
 		       massMatrices = massMatrices /. allIntermediateOutputParameterIndexReplacementRules;
 
-		       {massMatrices, Lat$massMatrices}
+		       {massMatrices, vertexMassMatrices}
 		];
 
 SetupOutputParameters[massMatrices_] :=
@@ -4659,7 +4653,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
             extraSLHAOutputBlocks,
             deltaVBwave, deltaVBvertex, deltaVBbox,
             vertexRules, vertexRuleFileName,
-            Lat$massMatrices, spectrumGeneratorInputFile,
+            vertexMassMatrices, spectrumGeneratorInputFile,
             semiAnalyticBCs, semiAnalyticSolns,
             semiAnalyticHighScaleFiles, semiAnalyticSUSYScaleFiles, semiAnalyticLowScaleFiles,
             semiAnalyticSolnsOutputFile, semiAnalyticEWSBSubstitutions = {}, semiAnalyticInputScale = "",
@@ -4806,7 +4800,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            On[Assert];
 
-           {massMatrices, Lat$massMatrices} = SetupMassMatrices[allParameters];
+           {massMatrices, vertexMassMatrices} = SetupMassMatrices[allParameters];
 
            Parameters`CheckPDGCodes[DeleteDuplicates @ Flatten[TreeMasses`GetMassEigenstate /@ massMatrices]];
 
@@ -5031,7 +5025,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
               Put[vertexRules =
                       Vertices`VertexRules[Join[nPointFunctions,
                                                 deltaVBwave, deltaVBvertex, deltaVBbox],
-                                           Lat$massMatrices],
+                                           vertexMassMatrices],
                                            vertexRuleFileName],
               vertexRules = Get[vertexRuleFileName];
            ];

@@ -84,7 +84,6 @@ META_SRC     := \
 		$(DIR)/FSMathLink.m \
 		$(DIR)/FunctionModifiers.m \
 		$(DIR)/Himalaya.m \
-		$(DIR)/LatticeUtils.m \
 		$(DIR)/LoopFunctions.m \
 		$(DIR)/LoopFunctionsZeroMomentum.m \
 		$(DIR)/LoopMasses.m \

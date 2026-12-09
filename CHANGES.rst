@@ -314,6 +314,23 @@ New features
   failure is flagged as ``FailedRGIntegration`` instead of
   ``NonPerturbative``.
 
+* The unfinished lattice BVP solver has been removed.  It had not been
+  compiled since 2014, so no spectrum generator could use it.
+  ``configure --with-solvers=lattice`` is now an error, and
+  ``--with-solvers=all`` enables the two-scale, semi-analytic and
+  shooting solvers.  A model file that requests ``LatticeSolver`` in
+  ``FSBVPSolvers`` now stops the code generation with "invalid BVP
+  solvers requested".
+
+* The ``tower`` example (``examples/tower/``), which matched the
+  MSSMRHN onto the MSSMD5O by hand with the two-scale solver, has been
+  removed.  It had not been built or tested for years.
+
+* The ``customized-betas`` example (``examples/customized-betas/``),
+  which replaced the generated beta functions of the CMSSM by
+  hand-written ones, has been removed, together with the shell test
+  ``test_run_examples.sh`` that built and ran it.
+
 Fixed bugs
 ----------
 

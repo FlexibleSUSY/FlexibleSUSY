@@ -180,7 +180,7 @@ versions:
   `boost::core::demangle`, Boost.Preprocessor in `src/loop_libraries/` (could become variadic
   templates, but that's a refactor), Boost.Test, `boost::mpl::list` in `test_linalg2.cpp` (Boost.Test
   type lists need MPL before Boost 1.67), `zeta`/constants/`lexical_cast` in `test_wrappers.cpp`
-  (independent references and a benchmark, on purpose), Boost.Thread only in the unused lattice solver.
+  (independent references and a benchmark, on purpose).
 
 **Raising the requirements:** when a change (e.g. replacing Boost by a std feature) needs
 a newer compiler or standard library, update both places that state the requirement in
