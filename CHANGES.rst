@@ -314,6 +314,14 @@ New features
   failure is flagged as ``FailedRGIntegration`` instead of
   ``NonPerturbative``.
 
+* The unfinished lattice BVP solver has been removed.  It had not been
+  compiled since 2014, so no spectrum generator could use it.
+  ``configure --with-solvers=lattice`` is now an error, and
+  ``--with-solvers=all`` enables the two-scale, semi-analytic and
+  shooting solvers.  A model file that requests ``LatticeSolver`` in
+  ``FSBVPSolvers`` now stops the code generation with "invalid BVP
+  solvers requested".
+
 Fixed bugs
 ----------
 

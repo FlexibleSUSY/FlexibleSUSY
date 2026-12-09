@@ -164,7 +164,6 @@ DEFINE_ENABLE_THREADS="#define ENABLE_THREADS 1"
 DEFINE_ENABLE_TSIL="#undef ENABLE_TSIL"
 DEFINE_ENABLE_VERBOSE="#undef ENABLE_VERBOSE"
 DEFINE_ENABLE_TWO_SCALE_SOLVER="#undef ENABLE_TWO_SCALE_SOLVER"
-DEFINE_ENABLE_LATTICE_SOLVER="#undef ENABLE_LATTICE_SOLVER"
 DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER="#undef ENABLE_SEMI_ANALYTIC_SOLVER"
 DEFINE_ENABLE_SHOOTING_SOLVER="#undef ENABLE_SHOOTING_SOLVER"
 DEFINE_ENABLE_ADDONS=""
@@ -239,7 +238,7 @@ tsil_lib_dir=""
 tsil_inc_dir=""
 # available RG solvers
 SOLVERS="two_scale semi_analytic shooting"
-available_solvers="two_scale lattice semi_analytic shooting"
+available_solvers="two_scale semi_analytic shooting"
 # models that will be compiled
 MODELS="all"
 # BEGIN: NOT EXPORTED ##########################################
@@ -1029,7 +1028,7 @@ check_solvers() {
         case "$a" in
             all)
                 SOLVERS="$available_solvers"; break ;;
-            two_scale|lattice|semi_analytic|shooting)
+            two_scale|semi_analytic|shooting)
                 SOLVERS="$SOLVERS $a"
                 continue ;;
             *)
@@ -3681,21 +3680,15 @@ enable_defines() {
 	case "$s" in
 	    all)
 		DEFINE_ENABLE_TWO_SCALE_SOLVER="#define ENABLE_TWO_SCALE_SOLVER 1"
-		DEFINE_ENABLE_LATTICE_SOLVER="#define ENABLE_LATTICE_SOLVER 1"
                 DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER="#define ENABLE_SEMI_ANALYTIC_SOLVER 1"
                 DEFINE_ENABLE_SHOOTING_SOLVER="#define ENABLE_SHOOTING_SOLVER 1"
 		logmsg "   ${DEFINE_ENABLE_TWO_SCALE_SOLVER}"
-		logmsg "   ${DEFINE_ENABLE_LATTICE_SOLVER}"
                 logmsg "   ${DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER}"
                 logmsg "   ${DEFINE_ENABLE_SHOOTING_SOLVER}"
 		break ;;
 	    two_scale)
 		DEFINE_ENABLE_TWO_SCALE_SOLVER="#define ENABLE_TWO_SCALE_SOLVER 1";
 		logmsg "   ${DEFINE_ENABLE_TWO_SCALE_SOLVER}"
-		continue ;;
-	    lattice)
-		DEFINE_ENABLE_LATTICE_SOLVER="#define ENABLE_LATTICE_SOLVER 1";
-		logmsg "   ${DEFINE_ENABLE_LATTICE_SOLVER}"
 		continue ;;
             semi_analytic)
                 DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER="#define ENABLE_SEMI_ANALYTIC_SOLVER 1";
@@ -4269,7 +4262,6 @@ sed -e "s|@FLEXIBLESUSY_VERSION@|$FLEXIBLESUSY_VERSION|" \
     -e "s|@DEFINE_ENABLE_TSIL@|$DEFINE_ENABLE_TSIL|"           \
     -e "s|@DEFINE_ENABLE_VERBOSE@|$DEFINE_ENABLE_VERBOSE|"     \
     -e "s|@DEFINE_ENABLE_TWO_SCALE_SOLVER@|$DEFINE_ENABLE_TWO_SCALE_SOLVER|" \
-    -e "s|@DEFINE_ENABLE_LATTICE_SOLVER@|$DEFINE_ENABLE_LATTICE_SOLVER|" \
     -e "s|@DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER@|$DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER|" \
     -e "s|@DEFINE_ENABLE_SHOOTING_SOLVER@|$DEFINE_ENABLE_SHOOTING_SOLVER|" \
     -e "s|@DEFINE_ENABLE_ADDONS@|$DEFINE_ENABLE_ADDONS|"       \

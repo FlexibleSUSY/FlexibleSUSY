@@ -130,9 +130,6 @@ LIB@CLASSNAME@_CXXQFT_HDR := \
 ifneq ($(findstring two_scale,$(SOLVERS)),)
 -include $(DIR)/two_scale.mk
 endif
-ifneq ($(findstring lattice,$(SOLVERS)),)
--include $(DIR)/lattice.mk
-endif
 ifneq ($(findstring semi_analytic,$(SOLVERS)),)
 -include $(DIR)/semi_analytic.mk
 endif
