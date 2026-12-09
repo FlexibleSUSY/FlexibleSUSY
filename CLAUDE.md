@@ -115,7 +115,7 @@ make -j4                               # runs the meta code, then compiles
   `configure` checks FeynArts and FormCalc with a kernel too: if a check fails (seen while
   another code generation was running, probably for lack of a licence), it reports
   "ok (not installed)" and disables the package, and the next code generation then silently leaves
-  out the NPointFunctions observables (`BrLTo3L`, `LToLConversion`, `BrDLToDL`; only
+  out the NPointFunctions observables (`BrLTo3L`, `LToLConversion`, `DLToDLCoefficients`; only
   "Warning: ... FeynArts or FormCalc are disabled" in the log), so their tests aren't built.
   Configure only when no other main kernel runs, and check those lines of its output.
 - **Recreating a model after its model file changed:** `models/<M>/FlexibleSUSY.m` is a copy

@@ -16,7 +16,7 @@ Module[
       fermions =     {SARAH`bar@#, #} &/@ observables[[All, 1]];
       ffvV = Flatten/@Tuples@{fermions, {TreeMasses`GetPhoton[]}};
 
-      {npfV, npfDefinitions, obsPrototypes, obsDefinitions} = create@observables;
+      {npfV, npfDefinitions, obsPrototypes, obsDefinitions} = Create@observables;
    ];
 
    WriteOut`ReplaceInFiles[files,
@@ -38,14 +38,14 @@ Module[
    }
 ];
 
-create[manyObservables:{__FlexibleSUSYObservable`BrLTo3L}] := {
+Create[manyObservables:{__FlexibleSUSYObservable`BrLTo3L}] := {
    DeleteDuplicates[Join@@#[[All,1]]],
    StringRiffle[#[[All, 2]], "\n\n"],
    StringRiffle[#[[All, 3]], "\n\n"],
    StringRiffle[#[[All, 4]], "\n\n"]
-}&[create/@DeleteDuplicates[manyObservables /. Rule[_, {_, _, _}] -> Rule[_, {_, _, _}]]];
+}&[Create/@DeleteDuplicates[manyObservables /. Rule[_, {_, _, _}] -> Rule[_, {_, _, _}]]];
 
-create[obs:FlexibleSUSYObservable`BrLTo3L[lep_, __, loopN_]] :=
+Create[obs:FlexibleSUSYObservable`BrLTo3L[lep_, _, con_, loopN_]] :=
 Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors, boxes},
    {{npfVertices, npfCode}, {scalars, vectors, boxes}} = generate@obs;
 
@@ -60,17 +60,31 @@ Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors,
             "@photon_penguin@" -> If[loopN === 1, "calculate_@L@_@L@_@Ph@_form_factors", "zero"],
             "@class_scalars@" -> scalars,
             "@class_vectors@" -> vectors,
-            "@class_boxes@"   -> boxes
-         }
-      ]&,
-      StringReplace[prototype, " = true" -> ""] <> " {
-      return forge<
+            "@class_boxes@"   -> boxes,
+            "@forge@" -> "forge<
          fields::@L@, fields::@Ph@,
          @photon_penguin@,
          @class_scalars@,
          @class_vectors@,
          @class_boxes@
-      >(nI, nO, nA, model, qedqcd, run_to_msusy);\n}"
+      >"
+         }
+      ]&,
+      StringReplace[prototype, {" = true" -> "", " = nullptr" -> ""}] <> " {\n" <>
+      (* only the complete one-loop result goes to the json file; it holds
+         the coefficients of all observables at the scale of the model
+         (model_json), while the branching ratio is calculated with model,
+         which can be at another scale *)
+      If[loopN === 1 && (con === All || SubsetQ[Flatten@{con}, {Scalars, Vectors, Boxes}]),
+         "   if (model_json != nullptr) {
+      if (model_json == &model && !run_to_msusy) {
+         return @forge@(nI, nO, nA, model, qedqcd, false, true);
+      }
+      @forge@(nI, nO, nA, *model_json, qedqcd, false, true);
+   }\n",
+         "   (void)model_json;\n"
+      ] <>
+      "   return @forge@(nI, nO, nA, model, qedqcd, run_to_msusy, false);\n}"
    ];
 
    {npfVertices, npfCode, prototype <> ";", definition}
@@ -116,7 +130,7 @@ Module[{
             LoopTools`D0i[i_, Repeated[_, {6}], mm__] :> LoopTools`D0i[i, Sequence@@Array[0&, 6], mm]
          };
          (* vector boson propagator at q^2 = 0 also in the penguins with a
-            self-energy on an external leg (see BrDLToDL) *)
+            self-energy on an external leg (see DLToDLCoefficients) *)
          npf = npf /. Plus[Power[m_[_[{_}]], 2], Times[-1, Power[m_[v_NPointFunctions`GenericV], 2]]] :>
             -m[v]^2;
 

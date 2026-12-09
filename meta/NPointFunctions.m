@@ -33,13 +33,15 @@ GetParticleName;
 NPointFunction;
 IsNPointFunction;
 ApplySubexpressions;
+ExternalColour::usage = "ExternalColour[i] is the colour index of the i-th external \
+field in the colour factors of an n-point function (incoming fields first).";
 
 SetAttributes[
    {
       LoopLevel, Regularize, UseCache, ZeroExternalMomenta, OnShellFlag,
       OperatorsOnly, ExceptLoops, KeepProcesses, Irreducible, Triangles,
       GenericS, GenericF, GenericV, GenericU, GenericSum, GenericIndex,
-      LorentzIndex, Mat, DiracChain, Observable
+      LorentzIndex, Mat, DiracChain, Observable, ExternalColour
    },
    {Protected}
 ];
@@ -66,7 +68,12 @@ IsClassFields[list_] := MatchQ[list, {{__}..}];
 
 IsCombinatoricalFactors[list_] := MatchQ[list, {__Integer}];
 
-IsColorProjector[function_] := MatchQ[function, Identity|SARAH`Delta];
+(* A colour projector is Identity, SARAH`Delta (every colour factor is a
+   number times a Kronecker delta of the two external colours) or a function
+   that maps a colour factor to a number, e.g. the coefficient of one colour
+   structure of four external coloured fields, written with
+   ExternalColour[i]. *)
+IsColorProjector[function_] := MatchQ[function, Identity|SARAH`Delta|_Function];
 
 IsColorFactors[list_] := MatchQ[list, {__}];
 
@@ -461,12 +468,14 @@ Module[{GetFunctionPrototype, prototype, definition},
 
       @npf_function@ {
          @class_name@ helper{model, indices, momenta};
+         @set_sm_like_higgs@
          return helper.calculate();
       }",
       {
          "@class_name@" -> GetHelperClassName[],
          "@class_body@" -> CreateClassBody@ApplySubexpressions@npf,
-         "@npf_function@" -> GetFunctionPrototype@GetCXXArguments@npf
+         "@npf_function@" -> GetFunctionPrototype@GetCXXArguments@npf,
+         "@set_sm_like_higgs@" -> If[skipSM, "helper.set_sm_like_higgs_index(sm_like_higgs_index);", ""]
       }
    ];
    {prototype, definition}
@@ -483,14 +492,18 @@ TextFormatting`ReplaceCXXTokens["
    const @eigenstates@ &model,
    const std::array<int, @indices_length@> &indices,
    const std::array<Eigen::Vector4d, @momenta_length@> &momenta
-   @default@",
+   @default@@sm_like_higgs@",
    {
       "@eigenstates@" -> FlexibleSUSY`FSModelName<>"_mass_eigenstates",
       "@indices_length@" -> ToString@Length@GetExternalIndices@npf,
       "@momenta_length@" -> ToString@Length@GetExternalMomenta@npf,
       "@default@" -> If[control === Default,
             "= { "<> Utils`StringJoinWithReplacement@Array["Eigen::Vector4d::Zero()", Length@GetExternalMomenta@npf]<>" }", ""
-         ]
+         ],
+      (* generation index of the SM-like Higgs, counted as SM field when SM
+         contributions are skipped (see CXXSkipSM) *)
+      "@sm_like_higgs@" -> If[GetSkipSM[] === True && control =!= Constructor,
+            ", int sm_like_higgs_index" <> If[control === Default, " = 0", ""], ""]
    }
 ];
 GetCXXArguments // secure;
@@ -548,7 +561,7 @@ Module[{genSums, extIndices, numberOfMomenta, genFields, genSumNames},
          "@ClassName@" -> GetHelperClassName[],
          "@Context@" -> "correlation_function_context<"<>ToString@Length@extIndices<>","<>ToString@numberOfMomenta<>">",
          "@GenericSums@" -> CXXGenericSum[npf, genSumNames],
-         "@Arguments@" -> GetCXXArguments@npf,
+         "@Arguments@" -> GetCXXArguments[npf, Constructor],
          "@CalculateFunction@" -> CXXCalculateFunction@genSumNames
       }
    ]
@@ -642,9 +655,14 @@ Module[{projectedFactors},
    projectedFactors = Switch[projection,
       Identity,
          colorfactors,
+      _Function,
+         Map[projection, colorfactors, {2}],
       _,
          Utils`AssertOrQuit[
-            And@@Flatten[MatchQ[#, _projection]&/@#&/@ RemoveNumbers@colorfactors],
+            (* the indices of ExternalColour are kept: Delta[i, i] would
+               evaluate *)
+            And@@Flatten[MatchQ[#, _projection]&/@#&/@ RemoveNumbers[colorfactors /.
+               ExternalColour[i_] :> Symbol["NPointFunctions`Private`externalColour" <> ToString@i]]],
             ExtractColorFactor::errMultipleStructures,
             colorfactors,
             projection
@@ -658,6 +676,18 @@ Module[{projectedFactors},
    ];
    projectedFactors
 ];
+(* Colour factor of a diagram (in the main kernel, where SARAH and
+   CXXDiagrams are loaded), with the colour indices of the external fields
+   (the first nExternal fields of the indexed diagram) named
+   ExternalColour[i], so that colour projectors can distinguish them. *)
+ColourFactorWithExternalIndices[indexed_List, graph_, nExternal_Integer] :=
+Module[{colourIndices, rules},
+   colourIndices[k_] := Cases[indexed[[k]],
+      s_Symbol /; StringStartsQ[SymbolName@s, "ct"], {0, Infinity}];
+   rules = Flatten@Table[Thread[colourIndices[k] -> ExternalColour[k]], {k, nExternal}];
+   CXXDiagrams`ColourFactorForIndexedDiagramFromGraph[indexed, graph] /. rules
+];
+
 ExtractColorFactor::errMultipleStructures = "Some color factors in `1` have no head `2`.";
 ExtractColorFactor::errNotNumber = "Some color factors in `1` are not numbers.";
 ExtractColorFactor // secure;
@@ -1022,12 +1052,19 @@ CXXGenericSumBeginLevel[{genericField_?IsGenericParticle, rule_}] := {
 };
 CXXGenericSumBeginLevel // secure;
 
+(* Skips diagrams whose fields are all SM fields, i.e. SM fermions and
+   gauge bosons, Goldstone bosons and the SM-like CP-even Higgs boson (the
+   generation sm_like_higgs_index() of TreeMasses`GetHiggsBoson[], passed to
+   the generated function), as in SARAH/FlavorKit.  The removed SM part is calculated with the couplings of
+   the BSM model, so deviations of the couplings of the lightest Higgs from the
+   SM aren't part of the result either. *)
 CXXSkipSM[summation_?IsSummation] :=
-Module[{fields, indices, conditions},
+Module[{fields, indices, conditions, higgs},
    If[GetSkipSM[] === False, Return@""];
    fields = (CXXFullFieldName@First@#) &/@ summation;
    indices = (CXXIndex@First@#) &/@ summation;
-   conditions = MapThread["cxx_diagrams::isSMField<"<>#1<>">("<>#2<>")"&,
+   higgs = "fields::" <> CConversion`ToValidCSymbolString@TreeMasses`GetHiggsBoson[];
+   conditions = MapThread["cxx_diagrams::isSMFieldOrSMLikeHiggs<"<>#1<>", "<>higgs<>">("<>#2<>", this->sm_like_higgs_index())"&,
       {fields, indices}
    ];
    "if (" <>

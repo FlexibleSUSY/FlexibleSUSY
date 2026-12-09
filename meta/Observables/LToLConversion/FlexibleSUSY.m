@@ -31,7 +31,7 @@ Module[{
       fieldsFFV = {#, #} &/@ observables[[All, 1]];
       verticesFFV = Flatten/@Tuples@{{SARAH`bar@#, #}&/@TreeMasses`GetSMQuarks[], {TreeMasses`GetPhoton[]}};
 
-      {additionalVertices, npfDefinitions, prototypes, definitions} = create@observables;
+      {additionalVertices, npfDefinitions, prototypes, definitions} = Create@observables;
    ];
 
    WriteOut`ReplaceInFiles[
@@ -55,18 +55,18 @@ Module[{
    }
 ];
 
-create[manyObservables:{__FlexibleSUSYObservable`LToLConversion}] := {
+Create[manyObservables:{__FlexibleSUSYObservable`LToLConversion}] := {
    DeleteDuplicates[Join@@#[[All,1]]],
    StringRiffle[#[[All, 2]], "\n\n"],
    StringRiffle[#[[All, 3]], "\n\n"],
    StringRiffle[#[[All, 4]], "\n\n"]
-}&[create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _] /.
+}&[Create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _] /.
    (* the nucleus is an argument of the generated C++ functions, so several
       nuclei share them *)
    FlexibleSUSYObservable`LToLConversion[lep_, r_, _, con_, loopN_] :>
       FlexibleSUSYObservable`LToLConversion[lep, r, _, con, loopN]]];
 
-create[obs:FlexibleSUSYObservable`LToLConversion[in_, __, con_, loopN_]] :=
+Create[obs:FlexibleSUSYObservable`LToLConversion[in_, __, con_, loopN_]] :=
 Module[{npfVertices, npfDefinition, calculateDefinition, prototype},
    {npfVertices, npfDefinition} = generate@obs;
 
@@ -133,7 +133,7 @@ Module[{npfU, npfD, fields, keep, dim6, codeU, codeD, parsed},
       LoopTools`D0i[i_, Repeated[_, {6}], mm__] :> LoopTools`D0i[i, Sequence@@Array[0&, 6], mm]
    };
    (* vector boson propagator at q^2 = 0 also in the penguins with a
-      self-energy on an external leg (see BrDLToDL) *)
+      self-energy on an external leg (see DLToDLCoefficients) *)
    {npfU, npfD} = {npfU, npfD} /.
       Plus[Power[m_[_[{_}]], 2], Times[-1, Power[m_[v_NPointFunctions`GenericV], 2]]] :> -m[v]^2;
 

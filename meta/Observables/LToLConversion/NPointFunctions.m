@@ -54,15 +54,14 @@ amplitudes[1, Present] = {
 
 order[] = {3, 1, 4, 2};
 
+(* all boxes in D dimensions (see DLToDLCoefficients) *)
 regularization[1] = {
-   boxS -> D,
-   boxU -> D
+   boxAll -> D
 };
 
 momenta[1] = {
    penguinT -> 2,
-   boxS -> 2,
-   boxU -> 2
+   boxAll -> 2
 };
 
 sum[1] = {
@@ -75,6 +74,8 @@ chains[1] = {
 };
 
 mass[1] = {
+   triangleT -> {"initial lepton mass to first order", FirstOrder :> ExternalMass[1]},
+   triangleT -> {"final lepton mass to first order", FirstOrder :> ExternalMass[3]},
    inSelfT -> {"keep initial lepton mass untouched", Hold :> ExternalMass[1]},
    outSelfT -> {"keep final lepton mass untouched", Hold :> ExternalMass[3]}
 };

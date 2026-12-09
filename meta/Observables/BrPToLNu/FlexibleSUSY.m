@@ -1,17 +1,15 @@
-FlexibleSUSY`WriteClass[obs:FlexibleSUSYObservable`BrDLToDL, slha_, files_] :=
+FlexibleSUSY`WriteClass[obs:FlexibleSUSYObservable`BrPToLNu, slha_, files_] :=
 Module[
    {
       observables = DeleteDuplicates@Cases[Observables`GetRequestedObservables@slha, _obs],
       prototypes = "", definitions = "", npfHeaders = "", npfDefinitions = "",
-      fieldsFFV = {}, verticesFFV = {}, additionalVertices = {}
+      additionalVertices = {}
    },
 
    If[observables =!= {} && FlexibleSUSY`FSFeynArtsAvailable && FlexibleSUSY`FSFormCalcAvailable,
       Utils`PrintHeadline["Creating " <> SymbolName@obs <> " class ..."];
       observables = DeleteDuplicates[observables /. f_@_Integer -> f@_];
-      fieldsFFV   = Cases[observables, Rule[{q_[_], _}, _] :> q, Infinity];
-      verticesFFV = Cases[observables, Rule[{_, l_[_]}, _] :> {SARAH`bar@l, l, TreeMasses`GetPhoton[]}, Infinity];
-      {additionalVertices, npfDefinitions, prototypes, definitions} = create@observables;
+      {additionalVertices, npfDefinitions, prototypes, definitions} = Create@observables;
       npfHeaders  = NPointFunctions`CreateCXXHeaders[];
    ];
 
@@ -22,6 +20,7 @@ Module[
          "@calculate_definitions@" -> definitions,
          "@npf_headers@"           -> npfHeaders,
          "@npf_definitions@"       -> npfDefinitions,
+         "@HiggsBoson@"            -> CConversion`ToValidCSymbolString@TreeMasses`GetHiggsBoson[],
          "@include_guard@"         -> SymbolName@obs,
          "@namespace@"             -> Observables`GetObservableNamespace@obs,
          "@filename@"              -> Observables`GetObservableFileName@obs,
@@ -30,41 +29,40 @@ Module[
    ];
 
    {
-      "FFV fields" -> DeleteDuplicates@fieldsFFV,
-      "C++ vertices" -> DeleteDuplicates@Join[verticesFFV, additionalVertices]
+      "C++ vertices" -> DeleteDuplicates@additionalVertices
    }
 ];
 
-create[manyObservables:{__FlexibleSUSYObservable`BrDLToDL}] := {
+Create[manyObservables:{__FlexibleSUSYObservable`BrPToLNu}] := {
    DeleteDuplicates[Join@@#[[All,1]]],
    StringRiffle[#[[All, 2]], "\n\n"],
    StringRiffle[#[[All, 3]], "\n\n"],
    StringRiffle[#[[All, 4]], "\n\n"]
-}&[create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _]]];
+}&[Create/@DeleteDuplicates[manyObservables]];
 
-create[obs:FlexibleSUSYObservable`BrDLToDL[{qd_[_], lep_[_]} -> _, contr_, loopN_]] :=
-Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
-   keep, npf, fields, sp, dc, basis},
-   keep = If[Head@contr === List, contr, {contr}];
-   Print["Contributions: ", SymbolName/@keep];
-   Print["Loop level: ", loopN];
+BrPToLNu::errNeutrino = "BrPToLNu: no neutrino field found in the model.";
+
+(* The tree-level n-point function of d nu -> u l (operators (ubar ... d)
+   (lbar ... nu), see br_p_to_l_nu.cpp.in) is generated once and written as
+   two C++ functions: without the Standard Model diagrams (W and Goldstone
+   exchange), i.e. the new physics part, and with them, which gives the
+   Standard Model amplitude that normalizes the new physics part. *)
+Create[obs:FlexibleSUSYObservable`BrPToLNu[{qu_[_], qd_[_]}, lep_[_], contr_]] :=
+Module[{npf, fields, sp, dc, basis, nu, npfVertices, npfDefinition,
+   calculateDefinition, prototype, className},
+   nu = First[TreeMasses`GetSMNeutralLeptons[] /. f_[_Integer] :> f, Null];
+   Utils`AssertOrQuit[nu =!= Null, BrPToLNu::errNeutrino];
    npf = NPointFunctions`NPointFunction[
-      {qd, lep},
-      {qd, lep},
+      {qd, nu},
+      {qu, lep},
       NPointFunctions`UseCache            -> True,
       NPointFunctions`OnShellFlag         -> True,
       NPointFunctions`ZeroExternalMomenta -> NPointFunctions`ExceptLoops,
-      NPointFunctions`LoopLevel           -> loopN,
+      NPointFunctions`LoopLevel           -> 0,
       NPointFunctions`Regularize          -> FlexibleSUSY`FSRenormalizationScheme,
       NPointFunctions`Observable          -> obs,
-      NPointFunctions`KeepProcesses       -> keep
+      NPointFunctions`KeepProcesses       -> If[Head@contr === List, contr, {contr}]
    ];
-   npf = npf /. {
-      SARAH`sum[__] -> 0,
-      LoopTools`B0i[i_, _, mm__] :> LoopTools`B0i[i, 0, mm],
-      LoopTools`C0i[i_, Repeated[_, {3}], mm__] :> LoopTools`C0i[i, Sequence@@Array[0&, 3], mm],
-      LoopTools`D0i[i_, Repeated[_, {6}], mm__] :> LoopTools`D0i[i, Sequence@@Array[0&, 6], mm]
-   };
    fields = Flatten@NPointFunctions`GetProcess@npf;
    sp[i_] := SARAH`DiracSpinor[fields[[i]], 0, 0];
    dc[a_, b__, c_] := NPointFunctions`DiracChain[sp@a, b, sp@c];
@@ -84,29 +82,30 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
    ];
    npf = WilsonCoeffs`InterfaceToMatching[npf, basis];
    npfVertices = NPointFunctions`VerticesForNPointFunction@npf;
-   npfDefinition = NPointFunctions`CreateCXXFunctions[npf, "@class@", SARAH`Delta, basis, True][[2]];
+   className = "@Qd@@Nu@_to_@Qu@@Lep@_" <> CConversion`ToValidCSymbolString@contr <> "_tree";
+   npfDefinition = StringRiffle[{
+      NPointFunctions`CreateCXXFunctions[npf, className <> "_np", SARAH`Delta, basis, True][[2]],
+      NPointFunctions`CreateCXXFunctions[npf, className <> "_full", SARAH`Delta, basis, False][[2]]
+   }, "\n\n"];
    prototype = CConversion`CreateCType@Observables`GetObservableType@obs <>
       " " <> Observables`GetObservablePrototype@obs;
 
    {calculateDefinition, npfDefinition} = FixedPoint[
       StringReplace[#,
          {
-            "@Qd@"    -> CConversion`ToValidCSymbolString@qd,
-            "@Lep@"   -> CConversion`ToValidCSymbolString@lep,
-            "@Ph@"    -> CConversion`ToValidCSymbolString@SARAH`Photon,
-            "@loopN@" -> CConversion`ToValidCSymbolString@loopN,
-            "@contr@" -> CConversion`ToValidCSymbolString@contr,
-            "@class@" -> "@Qd@@Lep@_to_@Qd@@Lep@_@contr@@loopN@",
-            "@photon_penguin@" -> If[loopN === 1, "calculate_@Qd@_@Qd@_@Ph@_form_factors", "zero"]
+            "@Qd@"  -> CConversion`ToValidCSymbolString@qd,
+            "@Qu@"  -> CConversion`ToValidCSymbolString@qu,
+            "@Lep@" -> CConversion`ToValidCSymbolString@lep,
+            "@Nu@"  -> CConversion`ToValidCSymbolString@nu
          }
       ]&,
       {
-         prototype <> " {
+         StringReplace[prototype, " = Physical_input()" -> ""] <> " {
          return forge<
-            fields::@Qd@, fields::@Lep@, fields::@Ph@,
-            @photon_penguin@,
-            npointfunctions::@class@
-         >(qi, qo, li, model, qedqcd);\n}",
+            fields::@Qu@, fields::@Qd@,
+            npointfunctions::" <> className <> "_np,
+            npointfunctions::" <> className <> "_full
+         >(id, iu, il, model, qedqcd, physical_input);\n}",
          npfDefinition
       }
    ];

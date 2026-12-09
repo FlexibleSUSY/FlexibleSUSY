@@ -183,6 +183,131 @@ New features
   ``FSDecayParticles = {hh, Ah, Hpm}`` (with the model's names) in the
   model file.
 
+* New observable ``BrPToLNu``: the branching ratios of the leptonic decays
+  of pseudoscalar mesons, :math:`P \to \ell\nu` (:math:`\pi, K, D, D_s,
+  B, B_c`), and their ratios to the Standard Model at tree level (e.g.
+  charged Higgs bosons in :math:`B \to \tau\nu`, leptoquarks), with the
+  coefficients :math:`C_{VL}, C_{VR}, C_{SL}, C_{SR}, C_T` of
+  :math:`d \to u \ell\nu` in the flavio basis, written to the FLHA blocks and
+  to ``WC_<model>.json`` (so that flavio predicts also e.g.
+  :math:`R(D^{(*)})`).  The coefficients are normalized with the Standard
+  Model amplitude of the model, so that the running of the CKM matrix to the
+  scale of the model doesn't appear as new physics.  Enabled for all 16
+  decays in the models with a CKM matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM,
+  MRSSM2, S3).
+
+* ``BrLTo3L`` writes the coefficients of :math:`\mu \to 3e`,
+  :math:`\tau \to 3e`, :math:`\tau \to 3\mu`, :math:`\tau \to \mu e e` and
+  :math:`\tau \to e \mu\mu` (four-lepton operators and dipoles) to
+  ``WC_<model>.json`` in flavio's basis, so that flavio predicts these decays
+  together with the other lepton flavour violating observables from the json
+  file. ``utils/calc_flavio_observables.py`` calculates them by default.
+
+* New observable ``DeltaF2``: the new physics Wilson coefficients of
+  meson mixing (:math:`B_s, B_d, K, D`), :math:`C_{VLL}, C_{VRR}, C_{VLR},
+  C_{SLL}, C_{SRR}, C_{SLR}, C_{TLL}, C_{TRR}` in the flavio basis, at tree
+  level (flavour-changing neutral bosons) or from the one-loop box diagrams,
+  written to the FLHA blocks and to ``WC_<model>.json``, so that flavio
+  predicts :math:`\Delta M_s, \Delta M_d, \epsilon_K` etc.  Enabled in the
+  models with a CKM matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2, S3).
+
+* ``DLToDLCoefficients``, ``BrLToLP``: the box diagrams with scalars that couple
+  fermion-number violating to a quark and a lepton (leptoquarks such as S3)
+  are included; they give e.g. the primed and scalar coefficients of
+  :math:`b \to s \ell\ell` in S3, which have no tree-level part.  All box
+  diagrams of ``DLToDLCoefficients``, ``BrLToLP`` and ``LToLConversion`` are calculated
+  in D dimensions (results in the MSSM unchanged).
+
+* New observable ``BrLToLP``: the branching ratios of
+  :math:`\tau \to e \pi^0, \mu \pi^0` and the lepton-quark Wilson
+  coefficients of :math:`\ell \to \ell' q \bar{q}` (:math:`q = u, d, s`),
+  written to the FLHA blocks and to ``WC_<model>.json`` together with the
+  dipole coefficients :math:`C_\gamma`, so that flavio predicts also e.g.
+  :math:`\mu \to e` conversion, :math:`\tau \to \rho\ell` and
+  :math:`\tau \to K^0 \ell` (with the new
+  :math:`s \to d \tau \ell` entries of ``DLToDLCoefficients``).  Enabled in the
+  models with a CKM matrix.
+
+* The script ``utils/calc_flavio_observables.py`` calculates flavour
+  observables with flavio from ``WC_<model>.json`` (by default for each
+  sector FlexibleSUSY writes, e.g. BR(B->Xsgamma), BR(Bs->mumu), R_K,
+  BR(B+->Knunu), BR(K+->pinunu)), or any flavio observable given on the
+  command line.  It replaces ``utils/calc_b_to_s_gamma.py``, which only
+  calculated BR(B->Xsgamma) and has been removed.
+  With ``--smelli``, it calculates the global likelihood of the point
+  relative to the Standard Model with smelli (Delta chi^2 in total and for
+  each group of measurements), and with ``--pulls N`` it prints the N
+  observables that deviate most from their measurements.
+
+* The script ``utils/calc_eos_observables.py`` calculates b -> s gamma,
+  b -> s l l and b -> c l nu observables (BR(B->Xsgamma), BR(Bs->mumu),
+  R_K, R_K*, BR(B->K(*)mumu), R(D), R(D*)) with EOS from
+  ``WC_<model>.json``, as an alternative to flavio with independent hadronic
+  input.
+
+* New model file MSSMCKM: the MSSM with the CKM matrix of the input
+  (``VCKMIN``), the soft-breaking parameters given at the scale Qin
+  (``EXTPAR 0``) in the super-CKM basis (blocks ``MSQ2IN``, ``TUIN``, ...,
+  SLHA2), as in CMSSMCKM.  All flavour violating observables are enabled:
+  :math:`\ell_i \to \ell_j \gamma`, :math:`\ell_i \to 3\ell`,
+  :math:`\mu \to e` conversion in Al, Au and Ti, :math:`b \to s \gamma`,
+  and the Wilson coefficients of :math:`b \to s \ell\ell`,
+  :math:`b \to d \ell\ell`, :math:`s \to d \ell\ell` and
+  :math:`d_i \to d_j \nu\bar{\nu}` (written to ``WC_MSSMCKM.json`` for
+  flavio).
+
+* ``DLToDLCoefficients`` calculates also :math:`b \to s \nu\bar{\nu}` when the
+  lepton is a neutrino: the coefficients :math:`C_L, C_R` of the flavio
+  basis are written to ``WC_<model>.json`` (so that flavio predicts e.g.
+  :math:`\text{BR}(B \to K^{(*)} \nu\bar{\nu})`) and to the FLHA blocks
+  ``FWCOEF``, ``IMFWCOEF``. Enabled for the three neutrino flavours in
+  CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3. ``utils/calc_flavio_observables.py`` calculates
+  :math:`\text{BR}(B^+ \to K^+ \nu\bar{\nu})` and
+  :math:`\text{BR}(B^0 \to K^{*0} \nu\bar{\nu})` by default.
+  The same holds for :math:`s \to d \nu\bar{\nu}`, from which flavio predicts
+  :math:`\text{BR}(K^+ \to \pi^+ \nu\bar{\nu})` and
+  :math:`\text{BR}(K_L \to \pi^0 \nu\bar{\nu})` (also calculated by
+  ``utils/calc_flavio_observables.py`` by default).
+
+* New observable ``DLToDLCoefficients``: the 1-loop Wilson coefficients of
+  :math:`d_i \ell \to d_j \ell` (e.g. :math:`b \to s \mu\mu`) from box
+  diagrams, Z and scalar penguins and the photon penguin.  The coefficients C7,
+  C8, C9, C10, CS, CP and their primed counterparts (flavio/SuperIso
+  normalization) are written to the blocks ``FWCOEF`` and ``IMFWCOEF`` of
+  the Flavour Les Houches Accord, which SuperIso reads.  For
+  :math:`b \to s \ell\ell` and :math:`b \to d \ell\ell` the
+  semi-leptonic coefficients are also added to ``WC_<model>.json``, so that
+  flavio predicts e.g. BR(Bs->mumu) from it (see
+  ``utils/calc_flavio_observables.py``).  It is
+  calculated by default in CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3 for all
+  transitions of down-type quarks (:math:`b \to s`, :math:`b \to d`,
+  :math:`s \to d`) with all charged leptons and neutrinos (e.g.
+  :math:`b \to s \mu\mu` and :math:`b \to s ee` for :math:`R_K`,
+  :math:`R_{K^*}`).  The leptons can have different flavours (e.g.
+  :math:`b \to s e \mu`, :math:`B \to K \mu\tau`, :math:`K_L \to e\mu`,
+  :math:`b \to s \nu_e \bar{\nu}_\mu`), and for :math:`b \to d` and
+  :math:`s \to d` also the dipole coefficients C7, C8 are written to
+  ``WC_<model>.json`` (e.g. for BR(B->Xdgamma)).  C7, C8 of :math:`b \to s`
+  in ``WC_<model>.json`` are now taken from ``DLToDLCoefficients``;
+  ``bsgamma`` no longer writes to the file.  The factor
+  :math:`4 G_F/\sqrt{2} |V_{tb} V_{ts}^*|` of the normalization is taken in
+  the model at its scale (:math:`g_2^2/(2 m_W^2)` and the model's CKM matrix),
+  so that the coefficients are the ratios of the new physics and the Standard
+  Model amplitudes of the same model: the running of the CKM matrix and the
+  difference between :math:`g_2^2/(8 m_W^2)` and :math:`G_F/\sqrt{2}` (a few
+  percent) don't appear as new physics.
+  The loop level can be ``{0, 1}``, the leading order of each coefficient
+  (tree level where a coefficient has a tree-level part, as in the
+  leptoquark model S3, otherwise one loop); only such entries with all
+  contributions are written to ``WC_<model>.json``, which is started anew for
+  each parameter point.  Diagrams with a W boson and a new particle in the loop, such as
+  the W-charged Higgs boxes, which change :math:`C_S` and :math:`C_P` by up
+  to 10-20% at large tan(beta), are included.  The coefficients contain only the new
+  physics part: diagrams with only Standard Model-like fields, including the
+  CP-even Higgs boson with the mass closest to ``FlexibleSUSYInput[1]``,
+  are left out (see
+  ``doc/observables/b_physics.rst``).
+
 * The generated decay code is now split into several files of at most
   about 20000 lines, so that large models compile faster in parallel and
   with less memory.  In the MRSSM2, the largest decay file took 4 minutes
@@ -561,6 +686,21 @@ Fixed bugs
   it gave UV-divergent scalar coefficients.  The boson now carries zero
   momentum, as in the other diagrams.
 
+* [commit XXXXXXXXX]: In the four-fermion coefficients of the
+  NPointFunctions observables (b -> s l l and the other d -> d' l l and
+  d -> d' nu nu transitions, l -> 3l', mu-e conversion, l -> l' q q),
+  the penguin diagrams with the boson attached to the loop dropped the
+  terms proportional to the masses of the external fermions.  The
+  scalar and pseudoscalar coefficients (C_S, C_P, C_S', C_P'), which are
+  themselves proportional to these masses, were therefore incomplete
+  where their chirality flip isn't enhanced by a heavy particle in the
+  loop: in the S3 leptoquark model they changed by factors of order one
+  to ten (they are small there, e.g. C_S(b s mu mu) ~ 1e-8).  In the
+  MSSM and MRSSM they change by 0.1-2%, as do some vector coefficients
+  (C10 by about 0.2%); the lepton flavour violating rates in the MSSM
+  change by less than 1e-6.  These diagrams now keep the external
+  masses to first order.
+
 * [commit e119023db]: Changes of the NPointFunctions code or of an
   observable's settings in ``meta/`` didn't invalidate the amplitudes
   cached in ``Output/<model>/.../NPointFunctions/``, so after an update
@@ -745,6 +885,15 @@ Fixed bugs
   Barr-Zee contribution to a_mu was -7.1e-10 instead of 6.5e-11.  Models
   with flavour-diagonal scalar-lepton couplings, such as all shipped
   models, are not affected.
+
+* [commit XXXXXXXXX]: The new physics contributions to the Wilson
+  coefficients C7, C7', C8 and C8' of :math:`b \to s \gamma` written to
+  ``WC_<model>.json`` (and ``Re(C7)`` in ``FlexibleSUSYLowEnergy``)
+  depended on the arbitrary phases of the quark mass eigenstates of the
+  model.  In CMSSMCKM their sign was wrong, so that flavio predicted the
+  wrong sign of the new physics effect on BR(B->Xsgamma), e.g. an
+  enhancement instead of a suppression in the CMSSM with mu > 0 and large
+  tan(beta).  In all models they had a spurious imaginary part of about 2%.
 
 * [commit XXXXXXXXX]: A model that requests the mu -> e conversion rate
   (``LToLConversion``) in more than one nucleus, e.g. in aluminium and in
@@ -1026,7 +1175,7 @@ Fixed bugs
 * [commit 641ace734]: The code generation failed for models based on a SARAH
   submodel (e.g. ``MSSM/CPV`` in MSSMCPV, ``NMSSM/CPV`` in NMSSMCPV) when
   the model file asked for one of the observables ``BrLTo3L``,
-  ``LToLConversion`` or ``BrDLToDL`` ("Model File does not exist!").
+  ``LToLConversion`` or ``DLToDLCoefficients`` ("Model File does not exist!").
 
 * [commit e626fe1ff]: In models with complex Yukawa couplings or soft
   parameters (e.g. CMSSMCPV, MSSMCPV, NMSSMCPV), the RG running could fail

@@ -60,13 +60,35 @@ Module[{names, loops, uniqueIntegrals, hideInt, showInt, massRules, new},
 
    {
       MapThread[
-         (#1//. Flatten@#2/. showInt)&,
+         (ExpandToFirstOrder[
+            #1 //. DeleteCases[Flatten@#2, _FirstOrder],
+            Flatten@Cases[#2, FirstOrder[m__] :> {m}, Infinity]
+         ] /. showInt)&,
          {new/. hideInt/. FormCalc`Pair[_, _]-> 0, massRules}
       ],
       ZeroMomentaInChains@chains /. Flatten@MassRules[],
       {}
    }
 ];
+
+(* Expands a generic sum to first order in the given external masses (mass
+   settings "FirstOrder :> ExternalMass[i]"), e.g. in the vertex penguins,
+   where the external masses enter through the Dirac equation: terms linear in
+   them are of leading order in coefficients that carry a mass factor (scalar
+   operators), higher powers are beyond the dimension-six approximation.  The
+   propagator of the boson between the two fermion lines, the only Den[] of
+   these diagrams, is taken at zero momentum first (as done later for all
+   diagrams by ZeroMomentumBosonPropagatorRules), so that the masses enter
+   polynomially.  Loop integrals are hidden here, their arguments are set to
+   zero external momenta later. *)
+ExpandToFirstOrder[sum_, {}] := sum;
+ExpandToFirstOrder[GenericSum[terms_List, summation_], masses:{__}] :=
+Module[{eps, scaled},
+   scaled = (terms /. FormCalc`Den[_, m2_] :> FormCalc`Den[0, m2]) /.
+      (Rule[#, eps #]& /@ masses);
+   GenericSum[(scaled /. eps -> 0) + (D[scaled, eps] /. eps -> 0), summation]
+];
+ExpandToFirstOrder // secure;
 
 ModifyMasses[{generic_, chains_, subs_}, _, True] :=
 Module[{zeroedRules, new},

@@ -1,0 +1,390 @@
+// ====================================================================
+// This file is part of FlexibleSUSY.
+//
+// FlexibleSUSY is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published
+// by the Free Software Foundation, either version 3 of the License,
+// or (at your option) any later version.
+//
+// FlexibleSUSY is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with FlexibleSUSY.  If not, see
+// <http://www.gnu.org/licenses/>.
+// ====================================================================
+
+
+/**
+ * @file @ModelName@_@filename@.cpp
+ *
+ * This file was generated at @DateAndTime@ with FlexibleSUSY
+ * @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
+ */
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <complex>
+#include <limits>
+#include <string>
+#include <utility>
+
+#include "@ModelName@_mass_eigenstates.hpp"
+#include "cxx_qft/@ModelName@_qft.hpp"
+
+#include "@ModelName@_@filename@.hpp"
+#include "ckm.hpp"
+#include "logger.hpp"
+#include "lowe.h"
+#include "numerics2.hpp"
+#include "physical_input.hpp"
+#include "wcxf.hpp"
+#include "wrappers.hpp"
+
+@npf_headers@
+
+namespace flexiblesusy {
+
+namespace @ModelName@_cxx_diagrams {
+namespace npointfunctions {
+
+@npf_definitions@
+
+} // namespace npointfunctions
+} // namespace @ModelName@_cxx_diagrams
+
+namespace {
+
+/// number of Dirac structures of the amplitude: S_XY (4), V_XY (4), T_XX (2)
+constexpr int number_of_operators = 10;
+
+using Operators = Eigen::Array<std::complex<double>, number_of_operators, 1>;
+
+/// Dirac structures [3 G 1][4 G' 2] of the amplitude (P_X on 1, P_Y on 2)
+enum Structure : int { S_LL, S_LR, S_RL, S_RR, V_LL, V_LR, V_RL, V_RR, T_LL, T_RR };
+
+/// entries of the result: the Wilson coefficients in the flavio basis
+enum Coefficient : int {
+   CVLL, CVRR, CVLR, CSLL, CSRR, CSLR, CTLL, CTRR, number_of_results
+};
+
+using Result = Eigen::Array<std::complex<double>, number_of_results, 1>;
+
+/// amplitude coefficients of the colour structures d31 d42 and d32 d41
+struct Amplitude {
+   Operators direct = Operators::Zero();
+   Operators crossed = Operators::Zero();
+};
+
+/**
+ * @brief Converts the amplitude of q_i q_i -> q_j q_j into the Wilson
+ *        coefficients of the flavio basis of the weak effective theory
+ *        [https://wcxf.github.io/assets/pdf/WET.flavio.pdf],
+ *
+ *    L = sum_i C_i O_i,
+ *    O_VLL = (qbar_j gamma^mu P_L q_i)(qbar_j gamma_mu P_L q_i),
+ *    O_VRR = (qbar_j gamma^mu P_R q_i)(qbar_j gamma_mu P_R q_i),
+ *    O_VLR = (qbar_j gamma^mu P_L q_i)(qbar_j gamma_mu P_R q_i),
+ *    O_SLL = (qbar_j P_L q_i)(qbar_j P_L q_i),
+ *    O_SRR = (qbar_j P_R q_i)(qbar_j P_R q_i),
+ *    O_SLR = (qbar_j P_L q_i)(qbar_j P_R q_i),
+ *    O_TLL = (qbar_j sigma^munu P_L q_i)(qbar_j sigma_munu P_L q_i),
+ *    O_TRR = (qbar_j sigma^munu P_R q_i)(qbar_j sigma_munu P_R q_i),
+ *
+ * with colour-singlet currents (dimension GeV^-2, no normalization factor).
+ *
+ * The amplitude (without the overall factor -i, see forge()) is
+ *
+ *    A = sum_G (a_G d31 d42 + b_G d32 d41) [3 G 1][4 G' 2],
+ *
+ * where FormCalc has brought all Dirac chains into this order with Fierz
+ * identities, and the tensor chains are gamma^[mu gamma^nu] = -i sigma^munu.
+ * The matrix element of an operator, <34|O|12>, has a direct and an
+ * exchange (3 <-> 4) part; Fierzed into this form the direct part gives
+ * a_G, the exchange part b_G (see
+ * flexiblesusy-tools/deltaf2/fierz_matching.py for the derivation):
+ *
+ *    C_VLL:  a_V_LL = 2,               b_V_LL = 2,
+ *    C_VRR:  a_V_RR = 2,               b_V_RR = 2,
+ *    C_VLR:  a_V_LR = a_V_RL = 1,      b_S_LR = b_S_RL = -2,
+ *    C_SLL:  a_S_LL = 2,               b_S_LL = -1, b_T_LL = 1/4,
+ *    C_SRR:  a_S_RR = 2,               b_S_RR = -1, b_T_RR = 1/4,
+ *    C_SLR:  a_S_LR = a_S_RL = 1,      b_V_LR = b_V_RL = -1/2,
+ *    C_TLL:  a_T_LL = -2,              b_S_LL = -12, b_T_LL = -1,
+ *    C_TRR:  a_T_RR = -2,              b_S_RR = -12, b_T_RR = -1.
+ *
+ * The coefficients follow from a_G alone; b_G (the colour-crossed
+ * structure, e.g. from gluino boxes) must agree with them, which checks the
+ * colour factors and Fierz rearrangements of the diagrams.
+ *
+ * @param amp amplitude coefficients
+ * @param transition description of the transition for warnings
+ *
+ * @return Wilson coefficients
+ */
+Result to_flavio_basis(const Amplitude& amp, const std::string& transition)
+{
+   const Operators& a = amp.direct;
+   const Operators& b = amp.crossed;
+
+   Result c;
+   c[CVLL] = 0.5 * a[V_LL];
+   c[CVRR] = 0.5 * a[V_RR];
+   c[CVLR] = 0.5 * (a[V_LR] + a[V_RL]);
+   c[CSLL] = 0.5 * a[S_LL];
+   c[CSRR] = 0.5 * a[S_RR];
+   c[CSLR] = 0.5 * (a[S_LR] + a[S_RL]);
+   c[CTLL] = -0.5 * a[T_LL];
+   c[CTRR] = -0.5 * a[T_RR];
+
+   // colour-crossed structure and symmetry of the direct one predicted by
+   // the coefficients
+   Amplitude predicted;
+   predicted.direct = a;
+   predicted.direct[V_LR] = predicted.direct[V_RL] = c[CVLR];
+   predicted.direct[S_LR] = predicted.direct[S_RL] = c[CSLR];
+   Operators& p = predicted.crossed;
+   p[V_LL] = 2. * c[CVLL];
+   p[V_RR] = 2. * c[CVRR];
+   p[S_LR] = p[S_RL] = -2. * c[CVLR];
+   p[V_LR] = p[V_RL] = -0.5 * c[CSLR];
+   p[S_LL] = -c[CSLL] - 12. * c[CTLL];
+   p[T_LL] = 0.25 * c[CSLL] - c[CTLL];
+   p[S_RR] = -c[CSRR] - 12. * c[CTRR];
+   p[T_RR] = 0.25 * c[CSRR] - c[CTRR];
+
+   const double scale = std::max(a.abs().maxCoeff(), b.abs().maxCoeff());
+   const double deviation = std::max((p - b).abs().maxCoeff(),
+                                     (predicted.direct - a).abs().maxCoeff());
+   if (scale > 0. && deviation > 1e-6 * scale) {
+      WARNING("@namespace@: the colour structures of the amplitude of " << transition
+              << " don't match the Delta F = 2 operators (relative deviation "
+              << deviation / scale << ").");
+   }
+
+   return c;
+}
+
+/**
+ * @brief Writes the Wilson coefficients to the json file
+ *        WC_@ModelName@.json in the WCxf format [1712.05298] for flavio.
+ *
+ * flavio's sectors sbsb, dbdb, sdsd and cucu have the operators of the
+ * transitions b -> s, b -> d, s -> d and u -> c, (qbar_j ... q_i)^2 with
+ * the names C..._ijij (e.g. CVLL_bsbs, CVLL_ucuc). For the opposite
+ * transition the coefficients would be those of the hermitian conjugate
+ * operators; they are not written.
+ *
+ * @param c Wilson coefficients in the flavio basis
+ * @param qi generation index of the incoming quark
+ * @param qo generation index of the outgoing quark
+ * @param up_type true for up-type quarks
+ * @param scale renormalization scale of the coefficients
+ */
+void write_flavio_json(const Result& c, int qi, int qo, bool up_type, double scale)
+{
+   static const std::array<std::string, 3> down = {"d", "s", "b"};
+   static const std::array<std::string, 3> up = {"u", "c", "t"};
+
+   const bool flavio_transition = up_type ? (qi == 0 && qo == 1)
+                                          : (qi > qo && qi <= 2 && qo >= 0);
+   if (!flavio_transition) {
+      WARNING("@namespace@: the Delta F = 2 coefficients of q_" << qi << " -> q_" << qo
+              << " are not written to WC_@ModelName@.json: flavio has no sector for"
+              " this transition or uses the opposite one.");
+      return;
+   }
+
+   const auto& names = up_type ? up : down;
+   const std::string name = names.at(qi) + names.at(qo) + names.at(qi) + names.at(qo);
+
+   wcxf::update_json_flavio("WC_@ModelName@.json", scale, {
+      {"CVLL_" + name, c[CVLL]},
+      {"CVRR_" + name, c[CVRR]},
+      {"CVLR_" + name, c[CVLR]},
+      {"CSLL_" + name, c[CSLL]},
+      {"CSRR_" + name, c[CSRR]},
+      {"CSLR_" + name, c[CSLR]},
+      {"CTLL_" + name, c[CTLL]},
+      {"CTRR_" + name, c[CTRR]}
+   });
+}
+
+} // anonymous namespace
+
+using namespace @ModelName@_cxx_diagrams;
+
+namespace @namespace@ {
+
+using npf_function = std::array<std::complex<double>, number_of_operators> (*)
+   (const @ModelName@_mass_eigenstates&, const std::array<int,4>&, const std::array<Eigen::Vector4d,0>&, int);
+
+/// n-point function of a loop level that isn't calculated
+std::array<std::complex<double>, number_of_operators> no_npf(
+   const @ModelName@_mass_eigenstates&, const std::array<int,4>&,
+   const std::array<Eigen::Vector4d,0>&, int)
+{
+   return {};
+}
+
+double element(double x, int /* i */) { return x; }
+
+template <class T>
+double element(const T& a, int i) { return a(i); }
+
+/// DR-bar mass of generation i of a field with at most one (generation) index
+template <class Field>
+double tree_mass(const context_base& context, int i)
+{
+   std::array<int, Field::numberOfFieldIndices> indices{};
+   if constexpr (Field::numberOfFieldIndices > 0) {
+      indices[0] = i;
+   }
+   return context.mass<Field>(indices);
+}
+
+/**
+ * Returns the generation index of the SM-like CP-even Higgs boson: the one
+ * whose pole mass is closest to the SM Higgs mass of the input
+ * (FlexibleSUSYInput[1]), see DLToDLCoefficients.  Diagrams with only SM fields and
+ * this Higgs boson are removed as SM contributions.
+ */
+int sm_like_higgs_index(const @ModelName@_mass_eigenstates& model,
+                        const Physical_input& physical_input)
+{
+   using Higgs = fields::@HiggsBoson@;
+   const double mh = physical_input.get(Physical_input::mh_pole);
+   const auto& pole = model.get_physical().M@HiggsBoson@;
+   context_base context {model};
+   int index = 0;
+   double min_diff = std::numeric_limits<double>::max();
+   for (int i = 0; i < Higgs::numberOfGenerations; i++) {
+      const double m_pole = element(pole, i);
+      const double m = m_pole > 0. ? m_pole : tree_mass<Higgs>(context, i);
+      if (std::abs(m - mh) < min_diff) {
+         min_diff = std::abs(m - mh);
+         index = i;
+      }
+   }
+   return index;
+}
+
+/// amplitude from the n-point functions of the two colour structures
+/// (the generated functions return i times the amplitude G4 divided by -i,
+/// see DLToDLCoefficients: the coefficients of L are minus the n-point function)
+template <npf_function direct, npf_function crossed>
+Amplitude amplitude(const @ModelName@_mass_eigenstates& model, int qi, int qo,
+                    int sm_like_higgs)
+{
+   const std::array<int,4> indices{qi, qi, qo, qo};
+   const auto d = direct(model, indices, {}, sm_like_higgs);
+   const auto c = crossed(model, indices, {}, sm_like_higgs);
+   Amplitude res;
+   res.direct = - Operators(d.data());
+   res.crossed = - Operators(c.data());
+   return res;
+}
+
+/// loop levels of the coefficients (bit mask)
+constexpr int tree_level = 1;
+constexpr int one_loop = 2;
+constexpr int leading_order = tree_level | one_loop;
+
+/// relative size of a tree-level coefficient (compared with the largest
+/// one-loop coefficient) above which it counts as present
+constexpr double tree_level_threshold = 1e-6;
+
+/**
+ * @tparam tree_direct, tree_crossed n-point functions at tree level (no_npf
+ *         if not calculated) for the colour structures d31 d42 and d32 d41
+ * @tparam loop_direct, loop_crossed the same at one loop
+ * @tparam levels   tree_level, one_loop or leading_order (tree level for
+ *                  each coefficient where it is present, otherwise one loop)
+ * @tparam up_type  true for up-type quarks
+ * @param qi        generation index of the incoming quark
+ * @param qo        generation index of the outgoing quark
+ * @param model     mass eigenstates
+ * @param qedqcd    low-energy data (CKM matrix for the quark phases)
+ * @param physical_input SM Higgs mass (to identify the SM-like Higgs)
+ * @param write_json write the coefficients to WC_@ModelName@.json
+ *
+ * @return the new physics Wilson coefficients C_VLL, C_VRR, C_VLR, C_SLL,
+ *         C_SRR, C_SLR, C_TLL, C_TRR in GeV^-2 in the flavio basis (see
+ *         to_flavio_basis()), at the scale of the model, in the quark phase
+ *         convention of the CKM matrix of the low-energy input
+ */
+template <npf_function tree_direct, npf_function tree_crossed,
+          npf_function loop_direct, npf_function loop_crossed,
+          int levels, bool up_type>
+Result forge(int qi, int qo,
+             const @ModelName@_mass_eigenstates& model,
+             const softsusy::QedQcd& qedqcd,
+             const Physical_input& physical_input,
+             bool write_json)
+{
+   const std::string transition = std::string(up_type ? "u" : "d") + "_" + std::to_string(qi)
+      + " -> " + (up_type ? "u" : "d") + "_" + std::to_string(qo);
+
+   if (qi == qo) {
+      WARNING("@namespace@: " << transition << " is not flavour changing.");
+      return Result::Zero();
+   }
+
+   const int sm_like_higgs = sm_like_higgs_index(model, physical_input);
+   const Amplitude tree = amplitude<tree_direct, tree_crossed>(model, qi, qo, sm_like_higgs);
+   const Amplitude loop = amplitude<loop_direct, loop_crossed>(model, qi, qo, sm_like_higgs);
+
+   const double loop_scale = std::max(loop.direct.abs().maxCoeff(), loop.crossed.abs().maxCoeff());
+   const auto at_tree_level = [&](int i) {
+      return std::abs(tree.direct[i]) > tree_level_threshold * loop_scale ||
+             std::abs(tree.crossed[i]) > tree_level_threshold * loop_scale;
+   };
+
+   Amplitude amp;
+   if constexpr (levels == tree_level) {
+      amp = tree;
+   } else if constexpr (levels == one_loop) {
+      amp = loop;
+   } else {
+      // A coefficient follows from several structures (e.g. C_SLL from S_LL
+      // and the crossed T_LL), so tree level is taken for all structures
+      // if any is present.
+      bool tree_present = false;
+      for (int i = 0; i < number_of_operators; i++) {
+         tree_present = tree_present || at_tree_level(i);
+      }
+      amp = tree_present ? tree : loop;
+      if (tree_present && loop_scale > 0.) {
+         VERBOSE_MSG("@namespace@: " << transition << " has tree-level contributions;"
+                     " the one-loop boxes are not added.");
+      }
+   }
+
+   auto c = to_flavio_basis(amp, transition);
+
+   // The quark field phases of the model's mass eigenstates are arbitrary:
+   // convert to the convention of the CKM matrix of the low-energy input.
+   // The phase of (qbar_j q_i) is lambda_ref/lambda_model with lambda =
+   // V_{t i} V_{t j}^* for down-type quarks and V_{j b} V_{i b}^* for
+   // up-type quarks; the operators contain the current twice.
+   const Eigen::Matrix<std::complex<double>,3,3> ckm_model = @model_ckm@;
+   const Eigen::Matrix<std::complex<double>,3,3> ckm_ref = qedqcd.get_complex_ckm();
+   const auto phase = up_type
+      ? ckm_rephasing_phase(ckm_model.adjoint(), ckm_ref.adjoint(), qi, qo)
+      : ckm_rephasing_phase(ckm_model, ckm_ref, qi, qo);
+   c *= phase * phase;
+
+   if (write_json) {
+      write_flavio_json(c, qi, qo, up_type, model.get_scale());
+   }
+
+   return c;
+}
+
+@calculate_definitions@
+
+} // namespace @namespace@
+} // namespace flexiblesusy

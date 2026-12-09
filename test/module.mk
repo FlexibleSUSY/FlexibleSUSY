@@ -109,6 +109,7 @@ TEST_SRC := \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_hh_deriv.cpp \
+		$(DIR)/test_wcxf.cpp \
 		$(DIR)/test_which.cpp \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
@@ -372,6 +373,21 @@ ifeq ($(WITH_CMSSMCKM),yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp \
 		$(DIR)/test_CMSSMCKM_super_ckm_input.cpp
+endif
+
+ifeq ($(WITH_CMSSMCKM) $(ENABLE_COLLIER) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMCKM_d_l_to_d_l_coefficients.cpp
+endif
+
+ifeq ($(WITH_CMSSMCKM) $(ENABLE_LIBRARYLINK) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
+TEST_META += \
+		$(DIR)/test_CMSSMCKM_librarylink.m
+endif
+
+ifeq ($(WITH_S3) $(ENABLE_COLLIER) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
+TEST_SRC += \
+		$(DIR)/test_S3_d_l_to_d_l_coefficients.cpp
 endif
 
 ifeq ($(WITH_MRSSM2),yes)
@@ -1423,6 +1439,10 @@ $(DIR)/test_MRSSM2_l_to_lgamma.x: $(LIBMRSSM2)
 $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_CMSSMCKM_d_l_to_d_l_coefficients.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_S3_d_l_to_d_l_coefficients.x: $(LIBS3)
 
 $(DIR)/test_CMSSMCKM_super_ckm_input.x: $(LIBCMSSMCKM)
 

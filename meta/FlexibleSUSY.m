@@ -2493,6 +2493,12 @@ WriteObservables[extraSLHAOutputBlocks_, files_List] :=
                Observables`CreateSetAndDisplayObservablesFunctions[requestedObservables];
            clearObservables = Observables`CreateClearObservablesFunction[requestedObservables];
            calculateObservables = Observables`CalculateObservables[requestedObservables, "observables"];
+           (* start a new file of Wilson coefficients for flavio for each
+              parameter point *)
+           If[!FreeQ[requestedObservables, FlexibleSUSYObservable`DLToDLCoefficients],
+              calculateObservables = "wcxf::reset_json_flavio(\"WC_" <> FlexibleSUSY`FSModelName <>
+                 ".json\");\n" <> calculateObservables;
+             ];
 
 
            WriteOut`ReplaceInFiles[files,
@@ -5715,9 +5721,10 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                         Switch[fields, {{}}, {}, _, First/@fields]
                      ],
 
-                     Module[{fields = Flatten@Cases[ObservablesExtraOutput@"BrDLToDL", ("FFV fields" -> x_) :> x]},
+                     (* b -> s l l: photon and gluon form factors *)
+                     Module[{fields = Flatten@Cases[ObservablesExtraOutput@"DLToDLCoefficients", ("FFV fields" -> x_) :> x]},
                         Switch[fields,
-                           {__Symbol}, (# -> {#, TreeMasses`GetPhoton[]})& /@ fields,
+                           {__Symbol}, Join @@ ({# -> {#, TreeMasses`GetPhoton[]}, # -> {#, TreeMasses`GetGluon[]}}& /@ fields),
                            _, {}
                         ]
                      ],

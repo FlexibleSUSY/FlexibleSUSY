@@ -122,7 +122,7 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   FormCalc's Fierz rearrangement (`FermionOrder`, here {3, 1, 4, 2}) of one-loop amplitudes is wrong with
   `Dimension -> 4` (e.g. -2 instead of +1 for crossed Goldstone boxes, checked with FeynArts/FormCalc alone), right
   with `Dimension -> D`: compute every box topology that needs Fierz in D dimensions (`regularization[1]`; UV-finite
-  boxes don't change), as BrLTo3L, BrDLToDL, LToLConversion and DeltaF2 do. All observables' `FlexibleSUSY.m` files
+  boxes don't change), as BrLTo3L, DLToDLCoefficients, LToLConversion and DeltaF2 do. All observables' `FlexibleSUSY.m` files
   are loaded into one context: helper symbols (e.g. `contributionsAt`, `CreateNPF`) must have names unique to the
   observable, or a later observable silently redefines an earlier one's.
   NPointFunction runs in a subkernel, so a filter can't use data of the main kernel; FeynArts' couplings are there

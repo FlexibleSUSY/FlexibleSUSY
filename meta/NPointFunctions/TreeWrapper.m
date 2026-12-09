@@ -144,13 +144,15 @@ Module[{propPatt, adjacencyMatrix, externalRules, genericDiagram},
       GatherBy[SortBy[fld, First], First] /. {_Integer, _Integer, f_} :>
          f
    ] /. Join[ {#} -> #&/@ First/@externalRules];
+   (* evaluated in the main kernel (see NPointFunctions.m) *)
    Map[
-      CXXDiagrams`ColourFactorForIndexedDiagramFromGraph[
+      ColourFactorWithExternalIndices[
          CXXDiagrams`IndexDiagramFromGraph[
             genericDiagram /. externalRules /. #,
             adjacencyMatrix
          ],
-         adjacencyMatrix
+         adjacencyMatrix,
+         Tr@$externalFieldNumbers
       ]&,
       GetFieldInsertions[diagram, True],
       {2}
