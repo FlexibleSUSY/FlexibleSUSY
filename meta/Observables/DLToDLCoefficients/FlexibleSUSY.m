@@ -27,6 +27,7 @@ Module[
          "@model_ckm@"             -> BtoSGamma`CreateModelCKM["model."],
          "@g3@"                    -> CConversion`ToValidCSymbolString@SARAH`strongCoupling,
          "@HiggsBoson@"            -> CConversion`ToValidCSymbolString@TreeMasses`GetHiggsBoson[],
+         "@WBoson@"                -> CConversion`ToValidCSymbolString[TreeMasses`GetWBoson[] /. Susyno`LieGroups`conj -> Identity],
          "@include_guard@"         -> SymbolName@obs,
          "@namespace@"             -> Observables`GetObservableNamespace@obs,
          "@filename@"              -> Observables`GetObservableFileName@obs,

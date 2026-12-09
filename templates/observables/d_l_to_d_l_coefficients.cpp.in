@@ -117,28 +117,18 @@ std::valarray<std::complex<double>> zero(
  * @param gs strong coupling
  * @param dIn generation index of the incoming quark
  * @param dOut generation index of the outgoing quark
- * @param qedqcd low-energy data (G_F and CKM matrix)
+ * @param N normalization 4 G_F/sqrt(2) V_t,in V_t,out^* (see normalization())
  * @param neutrinos true for neutrinos in the final state
  *
- * @return Wilson coefficients (0 if V_t,in V_t,out^* vanishes)
+ * @return Wilson coefficients
  */
 Result to_flavio_basis(
    std::complex<double> DL, std::complex<double> DR,
    std::complex<double> GL, std::complex<double> GR,
    const Operators& CXY, double mb, double e, double gs,
-   int dIn, int dOut, const softsusy::QedQcd& qedqcd, bool neutrinos)
+   std::complex<double> N, bool neutrinos)
 {
    Result res = Result::Zero();
-
-   const auto ckm = qedqcd.get_complex_ckm();
-   const std::complex<double> lambda = ckm(2, dIn) * Conj(ckm(2, dOut));
-   const auto N = 4.*qedqcd.displayFermiConstant()/Sqrt(2.) * lambda;
-
-   if (is_zero(std::abs(N))) {
-      WARNING("@namespace@: V_t" << dIn << " V_t" << dOut
-              << "^* = 0, the Wilson coefficients are set to zero.");
-      return res;
-   }
 
    const auto N7 = N * e * oneOver16PiSqr;
    const auto N8 = N * gs * oneOver16PiSqr;
@@ -311,6 +301,47 @@ int sm_like_higgs_index(const @ModelName@_mass_eigenstates& model,
       }
    }
    return index;
+}
+
+/**
+ * Returns the normalization N = 4 G_F/sqrt(2) V_t,in V_t,out^* of the
+ * Wilson coefficients (see to_flavio_basis()), with G_F and the CKM matrix
+ * replaced by their tree-level values in the model at the scale of the
+ * calculation: 4 G_F/sqrt(2) -> g2^2/(2 mW^2), |V_t,in V_t,out^*| of the
+ * model's CKM matrix, and the phase of V_t,in V_t,out^* of the low-energy
+ * input (the quark phase convention of the coefficients).  The Standard
+ * Model amplitudes of the model are proportional to this factor, so the
+ * new physics coefficients are the ratios of new physics and Standard
+ * Model amplitudes of the same model at the same scale: the running of the
+ * CKM matrix and the difference between g2^2/(8 mW^2) and G_F/sqrt(2)
+ * cancel in them, instead of appearing as a spurious new physics effect.
+ * In a model without a CKM matrix |V_t,in V_t,out^*| of the input is used.
+ *
+ * @param context model context (W boson mass)
+ * @param g2 SU(2)_L gauge coupling of the model
+ * @param ckm_model CKM matrix of the model
+ * @param qedqcd low-energy data (phase of the CKM matrix elements)
+ * @param dIn generation index of the incoming quark
+ * @param dOut generation index of the outgoing quark
+ * @return N, or 0 if V_t,in V_t,out^* of the input vanishes
+ */
+std::complex<double> normalization(
+   const context_base& context, double g2,
+   const Eigen::Matrix<std::complex<double>,3,3>& ckm_model,
+   const softsusy::QedQcd& qedqcd, int dIn, int dOut)
+{
+   const auto ckm_ref = qedqcd.get_complex_ckm();
+   const std::complex<double> lambda_ref = ckm_ref(2, dIn) * Conj(ckm_ref(2, dOut));
+   const double abs_lambda_model = std::abs(ckm_model(2, dIn) * Conj(ckm_model(2, dOut)));
+
+   if (is_zero(std::abs(lambda_ref))) {
+      return 0.;
+   }
+
+   const double abs_lambda = is_zero(abs_lambda_model) ? std::abs(lambda_ref) : abs_lambda_model;
+   const double mW = tree_mass<fields::@WBoson@>(context, 0);
+
+   return Sqr(g2)/(2.*Sqr(mW)) * abs_lambda * lambda_ref/std::abs(lambda_ref);
 }
 
 /**
@@ -510,7 +541,15 @@ Result forge(
 
    // The quark field phases of the model's mass eigenstates are arbitrary:
    // convert to the convention of the CKM matrix of the low-energy input.
-   const auto phase = ckm_rephasing_phase(@model_ckm@, qedqcd.get_complex_ckm(), dIn, dOut);
+   const Eigen::Matrix<std::complex<double>,3,3> ckm_model = @model_ckm@;
+   const auto phase = ckm_rephasing_phase(ckm_model, qedqcd.get_complex_ckm(), dIn, dOut);
+   const auto N = normalization(context, model.get_@leftCoupling@(), ckm_model, qedqcd, dIn, dOut);
+
+   if (is_zero(std::abs(N))) {
+      WARNING("@namespace@: V_t" << dIn << " V_t" << dOut
+              << "^* = 0, the Wilson coefficients are set to zero.");
+      return Result::Zero();
+   }
 
    // Matching
    const auto DL = - 0.5 * form_factors[2] * phase;
@@ -521,7 +560,7 @@ Result forge(
 
    const auto res = to_flavio_basis(
       DL, DR, GL, GR, CXY, context.mass<Down>({dIn}), unit_charge(context),
-      model.get_@g3@(), dIn, dOut, qedqcd, neutrinos);
+      model.get_@g3@(), N, neutrinos);
 
    if (write_json) {
       write_flavio_json(res, dIn, dOut, lIn, lOut, model.get_scale(), neutrinos);

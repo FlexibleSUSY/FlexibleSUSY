@@ -232,18 +232,18 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
    // (C7, C7', C8, C8', C9, C9', C10, C10', CS, CS', CP, CP'),
    // values of the SLHA output of run_CMSSMCKM.x (9 digits)
    const std::array<std::complex<double>, 12> expected = {
-      std::complex<double>{1.77840234E-02, 9.79845536E-09},   // C7
-      std::complex<double>{4.41391667E-04, 2.49174921E-10},   // C7'
-      std::complex<double>{-2.19250996E-03, 2.22901506E-08},  // C8
-      std::complex<double>{-6.42397052E-05, 5.63948455E-10},  // C8'
-      std::complex<double>{1.35509283E-03, -3.25678920E-10},  // C9
-      std::complex<double>{2.75138098E-04, -5.78592438E-06},  // C9'
-      std::complex<double>{3.05129046E-03, -9.13915613E-10},  // C10
-      std::complex<double>{7.04410187E-04, -8.19654950E-10},  // C10'
-      std::complex<double>{4.10353012E-03, 5.20276584E-11},   // CS
-      std::complex<double>{1.06990153E-04, 5.30590584E-13},   // CS'
-      std::complex<double>{-4.07912284E-03, -5.59862880E-11}, // CP
-      std::complex<double>{1.06373922E-04, 6.31344265E-13},   // CP'
+      std::complex<double>{1.76775216E-02, 9.73977611E-09},   // C7
+      std::complex<double>{4.38748339E-04, 2.47682707E-10},   // C7'
+      std::complex<double>{-2.17937984E-03, 2.21566633E-08},  // C8
+      std::complex<double>{-6.38549979E-05, 5.60571180E-10},  // C8'
+      std::complex<double>{1.34671170E-03, -3.23724003E-10},  // C9
+      std::complex<double>{2.73474355E-04, -5.75127466E-06},  // C9'
+      std::complex<double>{3.04500232E-03, -9.08647472E-10},  // C10
+      std::complex<double>{7.00914663E-04, -8.14792056E-10},  // C10'
+      std::complex<double>{4.07889091E-03, 5.18295343E-11},   // CS
+      std::complex<double>{1.06350880E-04, 5.25921081E-13},   // CS'
+      std::complex<double>{-4.05488695E-03, -5.69248443E-11}, // CP
+      std::complex<double>{1.05722024E-04, 6.79231402E-13},   // CP'
    };
    // The imaginary parts (from the CKM phase, 1e-8 of the real parts here)
    // are compared relative to the modulus: they are sensitive to the

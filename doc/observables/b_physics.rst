@@ -147,7 +147,15 @@ F_{\mu\nu}`, :math:`O_9 = \frac{e^2}{16\pi^2} (\bar{s} \gamma^\mu P_L
 b)(\bar{\ell} \gamma_\mu \ell)`, :math:`O_S = \frac{e^2}{16\pi^2} m_b
 (\bar{s} P_R b)(\bar{\ell} \ell)` etc. They are given at the scale Q of the
 block in the quark phase convention of the CKM matrix of the input
-(``VCKMIN``, PDG convention). SuperIso reads :math:`C_{7,8,9,10}^{(\prime)}`
+(``VCKMIN``, PDG convention). The factor :math:`\frac{4 G_F}{\sqrt{2}}
+|V_{tb} V_{ts}^*|` is taken at tree level in the model at the scale Q,
+:math:`\frac{g_2^2}{2 m_W^2} |V_{tb} V_{ts}^*|` with the running couplings,
+masses and CKM matrix of the model, so that the coefficients are ratios of the
+new physics and the Standard Model amplitudes of the same model (in models
+without a CKM matrix :math:`|V_{tb} V_{ts}^*|` of the input is used). The
+running of the CKM matrix to Q and the difference between
+:math:`g_2^2/(8 m_W^2)` and :math:`G_F/\sqrt{2}`, a few percent, therefore
+cancel instead of appearing as new physics. SuperIso reads :math:`C_{7,8,9,10}^{(\prime)}`
 from these blocks (its program ``flha.x``).
 
 ++++++++++++++++++++++++++++++++
@@ -240,12 +248,10 @@ contributions or loop levels, only the first entry of the block is written
 warning. ``WC_<model>.json`` is started anew for each parameter point, so it
 only contains coefficients of the last calculation.
 
-Only coefficients normalized exactly as in the flavio basis
-(:math:`4 G_F/\sqrt{2}` with the Fermi constant of the input) are written to
-``WC_<model>.json``. ``bsgamma`` normalizes :math:`C_7, C_8` with
-:math:`g_2^2/(8 m_W^2)` of the model at its scale instead, which differs by a
-few percent; its values are written to ``FlexibleSUSYLowEnergy`` but not to
-the json file.
+``bsgamma`` normalizes :math:`C_7, C_8` with :math:`g_2^2/(8 m_W^2)` of the
+model too, but with the CKM matrix of the input; its values are written to
+``FlexibleSUSYLowEnergy`` but not to the json file, which gets
+:math:`C_{7,8}^{(\prime)}` from ``DLToDLCoefficients``.
 
 CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2 and S3 (the models with a CKM matrix)
 calculate all of these: :math:`b \to s`,
@@ -289,11 +295,17 @@ Higgs bosons, leptoquarks, ...; one-loop corrections to a process with a
 Standard Model tree-level amplitude would be incomplete). The scalar
 coefficients are used at the scale of the model together with the quark
 masses there, as :math:`(m_u + m_d) C_S` doesn't run at leading order in
-QCD. The phases of the coefficients are fixed relative to the Standard
-Model amplitude (W exchange) of the model. Since the new physics amplitude
-contains the CKM matrix of the model at its scale, while the normalization
-uses :math:`|V_{ud}|` of the input, the coefficients contain the ratio of the
-two (e.g. 2% for :math:`V_{ub}` at 2 TeV), a higher-order effect. QED and
+QCD. The coefficients are normalized with the Standard Model amplitude (W
+and Goldstone exchange) of the model, :math:`C_i = A_i/A_\text{SM}`, i.e.
+:math:`\frac{4 G_F}{\sqrt{2}} V_{ud}` is replaced by its tree-level value
+:math:`\frac{g_2^2}{2 m_W^2} V_{ud}` in the model at its scale, with the
+phase convention where the Standard Model coefficient is real and positive.
+The new physics and the Standard Model amplitudes thus come from the same
+model at the same scale: the running of the CKM matrix (e.g. 2% for
+:math:`V_{ub}` at 2 TeV) and the difference between :math:`g_2^2/(8 m_W^2)`
+and :math:`G_F/\sqrt{2}` cancel in the coefficients. The Standard Model
+branching ratio in the formula above uses :math:`G_F` and :math:`|V_{ud}|` of
+the input. QED and
 electroweak corrections to the Standard Model prediction (about 2% for
 :math:`\pi \to \ell\nu`) are not included; they cancel in the ratio to the
 Standard Model. All models with a CKM matrix calculate all 16 kinematically

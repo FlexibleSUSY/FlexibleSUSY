@@ -177,8 +177,11 @@ New features
   coefficients :math:`C_{VL}, C_{VR}, C_{SL}, C_{SR}, C_T` of
   :math:`d \to u \ell\nu` in the flavio basis, written to the FLHA blocks and
   to ``WC_<model>.json`` (so that flavio predicts also e.g.
-  :math:`R(D^{(*)})`).  Enabled for all 16 decays in the models with a CKM
-  matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM, MRSSM2, S3).
+  :math:`R(D^{(*)})`).  The coefficients are normalized with the Standard
+  Model amplitude of the model, so that the running of the CKM matrix to the
+  scale of the model doesn't appear as new physics.  Enabled for all 16
+  decays in the models with a CKM matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM,
+  MRSSM2, S3).
 
 * New observable ``DeltaF2``: the new physics Wilson coefficients of
   meson mixing (:math:`B_s, B_d, K, D`), :math:`C_{VLL}, C_{VRR}, C_{VLR},
@@ -264,11 +267,15 @@ New features
   :math:`b \to s e \mu`, :math:`B \to K \mu\tau`, :math:`K_L \to e\mu`,
   :math:`b \to s \nu_e \bar{\nu}_\mu`), and for :math:`b \to d` and
   :math:`s \to d` also the dipole coefficients C7, C8 are written to
-  ``WC_<model>.json`` (e.g. for BR(B->Xdgamma)).  ``WC_<model>.json`` now only
-  contains coefficients normalized as in the flavio basis: C7, C8 of
-  :math:`b \to s` are taken from ``DLToDLCoefficients``, as ``bsgamma`` normalizes them
-  with the W mass and :math:`g_2` of the model instead of :math:`G_F`
-  (a difference of a few percent); ``bsgamma`` no longer writes to the file.
+  ``WC_<model>.json`` (e.g. for BR(B->Xdgamma)).  C7, C8 of :math:`b \to s`
+  in ``WC_<model>.json`` are now taken from ``DLToDLCoefficients``;
+  ``bsgamma`` no longer writes to the file.  The factor
+  :math:`4 G_F/\sqrt{2} |V_{tb} V_{ts}^*|` of the normalization is taken in
+  the model at its scale (:math:`g_2^2/(2 m_W^2)` and the model's CKM matrix),
+  so that the coefficients are the ratios of the new physics and the Standard
+  Model amplitudes of the same model: the running of the CKM matrix and the
+  difference between :math:`g_2^2/(8 m_W^2)` and :math:`G_F/\sqrt{2}` (a few
+  percent) don't appear as new physics.
   The loop level can be ``{0, 1}``, the leading order of each coefficient
   (tree level where a coefficient has a tree-level part, as in the
   leptoquark model S3, otherwise one loop); only such entries with all

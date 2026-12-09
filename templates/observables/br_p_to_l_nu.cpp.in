@@ -256,14 +256,20 @@ Operators coefficients_full(
  * amplitude is the W exchange (and the Goldstone boson in Feynman gauge),
  * new physics enters e.g. through charged Higgs bosons or leptoquarks.
  *
- * The phases of the quark and lepton fields of the model's mass
- * eigenstates are arbitrary.  The coefficients are therefore normalized
- * with the Standard Model amplitude of the model, A_SM (the coefficient of
- * O_VL of the W exchange): C_i = A_i (A_SM/|A_SM|)^* / (4 G_F/sqrt(2)
- * |V_ud|), which is the definition above in the convention where the
- * Standard Model coefficient is real and positive.  The same phase is used
- * for the neutrino flavours nu != nu_l, which don't interfere with the
- * Standard Model.
+ * The coefficients are normalized with the Standard Model amplitude of the
+ * model, A_SM (the coefficient of O_VL of the W and Goldstone exchange):
+ * C_i = A_i/A_SM.  This is the definition above with 4 G_F/sqrt(2) V_ud
+ * replaced by its tree-level value in the model at the scale of the
+ * calculation, g2^2/(2 mW^2) V_ud(Q), in the convention where the Standard
+ * Model coefficient is real and positive (the phases of the quark and
+ * lepton fields of the model's mass eigenstates are arbitrary).  The new
+ * physics and the Standard Model amplitudes are thus taken from the same
+ * model at the same scale, so that the running of the CKM matrix and the
+ * difference between g2^2/(8 mW^2) and G_F/sqrt(2) cancel in C_i, instead
+ * of appearing as a spurious new physics effect.  The Standard Model
+ * branching ratio is calculated with G_F and V_ud of the low-energy input.
+ * The same normalization is used for the neutrino flavours nu != nu_l,
+ * which don't interfere with the Standard Model.
  *
  * The scalar coefficients are taken at the scale of the model together
  * with the quark masses there: (m_u + m_d) C_S doesn't run at leading
@@ -315,7 +321,7 @@ Result forge(
 
    const double GF = qedqcd.displayFermiConstant();
    const double Vud = std::abs(qedqcd.get_complex_ckm()(iu, id));
-   const std::complex<double> norm = std::conj(A_SM/std::abs(A_SM)) / (4.*GF/std::sqrt(2.)*Vud);
+   const std::complex<double> norm = 1./A_SM;
 
    // chiral enhancement of the scalar operators, with the quark masses at
    // the scale of the model (as the scalar coefficients)
