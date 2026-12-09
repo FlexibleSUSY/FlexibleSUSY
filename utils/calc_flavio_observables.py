@@ -89,6 +89,11 @@ DEFAULT_OBSERVABLES = [
     # lepton flavour violation: dipoles, mu -> e conversion, tau decays
     'BR(mu->egamma)',
     'BR(tau->mugamma)',
+    'BR(mu->eee)',
+    'BR(tau->mumumu)',
+    'BR(tau->eee)',
+    'BR(tau->muee)',
+    'BR(tau->emumu)',
     'CR(mu->e, Au)',
     'BR(tau->rhomu)',
     'BR(tau->pimu)',

@@ -4,9 +4,9 @@ DefineObservable[
    GetObservableName        -> "lepiItoiJiKbariK_contr_loopNloop",
    GetObservableDescription -> "BR(lep(iI)->lep(iJ)lep(iK)barlep(iK)) for contr at loopN loop",
    CalculateObservable ->
-      "calculate_lep_to_leplepbarlep_for_contr_loopNloop($(iI-1), $(iJ-1), $(iK-1), lfv_model, qedqcd, lfv_run_to_msusy)",
+      "calculate_lep_to_leplepbarlep_for_contr_loopNloop($(iI-1), $(iJ-1), $(iK-1), lfv_model, qedqcd, lfv_run_to_msusy, &MODEL)",
    GetObservablePrototype ->
-      "calculate_lep_to_leplepbarlep_for_contr_loopNloop(int nI, int nO, int nA, auto model, auto qedqcd, bool run_to_msusy = true)"
+      "calculate_lep_to_leplepbarlep_for_contr_loopNloop(int nI, int nO, int nA, auto model, auto qedqcd, bool run_to_msusy = true, auto* model_json = nullptr)"
 ];
 
 CheckObservableArguments[
