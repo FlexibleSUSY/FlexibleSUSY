@@ -228,7 +228,11 @@ Module[{
       npf = GetCache[inFields, outFields, npfDir, metaInfo];
       If[npf =!= Null, Return@npf];
    ];
-   If[FileExistsQ[faModel <> ".mod"] === False,
+   (* a model file written by an older MakeModelFile.m may be wrong (e.g. without the conjugated
+      scalars of ScalarLeptoquarks), so it is written again *)
+   If[FileExistsQ[faModel <> ".mod"] === False ||
+      AbsoluteTime@FileDate[faModel <> ".mod", "Modification"] <
+      AbsoluteTime@FileDate[FileNameJoin@{FlexibleSUSY`$flexiblesusyMetaDir, "NPointFunctions", "MakeModelFile.m"}, "Modification"],
       kernel = LaunchSubkernel[];
       WriteModelFile@kernel;
       CloseKernels@kernel;
@@ -287,8 +291,17 @@ Module[{inFields, outFields, dirMod = "", obsDir},
    outFields = meta[[1, 2]];
    opts = SortBy[Cases[meta[[2]], _Rule], First];
    obsDir = FileNameJoin@{dir, "Observables", SymbolName@Head@Utils`FSGetOption[opts, Observable]};
+   (* The newest modification time of the observable's files and of the
+      NPointFunctions code that computes the amplitudes: the time of the
+      directory changes only when files are added or removed, not when a file
+      (e.g. NPointFunctions.m with the settings) is edited. *)
    If[DirectoryQ@obsDir,
-      dirMod = "modtime" <> DateString@FileDate[obsDir, "Modification"];
+      dirMod = "modtime" <> DateString@Max[
+         AbsoluteTime@FileDate[#, "Modification"]& /@ Join[
+            Prepend[FileNames["*", obsDir], obsDir],
+            FileNames["*.m", FileNameJoin@{dir, "NPointFunctions"}],
+            {FileNameJoin@{dir, "NPointFunctions.m"}}
+         ]];
    ];
    StringReplace[
       Utils`StringJoinWithSeparator[
@@ -353,7 +366,9 @@ With[{currentPath = $Path,
    ParallelEvaluate[
       $Path = currentPath;
       SetDirectory@currentDir;
-      Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"};
+      Block[{Print}, (* SARAH's banner *)
+         Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"}
+      ];
       NPointFunctions`MakeModelFile[sarahInputDirs,sarahOutputDir, sarahStartArguments, eigenstates];,
       kernel,
       DistributedContexts -> None
@@ -419,7 +434,6 @@ TextFormatting`ReplaceCXXTokens["
    #include \"concatenate.hpp\"
    #include <limits>
    #include <type_traits>
-   #include <boost/fusion/include/at_key.hpp>
    #include \"wrappers.hpp\"
    ",
    {"@ModelName@" -> FlexibleSUSY`FSModelName}
@@ -520,20 +534,6 @@ Module[{genSums, extIndices, numberOfMomenta, genFields, genSumNames},
       {
          using generic_sum_base = @Context@;
 
-         template<class GenericFieldMap>
-         struct subexpression_base :
-         generic_sum_base, index_map_interface<GenericFieldMap>
-         {
-            subexpression_base( const subexpression_base & ) = default;
-
-            subexpression_base( const generic_sum_base &gsb,
-               const typename field_index_map<GenericFieldMap>::type &fim ) :
-            generic_sum_base( gsb ), index_map_interface<GenericFieldMap>( fim )
-            {}
-         }; // End of subexpression_base<GenericFieldMap>
-
-         @KeyStructsInitialization@
-
          @GenericSums@
 
          public:
@@ -547,7 +547,6 @@ Module[{genSums, extIndices, numberOfMomenta, genFields, genSumNames},
       {
          "@ClassName@" -> GetHelperClassName[],
          "@Context@" -> "correlation_function_context<"<>ToString@Length@extIndices<>","<>ToString@numberOfMomenta<>">",
-         "@KeyStructsInitialization@" -> InitializeKeyStructs@genFields,
          "@GenericSums@" -> CXXGenericSum[npf, genSumNames],
          "@Arguments@" -> GetCXXArguments@npf,
          "@CalculateFunction@" -> CXXCalculateFunction@genSumNames
@@ -555,13 +554,6 @@ Module[{genSums, extIndices, numberOfMomenta, genFields, genSumNames},
    ]
 ];
 CreateClassBody // secure;
-
-InitializeKeyStructs[fields:{__?IsGenericParticle}]:=
-Utils`StringJoinWithSeparator[
-   "struct "<>#<>" {};" &/@ CXXGenericKey/@fields,
-   "\n"
-];
-InitializeKeyStructs // secure;
 
 Module[{rules = {{}}},
 SetCXXRules[extIdx:{___Symbol}, genericFields:{__?IsGenericParticle}] :=
@@ -643,12 +635,6 @@ CXXFieldIndices[field_] := CXXFieldIndices[field] =
 
 CXXFieldIndices // Utils`MakeUnknownInputDefinition;
 
-CXXGenericKey[fields:{__}] := Utils`StringJoinWithSeparator[fields, ", ", CXXGenericKey];
-
-CXXGenericKey[head_[GenericIndex[index_Integer]]] := SymbolName@head<>ToString@index<>"Key";
-
-CXXGenericKey // secure;
-
 RemoveNumbers[expr_] := expr /. {_Integer-> 1, _Rational-> 1, _Complex-> 1, Pi-> 1};
 
 ExtractColorFactor[colorfactors:{__?IsColorFactors}, projection_?IsColorProjector] :=
@@ -701,19 +687,14 @@ CXXGenericSum[
    npf_?IsNPointFunction
 ] :=
 TextFormatting`ReplaceCXXTokens["
-   template<class GenericFieldMap>
+   template<@GenericFieldParameters@>
    struct @GenericSum_NAME@_impl : generic_sum_base {
       @GenericSum_NAME@_impl( const generic_sum_base &base ) :
       generic_sum_base( base ) {
       } // End of constructor @GenericSum_NAME@_impl
 
       std::array<std::complex<double>,@WilsonBasisLength@> operator()( void ) {
-         using boost::mpl::at;
-         using boost::fusion::at_key;
-         @GenericFieldShortNames@
-
          @ExternalIndices@
-         typename field_index_map<GenericFieldMap>::type index_map;
          const context_with_vertices &context = *this;
          @InitializeOutputVars@
 
@@ -721,36 +702,26 @@ TextFormatting`ReplaceCXXTokens["
 
          return @ReturnOutputVars@;
       } // End of operator()( void )
-   }; // End of struct @GenericSum_NAME@_impl<GenericFieldMap>
+   }; // End of struct @GenericSum_NAME@_impl
 
    std::array<std::complex<double>,@WilsonBasisLength@> @GenericSum_NAME@( void ) {
-      using GenericKeys = boost::mpl::vector< @GenericKeys@ >;
-      using GenericInsertions = boost::mpl::vector<
-         @ClassInsertions@
-         >;
-      using combinatorial_factors = boost::mpl::vector<
-         @CombinatoricalFactors@
-         >;
-      using color_factors = boost::mpl::vector<
-         @ColorFactors@
-         >;
       return accumulate_generic<
-         GenericKeys,
-         GenericInsertions,
-         combinatorial_factors,
-         color_factors,
-         boost::mpl::int_<@WilsonBasisLength@>,
-         @GenericSum_NAME@_impl
-         >( *this );
+         @WilsonBasisLength@,
+         @GenericSum_NAME@_impl,
+         @ClassInsertions@
+         >(
+         *this,
+         { @CombinatoricalFactors@ },
+         { @ColorFactors@ }
+         );
    } // End of function @GenericSum_NAME@()",
    {
       "@GenericSum_NAME@" -> genSumName,
-      "@GenericFieldShortNames@" -> CXXGenericAbbreviations@GetGenericFields@sum,
+      "@GenericFieldParameters@" -> CXXGenericFieldParameters@GetGenericFields@sum,
       "@ExternalIndices@" -> InitializeExternalIndices@npf,
       "@InitializeOutputVars@" -> Utils`StringJoinWithSeparator["std::complex<double> "<>#<>" = 0.0;"&/@First/@GetBasis[],"\n"],
       "@SummationOverGenericFields@" -> CXXSumOverGeneric[GetSumParticles@sum, GetSumExpression@sum],
       "@ReturnOutputVars@" -> ToString[First/@GetBasis[]],
-      "@GenericKeys@" -> CXXGenericKey@GetGenericFields@sum,
       "@ClassInsertions@" -> CXXInsertFields@genericInsertions,
       "@CombinatoricalFactors@" -> CXXInsertFactors@combinatorialFactors,
       "@ColorFactors@" -> CXXInsertColors@colorFactors,
@@ -1037,23 +1008,17 @@ Module[{sortedCpl, abbr, full, initCpl, initZero},
 ];
 NameCouplings // secure;
 
-CXXGenericAbbreviations[genFields:{__?IsGenericParticle}] :=
-Utils`StringJoinWithSeparator[
-   Apply[
-      "using "<>#1<>" = typename at<GenericFieldMap,"<>ToString@#2<>">::type;"&,
-      {CXXFullFieldName@#, CXXGenericKey@#} &/@ genFields,
-      {1}
-   ],
-   "\n"
-];
-CXXGenericAbbreviations // secure;
+(* template parameters of a generic sum: the generic fields, in the order of
+   the fields of each class insertion *)
+CXXGenericFieldParameters[genFields:{__?IsGenericParticle}] :=
+   Utils`StringJoinWithSeparator["class " <> CXXFullFieldName@# & /@ genFields, ", "];
+CXXGenericFieldParameters // secure;
 
 (* {head of the loop over the indices of a generic field, first statements in it} *)
 CXXGenericSumBeginLevel[{genericField_?IsGenericParticle, rule_}] := {
    "for( const auto &"<>CXXIndex[genericField]<>" : "<>
       "index_range<"<> CXXFullFieldName[genericField]<>">() ) {",
-   "at_key<"<>CXXGenericKey@genericField<>">( index_map ) = "<>
-      CXXIndex[genericField]<>";"<>parseRestrictionRule[{genericField, rule}]
+   StringTrim@parseRestrictionRule[{genericField, rule}]
 };
 CXXGenericSumBeginLevel // secure;
 
@@ -1127,7 +1092,7 @@ Module[{
 CXXCalculateFunction // secure;
 
 CXXInsertFields[genInsertions_?IsClassFields] :=
-Utils`StringJoinWithSeparator["boost::mpl::vector<"<>
+Utils`StringJoinWithSeparator["type_list<"<>
    Utils`StringJoinWithSeparator[CXXFullFieldName@#&/@#, ", "]<>
    ">"&/@genInsertions,
    ",\n"
@@ -1135,10 +1100,7 @@ Utils`StringJoinWithSeparator["boost::mpl::vector<"<>
 CXXInsertFields // secure;
 
 CXXInsertFactors[combinatorialFactors_?IsCombinatoricalFactors] :=
-Utils`StringJoinWithSeparator["boost::mpl::int_<"<>ToString@#<>
-   ">"&/@combinatorialFactors,
-   ",\n"
-];
+Utils`StringJoinWithSeparator[ToString/@combinatorialFactors, ", "];
 CXXInsertFactors // secure;
 
 CXXInsertColors[colorFactors:{__?NumberQ}] :=
@@ -1149,9 +1111,7 @@ Module[{
    Utils`StringJoinWithSeparator[
       StringReplace[
          MapThread[
-            "detail::complex_helper<"<>
-            "detail::ratio_helper<"<>ToString@#1<>">,"<>
-            "detail::ratio_helper<"<>ToString@#2 <> ">>"&,
+            "detail::colour_factor("<>ToString@#1<>", "<>ToString@#2<>")"&,
             {ReRatioColorFactors, ImRatioColorFactors}
          ],
          {"{" -> "", "}" -> ""}

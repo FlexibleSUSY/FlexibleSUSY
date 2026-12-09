@@ -244,4 +244,46 @@ void PMNS_parameters::to_pdg_convention(
    pmns = Ve * Vv.adjoint();
 }
 
+/**
+ * Removes the Majorana phases from a PMNS matrix in PDG convention,
+ * U = V(theta_ij, delta) diag(exp(i alpha_1/2), exp(i alpha_2/2), 1),
+ * by rephasing the neutrino mass eigenstates, Vv -> P Vv, so that
+ * U -> U P^*.  This is allowed only for Dirac neutrinos.
+ *
+ * @param pmns PMNS matrix in PDG convention (Ve Vv^dagger)
+ * @param Vv neutrino mixing matrix
+ */
+void PMNS_parameters::remove_majorana_phases(
+   Eigen::Matrix<std::complex<double>, 3, 3>& pmns,
+   Eigen::Matrix<std::complex<double>, 3, 3>& Vv)
+{
+   const Eigen::DiagonalMatrix<std::complex<double>, 3> p(
+      phase(pmns(0, 0)), phase(pmns(0, 1)), std::complex<double>(1., 0.));
+
+   Vv = p * Vv;
+   pmns = pmns * p.diagonal().conjugate().asDiagonal();
+}
+
+/**
+ * Brings the Majorana phases of a PMNS matrix in PDG convention,
+ * U = V(theta_ij, delta) diag(exp(i alpha_1/2), exp(i alpha_2/2), 1),
+ * into the interval (-pi, pi] by flipping the signs of Majorana
+ * neutrino mass eigenstates, Vv -> S Vv, which changes alpha_i by 2 pi
+ * and leaves the (positive) neutrino masses unchanged.
+ *
+ * @param pmns PMNS matrix in PDG convention (Ve Vv^dagger)
+ * @param Vv neutrino mixing matrix
+ */
+void PMNS_parameters::restrict_majorana_phases(
+   Eigen::Matrix<std::complex<double>, 3, 3>& pmns,
+   Eigen::Matrix<std::complex<double>, 3, 3>& Vv)
+{
+   for (int i = 0; i < 2; ++i) {
+      if (std::real(pmns(0, i)) < 0.) {
+         pmns.col(i) *= -1.;
+         Vv.row(i) *= -1.;
+      }
+   }
+}
+
 } // namespace flexiblesusy

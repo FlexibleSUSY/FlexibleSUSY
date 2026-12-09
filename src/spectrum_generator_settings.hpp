@@ -19,12 +19,13 @@
 #ifndef SPECTRUM_GENERATOR_SETTINGS_H
 #define SPECTRUM_GENERATOR_SETTINGS_H
 
-#include "threshold_corrections.hpp"
 #include "loop_corrections.hpp"
+#include "threshold_corrections.hpp"
+#include <Eigen/Core>
 #include <array>
 #include <iosfwd>
 #include <string>
-#include <Eigen/Core>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -96,6 +97,13 @@ private:
 };
 
 std::ostream& operator<<(std::ostream&, const Spectrum_generator_settings&);
+
+/// returns warnings about inconsistent combinations of settings
+std::vector<std::string>
+get_inconsistency_warnings(const Spectrum_generator_settings&);
+
+/// prints each warning of get_inconsistency_warnings() once per process
+void warn_about_inconsistent_settings(const Spectrum_generator_settings&);
 
 } // namespace flexiblesusy
 
