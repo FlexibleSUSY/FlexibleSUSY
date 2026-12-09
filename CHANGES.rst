@@ -183,6 +183,13 @@ New features
   decays in the models with a CKM matrix (CMSSMCKM, MSSMCKM, MRSSM2CKM,
   MRSSM2, S3).
 
+* ``BrLTo3L`` writes the coefficients of :math:`\mu \to 3e`,
+  :math:`\tau \to 3e`, :math:`\tau \to 3\mu`, :math:`\tau \to \mu e e` and
+  :math:`\tau \to e \mu\mu` (four-lepton operators and dipoles) to
+  ``WC_<model>.json`` in flavio's basis, so that flavio predicts these decays
+  together with the other lepton flavour violating observables from the json
+  file. ``utils/calc_flavio_observables.py`` calculates them by default.
+
 * New observable ``DeltaF2``: the new physics Wilson coefficients of
   meson mixing (:math:`B_s, B_d, K, D`), :math:`C_{VLL}, C_{VRR}, C_{VLR},
   C_{SLL}, C_{SRR}, C_{SLR}, C_{TLL}, C_{TRR}` in the flavio basis, at tree

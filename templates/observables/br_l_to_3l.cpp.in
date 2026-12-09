@@ -22,14 +22,17 @@
  * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
  */
 
-#include <valarray>
+#include <array>
 #include <complex>
+#include <string>
+#include <valarray>
 
 #include "@ModelName@_mass_eigenstates.hpp"
 #include "cxx_qft/@ModelName@_qft.hpp"
 
 #include "@ModelName@_@filename@.hpp"
 #include "@ModelName@_FFV_form_factors.hpp"
+#include "wcxf.hpp"
 
 #define NPF(name) fix_tensors_sign<name>(model, nI, nO, nA);
 #define F4F(lepton, g) embed_photon<lepton, Photon>(model, form_factors, g);
@@ -272,6 +275,91 @@ struct LeptonOperators {
 };
 
 /**
+ * Writes the coefficients of l_i -> l_o l_a lbar_a to WC_@ModelName@.json in
+ * flavio's basis (WCxf, sectors mue, mutau and taue), for the decays that
+ * flavio calculates: mu -> 3e, tau -> 3e, tau -> 3mu, tau -> mu e e and
+ * tau -> e mu mu.  In flavio's names, a pair "xy" of lepton names stands for
+ * (ybar ... x), e.g. CVLR_taumuee = (mubar_L gamma^mu tau_L)(ebar_R gamma_mu e_R).
+ * For o != a, flavio's basis contains the scalar and tensor operators only
+ * in Fierz-rearranged forms: the coefficients are the inverse of the
+ * relations in flavio's function wc_eff() (flavio/physics/taudecays/tau3l.py).
+ *
+ * @param[in] nI       generation of the incoming lepton
+ * @param[in] nO       generation of the outgoing lepton
+ * @param[in] nA       generation of the lepton pair
+ * @param[in] scale    renormalization scale of the coefficients
+ * @param[in] C        coefficients C_XY of (lbar_o Gamma_X l_i)(lbar_a Gamma_Y l_a) in L
+ * @param[in] dipole_R coefficient of (lbar_o sigma^munu P_R l_i) F_munu in L
+ * @param[in] dipole_L coefficient of (lbar_o sigma^munu P_L l_i) F_munu in L
+ */
+void write_flavio_json(int nI, int nO, int nA, double scale, const LeptonOperators& C,
+                       std::complex<double> dipole_R, std::complex<double> dipole_L)
+{
+   static const std::array<std::string, 3> names = {"e", "mu", "tau"};
+
+   // only the kinematically allowed decays
+   if (nI < 0 || nI > 2 || nO < 0 || nA < 0 || nO >= nI || nA >= nI) {
+      return;
+   }
+
+   const std::string& i = names.at(nI);
+   const std::string& o = names.at(nO);
+   const std::string& a = names.at(nA);
+   const std::string io = i + o;
+   const std::string oi = o + i;
+   const std::string aa = a + a;
+
+   using std::conj;
+
+   wcxf::Values values = {
+      {"Cgamma_" + io, dipole_R},
+      {"Cgamma_" + oi, conj(dipole_L)}
+   };
+
+   if (nO == nA) {
+      // (SLR, SRL and the tensors vanish by the Fierz identities)
+      values.insert(values.end(), {
+         {"CVLL_" + aa + io, C.VLL},
+         {"CVLR_" + io + aa, C.VLR},
+         {"CVLR_" + aa + io, C.VRL},
+         {"CVRR_" + aa + io, C.VRR},
+         {"CSRR_" + aa + io, C.SRR},
+         {"CSRR_" + aa + oi, conj(C.SLL)}
+      });
+   } else if (nO > nA) {
+      // tau -> mu e e
+      values.insert(values.end(), {
+         {"CVLL_" + aa + io, C.VLL},
+         {"CVLR_" + io + aa, C.VLR},
+         {"CVLR_" + aa + io, C.VRL},
+         {"CVRR_" + aa + io, C.VRR},
+         {"CSRR_" + aa + io, C.SRR - 4. * C.TRR},
+         {"CSRR_" + i + a + a + o, -8. * C.TRR},
+         {"CSRR_" + aa + oi, conj(C.SLL - 4. * C.TLL)},
+         {"CSRR_" + o + a + a + i, -8. * conj(C.TLL)},
+         {"CVLR_" + i + a + a + o, -0.5 * C.SLR},
+         {"CVLR_" + o + a + a + i, -0.5 * conj(C.SRL)}
+      });
+   } else {
+      // tau -> e mu mu
+      values.insert(values.end(), {
+         {"CVLL_" + a + o + i + a, C.VLL},
+         {"CVLR_" + io + aa, C.VLR},
+         {"CVLR_" + aa + io, C.VRL},
+         {"CVRR_" + a + o + i + a, C.VRR},
+         {"CSRR_" + io + aa, C.SRR - 4. * C.TRR},
+         {"CSRR_" + a + o + i + a, -8. * C.TRR},
+         {"CSRR_" + aa + oi, conj(C.SLL - 4. * C.TLL)},
+         {"CSRR_" + o + a + a + i, -8. * conj(C.TLL)},
+         {"CVLR_" + i + a + a + o, -0.5 * C.SLR},
+         {"CVLR_" + a + o + i + a, -0.5 * C.SRL}
+      });
+   }
+
+   wcxf::update_json_flavio("WC_@ModelName@.json", scale, values);
+}
+
+/**
  * @param[in] g Generation index for leptons.
  * @param[in] qedqcd Reference to low-energy data.
  * @return A mass of a lepton for a given generation number.
@@ -373,12 +461,14 @@ double width_diff(int nI, int nA, T1 DL, T1 DR, T2 coeffs,
  * @param[in] qedqcd  Reference to low-energy data.
  * @param[in] run_to_msusy Whether to run the model to the scale of the
  *                         calculation first (false: model is already there).
+ * @param[in] write_json   Whether to write the coefficients to
+ *                         WC_@ModelName@.json.
  * @return Observable value and Wilson coefficients used to derive it.
  */
 template<class Lepton, class Photon, ffv Factor, npf Scalars, npf Vectors, npf Boxes>
 Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
    const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd,
-   bool run_to_msusy) {
+   bool run_to_msusy, bool write_json) {
 
    @ModelName@_mass_eigenstates model(model_);
    if (run_to_msusy) {
@@ -421,6 +511,14 @@ Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
    double partial_width;
    if (nO == nA) partial_width = width_same(nI, nA, DL, DR, CXYl, model, qedqcd);
    else          partial_width = width_diff(nI, nA, DL, DR, CXYl, model, qedqcd);
+
+   if (write_json) {
+      // L contains D_X m_l (lbar' sigma^munu P_X l) F_munu with the mass of
+      // the incoming lepton by which the form factors are divided
+      const double ml = context.mass<Lepton>({nI});
+      write_flavio_json(nI, nO, nA, model.get_scale(), LeptonOperators(CXYl),
+                        DR * ml, DL * ml);
+   }
 
    const double total_width = get_total_width(nI);
    Eigen::Array<std::complex<double>,13,1> res;

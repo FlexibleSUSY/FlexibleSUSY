@@ -18,7 +18,26 @@ Lepton
 :math:`\mu \to e e e`
 +++++++++++++++++++++
 
-...
+``BrLTo3L[Fe, i -> {j, k, k}, All, 1]`` (see :doc:`../model_file`) also
+writes its coefficients to ``WC_<model>.json`` in flavio's names, for the
+decays that flavio calculates: :math:`\mu \to 3e`, :math:`\tau \to 3e`,
+:math:`\tau \to 3\mu`, :math:`\tau \to \mu e e` and :math:`\tau \to e \mu\mu`
+(e.g. ``CVLL_eemue``, ``CVLR_mueee``, ``CSRR_eemue`` and the dipoles
+``Cgamma_mue``, ``Cgamma_emu``), so that flavio predicts the same decays
+from the json file together with :math:`\ell \to \ell'\gamma` and
+:math:`\mu \to e` conversion, e.g. for a global fit. For
+:math:`\tau \to \mu e e` and :math:`\tau \to e \mu\mu`, flavio's basis
+contains the scalar and tensor operators only in Fierz-rearranged forms
+(e.g. ``CSRR_taueemu`` for :math:`(\bar{e}_L \tau_R)(\bar{\mu}_L e_R)`), into
+which the coefficients are converted. Only the complete one-loop result
+(``All`` or ``{Scalars, Vectors, Boxes}`` at loop order 1) is written. The
+coefficients in the json file are calculated at the scale of the model, as
+those of the other observables, whereas the branching ratio of ``BrLTo3L``
+is calculated with the model run to the mass of the lightest new particle
+in the loops; flavio also applies the QED running of the coefficients to the
+lepton mass, which ``BrLTo3L`` leaves out. The two branching ratios
+therefore differ by about 10% (11% in MSSMCKM with slepton flavour mixing,
+of which 7-8% appear in the same way in :math:`\ell \to \ell'\gamma`).
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 :math:`\tau \to \pi^0 \ell` and lepton-quark Wilson coefficients
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
