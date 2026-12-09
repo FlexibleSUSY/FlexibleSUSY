@@ -512,6 +512,41 @@ jobs:
             make clean-test-log
           done
 
+      # exports the SM (configured above from the unpacked SM.tar.gz) with
+      # install-src, then configures, builds and runs the exported package
+      - name: Testing install-src
+        if: ${{ matrix.PART == 2 }}
+        env:
+          CXXCOMPILER: ${{ matrix.CXXCOMPILER }}
+        run: |
+          INSTALL_DIR=/tmp/flexiblesusy-install-src
+          rm -rf "$INSTALL_DIR"
+          ./configure \
+            --with-cxx=$CXXCOMPILER \
+            --with-models=SM \
+            --with-loop-libraries=collier,looptools \
+            --with-looptools-incdir=$FS_DEPENDENCIES_DIR/LoopTools/include \
+            --with-looptools-libdir=$FS_DEPENDENCIES_DIR/LoopTools/lib64 \
+            --with-collier-incdir=/fs_dependencies/gcc/COLLIER/include \
+            --with-collier-libdir=/fs_dependencies/gcc/COLLIER/lib \
+            --with-install-dir="$INSTALL_DIR" \
+            --disable-meta
+          make install-src
+          cd "$INSTALL_DIR"
+          ./configure \
+            --with-cxx=$CXXCOMPILER \
+            --with-models=SM \
+            --with-loop-libraries=collier,looptools \
+            --with-looptools-incdir=$FS_DEPENDENCIES_DIR/LoopTools/include \
+            --with-looptools-libdir=$FS_DEPENDENCIES_DIR/LoopTools/lib64 \
+            --with-collier-incdir=/fs_dependencies/gcc/COLLIER/include \
+            --with-collier-libdir=/fs_dependencies/gcc/COLLIER/lib
+          make -j2
+          models/SM/run_SM.x \
+            --slha-input-file=models/SM/LesHouches.in.SM \
+            --slha-output-file=SM.spc
+          cat SM.spc
+
       - name: (Optional) Save logs in case of an error
         uses: actions/upload-artifact@v7
         if: failure()
