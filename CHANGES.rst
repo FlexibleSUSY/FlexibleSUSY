@@ -347,6 +347,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Models based on the same SARAH model share
+  SARAH's cached beta functions.  When a model with
+  ``FSRGELoopOrder = 1`` was generated before a model with 2-loop beta
+  functions (the default), the second model got beta functions without
+  their 2-loop terms; generated in the other order, the first model got
+  2-loop terms it hadn't asked for.  The beta functions are now
+  recalculated when the cached ones have a lower loop order than
+  needed, and the 2-loop terms are left out of models with
+  ``FSRGELoopOrder = 1``.  None of the shipped models uses
+  ``FSRGELoopOrder = 1``.
+
 * [commit XXXXXXXXX]: When the iteration that determines the Standard
   Model parameters at MZ from the ``SMINPUTS`` did not converge (e.g.
   for an unphysical alpha_s(MZ) = 30), the spectrum generator wrote an
