@@ -513,6 +513,13 @@ TEST_SRC += \
 		$(DIR)/test_S3LFV_lfv.cpp
 endif
 
+# tree-level mu -> e conversion of the S1 leptoquark of ScalarLeptoquarks
+# (needs Collier)
+ifeq ($(WITH_ScalarLeptoquarksLFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_ScalarLeptoquarksLFV_lfv.cpp
+endif
+
 ifneq ($(findstring two_scale,$(SOLVERS)),)
 ifeq ($(WITH_CMSSM) $(WITH_CMSSMSemiAnalytic), yes yes)
 TEST_SH += \
@@ -1393,6 +1400,7 @@ $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
+$(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
