@@ -263,7 +263,7 @@ endif
 # being BSM contributions only, are all zero)
 UV_FINITENESS_MODELS := \
 		DiracGauginos GrimusNeufeld GrimusNeufeldLFV MRSSM2 MSSM MSSMCPV NMSSM S3 \
-		S3LFV ScalarLeptoquarks
+		S3LFV ScalarLeptoquarks InertLFV
 
 ifeq ($(ENABLE_COLLIER), yes)
 TEST_SRC += \

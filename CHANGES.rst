@@ -347,6 +347,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``BrLTo3L`` and ``LToLConversion`` left out the
+  one-loop Z, Higgs and other vector and scalar penguins whose loop
+  contains a field of the external lepton type.  They contribute when
+  charged leptons have flavour-violating couplings to neutral bosons
+  (e.g. a second Higgs doublet with flavour-violating Yukawa couplings,
+  where the effect is below 1e-3 of the rate) and, at the leading order,
+  in models that put the charged leptons and other charged fermions into
+  one field (e.g. charginos in models with R-parity violation, or
+  vector-like leptons).  In the shipped models these diagrams vanish, so
+  their results don't change.
+
 * [commit XXXXXXXXX]: Lilith (``FlexibleDecay[8] = 1``) failed with
   "KeyError: 'VBF13'", and no Lilith output was written, when a Higgs
   boson in the mass window 123-128 GeV that isn't CP-even had equal
