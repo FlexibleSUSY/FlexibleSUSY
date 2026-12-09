@@ -423,7 +423,8 @@ endif
 ifeq ($(WITH_CNMSSM), yes)
 TEST_SRC += \
 		$(DIR)/test_CNMSSM_ewsb.cpp \
-		$(DIR)/test_CNMSSM_semi_analytic_solutions.cpp
+		$(DIR)/test_CNMSSM_semi_analytic_solutions.cpp \
+		$(DIR)/test_CNMSSM_sign_vS.cpp
 endif
 
 ifeq ($(WITH_CE6SSM), yes)
@@ -1604,6 +1605,8 @@ $(DIR)/test_CMSSMCPVSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMCPVSemiAna
 $(DIR)/test_CNMSSM_ewsb.x: $(LIBCNMSSM)
 
 $(DIR)/test_CNMSSM_semi_analytic_solutions.x: $(LIBCNMSSM)
+
+$(DIR)/test_CNMSSM_sign_vS.x: $(LIBCNMSSM)
 
 $(DIR)/test_CNMSSM_consistent_solutions.x: $(LIBCNMSSM) $(LIBNMSSM)
 
