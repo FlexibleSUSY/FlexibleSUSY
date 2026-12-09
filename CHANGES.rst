@@ -326,6 +326,11 @@ New features
   MSSMRHN onto the MSSMD5O by hand with the two-scale solver, has been
   removed.  It had not been built or tested for years.
 
+* The ``customized-betas`` example (``examples/customized-betas/``),
+  which replaced the generated beta functions of the CMSSM by
+  hand-written ones, has been removed, together with the shell test
+  ``test_run_examples.sh`` that built and ran it.
+
 Fixed bugs
 ----------
 

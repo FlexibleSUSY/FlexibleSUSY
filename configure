@@ -76,11 +76,6 @@ STANDALONE_MAKEFILES="\
  ${BASEDIR}/examples/standalone-rge/Makefile"
 STANDALONE_MAKEFILE_TMPL="${BASEDIR}/config/Makefile.standalone.in"
 
-# target makefile file for the customized betas example
-CUSTOMBETAS_MAKEFILES="
- ${BASEDIR}/examples/customized-betas/Makefile"
-CUSTOMBETAS_MAKEFILE_TMPL="${BASEDIR}/config/Makefile.customized-betas.in"
-
 # options
 deprecated_options=""
 options="                    \
@@ -4173,9 +4168,6 @@ replace_markers \
 
 replace_markers \
     < $STANDALONE_MAKEFILE_TMPL | tee $STANDALONE_MAKEFILES > /dev/null
-
-replace_markers \
-    < $CUSTOMBETAS_MAKEFILE_TMPL | tee $CUSTOMBETAS_MAKEFILES > /dev/null
 
 # END:   NOT EXPORTED ##########################################
 

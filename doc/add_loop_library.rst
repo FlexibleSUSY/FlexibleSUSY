@@ -140,8 +140,7 @@ Open ``configure`` file and there do the following steps:
     -e "s|@<NEWLIBRARY>FLAGS@|$<NEWLIBRARY>FLAGS|"     \
 
   This will go to (inside ``config/`` subdirectory) ``flexiblesusy-config.in``
-  (``Makefile.standalone.in`` and ``Makefile.customized-betas.in`` go
-  to null) and to
+  (``Makefile.standalone.in`` goes to null) and to
   ``Makefile.in``, which is the most important one.
 
 * Add before ``< $CONFIGHDR_TMPL > $CONFIGHDR``::
@@ -203,8 +202,6 @@ itself more directly.
   add to places where ENABLE of other libraries present::
 
     $(ENABLE_<NEWLIBRARY>)
-
-* For file ``config/Makefile.customized-betas.in`` repeat instructions for ``Makefile.standalone.in``.
 
 Note: file ``config/flexiblesusy-config.in`` could be be but was not modified by the
 author of this manual.
