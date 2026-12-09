@@ -939,6 +939,11 @@ TEST_SH += \
 		$(DIR)/test_SMEFTHiggs.sh
 endif
 
+ifeq ($(WITH_SMEFTHiggs),yes)
+TEST_SH += \
+		$(DIR)/test_SMEFTHiggs_problems_once.sh
+endif
+
 ifeq ($(WITH_SplitMSSMEFTHiggs),yes)
 TEST_SH += \
 		$(DIR)/test_SplitMSSMEFTHiggs.sh

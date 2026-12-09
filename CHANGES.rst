@@ -347,6 +347,11 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleEFTHiggs models (e.g. SMEFTHiggs,
+  MSSMEFTHiggs, NMSSMEFTHiggs) listed in ``SPINFO`` some problems
+  twice, e.g. an error of the SM input parameters (alpha_s(MZ) = 3) or
+  a non-perturbative RG running.  Each problem is now listed once.
+
 * [commit XXXXXXXXX]: ``BrLTo3L`` and ``LToLConversion`` left out the
   one-loop Z, Higgs and other vector and scalar penguins whose loop
   contains a field of the external lepton type.  They contribute when
