@@ -58,6 +58,7 @@ Block MINPAR                 # Input parameters
     1   200                  # m0
     2   200                  # m12
     3   10                   # TanBeta
+    4   1                    # sign(mu_eff), mu_eff = mu + lambda vS/sqrt(2)
     5   -500                 # Azero
 Block EXTPAR  # Input parameters
    61   0.1                  # LambdaInput

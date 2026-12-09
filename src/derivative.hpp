@@ -24,9 +24,9 @@
 #ifndef DERIVATIVE_H
 #define DERIVATIVE_H
 
+#include <array>
 #include <cmath>
 #include <limits>
-#include <vector>
 
 namespace flexiblesusy {
 
@@ -105,16 +105,19 @@ auto derivative_one_sided(const F& f, A x, A eps = std::numeric_limits<A>::epsil
 
    // coefficients from Math. Comp. 51 (1988), 699-706, Table 3
    // DOI: http://dx.doi.org/10.1090/S0025-5718-1988-0935077-0
-   static const std::vector<std::vector<double> > coeffs = {
+   // rows padded with zeros to the longest one
+   static constexpr std::array<std::array<double, 9>, 8> coeffs = {{
       {-1., 1.},
-      {-3./2., 2., -1./2.},
-      {-11./6., 3., -3./2., 1./3.},
-      {-25./12., 4., -3., 4./3., -1./4.},
-      {-137./60., 5., -5., 10./3., -5./4., 1./5.},
-      {-49./20., 6., -15./2., 20./3., -15./4., 6./5., -1./6.},
-      {-363./140., 7., -21./2., 35./3., -35./4., 21./5., -7./6., 1./7.},
-      {-761./280., 8., -14., 56./3., -35./2., 56./5., -14./3., 8./7., -1./8.}
-   };
+      {-3. / 2., 2., -1. / 2.},
+      {-11. / 6., 3., -3. / 2., 1. / 3.},
+      {-25. / 12., 4., -3., 4. / 3., -1. / 4.},
+      {-137. / 60., 5., -5., 10. / 3., -5. / 4., 1. / 5.},
+      {-49. / 20., 6., -15. / 2., 20. / 3., -15. / 4., 6. / 5., -1. / 6.},
+      {-363. / 140., 7., -21. / 2., 35. / 3., -35. / 4., 21. / 5., -7. / 6.,
+       1. / 7.},
+      {-761. / 280., 8., -14., 56. / 3., -35. / 2., 56. / 5., -14. / 3.,
+       8. / 7., -1. / 8.},
+   }};
 
    const A h = std::fabs(x) < eps ? eps : std::sqrt(eps) * x;
    return_type result = 0;
@@ -185,12 +188,13 @@ auto derivative_central(const F& f, A x, A eps = std::numeric_limits<A>::epsilon
 
    // coefficients from Math. Comp. 51 (1988), 699-706, Table 1
    // DOI: http://dx.doi.org/10.1090/S0025-5718-1988-0935077-0
-   static const std::vector<std::vector<double> > coeffs = {
+   // rows padded with zeros to the longest one
+   static constexpr std::array<std::array<double, 4>, 4> coeffs = {{
       {0.5},
-      {2./3., -1./12.},
-      {3./4., -3./20., 1./60.},
-      {4./5., -1./5., 4./105., -1./280.}
-   };
+      {2. / 3., -1. / 12.},
+      {3. / 4., -3. / 20., 1. / 60.},
+      {4. / 5., -1. / 5., 4. / 105., -1. / 280.},
+   }};
 
    const A h = std::fabs(x) < eps ? eps : std::sqrt(eps) * x;
    return_type result = 0;

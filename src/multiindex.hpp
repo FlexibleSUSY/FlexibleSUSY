@@ -24,43 +24,34 @@
 #include <iterator>
 #include <utility>
 
-#include <boost/mpl/at.hpp>
-#include <boost/mpl/size.hpp>
-
 namespace flexiblesusy
 {
-namespace detail
-{
-/// converts a boost::mpl sequence of integral constants to a std::array
-template <class Sequence, std::size_t... I>
-constexpr std::array<int, sizeof...(I)>
-mpl_to_array(std::index_sequence<I...> /* indices */)
-{
-   return {static_cast<int>(boost::mpl::at_c<Sequence, I>::type::value)...};
-}
 
-template <class Sequence>
-constexpr auto mpl_to_array()
-{
-   return mpl_to_array<Sequence>(
-      std::make_index_sequence<boost::mpl::size<Sequence>::value>{});
-}
-} // namespace detail
+/// lower (inclusive) and upper (exclusive) bound of each of N indices
+template <std::size_t N>
+struct Index_bounds {
+   std::array<int, N> lower{};
+   std::array<int, N> upper{};
+};
 
 /**
  * @class multiindex
  * @brief forward iterator over all index combinations in [Begin, End)
  *
- * Begin and End are boost::mpl sequences of integral constants with
- * the lower (inclusive) and upper (exclusive) bound of each index.
+ * Begin and End are std::integer_sequence<int, ...> with the lower
+ * (inclusive) and upper (exclusive) bound of each index.
  * The first index runs fastest.  Without indices there is exactly one
  * (empty) combination; if any index has an empty range, there is none.
  */
 template <class Begin, class End>
-class multiindex
+class multiindex;
+
+template <int... Begin, int... End>
+class multiindex<std::integer_sequence<int, Begin...>,
+                 std::integer_sequence<int, End...>>
 {
 public:
-   static constexpr std::size_t size = boost::mpl::size<Begin>::value;
+   static constexpr std::size_t size = sizeof...(Begin);
    using data_type = std::array<int, size>;
 
    using difference_type = std::ptrdiff_t;
@@ -69,7 +60,7 @@ public:
    using reference = const value_type&;
    using iterator_category = std::forward_iterator_tag;
 
-   static_assert(boost::mpl::size<End>::value == size,
+   static_assert(sizeof...(End) == size,
                  "multiindex: Begin and End have different lengths");
 
    multiindex() = default;
@@ -99,8 +90,8 @@ public:
    }
 
 private:
-   static constexpr data_type lower = detail::mpl_to_array<Begin>();
-   static constexpr data_type upper = detail::mpl_to_array<End>();
+   static constexpr data_type lower{Begin...};
+   static constexpr data_type upper{End...};
 
    data_type data{};
    bool at_end{true};
@@ -139,17 +130,24 @@ struct multiindex_range {
    iterator end() const { return iterator::end(); }
 };
 
-namespace meta
+namespace detail
 {
+template <class ObjectWithIndexBounds, std::size_t... I>
+std::integer_sequence<int, ObjectWithIndexBounds::index_bounds.lower[I]...>
+   lower_index_sequence(std::index_sequence<I...>);
+
+template <class ObjectWithIndexBounds, std::size_t... I>
+std::integer_sequence<int, ObjectWithIndexBounds::index_bounds.upper[I]...>
+   upper_index_sequence(std::index_sequence<I...>);
+
 template <class ObjectWithIndexBounds>
-struct index_bounds {
-   using type = typename ObjectWithIndexBounds::index_bounds;
-};
-} // namespace meta
+using index_positions =
+   std::make_index_sequence<ObjectWithIndexBounds::index_bounds.lower.size()>;
+} // namespace detail
 
 /**
- * range of all index combinations of an object with index bounds,
- * used as
+ * range of all index combinations of an object with a static constexpr
+ * member `index_bounds` of type Index_bounds<N>, used as
  * @code{.cpp}
  * for (const auto& indices : index_range<Vertex>()) { ... }
  * @endcode
@@ -158,8 +156,10 @@ struct index_bounds {
  */
 template <class ObjectWithIndexBounds>
 using index_range = multiindex_range<
-   typename meta::index_bounds<ObjectWithIndexBounds>::type::first,
-   typename meta::index_bounds<ObjectWithIndexBounds>::type::second>;
+   decltype(detail::lower_index_sequence<ObjectWithIndexBounds>(
+      detail::index_positions<ObjectWithIndexBounds>{})),
+   decltype(detail::upper_index_sequence<ObjectWithIndexBounds>(
+      detail::index_positions<ObjectWithIndexBounds>{}))>;
 
 } // namespace flexiblesusy
 

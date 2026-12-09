@@ -30,6 +30,7 @@
 #include "bvp_solver_problems_format_mathlink.hpp"
 #include "error.hpp"
 #include "for_each.hpp"
+#include "logger.hpp"
 #include "observable_problems_format_mathlink.hpp"
 #include "physical_input.hpp"
 #include "problems_format_mathlink.hpp"
@@ -194,7 +195,7 @@ public:
    virtual double get_model_scale() const = 0;
    virtual const @ModelName@_observables& get_observables() const = 0;
 @getDecaysVirtualFunc@
-   virtual const UnitarityInfiniteS& get_unitarity() const = 0;
+   virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
    virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<std::tuple<int, double, double, std::string>>&) = 0;
    virtual void set_lilith_results(const std::optional<SignalResult>&) = 0;
@@ -224,7 +225,7 @@ public:
    virtual double get_model_scale() const override { return std::get<0>(models).get_scale(); }
    virtual const @ModelName@_observables& get_observables() const override { return observables; }
 @getSpectrumDecays@
-   virtual const UnitarityInfiniteS& get_unitarity() const override { return unitarityData; };
+   virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
    virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) override { higgssignals = hs; higgsbounds = hb; }
    virtual void set_lilith_results(const std::optional<SignalResult>& ll) override { lilith = ll; }
@@ -244,7 +245,7 @@ private:
    Spectrum_generator_problems problems{};   ///< spectrum generator problems
    @ModelName@_scales scales{};              ///< scale information
    @ModelName@_observables observables{};    ///< observables
-   UnitarityInfiniteS unitarityData = {};    ///< unitarity constraints
+   std::optional<UnitarityInfiniteS> unitarityData {}; ///< unitarity constraints, if calculated
    EffectiveCoupling_list normalized_higgs_effc {};
    // results of FS@ModelName@CallHiggsTools and FS@ModelName@CallLilith,
    // written by FS@ModelName@ToSLHA
@@ -950,7 +951,11 @@ void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> 
 void Model_data::put_unitarity(MLINK link) const
 {
    check_spectrum_pointer();
-   const UnitarityInfiniteS unitarityData = spectrum->get_unitarity();
+   const auto& unitarity = spectrum->get_unitarity();
+   if (!unitarity) {
+      throw SetupError("unitarity constraints have not been calculated");
+   }
+   const UnitarityInfiniteS& unitarityData = *unitarity;
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    MLPutFunction(link, "List", 3);

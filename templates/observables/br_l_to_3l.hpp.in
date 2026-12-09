@@ -19,15 +19,20 @@
 /**
  * @file @ModelName@_@filename@.hpp
  *
- * This file was generated at @DateAndTime@ with FlexibleSUSY
- * @FlexibleSUSYVersion@ and SARAH @SARAHVersion@ .
+ * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ and SARAH @SARAHVersion@ .
  */
 
 #ifndef @ModelName@_@include_guard@_H
 #define @ModelName@_@include_guard@_H
 #include "lowe.h"
 
+#include <Eigen/Core>
+
+#include <complex>
+
 namespace flexiblesusy {
+
+class @ModelName@_mass_eigenstates;
 namespace @namespace@ {
 
 @calculate_prototypes@

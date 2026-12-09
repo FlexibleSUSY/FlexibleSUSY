@@ -1,8 +1,6 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_multiindex
 
-#include <boost/mpl/pair.hpp>
-#include <boost/mpl/vector_c.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "benchmark.hpp"
@@ -19,22 +17,19 @@ using namespace flexiblesusy;
 /// object with one index in [start, end)
 template <int start, int end>
 struct Vertex {
-   using index_bounds = boost::mpl::pair<boost::mpl::vector_c<int, start>,
-                                         boost::mpl::vector_c<int, end>>;
+   static constexpr Index_bounds<1> index_bounds{{start}, {end}};
 };
 
 /// object with two indices in [start1, end1) x [start2, end2)
 template <int start1, int end1, int start2, int end2>
 struct Vertex2 {
-   using index_bounds =
-      boost::mpl::pair<boost::mpl::vector_c<int, start1, start2>,
-                       boost::mpl::vector_c<int, end1, end2>>;
+   static constexpr Index_bounds<2> index_bounds{{start1, start2},
+                                                 {end1, end2}};
 };
 
 /// object without indices
 struct VertexNoIndices {
-   using index_bounds =
-      boost::mpl::pair<boost::mpl::vector_c<int>, boost::mpl::vector_c<int>>;
+   static constexpr Index_bounds<0> index_bounds{};
 };
 
 template <class Range>

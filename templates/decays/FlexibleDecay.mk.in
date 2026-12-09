@@ -18,7 +18,7 @@
 
 LIB@ModelName@_SRC += \
 		$(DIR)/decays/@ModelName@_decay_table.cpp \
-		$(DIR)/decays/@ModelName@_decays.cpp
+		$(DIR)/decays/@ModelName@_decays.cpp@decayAmplitudesSources@
 
 LIB@ModelName@_HDR += \
 		$(DIR)/decays/@ModelName@_decay_table.hpp \
@@ -26,3 +26,7 @@ LIB@ModelName@_HDR += \
 
 EXE@ModelName@_SRC += \
 		$(DIR)/run_decays_@ModelName@.cpp
+
+# the decays of this model are calculated (used by test/module.mk to
+# select the FlexibleDecay tests of this model)
+FLEXIBLEDECAY_@ModelName@ := yes

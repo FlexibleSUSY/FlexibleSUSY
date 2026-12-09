@@ -23,6 +23,7 @@
 #include <iosfwd>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace flexiblesusy {
 
@@ -67,8 +68,8 @@ public:
    const std::string& get_higgssignals_dataset() const { return higgssignals_dataset; }
    const std::string& get_lilith_db() const { return lilith_db; }
 
-   static bool get_parameter_value(const std::string&, const std::string&, double&);
-   static bool get_parameter_value(const std::string&, const std::string&, int&);
+   static bool get_parameter_value(const std::string&, std::string_view, double&);
+   static bool get_parameter_value(const std::string&, std::string_view, int&);
 
 private:
    bool do_exit{false};

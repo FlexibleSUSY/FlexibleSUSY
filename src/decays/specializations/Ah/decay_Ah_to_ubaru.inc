@@ -111,7 +111,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
 
             double deltaqq_QCDxQED_DR = 0.;
             double deltaPhi2_P = 0.;
-            if (static_cast<int>(flexibledecay_settings.get(FlexibleDecay_settings::include_higher_order_corrections)) > 1) {
+            if (flexibledecay_settings.get_decay_corrections().sm > 1) {
                deltaqq_QCDxQED_DR =
                   deltaqq_QCDxQED*Sqr(UpTypeQuark::electricCharge)*alpha_red*alpha_s_red;
                if ((indexOut1.at(0) < 2 || indexOut2.at(0) < 2)) {
@@ -149,19 +149,20 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
        flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
    ) {
       const double remove_normalization = flux*phase_spaceOS*2*Sqr(mAhOS);
-      neutral_higgs_effc.add_coupling(field_as_string<PseudoscalarHiggs>(indexIn),
-         {
-            boost::hana::unpack(bar<UpTypeQuark>::pdgids, _to_array<bar<UpTypeQuark>::numberOfGenerations>).at(indexOut1.at(0)),
-            boost::hana::unpack(UpTypeQuark::pdgids, _to_array<UpTypeQuark::numberOfGenerations>).at(indexOut2.at(0))
-         },
-         std::pair<std::string, std::complex<double>> {
-            field_as_string<PseudoscalarHiggs>(indexIn) + "-" + field_as_string<bar<UpTypeQuark>::type>(indexOut1) + "-" + field_as_string<UpTypeQuark>(indexOut2),
-            // if the decay is not kinematically allowed return the tree-level coupling,
-            // otherwise a sqrt of a partial width
-            4.*std::max(xDR, xOS) > 1. ? std::imag(AhQQbarVertexDR_P)*1i : std::sqrt(result/remove_normalization)*1i
-         },
-         result
-         );
+      neutral_higgs_effc.add_coupling(
+         field_as_string<PseudoscalarHiggs>(indexIn),
+         {bar<UpTypeQuark>::pdgids.at(indexOut1.at(0)),
+          UpTypeQuark::pdgids.at(indexOut2.at(0))},
+         std::pair<std::string, std::complex<double>>{
+            field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
+               field_as_string<bar<UpTypeQuark>::type>(indexOut1) + "-" +
+               field_as_string<UpTypeQuark>(indexOut2),
+            // if the decay is not kinematically allowed return the tree-level
+            // coupling, otherwise a sqrt of a partial width
+            4. * std::max(xDR, xOS) > 1.
+               ? std::imag(AhQQbarVertexDR_P) * 1i
+               : std::sqrt(result / remove_normalization) * 1i},
+         result);
    }
 
    return result;

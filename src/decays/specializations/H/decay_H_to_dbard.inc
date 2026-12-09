@@ -39,7 +39,7 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
    const auto xOS = Sqr(mdqOS/mHOS);
    const auto xDR = Sqr(mdqDR/mHOS);
 
-   // TODO: add off-shell decays?
+   // below the threshold the decay into a quark pair is closed
    if (4.*std::max(xDR, xOS) > 1.) {
       return 0.;
    }
@@ -112,12 +112,24 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
          const double deltaqq_QED_OS_S =
             alpha_red * Sqr(DownTypeQuark::electricCharge) * calc_DeltaH(betaOS);
 
-         double deltaPhi2_S = 0.;
          double deltaqq_QCD_OS_P = 0.;
          double deltaqq_QED_OS_P = 0.;
+         // don't waste time computing it in models without CPV
+         if (info::is_CP_violating_Higgs_sector) {
+            deltaqq_QCD_DR_P += 2. * (1. - 6. * xDR) / (1 - 4. * xDR) *
+                                   (4. / 3. - std::log(xDR)) * alpha_s_red +
+                                4. / 3. * alpha_s_red * calc_DeltaAh(betaDR);
+
+            deltaqq_QCD_OS_P = 4. / 3. * alpha_s_red * calc_DeltaAh(betaOS);
+
+            deltaqq_QED_OS_P = alpha_red * Sqr(DownTypeQuark::electricCharge) *
+                               calc_DeltaAh(betaOS);
+         }
+
+         double deltaPhi2_S = 0.;
          double deltaPhi2_P = 0.;
          double deltaqq_QCDxQED_DR = 0.;
-         if (static_cast<int>(flexibledecay_settings.get(FlexibleDecay_settings::include_higher_order_corrections)) > 1) {
+         if (flexibledecay_settings.get_decay_corrections().sm > 1) {
 
             deltaqq_QCDxQED_DR =
                deltaqq_QCDxQED*Sqr(DownTypeQuark::electricCharge)*alpha_red*alpha_s_red;
@@ -137,17 +149,6 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
 
             // don't waste time computing it in models without CPV
             if (info::is_CP_violating_Higgs_sector) {
-
-               deltaqq_QCD_DR_P +=
-                  2.*(1. - 6.*xDR)/(1-4.*xDR)*(4./3. - std::log(xDR))*alpha_s_red +
-                  4./3.*alpha_s_red*calc_DeltaAh(betaDR);
-
-               deltaqq_QCD_OS_P =
-                  4./3. * alpha_s_red * calc_DeltaAh(betaOS);
-
-               deltaqq_QED_OS_P =
-                  alpha_red * Sqr(DownTypeQuark::electricCharge) * calc_DeltaAh(betaOS);
-
                const auto gbHoVEV_P = HQQbarVertexDR_P/mdqDR;
                if (!is_zero(gbHoVEV_P)) {
                   const auto Httbar_P = 0.5*(Httbar.right() - Httbar.left());
@@ -182,17 +183,17 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
        flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
    ) {
       const double remove_normalization = flux*phase_spaceOS*2*Sqr(mHOS);
-      neutral_higgs_effc.add_coupling(field_as_string<Higgs>(indexIn),
-         {
-            boost::hana::unpack(bar<DownTypeQuark>::pdgids, _to_array<bar<DownTypeQuark>::numberOfGenerations>).at(indexOut1.at(0)),
-            boost::hana::unpack(DownTypeQuark::pdgids, _to_array<DownTypeQuark::numberOfGenerations>).at(indexOut2.at(0))
-         },
-         std::pair<std::string, std::complex<double>> {
-            field_as_string<Higgs>(indexIn) + "-" + field_as_string<bar<DownTypeQuark>::type>(indexOut1) + "-" + field_as_string<DownTypeQuark>(indexOut2),
-            std::sqrt(result_S/(remove_normalization*Sqr(betaOS))) + std::sqrt(result_P/(remove_normalization))*1i
-         },
-         result_S + result_P
-      );
+      neutral_higgs_effc.add_coupling(
+         field_as_string<Higgs>(indexIn),
+         {bar<DownTypeQuark>::pdgids.at(indexOut1.at(0)),
+          DownTypeQuark::pdgids.at(indexOut2.at(0))},
+         std::pair<std::string, std::complex<double>>{
+            field_as_string<Higgs>(indexIn) + "-" +
+               field_as_string<bar<DownTypeQuark>::type>(indexOut1) + "-" +
+               field_as_string<DownTypeQuark>(indexOut2),
+            std::sqrt(result_S / (remove_normalization * Sqr(betaOS))) +
+               std::sqrt(result_P / (remove_normalization)) * 1i},
+         result_S + result_P);
    }
 
    return result_S + result_P;

@@ -23,6 +23,12 @@
 BeginPackage["Constraint`", {"CConversion`", "BetaFunction`", "Parameters`", "TextFormatting`", "TreeMasses`", "Utils`"}];
 
 ApplyConstraints::usage="";
+RemoveRedundantSolveEWSB::usage="Removes an FSSolveEWSBFor right after a
+root finder or minimizer that solves the EWSB in its function.";
+IsHiggsPoleMassCalculatedLast::usage="Returns True if the last of the
+given constraint settings is an FSFindRoot or FSMinimize whose function
+solves the EWSB and calculates the pole mass of the Higgs boson,
+followed by nothing but FSSolveEWSBFor.";
 CalculateScale::usage="";
 DefineInputParameters::usage="";
 InitialGuessAtLowScaleGaugeCouplings::usage="";
@@ -44,6 +50,14 @@ CheckPerturbativityForParameters::usage="";
 GetSMMatchingScale::usage="returns SM matching scale from low-energy data set";
 
 InitialApplyConstraint::usage="apply constaints before calculating the mass spectrum";
+SetTemporarily::usage="SetTemporarily[settings, modelPrefix, capture] sets the FSTemporary[] parameters of the\nsettings and restores their old values when the enclosing C++ scope is left";
+
+RestrictPMNSToReal::usage="RestrictPMNSToReal[settings] returns C++
+code that replaces the PMNS matrix of the low-scale constraint by the
+real PMNS matrix (e^(i delta) -> +1 or -1, without Majorana phases) if
+the settings set a real model parameter from the PMNS matrix, and warns
+if the input phase delta is thereby changed.  Otherwise the real part of
+the complex PMNS matrix would be used, which is not unitary.";
 
 Begin["`Private`"];
 
@@ -126,6 +140,52 @@ SetVectorFromExpressions[vector_String, expressions_List] :=
            Return[result];
           ];
 
+(* The tree-level mass matrices in the pole mass calculation use the
+   stored EWSB output parameters.  When a root finder or minimizer
+   changes parameters and then calculates pole masses, the EWSB must
+   therefore be solved for each trial point; otherwise the pole masses
+   are calculated away from the minimum of the potential.  This is not
+   done if one of the varied parameters is itself an EWSB output
+   parameter, because solving the EWSB would overwrite it. *)
+GetBaseParameter[Re[p_]] := GetBaseParameter[p];
+GetBaseParameter[Im[p_]] := GetBaseParameter[p];
+GetBaseParameter[p_[__Integer]] := p;
+GetBaseParameter[p_] := p;
+
+CreateSolveEWSBForPoleMasses[parameters_List, function_, modelPrefix_String] :=
+    If[!FreeQ[function, FlexibleSUSY`Pole] &&
+       Intersection[GetBaseParameter /@ parameters,
+                    GetBaseParameter /@ Flatten[{FlexibleSUSY`EWSBOutputParameters}]] === {},
+       "   " <> modelPrefix <> "solve_ewsb();\n",
+       ""
+    ];
+
+CreateSolveEWSBForPoleMasses // Utils`MakeUnknownInputDefinition;
+
+(* After a root finder or minimizer, the model holds the parameters of
+   the last evaluation of the function, together with the pole masses
+   calculated there.  If the function solved the EWSB and calculated the
+   pole mass of the Higgs boson, and only FSSolveEWSBFor follows (solving
+   the EWSB again at a solution of it), the SM-like Higgs pole mass needn't
+   be calculated again at the end of the constraint. *)
+IsHiggsPoleMassCalculatedLast[settings_List] :=
+    Module[{applied, higgs = TreeMasses`GetHiggsBoson[]},
+           applied = DeleteCases[
+               settings,
+               {FlexibleSUSY`FSTemporary[_], _} | \
+               FlexibleSUSY`FSRestrictParameter[__] | \
+               FlexibleSUSY`FSInitialSetting[__]
+           ];
+           applied = applied //. {a___, FlexibleSUSY`FSSolveEWSBFor[___]} :> {a};
+           applied =!= {} &&
+           MatchQ[Last[applied],
+                  (FlexibleSUSY`FSFindRoot | FlexibleSUSY`FSMinimize)[parameters_List, function_] /;
+                      !FreeQ[function, FlexibleSUSY`Pole[FlexibleSUSY`M[higgs | higgs[__]]]] &&
+                      CreateSolveEWSBForPoleMasses[parameters, function, ""] =!= ""]
+          ];
+
+IsHiggsPoleMassCalculatedLast // Utils`MakeUnknownInputDefinition;
+
 CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_List, function_, modelPrefix_String] :=
     Module[{type, stype},
            type  = CConversion`CreateCType[CConversion`MatrixType[CConversion`realScalarCType, dim, 1]];
@@ -133,8 +193,8 @@ CreateMinimizationFunctionWrapper[functionName_String, dim_Integer, parameters_L
 "auto " <> functionName <> " = [&](const "<> type <> "& x) {
 " <> TextFormatting`IndentText[CreateTemporaryForceOutputRAII[modelPrefix]] <> "
 
-" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <> "
-   " <> modelPrefix <> "calculate_DRbar_masses();
+" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <>
+CreateSolveEWSBForPoleMasses[parameters, function, modelPrefix] <> "   " <> modelPrefix <> "calculate_DRbar_masses();
 " <> TextFormatting`IndentText[Parameters`CreateLocalConstRefs[function]] <> "
    return " <> CConversion`RValueToCFormString[function] <> ";
 };
@@ -184,8 +244,8 @@ CreateRootFinderFunctionWrapper[functionName_String, dim_Integer, parameters_Lis
 "auto " <> functionName <> " = [&](const "<> type <> "& x) {
 " <> TextFormatting`IndentText[CreateTemporaryForceOutputRAII[modelPrefix]] <> "
 
-" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <> "
-   " <> modelPrefix <> "calculate_DRbar_masses();
+" <> TextFormatting`IndentText[SetModelParametersFromVector[modelPrefix,"x",parameters]] <>
+CreateSolveEWSBForPoleMasses[parameters, function, modelPrefix] <> "   " <> modelPrefix <> "calculate_DRbar_masses();
 " <> TextFormatting`IndentText[Parameters`CreateLocalConstRefs[function]] <> "
    "<> type <> " f;
 " <> TextFormatting`IndentText[SetVectorFromExpressions["f",function]] <> "
@@ -256,8 +316,54 @@ ApplyConstraint[p_, _] :=
           Quit[1];
          ];
 
-ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
-    Module[{result, noMacros, noTemp},
+(* In constraints and initial guesses, Sign[p] is the input parameter
+   Sign[p], if there is one, not the sign of the current value of p. *)
+ReplaceSignInputs[expr_] :=
+    expr /. Sign[p_] /; Parameters`IsInputParameter[Sign[p]] :>
+       Global`INPUTPARAMETER[CConversion`ToValidCSymbol[Sign[p]]];
+
+(* fermion mixing matrices that SLHA[m] can refer to: those of the
+   SLHA output (WriteOut`ConvertYukawaCouplingsToSLHA) *)
+GetSLHAFermionMixingMatrices[] :=
+    Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
+            SARAH`DownMatrixR, SARAH`UpMatrixR,
+            SARAH`ElectronMatrixL, SARAH`ElectronMatrixR},
+           MemberQ[Parameters`GetOutputParameters[], #]&];
+
+(* local C++ variable that holds SLHA[m] *)
+CreateSLHAMixingSymbol[m_] :=
+    Symbol["Global`" <> CConversion`ToValidCSymbolString[m] <> "SLHA"];
+
+(* SLHA[m] in the settings: calculate the SLHA fermion mixing matrices
+   from the current Yukawa couplings and store the ones used in local
+   variables, which replace SLHA[m] in the settings (SLHA[m] can't be
+   converted to C++ directly, because e.g. Conj[SLHA[m]] is turned
+   into Conj[SLHA][m]) *)
+(* the arguments m of all SLHA[m] in expr; SARAH turns Conj[SLHA[m]]
+   into Conj[SLHA][m] when the model file is read *)
+GetSLHAMixingArguments[expr_] :=
+    DeleteDuplicates[Join[
+        Cases[expr, SARAH`Conj[FlexibleSUSY`SLHA][m_] :> m, {0, Infinity}],
+        Cases[expr, FlexibleSUSY`SLHA[m_] :> m, {0, Infinity}]]];
+
+CalculateSLHAFermionMixings[settings_List, modelPrefix_String] :=
+    Module[{mixings = GetSLHAMixingArguments[settings]},
+           If[mixings === {}, Return[""]];
+           modelPrefix <> "calculate_fermion_mixings_slha();\n" <>
+           StringJoin[
+               "const auto " <> CConversion`ToValidCSymbolString[CreateSLHAMixingSymbol[#]] <>
+               " = " <> modelPrefix <> "get_" <> CConversion`ToValidCSymbolString[#] <> "_slha();\n"& /@ mixings]
+          ];
+
+ReplaceSLHAMixings[expr_] :=
+    expr /. {SARAH`Conj[FlexibleSUSY`SLHA][m_] :> SARAH`Conj[CreateSLHAMixingSymbol[m]],
+             FlexibleSUSY`SLHA[m_] :> CreateSLHAMixingSymbol[m]};
+
+ApplyConstraints[settingsWithSigns_List, modelPrefix_String:"MODEL->"] :=
+    Module[{result, noMacros, noTemp, settings, slhaMixings},
+           settings = If[MatchQ[#, {_, _}], {#[[1]], ReplaceSignInputs[#[[2]]]}, ReplaceSignInputs[#]]& /@
+                      settingsWithSigns;
+           slhaMixings = CalculateSLHAFermionMixings[settings, modelPrefix];
            noMacros = DeleteCases[
                settings,
                FlexibleSUSY`FSMinimize[__] | \
@@ -273,12 +379,29 @@ ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
                FlexibleSUSY`FSRestrictParameter[__] | \
                FlexibleSUSY`FSInitialSetting[__]
            ];
-           result = Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
+           {noMacros, noTemp} = ReplaceSLHAMixings[{noMacros, noTemp}];
+           result = slhaMixings;
+           result = result <> Parameters`CreateLocalConstRefs[(#[[2]])& /@ noMacros];
            result = result <> AddBetas[noMacros, modelPrefix];
            result = result <> "\n";
-           (result = result <> ApplyConstraint[#, modelPrefix])& /@ RemoveRepeatedYukawaSettings[noTemp];
+           (result = result <> ApplyConstraint[#, modelPrefix])& /@
+               RemoveRedundantSolveEWSB[RemoveRepeatedYukawaSettings[noTemp]];
            Return[result];
           ];
+
+(* A root finder or minimizer whose function calculates pole masses
+   solves the EWSB at each evaluation (CreateSolveEWSBForPoleMasses), and
+   the model keeps the parameters of the last evaluation.  An
+   FSSolveEWSBFor right after it (e.g. the one appended to SUSYScaleInput)
+   would solve the EWSB again for the same parameters, so it is left out. *)
+SolvesEWSB[(FlexibleSUSY`FSFindRoot | FlexibleSUSY`FSMinimize)[parameters_List, function_]] :=
+    CreateSolveEWSBForPoleMasses[parameters, function, ""] =!= "";
+SolvesEWSB[_] := False;
+
+RemoveRedundantSolveEWSB[settings_List] :=
+    settings //. {a___, b_?SolvesEWSB, FlexibleSUSY`FSSolveEWSBFor[___], c___} :> {a, b, c};
+
+RemoveRedundantSolveEWSB // Utils`MakeUnknownInputDefinition;
 
 (* Setting the elements of a Yukawa matrix one by one from the DR-bar
    masses, e.g. {Yu[1,1], ... upQuarksDRbar[1,1] ...}, {Yu[2,2], ...},
@@ -434,11 +557,18 @@ CheckSetting[patt:{parameter_[idx1_Integer, idx2_Integer], value_}, constraintNa
           ];
 
 CheckSetting[patt:{parameter_, value_}, constraintName_String, isInitial_] :=
-    Module[{outputParameters, modelPars},
+    Module[{outputParameters, modelPars, slha},
            outputParameters = Parameters`GetOutputParameters[];
            If[MemberQ[outputParameters, parameter],
               Print["Error: In constraint ", constraintName, ": ", InputForm[patt]];
               Print["   ", parameter, " is a output parameter!"];
+              Return[False];
+             ];
+           slha = Complement[GetSLHAMixingArguments[value], GetSLHAFermionMixingMatrices[]];
+           If[slha =!= {} || !FreeQ[value, FlexibleSUSY`SLHA[] | FlexibleSUSY`SLHA[_, __]],
+              Print["Error: In constraint ", constraintName, ": ", InputForm[patt]];
+              Print["   SLHA[m] needs one argument m, one of the fermion mixing matrices ",
+                    GetSLHAFermionMixingMatrices[], "."];
               Return[False];
              ];
            If[isInitial,
@@ -712,30 +842,34 @@ CheckPerturbativityForParameters[pars_List, thresh_] :=
     Parameters`CreateLocalConstRefs[pars] <> "\n" <>
     StringJoin[CheckPerturbativityForParameter[#,thresh]& /@ pars];
 
-SaveValue[par_[idx__]] :=
+(* Saves the value of the model parameter par and restores it when the
+   enclosing C++ scope is left.  modelPrefix is the prefix of the model
+   object (e.g. "MODEL->", "model.") and capture the lambda capture that
+   makes it available in the guard (e.g. "this", "&model"). *)
+SaveValue[par_[idx__], modelPrefix_String, capture_String] :=
     Module[{parStr = CConversion`ToValidCSymbolString[par],
             parStrIdx = CConversion`ToValidCSymbolString[par[idx]], oldVal},
            oldVal = "old_" <> parStrIdx;
            "const auto " <> oldVal <> " = MODELPARAMETER(" <> parStr <> ")" <>
            "(" <> Utils`StringJoinWithSeparator[ToString /@ {idx},","] <> ");\n" <>
-           "const auto save_" <> parStrIdx <> " = make_raii_guard([this," <> oldVal <> "]{ " <>
-           Parameters`SetParameter[par[idx], oldVal, "MODEL->"] <> " });\n"
+           "const auto save_" <> parStrIdx <> " = make_raii_guard([" <> capture <> "," <> oldVal <> "]{ " <>
+           Parameters`SetParameter[par[idx], oldVal, modelPrefix] <> " });\n"
           ];
 
-SaveValue[par_] :=
+SaveValue[par_, modelPrefix_String, capture_String] :=
     Module[{parStr = CConversion`ToValidCSymbolString[par], oldVal},
            oldVal = "old_" <> parStr;
            "const auto " <> oldVal <> " = MODELPARAMETER(" <> parStr <> ");\n" <>
-           "const auto save_" <> parStr <> " = make_raii_guard([this," <> oldVal <> "]{ " <>
-           Parameters`SetParameter[par, oldVal, "MODEL->"] <> " });\n"
+           "const auto save_" <> parStr <> " = make_raii_guard([" <> capture <> "," <> oldVal <> "]{ " <>
+           Parameters`SetParameter[par, oldVal, modelPrefix] <> " });\n"
           ];
 
-SetTemporarily[settings_List] :=
+SetTemporarily[settings_List, modelPrefix_String:"MODEL->", capture_String:"this"] :=
     Module[{tempSettings = Cases[settings, {FlexibleSUSY`FSTemporary[p_], v_} :> {p,v}],
             set, savedVals},
            If[tempSettings === {}, Return[""];];
-           set = ApplyConstraints[tempSettings];
-           savedVals = Utils`StringJoinWithSeparator[SaveValue[#[[1]]]& /@ tempSettings, "\n"];
+           set = ApplyConstraints[tempSettings, modelPrefix];
+           savedVals = Utils`StringJoinWithSeparator[SaveValue[#[[1]], modelPrefix, capture]& /@ tempSettings, "\n"];
            "// temporary parameter re-definitons\n" <>
            savedVals <> "\n{\n" <> IndentText[set] <> "}"
           ];
@@ -752,6 +886,36 @@ SetRestrictions[settings_List] :=
 
 InitialApplyConstraint[settings_List] :=
     SetTemporarily[settings] <> "\n" <> SetRestrictions[settings];
+
+(* True if a real model parameter is set from an expression that
+   contains the symbol with the given name *)
+SetsRealParameterFrom[settings_List, name_String] :=
+    AnyTrue[
+        Cases[settings, {par_, value_} /; value =!= Automatic :> {par, value}],
+        (Parameters`IsModelParameter[#[[1]]] &&
+         Parameters`IsRealParameter[#[[1]]] &&
+         !FreeQ[#[[2]], s_Symbol /; SymbolName[Unevaluated[s]] === name])&
+    ];
+
+RestrictPMNSToReal[settings_List] :=
+    If[SetsRealParameterFrom[settings, "PMNS"],
+       "// The model parameters set from the PMNS matrix are real: use the\n" <>
+       "// real PMNS matrix, with e^(i delta) = +1 or -1 and without\n" <>
+       "// Majorana phases.\n" <>
+       "pmns = qedqcd.get_real_pmns().cast<std::complex<double> >();\n" <>
+       "{\n" <>
+       IndentText[
+           "const double delta = qedqcd.displayPMNS().delta;\n" <>
+           "if (!is_zero(std::sin(delta), 1e-10)) {\n" <>
+           IndentText[
+               "WARNING(\"The parameters of this model are real, so the PMNS phase delta = \"\n" <>
+               "        << delta << \" is replaced by \" << (std::cos(delta) >= 0 ? \"0\" : \"pi\"));\n"
+           ] <>
+           "}\n"
+       ] <>
+       "}\n",
+       ""
+      ];
 
 End[];
 

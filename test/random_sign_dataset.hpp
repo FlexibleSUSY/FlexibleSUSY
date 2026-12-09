@@ -19,9 +19,10 @@
 #ifndef TEST_RANDOM_SIGN_DATASET_H
 #define TEST_RANDOM_SIGN_DATASET_H
 
-#include <boost/test/unit_test.hpp>
 #include <boost/test/data/test_case.hpp>
+#include <boost/test/unit_test.hpp>
 #include <random>
+#include <type_traits>
 
 namespace flexiblesusy
 {
@@ -67,10 +68,9 @@ namespace data
 {
 namespace monomorphic
 {
-template<>
-struct is_dataset<
-	flexiblesusy::boost_test_tools::random_sign_dataset
-> : boost::mpl::true_ {};
+template <>
+struct is_dataset<flexiblesusy::boost_test_tools::random_sign_dataset>
+   : std::true_type {};
 }
 }
 }

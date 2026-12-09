@@ -20,9 +20,12 @@
 #define DECAY_H
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <initializer_list>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <boost/core/demangle.hpp>
@@ -60,7 +63,7 @@ template <typename T>
    std::size_t get_final_state_size() const { return pids_out.size(); }
 
    double get_width() const { return width; }
-   std::string get_proc_string() const { return proc_string; }
+   const std::string& get_proc_string() const { return proc_string; }
    void set_width(double w) { width = w; }
 
 private:
@@ -76,6 +79,8 @@ enum class CP_property {
    odd,      ///< CP-odd
    undefined ///< not a CP eigenstate (CP violation)
 };
+
+class Decays_list;
 
 class NeutralHiggsEffectiveCouplings {
 public:
@@ -106,8 +111,14 @@ public:
    std::pair<std::string, double> gg = {};
    double lam {};
    double undetectedWidth {0.};
+   /// partial widths of the two-body decays, in GeV, by the PDG codes
+   /// of the final state; used to pass the decays into other Higgs
+   /// bosons (φ -> φ1 φ2, φ -> Z φ1) to HiggsTools
+   std::vector<std::pair<std::array<int, 2>, double>> two_body_widths;
 
    double get_undetected_width() const { return undetectedWidth; }
+   /// sets two_body_widths from the decays of the particle
+   void set_two_body_widths(Decays_list const&);
    /// adds the total width minus the invisible width to the
    /// undetected width (from which the widths of the channels passed
    /// to HiggsTools and Lilith were subtracted); a negative result is
@@ -149,8 +160,6 @@ private:
    std::vector<NeutralHiggsEffectiveCouplings> effective_coupling_list {};
 };
 
-std::size_t hash_decay(const Decay& decay);
-
 /**
  * Whether a channel has a negative partial width that is more than
  * rounding noise, i.e. whose branching ratio (relative to the total
@@ -162,8 +171,11 @@ bool has_unphysical_negative_width(const Decay&, double total_width);
 
 class Decays_list {
 private:
-   /* map is slower than unordered_map but will preserve order of entries */
-   using List_type = std::map<std::size_t, Decay>;
+   /// channels keyed by the sorted PDG codes of their final state (the
+   /// initial particle is the same for all of them), so that the order
+   /// of the channels is the same on every platform
+   using List_type = std::map<std::vector<int>, Decay>;
+
 public:
    using iterator = List_type::iterator;
    using const_iterator = List_type::const_iterator;
@@ -189,15 +201,15 @@ public:
    template <typename T>
    void set_decay(double width, std::initializer_list<int> pids_out, T&& proc_string)
    {
-      const Decay decay(initial_pdg, pids_out, width, std::forward<T>(proc_string));
-      const auto decay_hash = hash_decay(decay);
+      Decay decay(initial_pdg, pids_out, width, std::forward<T>(proc_string));
+      std::vector<int> key = decay.get_final_state_particle_ids();
 
-      const auto pos = decays.find(decay_hash);
+      const auto pos = decays.find(key);
       if (pos != std::end(decays)) {
-         total_width -= pos->second.get_width();
+         total_width -= std::abs(pos->second.get_width());
          pos->second.set_width(width);
       } else {
-         decays.insert(pos, std::make_pair(decay_hash, std::move(decay)));
+         decays.emplace_hint(pos, std::move(key), std::move(decay));
       }
 
       // some channels give small negative withs
@@ -220,6 +232,15 @@ public:
     * @return a warning for each such channel
     */
    std::vector<std::string> remove_unphysical_negative_widths();
+
+   /**
+    * Sets the partial widths of all channels with a NaN or infinite
+    * width (a failed numerical calculation) to zero and recalculates
+    * the total width from the remaining channels.
+    *
+    * @return a problem description for each such channel
+    */
+   std::vector<std::string> remove_non_finite_widths();
 
 private:
    int initial_pdg{0};
@@ -258,6 +279,39 @@ std::string create_process_string(
       field_as_string<FieldOut1>(out1) + " " + field_as_string<FieldOut2>(out2);
 
    return process_string;
+}
+
+/**
+ * Mass of a vector boson in the final state of a decay amplitude: 0 for a
+ * massless vector, the input pole mass of the Z boson (PDG code 23) for the
+ * Z, and the physical mass otherwise.
+ *
+ * The Z boson mass is an input: it fixes parameters such as the gauge
+ * couplings and the VEV, from which the pole mass is then recomputed, but
+ * the recomputed mass never recovers the input value exactly. So the input
+ * value is used for the Z boson.
+ *
+ * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
+ * @param indices field indices of the vector boson
+ */
+template <class Vector, class Context>
+double final_state_vector_mass(
+   const Context& context, double mz_pole,
+   const typename cxx_diagrams::field_indices<Vector>::type& indices)
+{
+   static_assert(cxx_diagrams::fields::is_vector<Vector>::value,
+                 "final_state_vector_mass: the field must be a vector boson");
+
+   if constexpr (cxx_diagrams::fields::is_massless<Vector>) {
+      return 0.;
+   } else {
+      const int generation = Vector::numberOfGenerations > 1 ? indices[0] : 0;
+      if (std::abs(Vector::pdgids[generation]) == 23) {
+         return mz_pole;
+      }
+      return context.template physical_mass<Vector>(indices);
+   }
 }
 
 // returns a squared color generator for a 3 point amplitude with FieldIn, FieldOut1 and FieldOut2
@@ -349,7 +403,9 @@ constexpr double squared_color_generator() noexcept {
          // average: 1/8
          return 40/24.;
       }
-      // 8 -> 8, 8 with differnt particles in the final state
+      // 8 -> 8, 8 with different particles in the final state: only
+      // generated at tree level, where the vertex is proportional to f
+      // (a loop-induced amplitude would have an f and a d part)
       else if constexpr (
          cxx_diagrams::fields::is_octet<FieldOut1> && cxx_diagrams::fields::is_octet<FieldOut2> && !std::is_same_v<FieldOut1, FieldOut2>
       ) {
@@ -386,6 +442,79 @@ struct HVV_4body_result {
    double error {};
 };
 HVV_4body_result hVV_4body(double mH, double mV, double GammaV);
+
+/**
+ * Width of H -> VV (V = W, Z) for x = mV^2/mH^2, combined from the double
+ * off-shell (4-body), single off-shell (3-body) and on-shell (2-body) results
+ * according to FlexibleDecay[4] (offshell_VV_decays).
+ *
+ * The results are switched where they are equal, so that the width is
+ * continuous at the thresholds:
+ *
+ * - The on-shell width vanishes at the VV threshold, the double off-shell
+ *   width doesn't.  Above the threshold, the larger of the two is used
+ *   (offshell_VV_decays != 0).  They cross at x ~ 0.246 for W and Z, i.e.
+ *   1.2 (W) and 1.4 (Z) GeV above the threshold, and the on-shell width is
+ *   the larger one from there on, so the double off-shell width is only
+ *   calculated for x > 0.24.
+ * - The single off-shell width (offshell_VV_decays = 1) treats one vector
+ *   boson as on-shell with zero width, so it diverges at the VV threshold.
+ *   For x < 0.3 the smaller of the single and double off-shell widths is
+ *   used.  They cross at x ~ 0.272 for W and Z.
+ *
+ * Below the single vector threshold (x >= 1) the double off-shell width is
+ * used if offshell_VV_decays != 0.  With offshell_VV_decays = 1 the width
+ * jumps there from the double off-shell width to the single off-shell one,
+ * which vanishes at x = 1.  This step is small: 1.3e-6 GeV (W) and 1.0e-6
+ * GeV (Z) for an SM-like coupling.
+ *
+ * @param x mV^2/mH^2
+ * @param offshell_VV_decays value of FlexibleDecay[4]
+ * @param four_body function returning the double off-shell width and the
+ *    absolute error of its integration
+ * @param three_body function returning the single off-shell width
+ * @param two_body function returning the on-shell width
+ *
+ * @return width, and the absolute integration error if the double off-shell
+ *    width is used (0 otherwise)
+ */
+template <typename FourBody, typename ThreeBody, typename TwoBody>
+HVV_4body_result hVV_width(double x, int offshell_VV_decays,
+                           const FourBody& four_body,
+                           const ThreeBody& three_body, const TwoBody& two_body)
+{
+   static constexpr double x_min_four_body = 0.24;
+   static constexpr double x_max_three_body = 0.3;
+
+   if (4. * x < 1.) {
+      const double on_shell = two_body();
+      if (offshell_VV_decays != 0 && x > x_min_four_body) {
+         const HVV_4body_result double_off_shell = four_body();
+         if (double_off_shell.value > on_shell) {
+            return double_off_shell;
+         }
+      }
+      return {on_shell, 0.};
+   }
+
+   if (offshell_VV_decays == 0) {
+      return {};
+   }
+
+   if (offshell_VV_decays == 2 || x >= 1.) {
+      return four_body();
+   }
+
+   const double single_off_shell = three_body();
+   if (x < x_max_three_body) {
+      const HVV_4body_result double_off_shell = four_body();
+      // the negation also replaces a NaN at x = 1/4
+      if (!(single_off_shell <= double_off_shell.value)) {
+         return double_off_shell;
+      }
+   }
+   return {single_off_shell, 0.};
+}
 
 enum PDG_id_pairs: int {
    dd = 0,

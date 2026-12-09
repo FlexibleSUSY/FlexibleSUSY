@@ -228,7 +228,11 @@ Module[{
       npf = GetCache[inFields, outFields, npfDir, metaInfo];
       If[npf =!= Null, Return@npf];
    ];
-   If[FileExistsQ[faModel <> ".mod"] === False,
+   (* a model file written by an older MakeModelFile.m may be wrong (e.g. without the conjugated
+      scalars of ScalarLeptoquarks), so it is written again *)
+   If[FileExistsQ[faModel <> ".mod"] === False ||
+      AbsoluteTime@FileDate[faModel <> ".mod", "Modification"] <
+      AbsoluteTime@FileDate[FileNameJoin@{FlexibleSUSY`$flexiblesusyMetaDir, "NPointFunctions", "MakeModelFile.m"}, "Modification"],
       kernel = LaunchSubkernel[];
       WriteModelFile@kernel;
       CloseKernels@kernel;
@@ -287,8 +291,17 @@ Module[{inFields, outFields, dirMod = "", obsDir},
    outFields = meta[[1, 2]];
    opts = SortBy[Cases[meta[[2]], _Rule], First];
    obsDir = FileNameJoin@{dir, "Observables", SymbolName@Head@Utils`FSGetOption[opts, Observable]};
+   (* The newest modification time of the observable's files and of the
+      NPointFunctions code that computes the amplitudes: the time of the
+      directory changes only when files are added or removed, not when a file
+      (e.g. NPointFunctions.m with the settings) is edited. *)
    If[DirectoryQ@obsDir,
-      dirMod = "modtime" <> DateString@FileDate[obsDir, "Modification"];
+      dirMod = "modtime" <> DateString@Max[
+         AbsoluteTime@FileDate[#, "Modification"]& /@ Join[
+            Prepend[FileNames["*", obsDir], obsDir],
+            FileNames["*.m", FileNameJoin@{dir, "NPointFunctions"}],
+            {FileNameJoin@{dir, "NPointFunctions.m"}}
+         ]];
    ];
    StringReplace[
       Utils`StringJoinWithSeparator[
@@ -353,7 +366,9 @@ With[{currentPath = $Path,
    ParallelEvaluate[
       $Path = currentPath;
       SetDirectory@currentDir;
-      Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"};
+      Block[{Print}, (* SARAH's banner *)
+         Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"}
+      ];
       NPointFunctions`MakeModelFile[sarahInputDirs,sarahOutputDir, sarahStartArguments, eigenstates];,
       kernel,
       DistributedContexts -> None
@@ -419,7 +434,6 @@ TextFormatting`ReplaceCXXTokens["
    #include \"concatenate.hpp\"
    #include <limits>
    #include <type_traits>
-   #include <boost/fusion/include/at_key.hpp>
    #include \"wrappers.hpp\"
    ",
    {"@ModelName@" -> FlexibleSUSY`FSModelName}
@@ -437,7 +451,7 @@ Module[{GetFunctionPrototype, prototype, definition},
       "std::array<std::complex<double>, L> name(arg)",
       {"L" -> GetLength@wilsonBasis, "name" -> functionName, "arg" -> #}
    ]&;
-   SetHelperClassName@npf;
+   SetHelperClassName[npf, functionName];
    SetBasis@wilsonBasis;
    SetColorProjector@colorProjector;
    SetSkipSM@skipSM;
@@ -482,11 +496,14 @@ TextFormatting`ReplaceCXXTokens["
 GetCXXArguments // secure;
 
 Module[{helperClassName, basis, projector, skipSM},
-SetHelperClassName[obj_?IsNPointFunction] :=
+(* The function name makes the class name unique: the functions are defined
+   in the same namespace, so their names are unique already. Unlike a time
+   stamp, it keeps the generated code the same when it is regenerated. *)
+SetHelperClassName[obj_?IsNPointFunction, functionName_String] :=
 Module[{fieldNames = Vertices`StripFieldIndices/@Join@@GetProcess[obj]},
    helperClassName = "nPoint" <>
       StringJoin@Map[ToString, fieldNames/.a_[b_] :> Sequence@@{a,b}] <> "_" <>
-      ToString@Ceiling[10^6*AbsoluteTime[]];
+      functionName;
 ];
 SetHelperClassName // secure;
 GetHelperClassName[] := helperClassName;
@@ -517,20 +534,6 @@ Module[{genSums, extIndices, numberOfMomenta, genFields, genSumNames},
       {
          using generic_sum_base = @Context@;
 
-         template<class GenericFieldMap>
-         struct subexpression_base :
-         generic_sum_base, index_map_interface<GenericFieldMap>
-         {
-            subexpression_base( const subexpression_base & ) = default;
-
-            subexpression_base( const generic_sum_base &gsb,
-               const typename field_index_map<GenericFieldMap>::type &fim ) :
-            generic_sum_base( gsb ), index_map_interface<GenericFieldMap>( fim )
-            {}
-         }; // End of subexpression_base<GenericFieldMap>
-
-         @KeyStructsInitialization@
-
          @GenericSums@
 
          public:
@@ -544,7 +547,6 @@ Module[{genSums, extIndices, numberOfMomenta, genFields, genSumNames},
       {
          "@ClassName@" -> GetHelperClassName[],
          "@Context@" -> "correlation_function_context<"<>ToString@Length@extIndices<>","<>ToString@numberOfMomenta<>">",
-         "@KeyStructsInitialization@" -> InitializeKeyStructs@genFields,
          "@GenericSums@" -> CXXGenericSum[npf, genSumNames],
          "@Arguments@" -> GetCXXArguments@npf,
          "@CalculateFunction@" -> CXXCalculateFunction@genSumNames
@@ -552,13 +554,6 @@ Module[{genSums, extIndices, numberOfMomenta, genFields, genSumNames},
    ]
 ];
 CreateClassBody // secure;
-
-InitializeKeyStructs[fields:{__?IsGenericParticle}]:=
-Utils`StringJoinWithSeparator[
-   "struct "<>#<>" {};" &/@ CXXGenericKey/@fields,
-   "\n"
-];
-InitializeKeyStructs // secure;
 
 Module[{rules = {{}}},
 SetCXXRules[extIdx:{___Symbol}, genericFields:{__?IsGenericParticle}] :=
@@ -640,12 +635,6 @@ CXXFieldIndices[field_] := CXXFieldIndices[field] =
 
 CXXFieldIndices // Utils`MakeUnknownInputDefinition;
 
-CXXGenericKey[fields:{__}] := Utils`StringJoinWithSeparator[fields, ", ", CXXGenericKey];
-
-CXXGenericKey[head_[GenericIndex[index_Integer]]] := SymbolName@head<>ToString@index<>"Key";
-
-CXXGenericKey // secure;
-
 RemoveNumbers[expr_] := expr /. {_Integer-> 1, _Rational-> 1, _Complex-> 1, Pi-> 1};
 
 ExtractColorFactor[colorfactors:{__?IsColorFactors}, projection_?IsColorProjector] :=
@@ -698,19 +687,14 @@ CXXGenericSum[
    npf_?IsNPointFunction
 ] :=
 TextFormatting`ReplaceCXXTokens["
-   template<class GenericFieldMap>
+   template<@GenericFieldParameters@>
    struct @GenericSum_NAME@_impl : generic_sum_base {
       @GenericSum_NAME@_impl( const generic_sum_base &base ) :
       generic_sum_base( base ) {
       } // End of constructor @GenericSum_NAME@_impl
 
       std::array<std::complex<double>,@WilsonBasisLength@> operator()( void ) {
-         using boost::mpl::at;
-         using boost::fusion::at_key;
-         @GenericFieldShortNames@
-
          @ExternalIndices@
-         typename field_index_map<GenericFieldMap>::type index_map;
          const context_with_vertices &context = *this;
          @InitializeOutputVars@
 
@@ -718,36 +702,26 @@ TextFormatting`ReplaceCXXTokens["
 
          return @ReturnOutputVars@;
       } // End of operator()( void )
-   }; // End of struct @GenericSum_NAME@_impl<GenericFieldMap>
+   }; // End of struct @GenericSum_NAME@_impl
 
    std::array<std::complex<double>,@WilsonBasisLength@> @GenericSum_NAME@( void ) {
-      using GenericKeys = boost::mpl::vector< @GenericKeys@ >;
-      using GenericInsertions = boost::mpl::vector<
-         @ClassInsertions@
-         >;
-      using combinatorial_factors = boost::mpl::vector<
-         @CombinatoricalFactors@
-         >;
-      using color_factors = boost::mpl::vector<
-         @ColorFactors@
-         >;
       return accumulate_generic<
-         GenericKeys,
-         GenericInsertions,
-         combinatorial_factors,
-         color_factors,
-         boost::mpl::int_<@WilsonBasisLength@>,
-         @GenericSum_NAME@_impl
-         >( *this );
+         @WilsonBasisLength@,
+         @GenericSum_NAME@_impl,
+         @ClassInsertions@
+         >(
+         *this,
+         { @CombinatoricalFactors@ },
+         { @ColorFactors@ }
+         );
    } // End of function @GenericSum_NAME@()",
    {
       "@GenericSum_NAME@" -> genSumName,
-      "@GenericFieldShortNames@" -> CXXGenericAbbreviations@GetGenericFields@sum,
+      "@GenericFieldParameters@" -> CXXGenericFieldParameters@GetGenericFields@sum,
       "@ExternalIndices@" -> InitializeExternalIndices@npf,
       "@InitializeOutputVars@" -> Utils`StringJoinWithSeparator["std::complex<double> "<>#<>" = 0.0;"&/@First/@GetBasis[],"\n"],
       "@SummationOverGenericFields@" -> CXXSumOverGeneric[GetSumParticles@sum, GetSumExpression@sum],
       "@ReturnOutputVars@" -> ToString[First/@GetBasis[]],
-      "@GenericKeys@" -> CXXGenericKey@GetGenericFields@sum,
       "@ClassInsertions@" -> CXXInsertFields@genericInsertions,
       "@CombinatoricalFactors@" -> CXXInsertFactors@combinatorialFactors,
       "@ColorFactors@" -> CXXInsertColors@colorFactors,
@@ -768,27 +742,75 @@ Module[{extIndices = GetExternalIndices@npf},
    StringJoin@indices];
 InitializeExternalIndices // secure;
 
+(* Writes the sum over the generic fields.  Each mass, coupling and loop
+   function is calculated in the outermost loop in which all generic field
+   indices it depends on are fixed, and the test whether the amplitude
+   vanishes is split into factors, each tested (with continue) in the
+   loop where its couplings are known.  The terms are calculated as
+   before, so the results are the same to the last bit. *)
 CXXSumOverGeneric[summation_?IsSummation, expr:{__}] :=
 Module[{modifiedExpr = expr,
       masses,massDefine,codeMass,massRules,
-      couplings,couplingDefine,codeCoupling,couplingRules,
-      loopRules,loopArrayDefine,loopArraySet,
-      cxxExpr,updatingVars, loopIdentifiers
+      couplings,couplingDefine,codeCoupling,couplingRules,sortedCpl,
+      loopRules,loopArrayDefine,loopArraySet,loopIdentifiers,loopItems,
+      cxxExpr,updatingVars,sumIndices,nLevels,levelOf,massLevel,cplLevel,
+      items,skipFactors,levelCode,nestedLoops
    },
+   sumIndices = CXXIndex[First@#]& /@ summation;
+   nLevels = Length@summation;
+   (* loop level (1 = outermost) at which all generic indices of obj are fixed;
+      Heads -> True, as the fields of a coupling Cp[f1, f2, f3][PL] are in its head *)
+   levelOf[obj_] := Max[0, Flatten[Position[sumIndices, #]& /@
+      DeleteDuplicates[CXXIndex /@ Cases[obj, _?IsGenericParticle, {0, Infinity}, Heads -> True]]]];
+
    masses = Cases[modifiedExpr, _SARAH`Mass, Infinity, Heads -> True];
    {massDefine, codeMass, massRules} = NameMasses@masses;
    modifiedExpr = modifiedExpr /. massRules;
+   massLevel = Association[(Last@# -> levelOf[First@#])& /@ massRules];
 
    couplings = Cases[modifiedExpr, SARAH`Cp[__][___], Infinity, Heads -> True];
    {couplingDefine, codeCoupling, couplingRules} = NameCouplings@couplings;
    modifiedExpr = modifiedExpr /. couplingRules;
+   sortedCpl = Sort@DeleteDuplicates@couplings;
+   cplLevel = levelOf /@ sortedCpl;
 
    modifiedExpr = modifiedExpr /. LoopTools`A0[args__] :> LoopTools`A0i[LoopTools`aa0, args];
-   {loopRules, loopArrayDefine, loopArraySet, loopIdentifiers} = CreateLoopFunctions@modifiedExpr;
+   {loopRules, loopArrayDefine, loopArraySet, loopIdentifiers, loopItems} = CreateLoopFunctions@modifiedExpr;
    modifiedExpr = modifiedExpr /. loopRules;
 
    cxxExpr = ApplyCXXRules/@modifiedExpr;
    updatingVars = MapThread[#1<>" += "<>#2<>";"&, {First/@GetBasis[], cxxExpr}];
+
+   (* statements {level, kind, code}; kinds in the order of the original body:
+      1 masses, 2 couplings, 3 zero tests, 4 loop functions *)
+   items = Join[
+      {massLevel[Last@#], 1, Last@# <> " = " <> ApplyCXXRules[First@#] <> ";"}& /@ massRules,
+      Table[{cplLevel[[n]], 2,
+             "g" <> ToString@n <> " = " <> ApplyCXXRules[sortedCpl[[n]]] <> ";\n" <>
+             "z[" <> ToString[n-1] <> "] = (std::abs(g" <> ToString@n <>
+             ") < std::numeric_limits<double>::epsilon())?0:1;"},
+            {n, Length@sortedCpl}],
+      (* a test can't continue outside of the loops *)
+      {Max[1, Max[0, cplLevel[[#2]]]], 3, #1}& @@@
+         CXXSkipZeroAmplitudeFactors[modifiedExpr, loopRules, massRules],
+      {Max[0, Lookup[massLevel, #2, 0]], 4, #1}& @@@ loopItems
+   ];
+
+   levelCode[k_Integer] := StringRiffle[Last /@ SortBy[Cases[items, {k, __}], #[[2]]&], "\n"];
+
+   (* loop k with its statements and, indented inside it, loop k + 1;
+      the contributions inside the innermost loop *)
+   nestedLoops[k_Integer] := If[k > nLevels,
+      Utils`StringJoinWithSeparator[updatingVars, "\n"],
+      Module[{head, body},
+         {head, body} = CXXGenericSumBeginLevel[summation[[k]]];
+         head <> "\n" <> TextFormatting`IndentText[StringRiffle[DeleteCases[{
+            body,
+            If[k === nLevels, CXXSkipSM@summation, ""],
+            levelCode[k],
+            nestedLoops[k + 1]}, ""], "\n"]] <> "\n}"
+      ]
+   ];
 
    TextFormatting`ReplaceCXXTokens["
       // Shorter aliases for large types
@@ -799,33 +821,18 @@ Module[{modifiedExpr = expr,
       @defineMasses@
       @defineCouplings@
       @defineLoopFunctions@
+
+      @level0@
       // Start of summation over generic fields.
-      @BeginSum@
-
-         @skipSMContributions@
-
-         @setMasses@
-         @setCouplings@
-         @skipZeroAmplitude@
-         @setLoopFunctions@
-
-         @ChangeOutputValues@
-
-      @EndSum@",
+      @Summation@ // End of summation over generic fields",
       {
          "@loopIdentifiers@" -> loopIdentifiers,
          "@fieldAliases@" -> CXXSetFieldAliases@couplings,
          "@defineMasses@" -> massDefine,
          "@defineCouplings@" -> couplingDefine,
          "@defineLoopFunctions@" -> loopArrayDefine,
-         "@BeginSum@" -> CXXGenericSumBegin@summation,
-         "@skipSMContributions@" -> CXXSkipSM@summation,
-         "@setMasses@" -> codeMass,
-         "@setCouplings@" -> codeCoupling,
-         "@skipZeroAmplitude@" -> CXXSkipZeroAmplitude[modifiedExpr, loopRules, massRules],
-         "@setLoopFunctions@" -> loopArraySet,
-         "@ChangeOutputValues@" -> Utils`StringJoinWithSeparator[updatingVars,"\n"],
-         "@EndSum@" -> CXXGenericSumEnd@GetGenericFields@summation
+         "@level0@" -> levelCode[0],
+         "@Summation@" -> nestedLoops[1]
       }
    ]
 ];
@@ -874,7 +881,7 @@ CXXLoopLibrary // secure;
 CreateLoopFunctions[modifiedExpr:{__}] :=
 Module[{
       all, gathered, using, loopIdentifiers, abbreviate, abbreviations, loopRules,
-      define, loopArrayDefine, set, loopArraySet
+      define, loopArrayDefine, set, loopArraySet, loopItems
    },
    all = DeleteDuplicates@Cases[modifiedExpr, h_@__ /; Context@h == "LoopTools`", Infinity];
    gathered = GatherBy[all, # /. _[_, a___] :> {a}&];
@@ -892,7 +899,10 @@ Module[{
    set[{h_[_, args__], ___}, {num_}] := Parameters`ExpressionToString[StringJoin["Loop_library::get().", CXXLoopLibrary@h][CXXLoopArray@num, args, "Sqr(context.scale())"]] <> ";";
    loopArraySet = Utils`StringJoinWithReplacement[MapIndexed[set, gathered], "\n", "\""->""];
 
-   {loopRules, loopArrayDefine, loopArraySet, loopIdentifiers}
+   (* each set statement with the strings (mass abbreviations) in its arguments *)
+   loopItems = MapIndexed[{StringReplace[set[#1, #2], "\"" -> ""], Cases[First@#1, _String, Infinity]}&, gathered];
+
+   {loopRules, loopArrayDefine, loopArraySet, loopIdentifiers, loopItems}
 ];
 CreateLoopFunctions // secure;
 
@@ -923,6 +933,35 @@ Module[{massesToOne = Rule[#,1] & /@ massRules[[All,2]],
    ]
 ];
 CXXSkipZeroAmplitude // secure;
+
+(* The test whether the amplitude vanishes, split into the factors of the
+   polynomial in the z flags: the amplitude vanishes if one factor does.
+   Returns {{C++ test, {numbers of the couplings in it}}, ...}. *)
+CXXSkipZeroAmplitudeFactors[
+   modifiedExpr:{__},
+   loopRules:{Rule[_,_]...},
+   massRules:{Rule[_,_]..}
+] :=
+Module[{massesToOne = Rule[#,1] & /@ massRules[[All,2]],
+      loopsToOne = {}, monomials, zz, poly, factors, toString
+   },
+   If[0 < Length@loopRules,
+      loopsToOne = Rule[#,1] & /@ loopRules[[All,2]]
+   ];
+   monomials = RemoveNumbers[ExpandAll[modifiedExpr]] /.Plus->List/.
+      massesToOne/.loopsToOne;
+   monomials = DeleteDuplicates[Flatten@DeleteCases[monomials,1]];
+   (* coupling "gN" -> zz[N] *)
+   poly = Plus @@ (monomials /. s_String :> zz[ToExpression@StringDrop[s, 1]]);
+   factors = Factor[poly];
+   factors = If[Head[factors] === Times, List @@ factors, {factors}];
+   factors = DeleteCases[factors /. Power[f_, _Integer?Positive] :> f, _?NumericQ];
+   toString[f_] := "if( " <> StringReplace[
+      Parameters`ExpressionToString[f /. zz[n_] :> "z[" <> ToString[n-1] <> "]"], "\"" -> ""] <>
+      " == 0 ) continue;";
+   {toString@#, Cases[#, zz[n_] :> n, {0, Infinity}]}& /@ factors
+];
+CXXSkipZeroAmplitudeFactors // secure;
 
 CXXMassAbbreviation[(m_/; m === SARAH`Mass)[obj_?IsGenericParticle]] :=
 Switch[GetParticleName@obj,
@@ -969,26 +1008,19 @@ Module[{sortedCpl, abbr, full, initCpl, initZero},
 ];
 NameCouplings // secure;
 
-CXXGenericAbbreviations[genFields:{__?IsGenericParticle}] :=
-Utils`StringJoinWithSeparator[
-   Apply[
-      "using "<>#1<>" = typename at<GenericFieldMap,"<>ToString@#2<>">::type;"&,
-      {CXXFullFieldName@#, CXXGenericKey@#} &/@ genFields,
-      {1}
-   ],
-   "\n"
-];
-CXXGenericAbbreviations // secure;
+(* template parameters of a generic sum: the generic fields, in the order of
+   the fields of each class insertion *)
+CXXGenericFieldParameters[genFields:{__?IsGenericParticle}] :=
+   Utils`StringJoinWithSeparator["class " <> CXXFullFieldName@# & /@ genFields, ", "];
+CXXGenericFieldParameters // secure;
 
-CXXGenericSumBegin[summation_?IsSummation] :=
-Module[{beginsOfFor},
-   beginsOfFor = "for( const auto &"<>CXXIndex[#[[1]]]<>" : "<>
-      "index_range<"<> CXXFullFieldName[#[[1]]]<>">() ) {\n"<>
-      "at_key<"<>CXXGenericKey@#[[1]]<>">( index_map ) = "<>
-      CXXIndex[#[[1]]]<>";"<>parseRestrictionRule[#] &/@summation;
-   Utils`StringJoinWithSeparator[beginsOfFor, "\n"]
-];
-CXXGenericSumBegin // secure;
+(* {head of the loop over the indices of a generic field, first statements in it} *)
+CXXGenericSumBeginLevel[{genericField_?IsGenericParticle, rule_}] := {
+   "for( const auto &"<>CXXIndex[genericField]<>" : "<>
+      "index_range<"<> CXXFullFieldName[genericField]<>">() ) {",
+   StringTrim@parseRestrictionRule[{genericField, rule}]
+};
+CXXGenericSumBeginLevel // secure;
 
 CXXSkipSM[summation_?IsSummation] :=
 Module[{fields, indices, conditions},
@@ -1025,15 +1057,9 @@ Module[{f1,f2,GetIndexOfExternalField,OrTwoDifferent},
       False,
          "",
       _,
-         "@todo This rule is not implemented yet!";Quit[1]]];
+         Utils`AssertOrQuit[False, parseRestrictionRule::errUnknownRule, rule]]];
+parseRestrictionRule::errUnknownRule = "Unknown restriction rule `1`: only Or[f1, f2] and False are implemented.";
 parseRestrictionRule // secure;
-
-CXXGenericSumEnd[genFields:{__?IsGenericParticle}] :=
-StringJoin[
-   Array["}"&,Length@genFields],
-   " // End of summation over generic fields"
-];
-CXXGenericSumEnd // secure;
 
 CXXCalculateFunction[genSumNames:{__String}] :=
 Module[{
@@ -1066,7 +1092,7 @@ Module[{
 CXXCalculateFunction // secure;
 
 CXXInsertFields[genInsertions_?IsClassFields] :=
-Utils`StringJoinWithSeparator["boost::mpl::vector<"<>
+Utils`StringJoinWithSeparator["type_list<"<>
    Utils`StringJoinWithSeparator[CXXFullFieldName@#&/@#, ", "]<>
    ">"&/@genInsertions,
    ",\n"
@@ -1074,10 +1100,7 @@ Utils`StringJoinWithSeparator["boost::mpl::vector<"<>
 CXXInsertFields // secure;
 
 CXXInsertFactors[combinatorialFactors_?IsCombinatoricalFactors] :=
-Utils`StringJoinWithSeparator["boost::mpl::int_<"<>ToString@#<>
-   ">"&/@combinatorialFactors,
-   ",\n"
-];
+Utils`StringJoinWithSeparator[ToString/@combinatorialFactors, ", "];
 CXXInsertFactors // secure;
 
 CXXInsertColors[colorFactors:{__?NumberQ}] :=
@@ -1088,9 +1111,7 @@ Module[{
    Utils`StringJoinWithSeparator[
       StringReplace[
          MapThread[
-            "detail::complex_helper<"<>
-            "detail::ratio_helper<"<>ToString@#1<>">,"<>
-            "detail::ratio_helper<"<>ToString@#2 <> ">>"&,
+            "detail::colour_factor("<>ToString@#1<>", "<>ToString@#2<>")"&,
             {ReRatioColorFactors, ImRatioColorFactors}
          ],
          {"{" -> "", "}" -> ""}
