@@ -205,24 +205,25 @@ double minChi2SM_hs(const double mhSM, std::string const& higgssignals_dataset)
 #endif
 
 #ifdef ENABLE_LILITH
-double minChi2SM_lilith(const double mhSM, bool cpEvenHiggs, const std::string& lilithdb) {
-
-// Lilith fails in LO precision when ZZ = 1
-// added tiny offset
-
+/// -2 log(L) of the SM Higgs boson with mass mhSM. It is calculated in the
+/// BEST-QCD precision, whatever the precision of the BSM states: with all
+/// reduced couplings equal to 1, LO changes it only by about 2e-7.
+double minChi2SM_lilith(const double mhSM, const std::string& lilithdb)
+{
    const std::string XMLinputstring =
       R"(<?xml version="1.0"?>
 <lilithinput>
 <reducedcouplings part="h">
-<mass>)" + std::to_string(mhSM) + R"(</mass>
+<mass>)" +
+      std::to_string(mhSM) + R"(</mass>
 <C to="gammagamma">1.0</C>
 <C to="Zgamma">1.0</C>
 <C to="gg">1.0</C>
 <C to="WW">1.0</C>
-<C to="ZZ">1.00001</C>
+<C to="ZZ">1.0</C>
 <C to="ff" part="re">1.0</C>
 <C to="ff" part="im">0.0</C>
-<precision>)" + (cpEvenHiggs ? "BEST-QCD" : "LO") + R"(</precision>
+<precision>BEST-QCD</precision>
 <extraBR>
 <BR to="invisible">0.0</BR>
 <BR to="undetected">0.0</BR>
@@ -552,15 +553,7 @@ std::optional<SignalResult> call_lilith(
       return el.mass >= 123.0 && el.mass <= 128.0 && el.width != 0.;
    };
 
-   bool higgs_in_range = false;
-   bool cpEvenHiggs = false;
-   for (auto const& el : bsm_input) {
-      if (use_in_lilith(el)) {
-         higgs_in_range = true;
-         cpEvenHiggs = (el.CP == CP_property::even);
-      }
-   }
-   if (!higgs_in_range) {
+   if (std::none_of(bsm_input.begin(), bsm_input.end(), use_in_lilith)) {
       return std::nullopt;
    }
 
@@ -644,7 +637,7 @@ std::optional<SignalResult> call_lilith(
     // getting ndf
     const std::size_t exp_ndf = static_cast<std::size_t>(lilith_exp_ndf(lilithcalc));
     const double mhSMref = physical_input.get(Physical_input::mh_pole);
-    const double sm_likelihood = minChi2SM_lilith(mhSMref, cpEvenHiggs, lilith_db);
+    const double sm_likelihood = minChi2SM_lilith(mhSMref, lilith_db);
 
     const double pvalue1d = chi2_to_pval(my_likelihood, sm_likelihood, 1);
     const double pvalue2d = chi2_to_pval(my_likelihood, sm_likelihood, 2);
