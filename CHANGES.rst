@@ -347,6 +347,11 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleEFTHiggs models (e.g. SMEFTHiggs,
+  MSSMEFTHiggs, NMSSMEFTHiggs) listed in ``SPINFO`` some problems
+  twice, e.g. an error of the SM input parameters (alpha_s(MZ) = 3) or
+  a non-perturbative RG running.  Each problem is now listed once.
+
 * [commit XXXXXXXXX]: Lilith (``FlexibleDecay[8] = 1``) failed with
   "KeyError: 'VBF13'", and no Lilith output was written, when a Higgs
   boson in the mass window 123-128 GeV that isn't CP-even had equal

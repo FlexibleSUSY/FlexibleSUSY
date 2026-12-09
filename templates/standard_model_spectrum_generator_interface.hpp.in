@@ -202,7 +202,10 @@ void @ModelName@_spectrum_generator_interface<T>::write_spectrum(
  * Flags problems in the given model class from the current pending
  * exception.
  *
- * This function assumes that there is an active exception.
+ * This function assumes that there is an active exception.  The
+ * problem is flagged only in the BSM model, which decides whether
+ * there is a problem, and not also in the EFT: SPINFO lists the
+ * problems of both, which would show it twice.
  *
  * @param model model class
  */
@@ -217,29 +220,20 @@ void @ModelName@_spectrum_generator_interface<T>::translate_exception_to_problem
       model.get_problems().flag_failed_rg_integration(
          error.get_reason_string(), error.get_parameter_index(),
          error.get_parameter_value(), error.get_scale());
-      eft.get_problems().flag_failed_rg_integration(
-         error.get_reason_string(), -1, error.get_parameter_value(),
-         error.get_scale());
    } catch (const NonPerturbativeRunningError& error) {
       model.get_problems().flag_no_perturbative();
-      eft.get_problems().flag_no_perturbative();
       model.get_problems().flag_non_perturbative_parameter(
          error.get_parameter_index(), error.get_parameter_value(),
          error.get_scale());
    } catch (const NonPerturbativeRunningQedQcdError& error) {
       model.get_problems().flag_no_perturbative();
       model.get_problems().flag_thrown(error.what_detailed());
-      eft.get_problems().flag_no_perturbative();
-      eft.get_problems().flag_thrown(error.what_detailed());
    } catch (const NoSinThetaWConvergenceError&) {
       model.get_problems().flag_no_sinThetaW_convergence();
-      eft.get_problems().flag_no_sinThetaW_convergence();
    } catch (const Error& error) {
       model.get_problems().flag_thrown(error.what_detailed());
-      eft.get_problems().flag_thrown(error.what_detailed());
    } catch (const std::exception& error) {
       model.get_problems().flag_thrown(error.what());
-      eft.get_problems().flag_thrown(error.what());
    }
 }
 
