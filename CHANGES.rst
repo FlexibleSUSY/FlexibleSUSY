@@ -322,6 +322,10 @@ New features
   ``FSBVPSolvers`` now stops the code generation with "invalid BVP
   solvers requested".
 
+* The ``tower`` example (``examples/tower/``), which matched the
+  MSSMRHN onto the MSSMD5O by hand with the two-scale solver, has been
+  removed.  It had not been built or tested for years.
+
 Fixed bugs
 ----------
 
