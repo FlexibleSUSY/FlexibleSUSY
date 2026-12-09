@@ -1068,6 +1068,7 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
           twoLoopThresholdHeaders = ThresholdCorrections`GetTwoLoopThresholdHeaders[];
           WriteOut`ReplaceInFiles[files,
                  { "@applyConstraint@"      -> IndentText[WrapLines[applyConstraint]],
+                   "@restrictPMNSToReal@"   -> IndentText[Constraint`RestrictPMNSToReal[settings]],
                    "@calculateScale@"       -> IndentText[WrapLines[calculateScale]],
                    "@scaleGuess@"           -> IndentText[WrapLines[scaleGuess]],
                    "@restrictScale@"        -> IndentText[WrapLines[restrictScale]],
@@ -1205,6 +1206,7 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
           WriteOut`ReplaceInFiles[files,
                  { "@applyConstraint@"      -> IndentText[WrapLines[applyConstraint]],
                    "@applyOuterConstraint@" -> IndentText[WrapLines[applyOuterConstraint]],
+                   "@restrictPMNSToReal@"   -> IndentText[Constraint`RestrictPMNSToReal[settings]],
                    "@calculateScale@"       -> IndentText[WrapLines[calculateScale]],
                    "@scaleGuess@"           -> IndentText[WrapLines[scaleGuess]],
                    "@restrictScale@"        -> IndentText[WrapLines[restrictScale]],
@@ -2514,8 +2516,7 @@ WriteCXXDiagramClass[vertices_List, files_List,
     Module[{fields = "", cxxVerticesParts = {},
             massFunctions, physicalMassFunctions,
             unitCharge,
-            sarahOutputDir = SARAH`$sarahCurrentOutputMainDir,
-            outputDir, cxxDiagramsDir, createdVerticesFile, fileHandle,
+            createdVerticesFile, fileHandle,
             cxxQFTVerticesFiles},
 
         massFunctions = CXXDiagrams`CreateMassFunctions[];
@@ -2523,24 +2524,21 @@ WriteCXXDiagramClass[vertices_List, files_List,
         fields = CXXDiagrams`CreateFields[PotentialLSPParticles];
 
         If[vertices =!= {},
-
             cxxVerticesParts = CXXDiagrams`CreateVertices[vertices];
-
-            (* Document which vertices are created. This is mainly useful for
-               unit testing. See e.g test/test_MSSM_npointfunctions.m *)
-            outputDir = FileNameJoin[{sarahOutputDir, ToString[FlexibleSUSY`FSEigenstates]}];
-            cxxDiagramsDir = FileNameJoin[{outputDir, "CXXDiagrams"}];
-            createdVerticesFile = FileNameJoin[{cxxDiagramsDir, "CreatedVertices.m"}];
-
-            If[DirectoryQ[cxxDiagramsDir] === False,
-                CreateDirectory[cxxDiagramsDir]];
-
-            (* There is a bug in WriteString[] in older Mathematica versions
-               that causes the files to be left open. *)
-            fileHandle = OpenWrite[createdVerticesFile];
-            Write[fileHandle, vertices];
-            Close[fileHandle];
         ];
+
+        (* Document which vertices are created, for the tests that define the
+           vertices they need in addition (e.g. test/test_SM_npointfunctions.meta).
+           The list belongs to this model: several models can share one SARAH
+           model, but each has its own <M>_vertices.hpp.  Written also if it is
+           empty, so that no list of an earlier code generation is left over. *)
+        createdVerticesFile = FileNameJoin[{cxxQFTVerticesOutputDirectory,
+            FlexibleSUSY`FSModelName <> "_created_vertices.m"}];
+        (* There is a bug in WriteString[] in older Mathematica versions
+           that causes the files to be left open. *)
+        fileHandle = OpenWrite[createdVerticesFile];
+        Write[fileHandle, vertices];
+        Close[fileHandle];
 
         unitCharge = CXXDiagrams`CreateUnitCharge[];
         AppendTo[cxxVerticesParts, {"", unitCharge}];
@@ -3610,8 +3608,40 @@ NeedToCalculateUnrotatedParticles[eigenstates_] :=
         "unrotated particle",
         GetUnrotatedParticlesFileName[$sarahCurrentOutputMainDir,eigenstates]];
 
-NeedToCalculateRGEs[] :=
-    NeedToUpdateTarget["RGE", GetRGEFileNames[$sarahCurrentOutputMainDir]];
+(* The RGEs are cached per SARAH model, but calculated with the loop order
+   FSRGELoopOrder of the FlexibleSUSY model file, so the loop order of the
+   cached RGEs is stored next to them. *)
+GetRGELoopOrderFileName[outputDir_String] :=
+    FileNameJoin[{outputDir, "RGEs", "FSRGELoopOrder.m"}];
+
+(* loop order of the cached RGEs, 0 if unknown *)
+CachedRGELoopOrder[outputDir_String] :=
+    Module[{file = GetRGELoopOrderFileName[outputDir], order},
+           order = If[FileExistsQ[file], Get[file], 0];
+           If[IntegerQ[order], order, 0]
+          ];
+
+NeedToCalculateRGEs[loopOrder_Integer] :=
+    Module[{cachedLoopOrder},
+           If[NeedToUpdateTarget["RGE", GetRGEFileNames[$sarahCurrentOutputMainDir]],
+              True,
+              cachedLoopOrder = CachedRGELoopOrder[$sarahCurrentOutputMainDir];
+              If[cachedLoopOrder < loopOrder,
+                 Print["The RGE files were calculated at ",
+                       If[cachedLoopOrder === 0, "an unknown loop order",
+                          ToString[cachedLoopOrder] <> " loop(s)"],
+                       ", ", loopOrder, " loops are needed: updating them ..."];
+                 True,
+                 False
+                ]
+             ]
+          ];
+
+(* sets the 2-loop parts {name, 1L, 2L} of a SARAH beta function list to 0,
+   as SARAH stores them when it calculates the RGEs at 1 loop *)
+DropTwoLoopRGEs[betas_List] :=
+    Replace[betas, {name_, oneLoop_, __} :> {name, oneLoop, 0}, {1}];
+DropTwoLoopRGEs[betas_] := betas;
 
 GetVertexRuleFileName[outputDir_String, eigenstates_] :=
     FileNameJoin[{outputDir, ToString[eigenstates], "Vertices",
@@ -3672,10 +3702,13 @@ ApplyFSSelfEnergyRules[se_List] :=
 FSPrepareRGEs[loopOrder_] :=
     Module[{needToCalculateRGEs, betas},
            If[loopOrder > 0,
-              needToCalculateRGEs = NeedToCalculateRGEs[];
+              needToCalculateRGEs = NeedToCalculateRGEs[Min[loopOrder, 2]];
               SARAH`CalcRGEs[ReadLists -> !needToCalculateRGEs,
                              TwoLoop -> If[loopOrder < 2, False, True],
                              NoMatrixMultiplication -> False];
+              If[needToCalculateRGEs,
+                 Put[Min[loopOrder, 2], GetRGELoopOrderFileName[$sarahCurrentOutputMainDir]];
+                ];
               ,
               (* create Beta* symbols with beta functions set to 0 *)
               SARAH`MakeDummyListRGEs[];
@@ -3689,6 +3722,26 @@ FSPrepareRGEs[loopOrder_] :=
            If[Head[#] === Symbol && !ValueQ[#], Set[#,{}]]& /@ betas;
            If[!ValueQ[SARAH`Gij] || Head[SARAH`Gij] =!= List,
               SARAH`Gij = {};
+             ];
+           (* RGEs read from a cache calculated at 2 loops for another model of
+              the same SARAH model: drop the 2-loop terms, so that the generated
+              code doesn't depend on the order of the code generations *)
+           If[loopOrder === 1,
+              SARAH`BetaWijkl = DropTwoLoopRGEs[SARAH`BetaWijkl];
+              SARAH`BetaYijk  = DropTwoLoopRGEs[SARAH`BetaYijk];
+              SARAH`BetaMuij  = DropTwoLoopRGEs[SARAH`BetaMuij];
+              SARAH`BetaLi    = DropTwoLoopRGEs[SARAH`BetaLi];
+              SARAH`BetaGauge = DropTwoLoopRGEs[SARAH`BetaGauge];
+              SARAH`BetaVEV   = DropTwoLoopRGEs[SARAH`BetaVEV];
+              SARAH`BetaQijkl = DropTwoLoopRGEs[SARAH`BetaQijkl];
+              SARAH`BetaTijk  = DropTwoLoopRGEs[SARAH`BetaTijk];
+              SARAH`BetaBij   = DropTwoLoopRGEs[SARAH`BetaBij];
+              SARAH`BetaLSi   = DropTwoLoopRGEs[SARAH`BetaLSi];
+              SARAH`Betam2ij  = DropTwoLoopRGEs[SARAH`Betam2ij];
+              SARAH`BetaMi    = DropTwoLoopRGEs[SARAH`BetaMi];
+              SARAH`BetaDGi   = DropTwoLoopRGEs[SARAH`BetaDGi];
+              SARAH`BetaLijkl = DropTwoLoopRGEs[SARAH`BetaLijkl];
+              SARAH`Gij       = DropTwoLoopRGEs[SARAH`Gij];
              ];
           ];
 

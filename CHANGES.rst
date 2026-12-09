@@ -38,6 +38,19 @@ New features
   ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  See
   ``doc/model_file.rst``.
 
+* UMSSM builds the neutrino Yukawa couplings from the PMNS matrix of
+  the input (block ``UPMNSIN``) and the neutrino masses (``SMINPUTS``
+  8, 12, 14), as the CKM models build the up-quark Yukawa couplings
+  from the CKM matrix, so that the ``UPMNS`` output gives the input
+  PMNS matrix back.  Before, ``UPMNSIN`` was ignored and the neutrino
+  Yukawa couplings were diagonal.  The parameters of UMSSM are real: a
+  CP phase delta of the input is replaced by 0 or pi, with a warning,
+  and the Majorana phases, which aren't physical for Dirac neutrinos,
+  are ignored.  Without ``UPMNSIN`` the results don't change.  In
+  other models, the PMNS matrix can be used in the low-scale
+  constraint of the model file as ``PMNS`` (see
+  ``doc/model_file.rst``).
+
 * The code generation now warns when ``FSWeakMixingAngleInput =
   Automatic`` can't calculate the weak mixing angle from the Fermi
   constant and falls back to the W pole mass, which is less precise,
@@ -340,6 +353,17 @@ Fixed bugs
   had different CP properties (by about 2e-7), and its coupling to Z
   bosons was 1e-5 too large.  It is now always calculated for the SM
   Higgs boson, which changes it by about 5e-4.
+
+* [commit XXXXXXXXX]: Models based on the same SARAH model share
+  SARAH's cached beta functions.  When a model with
+  ``FSRGELoopOrder = 1`` was generated before a model with 2-loop beta
+  functions (the default), the second model got beta functions without
+  their 2-loop terms; generated in the other order, the first model got
+  2-loop terms it hadn't asked for.  The beta functions are now
+  recalculated when the cached ones have a lower loop order than
+  needed, and the 2-loop terms are left out of models with
+  ``FSRGELoopOrder = 1``.  None of the shipped models uses
+  ``FSRGELoopOrder = 1``.
 
 * [commit XXXXXXXXX]: When the iteration that determines the Standard
   Model parameters at MZ from the ``SMINPUTS`` did not converge (e.g.
