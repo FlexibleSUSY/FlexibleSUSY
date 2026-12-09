@@ -53,6 +53,28 @@ EffectiveCoupling_list make_higgs(double kb)
    return list;
 }
 
+/// a CP-odd state with small couplings, inside Lilith's mass window
+NeutralHiggsEffectiveCouplings make_cp_odd_higgs(double mass)
+{
+   NeutralHiggsEffectiveCouplings A;
+   A.particle = "Ah(2)";
+   A.mass = mass;
+   A.width = 1e-3;
+   A.CP = CP_property::odd;
+   A.gamgam.second = 0.1;
+   A.Zgam.second = 0.1;
+   A.gg.second = 0.1;
+   // Lilith fails in LO precision if the couplings to W and Z are equal
+   A.ZZ.second = 0.01;
+   A.WW.second = 0.02;
+   A.tt.second = std::complex<double>(0., 0.1);
+   A.cc.second = std::complex<double>(0., 0.1);
+   A.bb.second = std::complex<double>(0., 0.1);
+   A.tautau.second = std::complex<double>(0., 0.1);
+   A.mumu.second = std::complex<double>(0., 0.1);
+   return A;
+}
+
 SignalResult lilith(double kb)
 {
    const auto res = call_lilith(make_higgs(kb), Physical_input(), "");
@@ -118,7 +140,7 @@ BOOST_AUTO_TEST_CASE(test_sm_like_higgs)
 
    BOOST_CHECK_GT(res.ndof, 0U);
    BOOST_CHECK_GT(res.chi2BSM, 0.);
-   // the SM reference has ZZ = 1.00001 and no tt, cc, ... couplings
+   // the SM reference has no separate tt, cc, ... couplings
    BOOST_CHECK_CLOSE_FRACTION(res.chi2BSM, res.chi2SM, 1e-3);
 }
 
@@ -169,4 +191,29 @@ BOOST_AUTO_TEST_CASE(test_invalid_input_throws)
 
    // the next point isn't affected
    BOOST_CHECK_EQUAL(lilith(1.).chi2BSM, before);
+}
+
+BOOST_AUTO_TEST_CASE(test_sm_reference_independent_of_bsm_states)
+{
+   const double chi2SM = lilith(1.).chi2SM;
+
+   // a CP-even SM-like state at 125.09 GeV and a CP-odd state at 127 GeV,
+   // given in both orders
+   auto even_first = make_higgs(1.);
+   even_first.push_back(make_cp_odd_higgs(127.));
+
+   EffectiveCoupling_list odd_first;
+   odd_first.push_back(make_cp_odd_higgs(127.));
+   const auto sm_like = make_higgs(1.);
+   odd_first.push_back(NeutralHiggsEffectiveCouplings(*sm_like.begin()));
+
+   // only a CP-odd state
+   EffectiveCoupling_list odd_only;
+   odd_only.push_back(make_cp_odd_higgs(125.09));
+
+   for (const auto& list : {even_first, odd_first, odd_only}) {
+      const auto res = call_lilith(list, Physical_input(), "");
+      BOOST_REQUIRE(res.has_value());
+      BOOST_CHECK_EQUAL(res.value_or(SignalResult{}).chi2SM, chi2SM);
+   }
 }

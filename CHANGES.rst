@@ -347,6 +347,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Lilith (``FlexibleDecay[8] = 1``): the SM reference
+  likelihood, from which the p-values are calculated, depended on the
+  order of the Higgs bosons in the mass window 123-128 GeV when they
+  had different CP properties (by about 2e-7), and its coupling to Z
+  bosons was 1e-5 too large.  It is now always calculated for the SM
+  Higgs boson, which changes it by about 5e-4.
+
 * [commit XXXXXXXXX]: Models based on the same SARAH model share
   SARAH's cached beta functions.  When a model with
   ``FSRGELoopOrder = 1`` was generated before a model with 2-loop beta
