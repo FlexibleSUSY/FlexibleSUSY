@@ -87,8 +87,8 @@ of the contracted fields in a given diagram in the given vertices.";
 (*** Public utility functions ***)
 AtomHead::usage="Repeatedly evaluate Head[] on the argument until it satisfies \
 AtomQ[] and return the result.";
-CreateUnitCharge::usage="Creates the c++ code for a function that returns the \
-numerical value of the electrical charge of the electron.";
+UnitChargeVertex::usage="Returns the photon-electron vertex {photon, bar[e], e}, from which \
+unit_charge() in the C++ code takes the electric charge of the electron.";
 
 NumberOfExternalParticlesInTopology::usage = "";
 NumberOfPropagatorsInTopology::usage = "";
@@ -287,7 +287,8 @@ CreateFields[potentialLSPParticles_List] :=
          "\n\n"] <> "\n\n" <>
 
        "// Named fields\n" <>
-       "using Electron = " <> CXXNameOfField[AtomHead @ TreeMasses`GetSMElectronLepton[]] <> ";\n\n" <>
+       "using Electron = " <> CXXNameOfField[AtomHead @ TreeMasses`GetSMElectronLepton[]] <> ";\n" <>
+       "using Photon = " <> CXXNameOfField[SARAH`Photon] <> ";\n\n" <>
 
        "using scalars = type_list<" <>
          StringRiffle[CXXNameOfField /@ scalars, ", "] <> ">;\n" <>
@@ -1556,55 +1557,14 @@ CreatePhysicalMassFunctions[fieldsNamespace_:""] :=
             ] & /@ massiveFields, "\n\n"]
         ];
 
-(** \brief Creates the c++ code for a function that returns the
- * numerical value of the electrical charge of the electron.
- * \returns the corresponding c++ code as a string.
+(** \brief Returns the photon-electron vertex, from which unit_charge()
+ * (templates/cxx_qft/vertices.hpp.in) takes the electric charge of
+ * the electron.  The order of the fields must match the C++ code.
+ * \returns the vertex as a list of fields
  **)
-CreateUnitCharge[] :=
-  Module[{electron,photon,vertex,vertexBody,
-          numberOfElectronIndices,numberOfPhotonIndices},
-         electron = AtomHead @ TreeMasses`GetSMElectronLepton[];
-         photon = SARAH`Photon;
-         vertex = {SARAH`bar[electron], electron, photon};
-         vertexBody = VertexFunctionBodyForFields[vertex];
-         numberOfElectronIndices = NumberOfFieldIndices[electron];
-         numberOfPhotonIndices = NumberOfFieldIndices[photon];
-
-         "cxx_diagrams::ChiralVertex unit_charge(const context_base& context)\n" <>
-         "{\n" <>
-         TextFormatting`IndentText @
-           ("std::array<int, " <> ToString @ numberOfElectronIndices <> "> electron_indices = {" <>
-              If[TreeMasses`GetDimension[electron] =!= 1,
-                 " " <> ToString @ (TreeMasses`FieldInfo[electron][[2]]-1) <> (* Electron has the lowest index *)
-                 If[numberOfElectronIndices =!= 1,
-                    StringJoin @ Table[", 0", {numberOfElectronIndices-1}],
-                    ""] <> " ",
-                 If[numberOfElectronIndices =!= 0,
-                    StringRiffle[Table[" 0", {numberOfElectronIndices}], ","] <> " ",
-                    ""]
-                ] <>
-            "};\n") <>
-         TextFormatting`IndentText @
-           ("std::array<int, " <> ToString @ numberOfPhotonIndices <> "> photon_indices = {" <>
-               If[TreeMasses`GetDimension[photon] =!= 1,
-                 " " <> ToString @ (TreeMasses`FieldInfo[photon][[2]]-1) <>
-                 If[numberOfPhotonIndices =!= 1,
-                    StringJoin @ Table[", 0", {numberOfPhotonIndices-1}],
-                    ""] <> " ",
-                 If[numberOfPhotonIndices =!= 0,
-                    StringRiffle[Table[" 0", {numberOfPhotonIndices}], ","] <> " ",
-                    ""]
-                ] <>
-            "};\n") <>
-         TextFormatting`IndentText @
-           ("std::array<int, " <> ToString[
-              Total[NumberOfFieldIndices /@ {photon,electron,electron}]] <>
-            "> indices = " <>
-              "concatenate(photon_indices, electron_indices, electron_indices);\n\n") <>
-
-         TextFormatting`IndentText @ vertexBody <> "\n" <>
-         "}"
-  ]
+UnitChargeVertex[] :=
+  With[{electron = AtomHead @ TreeMasses`GetSMElectronLepton[]},
+       {SARAH`Photon, SARAH`bar[electron], electron}]
 
 (** \brief Return the number of indices a field has as would be
  * determined by inspecting the result of ``TreeMasses`FieldInfo[]``.
