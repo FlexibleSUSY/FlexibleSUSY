@@ -1334,7 +1334,13 @@ BSM contributions to the electric dipole moment (EDM)
 
 FlexibleSUSY can calculate the BSM contributions to the electric
 dipole moments (EDM) of fermions at the 1-loop level in models with
-complex parameters.  The following table lists the Mathematica symbols
+complex parameters.  For colourless fermions (leptons) the EDM includes
+the leading-logarithmic QED correction
+:math:`1 - \frac{4\alpha Q_f^2}{\pi}\ln\frac{M}{m_f}`, with
+:math:`M` the mass of the lightest electrically charged BSM particle,
+as :math:`a_f^{\text{BSM}}` and ``BrLToLGamma`` (about -14% for the
+electron EDM for :math:`M` of a few hundred GeV); the EDMs of quarks
+don't include it.  The following table lists the Mathematica symbols
 to enable the calculation of the EDM :math:`d_f^{\text{BSM}}` of the
 fermion :math:`f`.
 
@@ -1383,6 +1389,16 @@ to the tree-level amplitude: the vertex corrections and self-energies of
 the tree-level couplings and the boxes with a photon or gluon are
 missing, so the boxes with W and Z bosons are an incomplete,
 gauge-dependent set there.
+
+``BrLToLGamma`` includes the leading-logarithmic QED correction to the
+dipole operator between the mass :math:`M` of the lightest electrically
+charged BSM particle and the mass :math:`m_{l_i}` of the decaying
+lepton, the same as in :math:`a_f^{\text{BSM}}`: the amplitude is
+multiplied by :math:`1 - \frac{4\alpha}{\pi}\ln\frac{M}{m_{l_i}}`,
+which lowers the branching ratio by about 8-18% for :math:`M` between
+200 GeV and 1 TeV.  In models without electrically charged BSM particles the
+factor is 1.  The QED running of the coefficients of ``BrLTo3L`` and
+``LToLConversion`` isn't included yet.
 
 Example (MSSM)::
 

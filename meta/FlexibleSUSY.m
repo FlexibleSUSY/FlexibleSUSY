@@ -2596,6 +2596,7 @@ WriteEDMClass[fields_List, files_List] :=
                             {"@EDMCalculation@"       -> TextFormatting`IndentText[calculation],
                              "@extraIdxDecl@" -> If[GetParticleFromDescription["Leptons"] =!= Null, ", int idx", ""],
                              "@calculateForwadDeclaration@" -> calculateForwadDeclaration,
+                             "@EDMGetMLCP@" -> TextFormatting`IndentText[TextFormatting`WrapLines[AMM`AMMGetMLCP[]]],
                              "@extraIdxUsageNoComma@" -> If[GetParticleFromDescription["Leptons"] =!= Null, "idx", ""],
                              Sequence @@ GeneralReplacementRules[]
                             }];
