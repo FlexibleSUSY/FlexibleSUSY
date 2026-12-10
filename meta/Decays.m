@@ -1066,8 +1066,8 @@ CreateDecaysCalculationFunction[decaysList_] :=
               doesn't depend on the order of the decaying particles.  The SM
               part and the loop functions use the same scale. *)
            body =
-              "const auto in_idx = cxx_diagrams::generation_indices<" <> field <> ">(gI1);\n" <>
-              "const double decay_mass = context_base(model).physical_mass<" <> field <> ">(in_idx);\n\n" <>
+              "const auto in_idx = cxx_diagrams::generation_indices<Field>(gI1);\n" <>
+              "const double decay_mass = context_base(model).physical_mass<Field>(in_idx);\n\n" <>
               "auto particle_model = model;\n" <>
               "if (run_to_decay_particle_scale) {\n" <>
               TextFormatting`IndentText["particle_model.run_to(get_decay_scale(decay_mass));\n"] <>
@@ -1078,16 +1078,20 @@ CreateDecaysCalculationFunction[decaysList_] :=
                     particle /. Susyno`LieGroups`conj->Identity
                  ] <> ");\n" <>
               "context_base context {dec_model.get()};\n\n" <>
-              "auto& decays = decay_table.get_decays<" <> field <> ">(in_idx);\n" <>
+              "auto& decays = decay_table.get_decays<Field>(in_idx);\n" <>
               StringJoin[CallPartialWidthCalculation /@ decayChannels] <>
               If[MemberQ[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, particle],
                  "\n" <> CreateNeutralHiggsEffectiveCouplings[particle],
                  ""
                 ];
-           (* all generations except the Goldstone bosons *)
+           (* all generations except the Goldstone bosons; the alias and the
+              bounds keep the loop header within one line *)
            "void " <> CreateDecaysCalculationFunctionName[particle, "CLASSNAME"] <> "()\n{\n" <>
            TextFormatting`IndentText[
-              "for (int gI1 = " <> field <> "::numberOfGoldstones; gI1 < " <> field <> "::numberOfGenerations; ++gI1) {\n" <>
+              "using Field = " <> field <> ";\n" <>
+              "constexpr int gI1_begin = Field::numberOfGoldstones;\n" <>
+              "constexpr int gI1_end = Field::numberOfGenerations;\n\n" <>
+              "for (int gI1 = gI1_begin; gI1 < gI1_end; ++gI1) {\n" <>
               TextFormatting`IndentText[body] <>
               "}\n"
            ] <>
