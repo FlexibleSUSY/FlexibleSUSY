@@ -121,11 +121,12 @@ struct Mass {
    // PDG 2018 data
    double p = 0.938272081, n = 0.939565413;
    // Other masses
-   double l, u, c, d, s, b;
+   double l, u, c, t, d, s, b;
    Mass(const context_base& context, int in) {
       l = context.mass<Lepton>({in});
       u = context.mass<Up>({0});
       c = context.mass<Up>({1});
+      t = context.mass<Up>({2});
       d = context.mass<Down>({0});
       s = context.mass<Down>({1});
       b = context.mass<Down>({2});
@@ -380,14 +381,22 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
    }
 
    if (parameters.get(LToLConversion_settings::include_gluonic_contribution)) {
+      // Heavy quarks Q = c, b, t: m_Q <N|Qbar Q|N> = 2/27 m_N f_TG for each.
       // Only scalar contributions is needed - no photon; minus from matching.
       const auto CXYc = - NPF(npf_up,   1);
+      const auto CXYt = - NPF(npf_up,   2);
       const auto CXYb = - NPF(npf_down, 2);
 
-      auto CSLc = ( CXYc[0] + CXYc[1] )/2.;
-      auto CSRc = ( CXYc[2] + CXYc[3] )/2.;
-      auto CSLb = ( CXYb[0] + CXYb[1] )/2.;
-      auto CSRb = ( CXYb[2] + CXYb[3] )/2.;
+      const auto CSLc = ( CXYc[0] + CXYc[1] )/2.;
+      const auto CSRc = ( CXYc[2] + CXYc[3] )/2.;
+      const auto CSLt = ( CXYt[0] + CXYt[1] )/2.;
+      const auto CSRt = ( CXYt[2] + CXYt[3] )/2.;
+      const auto CSLb = ( CXYb[0] + CXYb[1] )/2.;
+      const auto CSRb = ( CXYb[2] + CXYb[3] )/2.;
+
+      // sum over the heavy quarks of C_Q/m_Q
+      const auto CSLQ = CSLc/m.c + CSLt/m.t + CSLb/m.b;
+      const auto CSRQ = CSRc/m.c + CSRt/m.t + CSRb/m.b;
 
       const double Ggp = - 8.*Pi/9 * (1 - m.u/m.p * GS(p,u)
                                         - m.d/m.p * GS(p,d)
@@ -397,10 +406,10 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
                                         - m.s/m.n * GS(n,s));
 
       // Scalar contribution from gluonic coefficients.
-      gpLS += - 1./(12*Pi) * m.p*Ggp*(CSLc/m.c + CSLb/m.b);
-      gpRS += - 1./(12*Pi) * m.p*Ggp*(CSRc/m.c + CSRb/m.b);
-      gnLS += - 1./(12*Pi) * m.n*Ggn*(CSLc/m.c + CSLb/m.b);
-      gnRS += - 1./(12*Pi) * m.n*Ggn*(CSRc/m.c + CSRb/m.b);
+      gpLS += - 1./(12*Pi) * m.p*Ggp*CSLQ;
+      gpRS += - 1./(12*Pi) * m.p*Ggp*CSRQ;
+      gnLS += - 1./(12*Pi) * m.n*Ggn*CSLQ;
+      gnRS += - 1./(12*Pi) * m.n*Ggn*CSRQ;
    }
 
    const auto ff = get_overlap_integrals(nucleus, qedqcd);

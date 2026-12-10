@@ -642,6 +642,52 @@ The contributions that are not included enter the estimate of the
 theory uncertainty.
 
 
+Lepton flavour conversion in nuclei (LToLConversion)
+----------------------------------------------------
+
+**Block name**: ``LToLConversion``
+
+**Default values**::
+
+    Block LToLConversion
+        0   0          # include tensor contribution
+        1   0          # include gluonic contribution
+        2   0.021      # scalar form factor G^S_{p,u} without masses
+        3   0.019      # scalar form factor G^S_{n,u} without masses
+        4   0.041      # scalar form factor G^S_{p,d} without masses
+        5   0.045      # scalar form factor G^S_{n,d} without masses
+        6   0.043      # scalar form factor G^S_{p,s} without masses
+        7   0.043      # scalar form factor G^S_{n,s} without masses
+        8   2          # vector form factor G^V_{p,u}
+        9   1          # vector form factor G^V_{n,u}
+       10   1          # vector form factor G^V_{p,d}
+       11   2          # vector form factor G^V_{n,d}
+       12   0.77       # tensor form factor G^T_{p,u}
+       13  -0.23       # tensor form factor G^T_{n,u}
+       14  -0.23       # tensor form factor G^T_{p,d}
+       15   0.77       # tensor form factor G^T_{n,d}
+       16   0.008      # tensor form factor G^T_{p,s}
+       17   0.008      # tensor form factor G^T_{n,s}
+
+**Description**:
+
+The ``LToLConversion`` block configures the calculation of the
+lepton flavour conversion rates in nuclei (observable
+``LToLConversion``).
+
+======= ========================================================== =================== ===============
+ index   description                                                possible values     default value
+======= ========================================================== =================== ===============
+  0      include the tensor operators (suppressed by m_l/m_N)       0 (no), 1 (yes)     0
+  1      include the gluonic contribution of the heavy quarks       0 (no), 1 (yes)     0
+         c, b and t, through the scalar operators (heavy-quark
+         expansion, hep-ph/0203110)
+  2-7    nucleon scalar form factors f_Tq = m_q <N|qbar q|N>/m_N    any double          see above
+         of the proton (p) and neutron (n) for q = u, d, s
+  8-11   nucleon vector form factors (valence quark numbers)        any double          see above
+ 12-17   nucleon tensor form factors                                any double          see above
+======= ========================================================== =================== ===============
+
 Additional physical input parameters (FlexibleSUSYInput)
 --------------------------------------------------------
 
