@@ -159,7 +159,8 @@ AutomaticInputAtMSUSY = True; (* input unfixed parameters at MSUSY *)
 TreeLevelEWSBSolution = {};
 Pole;
 SLHA::usage="SLHA[m] is the fermion mixing matrix m (e.g. ZDL, ZUR, ZEL,
-or the 3x3 neutrino mixing matrix ZVL or UV) of the super-CKM/PMNS basis
+or the 3x3 neutrino mixing matrix ZVL or UV, and ZVR of right-handed
+Dirac neutrinos) of the super-CKM/PMNS basis
 of the SLHA output: the mixing matrix that diagonalizes the current
 Yukawa couplings (neutrino mass matrix), rephased so that the CKM
 (and PMNS) matrix is in the PDG convention.  Use it in the

@@ -78,6 +78,8 @@ C++ code that calculates the PMNS matrix and the SLHA neutrino and
 charged lepton mixing matrices in the super-PMNS basis";
 HasSLHANeutrinoMixing::usage="True if the model has a 3x3 neutrino
 mixing matrix, of which the SLHA output contains the PMNS matrix";
+GetSLHARightNeutrinoMixing::usage="{vR}, the 3x3 mixing matrix of the
+right-handed Dirac neutrinos in the super-PMNS basis, or {}";
 
 CreateInputBlockName::usage="Creates an SLHA input block name for a
  given SLHA block name";
@@ -910,11 +912,13 @@ GetYukawas[] :=
            MemberQ[Parameters`GetModelParameters[],#]&];
 
 GetFermionMixingMatrices[] :=
-    Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
-            SARAH`DownMatrixR, SARAH`UpMatrixR,
-            SARAH`ElectronMatrixL, SARAH`ElectronMatrixR,
-            SARAH`NeutrinoMM},
-           MemberQ[Parameters`GetOutputParameters[],#]&];
+    Join[
+        Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
+                SARAH`DownMatrixR, SARAH`UpMatrixR,
+                SARAH`ElectronMatrixL, SARAH`ElectronMatrixR,
+                SARAH`NeutrinoMM},
+               MemberQ[Parameters`GetOutputParameters[],#]&],
+        GetSLHARightNeutrinoMixing[]];
 
 GetMixingMatricesFor[yuk_] :=
     Switch[yuk,
@@ -1289,8 +1293,27 @@ CalculateSLHANeutrinoMixing[massMatrices_List] :=
                TreeMasses`DiagonalizeMassMatrixQuietly[
                    nuMassMatrix, "mass_" <> CConversion`ToValidCSymbolString[particle], vars] <>
                CreateSLHAFermionMixingMatrixName[mm] <> " = " <> First[vars] <>
-               If[Parameters`IsRealParameter[mm], ".cast<std::complex<double> >()", ""] <> ";\n"
+               If[Parameters`IsRealParameter[mm], ".cast<std::complex<double> >()", ""] <> ";\n" <>
+               StringJoin[
+                   CreateSLHAFermionMixingMatrixName[#] <> " = " <> vars[[2]] <>
+                   If[Parameters`IsRealParameter[#], ".cast<std::complex<double> >()", ""] <> ";\n"& /@
+                   If[Length[vars] === 2, GetSLHARightNeutrinoMixing[], {}]]
            ] <> "}\n"
+          ];
+
+(* {vR}: the 3x3 mixing matrix of the right-handed Dirac neutrinos,
+   {vL, vR} = SVD mixing of the neutrinos, if the model has Dirac
+   neutrinos with a 3x3 mixing matrix vL (NeutrinoMM), otherwise {} *)
+GetSLHARightNeutrinoMixing[] :=
+    Module[{neutrinos = TreeMasses`GetSMNeutralLeptons[], mix},
+           If[!HasSLHANeutrinoMixing[] || !IsDiracNeutrinoMixing[SARAH`NeutrinoMM], Return[{}]];
+           mix = TreeMasses`FindMixingMatrixSymbolFor[First[neutrinos]];
+           If[MatchQ[mix, {_, _}] &&
+              MemberQ[Parameters`GetOutputParameters[], mix[[2]]] &&
+              SARAH`getDimParameters[mix[[2]]] === {3,3},
+              {mix[[2]]},
+              {}
+             ]
           ];
 
 CalculatePMNSMatrix[massMatrices_List] :=
@@ -1308,6 +1331,12 @@ CalculatePMNSMatrix[massMatrices_List] :=
                  SARAH`getDimParameters[SARAH`ElectronMatrixL] === {3,3} &&
                  SARAH`getDimParameters[SARAH`ElectronMatrixR] === {3,3} &&
                  SARAH`getDimParameters[SARAH`ElectronMatrixL] === SARAH`getDimParameters[SARAH`NeutrinoMM],
+                 (* keep the neutrino mixing before its rephasing, to rephase
+                    the right-handed neutrinos in the same way *)
+                 If[GetSLHARightNeutrinoMixing[] =!= {},
+                    result = result <> "const auto " <> CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <>
+                             "_unphased = " <> CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ";\n";
+                   ];
                  result = result <> "PMNS_parameters::to_pdg_convention(pmns, " <>
                  CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ", " <>
                  CreateSLHAFermionMixingMatrixName[SARAH`ElectronMatrixL] <> ", " <>
@@ -1315,7 +1344,17 @@ CalculatePMNSMatrix[massMatrices_List] :=
                  (* Dirac neutrinos can be rephased: the Majorana phases aren't physical *)
                  Which[IsDiracNeutrinoMixing[SARAH`NeutrinoMM],
                        result = result <> "PMNS_parameters::remove_majorana_phases(pmns, " <>
-                       CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ");\n",
+                       CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ");\n" <>
+                       (* vL -> P vL with a diagonal phase matrix P: vR -> P^* vR
+                          keeps the neutrino masses (M = vL^T diag(m) vR) real
+                          and positive *)
+                       StringJoin[
+                           "// rephase the right-handed neutrinos as the left-handed ones\n" <>
+                           CreateSLHAFermionMixingMatrixName[#] <> " = (" <>
+                           CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> " * " <>
+                           CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> "_unphased.adjoint())" <>
+                           ".diagonal().conjugate().asDiagonal() * " <>
+                           CreateSLHAFermionMixingMatrixName[#] <> ";\n"& /@ GetSLHARightNeutrinoMixing[]],
                        (* the signs of Majorana neutrinos aren't physical *)
                        IsMajoranaNeutrinoMixing[SARAH`NeutrinoMM],
                        result = result <> "PMNS_parameters::restrict_majorana_phases(pmns, " <>

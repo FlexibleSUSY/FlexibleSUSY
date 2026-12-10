@@ -279,7 +279,7 @@ BOOST_AUTO_TEST_CASE(test_pmns_from_input)
    }
 }
 
-// SLHA[ZVL] and SLHA[ZEL] in the constraints of a model file are the
+// SLHA[ZVL], SLHA[ZVR] and SLHA[ZEL] in the constraints of a model file are the
 // mixing matrices of the super-PMNS basis of the current parameters
 // (calculate_fermion_mixings_slha()), not of the last calculation of
 // the DR-bar masses, which can be at another scale.
@@ -316,6 +316,15 @@ BOOST_AUTO_TEST_CASE(test_super_pmns_basis_of_current_parameters)
    const CMat3 mv2 = ZVL.conjugate() * Mv * Mv.adjoint() * ZVL.transpose();
    const CMat3 Ye = model.get_Ye().cast<std::complex<double>>();
    const CMat3 ye2 = ZEL * Ye.adjoint() * Ye * ZEL.adjoint();
+
+   // ZVR has the phases of ZVL: ZVL^* M ZVR^+ = diag(m) with m >= 0
+   const CMat3 ZVR = slha.get_ZVR_slha();
+   const CMat3 mv = ZVL.conjugate() * Mv * ZVR.adjoint();
+   const CMat3 mv_diag =
+      mv.diagonal().real().cast<std::complex<double>>().asDiagonal();
+   BOOST_CHECK_LT(max_diff(mv, mv_diag), 1e-12 * mv.cwiseAbs().maxCoeff());
+   BOOST_CHECK_GE(mv.diagonal().real().minCoeff(), 0.);
+   BOOST_CHECK_LT(max_diff(ZVR * ZVR.adjoint(), CMat3::Identity()), 1e-12);
 
    const CMat3 mv2_diag = mv2.diagonal().asDiagonal();
    const CMat3 ye2_diag = ye2.diagonal().asDiagonal();

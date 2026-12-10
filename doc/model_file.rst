@@ -918,9 +918,13 @@ current parameters, and together with ``SLHA[ZEL]`` it gives the PMNS
 matrix of the ``UPMNS`` output in the PDG convention
 (``SLHA[ZEL] SLHA[ZVL]^+``), with the neutrino mass eigenstates in the
 order of their masses.  The charged lepton matrices ``SLHA[ZEL]`` and
-``SLHA[ZER]`` are rephased accordingly.  The right-handed neutrino
-mixing (``ZVR``) and neutrino mixing matrices larger than 3x3 aren't
-available as ``SLHA[]``.  The mixing matrices are calculated from the
+``SLHA[ZER]`` are rephased accordingly.  For Dirac neutrinos,
+``SLHA[ZVR]`` is the mixing matrix of the right-handed neutrinos, with
+the same phases as ``SLHA[ZVL]``, so that the neutrino mass matrix
+:math:`\frac{v_u}{\sqrt{2}} Y_\nu` is
+``MatMul[Tp[SLHA[ZVL]], diag(m), SLHA[ZVR]]`` with positive masses.
+Neutrino mixing matrices larger than 3x3 aren't available as
+``SLHA[]``.  The mixing matrices are calculated from the
 parameters before the boundary condition is applied, so a boundary
 condition that sets the Yukawa couplings and uses ``SLHA[]`` rotates
 with the mixing of the previous Yukawa couplings.  Example (from ``model_files/CMSSMCKM/FlexibleSUSY.m.in``)::
