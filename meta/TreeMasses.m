@@ -251,6 +251,10 @@ GetSMTauLeptonMultiplet::usage      = "Returns multiplet containing the tau lept
 GetMass::usage="wraps M[] head around particle";
 
 GetElectricCharge::usage="Returns electric charge defined in the SARAH particle.m file";
+FieldWithNegativeCharge::usage="FieldWithNegativeCharge[field] returns field or conj[field], \
+whichever has a negative electric charge (e.g. the W- for the W boson); Null for Null.";
+FieldWithPositiveCharge::usage="FieldWithPositiveCharge[field] returns field or conj[field], \
+whichever has a positive electric charge (e.g. the W+ for the W boson); Null for Null.";
 
 StripGenerators::usage="removes all generators Lam, Sig, fSU2, fSU3
 and removes Delta with the given indices";
@@ -648,6 +652,14 @@ GetSMTauLeptonMultiplet[]      := GetDownLepton[3] /. head_[_] :> head;
 
 GetMass[particle_[idx__]] := GetMass[particle][idx];
 GetMass[particle_Symbol] := FlexibleSUSY`M[particle];
+
+FieldWithNegativeCharge[Null] := Null;
+FieldWithNegativeCharge[field_] :=
+    If[GetElectricCharge[field] < 0, field, Susyno`LieGroups`conj[field]];
+
+FieldWithPositiveCharge[Null] := Null;
+FieldWithPositiveCharge[field_] :=
+    If[GetElectricCharge[field] < 0, Susyno`LieGroups`conj[field], field];
 
 GetElectricCharge[p_] :=
     Module[{charge},
