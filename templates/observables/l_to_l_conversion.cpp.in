@@ -53,10 +53,12 @@ namespace npointfunctions {
 namespace {
 
 std::valarray<std::complex<double>> zero(
-   int generationIndex1,
-   int generationIndex2,
+   int,
+   int,
    const @ModelName@_mass_eigenstates&,
-   bool){
+   bool,
+   double,
+   double){
    std::valarray<std::complex<double>> res {0.0, 0.0, 0.0, 0.0};
    return res;
 }
@@ -183,7 +185,7 @@ double get_capture_rate (const Nucleus N) {
 }
 
 typedef std::valarray<std::complex<double>>  (*ffv_function)
-   (int, int, const @ModelName@_mass_eigenstates&, bool);
+   (int, int, const @ModelName@_mass_eigenstates&, bool, double, double);
 
 typedef std::array<std::complex<double>, 10> (*npf_function)
    (const @ModelName@_mass_eigenstates&, const std::array<int,4>&, const std::array<Eigen::Vector4d,0>&);
@@ -327,7 +329,10 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
 
    context_base context {model};
 
-   const auto form_factors = photon(in, out, model, false);
+   // dipoles normalized by the pole mass of the incoming lepton, with the
+   // pole masses in the chirality flips on the external lines
+   const auto form_factors = photon(in, out, model, false,
+      qedqcd.displayLeptonPoleMass(in), qedqcd.displayLeptonPoleMass(out));
    const auto photon_u = F4F(Up,   0);
    const auto photon_d = F4F(Down, 0);
    const auto photon_s = F4F(Down, 1);

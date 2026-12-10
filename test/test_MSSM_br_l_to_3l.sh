@@ -42,7 +42,7 @@ br_mu_3e=$(awk '/^Block FlexibleSUSYLowEnergy/ { b = 1; next }
 
 echo "BR(mu -> 3e) = $br_mu_3e"
 
-CHECK_EQUAL_FRACTION "$br_mu_3e" "2.89466825E-12" "1e-5" || {
+CHECK_EQUAL_FRACTION "$br_mu_3e" "2.90011084E-12" "1e-5" || {
     echo "Test status: FAIL"
     exit 1
 }

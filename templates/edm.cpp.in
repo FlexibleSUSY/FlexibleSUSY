@@ -60,6 +60,8 @@ double qed_log_factor(const context_base& context, double m_fermion)
    }
 }
 
+@EDMExternalMass@
+
 } // anonymous namespace
 
 namespace @ModelName@_edm {
@@ -75,9 +77,12 @@ double calculate_edm(const @ModelName@_mass_eigenstates& model, const softsusy::
 
    using namespace @ModelName@_cxx_diagrams::fields;
 
-@EDMCalculation@
+   // mass of the fermion in chirality flips on the external lines, by
+   // which the form factors are normalized: the pole mass of a lepton,
+   // the running mass of a quark
+   const double mass = external_mass<Lepton>(context, qedqcd@extraIdxUsage@);
 
-   const double mass = context.mass<Lepton>({@extraIdxUsageNoComma@});
+@EDMCalculation@
 
    const double val =
       // imaginary part of the axial-vector form factor

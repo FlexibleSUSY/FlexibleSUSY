@@ -643,11 +643,11 @@ Block UURMIX
    using CMSSMCPV_cxx_diagrams::fields::Fe;
 
    auto de = CMSSMCPV_edm::calculate_edm<Fe>(m, qedqcd, 0);
-   BOOST_CHECK_CLOSE_FRACTION(de, -2.7729390943924166e-13, eps);
+   BOOST_CHECK_CLOSE_FRACTION(de, -2.7728587971388887e-13, eps);
 
    auto dmu = CMSSMCPV_edm::calculate_edm<Fe>(m, qedqcd, 1);
-   BOOST_CHECK_CLOSE_FRACTION(dmu, -6.0907241504372386e-11, eps);
+   BOOST_CHECK_CLOSE_FRACTION(dmu, -6.0905581052183608e-11, eps);
 
    auto dtau = CMSSMCPV_edm::calculate_edm<Fe>(m, qedqcd, 2);
-   BOOST_CHECK_CLOSE_FRACTION(dtau, -1.0604276096607254e-09, eps);
+   BOOST_CHECK_CLOSE_FRACTION(dtau, -1.0603988911136779e-09, eps);
 }

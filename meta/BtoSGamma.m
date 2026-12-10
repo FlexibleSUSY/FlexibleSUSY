@@ -80,16 +80,21 @@ CreateInterfaceBtoSGamma[matchingOn_] :=
           "{0}",
           "{}"] <> ");\n" <>
 	"constexpr bool discard_SM_contribution = true;\n" <>
+        "// running quark masses in the chirality flips on the external lines\n" <>
+        "const double mb = context.mass<" <> CXXDiagrams`CXXNameOfField[inFermion] <> ">({" <>
+        If[dimensionInFermion =!= 1, "b_quark_index", ""] <> "});\n" <>
+        "const double ms = context.mass<" <> CXXDiagrams`CXXNameOfField[outFermion] <> ">({" <>
+        If[dimensionOutFermion =!= 1, "s_quark_index", ""] <> "});\n" <>
         "const auto form_factors_VP = calculate_" <> CXXDiagrams`CXXNameOfField[inFermion] <> "_" <>
         CXXDiagrams`CXXNameOfField[outFermion] <> "_" <> CXXNameOfField[TreeMasses`GetPhoton[]] <> "_form_factors(" <>
         If[dimensionInFermion =!= 1,
             "b_quark_index, s_quark_index, ", ""
-	    ] <> "model, discard_SM_contribution);\n" <>
+	    ] <> "model, discard_SM_contribution, mb, ms);\n" <>
         "const auto form_factors_VG = calculate_" <> CXXDiagrams`CXXNameOfField[inFermion] <> "_" <>
         CXXDiagrams`CXXNameOfField[outFermion] <> "_" <> CXXDiagrams`CXXNameOfField[TreeMasses`GetGluon[]] <> "_form_factors(" <>
         If[dimensionInFermion =!= 1,
             "b_quark_index, s_quark_index, ", ""] <>
-	    "model, discard_SM_contribution);\n\n" <>
+	    "model, discard_SM_contribution, mb, ms);\n\n" <>
         "// choose normalization according to flavio\n" <>
         "const auto normC7 = -16*Sqr(Pi)*Sqr(mW)/(unit_charge(context)*Sqr(g2)*Vtb*Conj(Vts));\n" <>
         "const auto normC8 = -16*Sqr(Pi)*Sqr(mW)/(g3*Sqr(g2)*Vtb*Conj(Vts));\n" <>

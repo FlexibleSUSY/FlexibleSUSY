@@ -151,20 +151,22 @@ Results calculate(bool run_to_msusy)
 // the dipole added, and the dipole term of the mu -> 3e rate with the
 // constant of Kuno and Okada (16/3 ln(m_mu/m_e) - 22/3). Calculated from the
 // parameters above, independently of FlexibleSUSY's loop functions and
-// vertices. The Higgs penguins (not in the reference) shift the mu -> 3e
-// coefficients by about 5e-6 and CR by 2e-4.
+// vertices, with the pole masses of the leptons in the chirality flips on
+// the external lines and in the normalization of the dipoles. The Higgs
+// penguins (not in the reference) shift the mu -> 3e coefficients by about
+// 5e-6 and CR by 2e-4.
 BOOST_AUTO_TEST_CASE(test_reference)
 {
    Loop_library::set(1);
    const auto r = calculate(false);
 
-   BOOST_CHECK_CLOSE_FRACTION(r.br_meg, 5.6168182536e-10, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(r.br_meg, 5.7637309406e-10, 1e-6);
 
    // mu -> 3e: dipoles and vector coefficients (VLL, VLR, VRL, VRR; VLR and
    // VRL are smaller than VLL by cancellations, so all are compared with
    // the largest), BR
-   BOOST_CHECK_CLOSE_FRACTION(r.mu3e[1].real(), -1.3807773960e-12, 1e-6);
-   BOOST_CHECK_CLOSE_FRACTION(r.mu3e[2].real(), -1.3751754323e-11, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(r.mu3e[1].real(), -1.4045522134e-12, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(r.mu3e[2].real(), -1.3929850932e-11, 1e-6);
    const double vref[4] = {-5.6966540882e-13, -2.7161925240e-14,
                            -3.0557804595e-13, -3.9875921047e-13};
    for (int i = 0; i < 4; i++) {
@@ -172,7 +174,7 @@ BOOST_AUTO_TEST_CASE(test_reference)
                              << vref[i]);
       BOOST_CHECK_SMALL(r.mu3e[7 + i].real() - vref[i], 1e-5 * 5.7e-13);
    }
-   BOOST_CHECK_CLOSE_FRACTION(r.br_3e, 4.4214979066e-12, 1e-5);
+   BOOST_CHECK_CLOSE_FRACTION(r.br_3e, 4.5365989975e-12, 1e-5);
 
    // mu -> e conversion in Al: vector coefficients of the u quark
    // ((C_VLL + C_VLR)/2 and (C_VRL + C_VRR)/2), CR
@@ -180,7 +182,7 @@ BOOST_AUTO_TEST_CASE(test_reference)
                               3.8368061039e-13, 1e-6);
    BOOST_CHECK_CLOSE_FRACTION(0.5 * (r.conv[9] + r.conv[10]).real(),
                               2.1447864789e-13, 1e-6);
-   BOOST_CHECK_CLOSE_FRACTION(r.cr, 1.7753161498e-12, 1e-3);
+   BOOST_CHECK_CLOSE_FRACTION(r.cr, 1.8210084941e-12, 1e-3);
 }
 
 // The observables run the model to the mass of the lightest charged

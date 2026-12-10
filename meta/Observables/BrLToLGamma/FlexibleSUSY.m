@@ -112,16 +112,7 @@ createBrLToLGamma[inFermion_ -> {outFermion_, spectator_}] :=
                              StringRiffle[Table[" 0", {numberOfIndices2}], ","] <> " ",
                              ""]
                          ] <> "};\n\n" <>
-                    "const auto form_factors = calculate_" <> CXXNameOfField[inFermion] <> "_"
-                   <> CXXNameOfField[outFermion] <> "_" <> CXXNameOfField[spectator] <> "_form_factors "<>
-                   "(" <> If[TreeMasses`GetDimension[inFermion] =!= 1,
-                            "generationIndex1, ",
-                            ""] <>
-                         If[TreeMasses`GetDimension[outFermion] =!= 1,
-                            "generationIndex2, ",
-                            ""] <>
-                  "model, " <> discardSMcontributions <> ");\n" <>
-                  (* Dominik suggest that the phase space prefactor should use pole masses  so we get them from the input file *)
+                  (* pole masses: in the phase space, and where the leptons flip the chirality on the external lines *)
                   "double leptonInMassOS;\n" <>
                   "switch (generationIndex1) {\n" <>
                   IndentText[
@@ -131,6 +122,26 @@ createBrLToLGamma[inFermion_ -> {outFermion_, spectator_}] :=
                      "default: throw std::invalid_argument(\"Unrecognized lepton\");\n"
                   ] <>
                   "}\n" <>
+                  "\n" <>
+                  "double leptonOutMassOS;\n" <>
+                  "switch (generationIndex2) {\n" <>
+                  IndentText[
+                     "case 0: leptonOutMassOS = qedqcd.displayMass(softsusy::mElectron); break;\n" <>
+                     "case 1: leptonOutMassOS = qedqcd.displayMass(softsusy::mMuon);     break;\n" <>
+                     "case 2: leptonOutMassOS = qedqcd.displayMass(softsusy::mTau);      break;\n" <>
+                     "default: throw std::invalid_argument(\"Unrecognized lepton\");\n"
+                  ] <>
+                  "}\n" <>
+                  "\n" <>
+                    "const auto form_factors = calculate_" <> CXXNameOfField[inFermion] <> "_"
+                   <> CXXNameOfField[outFermion] <> "_" <> CXXNameOfField[spectator] <> "_form_factors "<>
+                   "(" <> If[TreeMasses`GetDimension[inFermion] =!= 1,
+                            "generationIndex1, ",
+                            ""] <>
+                         If[TreeMasses`GetDimension[outFermion] =!= 1,
+                            "generationIndex2, ",
+                            ""] <>
+                  "model, " <> discardSMcontributions <> ", leptonInMassOS, leptonOutMassOS);\n" <>
                   "\n" <>
                   (* same leading logarithm as in the 2-loop QED correction to a_l, see calculate_qed_1l_log in amm.cpp.in *)
                   "// leading-logarithmic QED correction to the dipole operator between the mass of the\n" <>
