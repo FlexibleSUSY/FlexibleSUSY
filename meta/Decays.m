@@ -211,13 +211,13 @@ SimplifiedName[particle_ /; TreeMasses`IsSMUpQuark[particle] && Head[particle] =
 SimplifiedName[particle_ /; TreeMasses`IsSMUpQuark[particle] && Head[particle] === SARAH`bar] := "ubar";
 SimplifiedName[particle_ /; TreeMasses`GetHiggsBoson[] =!= Null && particle === TreeMasses`GetHiggsBoson[]] := "H";
 SimplifiedName[particle_ /; TreeMasses`GetPseudoscalarHiggsBoson[] =!= Null && particle === TreeMasses`GetPseudoscalarHiggsBoson[]] := "Ah";
-SimplifiedName[particle_ /; TreeMasses`GetWBoson[] =!= Null && particle === If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, TreeMasses`GetWBoson[], Susyno`LieGroups`conj[TreeMasses`GetWBoson[]]]] := "Wm";
-SimplifiedName[particle_ /; TreeMasses`GetWBoson[] =!= Null && particle === If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]]] := "Wp";
+SimplifiedName[particle_ /; TreeMasses`GetWBoson[] =!= Null && particle === TreeMasses`FieldWithNegativeCharge[TreeMasses`GetWBoson[]]] := "Wm";
+SimplifiedName[particle_ /; TreeMasses`GetWBoson[] =!= Null && particle === TreeMasses`FieldWithPositiveCharge[TreeMasses`GetWBoson[]]] := "Wp";
 SimplifiedName[particle_ /; TreeMasses`GetZBoson[] =!= Null && particle === TreeMasses`GetZBoson[]] := "Z";
 SimplifiedName[particle_ /; TreeMasses`GetPhoton[] =!= Null && particle === TreeMasses`GetPhoton[]] := "A";
 SimplifiedName[particle_ /; TreeMasses`GetGluon[] =!= Null && particle === TreeMasses`GetGluon[]] := "g";
-SimplifiedName[particle_ /; TreeMasses`GetChargedHiggsBoson[] =!= Null && particle === If[GetElectricCharge[TreeMasses`GetChargedHiggsBoson[]] < 0, TreeMasses`GetChargedHiggsBoson[], Susyno`LieGroups`conj[TreeMasses`GetChargedHiggsBoson[]]]] := "Hm";
-SimplifiedName[particle_ /; TreeMasses`GetChargedHiggsBoson[] =!= Null && particle === If[GetElectricCharge[TreeMasses`GetChargedHiggsBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetChargedHiggsBoson[]], TreeMasses`GetChargedHiggsBoson[]]] := "Hp";
+SimplifiedName[particle_ /; TreeMasses`GetChargedHiggsBoson[] =!= Null && particle === TreeMasses`FieldWithNegativeCharge[TreeMasses`GetChargedHiggsBoson[]]] := "Hm";
+SimplifiedName[particle_ /; TreeMasses`GetChargedHiggsBoson[] =!= Null && particle === TreeMasses`FieldWithPositiveCharge[TreeMasses`GetChargedHiggsBoson[]]] := "Hp";
 SimplifiedName[particle_] := particle;
 
 CreateBSMParticleAliasList[namespace_:""] :=
@@ -241,7 +241,7 @@ CreateBSMParticleAliasList[namespace_:""] :=
             ]
          ];
       bsmForWdecay =
-         Select[Prepend[#, If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]]] & /@
+         Select[Prepend[#, TreeMasses`FieldWithPositiveCharge[TreeMasses`GetWBoson[]]] & /@
             DeleteDuplicates@Sort@Tuples[Join[TreeMasses`GetSusyParticles[], SARAH`AntiField /@ TreeMasses`GetSusyParticles[]], 2],
             IsPossibleNonZeroVertex[#, True]&
          ];
@@ -249,7 +249,7 @@ CreateBSMParticleAliasList[namespace_:""] :=
          Join[
             bsmForWdecay,
             Select[
-               Prepend[#, If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0, Susyno`LieGroups`conj[TreeMasses`GetWBoson[]], TreeMasses`GetWBoson[]]]& /@
+               Prepend[#, TreeMasses`FieldWithPositiveCharge[TreeMasses`GetWBoson[]]]& /@
                   DeleteDuplicates@Sort@Tuples[{
                      Join[TreeMasses`GetSusyParticles[], SARAH`AntiField /@ TreeMasses`GetSusyParticles[]],
                      Join[TreeMasses`GetSMParticles[], SARAH`AntiField /@ TreeMasses`GetSMParticles[]]
@@ -615,9 +615,7 @@ OrderFinalState[initialParticle_?TreeMasses`IsScalar, finalParticles_List] :=
               (* re-order to conj[V] V, except for W+ W- *)
               If[TreeMasses`IsVector[orderedFinalState[[1]]] && TreeMasses`IsVector[orderedFinalState[[2]]],
                  If[Head[orderedFinalState[[2]]] === Susyno`LieGroups`conj && Head[orderedFinalState[[1]]] =!= Susyno`LieGroups`conj,
-                    With[{wPlus = If[GetElectricCharge[TreeMasses`GetWBoson[]] < 0,
-                                     Susyno`LieGroups`conj[TreeMasses`GetWBoson[]],
-                                     TreeMasses`GetWBoson[]]},
+                    With[{wPlus = TreeMasses`FieldWithPositiveCharge[TreeMasses`GetWBoson[]]},
                          If[orderedFinalState =!= {wPlus, Susyno`LieGroups`conj[wPlus]},
                             orderedFinalState = Reverse[orderedFinalState];
                            ];
