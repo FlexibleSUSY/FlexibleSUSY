@@ -1368,7 +1368,13 @@ Lepton flavour violation
 
 ``Fe`` stands for the charged leptons of the model and ``VP`` for the
 photon.  ``n`` is the loop order (0 or 1), ``contr`` the contributions
-included: ``All``, ``NoScalars`` or ``Penguins``.  The supported nuclei
+included: ``All``, ``NoScalars`` (without the scalar penguins),
+``Penguins`` (without the boxes), or a list of the classes ``Scalars``
+(penguins with a scalar, e.g. a Higgs boson, between the two fermion
+lines), ``Vectors`` (penguins with a vector boson, e.g. the Z boson) and
+``Boxes``, such as ``{Scalars, Vectors}``.  The photon penguins and the
+dipole are included in every case.  The SLHA comment of the output names
+the contributions, e.g. "for Scalars+Vectors".  The supported nuclei
 ``N`` are ``Al``, ``Au`` and ``Ti``.  ``BrLTo3L`` and
 ``LToLConversion`` need FeynArts and FormCalc; without them they are
 left out with a warning.  At one loop they include the photon and Z

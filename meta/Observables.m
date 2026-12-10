@@ -384,8 +384,13 @@ Options@DefineObservable = {
    GetObservableNamespace -> Unset
 };
 
+(* text of an observable argument in the SLHA description: a list of
+   classes, e.g. {Scalars, Vectors}, is written as Scalars+Vectors *)
+DescriptionString[arg_List, insertionFunction_] := StringRiffle[insertionFunction /@ Flatten[arg], "+"];
+DescriptionString[arg_, insertionFunction_] := insertionFunction[arg];
+
 DefineObservable[obs_@pattern___, OptionsPattern[]] :=
-Module[{stringPattern, patternNames, uniqueNames, lhsRepl, rhsRepl, warn,
+Module[{stringPattern, patternNames, uniqueNames, lhsRepl, rhsRepl, descriptionRepl, warn,
       obsStr = SymbolName@obs, extraCalc, nameAux, specialWords},
    warn := Utils`FSFancyWarning[#," for ", ToString@obs, " might not be specified."]&;
    extraCalc := StringReplace[#, "$(" ~~ Shortest[x__] ~~ ")" :> ToString@ToExpression[x]]&;
@@ -419,10 +424,15 @@ Module[{stringPattern, patternNames, uniqueNames, lhsRepl, rhsRepl, warn,
       "auto qedqcd" -> OptionValue[InsertionFunction]["const softsusy::QedQcd& qedqcd"],
       "context" -> GetObservableNamespace[obs]
    };
+   descriptionRepl = Join[
+      MapThread[RuleDelayed[#1, DescriptionString[#2, OptionValue[InsertionFunction]]]&, {patternNames, uniqueNames}],
+      specialWords
+   ];
    rhsRepl = Join[rhsRepl, specialWords];
 
    With[{args = Sequence@@ToExpression@StringReplace[stringPattern, lhsRepl],
          repl = rhsRepl,
+         descriptionRepl = descriptionRepl,
          name = If[# === Unset, ToLowerCase@SymbolName@obs <> "_" <> StringRiffle[patternNames, "_"], #] &@ OptionValue@GetObservableName,
          description = OptionValue@GetObservableDescription,
          type = OptionValue@GetObservableType,
@@ -447,7 +457,7 @@ Module[{stringPattern, patternNames, uniqueNames, lhsRepl, rhsRepl, warn,
          Unset,
             GetObservableDescription@obs@args := StringReplace[extraCalc@StringReplace[name, repl], "_" -> " "];,
          _String,
-            GetObservableDescription@obs@args := extraCalc@StringReplace[description, repl];
+            GetObservableDescription@obs@args := extraCalc@StringReplace[description, descriptionRepl];
       ];
 
       If[prototype === Unset,
