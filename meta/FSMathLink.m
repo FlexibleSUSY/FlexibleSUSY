@@ -58,11 +58,12 @@ PutInputParameter[{par_, _}, linkName_String] :=
 PutInputParameters[inputPars_List, linkName_String] :=
     StringJoin[PutInputParameter[#, linkName]& /@ inputPars];
 
-CreateComponent[CConversion`realScalarCType | CConversion`integerScalarCType, pars_String:"pars", count_String:"c"] :=
-    pars <> "[" <> count <> "++];\n";
-CreateComponent[CConversion`complexScalarCType, pars_String:"pars", count_String:"c"] :=
-    CConversion`CreateCType[CConversion`ScalarType[complexScalarCType]] <>
-    "(" <> pars <> "[" <> count <> "], " <> pars <> "[" <> count <> "+1]); " <> count <> " += 2;\n";
+(* pars is a Parameter_reader, see templates/librarylink.cpp.in *)
+CreateComponent[CConversion`realScalarCType | CConversion`integerScalarCType, pars_String:"pars"] :=
+    pars <> ".next();\n";
+CreateComponent[CConversion`complexScalarCType, pars_String:"pars"] :=
+    pars <> ".next_complex();\n";
+Utils`MakeUnknownInputDefinition[CreateComponent];
 
 SetInputParameterFromArguments[{par_, CConversion`ScalarType[st_]}] :=
     Module[{parStr = CConversion`ToValidCSymbolString[par]},
@@ -209,6 +210,35 @@ HeadToStr[sym_]    := "\"" <> ToString[sym] <> "\"";
 HeadsToStr[{}]     := "";
 HeadsToStr[l_List] := ", {" <> StringRiffle[HeadToStr /@ l, ", "] <> "}";
 
+(* name of a symbol as it is put on the link: FlexibleSUSYObservable` and
+   SARAH` symbols with their context, all others (fields, nuclei, System`
+   symbols) without, as a user writes them *)
+LinkSymbolName[sym_Symbol] :=
+    If[MemberQ[{"FlexibleSUSYObservable`", "SARAH`"}, Context[sym]],
+       Context[sym] <> SymbolName[sym],
+       SymbolName[sym]
+    ];
+
+(* C++ code that puts the expression expr as it is (indices are not shifted) *)
+PutExpression[expr_Integer, link_String] :=
+    "MLPutInteger(" <> link <> ", " <> ToString[expr] <> ");\n";
+PutExpression[expr_Symbol, link_String] :=
+    "MLPutSymbol(" <> link <> ", \"" <> LinkSymbolName[expr] <> "\");\n";
+PutExpression[expr:h_Symbol[args___], link_String] :=
+    "MLPutFunction(" <> link <> ", \"" <> LinkSymbolName[h] <> "\", " <>
+    ToString[Length[expr]] <> ");\n" <>
+    StringJoin[PutExpression[#, link]& /@ {args}];
+Utils`MakeUnknownInputDefinition[PutExpression];
+
+(* rule key -> Re(observable(0)), the key as written in the model file;
+   for observables whose first entry is the real observable and the
+   others are Wilson coefficients (BrLTo3L, LToLConversion) *)
+PutFirstEntryOfObservable[obs_, link_String] :=
+    "MLPutFunction(" <> link <> ", \"Rule\", 2);\n" <>
+    PutExpression[obs, link] <>
+    "MLPutReal(" <> link <> ", Re(OBSERVABLE(" <>
+    Observables`GetObservableName[obs] <> ")(0)));\n";
+
 PutObservable[obs_[sub_], type_, link_String, heads_:{}] :=
     PutObservable[sub, type, link, Join[heads, {obs}]];
 
@@ -265,7 +295,11 @@ CreateSpectrumDecaysEffCCalculation[modelName_] :=
     Module[{prototype = "", args = "", body = "", function = ""},
            prototype = "virtual void calculate_normalized_effc(const Physical_input&, const softsusy::QedQcd&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) override;";
            args = "const Physical_input& physical_input, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings, const FlexibleDecay_settings& flexibledecay_settings";
-           body = "normalized_higgs_effc = get_normalized_effective_couplings(decays.get_neutral_higgs_effc(), physical_input, qedqcd, settings, flexibledecay_settings);\n";
+           body = "normalized_higgs_effc = get_normalized_effective_couplings(decays.get_neutral_higgs_effc(), physical_input, qedqcd, settings, flexibledecay_settings);\n" <>
+                  "// HiggsTools and Lilith results of the previous couplings are outdated\n" <>
+                  "higgssignals.reset();\n" <>
+                  "higgsbounds.clear();\n" <>
+                  "lilith.reset();\n";
            function = "template <typename Solver_type>\n" <>
                       "void " <> modelName <> "_spectrum_impl<Solver_type>::calculate_normalized_effc(\n" <>
                       TextFormatting`IndentText[args <> ")\n"] <> "{\n" <>
@@ -330,9 +364,12 @@ FillDecaysSLHAData[] :=
       "(Loop_library::get_type() == Loop_library::Library::Collier) ||\n" <>
       "(Loop_library::get_type() == Loop_library::Library::Looptools);\n"
     ] <>
+    "if (loop_library_for_decays || force_output) {\n" <>
+    TextFormatting`IndentText["slha_io.set_dcinfo(decays_problems);\n"] <>
+    "}\n" <>
+    "// an error in the decay calculation leaves the decay table incomplete\n" <>
     "if ((!decays_problems.have_problem() && loop_library_for_decays) || force_output) {\n" <>
     TextFormatting`IndentText[
-       "slha_io.set_dcinfo(decays_problems);\n" <>
        "slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);\n" <>
        "if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block)) {\n" <>
           TextFormatting`IndentText["slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());\n"] <>
@@ -343,16 +380,20 @@ FillDecaysSLHAData[] :=
              "slha_io.set_imnormalized_effectivecouplings_block(get_normalized_higgs_effc());\n"
           ] <>
        "}\n" <>
-       "if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools)) {\n" <>
+       "// results of FS<M>CallHiggsTools and FS<M>CallLilith, if called\n" <>
+       "if (higgssignals.has_value()) {\n" <>
           TextFormatting`IndentText[
-             "const SignalResult& hs = get_higgssignals_output();\n" <>
+             "const SignalResult& hs = higgssignals.value();\n" <>
              "slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", hs.ndof, hs.chi2BSM, hs.chi2SM, hs.mhRef, hs.pval1d, hs.pval2d);\n"
           ] <>
        "}\n" <>
-       "if (flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {\n" <>
+       "if (!higgsbounds.empty()) {\n" <>
+          TextFormatting`IndentText["slha_io.set_higgsbounds(higgsbounds);\n"] <>
+       "}\n" <>
+       "if (lilith.has_value()) {\n" <>
           TextFormatting`IndentText[
-             "const std::vector<std::tuple<int, double, double, std::string>>& hb = get_higgsbounds_output();\n" <>
-             "slha_io.set_higgsbounds(hb);\n"
+             "const SignalResult& ll = lilith.value();\n" <>
+             "slha_io.set_hs_or_lilith(\"LILITH\", ll.ndof, ll.chi2BSM, ll.chi2SM, ll.mhRef, ll.pval1d, ll.pval2d);\n"
           ] <>
        "}\n"
     ] <>
@@ -499,7 +540,18 @@ PutDecays[modelName_] :=
            prototype = "void " <> PutDecaysFunctionName[] <> "(MLINK link) const;\n";
 
            body = "check_spectrum_pointer();\n" <>
-                  modelName <> "_decays decays = spectrum->get_decays();\n" <>
+                  "const auto& decays = spectrum->get_decays();\n" <>
+                  "const auto& decays_problems = decays.get_problems();\n" <>
+                  "for (const auto& s: decays_problems.get_problem_strings()) {\n" <>
+                  TextFormatting`IndentText[
+                     "put_message(link, \"FS" <> modelName <> "CalculateDecays\", \"error\", s);\n"
+                  ] <>
+                  "}\n" <>
+                  "// an error in the decay calculation leaves the decay table incomplete\n" <>
+                  "if (decays_problems.have_problem() &&\n" <>
+                  "    !settings.get(Spectrum_generator_settings::force_output)) {\n" <>
+                  TextFormatting`IndentText["put_error_output(link);\nreturn;\n"] <>
+                  "}\n" <>
                   "const auto& decay_table = decays.get_decay_table();\n" <>
                   "const auto number_of_decays = decay_table.size();\n\n" <>
                   "MLPutFunction(link, \"List\", 1);\n" <>

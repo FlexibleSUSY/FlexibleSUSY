@@ -378,13 +378,24 @@ ConvertSarahTadpoles[tadpoles_List, tadpolesMassEigenstates_List] :=
         SelfEnergies`TadpoleMassEigenstates @@@ (AppendFieldIndices[tadpolesMassEigenstates, SARAH`gE1])
     ] /. SARAH`Mass -> FlexibleSUSY`M;
 
+(* In SARAH's self-energies the external index gO1 sits on the
+   conjugated field in the 3-point couplings, e.g.
+   Cp[hh, Su, conj[USu[{gO1}]]], but on the unconjugated field in the
+   4-point (contact) couplings, e.g.
+   Cp[USu[{gO1}], conj[USu[{gO2}]], conj[Su[{gI1}]], Su[{gI1}]].
+   SARAH's SPheno output interchanges gO1 and gO2 in the contact
+   terms; without this, the contact terms enter the self-energy matrix
+   transposed, i.e. complex conjugated for complex parameters. *)
+SwapExternalIndicesOfContactTerms[expr_] :=
+    expr /. c:SARAH`Cp[_, _, _, _] :> (c /. {SARAH`gO1 -> SARAH`gO2, SARAH`gO2 -> SARAH`gO1});
+
 ConvertSarahSelfEnergies[selfEnergies_List, selfEnergiesMassEigenstates_List] :=
     Module[{result, heavySE,
             tQuark = TreeMasses`GetSMTopQuarkMultiplet[],
             bQuark = TreeMasses`GetSMBottomQuarkMultiplet[]
            },
            result = Join[
-               SelfEnergies`FSSelfEnergy                @@@ (AppendFieldIndices[selfEnergies, SARAH`gO1, SARAH`gO2]),
+               SelfEnergies`FSSelfEnergy                @@@ (AppendFieldIndices[SwapExternalIndicesOfContactTerms[selfEnergies], SARAH`gO1, SARAH`gO2]),
                SelfEnergies`FSSelfEnergyMassEigenstates @@@ (AppendFieldIndices[selfEnergiesMassEigenstates, SARAH`gE1, SARAH`gE2])
                ] /. CreateMassEigenstateReplacements[];
            result = SplitFermionSelfEnergies[result];
@@ -1920,7 +1931,7 @@ const double cotbeta = 1.0 / tanb;
 const double rmbsq = Sqr(" <> mbStr <> ");
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = Abs(amu / lam);
+const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
 
 " <> GetTadpoleVectorCType[3] <> " tadpole_2l(" <> GetTadpoleVectorCType[3] <> "::Zero());
 
@@ -2357,7 +2368,7 @@ const double rmb = " <> mbStr <> ";
 const double rmbsq = Sqr(rmb);
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = Abs(amu / lam);
+const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
 
 " <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`HiggsBoson]] <> " self_energy_2l(" <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`HiggsBoson]] <> "::Zero());
 
@@ -2455,7 +2466,7 @@ const double rmb = " <> mbStr <> ";
 const double rmbsq = Sqr(rmb);
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = Abs(amu / lam);
+const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
 
 " <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`PseudoScalar]] <> " self_energy_2l(" <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`PseudoScalar]] <> "::Zero());
 

@@ -67,6 +67,9 @@ BOOST_AUTO_TEST_CASE( test_CMSSMCPV_ewsb_one_loop )
    CMSSMCPV<Two_scale> m;
    const double precision = 1.0e-5;
    setup_CMSSMCPV(m, input);
+   // tadpole_equations() includes the tadpoles up to the EWSB loop order,
+   // which must match the one-loop EWSB solution checked below
+   m.set_ewsb_loop_order(1);
 
    // initial guess
    m.set_mHu2(-Sqr(input.m0));

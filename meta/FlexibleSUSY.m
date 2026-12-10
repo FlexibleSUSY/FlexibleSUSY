@@ -602,8 +602,14 @@ CheckDecaysOptions[] :=
       ];
       FlexibleSUSY`FSCalculateDecays = False,
       If[FlexibleSUSY`FSDecayParticles === Automatic,
+         (* the Higgs bosons and all BSM particles; particles without
+            physical decays (massless, ghosts, only Goldstone bosons)
+            are removed later by Decays`IsSupportedDecayParticle *)
          FlexibleSUSY`FSDecayParticles =
-            DeleteCases[{TreeMasses`GetHiggsBoson[], TreeMasses`GetChargedHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, Null],
+            DeleteDuplicates @ Join[
+               DeleteCases[{TreeMasses`GetHiggsBoson[], TreeMasses`GetChargedHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, Null],
+               TreeMasses`GetSusyParticles[]
+            ],
          If[FlexibleSUSY`FSDecayParticles === All,
             FlexibleSUSY`FSDecayParticles = TreeMasses`GetParticles[],
             FlexibleSUSY`FSDecayParticles = FlexibleSUSY`FSDecayParticles /. SARAH`bar|Susyno`LieGroups`conj -> Identity;
@@ -1407,6 +1413,7 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
             slhaSoftSquaredMassesDef = "",
             slhaSoftSquaredMassesGetter = "",
             convertSoftSquaredMassesToSLHA = "",
+            convertSfermionMixingsToSLHA = "",
             slhaFerimonMixingMatricesDef = "",
             slhaFerimonMixingMatricesGetters = "",
             slhaPoleMassGetters = "",
@@ -1423,6 +1430,7 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
            slhaSoftSquaredMassesDef    = WriteOut`CreateSLHASoftSquaredMassesDefinition[];
            slhaSoftSquaredMassesGetter = WriteOut`CreateSLHASoftSquaredMassesGetters[];
            convertSoftSquaredMassesToSLHA = WriteOut`ConvertSoftSquaredMassesToSLHA[];
+           convertSfermionMixingsToSLHA = WriteOut`ConvertSfermionMixingsToSLHA[];
            slhaFerimonMixingMatricesDef = WriteOut`CreateSLHAFermionMixingMatricesDef[];
            slhaFerimonMixingMatricesGetters = WriteOut`CreateSLHAFermionMixingMatricesGetters[];
            calculateCKMMatrix = WriteOut`CalculateCKMMatrix[];
@@ -1443,6 +1451,7 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
                             "@slhaSoftSquaredMassesDef@"       -> IndentText[slhaSoftSquaredMassesDef],
                             "@slhaSoftSquaredMassesGetter@"    -> IndentText[slhaSoftSquaredMassesGetter],
                             "@convertSoftSquaredMassesToSLHA@" -> IndentText[convertSoftSquaredMassesToSLHA],
+                            "@convertSfermionMixingsToSLHA@"   -> IndentText[convertSfermionMixingsToSLHA],
                             "@slhaPoleMassGetters@"            -> IndentText[slhaPoleMassGetters],
                             "@slhaPoleMixingMatrixGetters@"    -> IndentText[slhaPoleMixingMatrixGetters],
                             "@calculateCKMMatrix@"             -> IndentText[calculateCKMMatrix],
@@ -1814,80 +1823,33 @@ GetBrokenGaugeCouplings[] :=
    Implementation: the tree-level EWSB eqs. are solved for the same
    parameters and in the same way as in calculate_DRbar_masses(): for
    the soft Higgs masses (solve_ewsb_tree_level_custom()) if possible,
-   otherwise with the analytic tree-level solution of the EWSB solver
-   (from Mathematica or TreeLevelEWSBSolution), copied into
-   solve_ewsb_tree_level_analytic().  The loop tadpoles are not part
-   of this tree-level solution; they enter through the EWSB solution
-   of the model.  A numerical solution isn't possible, because the
-   copy has no EWSB solver: the model's solver can't be shared, as the
-   pole masses are calculated in parallel threads.  Without an analytic
-   solution, UseHiggs2Loop is switched off at code generation. *)
-(* returns {solution, substitutions} of the tree-level EWSB eqs. used by
-   the EWSB solver of the two-scale (or else the shooting) solver, i.e.
-   the solution used by calculate_DRbar_masses() when no soft Higgs mass
-   can be solved for (solve_ewsb_tree_level()).  The solution is {} if
-   the EWSB eqs. are only solved numerically. *)
-GetLandauGaugeEWSBSolution[solverEwsbSolutions_List, solverEwsbSubstitutions_List] :=
-    Module[{solvers = Select[{FlexibleSUSY`TwoScaleSolver, FlexibleSUSY`ShootingSolver}, HaveBVPSolver]},
-           If[solvers === {},
-              {{}, {}},
-              {First[solvers] /. solverEwsbSolutions, First[solvers] /. solverEwsbSubstitutions}
-             ]
-          ];
-
-Utils`MakeUnknownInputDefinition[GetLandauGaugeEWSBSolution];
-
+   otherwise with solve_ewsb_tree_level(), i.e. with the EWSB solver
+   (analytically if it has an analytic tree-level solution, else
+   numerically).  The copy uses its own copy of the model's EWSB solver
+   (clone()), because the model's solver can't be shared: the pole
+   masses are calculated in parallel threads.  The loop tadpoles are
+   not part of this tree-level solution; they enter through the EWSB
+   solution of the model. *)
 (* the call that solves the tree-level EWSB eqs. in the constructor *)
-CreateLandauGaugeTreeLevelEWSBSolution[{}, _List] :=
+CreateLandauGaugeTreeLevelEWSBSolution[{}] :=
     "// no EWSB eqs.\n";
 
-CreateLandauGaugeTreeLevelEWSBSolution[ewsbEquations_List, {ewsbSolution_List, _List}] :=
-    Which[MatchQ[GetTreeLevelEWSBOutputParameters[ewsbEquations], {__}],
-          "solve_ewsb_tree_level_custom();\n",
-          ewsbSolution =!= {},
-          "solve_ewsb_tree_level_analytic(*this);\n",
-          True,
-          (* not reached if UseHiggs2Loop is switched off at code generation *)
-          "throw SetupError(\"" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_landau_gauge: \"\n" <>
-          "                 \"the auto-generated 2-loop corrections need an analytic \"\n" <>
-          "                 \"solution of the tree-level EWSB eqs.\");\n"
-         ];
+CreateLandauGaugeTreeLevelEWSBSolution[ewsbEquations_List] :=
+    If[MatchQ[GetTreeLevelEWSBOutputParameters[ewsbEquations], {__}],
+       "solve_ewsb_tree_level_custom();\n",
+       "// a copy of the model's EWSB solver, as the model's solver can't be\n" <>
+       "// shared: the pole masses are calculated in parallel threads\n" <>
+       "if (model.get_ewsb_solver()) {\n" <>
+       "   set_ewsb_solver(model.get_ewsb_solver()->clone());\n" <>
+       "}\n" <>
+       "set_ewsb_iteration_precision(model.get_ewsb_iteration_precision());\n" <>
+       "solve_ewsb_tree_level();\n"
+      ];
 
 Utils`MakeUnknownInputDefinition[CreateLandauGaugeTreeLevelEWSBSolution];
 
-(* the function solve_ewsb_tree_level_analytic(), with the same code as
-   solve_tree_level() of the EWSB solver *)
-CreateLandauGaugeTreeLevelEWSBFunction[ewsbEquations_List, {ewsbSolution_List, ewsbSubstitutions_List}] :=
-    If[ewsbEquations =!= {} &&
-       !MatchQ[GetTreeLevelEWSBOutputParameters[ewsbEquations], {__}] &&
-       ewsbSolution =!= {},
-       "namespace {\n\n" <>
-       "#define INPUT(parameter) model.get_input().parameter\n" <>
-       "#define LOCALINPUT(parameter) INPUT(parameter)\n" <>
-       "#define INPUTPARAMETER(parameter) LOCALINPUT(parameter)\n" <>
-       "#define MODELPARAMETER(parameter) model.get_##parameter()\n" <>
-       "#define EXTRAPARAMETER(parameter) model.get_##parameter()\n" <>
-       "#define DERIVEDPARAMETER(parameter) model.parameter()\n" <>
-       "#define PHASE(p) MODELPARAMETER(p)\n" <>
-       "#define LowEnergyConstant(p) Electroweak_constants::p\n\n" <>
-       "/// solves the tree-level EWSB eqs. as solve_tree_level() of the EWSB solver\n" <>
-       "int solve_ewsb_tree_level_analytic(" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model)\n{\n" <>
-       IndentText["int error = EWSB_solver::SUCCESS;\n\n" <>
-                  WrapLines[EWSB`CreateTreeLevelEwsbSolver[ewsbSolution /. FlexibleSUSY`tadpole[_] -> 0]] <>
-                  EWSB`SetTreeLevelSolution[ewsbSolution, ewsbSubstitutions] <>
-                  "\nreturn error;\n"] <>
-       "}\n\n" <>
-       "#undef INPUT\n#undef LOCALINPUT\n#undef INPUTPARAMETER\n#undef MODELPARAMETER\n" <>
-       "#undef EXTRAPARAMETER\n#undef DERIVEDPARAMETER\n#undef PHASE\n#undef LowEnergyConstant\n\n" <>
-       "} // anonymous namespace\n",
-       ""
-      ];
-
-Utils`MakeUnknownInputDefinition[CreateLandauGaugeTreeLevelEWSBFunction];
-
 WriteLandauGaugeModelClass[landauMassMatrices_List, massMatrices_List,
-                           ewsbEquations_List, ewsbSolution:{_List, _List},
-                           nPointFunctions_List, vertexRules_List, files_List] :=
+                           ewsbEquations_List, nPointFunctions_List, vertexRules_List, files_List] :=
     Module[{massCalculationPrototypes, massCalculationFunctions, brokenGaugeCouplings,
             copyPhasesAndExtraParameters,
             otherScalarMassMatrices, overriddenMassMatrices,
@@ -1939,8 +1901,7 @@ WriteLandauGaugeModelClass[landauMassMatrices_List, massMatrices_List,
                             "@consistentShiftFunctions@"   -> WrapLines[consistentShifts["Functions"]],
                             "@setConsistentShiftDirection@" -> IndentText[WrapLines[consistentShifts["SetDirection"]]],
                             "@fillShiftTadpoles@"          -> IndentText[WrapLines[consistentShifts["FillTadpoles"]]],
-                            "@solveEWSBTreeLevel@"         -> IndentText[CreateLandauGaugeTreeLevelEWSBSolution[ewsbEquations, ewsbSolution]],
-                            "@solveEWSBTreeLevelFunction@" -> CreateLandauGaugeTreeLevelEWSBFunction[ewsbEquations, ewsbSolution],
+                            "@solveEWSBTreeLevel@"         -> IndentText[CreateLandauGaugeTreeLevelEWSBSolution[ewsbEquations]],
                             "@setGaugelessLimit@"          -> IndentText[StringJoin[Parameters`SetParameter[#, "0.", ""]& /@ brokenGaugeCouplings]],
                             "@copyPhasesAndExtraParameters@" -> IndentText[copyPhasesAndExtraParameters],
                             "@calculateAllMasses@"         -> IndentText[TreeMasses`CallMassCalculationFunctions[massMatrices]],
@@ -1953,7 +1914,8 @@ Utils`MakeUnknownInputDefinition[WriteLandauGaugeModelClass];
 WriteModelClass[massMatrices_List, ewsbEquations_List,
                 parametersFixedByEWSB_List, ewsbSubstitutions_List,
                 nPointFunctions_List, vertexRules_List, phases_List,
-                files_List, diagonalizationPrecision_List] :=
+                files_List, diagonalizationPrecision_List,
+                analyticTreeLevelEWSBSolution:(True|False)] :=
     Module[{ewsbEquationsTreeLevel, independentEwsbEquationsTreeLevel,
             independentEwsbEquations,
             massGetters = "", k,
@@ -2348,7 +2310,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                             "@saveEWSBOutputParameters@"     -> IndentText[saveEWSBOutputParameters],
                             "@solveTreeLevelEWSBviaSoftHiggsMasses@" -> IndentText[WrapLines[solveTreeLevelEWSBviaSoftHiggsMasses]],
                             (* the consistent EWSB solution is implemented for the auto-generated 2-loop corrections *)
-                            "@consistentEWSBSolutionAvailable@" -> If[FlexibleSUSY`UseHiggs2Loop === True, "true", "false"],
+                            "@consistentEWSBSolutionAvailable@" -> If[FlexibleSUSY`UseHiggs2Loop === True && analyticTreeLevelEWSBSolution, "true", "false"],
                             "@ewsbJacobianAvailable@"        -> If[ewsbJacobian[[1]], "true", "false"],
                             "@ewsbJacobian@"                 -> ewsbJacobian[[2]],
                             "@solveEWSBTemporarily@"         -> solveEWSBTemporarily,
@@ -2361,7 +2323,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
           ];
 
 WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List] :=
-    Module[{maxFinalStateParticles = 2, decaysLists = {}, decaysVertices, numberOfDecayParticles = 0,
+    Module[{maxFinalStateParticles = 2, decaysLists = {}, decayTasks = {}, decaysVertices, numberOfDecayParticles = 0,
             enableDecaysCalculationThreads,
             callAllDecaysFunctions = "", callAllDecaysFunctionsInThreads = "",
             decaysListGettersPrototypes = "", decaysListGettersFunctions = "",
@@ -2388,14 +2350,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List] :=
            Block[{FlexibleSUSY`FSEnableParallelism = If[Length[decayParticles] < 2, False, FlexibleSUSY`FSEnableParallelism]},
               (* create list containing elements {field, {FSParticleDecay 'objects'}} *)
               If[FlexibleSUSY`FSEnableParallelism,
-                 If[Head[SARAH`VertexList3] === Symbol || Length[SARAH`VertexList3] === 0,
-                    SA`CurrentStates = FlexibleSUSY`FSEigenstates;
-                    SARAH`InitVertexCalculation[FlexibleSUSY`FSEigenstates, False];
-                    SARAH`partDefinition = ParticleDefinitions[FlexibleSUSY`FSEigenstates];
-                    SARAH`Particles[SARAH`Current] = SARAH`Particles[FlexibleSUSY`FSEigenstates];
-                    SARAH`ReadVertexList[FlexibleSUSY`FSEigenstates, False, False, True];
-                    SARAH`MakeCouplingLists;
-                 ];
+                 Vertices`LoadVerticesIfNecessary[];
                  LaunchKernels[];
                  DistributeDefinitions[contentOfPath, modelName];
                  ParallelEvaluate[
@@ -2432,13 +2387,25 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List] :=
                     DistributedContexts -> None
                  ];
                  DistributeDefinitions[SARAH`VertexList3, SARAH`VertexList4];
+                 (* one task per decay, not per decaying particle: the
+                    decays of the Higgs bosons take most of the time *)
+                 decayTasks = Join @@ (
+                    Function[particle, {particle, #}& /@
+                       Decays`GetFinalStatesForParticle[particle, maxFinalStateParticles, finalStateParticles]] /@
+                    decayParticles);
                  decaysLists =
                     AbsoluteTiming @ ParallelMap[
-                       {#, Decays`GetDecaysForParticle[#, maxFinalStateParticles, finalStateParticles]}&,
-                       decayParticles,
+                       Decays`CreateParticleDecay @@ #&,
+                       decayTasks,
                        DistributedContexts -> All,
                        Method -> "FinestGrained"
                     ];
+                 (* regroup the decays by decaying particle, in the order of the tasks *)
+                 decaysLists = {
+                    First[decaysLists],
+                    Function[particle,
+                       {particle, Join @@ Pick[Last[decaysLists], decayTasks[[All, 1]], particle]}] /@ decayParticles
+                 };
                  Needs["Parallel`Developer`"];
                  Parallel`Developer`ClearDistributedDefinitions[];
                  Parallel`Developer`ClearKernels[];
@@ -3057,11 +3024,15 @@ else if (!loop_library_for_decays) {
 ];
 
 ExampleSetDecaysSLHAOutput[] := "\
+// an error in the decay calculation leaves the decay table incomplete
 const bool show_decays = !decays.get_problems().have_problem() ||
    spectrum_generator_settings.get(Spectrum_generator_settings::force_output);
 
-if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
+if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
    slha_io.set_dcinfo(decays.get_problems());
+}
+
+if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_decays) {
    slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);
    if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block)) {
       slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());
@@ -3227,13 +3198,14 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
             calculateSpectrumDecaysFunction = "", calculateModelDecaysPrototype = "", calculateModelDecaysEffCFunction = "",
             calculateSpectrumDecaysEffCFunction = "", calculateModelDecaysEffCPrototype = "",
             calculateModelDecaysFunction = "", fillDecaysSLHA = "", getDecaysVirtualFunc = "",
-            getSpectrumDecays = "", putDecaysPrototype = "", putDecaysFunction = "", putEffCPrototype = "", putEffCFunction = "", callLilithMessages = "",
+            getSpectrumDecays = "", putDecaysPrototype = "", putDecaysFunction = "", putEffCPrototype = "", putEffCFunction = "", callLilithMessages = "", callHiggsToolsMessages = "",
             mathlinkDecaysCalculationFunction = "", loadCalculateDecaysFunction = "",
             mathlinkCalcNormalizedEffC = "", loadCalculateEffCFunction = "", loadCallHiggsToolsFunction = "", loadCallLilithFunction = "",
             setUnitarity = "", loadCalculateUnitarityFunction = "", calculateUnitarityMessages = "",
             calculateDecaysMessages = "", calculateDecaysExample = "", decaysIncludes = "", fdDefaultSettings = "",
             addFDOptions1 = "", addFDOptions2 = "", setFDOptions = "", setDecayOptions = "", fillFDSettings = "",
-            decayIndex = "const Index_t n_fd_settings = 0;"},
+            loadGetFDSettingsFunction = "", getFDSettingsInSet = "",
+            decayIndex = "const std::ptrdiff_t n_fd_settings = 0;"},
            inputPars = {#[[1]], #[[3]]}& /@ inputParameters;
            numberOfInputParameters = Total[CConversion`CountNumberOfEntries[#[[2]]]& /@ inputPars];
            numberOfInputParameterRules = FSMathLink`GetNumberOfInputParameterRules[inputPars];
@@ -3291,6 +3263,11 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
               loadCallHiggsToolsFunction = "FS" <> FlexibleSUSY`FSModelName <> "CallHiggsTools = LibraryFunctionLoad[lib" <>
                                             FlexibleSUSY`FSModelName <> ", \"FS" <> FlexibleSUSY`FSModelName <>
                                             "CallHiggsTools\", LinkObject, LinkObject];";
+              loadGetFDSettingsFunction = "FS" <> FlexibleSUSY`FSModelName <> "GetFDSettings = LibraryFunctionLoad[lib" <>
+                                            FlexibleSUSY`FSModelName <> ", \"FS" <> FlexibleSUSY`FSModelName <>
+                                            "GetFDSettings\", LinkObject, LinkObject];\n";
+              (* FS<M>Set takes the FlexibleDecay settings that aren't given from the handle *)
+              getFDSettingsInSet = " /.\n        FS" <> FlexibleSUSY`FSModelName <> "GetFDSettings[handle]";
               loadCallLilithFunction = "FS" <> FlexibleSUSY`FSModelName <> "CallLilith = LibraryFunctionLoad[lib" <>
                                             FlexibleSUSY`FSModelName <> ", \"FS" <> FlexibleSUSY`FSModelName <>
                                             "CallLilith\", LinkObject, LinkObject];";
@@ -3298,6 +3275,8 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                                         "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays::warning = \"`1`\";\n";
               callLilithMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CallLilith::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CallLilith::warning = \"`1`\";\n";
+              callHiggsToolsMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CallHiggsTools::error = \"`1`\";\n" <>
+                                        "FS" <> FlexibleSUSY`FSModelName <> "CallHiggsTools::warning = \"`1`\";\n";
               calculateDecaysExample = "decays      = FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays[handle];\n";
               decaysIncludes = "#include \"loop_libraries/loop_library.hpp\"";
               mathlinkCalcNormalizedEffC = FSMathLink`CalculateNormalizedEffectiveCouplings[FlexibleSUSY`FSModelName];
@@ -3328,17 +3307,26 @@ OptionValue[callLilith],
 OptionValue[usePoleHiggsMixings]";
 setDecayOptions =
 "FlexibleDecay_settings flexibledecay_settings;
-flexibledecay_settings.set(FlexibleDecay_settings::min_br_to_print, pars[c++]);
-flexibledecay_settings.set(FlexibleDecay_settings::include_higher_order_corrections, pars[c++]);
-flexibledecay_settings.set(FlexibleDecay_settings::use_Thomson_alpha_in_Phigamgam_and_PhigamZ, pars[c++]);
-flexibledecay_settings.set(FlexibleDecay_settings::offshell_VV_decays, pars[c++]);
-flexibledecay_settings.set(FlexibleDecay_settings::print_effc_block, pars[c++]);
-flexibledecay_settings.set(FlexibleDecay_settings::calculate_normalized_effc, pars[c++]);
-flexibledecay_settings.set(FlexibleDecay_settings::call_higgstools, pars[c++]);
-flexibledecay_settings.set(FlexibleDecay_settings::call_lilith, pars[c++]);
-flexibledecay_settings.set(FlexibleDecay_settings::use_pole_higgs_mixings, pars[c++]);
+flexibledecay_settings.set(FlexibleDecay_settings::min_br_to_print, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::include_higher_order_corrections, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::use_Thomson_alpha_in_Phigamgam_and_PhigamZ, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::offshell_VV_decays, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::print_effc_block, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::calculate_normalized_effc, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::call_higgstools, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::call_lilith, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::use_pole_higgs_mixings, pars.next());
+// as run_<M>.x: no EFFHIGGSCOUPLINGS block in models with a CP-violating Higgs sector
+if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && " <> FlexibleSUSY`FSModelName <> "_info::is_CP_violating_Higgs_sector) {
+   static bool warned = false;
+   if (!warned) {
+      WARNING(\"Printing of EFFHIGGSCOUPLINGS block is disabled in models with CP-violating Higgs sector\");
+      warned = true;
+   }
+   flexibledecay_settings.set(FlexibleDecay_settings::print_effc_block, 0.);
+}
 ";
-decayIndex = "const Index_t n_fd_settings = 9;";
+decayIndex = "const std::ptrdiff_t n_fd_settings = 9;";
 fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
              ];
            WriteOut`ReplaceInFiles[files,
@@ -3379,6 +3367,7 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@loadCalculateEffCFunction@" -> loadCalculateEffCFunction,
                             "@loadCallHiggsToolsFunction@" -> loadCallHiggsToolsFunction,
                             "@callLilithMessages@" -> callLilithMessages,
+                            "@callHiggsToolsMessages@" -> callHiggsToolsMessages,
                             "@loadCallLilithFunction@" -> loadCallLilithFunction,
                             "@calculateDecaysMessages@" -> calculateDecaysMessages,
                             "@calculateDecaysExample@" -> calculateDecaysExample,
@@ -3386,6 +3375,8 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@fdDefaultSettings@" -> fdDefaultSettings,
                             "@addFDOptions1@" -> IndentText[addFDOptions1],
                             "@addFDOptions2@" -> addFDOptions2,
+                            "@loadGetFDSettingsFunction@" -> loadGetFDSettingsFunction,
+                            "@getFDSettingsInSet@" -> getFDSettingsInSet,
                             "@setFDOptions@" -> IndentText @ IndentText @ IndentText @ IndentText @ setFDOptions,
                             "@setDecayOptions@" -> IndentText @ setDecayOptions,
                             "@fillFDSettings@" -> fillFDSettings,
@@ -3516,7 +3507,7 @@ WriteUtilitiesClass[massMatrices_List, betaFun_List, inputParameters_List, extra
            readLesHouchesPhysicalParameters = WriteOut`ReadLesHouchesPhysicalParameters[lesHouchesParameters, "LOCALPHYSICAL",
                                                                                         "DEFINE_PHYSICAL_PARAMETER"];
            writeSLHAMassBlock = WriteOut`WriteSLHAMassBlock[massMatrices];
-           writeSLHAMixingMatricesBlocks  = WriteOut`WriteSLHAMixingMatricesBlocks[lesHouchesParameters];
+           writeSLHAMixingMatricesBlocks  = WriteOut`WriteSLHAMixingMatricesBlocks[lesHouchesParameters, massMatrices];
            writeSLHAModelParametersBlocks = WriteOut`WriteSLHAModelParametersBlocks[lesHouchesParameters];
            writeSLHAPhasesBlocks = WriteOut`WriteSLHAPhasesBlocks[lesHouchesParameters];
            writeSLHAMinparBlock = WriteOut`WriteSLHAMinparBlock[minpar];
@@ -4884,7 +4875,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
             susyBetaFunctions, susyBreakingBetaFunctions,
             anomDim,
             inputParameters (* list of 3-component lists of the form {name, block, type} *),
-            massMatrices, landauGaugeMassMatrices, landauGaugeEWSBSolution,
+            massMatrices, landauGaugeMassMatrices,
             diagonalizationPrecision,
             allInputParameterIndexReplacementRules = {},
             allExtraParameterIndexReplacementRules = {},
@@ -5182,23 +5173,6 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
              ];
            freePhases = GetAllFreePhases[solverFreePhases];
 
-           (* The auto-generated 2-loop Higgs corrections are evaluated in a
-              Landau-gauge copy of the model, which solves the tree-level EWSB
-              eqs. like calculate_DRbar_masses(), but has no numerical EWSB
-              solver (see CreateLandauGaugeTreeLevelEWSBSolution).  If there is
-              no analytic solution, switch them off here, at code generation,
-              instead of generating a model that fails at run time. *)
-           landauGaugeEWSBSolution = GetLandauGaugeEWSBSolution[solverEwsbSolutions, solverEwsbSubstitutions];
-           If[FlexibleSUSY`UseHiggs2Loop === True && ewsbEquations =!= {} &&
-              !MatchQ[GetTreeLevelEWSBOutputParameters[ewsbEquations], {__}] &&
-              landauGaugeEWSBSolution[[1]] === {},
-              Utils`FSFancyWarning["The auto-generated 2-loop Higgs mass corrections ",
-                 "(UseHiggs2Loop) need an analytic solution of the tree-level EWSB ",
-                 "equations, which was not found for ", FlexibleSUSY`FSModelName,
-                 ". They are switched off. To use them, give the solution in ",
-                 "TreeLevelEWSBSolution or set FSSolveEWSBTreeLevelFor in the model file."];
-              FlexibleSUSY`UseHiggs2Loop = False;
-             ];
            If[freePhases =!= {},
               Print["Note: the following phases are free: ", freePhases];
               missingPhases = Select[freePhases, !MemberQ[#[[1]]& /@ inputParameters, #]&];
@@ -5324,10 +5298,14 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                             {FileNameJoin[{$flexiblesusyTemplateDir, "physical.cpp.in"}],
                              FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_physical.cpp"}]}
                            },
-                           diagonalizationPrecision];
+                           diagonalizationPrecision,
+                           (* the consistent EWSB solution needs the analytic tree-level
+                              solution with tadpoles of the two-scale EWSB solver *)
+                           MemberQ[FlexibleSUSY`FSBVPSolvers, FlexibleSUSY`TwoScaleSolver] &&
+                           MatchQ[FlexibleSUSY`TwoScaleSolver /. solverEwsbSolutions, {__}]];
 
            Print["Creating class for model in the Landau gauge ..."];
-           WriteLandauGaugeModelClass[landauGaugeMassMatrices, massMatrices, ewsbEquations, landauGaugeEWSBSolution,
+           WriteLandauGaugeModelClass[landauGaugeMassMatrices, massMatrices, ewsbEquations,
                                       nPointFunctions, vertexRules,
                                       {{FileNameJoin[{$flexiblesusyTemplateDir, "mass_eigenstates_landau_gauge.hpp.in"}],
                                         FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_mass_eigenstates_landau_gauge.hpp"}]},

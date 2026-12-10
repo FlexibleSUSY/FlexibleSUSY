@@ -299,7 +299,8 @@ void CLASSNAME::set_ewsb_solve_consistently(bool flag)
       throw SetupError("The consistent solution of the EWSB equations "
                        "(FlexibleSUSY[33] = 1) is only available with the "
                        "auto-generated 2-loop Higgs mass corrections "
-                       "(UseHiggs2Loop = True).");
+                       "(UseHiggs2Loop = True) and an analytic solution of "
+                       "the tree-level EWSB equations (two-scale solver).");
    }
 
    ewsb_solve_consistently = flag;

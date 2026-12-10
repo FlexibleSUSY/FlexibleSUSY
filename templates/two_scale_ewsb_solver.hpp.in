@@ -33,6 +33,7 @@
 #include "error.hpp"
 
 #include <Eigen/Core>
+#include <memory>
 
 #include <array>
 
@@ -63,6 +64,9 @@ public:
 
    virtual int solve(@ModelName@_mass_eigenstates&) override;
    virtual int solve_tree_level_with_tadpoles(@ModelName@_mass_eigenstates&, const Eigen::ArrayXd&) const override;
+   virtual std::unique_ptr<@ModelName@_ewsb_solver_interface> clone() const override {
+      return std::make_unique<@ModelName@_ewsb_solver>(*this);
+   }
 private:
    static constexpr int number_of_ewsb_equations = @numberOfEWSBEquations@;
    using EWSB_vector_t = Eigen::Matrix<double,number_of_ewsb_equations,1>;

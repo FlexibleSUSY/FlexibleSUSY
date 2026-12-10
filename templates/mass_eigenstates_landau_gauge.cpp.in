@@ -26,11 +26,9 @@
  */
 
 #include "@ModelName@_mass_eigenstates_landau_gauge.hpp"
+#include "@ModelName@_ewsb_solver_interface.hpp"
 #include "config.h"
 #include "eigen_utils.hpp"
-#include "error.hpp"
-#include "ew_input.hpp"
-#include "ewsb_solver.hpp"
 #include "linalg2.hpp"
 #include "wrappers.hpp"
 #include "zero_momentum_loop_functions.hpp"
@@ -41,7 +39,6 @@
 
 namespace flexiblesusy {
 
-@solveEWSBTreeLevelFunction@
 #define CLASSNAME @ModelName@_mass_eigenstates_landau_gauge
 // input parameters in the mass matrices, e.g. U(1)' charges
 #define LOCALINPUT(parameter) get_input().parameter

@@ -31,6 +31,7 @@
 #include "error.hpp"
 
 #include <Eigen/Core>
+#include <memory>
 
 namespace flexiblesusy {
 
@@ -67,6 +68,9 @@ public:
       throw SetupError("The consistent solution of the EWSB equations is not "
                        "implemented for this EWSB solver.");
    }
+
+   /// returns an independent copy of the solver (with the same settings)
+   virtual std::unique_ptr<@ModelName@_ewsb_solver_interface> clone() const = 0;
 };
 
 } // namespace flexiblesusy
