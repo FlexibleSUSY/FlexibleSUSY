@@ -785,6 +785,11 @@ TEST_SRC += \
 		$(DIR)/test_SMHighPrecision_two_loop_spectrum.cpp
 endif
 
+ifeq ($(WITH_SMRealCKM),yes)
+TEST_SRC += \
+		$(DIR)/test_SMRealCKM_ckm.cpp
+endif
+
 ifeq ($(WITH_SMSU3),yes)
 TEST_SRC += \
 		$(DIR)/test_SMSU3_low_scale_constraint.cpp
@@ -1595,6 +1600,8 @@ $(DIR)/test_SM_weinberg_angle_meta.x: $(LIBSM)
 $(DIR)/test_CMSSMNoFV_weinberg_angle_meta.x: $(LIBCMSSM) $(LIBCMSSMNoFV)
 
 $(DIR)/test_SMHighPrecision_two_loop_spectrum.x: $(LIBSMHighPrecision)
+
+$(DIR)/test_SMRealCKM_ckm.x: $(LIBSMRealCKM)
 
 $(DIR)/test_SMSU3_low_scale_constraint.x: $(LIBSMSU3)
 

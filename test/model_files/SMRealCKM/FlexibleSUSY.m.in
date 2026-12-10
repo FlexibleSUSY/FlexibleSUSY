@@ -1,0 +1,62 @@
+(* SM with up-type Yukawa couplings built from the CKM matrix of the
+   input.  The parameters are real (default), so the low-scale
+   constraint uses the real CKM matrix (e^(i delta) -> +1 or -1),
+   Constraint`RestrictCKMToReal; test_SMRealCKM_ckm.cpp. *)
+
+FSModelName = "@CLASSNAME@";
+FSEigenstates = SARAH`EWSB;
+FSDefaultSARAHModel = SM;
+
+MINPAR = { {1, LambdaIN} };
+
+EXTPAR = {
+    {0, Qin},
+    {1, QEWSB}
+};
+
+EWSBOutputParameters = { mu2 };
+
+HighScale = Qin;
+
+HighScaleFirstGuess = Qin;
+
+HighScaleInput = {
+    {\[Lambda], LambdaIN}
+};
+
+SUSYScale = QEWSB;
+
+SUSYScaleFirstGuess = QEWSB;
+
+SUSYScaleInput = {};
+
+LowScale = LowEnergyConstant[MZ];
+
+LowScaleFirstGuess = LowEnergyConstant[MZ];
+
+LowScaleInput = {
+   {v, 2 MZMSbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2]},
+   {Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / v},
+   {Yd, Sqrt[2] downQuarksDRbar / v},
+   {Ye, Sqrt[2] downLeptonsDRbar / v}
+};
+
+InitialGuessAtLowScale = {
+   {v, LowEnergyConstant[vev]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+DefaultPoleMassPrecision = MediumPrecision;
+HighPoleMassPrecision    = {hh};
+MediumPoleMassPrecision  = {};
+LowPoleMassPrecision     = {};
+
+FSCalculateDecays = False;
+FSUnitarityConstraints = False;
+
+SARAH`ParameterDefinitions = Append[
+    Cases[SARAH`ParameterDefinitions, {p_ /; p =!= SARAH`\[Lambda], ___}],
+    {SARAH`\[Lambda], { Description -> "SM Higgs Selfcouplings" } }
+];
