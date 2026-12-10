@@ -360,6 +360,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with complex quark mixing
+  matrices (e.g. CMSSMCKM), the CKM matrix of the SLHA output and the
+  quark mixings in the super-CKM basis had a numerical noise of up to
+  about 1e-7 when the CKM phase delta is close to 0 or pi: e.g. for a
+  real CKM input (``VCKMIN`` with etabar = 0) the block ``IMVCKM``
+  contained values of order 1e-8 instead of 0, and for delta = 1e-6
+  the CKM matrix was off by 2e-6.  The CKM matrix is now brought to
+  the PDG convention to machine precision for every delta.  Other
+  results change only within the precision of the calculation.
+
 * [commit XXXXXXXXX]: In models with complex parameters whose SARAH
   model declares the charged Higgs mixing matrix ZP real (e.g.
   CMSSMCKM, and the models based on SARAH's MSSM or NMSSM without
