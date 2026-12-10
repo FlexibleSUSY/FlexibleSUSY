@@ -541,7 +541,8 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
             momentum = inputMomentum, U, V, Utemp, Vtemp, tadpoleMatrix, diagSnippet,
             massMatrixStr,
             selfEnergyMatrixType, selfEnergyMatrixCType, eigenArrayType,
-            addHigherLoopHiggsContributions = "", calcHigherLoopHiggsContributions = "", n, l, k},
+            addHigherLoopHiggsContributions = "", calcHigherLoopHiggsContributions = "", n, l, k,
+            mixingMatrixType},
            dim = GetDimension[particle];
            dimStr = ToString[dim];
            particleName = ToValidCSymbolString[particle];
@@ -959,7 +960,7 @@ Create1DimPoleMassPrototype[particle_Symbol] :=
 
 (* return pole mass of a singlet as a function of p *)
 Create1DimPoleMassFunction[particle_Symbol] :=
-    Module[{result, body = "", particleName, massName, mTree},
+    Module[{result, body = "", particleName, massName, mTree, selfEnergyFunction},
            If[GetDimension[particle] > 1,
               Utils`FSFancyWarning[
                  "Cannot generate extra pole mass calculation function for",
@@ -1442,7 +1443,7 @@ CreateLSPFunctions[{}] := {"", ""};
 
 CreateLSPFunctions[masses_List] :=
     Module[{prototype, function, mass, info, particleType, m,
-            comment},
+            comment, body},
            info = FlexibleSUSY`FSModelName <> "_info";
            particleType = info <> "::Particles";
            body = "double lsp_mass = std::numeric_limits<double>::max();

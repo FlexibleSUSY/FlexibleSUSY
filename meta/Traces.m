@@ -106,7 +106,7 @@ CreateTraceRules[traces_List] :=
     (Rule[#, CConversion`ToValidCSymbol[#]])& /@ FindAllTraces[traces];
 
 CreateLocalCopiesOfSARAHTraces[expr_, sarahTraces_List, structName_String] :=
-    Module[{traces = FindSARAHTraces[expr, sarahTraces], traceExprs},
+    Module[{traces = FindSARAHTraces[expr, sarahTraces], traceExprs, tracesAndExprs},
            tracesAndExprs = Select[sarahTraces, MemberQ[traces, GetSARAHTraceName[#]]&];
            StringJoin[("const " <> GetTraceCType[GetSARAHTraceExpr[#]] <>
                        " " <> CConversion`ToValidCSymbolString[GetSARAHTraceName[#]] <>
