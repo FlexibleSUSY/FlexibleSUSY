@@ -21,8 +21,11 @@
 #define @ModelName@_DECAY_TABLE_H
 
 #include "@ModelName@_info.hpp"
+#include "cxx_qft/@ModelName@_fields.hpp"
 
 #include "decays/decay.hpp"
+#include "decays/decay_table_row.hpp"
+#include "type_list.hpp"
 
 #include <array>
 #include <iosfwd>
@@ -32,10 +35,14 @@ namespace flexiblesusy {
 class @ModelName@_decay_table {
 private:
    static constexpr int number_of_decay_particles = @numberOfDecayParticles@;
+   template <class Field>
+   using Field_indices = typename cxx_diagrams::field_indices<Field>::type;
    using Table_type = std::array<Decays_list, number_of_decay_particles>;
 public:
    using iterator = Table_type::iterator;
    using const_iterator = Table_type::const_iterator;
+   /// decaying fields, in the order of their rows in the table
+   using Decay_fields = type_list<@decayFields@>;
 
    @ModelName@_decay_table();
    ~@ModelName@_decay_table() = default;
@@ -56,9 +63,25 @@ public:
    void clear();
    void print(std::ostream&) const;
 
+   /// decays of the given generation of a decaying field
+   template <class Field>
+   Decays_list& get_decays(const Field_indices<Field>& indices)
+   {
+      return decay_table[decay_table_row<Field, Decay_fields>(indices)];
+   }
+   /// decays of the given generation of a decaying field
+   template <class Field>
+   const Decays_list& get_decays(const Field_indices<Field>& indices) const
+   {
+      return decay_table[decay_table_row<Field, Decay_fields>(indices)];
+   }
+
 @decaysListGettersPrototypes@
 private:
    Table_type decay_table;
+
+   static_assert(number_of_decay_table_rows_of<Decay_fields>() == number_of_decay_particles,
+                 "number of rows of the decay table and of decaying particles differ");
 };
 
 std::ostream& operator<<(std::ostream&, const @ModelName@_decay_table&);

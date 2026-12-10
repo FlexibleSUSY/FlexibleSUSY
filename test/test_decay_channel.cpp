@@ -24,7 +24,10 @@
 #include "cxx_qft/fields.hpp"
 #include "decays/decay.hpp"
 #include "decays/decay_channel.hpp"
+#include "decays/decay_table_row.hpp"
+#include "error.hpp"
 #include "multiindex.hpp"
+#include "type_list.hpp"
 
 #include <array>
 #include <set>
@@ -205,4 +208,31 @@ BOOST_AUTO_TEST_CASE(test_thresholds)
    Decays_list decays4(36);
    add_decay_channel<A, bar<Ft>, Ft>(calculator4, Context{}, {1}, decays4);
    BOOST_TEST(calculator4.calls.empty());
+}
+
+/// rows of the decay table: one for each generation except the Goldstone
+/// bosons, in the order of the decaying fields
+BOOST_AUTO_TEST_CASE(test_decay_table_rows)
+{
+   using Decay_fields = type_list<H, S, Chi, A>;
+
+   static_assert(number_of_decay_table_rows_of<Decay_fields>() == 6);
+   static_assert(first_decay_table_row<H, Decay_fields>() == 0);
+   static_assert(first_decay_table_row<S, Decay_fields>() == 2);
+   static_assert(first_decay_table_row<Chi, Decay_fields>() == 3);
+   static_assert(first_decay_table_row<A, Decay_fields>() == 5);
+
+   BOOST_CHECK_EQUAL((decay_table_row<H, Decay_fields>({1})), 0);
+   BOOST_CHECK_EQUAL((decay_table_row<H, Decay_fields>({2})), 1);
+   BOOST_CHECK_EQUAL((decay_table_row<S, Decay_fields>({})), 2);
+   BOOST_CHECK_EQUAL((decay_table_row<Chi, Decay_fields>({0})), 3);
+   BOOST_CHECK_EQUAL((decay_table_row<Chi, Decay_fields>({1})), 4);
+   BOOST_CHECK_EQUAL((decay_table_row<A, Decay_fields>({1})), 5);
+
+   // Goldstone bosons and generations out of range have no row
+   BOOST_CHECK_THROW((decay_table_row<H, Decay_fields>({0})), OutOfBoundsError);
+   BOOST_CHECK_THROW((decay_table_row<A, Decay_fields>({0})), OutOfBoundsError);
+   BOOST_CHECK_THROW((decay_table_row<H, Decay_fields>({3})), OutOfBoundsError);
+   BOOST_CHECK_THROW((decay_table_row<Chi, Decay_fields>({-1})),
+                     OutOfBoundsError);
 }

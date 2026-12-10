@@ -2221,7 +2221,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
     Module[{amplitudesFiles = {}, maxFinalStateParticles = 2, decaysLists = {}, decayTasks = {}, decaysVertices, numberOfDecayParticles = 0,
             enableDecaysCalculationThreads,
             callAllDecaysFunctions = "", callAllDecaysFunctionsInThreads = "",
-            decaysListGettersPrototypes = "", decaysListGettersFunctions = "",
+            decaysListGettersPrototypes = "", decayFields = "",
             decaysGetters = "", initDecayTable = "",
             decaysCalculationPrototypes = "", decaysCalculationFunctions = "",
             partialWidthCalculationPrototypes = "", partialWidthCalculationFunctions = "",
@@ -2332,8 +2332,8 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            partialWidthCalculationPrototypes = Decays`CreatePartialWidthCalculationPrototypes[decaysLists];
            partialWidthCalculationFunctions = Decays`CreatePartialWidthCalculationFunctions[decaysLists, FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"];
            decaysGetters = Decays`CreateDecaysGetterFunctions[decayParticles];
-           decaysListGettersPrototypes = Decays`CreateDecayTableGetterPrototypes[decayParticles];
-           decaysListGettersFunctions = Decays`CreateDecayTableGetterFunctions[decayParticles, FlexibleSUSY`FSModelName <> "_decay_table"];
+           decaysListGettersPrototypes = Decays`CreateDecayTableGetters[decayParticles];
+           decayFields = Decays`CreateDecayTableFields[decayParticles];
            initDecayTable = Decays`CreateDecayTableInitialization[decayParticles];
 
            {calcAmplitudeSpecializationDecls, calcAmplitudeSpecializationDefs}
@@ -2364,7 +2364,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                             "@partialWidthSpecializationDecls@" -> partialWidthSpecializationDecls,
                             "@partialWidthSpecializationDefs@" -> partialWidthSpecializationDefs,
                             "@decaysListGettersPrototypes@" -> IndentText[decaysListGettersPrototypes],
-                            "@decaysListGettersFunctions@" -> decaysListGettersFunctions,
+                            "@decayFields@" -> decayFields,
                             "@initDecayTable@" -> IndentText[WrapLines[initDecayTable]],
                             "@numberOfDecayParticles@" -> ToString[numberOfDecayParticles],
                             "@create_BSM_particle_list@" -> Last@bsmParticleAliasList,

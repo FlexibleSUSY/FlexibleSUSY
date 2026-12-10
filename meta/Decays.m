@@ -57,8 +57,8 @@ functions computing partial widths of all decays.";
 CreatePartialWidthCalculationFunctions::usage="creates definitions for
 functions computing partial widths of all decays.";
 CreateDecaysGetterFunctions::usage="create getters for specific particle decays";
-CreateDecayTableGetterPrototypes::usage="create getter prototypes for C++ decay table.";
-CreateDecayTableGetterFunctions::usage="create getter definitions for C++ decay table.";
+CreateDecayTableGetters::usage="create the getters of the C++ decay table.";
+CreateDecayTableFields::usage="create the list of decaying fields of the C++ decay table.";
 CreateDecayTableInitialization::usage="create C++ initializer for decay table.";
 CreateTotalAmplitudeSpecializations::usage="creates specialized functions for higher-order decays.
 Returns {declarations, definitions}: the declarations as one string, and
@@ -928,22 +928,6 @@ GetVerticesForDecay[decay_FSParticleDecay] :=
 GetVerticesForDecays[particleDecays_List] :=
     DeleteDuplicates[Flatten[GetVerticesForDecay /@ particleDecays, 1]];
 
-LoopOverIndex[loopBody_String, index_, start_, stop_, type_:CConversion`ScalarType[CConversion`integerScalarCType]] :=
-    Module[{idxStr, startStr, stopStr},
-           idxStr = CConversion`ToValidCSymbolString[index];
-           startStr = CConversion`ToValidCSymbolString[start];
-           stopStr = CConversion`ToValidCSymbolString[stop];
-           "for (" <> CConversion`CreateCType[type] <> " " <> idxStr <>
-           " = " <> startStr <> "; " <> idxStr <> " < " <> stopStr <> "; ++" <>
-           idxStr <> ") {\n" <> TextFormatting`IndentText[loopBody] <> "\n}"
-          ];
-
-(* generates a loop over the given indices, in the form
-   {{idx1, start, stop}, {idx2, start, stop}, ...} with
-   the first list entry being the innermost loop *)
-LoopOverIndexCollection[loopBody_String, indices_List] :=
-    "\n" <> Fold[LoopOverIndex[#1, Sequence @@ #2]&, loopBody, indices] <> "\n";
-
 CreateGenericGetPartialWidthFunctionName[] := "get_partial_width";
 
 CreateSpecializedPartialWidthCalculationName[initialState_, finalState_List, fieldsNamespace_] :=
@@ -966,48 +950,38 @@ CreatePartialWidthCalculationName[decay_FSParticleDecay, scope_:""] :=
           ];
 
 CreatePartialWidthCalculationPrototype[decay_FSParticleDecay] :=
-    Module[{returnType = "", functionName = "", functionArgs = "",
-            initialStateDim, finalStateDims},
-           initialStateDim = TreeMasses`GetDimension[GetInitialState[decay]];
-           finalStateDims = TreeMasses`GetDimension /@ GetFinalState[decay];
+    Module[{returnType = "", functionName = "", functionArgs = ""},
            functionArgs = FlexibleSUSY`FSModelName <> "_mass_eigenstates_interface*" <>
-                          If[initialStateDim > 1, ", int", ""] <>
-                          StringJoin[If[# > 1, ", int", ""]& /@ finalStateDims];
+                          StringJoin[If[HasGenerationIndex[#], ", int", ""]& /@
+                                     Join[{GetInitialState[decay]}, GetFinalState[decay]]];
            functionName = CreatePartialWidthCalculationName[decay];
            returnType = CConversion`CreateCType[CConversion`ScalarType[CConversion`realScalarCType]];
            returnType <> " " <> functionName <> "(" <> functionArgs <> ");"
           ];
 
+(* whether the generated functions of a field (partial widths, getters of the decays)
+   take a generation index: only if the field has several generations *)
+HasGenerationIndex[field_] := TreeMasses`GetDimension[field] > 1;
+
+(* C++ expression for the field indices of the given generation of a field;
+   a field with one generation gets no index argument, so its generation is 0 *)
+CreateGenerationIndices[field_, index_String] :=
+    "cxx_diagrams::generation_indices<" <> CXXDiagrams`CXXNameOfField[field] <> ">(" <>
+    If[HasGenerationIndex[field], index, "0"] <> ")";
+
 CreatePartialWidthCalculationFunction[decay_FSParticleDecay, fieldsNamespace_] :=
     Module[{returnType = "", functionName = "", functionArgs = "",
-            initialState = GetInitialState[decay], initialStateDim,
-            finalState = GetFinalState[decay], finalStateDims, setFieldIndices, body = ""},
-           initialStateDim = TreeMasses`GetDimension[GetInitialState[decay]];
-           finalStateDims = TreeMasses`GetDimension /@ GetFinalState[decay];
+            initialState = GetInitialState[decay],
+            finalState = GetFinalState[decay], fields, indexNames, body = ""},
+           fields = Join[{initialState}, finalState];
+           indexNames = Join[{"gI1"}, Table["gO" <> ToString[i], {i, Length[finalState]}]];
            functionArgs = FlexibleSUSY`FSModelName <> "_mass_eigenstates_interface* model" <>
-                          If[initialStateDim > 1, ", int gI1", ""] <>
-                          StringJoin[MapIndexed[If[#1 > 1, ", int gO" <> ToString[First[#2]], ""]&, finalStateDims]];
+                          StringJoin[MapThread[If[HasGenerationIndex[#1], ", int " <> #2, ""]&, {fields, indexNames}]];
            functionName = CreatePartialWidthCalculationName[decay, "CLASSNAME"];
            returnType = CConversion`CreateCType[CConversion`ScalarType[CConversion`realScalarCType]];
-           setFieldIndices[field_, indicesName_, indexVal_] :=
-               Module[{dim, numIndices, result = ""},
-                      dim = TreeMasses`GetDimension[field];
-                      numIndices = CXXDiagrams`NumberOfFieldIndices[field];
-                      result = "const typename field_indices<" <> CXXDiagrams`CXXNameOfField[field] <> ">::type " <> indicesName;
-                      If[numIndices == 0 || dim <= 1,
-                         result = result <> " {};\n";,
-                         result = result <> " {{" <> ToString[indexVal] <>
-                                  StringJoin[ConstantArray[", 0", numIndices - 1]] <> "}};\n";
-                        ];
-                      result
-                     ];
-           body = "context_base context {model};\n" <>
-                  StringJoin[setFieldIndices[#[[1]], #[[2]], #[[3]]]& /@
-                                 Join[{{initialState, "in_indices", If[initialStateDim > 1, "gI1", ""]}},
-                                      MapIndexed[{#1, "out_" <> ToString[First[#2]] <> "_indices",
-                                                  If[finalStateDims[[First[#2]]] > 1, "gO" <> ToString[First[#2]], ""]}&, finalState]]];
-           body = body <> "\nreturn " <> CreateSpecializedPartialWidthCalculationName[initialState, finalState] <>
-                  "(context, in_indices" <> StringJoin[Table[", out_" <> ToString[i] <> "_indices", {i, 1, Length[finalState]}]] <> ");\n";
+           body = "context_base context {model};\n\n" <>
+                  "return " <> CreateSpecializedPartialWidthCalculationName[initialState, finalState] <>
+                  "(context, " <> StringRiffle[MapThread[CreateGenerationIndices, {fields, indexNames}], ", "] <> ");\n";
            returnType <> " " <> functionName <> "(" <> functionArgs <> ")\n{\n" <>
                   TextFormatting`IndentText[body] <> "}\n"
           ];
@@ -1032,8 +1006,7 @@ CallPartialWidthCalculation[decay_FSParticleDecay] :=
     Module[{initialState = GetInitialState[decay], finalState = GetFinalState[decay], body},
            Utils`AssertOrQuit[Length[finalState] === 2, CallPartialWidthCalculation::errFinalState, decay];
            body = "add_decay_channel<" <> CXXNameOfField[initialState] <> ", " <>
-              StringRiffle[CXXNameOfField /@ finalState, ", "] <> ">(*this, context, {" <>
-              If[TreeMasses`GetDimension[initialState] > 1, "gI1", ""] <> "}, decays);\n";
+              StringRiffle[CXXNameOfField /@ finalState, ", "] <> ">(*this, context, in_idx, decays);\n";
            (* loop-induced decays need COLLIER or LoopTools *)
            If[GetDecayTopologiesAndDiagramsAtLoopOrder[decay, 0] === {},
               body = "if (loop_library_for_loop_decays()) {\n" <> TextFormatting`IndentText[body] <> "}\n"
@@ -1053,74 +1026,72 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 
-(* physical mass of the decaying particle, e.g. PHYSICAL(Mhh)(gI1) *)
-CreateDecayMassString[particle_, particleDim_Integer] :=
-    "PHYSICAL(" <> CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <>
-    ")" <> If[particleDim > 1, "(gI1)", ""];
+(* effective couplings of a neutral Higgs boson for HiggsTools, Lilith and the
+   normalized effective couplings, from the decays in the generation in_idx *)
+CreateNeutralHiggsEffectiveCouplings[particle_] :=
+    Module[{field = CXXNameOfField[particle]},
+           "if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) || flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) || flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc)) {\n" <>
+           TextFormatting`IndentText[
+              "auto found = std::find_if(std::begin(neutral_higgs_effc), std::end(neutral_higgs_effc), [&in_idx](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == field_as_string<" <> field <> ">(in_idx);});\n" <>
+              "if (found == std::end(neutral_higgs_effc)) {\n" <>
+              TextFormatting`IndentText[
+                 "problems.add_warning(field_as_string<" <> field <> ">(in_idx) + \": no effective couplings available\");\n"
+              ] <>
+              "}\n" <>
+              "else {\n" <>
+              TextFormatting`IndentText[
+                 "found->width = decays.get_total_width();\n" <>
+                 "found->mass = context.physical_mass<" <> field <> ">(in_idx);\n" <>
+                 "found->calculate_undetected_br();\n" <>
+                 "found->set_two_body_widths(decays);\n" <>
+                 "found->CP = CP_property::" <> If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], "undefined", "even"], "odd"] <> ";\n" <>
+                 "found->pdgid = " <> field <> "::pdgids.at(gI1);\n" <>
+                 "const auto _indices = concatenate(in_idx, in_idx, in_idx, in_idx);\n" <>
+                 "const auto h4vertex = Vertex<" <> StringRiffle[Table[field, {i, 4}], ", "] <> ">::evaluate(_indices, context);\n" <>
+                 "found->lam = std::real(h4vertex.value());\n"
+              ] <>
+              "}\n"
+           ] <>
+           "}\n"
+          ];
 
 CreateDecaysCalculationFunction[decaysList_] :=
-    Module[{particle = First[decaysList], particleDim, particleStart,
-            decayChannels = Last[decaysList],
-            runToScale = "", body = ""},
-
-           particleDim = TreeMasses`GetDimension[particle];
-           particleStart = TreeMasses`GetDimensionStartSkippingGoldstones[particle];
+    Module[{particle = First[decaysList], field,
+            decayChannels = Last[decaysList], body = ""},
+           field = CXXNameOfField[particle];
 
            (* The decays of each particle use their own copy of the model, run
               from the scale of the spectrum to the decay scale of the particle
               (get_decay_scale: its mass, but not below MZ), so that the result
               doesn't depend on the order of the decaying particles.  The SM
               part and the loop functions use the same scale. *)
-           runToScale =
-              "particle_model.run_to(get_decay_scale(" <> CreateDecayMassString[particle, particleDim] <> "));\n";
-
-           body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
-           body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
-                  "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
            body =
-              "auto dec_model = create_decay_model(particle_model, " <>
-                 CreateDecayMassString[particle, particleDim] <> ", " <>
+              "const auto in_idx = cxx_diagrams::generation_indices<" <> field <> ">(gI1);\n" <>
+              "const double decay_mass = context_base(model).physical_mass<" <> field <> ">(in_idx);\n\n" <>
+              "auto particle_model = model;\n" <>
+              "if (run_to_decay_particle_scale) {\n" <>
+              TextFormatting`IndentText["particle_model.run_to(get_decay_scale(decay_mass));\n"] <>
+              "}\n\n" <>
+              "auto dec_model = create_decay_model(particle_model, decay_mass, " <>
                  CConversion`CreateCBoolValue @ MemberQ[
                     DeleteCases[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[], TreeMasses`GetChargedHiggsBoson[] /. Susyno`LieGroups`conj->Identity}, Null],
                     particle /. Susyno`LieGroups`conj->Identity
                  ] <> ");\n" <>
-              "context_base context {dec_model.get()};\n" <>
-              body;
-
-           body = IndentText["\nauto particle_model = model;\nif (run_to_decay_particle_scale) {\n" <>
-                  TextFormatting`IndentText[runToScale] <> "}\n\n" <> body ]<>
-                  If[MemberQ[Join[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}], particle],
-                  TextFormatting`IndentText["if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) || flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) || flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc)) {\n" <>
-                  TextFormatting`IndentText[
-                  "auto found = std::find_if(std::begin(neutral_higgs_effc), std::end(neutral_higgs_effc), [" <> If[particleDim > 1, "&gI1", ""] <> "](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == field_as_string<" <> ToString@particle <> ">({" <>
-                  If[particleDim > 1, "gI1", ""] <> "});});\n" <>
-                  "if (found == std::end(neutral_higgs_effc)) {\n" <>
-                  TextFormatting`IndentText[
-                     "problems.add_warning(field_as_string<" <> ToString@particle <> ">({" <> If[particleDim > 1, "gI1", ""] <> "}) + \": no effective couplings available\");\n"
-                  ] <>
-                  "}\n" <>
-                  "else {\n" <>
-                  TextFormatting`IndentText[
-                  "found->width = decays.get_total_width();\n" <>
-                  "found->mass = context.physical_mass<" <> ToString@particle <> ">({" <> If[particleDim > 1, "gI1", ""] <> "});\n" <>
-                  "found->calculate_undetected_br();\n" <>
-                  "found->set_two_body_widths(decays);\n" <>
-                  "found->CP = CP_property::" <> If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], "undefined", "even"], "odd"] <> ";\n" <>
-                  "found->pdgid = " <> ToString@particle <> "::pdgids.at(" <> If[particleDim > 1, "gI1", "0"] <> ");\n" <>
-                  "const auto _indices = concatenate(" <> StringRiffle[Table["typename cxx_diagrams::field_indices<" <> ToString@particle <> ">::type {" <> If[particleDim > 1, "gI1", ""] <> "}", {i, 4}], ", "] <> ");\n" <>
-                  "const auto h4vertex = Vertex<" <> StringRiffle[Table[ToString@particle, {i, 4}], ", "] <> ">::evaluate(_indices, context);\n" <>
-                  "found->lam = std::real(h4vertex.value());\n"
-                  ] <>
-                  "}\n"] <>
-                  "}\n"],
-                  ""
-                  ];
-           If[particleDim > 1,
-              body = LoopOverIndexCollection[body, {{"gI1", Utils`MathIndexToCPP@particleStart, particleDim}}] <> "\n";
-             ];
-           "void " <> CreateDecaysCalculationFunctionName[particle, "CLASSNAME"] <>
-           "()\n{\n"
-           <> body <> "\n}\n"
+              "context_base context {dec_model.get()};\n\n" <>
+              "auto& decays = decay_table.get_decays<" <> field <> ">(in_idx);\n" <>
+              StringJoin[CallPartialWidthCalculation /@ decayChannels] <>
+              If[MemberQ[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, particle],
+                 "\n" <> CreateNeutralHiggsEffectiveCouplings[particle],
+                 ""
+                ];
+           (* all generations except the Goldstone bosons *)
+           "void " <> CreateDecaysCalculationFunctionName[particle, "CLASSNAME"] <> "()\n{\n" <>
+           TextFormatting`IndentText[
+              "for (int gI1 = " <> field <> "::numberOfGoldstones; gI1 < " <> field <> "::numberOfGenerations; ++gI1) {\n" <>
+              TextFormatting`IndentText[body] <>
+              "}\n"
+           ] <>
+           "}\n"
           ];
 
 CreateDecaysCalculationFunctions[particleDecays_List] :=
@@ -2545,12 +2516,10 @@ CreateDecaysGetterFunctionName[particle_] :=
     "get_" <> CConversion`ToValidCSymbolString[particle] <> "_decays";
 
 CreateDecaysGetterFunction[particle_] :=
-    Module[{dim, body = ""},
-           dim = TreeMasses`GetDimension[particle];
-           body = "return decay_table." <> CreateDecayTableEntryGetterName[particle] <>
-                  "(" <> If[dim > 1, "i", ""] <> ");";
+    Module[{hasIndex = HasGenerationIndex[particle]},
            "const Decays_list& " <> CreateDecaysGetterFunctionName[particle] <> "(" <>
-           If[dim > 1, "int i", ""] <> ") const { " <> body <> " }"
+           If[hasIndex, "int i", ""] <> ") const { return decay_table." <>
+           CreateDecayTableEntryGetterName[particle] <> "(" <> If[hasIndex, "i", ""] <> "); }"
           ];
 
 CreateDecaysGetterFunctions[particles_List] :=
@@ -2559,84 +2528,29 @@ CreateDecaysGetterFunctions[particles_List] :=
 CreateDecayTableEntryGetterName[particle_] :=
     "get_" <> CConversion`ToValidCSymbolString[particle] <> "_decays";
 
-CreateDecayTableEntryGetterPrototype[particle_] :=
-    Module[{dim},
-           dim = TreeMasses`GetDimension[particle];
-           "Decays_list& " <> CreateDecayTableEntryGetterName[particle] <> "(" <>
-           If[dim > 1, "int", ""] <> ");"
+(* C++ type of a decaying field in the decay table, outside of the namespace of the fields *)
+CreateDecayTableFieldName[particle_] :=
+    CXXDiagrams`CXXNameOfField[particle, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"];
+
+(* getter of the decays of a particle in the decay table, with a generation index if
+   the field has several generations; the row is found by get_decays<Field>() *)
+CreateDecayTableEntryGetter[particle_, isConst:(True|False)] :=
+    Module[{field = CreateDecayTableFieldName[particle], hasIndex = HasGenerationIndex[particle]},
+           If[isConst, "const ", ""] <> "Decays_list& " <> CreateDecayTableEntryGetterName[particle] <>
+           "(" <> If[hasIndex, "int i", ""] <> ")" <> If[isConst, " const", ""] <> "\n{\n" <>
+           TextFormatting`IndentText[
+              "return get_decays<" <> field <> ">(cxx_diagrams::generation_indices<" <> field <> ">(" <>
+              If[hasIndex, "i", "0"] <> "));\n"] <>
+           "}"
           ];
 
-CreateDecayTableEntryConstGetterPrototype[particle_] :=
-    Module[{dim},
-           dim = TreeMasses`GetDimension[particle];
-           "const Decays_list& " <> CreateDecayTableEntryGetterName[particle] <> "(" <>
-           If[dim > 1, "int", ""] <> ") const;"
-          ];
+CreateDecayTableGetters[decayParticles_List] :=
+    Utils`StringJoinWithSeparator[(CreateDecayTableEntryGetter[#, False] <> "\n" <>
+                                   CreateDecayTableEntryGetter[#, True])& /@ decayParticles, "\n"];
 
-CreateDecayTableEntryGetterFunctionBody[particle_, rows_List] :=
-    Module[{i, dimWithoutGoldstones, dimWithGoldstones, idxName = "gI1", errMsg = "", body = ""},
-           dimWithoutGoldstones = TreeMasses`GetDimensionWithoutGoldstones[particle];
-           dimWithGoldstones = TreeMasses`GetDimension[particle];
-           If[dimWithoutGoldstones != Length[rows],
-              Print["Error: number of rows (", Length[rows], ") does not match size of"];
-              Print["    ", particle, " multiplet."];
-              Quit[1];
-             ];
-           If[dimWithGoldstones == 1,
-              body = "return decay_table[" <> ToString[rows[[1]]] <> "];\n";
-              ,
-              body = "switch (" <> idxName <> ") {\n";
-              For[i = dimWithGoldstones - dimWithoutGoldstones, i < dimWithGoldstones, i++,
-                  body = body <> "case " <> ToString[i] <> ": return decay_table[" <> ToString[rows[[i+1 - (dimWithGoldstones - dimWithoutGoldstones)]]] <> "]; break;\n";
-                 ];
-              body = body <> "}\n\n";
-              errMsg = "std::ostringstream sstr;\n" <>
-                       "sstr << \"invalid particle index \" << std::to_string(" <> idxName <> ") << '\\n';\n\n" <>
-                       "throw OutOfBoundsError(sstr.str());\n";
-              body = body <> errMsg;
-             ];
-           body
-          ];
-
-CreateDecayTableEntryGetterFunction[particle_, rows_List, scope_:"CLASSNAME"] :=
-    Module[{dim, body},
-           dim = TreeMasses`GetDimension[particle];
-           body = CreateDecayTableEntryGetterFunctionBody[particle, rows];
-           "Decays_list& " <> scope <> If[scope != "", "::", ""] <>
-           CreateDecayTableEntryGetterName[particle] <> "(" <>
-           If[dim > 1, "int gI1", ""] <> ")\n{\n" <>
-           TextFormatting`IndentText[body] <> "}"
-          ];
-
-CreateDecayTableEntryConstGetterFunction[particle_, rows_List, scope_:"CLASSNAME"] :=
-    Module[{dim, body},
-           dim = TreeMasses`GetDimension[particle];
-           body = CreateDecayTableEntryGetterFunctionBody[particle, rows];
-           "const Decays_list& " <> scope <> If[scope != "", "::", ""] <>
-           CreateDecayTableEntryGetterName[particle] <> "(" <>
-           If[dim > 1, "int gI1", ""] <> ") const\n{\n" <>
-           TextFormatting`IndentText[body] <> "}"
-          ];
-
-CreateDecayTableEntryGetterFunction[particle_, row_Integer, scope_:"CLASSNAME"] :=
-    CreateDecayTableEntryGetterFunction[particle, {row}, scope];
-
-CreateDecayTableEntryConstGetterFunction[particle_, row_Integer, scope_:"CLASSNAME"] :=
-    CreateDecayTableEntryConstGetterFunction[particle, {row}, scope];
-
-CreateDecayTableGetterPrototypes[decayParticles_List] :=
-    Utils`StringJoinWithSeparator[(CreateDecayTableEntryGetterPrototype[#] <> "\n" <>
-                                   CreateDecayTableEntryConstGetterPrototype[#])& /@ decayParticles, "\n"];
-
-CreateDecayTableGetterFunctions[decayParticles_List, scope_:"CLASSNAME"] :=
-    Module[{dims, offsets, rowAssignments, defs = ""},
-           dims = TreeMasses`GetDimensionWithoutGoldstones /@ decayParticles;
-           offsets = If[Length[dims] == 1, {0}, Join[{0}, Accumulate[dims[[1;;-1]]]]];
-           rowAssignments = MapIndexed[{decayParticles[[First[#2]]], Table[offsets[[First[#2]]] + i, {i, 0, #1 - 1}]}&, dims];
-           defs = (CreateDecayTableEntryGetterFunction[#[[1]], #[[2]], scope] <> "\n\n" <>
-                   CreateDecayTableEntryConstGetterFunction[#[[1]], #[[2]], scope])& /@ rowAssignments;
-           Utils`StringJoinWithSeparator[defs, "\n"]
-          ];
+(* decaying fields, in the order of their rows in the decay table *)
+CreateDecayTableFields[decayParticles_List] :=
+    StringRiffle[CreateDecayTableFieldName /@ decayParticles, ", "];
 
 CreateDecayTableInitialization[decayParticles_List] :=
     Module[{i, dims, dimsWithoutGoldstones, starts, pdgCodes, initializerList = ""},
