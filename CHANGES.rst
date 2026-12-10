@@ -361,6 +361,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with real parameters that set the
+  Yukawa couplings from the CKM matrix of the input (``CKM`` in the
+  model file, e.g. ``{Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / v}`` in
+  S3 and MRSSM2), the real part of the complex CKM matrix was
+  used, which isn't unitary.  With the CP phase of the input (etabar =
+  0.34 in the shipped inputs) the CKM matrix of the output had |V_ub| =
+  2.2e-3 instead of 3.99e-3, and V_td was wrong too, which affects
+  flavour observables with b -> d transitions and B_d mixing.  These
+  models now use the real CKM matrix, with the phase delta replaced by
+  0 or pi (with a warning), as for the PMNS matrix.
+
 * [commit XXXXXXXXX]: In models with complex parameters whose SARAH
   model declares the charged Higgs mixing matrix ZP real (e.g.
   CMSSMCKM, and the models based on SARAH's MSSM or NMSSM without
