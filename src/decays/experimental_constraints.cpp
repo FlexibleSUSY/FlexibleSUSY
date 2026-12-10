@@ -39,12 +39,20 @@
 #include <boost/math/distributions/chi_squared.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <map>
+#include <optional>
 #include <random>
+#include <string>
 #include <system_error>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 #ifdef ENABLE_HIGGSTOOLS
 #include "Higgs/Predictions.hpp"
@@ -94,8 +102,80 @@ constexpr double relMassError = 0.03;
 // Ref. model for computing brs and xsections on the HiggsTools side
 constexpr auto refModel = HP::ReferenceModel::SMHiggsInterp;
 
-double minChi2SM_hs(const double mhSM, std::string const& higgssignals_dataset) {
-   const auto signals = Higgs::Signals {higgssignals_dataset};
+// Loading a dataset takes much longer than evaluating it (HBDataSet 1.7:
+// 0.5 s vs. 2 ms), so the datasets are loaded once per path and kept
+// for the lifetime of the process, which matters when the constraints
+// are calculated for many points through the Mathematica or Python
+// interface.  Changes of the dataset files after the first call are
+// therefore not seen.
+
+/// decay of a neutral Higgs boson into another one and a Z boson
+/// (chain_Z), or into two of them, by their names
+struct Decay_into_higgs_bosons {
+   bool chain_Z{};
+   std::string daughter1;
+   std::string daughter2;
+   bool operator<(Decay_into_higgs_bosons const& other) const
+   {
+      return std::tie(chain_Z, daughter1, daughter2) <
+             std::tie(other.chain_Z, other.daughter1, other.daughter2);
+   }
+};
+
+/// the partial widths of the decays of el into the Higgs bosons of
+/// the list (both charge-conjugate final states summed up), which
+/// HiggsTools takes as widths, as it has no effective couplings for them
+std::map<Decay_into_higgs_bosons, double>
+decays_into_higgs_bosons(NeutralHiggsEffectiveCouplings const& el,
+                         EffectiveCoupling_list const& states)
+{
+   constexpr int Z_pdg = 23;
+
+   const auto find_state = [&states](int pdgid) -> std::optional<std::string> {
+      for (auto const& state : states) {
+         if (state.pdgid != 0 && state.pdgid == std::abs(pdgid)) {
+            return state.particle;
+         }
+      }
+      return std::nullopt;
+   };
+
+   std::map<Decay_into_higgs_bosons, double> decays;
+   for (auto const& [pids, width] : el.two_body_widths) {
+      const auto state0 = find_state(pids[0]);
+      const auto state1 = find_state(pids[1]);
+      if (state0 && state1) {
+         const auto names = std::minmax(*state0, *state1);
+         decays[{.chain_Z = false,
+                 .daughter1 = names.first,
+                 .daughter2 = names.second}] += width;
+      } else if (state0 && std::abs(pids[1]) == Z_pdg) {
+         decays[{.chain_Z = true, .daughter1 = *state0}] += width;
+      } else if (state1 && std::abs(pids[0]) == Z_pdg) {
+         decays[{.chain_Z = true, .daughter1 = *state1}] += width;
+      }
+   }
+   return decays;
+}
+
+const Higgs::Bounds& get_higgsbounds(std::string const& higgsbounds_dataset)
+{
+   static std::map<std::string, Higgs::Bounds> bounds;
+   return bounds.try_emplace(higgsbounds_dataset, higgsbounds_dataset)
+      .first->second;
+}
+
+const Higgs::Signals& get_higgssignals(std::string const& higgssignals_dataset)
+{
+   static std::map<std::string, Higgs::Signals> signals;
+   return signals.try_emplace(higgssignals_dataset, higgssignals_dataset)
+      .first->second;
+}
+
+double calculate_minChi2SM_hs(const double mhSM,
+                              std::string const& higgssignals_dataset)
+{
+   const auto& signals = get_higgssignals(higgssignals_dataset);
 
    auto pred = Higgs::Predictions();
    auto& s = pred.addParticle(HP::BsmParticle("hSM", HP::ECharge::neutral, HP::CP::even));
@@ -109,27 +189,42 @@ double minChi2SM_hs(const double mhSM, std::string const& higgssignals_dataset) 
    );
    return signals(pred);
 }
+
+/// chi^2 of the SM, which depends only on the Higgs mass and the dataset
+double minChi2SM_hs(const double mhSM, std::string const& higgssignals_dataset)
+{
+   static std::map<std::pair<std::string, double>, double> chi2;
+   const auto key = std::make_pair(higgssignals_dataset, mhSM);
+   const auto it = chi2.find(key);
+   if (it != chi2.end()) {
+      return it->second;
+   }
+   const double result = calculate_minChi2SM_hs(mhSM, higgssignals_dataset);
+   chi2.emplace(key, result);
+   return result;
+}
 #endif
 
 #ifdef ENABLE_LILITH
-double minChi2SM_lilith(const double mhSM, bool cpEvenHiggs, const std::string& lilithdb) {
-
-// Lilith fails in LO precision when ZZ = 1
-// added tiny offset
-
+/// -2 log(L) of the SM Higgs boson with mass mhSM. It is calculated in the
+/// BEST-QCD precision, whatever the precision of the BSM states: with all
+/// reduced couplings equal to 1, LO changes it only by about 2e-7.
+double minChi2SM_lilith(const double mhSM, const std::string& lilithdb)
+{
    const std::string XMLinputstring =
       R"(<?xml version="1.0"?>
 <lilithinput>
 <reducedcouplings part="h">
-<mass>)" + std::to_string(mhSM) + R"(</mass>
+<mass>)" +
+      std::to_string(mhSM) + R"(</mass>
 <C to="gammagamma">1.0</C>
 <C to="Zgamma">1.0</C>
 <C to="gg">1.0</C>
 <C to="WW">1.0</C>
-<C to="ZZ">1.00001</C>
+<C to="ZZ">1.0</C>
 <C to="ff" part="re">1.0</C>
 <C to="ff" part="im">0.0</C>
-<precision>)" + (cpEvenHiggs ? "BEST-QCD" : "LO") + R"(</precision>
+<precision>BEST-QCD</precision>
 <extraBR>
 <BR to="invisible">0.0</BR>
 <BR to="undetected">0.0</BR>
@@ -251,6 +346,38 @@ void set_sm_lambda_to_match_bsm_mh(standard_model::Standard_model& sm, double ma
 
 
 }
+#ifdef ENABLE_LILITH
+/**
+ * Returns the couplings to Z and W, as written to Lilith's input.
+ *
+ * In the LO precision, Lilith 2 fails with "KeyError: 'VBF13'" if the
+ * couplings differ by less than 1e-6: then it sets the VBF coupling to
+ * C_W, but loads the form factors of the 13 TeV VBF coupling only if the
+ * VBF coupling is missing. The couplings are therefore moved apart by
+ * 1e-6 each, which changes the result by O(1e-6) relative.
+ *
+ * @param CZ coupling to Z
+ * @param CW coupling to W
+ * @param is_LO whether Lilith is called in the LO precision
+ * @return couplings to Z and W as strings
+ */
+std::pair<std::string, std::string>
+lilith_vector_boson_couplings(double CZ, double CW, bool is_LO)
+{
+   std::string sZ = std::to_string(CZ);
+   std::string sW = std::to_string(CW);
+
+   // compare the values Lilith reads, rounded to 6 digits
+   if (is_LO && std::abs(std::stod(sW) - std::stod(sZ)) < 1.5e-6) {
+      const double C = std::stod(sW);
+      sZ = std::to_string(C - 1e-6);
+      sW = std::to_string(C + 1e-6);
+   }
+
+   return {sZ, sW};
+}
+#endif
+
 } // anonymous
 
 double chi2_to_pval(double chi2BSM, double chi2SM, int d) {
@@ -330,20 +457,9 @@ EffectiveCoupling_list get_normalized_effective_couplings(
 }
 
 #ifdef ENABLE_HIGGSTOOLS
-std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, double, std::string>>> call_higgstools(
-   EffectiveCoupling_list const& bsm_input,
-   Physical_input const& physical_input,
-   std::string const& higgsbounds_dataset, std::string const& higgssignals_dataset) {
-
-   // check location of databases
-   // HiggsBounds
-   if (higgsbounds_dataset.empty()) {
-      throw SetupError("Need to specify location of HiggsBounds database");
-   }
-
-   auto pred = Higgs::Predictions();
-   namespace HP = Higgs::predictions;
-
+void fill_higgstools_predictions(HP::Predictions& pred,
+                                 EffectiveCoupling_list const& bsm_input)
+{
    for (auto const& el : bsm_input) {
       auto effc = HP::NeutralEffectiveCouplings {};
       auto& s = pred.addParticle(HP::BsmParticle(
@@ -382,14 +498,47 @@ std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, doub
 
       // Higgs to LSP decay (if model contains one)
       s.setDecayWidth(HP::Decay::directInv, el.invWidth);
-
-      // all remaining partial widths
-      s.setDecayWidth("Undetected", "Undetected", el.get_undetected_width());
    }
+
+   // decays into other Higgs bosons, set after all states are added;
+   // the remaining partial widths are undetected
+   for (auto const& el : bsm_input) {
+      auto& s = pred.particle(el.particle);
+      double undetected_width = el.get_undetected_width();
+      for (auto const& [decay, width] :
+           decays_into_higgs_bosons(el, bsm_input)) {
+         if (decay.chain_Z) {
+            s.setDecayWidth(HP::ChainDecay::Z, decay.daughter1, width);
+         } else {
+            s.setDecayWidth(decay.daughter1, decay.daughter2, width);
+         }
+         undetected_width -= width;
+      }
+      s.setDecayWidth("Undetected", "Undetected",
+                      std::max(undetected_width, 0.));
+   }
+}
+
+std::tuple<std::optional<SignalResult>,
+           std::vector<std::tuple<int, double, double, std::string>>>
+call_higgstools(EffectiveCoupling_list const& bsm_input,
+                Physical_input const& physical_input,
+                std::string const& higgsbounds_dataset,
+                std::string const& higgssignals_dataset)
+{
+
+   // check location of databases
+   // HiggsBounds
+   if (higgsbounds_dataset.empty()) {
+      throw SetupError("Need to specify location of HiggsBounds database");
+   }
+
+   auto pred = Higgs::Predictions();
+   fill_higgstools_predictions(pred, bsm_input);
 
    std::vector<std::tuple<int, double, double, std::string>> hb_return {};
    if (path_exists(higgsbounds_dataset)) {
-      auto bounds = Higgs::Bounds {higgsbounds_dataset};
+      const auto& bounds = get_higgsbounds(higgsbounds_dataset);
       auto hbResult = bounds(pred);
       for (auto const& _hb: hbResult.selectedLimits) {
          auto found = std::find_if(
@@ -406,7 +555,7 @@ std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, doub
 
    std::optional<SignalResult> hs_return;
    if (path_exists(higgssignals_dataset)) {
-      const auto signals = Higgs::Signals {higgssignals_dataset};
+      const auto& signals = get_higgssignals(higgssignals_dataset);
       const double hs_chisq = signals(pred);
       const double mhSMref = physical_input.get(Physical_input::mh_pole);
       const double smChi2 = minChi2SM_hs(mhSMref, higgssignals_dataset);
@@ -437,15 +586,7 @@ std::optional<SignalResult> call_lilith(
       return el.mass >= 123.0 && el.mass <= 128.0 && el.width != 0.;
    };
 
-   bool higgs_in_range = false;
-   bool cpEvenHiggs = false;
-   for (auto const& el : bsm_input) {
-      if (use_in_lilith(el)) {
-         higgs_in_range = true;
-         cpEvenHiggs = (el.CP == CP_property::even);
-      }
-   }
-   if (!higgs_in_range) {
+   if (std::none_of(bsm_input.begin(), bsm_input.end(), use_in_lilith)) {
       return std::nullopt;
    }
 
@@ -469,8 +610,11 @@ std::optional<SignalResult> call_lilith(
       XMLinputstring += "<C to=\"gg\">" + std::to_string(el.gg.second) + "</C>\n";
 
       // massive gauge bosons
-      XMLinputstring += "<C to=\"ZZ\">" + std::to_string(el.ZZ.second) + "</C>\n";
-      XMLinputstring += "<C to=\"WW\">" + std::to_string(el.WW.second) + "</C>\n";
+      const bool is_LO = el.CP != CP_property::even;
+      const auto [CZ, CW] =
+         lilith_vector_boson_couplings(el.ZZ.second, el.WW.second, is_LO);
+      XMLinputstring += "<C to=\"ZZ\">" + CZ + "</C>\n";
+      XMLinputstring += "<C to=\"WW\">" + CW + "</C>\n";
 
       // fermions
       // tt
@@ -490,8 +634,7 @@ std::optional<SignalResult> call_lilith(
       XMLinputstring += "<C to=\"mumu\" part=\"im\">" + std::to_string(std::imag(el.mumu.second)) + "</C>\n";
 
       // in the BEST-QCD mode, only the real part of the coupling is taken into account (see 1502.04138)
-      const std::string orderAsStr =
-         (el.CP == CP_property::even ? "BEST-QCD" : "LO");
+      const std::string orderAsStr = is_LO ? "LO" : "BEST-QCD";
       XMLinputstring += "<precision>" + orderAsStr + "</precision>\n";
 
       const double BRinv = el.invWidth/el.width;
@@ -529,7 +672,7 @@ std::optional<SignalResult> call_lilith(
     // getting ndf
     const std::size_t exp_ndf = static_cast<std::size_t>(lilith_exp_ndf(lilithcalc));
     const double mhSMref = physical_input.get(Physical_input::mh_pole);
-    const double sm_likelihood = minChi2SM_lilith(mhSMref, cpEvenHiggs, lilith_db);
+    const double sm_likelihood = minChi2SM_lilith(mhSMref, lilith_db);
 
     const double pvalue1d = chi2_to_pval(my_likelihood, sm_likelihood, 1);
     const double pvalue2d = chi2_to_pval(my_likelihood, sm_likelihood, 2);

@@ -93,6 +93,8 @@ LIBFLEXI_HDR := \
 		$(DIR)/cxx_qft/vertices.hpp \
 		$(DIR)/database.hpp \
 		$(DIR)/decays/decay.hpp \
+		$(DIR)/decays/decay_channel.hpp \
+		$(DIR)/decays/decay_table_row.hpp \
 		$(DIR)/decays/decay_amplitudes.hpp \
 		$(DIR)/decays/decay_functions.hpp \
 		$(DIR)/decays/flexibledecay_problems.hpp \
@@ -236,11 +238,15 @@ LIBFLEXI_HDR += \
 
 FUTI := $(DIR)/libfortran_utils
 
-$(DIR)/fortran_utils.hpp $(DIR)/fortran_utils.cpp : $(FUTI).a
-
 $(FUTI).a : $(FUTI).o
 	$(Q)$(MSG)
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(FUTI).o
+
+# configure puts the absolute path of the library into FUTILIBS, a
+# prerequisite of executables.  Make it an alias of the relative name,
+# so that make, including `make -n', sees that the executables are out
+# of date when the library is rebuilt.
+$(ABSBASEDIR)/$(FUTI).a : $(FUTI).a ;
 
 $(FUTI).o : $(FUTI).f90
 	$(Q)$(MSG)
@@ -292,11 +298,12 @@ LIBFLEXI_HDR += \
 
 COLLWRAP := $(LOOP_DIR)/libcollier_wrapper
 
-$(LOOP_HDR) $(LOOP_SRC) : $(COLLWRAP).a
-
 $(COLLWRAP).a : $(COLLWRAP).o
 	$(Q)$(MSG)
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(COLLWRAP).o
+
+# alias of the absolute path in LOOPFUNCLIBS (see FUTI above)
+$(ABSBASEDIR)/$(COLLWRAP).a : $(COLLWRAP).a ;
 
 $(COLLWRAP).o : $(COLLWRAP).f90
 	$(Q)$(MSG)
@@ -395,3 +402,7 @@ endif
 
 ALLDEP += $(LIBFLEXI_DEP)
 ALLLIB += $(LIBFLEXI)
+
+# The Fortran libraries are only needed for linking (every link rule has
+# them as prerequisites), so they are compiled after the code generation.
+ALLLIB += $(filter %.a,$(LIBAUX))

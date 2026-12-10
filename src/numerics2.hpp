@@ -25,6 +25,7 @@
 #include <limits>
 #include <cstddef>
 #include <cstdlib>
+#include <span>
 #include <type_traits>
 #include <concepts>
 
@@ -135,24 +136,8 @@ bool is_equal_rel(T a, T b, T prec = std::numeric_limits<T>::epsilon()) noexcept
 }
 
 
-/// returns true if all array elements are finite
-bool is_finite(const double*, long) noexcept;
-
-
-/// returns true if all array elements are finite
-template <typename T, std::size_t N>
-bool is_finite(const T (&v)[N]) noexcept
-{
-   return is_finite(&v[0], N);
-}
-
-
-/// returns true if all array elements are finite
-template <typename T, std::size_t N>
-bool is_finite(const std::array<T, N>& v) noexcept
-{
-   return is_finite(&v[0], N);
-}
+/// returns true if all elements are finite
+bool is_finite(std::span<const double>) noexcept;
 
 
 /// fast implementation of complex logarithm

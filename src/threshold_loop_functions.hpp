@@ -85,8 +85,6 @@ double D1F2(double) TCFATTR;
 double D1F3(double) TCFATTR;
 double D1F4(double) TCFATTR;
 double D1F5(double) TCFATTR;
-double D1F6(double) TCFATTR;
-double D1F7(double) TCFATTR;
 double D1f(double) TCFATTR;
 double D1g(double) TCFATTR;
 double D1f1(double) TCFATTR;
@@ -106,11 +104,6 @@ double D01f8(double, double) TCFATTR;
 
 double D2F1(double) TCFATTR;
 double D2F2(double) TCFATTR;
-double D2F3(double) TCFATTR;
-double D2F4(double) TCFATTR;
-double D2F5(double) TCFATTR;
-double D2F6(double) TCFATTR;
-double D2F7(double) TCFATTR;
 
 /// \f$I_{abc}(a,b,c)\f$ (arguments are interpreted as unsquared)
 double Iabc(double, double, double) TCFATTR;

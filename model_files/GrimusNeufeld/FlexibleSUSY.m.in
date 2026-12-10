@@ -54,7 +54,7 @@ FSAuxiliaryParameterInfo = {
 };
 
 TreeLevelEWSBSolution = List @@@ {
-  M112 -> - (Lambda1 * v^3 + 2 * tadpole[1]) / (2 * v)
+  M112 -> - (Lambda1 * v^3 - 2 * tadpole[1]) / (2 * v)
 };
 
 EWSBOutputParameters = {M112};
@@ -143,6 +143,11 @@ Module[{mA2, mH2, B0, m32, negativeRegionQ, sign, Lam,
 LowScale = LowEnergyConstant[MZ];
 
 LowScaleFirstGuess = LowEnergyConstant[MZ];
+
+(* The weak mixing angle can't be calculated from G_F (Delta r):
+   FlexibleSUSY's Delta r supports only the 3 light neutrinos of the SM,
+   this model has 4 neutrino mass eigenstates. *)
+FSWeakMixingAngleInput = FSMassW;
 
 InitialGuessAtLowScale = {
   {v, LowEnergyConstant[vev]},

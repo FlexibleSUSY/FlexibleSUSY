@@ -73,9 +73,12 @@ InitialGuessAtLowScale = {
    {vd, LowEnergyConstant[vev] Cos[ArcTan[TanBeta]]},
    {vu, LowEnergyConstant[vev] Sin[ArcTan[TanBeta]]},
    {\[Lambda], LambdaInput},
-   {\[Kappa], 0.1},
-   {vS, 1000},
-   {m0Sq, LowEnergyConstant[MZ]^2},
+   (* scaled to the inputs (mu_eff = lambda vS/Sqrt[2] ~ m12), with
+      the requested sign of vS: the EWSB equations have several
+      solutions, and a fixed guess misses the valid one at most points *)
+   {\[Kappa], LambdaInput / 3},
+   {vS, Sign[vS] Sqrt[2] m12 / Max[Abs[LambdaInput], 10^-3]},
+   {m0Sq, m12^2},
    {Yu, Automatic},
    {Yd, Automatic},
    {Ye, Automatic}

@@ -140,6 +140,11 @@ GetMassOfUnmixedParticle::usage="returns mass of unmixed particle";
 GetMassType::usage="returns mass array type of particle";
 GetMassMatrixType::usage="returns mass matrix type of particle";
 GetMixingMatrixType::usage="returns mixing matrix type of particle";
+IsMixingMatrixAssumedReal::usage="returns True if the mixing matrix of
+the given complex scalar is declared real in SARAH (e.g. the charged
+Higgs mixing matrix ZP), so that the vertices contain it without
+complex conjugation.  FlexibleSUSY then stores it as a real matrix and
+obtains it from the real part of the mass matrix.";
 
 ReplaceDependencies::usage="returs expression with dependencies
 (ThetaW etc.) replaced by the user-defined expressions (";
@@ -808,6 +813,8 @@ GetMixingMatrixType[massMatrix_TreeMasses`FSMassMatrix] :=
                  type = CConversion`realScalarCType;,
                  IsScalar[eigenstate] && Parameters`AllModelParametersAreReal[],
                  type = CConversion`realScalarCType;,
+                 IsMixingMatrixAssumedReal[eigenstate],
+                 type = CConversion`realScalarCType;,
                  IsVector[eigenstate],
                  type = CConversion`realScalarCType;,
                  True,
@@ -967,7 +974,7 @@ DeleteDuplicateSinglets[massMatrices_List] :=
           ];
 
 GetIntermediateMassMatrices[massMatrices_List] :=
-    Module[{intermediatePars, massEigenstates},
+    Module[{intermediatePars, massEigenstates, CreateMMs},
            CreateMMs[{massEigenstate_, mixingMatrix_}] :=
                Module[{massMatrix},
                       If[Head[massEigenstate] === List,
@@ -1148,7 +1155,7 @@ CreateFieldClassName[Susyno`LieGroups`conj[p_], OptionsPattern[{prefixNamespace 
     "typename field_traits::conj<" <> CreateFieldClassName[p, prefixNamespace -> OptionValue[prefixNamespace]] <> ">::type";
 
 FillSpectrumVector[particles_List] :=
-    Module[{par, parStr, massStr, latexName, result = ""},
+    Module[{i, par, parStr, massStr, latexName, result = ""},
            For[i = 1, i <= Length[particles], i++,
                par = particles[[i]];
                parStr = CConversion`ToValidCSymbolString[par];
@@ -1614,7 +1621,33 @@ fs_svd(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ", " <> V <> ");"] <> "
 #endif
 ";
 
-CallDiagonalizationFunction[particle_, matrix_String, eigenvalue_String, U_String, function_String] :=
+(* True for a complex scalar whose mixing matrix SARAH declares real
+   (Real -> True, e.g. ZP in SARAH's global parameters.m).  SARAH then
+   writes the vertices without conj() of this matrix, which is only
+   correct for a real matrix, whose rows have no arbitrary phases. *)
+IsMixingMatrixAssumedReal[_List] := False;
+
+IsMixingMatrixAssumedReal[particle_] :=
+    Module[{p = CConversion`GetHead[particle], mix},
+           If[Parameters`AllModelParametersAreReal[] || !IsComplexScalar[p],
+              Return[False]];
+           mix = FindMixingMatrixSymbolFor[p];
+           Head[mix] === Symbol && MemberQ[SARAH`realVar, mix]
+          ];
+
+(* The mass matrix of a particle with a real mixing matrix (see
+   IsMixingMatrixAssumedReal) is diagonalized through its real part.
+   The particle is flagged with an imprecise mass if the imaginary part
+   is not negligible. *)
+FlagLargeImaginaryPart[particle_, matrix_String] :=
+    "if (has_large_imaginary_part(" <> matrix <> ", precision)) {\n" <>
+    IndentText["problems.flag_bad_mass(" <> FlexibleSUSY`FSModelName <> "_info::" <>
+               CConversion`ToValidCSymbolString[CConversion`GetHead[particle]] <> ");"] <>
+    "\n}\n";
+
+CallDiagonalizationFunction[particle_, matrixArg_String, eigenvalue_String, U_String, function_String] :=
+Module[{assumedReal = IsMixingMatrixAssumedReal[particle], matrix = matrixArg},
+If[assumedReal, matrix = "Re(" <> matrixArg <> ")"];
 "#ifdef CHECK_EIGENVALUE_ERROR
 " <> IndentText[
 "double eigenvalue_error;
@@ -1623,10 +1656,12 @@ CallDiagonalizationFunction[particle_, matrix_String, eigenvalue_String, U_Strin
 ] <> "#else
 " <> IndentText["\n" <> function <> "(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ");\n"
 ] <> "#endif\n" <>
+IndentText[If[assumedReal, FlagLargeImaginaryPart[particle, matrixArg], ""]] <>
 IndentText[
     If[IsVector[particle], U <> ".transposeInPlace();\n", ""] <>
 "normalize_to_interval(" <> U <> ");"
-] <> "\n";
+] <> "\n"
+];
 
 CallDiagonalizeSymmetricFunction[particle_, matrix_String, eigenvector_String, U_String] :=
     CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_symmetric"];
@@ -1654,7 +1689,7 @@ AssignVectorBosonMassesFrom[eigenVector_] := "";
 CreateDiagonalizationFunction[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
     Module[{dim, body, result, U = "", V = "", dimStr = "", ev, evMap, particle, k,
             diagFunctionStr, matrixType, matrixElementType, vectorType,
-            OneDimMappingPre = "", OneDimMappingPost = ""},
+            OneDimMappingPre = "", OneDimMappingPost = "", matrixSymbol},
            dim = Length[matrix];
            dimStr = ToString[dim];
            particle = CConversion`ToValidCSymbolString[CConversion`GetHead[MakeESSymbol[eigenVector]]];
@@ -2194,7 +2229,7 @@ CountNumberOfMasses[mass_] :=
 
 CreateMixingMatrixArrayGetterSetter[masses_List, offset_Integer, func_] :=
     Module[{display = "", paramCount = 0, name = "", mass,
-            i, assignment = "", nAssignments = 0, CreateMixingAssignment},
+            i, mix, assignment = "", nAssignments = 0, CreateMixingAssignment},
            CreateMixingAssignment[mix_ /; mix === Null, _, _] := {"", 0};
            CreateMixingAssignment[{mix1_, mix2_}, paramCount_, type_] :=
                Module[{assignment, nAssignments, a, n},

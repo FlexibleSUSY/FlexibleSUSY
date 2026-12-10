@@ -38,6 +38,7 @@
 #include "decays/flexibledecay_settings.hpp"
 #include "decays/decay_amplitudes.hpp"
 #include "decays/decay.hpp"
+#include "decays/decay_channel.hpp"
 #include "logger.hpp"
 #include "lowe.h"
 #include "physical_input.hpp"
@@ -122,6 +123,11 @@ private:
 
    standard_model::Standard_model const& get_initialised_sm();
    double get_decay_scale(double) const;
+   /// model whose masses and couplings are used in the decays of a
+   /// particle with the given mass
+   std::unique_ptr<@ModelName@_mass_eigenstates_interface> create_decay_model(
+      @ModelName@_mass_eigenstates& particle_model, double decay_mass,
+      bool is_higgs);
 
    template<typename FieldIn, typename FieldOut1, typename FieldOut2>
    double amplitude_squared(@ModelName@_cxx_diagrams::context_base const& context,

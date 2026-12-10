@@ -18,7 +18,7 @@ ccmssm_output="$BASEDIR/test_cCMSSM_cCMSSM.out.spc"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd=`command -v numdiff`
+numdiff_cmd="$UTILSDIR/numdiff.sh"
 cmssm_exe="$BASEDIR/../models/CMSSM/run_CMSSM.x"
 ccmssm_exe="$BASEDIR/../models/cCMSSM/run_cCMSSM.x"
 
@@ -28,10 +28,6 @@ if [ -z "$sed_cmd" ]; then
 fi
 if [ -z "$awk_cmd" ]; then
     echo "Error: awk command not found"
-    exit 1
-fi
-if [ -z "$numdiff_cmd" ]; then
-    echo "Error: numdiff command not found"
     exit 1
 fi
 if test ! -x "$cmssm_exe"; then

@@ -77,7 +77,8 @@ Derived div_safe(
 
 /**
  * Returns true when two objects are element-wise equal up to a
- * relative precision \a eps.
+ * relative precision \a eps.  Elements that are NaN or infinite are
+ * never equal.
  *
  * @param a first object
  * @param b second object
@@ -97,7 +98,8 @@ bool is_equal_rel(const Eigen::PlainObjectBase<Derived>& a,
       const auto ai = a.data()[i];
       const auto bi = b.data()[i];
       const auto max = std::max(std::abs(ai), std::abs(bi));
-      if (std::abs(ai - bi) >= eps*(1 + max)) {
+      // written with < so that NaN and inf compare unequal
+      if (!(std::abs(ai - bi) < eps * (1 + max))) {
          return false;
       }
    }
@@ -176,6 +178,28 @@ void normalize_to_interval(Eigen::Matrix<std::complex<double>,M,N>& m, double ma
       if (std::abs(data[i]) > max_mag)
          data[i] = std::polar(max_mag, std::arg(data[i]));
    }
+}
+
+/**
+ * Returns true if the largest magnitude of the imaginary parts of the
+ * elements of the matrix exceeds rel_tol times the largest magnitude
+ * of its elements.
+ *
+ * Used for mass matrices that are diagonalized through their real
+ * part, because the model assumes a real mixing matrix.
+ *
+ * @param m matrix
+ * @param rel_tol relative tolerance
+ */
+template <class Derived>
+bool has_large_imaginary_part(const Eigen::MatrixBase<Derived>& m,
+                              double rel_tol)
+{
+   if (m.size() == 0) {
+      return false;
+   }
+   const double max_imag = m.imag().cwiseAbs().maxCoeff();
+   return max_imag > 0. && max_imag > rel_tol * m.cwiseAbs().maxCoeff();
 }
 
 namespace {

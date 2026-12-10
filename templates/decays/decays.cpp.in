@@ -104,11 +104,67 @@ double CLASSNAME::get_decay_scale(double mass) const
    return std::max(mass, qedqcd.displayPoleMZ());
 }
 
+/**
+ * Creates the model whose masses and couplings are used in the decays of
+ * a particle.
+ *
+ * @param particle_model model at the decay scale of the particle
+ * @param decay_mass physical mass of the decaying particle
+ * @param is_higgs whether the decaying particle is a Higgs boson, whose
+ * decays can use the pole Higgs mixing matrices (FlexibleDecay[9])
+ */
+std::unique_ptr<@ModelName@_mass_eigenstates_interface> CLASSNAME::create_decay_model(
+   @ModelName@_mass_eigenstates& particle_model, double decay_mass, bool is_higgs)
+{
+   const int flag = 1;
+   switch (flag) {
+   case 1: {
+      auto dm = std::make_unique<@ModelName@_mass_eigenstates_decoupling_scheme>(
+         particle_model.get_input());
+      if (is_higgs) {
+         dm->set_use_pole_higgs_mixings(
+            flexibledecay_settings.get(FlexibleDecay_settings::use_pole_higgs_mixings) != 0.0);
+      }
+      // fill_from BSM model has to be called before fill_from SM
+      // both calls are required
+      dm->fill_from(particle_model);
+      standard_model::Standard_model sm = get_initialised_sm();
+      // set loop level for RGE running to match RGE setting
+      // of BSM model
+      sm.set_loops(particle_model.get_loops());
+      if (run_to_decay_particle_scale) {
+         sm.run_to(get_decay_scale(decay_mass));
+      }
+      sm.solve_ewsb_tree_level();
+      sm.calculate_DRbar_masses();
+      dm->fill_from(sm);
+      return dm;
+   }
+   case 2: {
+      particle_model.solve_ewsb_tree_level();
+      particle_model.calculate_DRbar_masses();
+      // decoupling scheme automatically reorders Goldstones to first
+      // positions in tree-level mass and mixing matrices. The
+      // non-decoupled model does not.
+      particle_model.reorder_DRbar_masses();
+      return std::make_unique<@ModelName@_mass_eigenstates>(particle_model);
+   }
+   default:
+      throw SetupError("flag value is not supported");
+   }
+}
+
 void CLASSNAME::calculate_decays()
 {
    // start from scratch, so that a repeated calculation doesn't add
    // up effective couplings or undetected widths
    clear();
+
+   if (!loop_library_for_loop_decays()) {
+      problems.add_warning(
+         "loop-induced decays not calculated: they need COLLIER or LoopTools "
+         "(FlexibleSUSY[31] = 1 or 2)");
+   }
 
 try {
    // initialise the SM before the decays of the particles are

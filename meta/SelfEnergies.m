@@ -285,7 +285,7 @@ AppendFieldIndices[lst_List, idx__] :=
    therefore not be accessed in the form Glu(gO2).
  *)
 Remove1DimensionalFieldIndices[lst_List] :=
-    Module[{k, fields, result = lst},
+    Module[{i, k, fields, result = lst},
            For[k = 1, k <= Length[result], k++,
                fields = GetField[result[[k]]] /. {f__}[_] :> {f};
                For[i = 1, i <= Length[fields], i++,
@@ -801,7 +801,7 @@ Utils`MakeUnknownInputDefinition[TabulateCalls];
 
 CreateNPointFunctions[nPointFunctions_List, vertexRules_List] :=
     Module[{prototypes = "", defs = "", vertexFunctionNames = {}, prototype, def,
-            relevantVertexRules, derivatives, pSq, terms, couplingHeads},
+            relevantVertexRules, derivatives, pSq, terms, couplingHeads, k},
            (* create coupling functions for all vertices in the list *)
            Print["Converting vertex functions ..."];
            (* extract vertex rules needed for the given nPointFunctions *)
@@ -991,7 +991,7 @@ return tadpole_2l;"
 GetTwoLoopTadpoleCorrections[model_String /; model === "NMSSM"] :=
     Module[{mTop, mBot, mTau,
             g3Str, mtStr, mbStr, mtauStr, lambdaStr,
-            vev2Str, svevStr, tanbStr, muStr, m3Str, mA2Str},
+            vev2Str, tanbStr, muStr, m3Str, mA2Str},
            AssertFieldDimension[SARAH`HiggsBoson, 3, model];
            mTop    = TreeMasses`GetMass[TreeMasses`GetUpQuark[3,True]];
            mBot    = TreeMasses`GetMass[TreeMasses`GetDownQuark[3,True]];
@@ -1005,7 +1005,6 @@ GetTwoLoopTadpoleCorrections[model_String /; model === "NMSSM"] :=
            muStr   = CConversion`RValueToCFormString[-Parameters`GetEffectiveMu[]];
            m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
            mA2Str  = CConversion`RValueToCFormString[Parameters`GetEffectiveMASqr[]];
-           svevStr = CConversion`RValueToCFormString[Parameters`GetParameterFromDescription["Singlet-VEV"]];
            lambdaStr = CConversion`RValueToCFormString[Parameters`GetParameterFromDescription["Singlet-Higgs-Interaction"]];
 "\
 using namespace flexiblesusy::mssm_twoloophiggs;
@@ -1045,7 +1044,7 @@ const double cotbeta = 1.0 / tanb;
 const double rmbsq = Sqr(" <> mbStr <> ");
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
+const double svev = -amu / lam; // mu_eff/lambda (= vS/sqrt(2) with its sign in the Z3 NMSSM), as amu = -EffectiveMu
 
 " <> GetTadpoleVectorCType[3] <> " tadpole_2l(" <> GetTadpoleVectorCType[3] <> "::Zero());
 
@@ -1075,7 +1074,11 @@ if (HIGGS_2LOOP_CORRECTION_ATAU_ATAU) {
 
 tadpole_2l(0) *= " <> CConversion`ToValidCSymbolString[SARAH`VEVSM1] <> ";
 tadpole_2l(1) *= " <> CConversion`ToValidCSymbolString[SARAH`VEVSM2] <> ";
-tadpole_2l(2) *= " <>  svevStr <> ";
+// The routines use the singlet VEV svev = mu_eff/lambda, which differs from
+// vS/sqrt(2) if mu_eff contains other terms (e.g. mu + lambda vS/sqrt(2) in
+// the SMSSM). The potential depends on S only through mu_eff, so
+// dV/dvS = sqrt(2) svev * tadpole_2l(2) holds with this svev.
+tadpole_2l(2) *= std::sqrt(2.) * svev;
 
 return tadpole_2l;"
           ];
@@ -1093,7 +1096,7 @@ GetTadpoleVectorCType[dim_] :=
     CConversion`CreateCType[GetTadpoleVectorType[dim]];
 
 CreateTwoLoopTadpoles[higgsBoson_, model_String] :=
-    Module[{prototype, function, functionName, dim, dimStr, cType},
+    Module[{prototype, function, functionName, dim, dimStr, cType, body},
            dim = GetDimension[higgsBoson];
            dimStr = ToString[dim];
            functionName = CreateTadpoleFunctionName[higgsBoson,2];
@@ -1482,7 +1485,7 @@ const double rmb = " <> mbStr <> ";
 const double rmbsq = Sqr(rmb);
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
+const double svev = -amu / lam; // mu_eff/lambda (= vS/sqrt(2) with its sign in the Z3 NMSSM), as amu = -EffectiveMu
 
 " <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`HiggsBoson]] <> " self_energy_2l(" <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`HiggsBoson]] <> "::Zero());
 
@@ -1580,7 +1583,7 @@ const double rmb = " <> mbStr <> ";
 const double rmbsq = Sqr(rmb);
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
+const double svev = -amu / lam; // mu_eff/lambda (= vS/sqrt(2) with its sign in the Z3 NMSSM), as amu = -EffectiveMu
 
 " <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`PseudoScalar]] <> " self_energy_2l(" <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`PseudoScalar]] <> "::Zero());
 
@@ -1922,7 +1925,7 @@ GetNLoopSelfEnergyCorrections[particle_, model_, loop_] :=
           ];
 
 CreateNLoopSelfEnergy[particle_, model_String, loop_, args_String] :=
-    Module[{prototype, function, functionName, dim, dimStr, cType},
+    Module[{prototype, function, functionName, dim, dimStr, cType, body},
            dim = Parameters`NumberOfIndependentEntriesOfSymmetricMatrix[GetDimension[particle[[1]]]];
            dimStr = ToString[dim];
            functionName = CreateSelfEnergyFunctionName[particle,loop];

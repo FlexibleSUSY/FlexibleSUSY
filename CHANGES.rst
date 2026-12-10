@@ -4,6 +4,98 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The loop libraries Collier and LoopTools can change the UV divergence
+  :math:`\Delta_{\text{UV}}` at run time
+  (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
+  the softsusy library).  New tests use it to check that the observables of
+  several models (MSSM, MSSMCPV, NMSSM, MRSSM2, DiracGauginos, S3,
+  ScalarLeptoquarks, GrimusNeufeld) don't depend on
+  :math:`\Delta_{\text{UV}}`.
+
+* FlexibleDecay calculates the decays also without COLLIER or LoopTools
+  (loop library 0 = softsusy or 3 = fflite in ``FlexibleSUSY[31]``, or
+  FlexibleSUSY configured without them): only the loop-induced decays,
+  such as h -> gamma gamma, h -> g g and h -> Z gamma, need these
+  libraries and are then skipped, with a warning in ``DCINFO``, together
+  with the outputs built from them (``EFFHIGGSCOUPLINGS``, the
+  normalized effective couplings, HiggsTools and Lilith).  Before, no
+  decays were calculated at all without these libraries, and FlexibleSUSY
+  configured without them didn't generate the decays.
+
+* HiggsBounds (``FlexibleDecay[7] = 1``) now applies the searches for
+  decays of a neutral Higgs boson into other Higgs bosons, such as
+  A -> Z H, H -> h h and h -> a a (with the daughters decaying into
+  b quarks, tau leptons, photons, muons, ...).  Before, these decays
+  were passed to HiggsBounds as undetected, so the corresponding
+  limits were never applied and points excluded by them (e.g. 2HDM
+  points with a large BR(A -> Z H)) could be reported as allowed.
+
+* In the boundary conditions of a model file, ``SLHA[ZDL]`` (and
+  likewise ``ZDR``, ``ZUL``, ``ZUR``, ``ZEL``, ``ZER``) is the fermion
+  mixing matrix of the super-CKM basis of the SLHA output, calculated
+  from the Yukawa couplings at the scale of the boundary condition.
+  It reads soft-breaking parameters given in the super-CKM basis, e.g.
+  ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  See
+  ``doc/model_file.rst``.
+
+* UMSSM builds the neutrino Yukawa couplings from the PMNS matrix of
+  the input (block ``UPMNSIN``) and the neutrino masses (``SMINPUTS``
+  8, 12, 14), as the CKM models build the up-quark Yukawa couplings
+  from the CKM matrix, so that the ``UPMNS`` output gives the input
+  PMNS matrix back.  Before, ``UPMNSIN`` was ignored and the neutrino
+  Yukawa couplings were diagonal.  The parameters of UMSSM are real: a
+  CP phase delta of the input is replaced by 0 or pi, with a warning,
+  and the Majorana phases, which aren't physical for Dirac neutrinos,
+  are ignored.  Without ``UPMNSIN`` the results don't change.  In
+  other models, the PMNS matrix can be used in the low-scale
+  constraint of the model file as ``PMNS`` (see
+  ``doc/model_file.rst``).
+
+* The code generation now warns when ``FSWeakMixingAngleInput =
+  Automatic`` can't calculate the weak mixing angle from the Fermi
+  constant and falls back to the W pole mass, which is less precise,
+  and names the reason (e.g. more than 3 neutrino mass eigenstates, or
+  an SM-like VEV that isn't defined through the VEVs of the model).
+  Before, this happened silently.  The shipped models where the Fermi
+  constant can't be used (BLSM, BLSMlightZp, GrimusNeufeld, LRLR,
+  munuSSM, munuSSMSemiAnalytic, U1xMSSM3G) now set
+  ``FSWeakMixingAngleInput = FSMassW`` explicitly; their results don't
+  change.
+
+* FlexibleSUSY ships a skill for Claude Code (Anthropic's coding
+  assistant), ``.claude/skills/create-model/``, which helps to create a
+  new model interactively from a physics description: the SARAH model
+  files, the FlexibleSUSY model file and an SLHA input, followed by code
+  generation and validation.  Its helper script
+  ``check_sarah_model.m`` checks a SARAH model (tadpoles, mass
+  matrices, massless states, the SM-like VEV) and can be used on its
+  own.  See ``doc/create_model_with_claude.rst``.
+
+* For development with Claude Code, the repository has notes
+  (``CLAUDE.md`` in the root and in ``meta/``, ``src/decays/``,
+  ``templates/`` and ``config/``), a skill for cross-checks with SARAH,
+  SPheno, CalcHEP and other codes, a hook that formats the edited C++
+  code, and scripts that check only the changed lines:
+  ``utils/tidy-check.sh`` (clang-tidy), ``utils/wl-check.sh``
+  (CodeInspector for the Mathematica code) and ``utils/wl-leaks.sh``
+  (variables the Mathematica code doesn't localize).  The scripts can be used
+  without Claude Code.  See ``doc/claude_code.rst``.
+
+* Decays of scalars into a massless fermion-antifermion pair that has
+  only one chirality, such as h -> nu nubar in the SM, are no longer
+  generated: their width is zero at every order.  This shortens the code
+  generation and the decay calculation (SM: 8% of the run time with
+  decays) and removes the zero entries of these channels from the
+  ``DECAY`` blocks when the minimum branching ratio to print
+  (``FlexibleDecay[1]``) is 0.
+
+* The code generation checks a user-defined ``TreeLevelEWSBSolution``
+  numerically against the tree-level EWSB equations of the model
+  (including the loop tadpoles), and warns if it doesn't solve them.
+  Before, a wrong solution (e.g. with a differently normalized
+  hypercharge coupling) was used without notice, so that the EWSB
+  conditions were solved wrongly or not at all.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
@@ -37,8 +129,24 @@ New features
   FlexibleSUSY pass; LRLR prints the warning, because SARAH's model file
   gives one of the three neutral Goldstone bosons the code 36.
 
+* The code generation now checks the observables requested in
+  ``ExtraSLHAOutputBlocks`` of the model file before it starts, and stops
+  with an error message that names the observable and the problem (issue
+  #71): an unknown or misspelt observable (such as the removed
+  ``FlexibleSUSYObservable`aMuon``), an observable without the
+  ``FlexibleSUSYObservable``` context, one with arguments of the wrong
+  form (e.g. ``BrLTo3L`` without the loop order), or one with a field or
+  generation index that the model doesn't have (e.g. ``AMM[Fe[4]]``).
+  Before, such observables weren't checked.  A ``BrLToLGamma`` of fields
+  other than leptons and a photon is now an error instead of a warning.
+  The description of the observables in ``doc/model_file.rst``, which
+  still listed removed observables, was updated.
+
 * Lilith is no longer accessible only via the command-line interface (see
   footnote 2 of [`2603.12119 <https://arxiv.org/abs/2603.12119>`_]).
+* The shell tests no longer need the program ``numdiff``, which many
+  distributions don't package. They use the script ``utils/numdiff.sh``
+  instead, which needs only ``sh`` and ``awk``.
 
 * ``configure`` stops each Mathematica kernel it starts (to check
   Mathematica, SARAH, FeynArts, FormCalc and the model files) after
@@ -83,6 +191,13 @@ New features
   clang++); now the largest takes 17 s and 1.3 GB (9 s and 0.6 GB with
   clang++).  The results don't change.
 
+* Faster code generation of the tree-level unitarity constraints
+  (``FSUnitarityConstraints = True``, the default) in models with many
+  scalars: the step takes about 30 s instead of 4.5 minutes in the
+  MRSSM2 and 4 s instead of 41 s in the NMSSM.  The generated
+  expressions can look different, but the results don't change (the
+  scattering matrices agree to 1e-16).
+
 * Faster calculation of the pole masses: the 1-loop self-energy matrices
   now calculate each loop function and each coupling once per matrix
   instead of once per matrix element.  A spectrum point (without decays)
@@ -97,6 +212,13 @@ New features
   calculated once per determination of theta_W instead of in every
   iteration.  This makes a spectrum point about 30% faster in the MSSM
   and MRSSM2 and 20% faster in the MSSMCPV.  The results don't change.
+
+* HiggsTools: the HiggsBounds and HiggsSignals datasets are now loaded
+  once per process and path, and reused by later calls.  In the
+  Mathematica interface (``FS<Model>CallHiggsTools``) a call now takes
+  about 1 ms instead of 0.5 s (HBDataSet 1.7) after the first one,
+  which speeds up parameter scans.  The results don't change.  Changes
+  of the dataset files are only seen after restarting the kernel.
 
 * Faster calculation of the weak mixing angle: the BSM vertex and box
   corrections to the muon decay (Δr) now calculate each coupling and
@@ -113,6 +235,14 @@ New features
   (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
   results change only at the level of rounding errors.
 
+* Models that fix a parameter with ``FSFindRoot`` or ``FSMinimize``
+  from the Higgs pole mass at the SUSY scale (e.g. SSMMhInput, where λ
+  is fixed by the input Higgs mass) no longer calculate the Higgs pole
+  mass a second time at the end of the SUSY-scale constraint: the last
+  evaluation of the root finder or minimizer has already calculated
+  it.  This makes a spectrum point of SSMMhInput 3-8% faster.  The
+  results don't change.
+
 * Faster calculation of the anomalous magnetic moments a_l: they are
   calculated at the mass of the lightest charged BSM particle, and the
   model is now run to this scale once and shared among all a_l and their
@@ -121,7 +251,11 @@ New features
   change.  The new functions ``<Model>_amm::run_to_amm_scale()``,
   ``calculate_amm_at_amm_scale()`` and
   ``calculate_amm_uncertainty_at_amm_scale()`` calculate several a_l
-  from one run model.
+  from one run model.  The lepton flavour violating observables
+  l -> l' gamma, l -> 3l' and l -> l' conversion, calculated at the same
+  scale, now share this run model too (see the fix below); the generated
+  LFV functions take an optional last argument ``run_to_msusy``
+  (default ``true``).
 
 * The programs are no longer linked with the Python library when Lilith
   is not enabled (Lilith is the only part of FlexibleSUSY that embeds
@@ -144,6 +278,15 @@ New features
   B0 is about 2.7 times faster, and a spectrum point about 12% faster in
   the SM and about 9% faster in the MSSM.  B0 is also more precise now (see
   "Fixed bugs").
+
+* Faster loop functions at zero momentum (B0, C0, D0, C00, D00 and the
+  derivative of B0 in the softsusy library): their divided differences
+  now evaluate each logarithm once instead of once per path of the
+  recursion, use x*x instead of std::pow, and truncate the Taylor series
+  for nearly degenerate masses where the remaining terms are negligible.
+  This makes a spectrum point about 17% faster in the MSSM and 10%
+  faster in the MSSMCPV.  The results change only at the level of
+  rounding errors.
 
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
@@ -169,6 +312,52 @@ New features
   violated by 18% due to higher-order effects``.  Before, it was only
   printed on the terminal and didn't name the decay.
 
+* The decay channels in the ``DECAY`` blocks of the SLHA output are still
+  sorted by their partial width, but channels with equal widths (e.g. the
+  many channels with zero width printed with ``FlexibleDecay[1] = 0``, or
+  H -> W+ H- and H -> W- H+) now appear in a fixed order, by the PDG
+  codes of their final state.  Before, their order depended on the
+  version of Boost.  The widths don't change.
+
+* When the low-energy observables can't be calculated, the ``OBSINFO``
+  block now says why: an error during the calculation shows its message
+  instead of "unknown exception thrown", and a failed RG running to the
+  scale of the observables is reported as "RG integration failed
+  (<reason>) at Q = ... GeV", as in ``SPINFO``, instead of
+  "non-perturbative running".  In the Mathematica interface, such a
+  failure is flagged as ``FailedRGIntegration`` instead of
+  ``NonPerturbative``.
+
+* The unfinished lattice BVP solver has been removed.  It had not been
+  compiled since 2014, so no spectrum generator could use it.
+  ``configure --with-solvers=lattice`` is now an error, and
+  ``--with-solvers=all`` enables the two-scale, semi-analytic and
+  shooting solvers.  A model file that requests ``LatticeSolver`` in
+  ``FSBVPSolvers`` now stops the code generation with "invalid BVP
+  solvers requested".
+
+* The ``tower`` example (``examples/tower/``), which matched the
+  MSSMRHN onto the MSSMD5O by hand with the two-scale solver, has been
+  removed.  It had not been built or tested for years.
+
+* The ``customized-betas`` example (``examples/customized-betas/``),
+  which replaced the generated beta functions of the CMSSM by
+  hand-written ones, has been removed, together with the shell test
+  ``test_run_examples.sh`` that built and ran it.
+
+* The branching ratios of l -> l' gamma (``BrLToLGamma``) now include
+  the leading-logarithmic QED correction between the mass of the
+  lightest electrically charged BSM particle and the mass of the
+  decaying lepton, as the anomalous magnetic moments already did:
+  1 - (4 alpha/pi) ln(M/m_l) in the amplitude.  It lowers
+  BR(mu -> e gamma) by 13-18% and BR(tau -> l gamma) by about 8-10%
+  for M = 200 GeV to 1 TeV, and brings FlexibleSUSY's results closer to
+  those of flavio, which runs the Wilson coefficients down to the lepton
+  mass.  The lepton EDMs (``EDM[Fe[i]]``) include the same correction
+  now (e.g. -14% for the electron EDM, -8% for the muon EDM and -5% for
+  the tau EDM at a CMSSM point with M of a few hundred GeV); the quark
+  EDMs don't.
+
 Fixed bugs
 ----------
 
@@ -184,6 +373,414 @@ Fixed bugs
   The correction is applied with SARAH up to version 4.15.5; with a newer
   SARAH that still writes these conjugates, the code generation warns and
   uses SARAH's traces as they are.
+
+* [commit XXXXXXXXX]: In models with complex parameters whose SARAH
+  model declares the charged Higgs mixing matrix ZP real (e.g.
+  CMSSMCKM, and the models based on SARAH's MSSM or NMSSM without
+  CP violation), ZP was stored as a complex matrix, although the
+  couplings of these models are only valid for a real ZP.  Its rows
+  could thus get arbitrary complex phases, which change observables
+  such as b -> s gamma.  In the shipped models the imaginary part of
+  ZP was tiny (below 1e-8, from the CKM phase in the loop corrections
+  to the pole masses), so the results change only in the last digits.
+  ZP is now real and is calculated from the real part of the charged
+  Higgs mass matrix; the block ``IMCHARGEMIX`` is no longer written.
+  If the mass matrix has a non-negligible imaginary part, which these
+  models can't describe, the point gets the warning "imprecise MHpm".
+
+* [commit XXXXXXXXX]: FlexibleEFTHiggs models (e.g. SMEFTHiggs,
+  MSSMEFTHiggs, NMSSMEFTHiggs) listed in ``SPINFO`` some problems
+  twice, e.g. an error of the SM input parameters (alpha_s(MZ) = 3) or
+  a non-perturbative RG running.  Each problem is now listed once.
+
+* [commit XXXXXXXXX]: ``BrLTo3L`` and ``LToLConversion`` left out the
+  one-loop Z, Higgs and other vector and scalar penguins whose loop
+  contains a field of the external lepton type.  They contribute when
+  charged leptons have flavour-violating couplings to neutral bosons
+  (e.g. a second Higgs doublet with flavour-violating Yukawa couplings,
+  where the effect is below 1e-3 of the rate) and, at the leading order,
+  in models that put the charged leptons and other charged fermions into
+  one field (e.g. charginos in models with R-parity violation, or
+  vector-like leptons).  In the shipped models these diagrams vanish, so
+  their results don't change.
+
+* [commit XXXXXXXXX]: Lilith (``FlexibleDecay[8] = 1``) failed with
+  "KeyError: 'VBF13'", and no Lilith output was written, when a Higgs
+  boson in the mass window 123-128 GeV that isn't CP-even had equal
+  couplings to W and Z bosons: e.g. a CP-odd state, or the SM-like
+  Higgs boson of a CP-violating model (MSSMCPV, NMSSMCPV, ...).  The
+  two couplings are now passed to Lilith 1e-6 apart, which changes the
+  likelihood by a negligible amount.
+
+* [commit XXXXXXXXX]: Lilith (``FlexibleDecay[8] = 1``): the SM reference
+  likelihood, from which the p-values are calculated, depended on the
+  order of the Higgs bosons in the mass window 123-128 GeV when they
+  had different CP properties (by about 2e-7), and its coupling to Z
+  bosons was 1e-5 too large.  It is now always calculated for the SM
+  Higgs boson, which changes it by about 5e-4.
+
+* [commit XXXXXXXXX]: Models based on the same SARAH model share
+  SARAH's cached beta functions.  When a model with
+  ``FSRGELoopOrder = 1`` was generated before a model with 2-loop beta
+  functions (the default), the second model got beta functions without
+  their 2-loop terms; generated in the other order, the first model got
+  2-loop terms it hadn't asked for.  The beta functions are now
+  recalculated when the cached ones have a lower loop order than
+  needed, and the 2-loop terms are left out of models with
+  ``FSRGELoopOrder = 1``.  None of the shipped models uses
+  ``FSRGELoopOrder = 1``.
+
+* [commit XXXXXXXXX]: When the iteration that determines the Standard
+  Model parameters at MZ from the ``SMINPUTS`` did not converge (e.g.
+  for an unphysical alpha_s(MZ) = 30), the spectrum generator wrote an
+  all-zero spectrum, no problem in ``SPINFO`` and exited with status 0.
+  The point is now flagged as a problem ("exception thrown" with the
+  reason) and the exit status is non-zero.
+
+* [commit XXXXXXXXX]: An input ``Sign[p]`` of an EWSB output parameter
+  that is determined numerically (no analytic solution of the EWSB
+  equations) was ignored, e.g. the sign of vS (``MINPAR`` entry 4) in
+  CNMSSM: both signs gave the same output, and the sign of vS
+  (and so of mu_eff) was set by the initial guess.  The numerical EWSB
+  solvers now start with the requested sign and reject solutions with
+  the other sign; if no solution with the requested sign is found, the
+  point is flagged with "no ewsb".  In addition, ``Sign[p]`` in the
+  constraints and initial guesses of a model file now means the input
+  ``Sign[p]``; before, it was the sign of the current value of the
+  parameter p.
+
+* [commit XXXXXXXXX]: CNMSSM missed valid points: its EWSB equations
+  have several solutions, and the fixed initial guess (kappa = 0.1,
+  vS = 1000 GeV, m0^2 = MZ^2) led to the valid one only at few points.
+  At the other points the spectrum was reported with tachyons,
+  non-perturbative kappa or no convergence, so scans discarded valid
+  points (e.g. on a grid of 180 points with 30 valid solutions, the
+  old guess found 2).  The initial guess is now scaled to the inputs
+  (vS = Sign[vS] sqrt(2) m12/|lambda|, kappa = lambda/3,
+  m0^2 = m12^2) and finds 26 of the 30.
+
+* [commit XXXXXXXXX]: l -> 3l' (``BrLTo3L``) and mu -> e conversion
+  (``LToLConversion``) at one loop left out every box diagram with a
+  charged lepton, or (in the conversion) a quark of the same type as the
+  nucleon's quark, in the loop.  In leptoquark models this removed the
+  boxes with a Z boson and a leptoquark and part of the boxes with two
+  leptoquarks: in the S3 leptoquark model with couplings to the first
+  generation, the one-loop conversion rate was 40% too small.  Boxes
+  with charged leptons and a neutral scalar with flavour-violating
+  couplings (general two-Higgs-doublet models) were missing too.  They
+  are now included, and agree with an independent calculation; models
+  without such couplings (e.g. MSSM, GrimusNeufeld) don't change.
+
+* [commit XXXXXXXXX]: in models whose SARAH model has a real field
+  named like a FeynArts field class (``S``, ``F``, ``V``, ``U``,
+  ``T``), such as the real singlet ``S`` of the shipped
+  ScalarLeptoquarks, the observables calculated with NPointFunctions
+  (``BrLTo3L``, ``LToLConversion``, ``BrDLToDL``) were wrong without
+  any warning: in ScalarLeptoquarks the leptoquark contributions were
+  missing entirely (tree-level mu -> e conversion rate 0, at one loop
+  only the photon penguin).  These observables are now correct, also
+  when the model was generated before: the FeynArts model file is
+  written again.  Models without these observables, including the
+  shipped ScalarLeptoquarks model file, are not affected.
+
+* [commit XXXXXXXXX]: l -> l' gamma (``BrLToLGamma``), l -> 3l'
+  (``BrLTo3L``) and l -> l' conversion (``LToLConversion``) solved the
+  electroweak symmetry breaking conditions again, with loop tadpoles, at
+  the scale of their calculation (the mass of the lightest charged BSM
+  particle), and used the result in the tree-level masses of their loop
+  diagrams.  In models whose EWSB output parameters are not the soft
+  Higgs masses, e.g. the MSSM with mu and B mu as output, this changed
+  mu (by 0.3% at an MSSM test point) and with it the chargino,
+  neutralino and sfermion masses, so these observables used a different
+  mu than the anomalous magnetic moments and the rest of the output:
+  BR(mu -> e gamma) changed by up to 2% per class of diagrams at that
+  point.  They now use the DR-bar parameters at that scale as they are,
+  like the anomalous magnetic moments.
+
+* [commit XXXXXXXXX]: l -> 3l' (``BrLTo3L``) and mu -> e conversion
+  (``LToLConversion``) left out all diagrams with a W or Z boson in the
+  loop (only the photon penguins kept them): the Z penguins and the boxes
+  with W bosons were missing.  In models where the lepton flavour
+  violation comes from the mixing of heavy neutrinos with the light ones
+  (type-I seesaw, GrimusNeufeld) these are the leading contributions:
+  BR(mu -> 3e) was 6-8 times too small, and the conversion rate 50-150
+  times.  They are now included, and both observables
+  agree with the analytic results of the type-I seesaw (Alonso et al.,
+  1209.2679, Ilakovac, Pilaftsis, hep-ph/9403398) to better than 1%.
+  Models whose lepton flavour violation comes only from new scalars and
+  fermions (e.g. the MSSM) don't change.
+
+* [commit XXXXXXXXX]: The photon monopole of loops with a W boson (or
+  another massive vector boson with its Goldstone boson), which enters
+  l -> 3l' (``BrLTo3L``) and mu -> e conversion (``LToLConversion``)
+  through the photon penguin, was wrong: the vector-vector-fermion
+  contribution used a wrong loop function, and the contributions with a
+  W and a Goldstone boson in the loop were missing.  In models where the
+  lepton flavour violation comes from the mixing of heavy neutrinos with
+  the light ones (e.g. a type-I seesaw), the monopole was 17-25% too
+  small.  It now agrees with the standard result (Inami, Lim).  l -> l' gamma,
+  the anomalous magnetic moments and the EDMs use only the dipole and
+  don't change.
+
+* [commit XXXXXXXXX]: In the models with three Dirac or Majorana
+  neutrinos (UMSSM, MSSMD5O), the PMNS matrix of the SLHA output was
+  always zero, and the phases of the flavour-violating lepton
+  soft-breaking parameters and of the slepton mixing matrices in the
+  output weren't those of the super-PMNS basis of SLHA2.  The PMNS matrix is now calculated from the running lepton mixing,
+  in the PDG convention (without Majorana phases for Dirac neutrinos,
+  with Majorana phases in (-pi, pi] for Majorana neutrinos),
+  and the lepton sector of the output is in the super-PMNS basis.
+  The PMNS matrix is now written to the blocks ``UPMNS`` and
+  ``IMUPMNS`` prescribed by SLHA2, instead of ``VPMNS`` and
+  ``IMVPMNS``, in all models with lepton flavour violation
+  (``MODSEL 6``); programs that read the old block names must be
+  adapted.
+
+* [commit XXXXXXXXX]: Lines of the SLHA output longer than 199
+  characters were cut, together with their line break, so that the next
+  entry continued on the same line and was lost to SLHA readers.  This
+  could happen with long warnings or problem descriptions in ``SPINFO``,
+  ``DCINFO`` and ``OBSINFO`` (e.g. the following entry ``5`` with the
+  model name was then missing) and with long comments.  Lines are now
+  written in full, as the SLHA standard sets no maximum line length, and
+  line breaks inside a message are replaced by spaces, so that each
+  message stays one entry.
+
+* [commit XXXXXXXXX]: With the loop library COLLIER
+  (``FlexibleSUSY[31] = 1``), a loop function that COLLIER can't
+  calculate, e.g. a 4-point function at vanishing external momenta with
+  three massless propagators, was silently set to 0, because COLLIER
+  reports such errors only through a flag that FlexibleSUSY didn't read.
+  FlexibleSUSY now reads the flag after each call and prints a warning
+  with the arguments of the loop function, once per kind of error.  No
+  such error occurs at the example points of the shipped models.
+
+* [commit XXXXXXXXX]: Installing the dependencies with Conan, as
+  described in the README, failed: ``conanfile.txt`` was written for
+  Conan 1, while ``pip install conan`` installs Conan 2 since 2023.  It
+  now works with Conan 2 (``conan install . --build=missing -pr:h
+  ./conan_profile``) and installs Boost 1.83, Eigen 3.4, GM2Calc 2.3.1 and
+  TSIL 1.45; ``configure`` finds them as before.  Before running the
+  tests or programs, ``source conanrun.sh`` adds the libraries to the
+  library path.  LoopTools, COLLIER and Himalaya, which the README listed
+  too, are not available in Conan's package index.
+
+* [commit XXXXXXXXX]: In the models with a CKM matrix (CMSSMCKM,
+  MRSSM2, MRSSM2CKM), the flavour-violating soft-breaking inputs
+  (off-diagonal entries of ``MSQ2IN``, ``MSU2IN``, ``MSD2IN``,
+  ``MSL2IN``, ``MSE2IN``, ``TUIN``, ``TDIN``, ``TEIN``) were not read
+  in the SLHA2 super-CKM basis, although the output of the same
+  quantities is in that basis.  With the CKM phase (``VCKMIN 4`` not
+  0), an off-diagonal input came out with the opposite sign and an
+  extra phase: e.g. ``MSQ2IN(2,3) = +0.2 m^2`` at the output scale gave
+  ``MSQ2(2,3) = -0.2 m^2``, ``IMMSQ2(2,3) = +0.004 m^2``, so mass
+  insertions taken from the literature interfered with the SM
+  amplitude with the wrong sign (b -> s gamma, B_s mixing, ...).  In
+  CMSSMCKM the GUT-scale inputs were moreover rotated with the quark
+  and lepton mixing of the SUSY scale.  The inputs are now in the
+  super-CKM basis of SLHA2 (CKM matrix in the PDG convention), the same
+  basis as the output, so that an SLHA output read back as input gives
+  the same point.  Input files with off-diagonal soft-breaking entries
+  for these models now describe a different point than before;
+  flavour-diagonal and universal inputs (e.g. the CMSSM) are not
+  affected.
+
+* [commit XXXXXXXXX]: With loop library 0 (softsusy,
+  ``FlexibleSUSY[31] = 0``, the default in the shipped SLHA inputs), the
+  loop functions C0 and D0 at zero external momenta were set to 0 when
+  two particles in the loop are massless.  Observables that use them,
+  such as the penguin and box diagrams of l -> 3l' and mu-e conversion,
+  then depended on the renormalization scale and could be wrong when
+  two massless particles (e.g. neutrinos) run in the loop: in b -> s l l
+  of a leptoquark model a neutrino loop gave C10(b s e e) = -0.28 at
+  Q = M_Z instead of 0.  They now agree with COLLIER.  Results with
+  COLLIER or LoopTools don't change.
+
+* [commit e119023db]: The NPointFunctions observables (l -> 3l',
+  mu-e conversion) took the momentum of the Higgs or gauge boson that
+  connects a self-energy on an external leg to the other fermion line
+  from the external fermion's mass, which differs between the two legs.
+  The UV divergences of these diagrams then didn't cancel completely, by
+  a relative amount of about (m_1^2 - m_2^2)/m_h^2 of the two external
+  fermions.  For leptons this is below 1e-6 (or 2e-4 with a tau) of the
+  scalar contributions and has no visible effect; for quarks (b -> s)
+  it gave UV-divergent scalar coefficients.  The boson now carries zero
+  momentum, as in the other diagrams.
+
+* [commit e119023db]: Changes of the NPointFunctions code or of an
+  observable's settings in ``meta/`` didn't invalidate the amplitudes
+  cached in ``Output/<model>/.../NPointFunctions/``, so after an update
+  of FlexibleSUSY the code generation could reuse amplitudes computed by
+  the old version.  The cache now depends on the modification time of
+  these files.
+
+* [commit XXXXXXXXX]: The two-scale and semi-analytic solvers could stop
+  before the flavour structure of the Yukawa matrices had converged,
+  because the default convergence test (``FSConvergenceCheck =
+  Automatic``) only compared the masses.  Flavour observables could
+  then come from an unconverged point: e.g. in an MSSM with flavour
+  violation in the squark sector (large (delta^d_LR)_23), C7 of
+  b -> s gamma came out as +0.027 instead of -0.079 at one point of a
+  scan, and the electron EDM was 1e5 times too large, while the
+  neighbouring points were fine.  The default convergence test now
+  also requires the Yukawa matrices to converge.  This can take one
+  more iteration; results change within the precision goal.
+
+* [commit XXXXXXXXX]: The semi-analytic solver did not converge at
+  tree level (``FlexibleSUSY[4] = [5] = 0``) in parts of the
+  focus-point region, although a solution exists there: e.g. in
+  CMSSMSemiAnalytic at m12 = 500 GeV, tan(beta) = 10, A0 = 0 all points
+  with mu = 150 - 500 GeV were reported with "no convergence".  If the
+  iteration does not converge, the solver now starts again with a
+  damped iteration of the EWSB output parameters (e.g. m0^2, B mu_0),
+  which converges at these points; the solutions agree with the
+  two-scale solver.  Points that converged before give exactly the
+  same result.
+
+* [commit XXXXXXXXX]: The two-scale solver did not converge in parts
+  of the parameter space close to the boundary of electroweak symmetry
+  breaking, although a solution exists there.  In the CMSSM this is the
+  focus-point region with light higgsinos: e.g. at m12 = 500 GeV,
+  tan(beta) = 10, A0 = 0 all points with m0 = 3.7 - 4.1 TeV
+  (mu = 120 - 330 GeV) were reported with "no convergence" or even
+  "no ewsb", so scans lost this region.  The iteration oscillated
+  around the solution.  If the iteration does not converge, the solver
+  now starts again with a damped iteration, which converges at these
+  points (up to m0 = 4.1 TeV in the example; mu agrees with the
+  semi-analytic solver).  Points that converged before give the same
+  result; points that still do not converge take about 2.5 times
+  longer.
+
+* [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
+  the static libraries the executables need (e.g. ``libc.a``,
+  ``libgsl.a``) weren't installed, and the build then failed at the end
+  with "cannot find -lc", "cannot find -lgsl", ... (issue #638).
+  ``configure`` now links a test program statically and stops with the
+  names of the missing libraries.  It also refuses ``--enable-static``
+  together with Lilith, whose embedded Python can't work in a static
+  executable.
+
+* [commit XXXXXXXXX]: Models with the 2-loop NMSSM Higgs mass
+  corrections (``UseHiggs2LoopNMSSM``: NMSSM, lowNMSSM, CNMSSM, NUTNMSSM,
+  SMSSM, NUTSMSSM, UMSSM, E6SSM, CE6SSM, ...): the 2-loop singlet tadpole
+  was wrong.  Its O(alpha_b alpha_s) part was derived from the wrong
+  Higgs doublet, and in SMSSM and NUTSMSSM, where the effective mu
+  parameter also contains mu, the whole 2-loop singlet tadpole was off by
+  the factor lambda v_S / (sqrt(2) mu_eff).  Where the singlet soft mass
+  ``ms2`` is an EWSB output, the Higgs masses don't change and only the
+  printed ``ms2`` does (lowNMSSM example point: by 3e-4 relative).  In
+  SMSSM, CNMSSM and CE6SSM, where other parameters are fixed by the EWSB
+  conditions, the Higgs masses change; at the tested SMSSM points by
+  less than 1 MeV.
+
+* [commit XXXXXXXXX]: Two settings problems were not reported: a pole
+  mass loop order (``FlexibleSUSY[4]``) different from the EWSB loop
+  order (``FlexibleSUSY[5]``), which is inconsistent, now gives a
+  warning (once per process); and when the decays are skipped because
+  the loop library is softsusy or fflite, the ``DCINFO`` block now says
+  so (entry 3) instead of being left out.
+
+* [commit XXXXXXXXX]: The loop library can be chosen only once per
+  process.  A later request for another one (``FlexibleSUSY[31]`` in
+  the next SLHA input or Mathematica handle, or
+  ``FLEXIBLESUSY_LOOP_LIBRARY``) was ignored silently, so e.g. a second
+  handle in the Mathematica interface kept the loop library of the
+  first.  It is still ignored, but now with a warning.  A value of
+  ``FLEXIBLESUSY_LOOP_LIBRARY`` that isn't an integer (e.g.
+  ``collier``) is now reported as invalid; before, it selected softsusy
+  silently.
+
+* [commit XXXXXXXXX]: Mathematica interface: ``FS<Model>ToSLHA`` wrote the block
+  ``FlexibleSUSYUnitarity`` after ``FS<Model>CalculateObservables``
+  even if ``FS<Model>CalculateUnitarity`` hadn't been called, with
+  entry 0 = 0 ("unitarity limits not fulfilled"), entry 1 = 0 and
+  Q = 0, regardless of the parameter point.  The block is now written
+  only if the unitarity constraints have been calculated for the
+  current spectrum.
+
+* [commit XXXXXXXXX]: Programs that use FlexibleSUSY's C++ classes
+  directly, without choosing a loop library first (e.g. with
+  ``Loop_library::set()``), could crash ("double free or corruption",
+  segmentation fault) or hang in about 1% of runs, when the loop
+  library was first used by several threads at once.  This happens in
+  builds with threads enabled (loop library softsusy or fflite only),
+  for example in the test ``test_CMSSM_slha``.  The spectrum
+  generators ``run_<Model>.x`` and the Mathematica interface were not
+  affected, because they choose the loop library before any thread
+  starts.
+
+* [commit XXXXXXXXX]: GrimusNeufeld: the 1-loop tadpole entered the
+  EWSB condition with the wrong sign, so that the EWSB was not solved at
+  1-loop level (``FlexibleSUSY[5] >= 1``).  This shifted the mass
+  parameter ``M112`` by twice the 1-loop tadpole and the Higgs pole
+  mass (by +78 MeV at the shipped example point, which now gives
+  118.75 GeV).  Found with the new check of user-defined EWSB
+  solutions.
+
+* [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
+  MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the
+  tree-level decays of an octet into two different octets, such as
+  sgluon -> gluino anti-gluino.  Where this channel is open it is one
+  of the main decays: in MRSSM2 with M_phiO = 2.83 TeV and
+  M_Glu = 1.13 TeV, the total width of phiO increases from 103 to
+  178 GeV, with BR(phiO -> gluino anti-gluino) = 42%.  Loop-induced
+  decays of an octet into two different octets are still not
+  calculated (issue #260); the code generation now warns about them.
+
+* [commit XXXXXXXXX]: SMSSM, TMSSM: the sign of the effective mu
+  parameter (``MINPAR`` entry 4, ``SignMu``) was only respected by the
+  first EWSB solver (fixed-point iteration).  If it failed, the
+  fallback root finders could return a solution with the opposite sign
+  of mu_eff, without a warning.  Now all EWSB solvers find the solution
+  with the sign selected by ``SignMu``.  This applies to every model
+  whose user-defined ``TreeLevelEWSBSolution`` selects a root with
+  ``Sign[p]``; the code generation warns if it can't be imposed.
+
+* [commit XXXXXXXXX]: With COLLIER installed in a default library path
+  and ``./configure --with-loop-libraries=collier`` without
+  ``--with-collier-libdir=``, every executable failed to link
+  (undefined references to ``set_mu2_uv_impl`` etc.).
+
+* [commit XXXXXXXXX]: The code generation of the tree-level unitarity
+  constraints needed a lot of memory in models with many scalars: in
+  CSE6SSM the Mathematica kernel grew from 10 to 20 GB in this step, so
+  that the code generation could run out of memory.  It now needs about
+  1 GB there (CSE6SSM: 8 GB in total) and is faster.  The generated C++
+  expressions of the unitarity matrix can look different (up to 15%
+  longer), but give the same results.
+
+* [commit XXXXXXXXX]: The tree-level unitarity constraint in the limit
+  s -> infinity (block ``FlexibleSUSYUnitarity`` and
+  ``FS<Model>CalculateUnitarity``) gave a wrong maximum eigenvalue in
+  models with several scalars of the same kind (e.g. two CP-even
+  Higgs bosons) or with charged scalars: scattering states of two
+  identical particles were counted twice, and the amplitudes into
+  charged final states were put in the place of the conjugate final
+  state.  The result could be too large or too small (in the THDMII
+  example point 0.274 instead of 0.244, at other points 0.224 instead
+  of 0.286), so that points could be wrongly excluded or allowed, and
+  it depended on the mixing of the scalars.  With complex parameters
+  (e.g. MSSMCPV) it also depended on the arbitrary phases of the mass
+  eigenstates (by up to 3.5%).
+
+* [commit XXXXXXXXX]: The EWSB solvers ``GSLHybrid``, ``GSLHybridS``,
+  ``GSLBroyden`` and ``GSLNewton`` (and ``FSFindRoot`` constraints)
+  reported "no ewsb" (or "no root") at points where they had found the
+  solution, if the EWSB equations contain very large terms, as in models
+  with VEVs of hundreds of TeV.  For example, the example point of
+  CSE6SSM failed (issue #316); it is now valid, with Mh = 121.9 GeV.
+  The solvers now also accept a solution when the last step changed it by
+  less than 1e-10 (relative).  Other results change at most at this
+  level.
+
+* [commit XXXXXXXXX]: A parameter fixed with ``FSFindRoot`` or
+  ``FSMinimize`` from a pole mass (e.g. a quartic coupling from
+  ``MhInput - Pole[M[hh[1]]]``) was determined with pole masses calculated
+  away from the minimum of the potential, because the EWSB conditions
+  weren't solved again for each trial value.  The parameter could then
+  be wrong or the root finder could fail.  In SSMMhInput the shipped
+  example point gave "RG integration failed" (Lambdax ~ 8e4); it now
+  gives Lambdax = 0.27 and Mh = 125 GeV.
 
 * The 2-loop Barr-Zee contributions to the anomalous magnetic moment of a
   lepton l_i also included the flavour-violating couplings of the neutral

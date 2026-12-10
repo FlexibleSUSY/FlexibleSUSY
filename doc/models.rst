@@ -126,6 +126,28 @@ Two-Higgs-doublet models and other non-supersymmetric models
        :math:`Z`: mass-ordered neutral gauge bosons and a numerical
        mixing matrix in the vertices (decays switched off).
 
+.. note:: **Normalization of the quartic couplings.**  The SARAH models
+   THDM-I, THDM-II, THDM-X, THDM-Y, FlavorAligned2HDM, HTHDM-II and
+   HGTHDM-II (and so THDMI, THDMII, THDMX, THDMY, FlavorAligned2HDM and
+   the ``*THDMIIMSSMBC`` models) write the potential as
+
+   .. math::
+
+      V \supset \lambda_1 |H_1|^4 + \lambda_2 |H_2|^4
+        + \lambda_3 |H_1|^2 |H_2|^2 + \lambda_4 |H_2^\dagger H_1|^2
+        + \Big[\frac{\lambda_5}{2} (H_2^\dagger H_1)^2
+        + \lambda_6 |H_1|^2 (H_1^\dagger H_2)
+        + \lambda_7 |H_2|^2 (H_1^\dagger H_2) + \text{h.c.}\Big],
+
+   without the factor :math:`1/2` in front of :math:`\lambda_1` and
+   :math:`\lambda_2` of the common convention (e.g. Gunion and Haber,
+   hep-ph/0207010; Branco et al., arXiv:1106.0034).  So
+   :math:`\lambda_{1,2}` from the literature must be divided by 2 in the
+   SLHA input of these models, while :math:`\lambda_3, \dots, \lambda_7`
+   are the same (a complex :math:`\lambda_5` is the conjugate of the one
+   multiplying :math:`(H_1^\dagger H_2)^2`).  Otherwise the Higgs masses can be off by tens of percent.
+   GrimusNeufeld uses the common convention, :math:`\lambda_{1,2}/2`.
+
 Effective field theories matched to the MSSM
 --------------------------------------------
 
@@ -315,7 +337,10 @@ MSSM with extra matter or R-parity violation
      - MSSM with two extra generations of (inert) Higgs doublets.
    * - TMSSM
      - TMSSM
-     - MSSM extended by an SU(2) triplet.
+     - MSSM extended by an SU(2) triplet. The EWSB conditions fix
+       :math:`\mu_\text{eff} = \mu + \lambda v_T/2` up to its sign, so
+       MINPAR 4 (``SignMu``) is the sign of :math:`\mu_\text{eff}`, not of
+       :math:`\mu`; :math:`\mu` itself can have either sign.
    * - munuSSM
      - munuSSM
      - :math:`\mu\nu`\ SSM: R-parity violation with right-handed
@@ -366,7 +391,11 @@ NMSSM and singlet extensions of the MSSM
    * - SMSSM
      - SMSSM
      - General singlet extension of the MSSM (no :math:`Z_3` symmetry);
-       the linear soft term :math:`L_1` is an EWSB output.
+       the linear soft term :math:`L_1` is an EWSB output. The EWSB
+       conditions fix :math:`\mu_\text{eff} = \mu + \lambda v_S/\sqrt{2}`
+       up to its sign, so MINPAR 4 (``SignMu``) is the sign of
+       :math:`\mu_\text{eff}`, not of :math:`\mu`; :math:`\mu` itself can
+       have either sign.
    * - NUTSMSSM
      - SMSSM
      - SMSSM with non-universal parameters and soft Higgs masses from

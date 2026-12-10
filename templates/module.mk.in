@@ -48,6 +48,10 @@ LIB@CLASSNAME@_CXXQFT_VERTICES_SRC ?= ''
 		$(DIR)/@CLASSNAME@_plot_rgflow.gnuplot \
 		$(DIR)/@CLASSNAME@_plot_spectrum.gnuplot
 
+# list of the vertices in cxx_qft/, read by meta tests (not exported)
+@CLASSNAME@_CXXQFT_CREATED_VERTICES := \
+		$(DIR)/cxx_qft/@CLASSNAME@_created_vertices.m
+
 @CLASSNAME@_TARBALL := \
 		$(MODNAME).tar.gz
 
@@ -129,9 +133,6 @@ LIB@CLASSNAME@_CXXQFT_HDR := \
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
 -include $(DIR)/two_scale.mk
-endif
-ifneq ($(findstring lattice,$(SOLVERS)),)
--include $(DIR)/lattice.mk
 endif
 ifneq ($(findstring semi_analytic,$(SOLVERS)),)
 -include $(DIR)/semi_analytic.mk
@@ -258,6 +259,7 @@ clean-$(MODNAME)-src:
 		$(Q)-rm -f $(METACODE_STAMP_@CLASSNAME@)
 		$(Q)-rm -f $(@CLASSNAME@_INCLUDE_MK)
 		$(Q)-rm -f $(@CLASSNAME@_CXXQFT_VERTICES_MK)
+		$(Q)-rm -f $(@CLASSNAME@_CXXQFT_CREATED_VERTICES)
 		$(Q)-rm -f $(@CLASSNAME@_SLHA_INPUT)
 		$(Q)-rm -f $(@CLASSNAME@_REFERENCES)
 		$(Q)-rm -f $(@CLASSNAME@_GNUPLOT)
@@ -289,13 +291,13 @@ pack-$(MODNAME)-src:
 		$(@CLASSNAME@_GNUPLOT) \
 		$(@CLASSNAME@_FlexibleDecay_MK)
 
-# not in the dry run which counts the build steps: make -n considers
-# every target which depends on a phony target out of date
-ifneq ($(FS_PROGRESS_COUNT),1)
+# The generated files are written by the code generation, which runs
+# while make remakes the makefiles included above, after which make
+# restarts and reads their new time stamps.  The prerequisite is
+# order-only: with a normal or a phony one, the files and every object
+# compiled from them would always be out of date for `make -n'.
 $(LIB@CLASSNAME@_SRC) $(LIB@CLASSNAME@_HDR) $(LIB@CLASSNAME@_CXXQFT_HDR) $(EXE@CLASSNAME@_SRC) $(LL@CLASSNAME@_SRC) $(LL@CLASSNAME@_MMA) \
-: run-metacode-$(MODNAME)
-		@true
-endif
+: | $(METACODE_STAMP_@CLASSNAME@) ;
 
 run-metacode-$(MODNAME): $(METACODE_STAMP_@CLASSNAME@)
 		@true
@@ -303,7 +305,7 @@ run-metacode-$(MODNAME): $(METACODE_STAMP_@CLASSNAME@)
 ifeq ($(ENABLE_META),yes)
 $(METACODE_STAMP_@CLASSNAME@): $(DIR)/start.m $(DIR)/FlexibleSUSY.m $(META_SRC) $(TEMPLATES) $(SARAH_MODEL_FILES_@CLASSNAME@)
 		@$(MSG_NO_PROGRESS)
-		$(Q)printf "%s" "Get[\"$<\"]; Quit[]" | "$(MATH)" || (echo "Error: The code generation failed!"; exit 1)
+		$(Q)$(RUN_MATHEMATICA) "$(MATH)" "$<" || (echo "Error: The code generation failed!"; exit 1)
 		@touch "$(METACODE_STAMP_@CLASSNAME@)"
 		@echo "Note: to regenerate @CLASSNAME@ source files," \
 		      "please remove the file "

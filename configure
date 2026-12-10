@@ -76,16 +76,6 @@ STANDALONE_MAKEFILES="\
  ${BASEDIR}/examples/standalone-rge/Makefile"
 STANDALONE_MAKEFILE_TMPL="${BASEDIR}/config/Makefile.standalone.in"
 
-# target makefile file for the tower example
-TOWER_MAKEFILES="
- ${BASEDIR}/examples/tower/Makefile"
-TOWER_MAKEFILE_TMPL="${BASEDIR}/config/Makefile.tower.in"
-
-# target makefile file for the customized betas example
-CUSTOMBETAS_MAKEFILES="
- ${BASEDIR}/examples/customized-betas/Makefile"
-CUSTOMBETAS_MAKEFILE_TMPL="${BASEDIR}/config/Makefile.customized-betas.in"
-
 # options
 deprecated_options=""
 options="                    \
@@ -164,7 +154,6 @@ DEFINE_ENABLE_THREADS="#define ENABLE_THREADS 1"
 DEFINE_ENABLE_TSIL="#undef ENABLE_TSIL"
 DEFINE_ENABLE_VERBOSE="#undef ENABLE_VERBOSE"
 DEFINE_ENABLE_TWO_SCALE_SOLVER="#undef ENABLE_TWO_SCALE_SOLVER"
-DEFINE_ENABLE_LATTICE_SOLVER="#undef ENABLE_LATTICE_SOLVER"
 DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER="#undef ENABLE_SEMI_ANALYTIC_SOLVER"
 DEFINE_ENABLE_SHOOTING_SOLVER="#undef ENABLE_SHOOTING_SOLVER"
 DEFINE_ENABLE_ADDONS=""
@@ -239,7 +228,7 @@ tsil_lib_dir=""
 tsil_inc_dir=""
 # available RG solvers
 SOLVERS="two_scale semi_analytic shooting"
-available_solvers="two_scale lattice semi_analytic shooting"
+available_solvers="two_scale semi_analytic shooting"
 # models that will be compiled
 MODELS="all"
 # BEGIN: NOT EXPORTED ##########################################
@@ -1029,7 +1018,7 @@ check_solvers() {
         case "$a" in
             all)
                 SOLVERS="$available_solvers"; break ;;
-            two_scale|lattice|semi_analytic|shooting)
+            two_scale|semi_analytic|shooting)
                 SOLVERS="$SOLVERS $a"
                 continue ;;
             *)
@@ -1418,6 +1407,19 @@ check_boost() {
         message -n "Checking boost library using local boost_unit_test_framework.pc ... "
         BOOSTFLAGS=$(PKG_CONFIG_PATH=. pkg-config boost_unit_test_framework --cflags)
         BOOSTTESTLIBS=$(PKG_CONFIG_PATH=. pkg-config boost_unit_test_framework --libs)
+        message "ok"
+        return
+    }
+
+    # name of the Boost.Test component in Conan 2 (PkgConfigDeps)
+    [ -z "$boost_inc_dir" ] && \
+    [ -z "$boost_lib_dir" ] && \
+    type pkg-config > /dev/null && \
+    [ -f boost-unit_test_framework.pc ] && \
+    {
+        message -n "Checking boost library using local boost-unit_test_framework.pc ... "
+        BOOSTFLAGS=$(PKG_CONFIG_PATH=. pkg-config boost-unit_test_framework --cflags)
+        BOOSTTESTLIBS=$(PKG_CONFIG_PATH=. pkg-config boost-unit_test_framework --libs)
         message "ok"
         return
     }
@@ -2102,7 +2104,11 @@ check_gm2calc() {
         {
             message -n "Checking GM2Calc using local ${gm2calc_name}.pc ... "
             GM2CALCFLAGS=$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --cflags)
-            GM2CALCLIBS=$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --libs)
+            # GM2Calc needs only the Boost headers.  Conan's gm2calc.pc
+            # requires all of Boost, whose Boost.Test monitors
+            # (prg_exec_monitor, test_exec_monitor) linked together with
+            # unit_test_framework crash the tests at exit (double free).
+            GM2CALCLIBS=$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --libs | sed 's/ *-lboost_[^ ]*//g')
             GM2CALC_VERSION=$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --modversion)
             version_at_least "$GM2CALC_VERSION" "2.1.0" || {
                 message "not ok (version ${GM2CALC_VERSION})"
@@ -2259,6 +2265,77 @@ check_lilith() {
        PYTHONLIBS=""
        logmsg "Lilith disabled: not linking the Python library"
    fi
+}
+
+#_____________________________________________________________________
+check_static_linking() {
+    # With --enable-static, the executables of the models are linked
+    # statically, which needs a static version of every library they
+    # link (libc, libm, GSL, ...).  Many distributions don't ship them,
+    # so try to link a test program with the same libraries here instead
+    # of failing at the end of the build.
+    [ "x$enable_static" = xyes ] || return 0
+
+    # The embedded Python interpreter of the Lilith interface loads
+    # Python modules (numpy, ...) as shared libraries, which a static
+    # executable can't do.
+    if [ "x$enable_lilith" = xyes ] ; then
+        message "Error: the Lilith interface can't be used with --enable-static,"
+        message "  because the embedded Python loads modules as shared libraries."
+        message "  Configure without --with-lilith, or without --enable-static."
+        exit 1
+    fi
+
+    checking_msg "static linking (--enable-static)"
+
+    local _src="${BASEDIR}/conftest_static.cpp"
+    local _exe="${BASEDIR}/conftest_static.x"
+    local _log="${BASEDIR}/conftest_static.log"
+    at_exit "rm -f \"${_src}\" \"${_exe}\" \"${_log}\""
+
+    printf "%s\n" "int main() { return 0; }" > "${_src}"
+
+    # the libraries of the link rule of the executables
+    # (templates/module.mk.in), without the archives that FlexibleSUSY
+    # builds itself (they don't exist yet)
+    local _libs="" _arg
+    for _arg in ${LOOPFUNCLIBS} ${GM2CALCLIBS} ${HIGGSTOOLSLIBS} ${PYTHONLIBS} \
+                ${HIMALAYALIBS} ${GSLLIBS} ${SQLITELIBS} ${TSILLIBS} ${FLIBS} \
+                ${THREADLIBS} ${LDLIBS} ; do
+        case "${_arg}" in
+            -*) _libs="${_libs} ${_arg}" ;;
+            *) [ -e "${_arg}" ] && _libs="${_libs} ${_arg}" ;;
+        esac
+    done
+    local _cmd="${CXX} ${CXXFLAGS} ${LDFLAGS} -o ${_exe} ${_src}${_libs}"
+
+    logmsg "Linking a test program statically:"
+    logmsg "   ${_cmd}"
+
+    if eval "${_cmd}" > "${_log}" 2>&1 ; then
+        result "ok"
+        return 0
+    fi
+
+    cat "${_log}" >> "$logfile"
+    result "failed"
+
+    # names of the libraries the linker didn't find (GNU ld, lld: "cannot
+    # find -lgsl", "unable to find library -lgsl")
+    local _missing
+    _missing=$(sed -n 's/.*find \(library \)\{0,1\}-l\([^ :]*\).*/\2/p' "${_log}" | sort -u | tr '\n' ' ')
+
+    message "Error: The executables can't be linked statically (--enable-static)."
+    if [ -n "${_missing}" ] ; then
+        message "  No static version of these libraries was found: ${_missing}"
+        message "  Install their static versions (lib<name>.a; some distributions ship them"
+        message "  in separate packages), or configure without --enable-static."
+    else
+        message "  The linker error is in ${logfile}."
+        message "  Configure without --enable-static, or adjust --with-static-ldflags"
+        message "  and --with-static-ldlibs."
+    fi
+    exit 1
 }
 
 #_____________________________________________________________________
@@ -2522,7 +2599,7 @@ check_collier_libs() {
       local COLLIERLIBS_="-lcollier"
       if [ -z "$collier_lib_dir" ]; then
          # assume that the linker will look in the default paths
-         COLLIERLIBS=" $COLLIERLIBS_ "
+         COLLIERLIBS="$ABSBASEDIR/src/loop_libraries/libcollier_wrapper.a $COLLIERLIBS_"
       else
          COLLIERLIBS="$ABSBASEDIR/src/loop_libraries/libcollier_wrapper.a -L$collier_lib_dir -Wl,-rpath,$collier_lib_dir $COLLIERLIBS_"
       fi
@@ -3593,21 +3670,15 @@ enable_defines() {
 	case "$s" in
 	    all)
 		DEFINE_ENABLE_TWO_SCALE_SOLVER="#define ENABLE_TWO_SCALE_SOLVER 1"
-		DEFINE_ENABLE_LATTICE_SOLVER="#define ENABLE_LATTICE_SOLVER 1"
                 DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER="#define ENABLE_SEMI_ANALYTIC_SOLVER 1"
                 DEFINE_ENABLE_SHOOTING_SOLVER="#define ENABLE_SHOOTING_SOLVER 1"
 		logmsg "   ${DEFINE_ENABLE_TWO_SCALE_SOLVER}"
-		logmsg "   ${DEFINE_ENABLE_LATTICE_SOLVER}"
                 logmsg "   ${DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER}"
                 logmsg "   ${DEFINE_ENABLE_SHOOTING_SOLVER}"
 		break ;;
 	    two_scale)
 		DEFINE_ENABLE_TWO_SCALE_SOLVER="#define ENABLE_TWO_SCALE_SOLVER 1";
 		logmsg "   ${DEFINE_ENABLE_TWO_SCALE_SOLVER}"
-		continue ;;
-	    lattice)
-		DEFINE_ENABLE_LATTICE_SOLVER="#define ENABLE_LATTICE_SOLVER 1";
-		logmsg "   ${DEFINE_ENABLE_LATTICE_SOLVER}"
 		continue ;;
             semi_analytic)
                 DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER="#define ENABLE_SEMI_ANALYTIC_SOLVER 1";
@@ -3868,8 +3939,10 @@ cat <<EOF
   --with-optional-modules=  Load optional FlexibleSUSY modules
                             (for example the \`test' or \`examples' module)
   --with-pthread-libdir=    Path to search for pthread library
-  --with-shared-ldflags=    Linker flags for shared library linking (default: $SHARED_LDFLAGS)
-  --with-shared-ldlibs=     Additional libraries to be linked during shared library linking (default: $SHARED_LDLIBS)
+  --with-shared-ldflags=    Linker flags for the executables of the models (not the tests),
+                            without --enable-static (default: $SHARED_LDFLAGS)
+  --with-shared-ldlibs=     Additional libraries for the executables of the models,
+                            without --enable-static (default: $SHARED_LDLIBS)
   --with-shared-lib-cmd=    Command to make shared library (default: $SHARED_LIB_CMD)
   --with-shared-lib-ext=    File extension for shared library (default: $SHARED_LIB_EXT)
   --with-solvers=           Comma separated list of RG solver algorithms
@@ -3877,8 +3950,10 @@ cat <<EOF
                             possible values: all $available_solvers
   --with-sqlite-libdir=     Path to search for SQLite library
   --with-sqlite-incdir=     Path to search for SQLite header
-  --with-static-ldflags=    Linker flags for static linking (default: $STATIC_LDFLAGS)
-  --with-static-ldlibs=     Additional libraries to be linked during static linking (default: $STATIC_LDLIBS)
+  --with-static-ldflags=    Linker flags for the executables of the models (not the tests),
+                            with --enable-static (default: $STATIC_LDFLAGS)
+  --with-static-ldlibs=     Additional libraries for the executables of the models,
+                            with --enable-static (default: $STATIC_LDLIBS)
   --with-static-lib-cmd=    Command to make static library (default: $STATIC_LIB_CMD)
   --with-static-lib-ext=    File extension for static library (default: $STATIC_LIB_EXT)
   --with-tsil-libdir=       Path to search for TSIL library
@@ -4081,6 +4156,7 @@ if test "x${enable_compile}" = "xyes"; then
     check_random_number_generator
     check_std_threads
     check_thread_libs
+    check_static_linking
 fi
 
 enable_defines
@@ -4092,12 +4168,6 @@ replace_markers \
 
 replace_markers \
     < $STANDALONE_MAKEFILE_TMPL | tee $STANDALONE_MAKEFILES > /dev/null
-
-replace_markers \
-    < $TOWER_MAKEFILE_TMPL | tee $TOWER_MAKEFILES > /dev/null
-
-replace_markers \
-    < $CUSTOMBETAS_MAKEFILE_TMPL | tee $CUSTOMBETAS_MAKEFILES > /dev/null
 
 # END:   NOT EXPORTED ##########################################
 
@@ -4176,7 +4246,6 @@ sed -e "s|@FLEXIBLESUSY_VERSION@|$FLEXIBLESUSY_VERSION|" \
     -e "s|@DEFINE_ENABLE_TSIL@|$DEFINE_ENABLE_TSIL|"           \
     -e "s|@DEFINE_ENABLE_VERBOSE@|$DEFINE_ENABLE_VERBOSE|"     \
     -e "s|@DEFINE_ENABLE_TWO_SCALE_SOLVER@|$DEFINE_ENABLE_TWO_SCALE_SOLVER|" \
-    -e "s|@DEFINE_ENABLE_LATTICE_SOLVER@|$DEFINE_ENABLE_LATTICE_SOLVER|" \
     -e "s|@DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER@|$DEFINE_ENABLE_SEMI_ANALYTIC_SOLVER|" \
     -e "s|@DEFINE_ENABLE_SHOOTING_SOLVER@|$DEFINE_ENABLE_SHOOTING_SOLVER|" \
     -e "s|@DEFINE_ENABLE_ADDONS@|$DEFINE_ENABLE_ADDONS|"       \
