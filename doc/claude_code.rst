@@ -75,14 +75,24 @@ uncommitted changes), since the existing code has many findings:
    seconds and doesn't start if ``WL_CHECK_MAX_KERNELS`` (default 2)
    kernels already run, since common licences allow only two.
 
-The notes ask Claude Code to run both before committing.
+``utils/wl-leaks.sh [-a] [<base>] [-- <file>...]``
+   Reports variables that functions in the changed Wolfram Language
+   files assign without localizing them (e.g. a ``For`` loop counter
+   missing from the ``Module`` list), and functions defined globally
+   inside other functions, on the changed lines.  Such symbols are
+   shared by the whole package, so nested calls can overwrite each
+   other's values.  Package state and variables localized by ``Block``
+   in a caller are reported too, so check each finding.  It uses a
+   kernel like ``wl-check.sh``, with the same variables.
+
+The notes ask Claude Code to run them before committing.
 
 Permissions
 -----------
 
 ``.claude/settings.json`` also lets Claude Code run a few harmless
 commands without asking: read-only ``git`` commands (``status``,
-``diff``, ``log``, ``show``), the two check scripts, building a test
+``diff``, ``log``, ``show``), the three check scripts, building a test
 (``make test/...``) and ``./createmodel --name=...``.  Everything else
 still needs your confirmation.  Personal permissions belong in
 ``.claude/settings.local.json`` (not tracked) or ``~/.claude/settings.json``.

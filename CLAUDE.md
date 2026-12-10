@@ -338,7 +338,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   `<base>` (default: the merge base with `origin/development`, uncommitted changes included). It needs a
   configured checkout for the include paths. Run it before committing C++ changes.
 - **Wolfram Language changes:** after changing `meta/*.m` or `test/*.m`, run `utils/wl-check.sh`
-  before generating code or committing (details in `meta/CLAUDE.md`).
+  and `utils/wl-leaks.sh` before generating code or committing (details in `meta/CLAUDE.md`).
 
 ## Pitfalls
 
