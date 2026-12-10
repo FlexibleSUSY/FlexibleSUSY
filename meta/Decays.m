@@ -1026,34 +1026,15 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 
+(* CP property of a neutral Higgs boson as C++ enumerator, for the
+   effective couplings (see set_neutral_higgs_effc in decays.cpp.in) *)
+CreateCPProperty[particle_] :=
+    "CP_property::" <> Switch[GetDefiniteCP[particle], 1, "even", -1, "odd", _, "undefined"];
+
 (* effective couplings of a neutral Higgs boson for HiggsTools, Lilith and the
-   normalized effective couplings, from the decays in the generation in_idx *)
+   normalized effective couplings, from the decays in the generation gI1 *)
 CreateNeutralHiggsEffectiveCouplings[particle_] :=
-    Module[{field = CXXNameOfField[particle]},
-           "if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) || flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) || flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc)) {\n" <>
-           TextFormatting`IndentText[
-              "auto found = std::find_if(std::begin(neutral_higgs_effc), std::end(neutral_higgs_effc), [&in_idx](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == field_as_string<" <> field <> ">(in_idx);});\n" <>
-              "if (found == std::end(neutral_higgs_effc)) {\n" <>
-              TextFormatting`IndentText[
-                 "problems.add_warning(field_as_string<" <> field <> ">(in_idx) + \": no effective couplings available\");\n"
-              ] <>
-              "}\n" <>
-              "else {\n" <>
-              TextFormatting`IndentText[
-                 "found->width = decays.get_total_width();\n" <>
-                 "found->mass = context.physical_mass<" <> field <> ">(in_idx);\n" <>
-                 "found->calculate_undetected_br();\n" <>
-                 "found->set_two_body_widths(decays);\n" <>
-                 "found->CP = CP_property::" <> If[MemberQ[SA`ScalarsCPeven, particle], If[MemberQ[SA`ScalarsCPodd, particle], "undefined", "even"], "odd"] <> ";\n" <>
-                 "found->pdgid = " <> field <> "::pdgids.at(gI1);\n" <>
-                 "const auto _indices = concatenate(in_idx, in_idx, in_idx, in_idx);\n" <>
-                 "const auto h4vertex = Vertex<" <> StringRiffle[Table[field, {i, 4}], ", "] <> ">::evaluate(_indices, context);\n" <>
-                 "found->lam = std::real(h4vertex.value());\n"
-              ] <>
-              "}\n"
-           ] <>
-           "}\n"
-          ];
+    "set_neutral_higgs_effc<Field>(gI1, context, " <> CreateCPProperty[particle] <> ");\n";
 
 CreateDecaysCalculationFunction[decaysList_] :=
     Module[{particle = First[decaysList], field,

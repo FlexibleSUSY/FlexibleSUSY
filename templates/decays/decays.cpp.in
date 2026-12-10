@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 #include "@ModelName@_decays.hpp"
 #include "@ModelName@_mass_eigenstates_decoupling_scheme.hpp"
@@ -248,6 +249,44 @@ bool check_3body_Vff_decay(const context_base& context, double  mHOS, const type
 }
 
 @partialWidthSpecializationDefs@
+
+template <typename Field>
+void CLASSNAME::set_neutral_higgs_effc(int gI1, context_base const& context,
+                                       CP_property cp)
+{
+   using Settings = FlexibleDecay_settings;
+   const auto& settings = flexibledecay_settings;
+   const bool needed = settings.get(Settings::call_higgstools) != 0. ||
+                       settings.get(Settings::call_lilith) != 0. ||
+                       settings.get(Settings::calculate_normalized_effc) != 0.;
+   if (!needed) {
+      return;
+   }
+
+   const auto in_idx = cxx_diagrams::generation_indices<Field>(gI1);
+   const std::string name = field_as_string<Field>(in_idx);
+   auto found =
+      std::find_if(std::begin(neutral_higgs_effc), std::end(neutral_higgs_effc),
+                   [&name](NeutralHiggsEffectiveCouplings const& effC) {
+                      return effC.particle == name;
+                   });
+   if (found == std::end(neutral_higgs_effc)) {
+      problems.add_warning(name + ": no effective couplings available");
+      return;
+   }
+
+   const auto& decays = decay_table.get_decays<Field>(in_idx);
+   found->width = decays.get_total_width();
+   found->mass = context.physical_mass<Field>(in_idx);
+   found->calculate_undetected_br();
+   found->set_two_body_widths(decays);
+   found->CP = cp;
+   found->pdgid = Field::pdgids.at(gI1);
+   // quartic self-coupling
+   const auto indices = concatenate(in_idx, in_idx, in_idx, in_idx);
+   found->lam = std::real(
+      Vertex<Field, Field, Field, Field>::evaluate(indices, context).value());
+}
 
 @decaysCalculationFunctions@
 @partialWidthCalculationFunctions@
