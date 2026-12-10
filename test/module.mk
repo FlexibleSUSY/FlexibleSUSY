@@ -49,6 +49,7 @@ endif
 ################################################################################
 
 TEST_SRC := \
+		$(DIR)/test_newton_fd.cpp \
 		$(DIR)/test_amm_loop_functions.cpp \
 		$(DIR)/test_ffv_loop_functions.cpp \
 		$(DIR)/test_command_line_options.cpp \

@@ -29,7 +29,12 @@ namespace softsusy { class QedQcd; }
 
 namespace flexiblesusy {
 
+class Convergence_tester;
+class Initial_guesser;
 class Two_scale;
+
+template <class T> class RGFlow;
+template <class T> class @ModelName@_ewsb_solver;
 
 template <>
 class @ModelName@_spectrum_generator<Two_scale>
@@ -52,7 +57,14 @@ private:
    double susy_scale{0.};
    double low_scale{0.};
 
+   /// maximum number of BVP solutions per start of the shooting on
+   /// the EWSB output parameters
+   static constexpr int max_ewsb_shooting_evaluations = 30;
+
    void calculate_spectrum();
+   bool shoot_ewsb_outputs(RGFlow<Two_scale>&, Convergence_tester&,
+                           Initial_guesser&,
+                           @ModelName@_ewsb_solver<Two_scale>&);
 };
 
 } // namespace flexiblesusy

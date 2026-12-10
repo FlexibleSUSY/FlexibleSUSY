@@ -638,6 +638,24 @@ Fixed bugs
   result; points that still do not converge take about 2.5 times
   longer.
 
+* [commit XXXXXXXXX]: Close to the boundary of electroweak symmetry
+  breaking the two-scale solver often reported "no ewsb" (or "no
+  convergence"), although a valid solution exists there.  In a scan of
+  720 CMSSM points with a known solution at mu = 100 - 400 GeV
+  (m12 = 300 - 3000 GeV, tan(beta) = 5 - 50), 449 were reported as
+  invalid, most of them with "no ewsb" and mu of about 1 GeV.  The
+  iteration overshot to parameters without a solution of the EWSB
+  equations and stayed there.  If the iteration ends without a solution
+  of the EWSB equations or does not converge, the two-scale solver now
+  keeps the EWSB output parameters (e.g. mu and B mu) fixed in the
+  iteration and solves the EWSB equations for them from outside
+  (shooting).  This finds the solution at 305 of the 449 points (mu
+  agrees with the semi-analytic solver within 1 GeV at 179 of them and
+  within 10 GeV at 279; at 9 points it finds a second solution with a
+  smaller mu).  Points that converged before give exactly the same
+  result, and so do points at which also the shooting fails; these
+  take about 3 times longer.
+
 * [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
   the static libraries the executables need (e.g. ``libc.a``,
   ``libgsl.a``) weren't installed, and the build then failed at the end
