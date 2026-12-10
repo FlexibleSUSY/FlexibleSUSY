@@ -145,6 +145,13 @@ private:
                   typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
                   typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2);
 
+   /// sets the effective couplings of generation gI1 of the neutral
+   /// Higgs boson Field (for HiggsTools, Lilith and the normalized
+   /// effective couplings) from its decays, which must be calculated
+   template <typename Field>
+   void set_neutral_higgs_effc(int gI1,
+      @ModelName@_cxx_diagrams::context_base const& context, CP_property cp);
+
    double get_alphas(@ModelName@_cxx_diagrams::context_base const&) const;
    double get_alpha(@ModelName@_cxx_diagrams::context_base const&) const;
    std::vector<std::tuple<int, int, int, double, std::string>> effhiggscouplings_block_input {};
