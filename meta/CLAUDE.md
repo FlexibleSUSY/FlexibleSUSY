@@ -132,6 +132,11 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   (3..1)(4..2) only if every box topology is calculated in D dimensions (`regularization[1] = {boxAll -> D}`, with
   `momenta[1] = {boxAll -> 2}`); in 4 dimensions `WilsonCoeffs` stops with "missing basis element for fermionic
   chain" or the result is wrong (checked: S3 B_s-mixing boxes = 5 (Y Y^*)^2/(128 Pi^2 m^2) to 0.1%).
+- **SARAH-real mixing matrices of complex scalars:** SARAH's global `Models/parameters.m` declares the charged Higgs
+  mixing `ZP` real (`Real -> True`; the CPV models override it), and its vertices contain `ZP` without `conj`. In a model
+  with complex parameters FS therefore stores such a matrix as real (`TreeMasses`IsMixingMatrixAssumedReal`), diagonalizes
+  the real part of the mass matrix and flags "imprecise M<P>" if the imaginary part is larger than `precision`. A complex
+  `ZP` from `fs_diagonalize_hermitian` would have arbitrary row phases, which such vertices don't tolerate.
 - **Mixing angles derived from mixing matrices lose their sign:** if a SARAH model gives an angle
   (e.g. `ThetaWp`) neither `DependenceNum` nor `DependenceSPheno`, SARAH falls back to `ArcCos[Abs[ZZ[3,3]]]`. FS's
   `ThetaWp()` and SARAH's SPheno (`TWp`) then use this value, which is never negative, while the vertices are written with
