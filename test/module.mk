@@ -166,6 +166,7 @@ TEST_META := \
 		$(DIR)/test_THDM_threshold_corrections_gauge.m \
 		$(DIR)/test_ThreeLoopQCD.m \
 		$(DIR)/test_ThresholdCorrections.m \
+		$(DIR)/test_Traces.m \
 		$(DIR)/test_TreeMasses.m \
 		$(DIR)/test_TwoLoopNonQCD.m \
 		$(DIR)/test_Utils.m \
@@ -338,6 +339,11 @@ TEST_SRC += \
 		$(DIR)/test_CMSSMCKM_tree_level_spectrum.cpp
 TEST_SH += \
 		$(DIR)/test_CMSSMCKM_spectrum.sh
+endif
+
+ifeq ($(WITH_CMSSMCKM),yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMCKM_beta_covariance.cpp
 endif
 
 ifeq ($(WITH_SOFTSUSY) $(WITH_NMSSM),yes yes)
@@ -1466,6 +1472,7 @@ $(DIR)/test_CMSSM_slha.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_spectrum.x: $(LIBCMSSM)
 
+$(DIR)/test_CMSSMCKM_beta_covariance.x \
 $(DIR)/test_CMSSMCKM_high_scale_constraint.x \
 $(DIR)/test_CMSSMCKM_low_scale_constraint.x \
 $(DIR)/test_CMSSMCKM_tree_level_spectrum.x: \
