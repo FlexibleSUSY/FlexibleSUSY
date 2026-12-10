@@ -129,14 +129,17 @@ BOOST_AUTO_TEST_CASE( test_consistent_ewsb_MSSM2LMuBMu )
                 << "   shift identity:  " << id2.first << " vs " << id2.second
                 << " (rel. diff. " << rel_diff(id2) << ")\n"
                 << "   shifts: delta t = " << shifts.tadpoles.transpose()
-                << ", step = " << shifts.step << ", error estimate = " << shifts.error_estimate << '\n'
+                << ", numerical step = " << cmp.step << ", error estimate = " << cmp.error_estimate << '\n'
                 << "   Mh iterative = " << Mh_iter << ", Mh consistent = " << Mh_cons
                 << ", difference = " << Mh_cons - Mh_iter << '\n';
 
       BOOST_CHECK_LT(rel_diff(id1), 1e-8);
       BOOST_CHECK_LT(rel_diff(id2), 1e-6);
       BOOST_CHECK_GT(shifts.tadpoles.abs().maxCoeff(), 0.);
-      BOOST_CHECK_LT(shifts.error_estimate, 1e-6);
+      // error estimate of the numerical derivative (the symbolic shifts
+      // of calculate_consistent_ewsb_shifts() have none)
+      BOOST_CHECK_GT(cmp.step, 0.);
+      BOOST_CHECK_LT(cmp.error_estimate, 1e-6);
       // the consistent and the iterative solution agree up to higher
       // orders and O(g^2) 2-loop effects
       BOOST_CHECK_LT(std::abs(Mh_cons - Mh_iter), 0.5);

@@ -102,6 +102,7 @@ struct Shift_comparison {
    double deviation{0.};     ///< largest |symbolic - numerical| / largest |numerical|
    double norm{0.};          ///< largest |numerical| entry
    double error_estimate{0.};///< error estimate of the numerical derivative
+   double step{0.};          ///< step of the numerical derivative (0 if not calculated)
    bool symbolic{false};     ///< symbolic shifts available
 };
 
@@ -125,6 +126,7 @@ Shift_comparison compare_symbolic_numerical_shifts(const Model& tree)
    Shift_comparison result;
    result.symbolic = sym.symbolic;
    result.error_estimate = num.error_estimate;
+   result.step = num.step;
    result.norm = vn.cwiseAbs().maxCoeff();
    if (vs.size() != vn.size()) {
       result.deviation = 1.;
