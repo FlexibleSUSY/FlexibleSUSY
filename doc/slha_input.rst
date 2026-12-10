@@ -257,7 +257,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +
@@ -267,19 +267,19 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
   where :math:`\Sigma_{t}^{S}(p)`, :math:`\Sigma_{t}^{L}(p)`,
   :math:`\Sigma_{t}^{R}(p)` denote the scalar, left- and right-handed
   parts of the top self-energy without the gluon contribution.  The
-  1-loop SM-QCD contribution :math:`m_t^{(1),\text{QCD}}` reads in the
+  1-loop SM-QCD contribution :math:`\Delta m_t^{(1),\text{QCD}}` reads in the
   :math:`\overline{\text{DR}}` scheme
 
   .. math::
 
-    \Delta m_t^{(1),\text{QCD}} &=
+    \Delta m_t^{(1),\text{QCD}} =
        -\frac{g_3^2}{12 \pi^2} \left[5-3 \log\left(\frac{m_t^2}{Q^2}\right)\right],
 
   and in the :math:`\overline{\text{MS}}` scheme
 
   .. math::
 
-    \Delta m_t^{(1),\text{QCD}} &=
+    \Delta m_t^{(1),\text{QCD}} =
        -\frac{g_3^2}{12 \pi^2} \left[4-3 \log\left(\frac{m_t^2}{Q^2}\right)\right].
 
   If the threshold correction loop order is set to ``2``,
@@ -287,7 +287,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +
@@ -299,7 +299,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    \Delta m_t^{(2),\text{QCD}} &= \left(\Delta
+    \Delta m_t^{(2),\text{QCD}} = \left(\Delta
       m_t^{(1),\text{QCD}}\right)^2
     - \frac{g_3^4}{4608 \pi^4} \Bigg[396
     \log^2\left(\frac{m_t^2}{Q^2}\right)-1476
@@ -310,7 +310,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    \Delta m_t^{(2),\text{QCD}} &= \left(\Delta
+    \Delta m_t^{(2),\text{QCD}} = \left(\Delta
       m_t^{(1),\text{QCD}}\right)^2 - \frac{g_3^4}{4608 \pi^4}
     \Bigg[396 \log^2\left(\frac{m_t^2}{Q^2}\right)
     - 2028 \log\left(\frac{m_t^2}{Q^2}\right)
@@ -322,7 +322,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +

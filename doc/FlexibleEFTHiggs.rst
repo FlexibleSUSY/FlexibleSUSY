@@ -75,7 +75,7 @@ example in the MSSM the relation reads,
 
 .. math::
 
-   v_u &= v \sin\beta ,
+   v_u &= v \sin\beta , \\
    v_d &= v \cos\beta .
 
 Such a matching condition can be set using the ``MatchingScaleInput``
