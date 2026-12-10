@@ -160,6 +160,7 @@ TEST_META := \
 		$(DIR)/test_THDM_threshold_corrections_gauge.m \
 		$(DIR)/test_ThreeLoopQCD.m \
 		$(DIR)/test_ThresholdCorrections.m \
+		$(DIR)/test_Traces.m \
 		$(DIR)/test_TreeMasses.m \
 		$(DIR)/test_TwoLoopNonQCD.m \
 		$(DIR)/test_Utils.m \

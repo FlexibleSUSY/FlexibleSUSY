@@ -181,6 +181,9 @@ Fixed bugs
   the MSSM, MSSMCPV or MRSSM2); at a generic such point the 2-loop beta
   functions of the soft masses changed by up to a few per cent.  Real
   parameters and flavour-diagonal Yukawa couplings are not affected.
+  The correction is applied with SARAH up to version 4.15.5; with a newer
+  SARAH that still writes these conjugates, the code generation warns and
+  uses SARAH's traces as they are.
 
 * The 2-loop Barr-Zee contributions to the anomalous magnetic moment of a
   lepton l_i also included the flavour-violating couplings of the neutral

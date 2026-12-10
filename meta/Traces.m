@@ -75,23 +75,64 @@ GetHermitianSoftScalarMasses[] :=
    masses are complex and the Yukawa couplings mix flavours.  Remove the
    conjugation.  HoldPattern is needed, because SARAH evaluates
    conj[m_Symbol] to m_Symbol. *)
-RemoveConjugationOfSoftMassesInTraces[expr_] :=
-    Module[{masses = GetHermitianSoftScalarMasses[]},
-           expr /. SARAH`trace[args__] :>
-              (SARAH`trace @@ ({args} /. (HoldPattern[Susyno`LieGroups`conj[m_Symbol]] /; MemberQ[masses, m]) :> m))
-          ];
+(* rule conj[m] -> m for the hermitian soft masses m.  The condition
+   must be inside the pattern (a Condition around the whole right-hand
+   side would be a condition on this definition), and the rule must be
+   built here as a whole, as Mathematica renames the pattern variable
+   when it inserts masses. *)
+RemoveConjugationRule[masses_List] :=
+    HoldPattern[Susyno`LieGroups`conj[m_Symbol /; MemberQ[masses, m]]] :> m;
+
+RemoveConjugationOfSoftMassesInTraces[expr_, masses_List] :=
+    With[{rule = RemoveConjugationRule[masses]},
+         expr /. SARAH`trace[args__] :> (SARAH`trace @@ ({args} /. rule))
+        ];
+
+(* The workaround is applied only to the SARAH versions known to have
+   the bug.  A later SARAH could also fix it by transposing the rest of
+   the trace (tr(Yd Yd^+ md2) = tr(conj[md2] conj[Yd] Tp[Yd])), where
+   the conjugation is right; removing it would bring the bug back.  For
+   a newer SARAH that still writes conjugated soft masses in traces,
+   ConvertSARAHTraces warns instead: run test_CMSSMCKM_beta_covariance
+   with and without the workaround and update lastSARAHWithTraceBug. *)
+lastSARAHWithTraceBug = {4, 15, 5};
+
+SARAHHasTraceConjugationBug[] := SARAHHasTraceConjugationBug[SA`Version];
+
+SARAHHasTraceConjugationBug[version_String] :=
+    With[{v = Take[PadRight[Utils`DecomposeVersionString[version], 3], 3]},
+         TrueQ[Utils`VersionOrderGtEqThan[lastSARAHWithTraceBug, v]]
+        ];
+
+HasConjugatedSoftMassesInTraces[expr_, masses_List] :=
+    !FreeQ[Cases[{expr}, _SARAH`trace, Infinity], First[RemoveConjugationRule[masses]]];
 
 ConvertSARAHTraces[abbrs_] :=
-    Module[{i, j, name, expr, traces = {}},
+    Module[{i, j, name, expr, traces = {}, masses = GetHermitianSoftScalarMasses[],
+            removeConj = SARAHHasTraceConjugationBug[], conjugated = {}},
            For[i = 1, i <= Length[abbrs], i++,
                For[j = 1, j <= Length[abbrs[[i]]], j++,
                    {name, expr} = abbrs[[i,j]];
-                   expr = RemoveConjugationOfSoftMassesInTraces[expr];
+                   If[HasConjugatedSoftMassesInTraces[expr, masses],
+                      If[removeConj,
+                         expr = RemoveConjugationOfSoftMassesInTraces[expr, masses],
+                         AppendTo[conjugated, name]
+                        ];
+                     ];
                    (* replace MatMul by ScalarProd *)
                    expr = ConvertToScalar[expr];
                    AppendTo[traces, Traces`SARAHTrace[name, expr]];
                   ];
               ];
+           If[conjugated =!= {},
+              Utils`FSFancyWarning[
+                 "SARAH ", SA`Version, " writes conjugated soft masses in the traces ",
+                 conjugated, ".  FlexibleSUSY removes this conjugation (a bug of SARAH <= ",
+                 StringRiffle[ToString /@ lastSARAHWithTraceBug, "."], ") only for the SARAH versions",
+                 " known to need it, so the traces are used as SARAH writes them.",
+                 "  Check them with test_CMSSMCKM_beta_covariance (meta/Traces.m)."
+              ];
+             ];
            Return[traces];
           ];
 
