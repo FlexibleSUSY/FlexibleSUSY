@@ -132,8 +132,13 @@ createBrLToLGamma[inFermion_ -> {outFermion_, spectator_}] :=
                   ] <>
                   "}\n" <>
                   "\n" <>
+                  (* same leading logarithm as in the 2-loop QED correction to a_l, see calculate_qed_1l_log in amm.cpp.in *)
+                  "// leading-logarithmic QED correction to the dipole operator between the mass of the\n" <>
+                  "// lightest charged BSM particle and the decaying lepton, 1 - 4 alpha/pi log(M/m_l)\n" <>
+                  "const double alpha_em = Sqr(unit_charge(context))/(4*Pi);\n" <>
+                  "const double qed_log_factor = 1 + alpha_em/(4*Pi) * 16 * FiniteLog(leptonInMassOS/Abs(get_MSUSY(model)));\n\n" <>
                   "// eq. 51 of arXiv:hep-ph/9510309 (note that we include 'e' in the definition of form_factor)\n" <>
-                  "const double partial_width = pow(leptonInMassOS,5)/(16.0*Pi) * (std::norm(form_factors[2]) + std::norm(form_factors[3]));\n" <>
+                  "const double partial_width = pow(leptonInMassOS,5)/(16.0*Pi) * Sqr(qed_log_factor) * (std::norm(form_factors[2]) + std::norm(form_factors[3]));\n" <>
 
                   "const double total_width = lepton_total_decay_width<" <>
                      CXXNameOfField[inFermion] <> ", " <> CXXNameOfField[outFermion] <>

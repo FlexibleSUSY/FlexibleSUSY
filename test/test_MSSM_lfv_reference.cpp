@@ -158,7 +158,7 @@ BOOST_AUTO_TEST_CASE(test_reference)
    Loop_library::set(1);
    const auto r = calculate(false);
 
-   BOOST_CHECK_CLOSE_FRACTION(r.br_meg, 6.6810238431e-10, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(r.br_meg, 5.6168182536e-10, 1e-6);
 
    // mu -> 3e: dipoles and vector coefficients (VLL, VLR, VRL, VRR; VLR and
    // VRL are smaller than VLL by cancellations, so all are compared with
