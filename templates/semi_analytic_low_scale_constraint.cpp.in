@@ -133,6 +133,7 @@ void @ModelName@_low_scale_constraint<Semi_analytic>::initialize()
 
    ckm = qedqcd.get_complex_ckm();
    pmns = qedqcd.get_complex_pmns();
+@restrictPMNSToReal@
    upQuarksDRbar.setZero();
    downQuarksDRbar.setZero();
    downLeptonsDRbar.setZero();

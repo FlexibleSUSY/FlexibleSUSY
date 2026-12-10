@@ -1,0 +1,106 @@
+(* Test model: GrimusNeufeld with the neutrino Yukawa couplings Yn1, Yn2 and the Majorana mass
+   Mm as inputs, so that the lepton flavour violation can be large.  With Yn2 = 0 it is the SM
+   with one heavy Majorana neutrino (type-I seesaw), whose l -> l' gamma, l -> 3l' and mu -> e
+   conversion are known analytically (W and Z loops); used by test_GrimusNeufeldLFV_seesaw. *)
+
+FSModelName = "@CLASSNAME@";
+FSEigenstates = SARAH`EWSB;
+FSDefaultSARAHModel = "GrimusNeufeld";
+OnlyLowEnergyFlexibleSUSY = True;
+
+MINPAR = {
+  {1, Lambda1IN},
+  {2, Lambda2IN},
+  {3, Lambda3IN},
+  {4, Lambda4IN},
+  {5, Lambda5IN},
+  {9, M222IN}
+};
+
+EXTPAR = {
+  {0, Qin},
+  {1, MmIN}
+};
+
+RealParameters = {};
+
+FSAuxiliaryParameterInfo = {
+  {Yn1IN, {InputParameter -> True, ParameterDimensions -> {3}, LesHouches -> Yn1IN}},
+  {ImYn1IN, {InputParameter -> True, ParameterDimensions -> {3}, LesHouches -> ImYn1IN}},
+  {Yn2IN, {InputParameter -> True, ParameterDimensions -> {3}, LesHouches -> Yn2IN}},
+  {ImYn2IN, {InputParameter -> True, ParameterDimensions -> {3}, LesHouches -> ImYn2IN}}
+};
+
+TreeLevelEWSBSolution = List @@@ {
+  M112 -> - (Lambda1 * v^3 - 2 * tadpole[1]) / (2 * v)
+};
+
+EWSBOutputParameters = {M112};
+
+EWSBInitialGuess = {
+  {M112, - v^2 Lambda1 / 2 }
+};
+
+SUSYScale = Qin;
+
+SUSYScaleFirstGuess = Qin;
+
+SUSYScaleInput = {
+  {Lambda1, Lambda1IN},
+  {Lambda2, Lambda2IN},
+  {Lambda3, Lambda3IN},
+  {Lambda4, Lambda4IN},
+  {Lambda5, Lambda5IN},
+  {M222, M222IN},
+  {Mm, MmIN}
+};
+
+LowScale = LowEnergyConstant[MZ];
+
+LowScaleFirstGuess = LowEnergyConstant[MZ];
+
+LowScaleInput = {
+  {v, LowEnergyConstant[vev]},
+  {Yu1, Automatic},
+  {Yd1, Automatic},
+  {Ye1, Automatic},
+  {Yn1[1], Yn1IN[1] + I ImYn1IN[1]},
+  {Yn1[2], Yn1IN[2] + I ImYn1IN[2]},
+  {Yn1[3], Yn1IN[3] + I ImYn1IN[3]},
+  {Yn2[1], Yn2IN[1] + I ImYn2IN[1]},
+  {Yn2[2], Yn2IN[2] + I ImYn2IN[2]},
+  {Yn2[3], Yn2IN[3] + I ImYn2IN[3]}
+};
+
+FSWeakMixingAngleInput = FSMassW;
+
+InitialGuessAtLowScale = {
+  {v, LowEnergyConstant[vev]},
+  {Yu1, Automatic},
+  {Yd1, Automatic},
+  {Ye1, Automatic}
+};
+
+DefaultPoleMassPrecision = MediumPrecision;
+HighPoleMassPrecision = {hh, Hm};
+MediumPoleMassPrecision = {};
+LowPoleMassPrecision = {Fv};
+
+ExtraSLHAOutputBlocks = {
+  {FlexibleSUSYLowEnergy, {
+    {26, FlexibleSUSYObservable`BrLToLGamma[Fe[2] -> {Fe[1], VP}]},
+    {27, FlexibleSUSYObservable`BrLToLGamma[Fe[3] -> {Fe[1], VP}]},
+    {28, FlexibleSUSYObservable`BrLToLGamma[Fe[3] -> {Fe[2], VP}]},
+    {31, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 1]},
+    {32, FlexibleSUSYObservable`BrLTo3L[Fe, 3 -> {2, 2, 2}, All, 1]},
+    {33, FlexibleSUSYObservable`BrLTo3L[Fe, 3 -> {1, 1, 1}, All, 1]},
+    {34, FlexibleSUSYObservable`BrLTo3L[Fe, 3 -> {2, 1, 1}, All, 1]},
+    {35, FlexibleSUSYObservable`BrLTo3L[Fe, 3 -> {1, 2, 2}, All, 1]},
+    {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]},
+    {42, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Au, All, 1]},
+    {43, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Ti, All, 1]}
+  }}
+};
+
+FSCalculateDecays = False;
+FSUnitarityConstraints = False;

@@ -18,6 +18,7 @@
 
 #include "flexibledecay_settings.hpp"
 #include "error.hpp"
+#include "loop_libraries/loop_library.hpp"
 #include "string_format.hpp"
 
 #include <cmath>
@@ -193,4 +194,10 @@ Decay_corrections FlexibleDecay_settings::get_decay_corrections() const
    return Decay_corrections(get(include_higher_order_corrections));
 }
 
+bool loop_library_for_loop_decays()
+{
+   return Loop_library::get_type() == Loop_library::Library::Collier ||
+          Loop_library::get_type() == Loop_library::Library::Looptools;
 }
+
+} // namespace flexiblesusy

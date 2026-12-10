@@ -48,6 +48,10 @@ LIB@CLASSNAME@_CXXQFT_VERTICES_SRC ?= ''
 		$(DIR)/@CLASSNAME@_plot_rgflow.gnuplot \
 		$(DIR)/@CLASSNAME@_plot_spectrum.gnuplot
 
+# list of the vertices in cxx_qft/, read by meta tests (not exported)
+@CLASSNAME@_CXXQFT_CREATED_VERTICES := \
+		$(DIR)/cxx_qft/@CLASSNAME@_created_vertices.m
+
 @CLASSNAME@_TARBALL := \
 		$(MODNAME).tar.gz
 
@@ -129,9 +133,6 @@ LIB@CLASSNAME@_CXXQFT_HDR := \
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
 -include $(DIR)/two_scale.mk
-endif
-ifneq ($(findstring lattice,$(SOLVERS)),)
--include $(DIR)/lattice.mk
 endif
 ifneq ($(findstring semi_analytic,$(SOLVERS)),)
 -include $(DIR)/semi_analytic.mk
@@ -258,6 +259,7 @@ clean-$(MODNAME)-src:
 		$(Q)-rm -f $(METACODE_STAMP_@CLASSNAME@)
 		$(Q)-rm -f $(@CLASSNAME@_INCLUDE_MK)
 		$(Q)-rm -f $(@CLASSNAME@_CXXQFT_VERTICES_MK)
+		$(Q)-rm -f $(@CLASSNAME@_CXXQFT_CREATED_VERTICES)
 		$(Q)-rm -f $(@CLASSNAME@_SLHA_INPUT)
 		$(Q)-rm -f $(@CLASSNAME@_REFERENCES)
 		$(Q)-rm -f $(@CLASSNAME@_GNUPLOT)

@@ -126,6 +126,28 @@ Two-Higgs-doublet models and other non-supersymmetric models
        :math:`Z`: mass-ordered neutral gauge bosons and a numerical
        mixing matrix in the vertices (decays switched off).
 
+.. note:: **Normalization of the quartic couplings.**  The SARAH models
+   THDM-I, THDM-II, THDM-X, THDM-Y, FlavorAligned2HDM, HTHDM-II and
+   HGTHDM-II (and so THDMI, THDMII, THDMX, THDMY, FlavorAligned2HDM and
+   the ``*THDMIIMSSMBC`` models) write the potential as
+
+   .. math::
+
+      V \supset \lambda_1 |H_1|^4 + \lambda_2 |H_2|^4
+        + \lambda_3 |H_1|^2 |H_2|^2 + \lambda_4 |H_2^\dagger H_1|^2
+        + \Big[\frac{\lambda_5}{2} (H_2^\dagger H_1)^2
+        + \lambda_6 |H_1|^2 (H_1^\dagger H_2)
+        + \lambda_7 |H_2|^2 (H_1^\dagger H_2) + \text{h.c.}\Big],
+
+   without the factor :math:`1/2` in front of :math:`\lambda_1` and
+   :math:`\lambda_2` of the common convention (e.g. Gunion and Haber,
+   hep-ph/0207010; Branco et al., arXiv:1106.0034).  So
+   :math:`\lambda_{1,2}` from the literature must be divided by 2 in the
+   SLHA input of these models, while :math:`\lambda_3, \dots, \lambda_7`
+   are the same (a complex :math:`\lambda_5` is the conjugate of the one
+   multiplying :math:`(H_1^\dagger H_2)^2`).  Otherwise the Higgs masses can be off by tens of percent.
+   GrimusNeufeld uses the common convention, :math:`\lambda_{1,2}/2`.
+
 Effective field theories matched to the MSSM
 --------------------------------------------
 
