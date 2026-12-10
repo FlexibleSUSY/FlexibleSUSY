@@ -1024,116 +1024,23 @@ CreatePartialWidthCalculationFunctions[particleDecays_List, fieldsNamespace_] :=
            Utils`StringJoinWithSeparator[CreatePartialWidthCalculationFunction[#, fieldsNamespace]& /@ allDecays, "\n"]
           ];
 
-CallPDGCodeGetter[SARAH`bar[particle_], args__] :=
-    "-" <> CallPDGCodeGetter[particle, args];
+CallPartialWidthCalculation::errFinalState = "Only 2-body decays are supported: `1`.";
 
-CallPDGCodeGetter[Susyno`LieGroups`conj[particle_], args__] :=
-   "-" <> CallPDGCodeGetter[particle, args];
-
-CallPDGCodeGetter[particle_, idx_String, namespace_] :=
-    Module[{dim = TreeMasses`GetDimension[particle], particleStr, result = ""},
-           particleStr = namespace <> If[namespace != "", "::", ""] <> CConversion`ToValidCSymbolString[particle];
-           result = namespace <> If[namespace != "", "::", ""] <> "get_pdg_code_for_particle(" <>
-                    particleStr;
-           If[dim > 1,
-              result = result <> ", " <> idx;
-             ];
-           result <> ")"
-          ];
-
+(* calculates the widths of a decay channel for all generations of the final state
+   particles, see add_decay_channel in src/decays/decay_channel.hpp *)
 CallPartialWidthCalculation[decay_FSParticleDecay] :=
-    Module[{initialState = GetInitialState[decay], initialStateDim,
-            finalState = GetFinalState[decay], finalStateDims, functionArgs = "",
-            pdgsList = "", loopIndices, body = "", finalStateStarts, skip},
-           initialStateDim = TreeMasses`GetDimension[initialState];
-           finalStateDims = TreeMasses`GetDimension /@ finalState;
-           finalStateStarts = TreeMasses`GetDimensionStartSkippingGoldstones /@ finalState;
-           functionArgs = "dec_model.get()" <> If[initialStateDim > 1, ", gI1", ""] <>
-                          MapIndexed[If[#1 > 1, ", gO" <> ToString[First[#2]], ""]&, finalStateDims];
-           pdgsList = MapIndexed[With[{idx = First[#2]},
-                                      CallPDGCodeGetter[#1, If[finalStateDims[[idx]] > 1, "gO" <> ToString[idx], ""], FlexibleSUSY`FSModelName <> "_info"]]&,
-                                 finalState];
-           pdgsList = "{" <> Utils`StringJoinWithSeparator[pdgsList, ", "] <> "}";
-
-           CheckOffShellDecay[x_, y_] := (
-           initialState === x && (
-                 finalState === {y, TreeMasses`FSAntiField[y]} ||
-                     finalState === {TreeMasses`FSAntiField[y], y}
-
-               ));
-           (* skip decays of a particle into itself *)
-           skip =
-              MapIndexed[
-                 With[{idx = First[#2]},
-                    If[
-                       initialState === #1, "if (gI1 == gO" <> ToString[idx] <> ") {\n" <> TextFormatting`IndentText["continue;\n"] <> "}\n", ""
-                    ]]&, finalState
-              ] <>
-              If[
-                CheckOffShellDecay[TreeMasses`GetHiggsBoson[], TreeMasses`GetWBoson[]] || CheckOffShellDecay[TreeMasses`GetHiggsBoson[], TreeMasses`GetZBoson[]] || CheckOffShellDecay[TreeMasses`GetHiggsBoson[], First@TreeMasses`GetSMUpQuarks[]] || CheckOffShellDecay[TreeMasses`GetPseudoscalarHiggsBoson[], First@TreeMasses`GetSMUpQuarks[]], "",
-
-              "if (context.physical_mass<" <> CXXNameOfField[initialState] <> ">(std::array<int, " <> If[initialStateDim > 1, "1", "0"] <> ">{" <> If[initialStateDim > 1, "gI1", ""] <> "}) <= " <>
-               StringRiffle[
-                  MapIndexed[
-                     With[{idx = First[#2]},
-                        "context.physical_mass<" <> CXXNameOfField[#1] <> ">(" <>
-                                      "std::array<int, " <> If[finalStateDims[[idx]] > 1, "1", "0"] <> "> {" <> If[finalStateDims[[idx]] > 1, "gO" <> ToString[idx], ""] <> "})"
-                     ]&,
-                     finalState
-                  ], " + "
-              ] <> ") {\n" <> TextFormatting`IndentText["continue;\n"] <> "}\n"
-                ];
-           (* call decay *)
-                      body = "decays.set_decay(" <> CreatePartialWidthCalculationName[decay] <> "(" <> functionArgs <> "), " <> pdgsList <>
-               ", create_process_string<" <> CXXNameOfField[initialState] <> ", " <> StringRiffle[CXXNameOfField/@finalState, ", "] <> ">(" <>
-                  If[initialStateDim > 1, "{gI1}", "{}"] <> "," <>
-                  StringRiffle[
-                  MapIndexed[
-                     With[{idx = First[#2]},
-                        If[finalStateDims[[idx]] > 1, "{gO" <> ToString[idx] <> "}", "{}"]
-                     ]&,
-                     finalState
-                  ], ","] <>
-                  ")" <>
-           ");\n";
-
-           loopIndices = Reverse[Select[MapIndexed[With[{idx = First[#2]},
-                                                        If[#1 > 1,
-                                                           {"gO" <> ToString[idx], Utils`MathIndexToCPP@finalStateStarts[[idx]], #1},
-                                                           {}
-                                                          ]
-                                                       ]&, finalStateDims], (# =!= {})&]];
-           If[loopIndices =!= {},
-              body = LoopOverIndexCollection[skip <> body, loopIndices],
-             body = If[
-               CheckOffShellDecay[TreeMasses`GetHiggsBoson[], TreeMasses`GetWBoson[]] || CheckOffShellDecay[TreeMasses`GetHiggsBoson[], TreeMasses`GetZBoson[]],
-               "",
-
-
-
-               "\nif (context.physical_mass<" <> CXXNameOfField[initialState] <>
-                 ">(std::array<int, " <> If[initialStateDim > 1, "1", "0"] <> ">{" <> If[initialStateDim > 1, "gI1", ""] <> "}) > " <>
-                 StringRiffle[
-                    MapIndexed[
-                       With[{idx = First[#2]},
-                          "context.physical_mass<" <> CXXNameOfField[#1] <> ">(" <>
-                             "std::array<int, " <> If[finalStateDims[[idx]] > 1, "1", "0"] <> "> {" <> If[finalStateDims[[idx]] > 1, "gO" <> ToString[idx], ""] <> "})"
-                       ]&,
-                       finalState
-                    ], " + "
-                 ] <> ") {\n"] <> TextFormatting`IndentText[body] <>
-                 If[CheckOffShellDecay[TreeMasses`GetHiggsBoson[], TreeMasses`GetWBoson[]] || CheckOffShellDecay[TreeMasses`GetHiggsBoson[], TreeMasses`GetZBoson[]],
-                   "",
-
-                 "}\n"
-                   ]
-             ];
+    Module[{initialState = GetInitialState[decay], finalState = GetFinalState[decay], body},
+           Utils`AssertOrQuit[Length[finalState] === 2, CallPartialWidthCalculation::errFinalState, decay];
+           body = "add_decay_channel<" <> CXXNameOfField[initialState] <> ", " <>
+              StringRiffle[CXXNameOfField /@ finalState, ", "] <> ">(*this, context, {" <>
+              If[TreeMasses`GetDimension[initialState] > 1, "gI1", ""] <> "}, decays);\n";
            (* loop-induced decays need COLLIER or LoopTools *)
            If[GetDecayTopologiesAndDiagramsAtLoopOrder[decay, 0] === {},
               body = "if (loop_library_for_loop_decays()) {\n" <> TextFormatting`IndentText[body] <> "}\n"
              ];
            body
           ];
+CallPartialWidthCalculation // Utils`MakeUnknownInputDefinition;
 
 CreateDecaysCalculationFunctionName[particle_, scope_:""] :=
     scope <> If[scope =!= "", "::", ""] <> "calculate_" <> CConversion`ToValidCSymbolString[particle] <> "_decays";
@@ -1145,6 +1052,11 @@ CreateDecaysCalculationPrototypes[decayLists_List] :=
     Utils`StringJoinWithSeparator[CreateDecaysCalculationPrototype[First[#]]& /@ decayLists, "\n"];
 
 CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
+
+(* physical mass of the decaying particle, e.g. PHYSICAL(Mhh)(gI1) *)
+CreateDecayMassString[particle_, particleDim_Integer] :=
+    "PHYSICAL(" <> CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <>
+    ")" <> If[particleDim > 1, "(gI1)", ""];
 
 CreateDecaysCalculationFunction[decaysList_] :=
     Module[{particle = First[decaysList], particleDim, particleStart,
@@ -1160,69 +1072,18 @@ CreateDecaysCalculationFunction[decaysList_] :=
               doesn't depend on the order of the decaying particles.  The SM
               part and the loop functions use the same scale. *)
            runToScale =
-              "auto decay_mass = PHYSICAL(" <>
-                 CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
-                 "particle_model.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n";
+              "particle_model.run_to(get_decay_scale(" <> CreateDecayMassString[particle, particleDim] <> "));\n";
 
            body = StringJoin[CallPartialWidthCalculation /@ decayChannels];
            body = "\nauto& decays = decay_table.get_" <> CConversion`ToValidCSymbolString[particle] <>
                   "_decays(" <> If[particleDim > 1, "gI1", ""] <> ");\n" <> body;
            body =
-              "const int flag = 1;\n" <>
-              "auto dec_model = [&] () -> std::unique_ptr<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_interface> {\n" <>
-              TextFormatting`IndentText[
-                 "switch (flag) {\n" <> TextFormatting`IndentText[
-                 "case 1: {\n" <>
-                 TextFormatting`IndentText[
-                    "auto dm = std::make_unique<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates_decoupling_scheme>(particle_model.get_input());\n" <>
-                    If[
-                       MemberQ[
-                          DeleteCases[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[], TreeMasses`GetChargedHiggsBoson[] /. Susyno`LieGroups`conj->Identity}, Null],
-                          particle /. Susyno`LieGroups`conj->Identity
-                       ],
-                       "dm->set_use_pole_higgs_mixings(flexibledecay_settings.get(FlexibleDecay_settings::use_pole_higgs_mixings) != 0.0 ? true : false);\n",
-                       ""
-                    ] <>
-                    "// fill_from BSM model has to be called before fill_from SM\n" <>
-                    "// both calls are required\n" <>
-                    "dm->fill_from(particle_model);\n" <>
-                    "standard_model::Standard_model sm = get_initialised_sm();\n" <>
-                    "// set loop level for RGE running to match RGE setting\n" <>
-                    "// of BSM model\n" <>
-                    "sm.set_loops(particle_model.get_loops());\n" <>
-                    "if (run_to_decay_particle_scale) {\n" <>
-                    TextFormatting`IndentText[
-                       "auto decay_mass = PHYSICAL(" <>
-                          CConversion`ToValidCSymbolString[TreeMasses`GetMass[particle  /. SARAH`bar|Susyno`LieGroups`conj->Identity]] <> ");\n" <>
-                       "sm.run_to(get_decay_scale(decay_mass" <> If[particleDim > 1, "(gI1)", ""] <> "));\n"
-                    ] <>
-                    "}\n" <>
-                    "sm.solve_ewsb_tree_level();\n" <>
-                    "sm.calculate_DRbar_masses();\n" <>
-                    "dm->fill_from(sm);\n" <>
-                    "return dm;\n" <>
-                    "break;\n"
-                 ] <>
-                 "}\n" <>
-                 "case 2: {\n" <>
-                 TextFormatting`IndentText[
-                    "particle_model.solve_ewsb_tree_level();\n" <>
-                    "particle_model.calculate_DRbar_masses();\n" <>
-                    "// decoupling scheme automatically reorders Goldstones to first\n" <>
-                    "// positions in tree-level mass and mixing matrices. The\n" <>
-                    "// non-decoupled model does not.\n" <>
-                    "particle_model.reorder_DRbar_masses();\n" <>
-                    "return std::make_unique<" <> FlexibleSUSY`FSModelName <> "_mass_eigenstates>(particle_model);\n" <>
-                    "break;\n"
-                  ] <>
-                  "}\ndefault:\n" <>
-                  TextFormatting`IndentText[
-                     "throw SetupError(\"flag value is not supported\");\n"
-                 ]
-                 ] <>
-                 "}\n"
-                 ] <>
-                 "}();\n\n" <>
+              "auto dec_model = create_decay_model(particle_model, " <>
+                 CreateDecayMassString[particle, particleDim] <> ", " <>
+                 CConversion`CreateCBoolValue @ MemberQ[
+                    DeleteCases[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[], TreeMasses`GetChargedHiggsBoson[] /. Susyno`LieGroups`conj->Identity}, Null],
+                    particle /. Susyno`LieGroups`conj->Identity
+                 ] <> ");\n" <>
               "context_base context {dec_model.get()};\n" <>
               body;
 

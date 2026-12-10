@@ -42,6 +42,19 @@ namespace flexiblesusy::cxx_diagrams {
       using type = std::array<int, Field::numberOfFieldIndices>;
    };
 
+   /// field indices of the given generation of a field (the other
+   /// indices, e.g. colour, are 0)
+   template <class Field>
+   constexpr typename field_indices<Field>::type
+   generation_indices(int generation)
+   {
+      typename field_indices<Field>::type indices{};
+      if constexpr (Field::numberOfGenerations > 1) {
+         indices[0] = generation;
+      }
+      return indices;
+   }
+
    namespace detail {
    /// number of indices of a field
    template <class Field>
@@ -153,6 +166,7 @@ namespace flexiblesusy::cxx_diagrams {
       using type = bar<Field>;
 
       static constexpr int numberOfGenerations = Field::numberOfGenerations;
+      static constexpr int numberOfGoldstones = Field::numberOfGoldstones;
       static constexpr int numberOfFieldIndices = Field::numberOfFieldIndices;
       static constexpr double electricCharge = -Field::electricCharge;
       static constexpr auto particleType = Field::particleType;
@@ -169,6 +183,7 @@ namespace flexiblesusy::cxx_diagrams {
       using type = conj<Field>;
 
       static constexpr int numberOfGenerations = Field::numberOfGenerations;
+      static constexpr int numberOfGoldstones = Field::numberOfGoldstones;
       static constexpr int numberOfFieldIndices = Field::numberOfFieldIndices;
       static constexpr double electricCharge = -Field::electricCharge;
       static constexpr auto particleType = Field::particleType;
