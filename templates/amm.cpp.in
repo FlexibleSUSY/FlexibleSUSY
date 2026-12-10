@@ -218,7 +218,7 @@ double calculate_amm_impl_1l(const context_base& context, const @ModelName@_mass
       // vector form factor
       0.5*(form_factors[2] + form_factors[3]).real()
       // reinstate the mass that was factored out in definition of form factor
-      * context.mass<Lepton>({@extraIdxUsageNoComma@})
+      * ml_pole
       // factor out e/(2*lepton pole mass)
       / (unit_charge(context)/(2.*ml_pole))
       // definition of photon momentum flow for g-2 is opposite than for form factors

@@ -360,6 +360,21 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The lepton dipole observables used the running
+  lepton mass of the model at the BSM scale where the on-shell (pole)
+  mass belongs, and each observable in a different place.  In BR(l ->
+  l' gamma), BR(l -> 3l) and the mu -> e conversion rate, the
+  contributions in which a heavy particle in the loop flips the
+  chirality (e.g. charginos and neutralinos at large tan beta in the
+  MSSM) were off by the factor (m_run/m_pole)^2, a few percent in either
+  direction depending on the point (+2.6% at the MSSM point of
+  ``test_MSSM_lfv_reference``).  In a_l and the lepton EDMs, the
+  contributions in which the external lepton flips the chirality were
+  off by m_run/m_pole.  All of them now use the pole masses of the
+  leptons for the external chirality flips, as in the on-shell scheme
+  of arXiv:1003.5820 (used by GM2Calc).  Quark observables (b -> s
+  gamma, quark EDMs) keep the running quark masses.
+
 * [commit XXXXXXXXX]: In models with complex parameters whose SARAH
   model declares the charged Higgs mixing matrix ZP real (e.g.
   CMSSMCKM, and the models based on SARAH's MSSM or NMSSM without

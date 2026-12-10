@@ -79,6 +79,15 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
   photon penguins) is dF₁/dq² at q² = 0, which LoopTools/Collier can't give (derivatives of B functions only); A2 is the
   dipole. They don't apply with a light fermion and a massless boson (photon/gluon exchange) or for A1 from a massless
   charged scalar (IR divergent).
+- **Masses of the external fermions in the FFV form factors:** the dipole form factor A2 is normalized by the mass of
+  the incoming fermion, and chirality flips on the external lines are proportional to the external masses; both are
+  the arguments `m_in`, `m_out` of `calculate_form_factors`. Leptons get their pole masses (on-shell scheme of
+  arXiv:1003.5820, the basis of the leading QED log of Degrassi-Giudice), and every observable multiplies back by the
+  same mass (a_l, EDM) or uses it in the width (l -> l' gamma, l -> 3l, conversion); quarks get the running masses
+  of the model (b -> s gamma, quark EDMs), as the operator basis of their QCD running needs. A flip inside the loop
+  (mF/m_in, or a Yukawa coupling) doesn't depend on m_in in the dipole coefficient m_in*A2. Until 2026-12 the model's
+  running mass was used everywhere, so BR(l -> l' gamma) was too large by (m_pole/m_run)^2 in its internal-flip part
+  and a_l, EDMs too small by m_run/m_pole in their external-flip part.
 - **Sign of the photon coupling:** in the generated models the electron's photon vertex is +e
   (`unit_charge(context) > 0`, i.e. D = ∂ + i Q e A), while many papers use D = ∂ - i Q e A
   (e.g. Kitano et al. for mu -> e conversion). Coefficients from photon exchange (∝ e²) don't depend

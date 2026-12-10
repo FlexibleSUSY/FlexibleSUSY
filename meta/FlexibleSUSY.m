@@ -2577,7 +2577,7 @@ WriteEDMClass[fields_List, files_List] :=
           leptonIndex = If[Length[fields] > 0, If[TreeMasses`GetDimension[First@fields] =!= 1, "idx", ""], ""],
           (* we want to calculate an offset of g-2 compared to the SM *)
           discardSMcontributions = CConversion`CreateCBoolValue[False],
-          calculation, calculateForwadDeclaration},
+          calculation, calculateForwadDeclaration, externalMass},
 
     calculation =
        If[Length[fields] =!= 0,
@@ -2586,14 +2586,44 @@ WriteEDMClass[fields_List, files_List] :=
             CXXDiagrams`CXXNameOfField[TreeMasses`GetPhoton[]] <> ">(" <>
             leptonIndex <> If[leptonIndex === "", "", ", "] <>
             leptonIndex <> If[leptonIndex === "", "", ", "] <>
-            "model, " <> discardSMcontributions <> ");",
+            "model, " <> discardSMcontributions <> ", mass, mass);",
             "const std::valarray<std::complex<double>> form_factors {0., 0., 0., 0.};"
        ];
 
     calculateForwadDeclaration = StringRiffle[EDM`EDMForwardDeclaration[#, "calculate_edm"]& /@ fields, "\n"];
 
+    (* the form factors are normalized by the pole mass of a lepton, by the running mass of a quark *)
+    externalMass =
+       If[GetParticleFromDescription["Leptons"] =!= Null,
+"template <typename Fermion>
+double external_mass(const context_base& context, [[maybe_unused]] const softsusy::QedQcd& qedqcd, int idx)
+{
+   if constexpr (std::is_same_v<Fermion, fields::" <> CXXDiagrams`CXXNameOfField[GetParticleFromDescription["Leptons"]] <> ">) {
+      if (idx < 3) {
+         return qedqcd.displayLeptonPoleMass(idx);
+      }
+   }
+   return context.mass<Fermion>({idx});
+}",
+"template <typename Fermion>
+double external_mass(const context_base& context, [[maybe_unused]] const softsusy::QedQcd& qedqcd)
+{\n" <>
+StringJoin[
+   ("   if constexpr (std::is_same_v<Fermion, fields::" <> CXXDiagrams`CXXNameOfField[#[[1]]] <> ">) {\n" <>
+    "      return qedqcd." <> #[[2]] <> "();\n" <>
+    "   }\n")& /@
+   Select[{{GetParticleFromDescription["Electron"], "displayPoleMel"},
+           {GetParticleFromDescription["Muon"], "displayPoleMmuon"},
+           {GetParticleFromDescription["Tau"], "displayPoleMtau"}}, (#[[1]] =!= Null)&]
+] <>
+"   return context.mass<Fermion>({});
+}"
+       ];
+
     WriteOut`ReplaceInFiles[files,
                             {"@EDMCalculation@"       -> TextFormatting`IndentText[calculation],
+                             "@EDMExternalMass@" -> externalMass,
+                             "@extraIdxUsage@" -> If[GetParticleFromDescription["Leptons"] =!= Null, ", idx", ""],
                              "@extraIdxDecl@" -> If[GetParticleFromDescription["Leptons"] =!= Null, ", int idx", ""],
                              "@calculateForwadDeclaration@" -> calculateForwadDeclaration,
                              "@EDMGetMLCP@" -> TextFormatting`IndentText[TextFormatting`WrapLines[AMM`AMMGetMLCP[]]],
@@ -2681,7 +2711,7 @@ WriteAMMClass[fields_List, files_List] :=
             CXXDiagrams`CXXNameOfField[TreeMasses`GetPhoton[]] <> ">(" <>
             leptonIndex <> If[leptonIndex === "", "", ", "] <>
             leptonIndex <> If[leptonIndex === "", "", ", "] <>
-            "model, " <> discardSMcontributions <> ");",
+            "model, " <> discardSMcontributions <> ", ml_pole, ml_pole);",
             "const std::valarray<std::complex<double>> form_factors {0., 0., 0., 0.};"
          ];
 

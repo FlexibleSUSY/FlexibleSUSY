@@ -26,7 +26,10 @@ BeginPackage["FFVFormFactors`",
    {"SARAH`", "TextFormatting`", "TreeMasses`", "Vertices`", "CXXDiagrams`", "Utils`"}
 ];
 
-FFVFormFactorsCreateInterfaceFunction::usage = "";
+FFVFormFactorsCreateInterfaceFunction::usage = "Creates the function that
+calculates the form factors of Fj -> Fi V.  Its arguments m_in and m_out are
+the masses of Fj and Fi where they flip the chirality on the external lines;
+the dipole form factors are normalized by m_in.";
 FFVGraphs::usage = "Returns adjacency matrix, which is wrapped in a List
 for a triangle diagram which can be seen by typing a command:
 AdjacencyGraph[FFVFormFactors`FFVGraphs[][[1]], VertexLabels -> \"Name\"]
@@ -156,7 +159,7 @@ FFVFormFactorsCreateInterfaceFunction[Fj_ -> {Fi_, V_}, topologies_, diagrams_] 
                   " "
                ]
             ] <>
-            "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates&, bool);";
+            "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates&, bool, double, double);";
 
       templateWrapperDef =
          "template <typename Fj, typename Fi, typename V>\n" <>
@@ -172,7 +175,7 @@ FFVFormFactorsCreateInterfaceFunction[Fj_ -> {Fi_, V_}, topologies_, diagrams_] 
                   "int generationIndex2,\n",
                   " "
                ] <>
-               "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, bool discard_SM_contributions) {\n"
+               "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, bool discard_SM_contributions, double m_in, double m_out) {\n"
             ] <>
             "return calculate_" <> CXXNameOfField[Fj] <>
             "_" <> CXXNameOfField[Fi] <> "_" <> CXXNameOfField[V] <> "_form_factors(" <>
@@ -185,7 +188,7 @@ FFVFormFactorsCreateInterfaceFunction[Fj_ -> {Fi_, V_}, topologies_, diagrams_] 
                   "generationIndex2,\n",
                   " "
                ] <>
-               "model, discard_SM_contributions);"
+               "model, discard_SM_contributions, m_in, m_out);"
             ] <> "\n}\n" <>
          "template std::valarray<std::complex<double>> calculate_form_factors<" <>
          StringRiffle[CXXNameOfField /@ {Fj, Fi, V}, ","] <> ">(" <>
@@ -198,7 +201,7 @@ FFVFormFactorsCreateInterfaceFunction[Fj_ -> {Fi_, V_}, topologies_, diagrams_] 
                   "int,\n",
                   " "
                ] <>
-               "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates&, bool);"
+               "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates&, bool, double, double);"
             ];
 
       prototype =
@@ -213,7 +216,8 @@ FFVFormFactorsCreateInterfaceFunction[Fj_ -> {Fi_, V_}, topologies_, diagrams_] 
                   "int generationIndex2,\n",
                   " "
                ] <>
-               "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, bool discard_SM_contributions)"
+               "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, bool discard_SM_contributions,\n" <>
+               "double m_in, double m_out)"
             ];
 
       definition =
@@ -259,11 +263,11 @@ CreateCall[Fj_, Fi_, V_, topology_, diagram_] :=
       ToString @ N @ ReIm @ CXXDiagrams`ExtractColourFactor @ CXXDiagrams`ColorFactorForDiagram[topology, diagram] <> " * FFV_" <>
       StringJoin @@ (ToString /@ SARAH`getType /@ {EmitterL[diagram], EmitterR[diagram], Spectator[diagram]}) <> "<" <>
          StringRiffle[CXXDiagrams`CXXNameOfField /@ {Fj, Fi, V, EmitterL[diagram], EmitterR[diagram], Spectator[diagram]}, ","]  <>
-                     ">::value(indices1, indices2, context, discard_SM_contributions);\n";
+                     ">::value(indices1, indices2, context, discard_SM_contributions, m_in, m_out);\n";
 
 CalculateFormFactorsForwardDeclaration[Fj_, Fi_, V_] :=
 "template calculate_form_factors<" <> StringRiffle[CXXDiagrams`CXXNameOfField /@ {Fj, Fi, V}, ","] <> ">(" <>
-"int, int, const " <> FlexibleSUSY`FSModelName <> " _mass_eigenstates&, bool);"
+"int, int, const " <> FlexibleSUSY`FSModelName <> " _mass_eigenstates&, bool, double, double);"
 
 End[];
 EndPackage[];

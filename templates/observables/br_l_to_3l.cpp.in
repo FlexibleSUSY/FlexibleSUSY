@@ -49,10 +49,12 @@ namespace npointfunctions {
 namespace {
 
 std::valarray<std::complex<double>> zero(
-   int generationIndex1,
-   int generationIndex2,
+   int,
+   int,
    const @ModelName@_mass_eigenstates&,
-   bool){
+   bool,
+   double,
+   double){
    std::valarray<std::complex<double>> res {0.0, 0.0, 0.0, 0.0};
    return res;
 }
@@ -113,7 +115,7 @@ using namespace @ModelName@_FFV_form_factors;
 namespace @namespace@ {
 
 typedef std::valarray<std::complex<double>> (*ffv)(
-   int, int, const @ModelName@_mass_eigenstates&, bool);
+   int, int, const @ModelName@_mass_eigenstates&, bool, double, double);
 
 typedef std::array<std::complex<double>,10> (*npf)(
    const @ModelName@_mass_eigenstates&,
@@ -393,7 +395,10 @@ Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
 
    context_base context {model};
 
-   const auto form_factors = Factor(nI, nO, model, false);
+   // dipoles normalized by the pole mass of the decaying lepton, with the
+   // pole masses in the chirality flips on the external lines
+   const auto form_factors = Factor(nI, nO, model, false,
+      get_pole_mass(nI, qedqcd), get_pole_mass(nO, qedqcd));
    const auto photon_amp = F4F(Lepton, nA);
 
    // Full amplitude is calculated with the following convention (for the case

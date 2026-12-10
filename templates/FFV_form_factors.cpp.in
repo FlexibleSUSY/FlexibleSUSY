@@ -62,7 +62,8 @@ struct FFV_SSF {
    value(const typename field_indices<Fj>::type& indices_in,
          const typename field_indices<Fi>::type& indices_out,
          context_base const& context,
-         bool discard_SM_contributions);
+         bool discard_SM_contributions,
+         double mj, double mi);
 };
 
 /**
@@ -86,7 +87,8 @@ struct FFV_FFS {
    value(const typename field_indices<Fj>::type& indices_in,
          const typename field_indices<Fi>::type& indices_out,
          context_base const& context,
-         bool discard_SM_contributions);
+         bool discard_SM_contributions,
+         double mj, double mi);
 };
 
 /**
@@ -110,7 +112,8 @@ struct FFV_VVF {
     value(const typename field_indices<Fj>::type& indices_in,
           const typename field_indices<Fi>::type& indices_out,
           context_base const& context,
-          bool discard_SM_contributions);
+          bool discard_SM_contributions,
+          double mj, double mi);
 };
 
 /**
@@ -134,7 +137,8 @@ struct FFV_FFV {
     value(const typename field_indices<Fj>::type& indices_in,
           const typename field_indices<Fi>::type& indices_out,
           context_base const& context,
-          bool discard_SM_contributions);
+          bool discard_SM_contributions,
+          double mj, double mi);
 };
 
 /**
@@ -159,7 +163,8 @@ struct FFV_VSF {
     value(const typename field_indices<Fj>::type& indices_in,
           const typename field_indices<Fi>::type& indices_out,
           context_base const& context,
-          bool discard_SM_contributions);
+          bool discard_SM_contributions,
+          double mj, double mi);
 };
 
 /**
@@ -184,7 +189,8 @@ struct FFV_SVF {
     value(const typename field_indices<Fj>::type& indices_in,
           const typename field_indices<Fi>::type& indices_out,
           context_base const& context,
-          bool discard_SM_contributions);
+          bool discard_SM_contributions,
+          double mj, double mi);
 };
 
 } // anonymous namespace
@@ -210,6 +216,12 @@ namespace {
 *                A1L gamma^\mu P_L + A1R gamma^\mu P_R
 *              + A2L I sigma^\mu\nu (p-pp)_\nu / (2*mj) P_L
 *              + A2R I sigma^\mu\nu (p-pp)_\nu / (2*mj) P_R
+*
+* mj and mi are the masses of the incoming and the outgoing fermion
+* where they flip the chirality on the external lines (the terms with
+* mi/mj and the term without a mass ratio).  A chirality flip inside
+* the loop gives mF/mj or 1/mj, so the dipole coefficient mj*A2 is
+* independent of mj there.
 */
 
 
@@ -219,7 +231,8 @@ std::valarray<std::complex<double>> FFV_SSF<Fj, Fi, V, SA, SB, F>::value(
    const typename field_indices<Fj>::type& indices_in,
    const typename field_indices<Fi>::type& indices_out,
    context_base const& context,
-   bool discard_SM_contributions)
+   bool discard_SM_contributions,
+   double mj, double mi)
 {
    static_assert(
       std::is_same_v<SA, SB>,
@@ -230,9 +243,6 @@ std::valarray<std::complex<double>> FFV_SSF<Fj, Fi, V, SA, SB, F>::value(
    using VertexFiBarFS    = Vertex<typename Fi::lorentz_conjugate, SB, F>;
    using VertexSBarSVBar  = Vertex<typename SB::lorentz_conjugate, SA, typename V::lorentz_conjugate>;
 
-   // masses of external fermions
-   const auto mj = context.mass<Fj>(indices_in);
-   const auto mi = context.mass<Fi>(indices_out);
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
@@ -310,7 +320,8 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
    const typename field_indices<Fj>::type& indices_in,
    const typename field_indices<Fi>::type& indices_out,
    context_base const& context,
-   bool discard_SM_contributions)
+   bool discard_SM_contributions,
+   double mj, double mi)
 {
    static_assert(
       std::is_same_v<FA, FB>,
@@ -321,9 +332,6 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
    using VertexFiBarFS    = Vertex<typename Fi::lorentz_conjugate, FB, S>;
    using VertexFBarFVBar  = Vertex<typename FB::lorentz_conjugate, FA, typename V::lorentz_conjugate>;
 
-   // masses of external fermions
-   const auto mj = context.mass<Fj>(indices_in);
-   const auto mi = context.mass<Fi>(indices_out);
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
@@ -389,7 +397,8 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
    const typename field_indices<Fj>::type& indices_in,
    const typename field_indices<Fi>::type& indices_out,
    context_base const& context,
-   bool discard_SM_contributions)
+   bool discard_SM_contributions,
+   double mj, double mi)
 {
    static_assert(
       std::is_same_v<VA, VB>,
@@ -401,9 +410,6 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
    using VertexFiBarFV = Vertex<typename Fi::lorentz_conjugate, VB, F>;
    using VertexVBarVPBar = Vertex<typename VB::lorentz_conjugate, VA, typename P::lorentz_conjugate>;
 
-   // masses of external fermions
-   const auto mj = context.mass<Fj>(indices_in);
-   const auto mi = context.mass<Fi>(indices_out);
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
@@ -468,7 +474,8 @@ std::valarray<std::complex<double>> FFV_FFV<Fj, Fi, P, FA, FB, V>::value(
    const typename field_indices<Fj>::type& indices_in,
    const typename field_indices<Fi>::type& indices_out,
    context_base const& context,
-   bool discard_SM_contributions)
+   bool discard_SM_contributions,
+   double mj, double mi)
 {
    static_assert(
       std::is_same_v<FA, FB>,
@@ -480,9 +487,6 @@ std::valarray<std::complex<double>> FFV_FFV<Fj, Fi, P, FA, FB, V>::value(
    using VertexFiBarFV = Vertex<typename Fi::lorentz_conjugate, FB, V>;
    using VertexFBarFPBar = Vertex<typename FB::lorentz_conjugate, FA, typename P::lorentz_conjugate>;
 
-   // masses of external fermions
-   const auto mj = context.mass<Fj>(indices_in);
-   const auto mi = context.mass<Fi>(indices_out);
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
@@ -549,7 +553,8 @@ std::valarray<std::complex<double>> FFV_VSF<Fj, Fi, P, VA, GB, F>::value(
    const typename field_indices<Fj>::type& indices_in,
    const typename field_indices<Fi>::type& indices_out,
    context_base const& context,
-   bool discard_SM_contributions)
+   bool discard_SM_contributions,
+   double mj, double /* mi */)
 {
    // do not assert that VA and GB are the same
    // static_assert(
@@ -563,7 +568,6 @@ std::valarray<std::complex<double>> FFV_VSF<Fj, Fi, P, VA, GB, F>::value(
    using VertexGBarVPBar = Vertex<typename GB::lorentz_conjugate, VA, typename P::lorentz_conjugate>;
 
    // mass of incoming fermion
-   const auto mj = context.mass<Fj>(indices_in);
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
@@ -627,7 +631,8 @@ std::valarray<std::complex<double>> FFV_SVF<Fj, Fi, P, GA, VB, F>::value(
    const typename field_indices<Fj>::type& indices_in,
    const typename field_indices<Fi>::type& indices_out,
    context_base const& context,
-   bool discard_SM_contributions)
+   bool discard_SM_contributions,
+   double mj, double /* mi */)
 {
    // do not assert that GA and VB are the same
    // static_assert(
@@ -641,7 +646,6 @@ std::valarray<std::complex<double>> FFV_SVF<Fj, Fi, P, GA, VB, F>::value(
    using VertexVBarGPBar = Vertex<typename VB::lorentz_conjugate, GA, typename P::lorentz_conjugate>;
 
    // mass of incoming fermion
-   const auto mj = context.mass<Fj>(indices_in);
 
    std::valarray<std::complex<double>> res{0.0, 0.0, 0.0, 0.0};
 
