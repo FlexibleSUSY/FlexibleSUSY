@@ -22,6 +22,7 @@
  * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ and SARAH @SARAHVersion@
  */
 
+#include <algorithm>
 #include <valarray>
 #include <complex>
 
@@ -31,8 +32,8 @@
 #include "@ModelName@_@filename@.hpp"
 #include "@ModelName@_FFV_form_factors.hpp"
 
-#define NPF(name) fix_tensors_sign<name>(model, nI, nO, nA);
-#define F4F(lepton, g) embed_photon<lepton, Photon>(model, form_factors, g);
+#include "observables/lfv_running/lepton_basis.hpp"
+#include "observables/lfv_running/low_energy.hpp"
 
 @npf_headers@
 
@@ -219,38 +220,21 @@ Eigen::Array<std::complex<double>,10,1> fix_tensors_sign(
 };
 
 /**
- * @tparam    A      Type of input sets of coefficients.
- * @param[in] photon T-coefficients of all penguins.
- * @param[in] res    T-coefficients of all penguins.
- * @param[in] boxes  Coefficients of all boxes.
- * @return Wilson coefficients of four fermion operators.
+ * @param[in] amp Amplitude coefficients [o X i][a Y a] (both channels when
+ *                the final leptons are identical).
+ * @param[in] same Whether the final leptons are identical (nO == nA).
+ * @return Coefficients as used by width_same() or width_diff().
  */
-template<class A>
-Eigen::Array<std::complex<double>,10,1> fierz(A photon, A rest, A box) {
-   A t_channel = photon + rest;
-   A tu_channels;
-   tu_channels << t_channel[0]/2 - 6*t_channel[8],
-                  t_channel[1] - 2*t_channel[5],
-                  t_channel[2] - 2*t_channel[6],
-                  t_channel[3]/2 - 6*t_channel[9],
-                  2*t_channel[4],
-                  t_channel[5] - t_channel[1]/2,
-                  t_channel[6] - t_channel[2]/2,
-                  2*t_channel[7],
-                  1.5*t_channel[8] - t_channel[0]/8,
-                  1.5*t_channel[9] - t_channel[3]/8;
-   tu_channels = tu_channels + box;
-   A res{};
-   res << 2*tu_channels[0],
-          0,
-          0,
-          2*tu_channels[3],
-          tu_channels[4]/2,
-          tu_channels[5],
-          tu_channels[6],
-          tu_channels[7]/2,
-          0,
-          0;
+Eigen::Array<std::complex<double>,10,1> to_width_coefficients(
+   const lfv_running::Amplitude& amp, bool same) {
+   Eigen::Array<std::complex<double>,10,1> res;
+   if (same) {
+      res << 2.*amp[0], 0., 0., 2.*amp[3], amp[4]/2., amp[5], amp[6], amp[7]/2., 0., 0.;
+   } else {
+      for (int n = 0; n < 10; ++n) {
+         res[n] = amp[n];
+      }
+   }
    return res;
 }
 
@@ -292,16 +276,14 @@ double get_pole_mass(int g, const softsusy::QedQcd& qedqcd) {
  * @tparam    T2     Type of a four-lepton coefficients.
  * @param[in] nI     Generation of decaying lepton.
  * @param[in] nA     Generation of any lepton in pair.
- * @param[in] model  Mass eigenstates.
+ * @param[in] e      Electric charge.
  * @param[in] qedqcd Reference to low-energy data.
  * @return Width of decay with leptons of the same generation in the end.
  */
 template<class T1, class T2>
-double width_same(int nI, int nA, T1 DL, T1 DR, T2 coeffs,
-   const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd) {
+double width_same(int nI, int nA, T1 DL, T1 DR, T2 coeffs, double e,
+   const softsusy::QedQcd& qedqcd) {
 
-   context_base context {model};
-   const double e = unit_charge(context);
    const auto mass_heavy = get_pole_mass(nI, qedqcd);
    const auto mass_light = get_pole_mass(nA, qedqcd);
    const auto r = mass_heavy / mass_light;
@@ -328,16 +310,14 @@ double width_same(int nI, int nA, T1 DL, T1 DR, T2 coeffs,
  * @tparam    T2     Type of a four-lepton coefficients.
  * @param[in] nI     Generation of decaying lepton.
  * @param[in] nA     Generation of any lepton in pair.
- * @param[in] model  Mass eigenstates.
+ * @param[in] e      Electric charge.
  * @param[in] qedqcd Reference to low-energy data.
  * @return Width of decay with leptons of different generations in the end.
  */
 template<class T1, class T2>
-double width_diff(int nI, int nA, T1 DL, T1 DR, T2 coeffs,
-   const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd) {
+double width_diff(int nI, int nA, T1 DL, T1 DR, T2 coeffs, double e,
+   const softsusy::QedQcd& qedqcd) {
 
-   context_base context {model};
-   const double e = unit_charge(context);
    const auto mass_heavy = get_pole_mass(nI, qedqcd);
    const auto mass_light = get_pole_mass(nA, qedqcd);
    const auto r = mass_heavy / mass_light;
@@ -359,6 +339,62 @@ double width_diff(int nI, int nA, T1 DL, T1 DR, T2 coeffs,
    res += (norm(C.VLL) + norm(C.VLR) + norm(C.VRL) + norm(C.VRR)) / 1536.;
    res += (norm(C.TLL) + norm(C.TRR)) / 128.;
    return res * pow(mass_heavy, 5) / pow(Pi, 3);
+}
+
+/**
+ * Leptonic coefficients of the transition l_nI -> l_nO at the scale of
+ * the model: dipoles, and the four-lepton coefficients of all spectator
+ * generations (they mix under the running).
+ *
+ * @tparam    Lepton  Type of a lepton field.
+ * @tparam    Photon  Type of a photon field.
+ * @tparam    Factor  Function name for photon t-penguins.
+ * @tparam    Scalars Function name for scalar t-penguins.
+ * @tparam    Vectors Function name for vector t-penguins.
+ * @tparam    Boxes   Function name for all box diagrams.
+ * @param[in] nI      Generation of decaying lepton.
+ * @param[in] nO      Generation of outgoing lepton.
+ * @param[in] model   Mass eigenstates at the matching scale.
+ * @param[in] qedqcd  Low-energy data (pole masses of the leptons).
+ * @return Coefficients in the conventions of lfv_running::Leptonic_matching.
+ */
+template<class Lepton, class Photon, ffv Factor, npf Scalars, npf Vectors, npf Boxes>
+lfv_running::Leptonic_matching match(int nI, int nO,
+   const @ModelName@_mass_eigenstates& model, const softsusy::QedQcd& qedqcd) {
+
+   // dipoles normalized by the pole mass of the decaying lepton, with the
+   // pole masses in the chirality flips on the external lines
+   const double mass_in = get_pole_mass(nI, qedqcd);
+   const auto form_factors = Factor(nI, nO, model, false,
+      mass_in, get_pole_mass(nO, qedqcd));
+
+   // Full amplitude is calculated with the following convention (for the case
+   // 4!=3, otherwise Fierz transformations should be used hep-ph/0412245, note
+   // the half for every sigma-sigma summation in eqs. 40 and 42):
+   //    <out:4,3| T exp(i L_full dx) |in:2,1> = i * npf,
+   // which means, that it has to be matched with -1 * C_XY, because
+   //    <out:4,3| T exp(i L_low dx) |in:2,1> = -i * C_XY [3 X 1]*[4 Y 2].
+   // The coefficients are needed for all spectators a, which mix under the
+   // running; the crossed channel of the penguins (a == nO or a == nI) is
+   // added by lfv_running::leptonic_to_jms.
+   lfv_running::Leptonic_matching matching;
+   matching.DL = - 0.5 * form_factors[2];
+   matching.DR = - 0.5 * form_factors[3];
+   matching.mass = mass_in;
+   for (int a = 0; a < std::min(3, Lepton::numberOfGenerations); ++a) {
+      // explicit type: auto would keep an expression of temporaries
+      const Eigen::Array<std::complex<double>,10,1> penguins =
+         embed_photon<Lepton, Photon>(model, form_factors, a)
+         + fix_tensors_sign<Scalars>(model, nI, nO, a)
+         + fix_tensors_sign<Vectors>(model, nI, nO, a);
+      const auto boxes = fix_tensors_sign<Boxes>(model, nI, nO, a);
+      for (int n = 0; n < 10; ++n) {
+         matching.penguins[a][n] = - penguins[n];
+         matching.boxes[a][n] = - boxes[n];
+      }
+   }
+
+   return matching;
 }
 
 /**
@@ -393,39 +429,33 @@ Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
       }
    }
 
-   context_base context {model};
+   const auto matching =
+      match<Lepton, Photon, Factor, Scalars, Vectors, Boxes>(nI, nO, model, qedqcd);
 
-   // dipoles normalized by the pole mass of the decaying lepton, with the
-   // pole masses in the chirality flips on the external lines
-   const auto form_factors = Factor(nI, nO, model, false,
-      get_pole_mass(nI, qedqcd), get_pole_mass(nO, qedqcd));
-   const auto photon_amp = F4F(Lepton, nA);
+   const auto sector = lfv_running::get_sector(nI, nO);
+   const auto coeffs_matching = lfv_running::leptonic_to_jms(sector, matching);
 
-   // Full amplitude is calculated with the following convention (for the case
-   // 4!=3, otherwise Fierz transformations should be used hep-ph/0412245, note
-   // the half for every sigma-sigma summation in eqs. 40 and 42):
-   //    <out:4,3| T exp(i L_full dx) |in:2,1> = i * npf,
-   // which means, that it has to be matched with -1 * C_XY, because
-   //    <out:4,3| T exp(i L_low dx) |in:2,1> = -i * C_XY [3 X 1]*[4 Y 2].
-   auto t_amp = NPF(Scalars);
-   t_amp = t_amp + NPF(Vectors);
-   const auto box_amp = NPF(Boxes);
+   // run down to the mass of the decaying lepton (QED and QCD, then QED
+   // below 1 GeV), see lfv_running::run_to_lepton_mass
+   const double mass_heavy = get_pole_mass(nI, qedqcd);
+   const auto coeffs_low = lfv_running::run_to_lepton_mass(
+      sector, coeffs_matching, model.get_scale(), mass_heavy, qedqcd);
 
-   // If final leptons are the same, then we need to add u-penguins as well. If
-   // not, then we can just sum them (we always calculate all boxes in npf).
-   auto CXYl = (nO == nA) ? fierz(photon_amp, t_amp, box_amp)
-                          : photon_amp + t_amp + box_amp;
-   // Matching
-   const auto DL = - 0.5 * form_factors[2];
-   const auto DR = - 0.5 * form_factors[3];
-   CXYl = - CXYl;
-
-   // The coefficients are used at the matching scale, without the QED
-   // running down to the lepton mass.
+   // normalized by the pole mass, as at the matching scale
+   const auto dipoles = lfv_running::jms_to_dipoles(sector, coeffs_low, matching.mass);
+   const auto CXY_low = to_width_coefficients(
+      lfv_running::jms_to_amplitude(sector, nA, coeffs_low), nO == nA);
+   const double e_low = std::sqrt(4*Pi*lfv_running::get_alpha_em(qedqcd, mass_heavy));
 
    double partial_width;
-   if (nO == nA) partial_width = width_same(nI, nA, DL, DR, CXYl, model, qedqcd);
-   else          partial_width = width_diff(nI, nA, DL, DR, CXYl, model, qedqcd);
+   if (nO == nA) partial_width = width_same(nI, nA, dipoles[0], dipoles[1], CXY_low, e_low, qedqcd);
+   else          partial_width = width_diff(nI, nA, dipoles[0], dipoles[1], CXY_low, e_low, qedqcd);
+
+   // coefficients at the matching scale (SLHA output)
+   const auto DL = matching.DL;
+   const auto DR = matching.DR;
+   const auto CXYl = to_width_coefficients(
+      lfv_running::jms_to_amplitude(sector, nA, coeffs_matching), nO == nA);
 
    const double total_width = get_total_width(nI);
    Eigen::Array<std::complex<double>,13,1> res;

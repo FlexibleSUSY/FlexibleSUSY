@@ -35,7 +35,9 @@
 #include "lowe.h"
 #include "physical_input.hpp"
 #include "wrappers.hpp"
-
+#include "observables/lfv_running/lepton_basis.hpp"
+#include "observables/lfv_running/low_energy.hpp"
+@lfv_includes@
 namespace flexiblesusy {
 
 namespace {

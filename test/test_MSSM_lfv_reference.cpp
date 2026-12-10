@@ -160,11 +160,13 @@ BOOST_AUTO_TEST_CASE(test_reference)
    Loop_library::set(1);
    const auto r = calculate(false);
 
-   BOOST_CHECK_CLOSE_FRACTION(r.br_meg, 5.7637309406e-10, 1e-6);
+   // with the dipoles run together with the four-lepton coefficients to m_mu
+   // (#984): +0.42% w.r.t. the leading QED logarithm alone (5.7637309406e-10)
+   BOOST_CHECK_CLOSE_FRACTION(r.br_meg, 5.7880726103e-10, 1e-6);
 
-   // mu -> 3e: dipoles and vector coefficients (VLL, VLR, VRL, VRR; VLR and
-   // VRL are smaller than VLL by cancellations, so all are compared with
-   // the largest), BR
+   // mu -> 3e: dipoles and vector coefficients at the matching scale (VLL,
+   // VLR, VRL, VRR; VLR and VRL are smaller than VLL by cancellations, so
+   // all are compared with the largest), BR
    BOOST_CHECK_CLOSE_FRACTION(r.mu3e[1].real(), -1.4045522134e-12, 1e-6);
    BOOST_CHECK_CLOSE_FRACTION(r.mu3e[2].real(), -1.3929850932e-11, 1e-6);
    const double vref[4] = {-5.6966540882e-13, -2.7161925240e-14,
@@ -174,7 +176,9 @@ BOOST_AUTO_TEST_CASE(test_reference)
                              << vref[i]);
       BOOST_CHECK_SMALL(r.mu3e[7 + i].real() - vref[i], 1e-5 * 5.7e-13);
    }
-   BOOST_CHECK_CLOSE_FRACTION(r.br_3e, 4.5365989975e-12, 1e-5);
+   // BR with the coefficients run with QED and QCD to m_mu (#984): 0.801
+   // times the value at the matching scale (4.5365989975e-12, Hisano et al.)
+   BOOST_CHECK_CLOSE_FRACTION(r.br_3e, 3.6359519535e-12, 1e-5);
 
    // mu -> e conversion in Al: vector coefficients of the u quark
    // ((C_VLL + C_VLR)/2 and (C_VRL + C_VRR)/2), CR

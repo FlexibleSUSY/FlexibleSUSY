@@ -15,6 +15,11 @@
 # tadpoles at their scale (#960), they use the mu of the SLHA output, and
 # BR(mu -> 3e) moved from 2.876e-12 to 2.895e-12 here (BR(mu -> e gamma)
 # by +0.7% too).
+#
+# Since the coefficients are run with QED and QCD from the matching scale
+# down to the muon mass (#984), BR(mu -> 3e) is 0.820 times the value
+# with the coefficients at the matching scale (2.900e-12, with the pole
+# masses of the leptons in the dipoles since #992).
 
 BASEDIR=$(dirname $0)
 
@@ -42,7 +47,7 @@ br_mu_3e=$(awk '/^Block FlexibleSUSYLowEnergy/ { b = 1; next }
 
 echo "BR(mu -> 3e) = $br_mu_3e"
 
-CHECK_EQUAL_FRACTION "$br_mu_3e" "2.90011084E-12" "1e-5" || {
+CHECK_EQUAL_FRACTION "$br_mu_3e" "2.37821555E-12" "1e-5" || {
     echo "Test status: FAIL"
     exit 1
 }

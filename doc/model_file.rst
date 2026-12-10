@@ -1397,8 +1397,36 @@ lepton, the same as in :math:`a_f^{\text{BSM}}`: the amplitude is
 multiplied by :math:`1 - \frac{4\alpha}{\pi}\ln\frac{M}{m_{l_i}}`,
 which lowers the branching ratio by about 8-18% for :math:`M` between
 200 GeV and 1 TeV.  In models without electrically charged BSM particles the
-factor is 1.  The QED running of the coefficients of ``BrLTo3L`` and
-``LToLConversion`` isn't included yet.
+factor is 1.
+
+``BrLTo3L`` runs its coefficients from the scale of the model down to
+the mass of the decaying lepton in the weak effective theory below the
+electroweak scale (WET).  The dipoles and the four-lepton coefficients
+are matched to the operator basis of the WCxf/JMS convention
+(arXiv:1709.04486) and run with the one-loop QED and QCD anomalous
+dimensions of arXiv:1711.05270 (as in the Python package ``wilson``):
+with QED and QCD down to the larger of the lepton mass and 1 GeV, with
+the b and c quarks decoupled at their masses, and below 1 GeV with QED
+alone.  The running mixes the four-lepton operators into the dipoles
+through lepton loops and changes the vector coefficients by a few
+percent.  Where the dipole contributes much, the BR is lowered by about
+10-25% (the leading QED logarithm of the dipole, and :math:`\alpha` at
+the lepton mass instead of the scale of the model), e.g. by 20% at the
+point of ``test_MSSM_lfv_reference``.
+Only operators of leptons are matched, so the mixing of four-fermion
+operators with quarks into the leptonic ones is left out.  The QED
+logarithm of each step is the exact :math:`\ln(\mu_1/\mu_2)`, while
+``wilson`` counts it with the running of :math:`\alpha_s`; the two
+differ by an effect of next-to-leading-logarithmic order, about 1% in
+:math:`\text{BR}(\mu \to e \gamma)`.  The Wilson coefficients written
+to the output (block ``FWCOEF``) are those at the scale of the model.
+
+When ``BrLTo3L`` is calculated in the model for the same leptons (it
+needs FeynArts and FormCalc), ``BrLToLGamma`` runs its dipoles together
+with the four-lepton coefficients in the same way, instead of the
+leading-logarithmic factor above, which the running includes.  Without
+``BrLTo3L``, ``BrLToLGamma`` keeps the factor.  ``LToLConversion``
+isn't run yet.
 
 Example (MSSM)::
 
