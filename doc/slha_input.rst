@@ -698,6 +698,44 @@ In FlexibleSUSY the user can define additional SLHA output blocks.
 Please refer to the section on output blocks in `FlexibleSUSY model
 file`_ section for more information.
 
+CKM and PMNS matrices (``VCKM``, ``UPMNS``)
+```````````````````````````````````````````
+
+If quark flavour violation is enabled (``MODSEL[6] = 1`` or ``3``),
+the CKM matrix of the running quark mixing at the output scale is
+written to the SLHA-2 blocks ``VCKM`` and ``IMVCKM`` (real and
+imaginary parts), in the PDG convention.  If lepton flavour violation
+is enabled (``MODSEL[6] = 2`` or ``3``), the PMNS matrix is written to
+``UPMNS`` and ``IMUPMNS``.
+
+The PMNS matrix is :math:`U = Z_{E_L} Z_{\nu}^\dagger`, calculated from
+the running mixing matrices of the charged leptons and the neutrinos at
+the output scale and brought to the PDG convention.  Its rows are the
+charged leptons :math:`e, \mu, \tau` and its columns the neutrino
+mass eigenstates:
+
+- **Order of the columns:** the columns are the neutrino mass
+  eigenstates in the order of their masses, as in ``Block MASS`` and
+  the neutrino mixing block of the model.  For normal ordering this is
+  the PDG labelling :math:`(\nu_1, \nu_2, \nu_3)`.  For inverted
+  ordering (:math:`m_3 < m_1 < m_2`) the columns are
+  :math:`(\nu_3, \nu_1, \nu_2)` in the PDG labelling, so the mixing
+  angles read off ``UPMNS`` with the PDG parametrization are not the
+  PDG angles.  The columns are not reordered, so that they stay
+  consistent with the rest of the output.
+- **Phases:** for Dirac neutrinos the Majorana phases are not physical
+  and are removed.  For Majorana neutrinos the signs of the neutrino
+  fields are chosen such that the Majorana phases lie in
+  :math:`(-\pi, \pi]`.
+- **More than three neutrinos:** SLHA-2 defines the PMNS matrix only
+  for three light neutrinos.  In models whose neutrino mixing matrix
+  is larger than :math:`3\times 3` (e.g. MSSMRHN, BLSM, BLSMlightZp,
+  U1xMSSM3G, GrimusNeufeld, or munuSSM, where the neutrinos mix with
+  the neutralinos), ``UPMNS`` is not calculated and is set to the
+  identity matrix.  The same holds for models without a neutrino
+  mixing matrix.  The full neutrino mixing is written to the neutrino
+  mixing block of the model.
+
 
 References
 ----------
