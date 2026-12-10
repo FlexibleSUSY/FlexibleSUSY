@@ -2515,7 +2515,6 @@ WriteCXXDiagramClass[vertices_List, files_List,
     cxxQFTVerticesMakefileTemplates_] :=
     Module[{fields = "", cxxVerticesParts = {},
             massFunctions, physicalMassFunctions,
-            unitCharge,
             createdVerticesFile, fileHandle,
             cxxQFTVerticesFiles},
 
@@ -2523,9 +2522,9 @@ WriteCXXDiagramClass[vertices_List, files_List,
         physicalMassFunctions = CXXDiagrams`CreatePhysicalMassFunctions[];
         fields = CXXDiagrams`CreateFields[PotentialLSPParticles];
 
-        If[vertices =!= {},
-            cxxVerticesParts = CXXDiagrams`CreateVertices[vertices];
-        ];
+        (* unit_charge() in vertices.hpp needs the photon-electron vertex *)
+        cxxVerticesParts =
+           CXXDiagrams`CreateVertices[Append[vertices, CXXDiagrams`UnitChargeVertex[]]];
 
         (* Document which vertices are created, for the tests that define the
            vertices they need in addition (e.g. test/test_SM_npointfunctions.meta).
@@ -2539,9 +2538,6 @@ WriteCXXDiagramClass[vertices_List, files_List,
         fileHandle = OpenWrite[createdVerticesFile];
         Write[fileHandle, vertices];
         Close[fileHandle];
-
-        unitCharge = CXXDiagrams`CreateUnitCharge[];
-        AppendTo[cxxVerticesParts, {"", unitCharge}];
 
         WriteOut`ReplaceInFiles[files,
                             {"@CXXDiagrams_Fields@"                -> fields,
