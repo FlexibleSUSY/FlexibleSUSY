@@ -131,9 +131,10 @@ make -j4                               # runs the meta code, then compiles
   `--with-install-dir=<dir>`, `make install-src` exports a standalone package without the
   meta code. It only exports files listed in the `module.mk` files (headers and `.inc`
   files too), so list new files there. Files in subdirectories are installed with
-  `$(INSTALL_FILES)` (`config/install_files.sh`), which keeps their relative paths. CI runs
-  `install-src` without an install directory, where it does nothing, so test an export
-  by configuring and building it.
+  `$(INSTALL_FILES)` (`config/install_files.sh`), which keeps their relative paths. Test an
+  export by configuring and building it (the CI step "Testing install-src" does this for SM,
+  but only in the `with-meta` jobs). The exported `configure` has no meta code and rejects
+  `--disable-meta`.
 - **Faster development builds:** `--enable-shared-libs` with
   `--with-cxxflags="-std=c++20 -O0 ..."` shortens compile times. `make CXX="ccache clang++"`
   avoids recompiling unchanged files after the meta code rewrites them. With shared
@@ -179,7 +180,7 @@ versions:
   `boost::core::demangle`, Boost.Preprocessor in `src/loop_libraries/` (could become variadic
   templates, but that's a refactor), Boost.Test, `boost::mpl::list` in `test_linalg2.cpp` (Boost.Test
   type lists need MPL before Boost 1.67), `zeta`/constants/`lexical_cast` in `test_wrappers.cpp`
-  (independent references and a benchmark, on purpose), Boost.Thread only in the unused lattice solver.
+  (independent references and a benchmark, on purpose).
 
 **Raising the requirements:** when a change (e.g. replacing Boost by a std feature) needs
 a newer compiler or standard library, update both places that state the requirement in

@@ -118,7 +118,6 @@ TEST_SRC := \
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
-		$(DIR)/test_run_examples.sh \
 		$(DIR)/test_run_all_spectrum_generators.sh \
 		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_space_dir.sh \
@@ -264,7 +263,7 @@ endif
 # being BSM contributions only, are all zero)
 UV_FINITENESS_MODELS := \
 		DiracGauginos GrimusNeufeld GrimusNeufeldLFV MRSSM2 MSSM MSSMCPV NMSSM S3 \
-		S3LFV ScalarLeptoquarks
+		S3LFV ScalarLeptoquarks InertLFV
 
 ifeq ($(ENABLE_COLLIER), yes)
 TEST_SRC += \
@@ -693,6 +692,7 @@ TEST_SH += \
 		$(DIR)/test_CMSSM_profile.sh \
 		$(DIR)/test_CMSSM_QedQcd_exception.sh \
 		$(DIR)/test_CMSSM_QedQcd_no_convergence.sh \
+		$(DIR)/test_CMSSM_sm_input_error.sh \
 		$(DIR)/test_CMSSM_streams.sh
 TEST_SRC += \
 		$(DIR)/test_CMSSM_mass_eigenstates_decoupling_scheme.cpp \
@@ -771,7 +771,8 @@ TEST_SRC += \
 		$(DIR)/test_MSSM_matching_selfenergy_Fd.cpp
 ifeq ($(ENABLE_COLLIER),yes)
 TEST_SRC += \
-		$(DIR)/test_MSSM_lfv_decoupling.cpp
+		$(DIR)/test_MSSM_lfv_decoupling.cpp \
+		$(DIR)/test_MSSM_lfv_reference.cpp
 endif
 endif
 endif
@@ -939,9 +940,19 @@ TEST_SH += \
 		$(DIR)/test_SMEFTHiggs.sh
 endif
 
+ifeq ($(WITH_SMEFTHiggs),yes)
+TEST_SH += \
+		$(DIR)/test_SMEFTHiggs_problems_once.sh
+endif
+
 ifeq ($(WITH_SplitMSSMEFTHiggs),yes)
 TEST_SH += \
 		$(DIR)/test_SplitMSSMEFTHiggs.sh
+endif
+
+ifeq ($(WITH_SMEFTHiggs),yes)
+TEST_SH += \
+		$(DIR)/test_SMEFTHiggs_sm_input_error.sh
 endif
 
 ifeq ($(WITH_SM) $(WITH_SMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes yes)
@@ -1323,7 +1334,7 @@ ifeq ($(ENABLE_COLLIER),yes)
 
 $(DIR)/test_MRSSM2_l_to_l_conversion.o $(DIR)/test_MRSSM2_l_to_l_conversion.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MRSSM2_l_to_l_conversion.x: $(LIBMRSSM2) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)
-$(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC)
+$(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC) $(METACODE_STAMP_MRSSM2)
 	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
@@ -1357,6 +1368,7 @@ $(DIR)/test_MSSM_matching_selfenergy_Fd.o $(DIR)/test_MSSM_matching_selfenergy_F
 $(DIR)/test_MSSM_matching_selfenergy_Fd.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 
 $(DIR)/test_MSSM_lfv_decoupling.x: $(LIBMSSM)
+$(DIR)/test_MSSM_lfv_reference.x: $(LIBMSSM)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp : $(DIR)/test_MSSM_matching_selfenergy_Fd.meta $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
 	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)

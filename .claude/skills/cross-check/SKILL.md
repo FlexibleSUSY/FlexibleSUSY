@@ -75,6 +75,15 @@ References for flavour observables and their cross-checks:
   B -> K l l, B -> X_{d,s} nu nu, K -> pi nu nu, Delta M_{B_s,d}, Delta M_K, eps_K, P -> l nu) is the
   reference set of what FlexibleSUSY should cover. Its appendix A defines the operator basis
   (L = sum C_i O_i, dipoles normalized with e m_l) of SPheno's coefficients.
+- Hisano et al. [hep-ph/9510309]: MSSM l -> l' gamma, l -> 3l and mu-e conversion with general slepton and squark
+  mixing (neutralino and chargino penguins and boxes), the reference of `test_MSSM_lfv_reference`. Three corrections are
+  needed: the neutralino Z penguin (their F_L^(n), F_R^(n)) must be halved (their erratum, PLB 397 (1997) 357); the terms
+  N^R*_j N^R*_i N^L_i N^L_i of the scalar and tensor boxes B3 and B4 (from the fermion-number-violating Majorana
+  diagrams) must be doubled; and the dipole term of their mu -> 3e rate needs the constant of Kuno and Okada,
+  16/3 ln(m_mu/m_e) - 22/3 instead of 16/3 ln(m_mu/(2 m_e)) - 14/9 (+10% in a dipole-dominated BR). Their dipole also
+  neglects the m_e insertion (2e-4). Their Z penguins are only complete without left-right slepton mixing and Yukawa
+  couplings; a generic fermion-scalar penguin at zero momenta (vertex on the fermion line, on the scalar line, and the
+  leg of the incoming lepton) is easy to evaluate and checkable with the photon Ward identity.
 - SARAH/SPheno's full 1-loop B_{s,d} -> l l [1212.5074]: DR-bar, 't Hooft-Feynman gauge, no 2-loop QCD;
   H = 1/(16 pi^2) sum C O, and the Passarino-Veltman convention D0(PB) = -D0(DRT) of its appendix A,
   needed when comparing SPheno's box coefficients.
