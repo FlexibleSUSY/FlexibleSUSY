@@ -22,7 +22,8 @@
 // the high-scale constraint must give back the input (issue #940).
 // The quark and lepton fields of the Yukawa couplings are rephased
 // arbitrarily, which must change neither the CKM matrix nor the
-// result.
+// result.  The inputs are complex, with the imaginary parts read from
+// the SLHA2 blocks IMMSQ2IN, IMTUIN, ... (bug: they were ignored).
 
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_CMSSMCKM_super_ckm_input
@@ -31,6 +32,7 @@
 
 #include "CMSSMCKM_input_parameters.hpp"
 #include "CMSSMCKM_model_slha.hpp"
+#include "CMSSMCKM_slha_io.hpp"
 #include "CMSSMCKM_two_scale_high_scale_constraint.hpp"
 #include "CMSSMCKM_two_scale_model.hpp"
 #include "ckm.hpp"
@@ -40,6 +42,7 @@
 #include <cmath>
 #include <complex>
 #include <numbers>
+#include <sstream>
 
 using namespace flexiblesusy;
 
@@ -63,23 +66,35 @@ CMSSMCKM_input_parameters make_input()
 {
    CMSSMCKM_input_parameters input;
 
-   // hermitian (real symmetric) soft squared masses with off-diagonal
-   // elements of both signs
+   // hermitian soft squared masses (real part symmetric, imaginary
+   // part antisymmetric) with off-diagonal elements of both signs
    Mat3 m2;
    m2 << 4.0e6, 8.0e5, -3.0e5, 8.0e5, 3.0e6, 6.0e5, -3.0e5, 6.0e5, 2.0e6;
+   Mat3 im2;
+   im2 << 0., 2.0e5, -4.0e5, -2.0e5, 0., 1.0e5, 4.0e5, -1.0e5, 0.;
 
    input.mq2Input = m2;
    input.mu2Input = 0.9 * m2;
    input.md2Input = 1.1 * m2;
    input.ml2Input = 0.8 * m2;
    input.me2Input = 1.2 * m2;
+   input.Immq2Input = im2;
+   input.Immu2Input = -0.7 * im2;
+   input.Immd2Input = 1.3 * im2;
+   input.Imml2Input = 0.6 * im2;
+   input.Imme2Input = -1.1 * im2;
 
    Mat3 t;
    t << 10., -200., 30., 40., 500., -60., -70., 80., 900.;
+   Mat3 it;
+   it << -50., 20., 300., 60., -400., 10., 90., -30., 700.;
 
    input.TYuInput = t;
    input.TYdInput = 0.5 * t;
    input.TYeInput = -0.3 * t;
+   input.ImTYuInput = it;
+   input.ImTYdInput = -0.4 * it;
+   input.ImTYeInput = 0.2 * it;
 
    input.mHd2IN = 1.0e6;
    input.mHu2IN = 1.5e6;
@@ -142,6 +157,13 @@ CMSSMCKM<Two_scale> make_model(const CMat3& rq, const CMat3& ru,
    return model;
 }
 
+/// complex matrix re + i im
+CMat3 cplx(const Mat3& re, const Mat3& im)
+{
+   return re.cast<std::complex<double>>() +
+          std::complex<double>(0., 1.) * im.cast<std::complex<double>>();
+}
+
 /// largest absolute difference relative to the largest element of b
 double max_rel_diff(const CMat3& a, const CMat3& b)
 {
@@ -164,31 +186,31 @@ void check_round_trip(const CMat3& rq, const CMat3& ru, const CMat3& rd,
 
    BOOST_CHECK_LT(max_rel_diff(slha.get_ckm_matrix(), make_ckm()), eps);
 
-   BOOST_CHECK_LT(max_rel_diff(slha.get_mq2_slha(),
-                               input.mq2Input.cast<std::complex<double>>()),
-                  eps);
-   BOOST_CHECK_LT(max_rel_diff(slha.get_mu2_slha(),
-                               input.mu2Input.cast<std::complex<double>>()),
-                  eps);
-   BOOST_CHECK_LT(max_rel_diff(slha.get_md2_slha(),
-                               input.md2Input.cast<std::complex<double>>()),
-                  eps);
-   BOOST_CHECK_LT(max_rel_diff(slha.get_ml2_slha(),
-                               input.ml2Input.cast<std::complex<double>>()),
-                  eps);
-   BOOST_CHECK_LT(max_rel_diff(slha.get_me2_slha(),
-                               input.me2Input.cast<std::complex<double>>()),
-                  eps);
+   BOOST_CHECK_LT(
+      max_rel_diff(slha.get_mq2_slha(), cplx(input.mq2Input, input.Immq2Input)),
+      eps);
+   BOOST_CHECK_LT(
+      max_rel_diff(slha.get_mu2_slha(), cplx(input.mu2Input, input.Immu2Input)),
+      eps);
+   BOOST_CHECK_LT(
+      max_rel_diff(slha.get_md2_slha(), cplx(input.md2Input, input.Immd2Input)),
+      eps);
+   BOOST_CHECK_LT(
+      max_rel_diff(slha.get_ml2_slha(), cplx(input.ml2Input, input.Imml2Input)),
+      eps);
+   BOOST_CHECK_LT(
+      max_rel_diff(slha.get_me2_slha(), cplx(input.me2Input, input.Imme2Input)),
+      eps);
 
-   BOOST_CHECK_LT(max_rel_diff(slha.get_TYu_slha(),
-                               input.TYuInput.cast<std::complex<double>>()),
-                  eps);
-   BOOST_CHECK_LT(max_rel_diff(slha.get_TYd_slha(),
-                               input.TYdInput.cast<std::complex<double>>()),
-                  eps);
-   BOOST_CHECK_LT(max_rel_diff(slha.get_TYe_slha(),
-                               input.TYeInput.cast<std::complex<double>>()),
-                  eps);
+   BOOST_CHECK_LT(
+      max_rel_diff(slha.get_TYu_slha(), cplx(input.TYuInput, input.ImTYuInput)),
+      eps);
+   BOOST_CHECK_LT(
+      max_rel_diff(slha.get_TYd_slha(), cplx(input.TYdInput, input.ImTYdInput)),
+      eps);
+   BOOST_CHECK_LT(
+      max_rel_diff(slha.get_TYe_slha(), cplx(input.TYeInput, input.ImTYeInput)),
+      eps);
 }
 
 } // anonymous namespace
@@ -216,4 +238,29 @@ BOOST_AUTO_TEST_CASE(test_round_trip_sign_flips)
                     phases(0., 0., std::numbers::pi),
                     phases(0., std::numbers::pi, std::numbers::pi),
                     phases(std::numbers::pi, 0., std::numbers::pi));
+}
+
+BOOST_AUTO_TEST_CASE(test_read_imaginary_input_blocks)
+{
+   // the imaginary parts of complex inputs are read from the SLHA2
+   // blocks IM<block>IN; a missing block means a real input
+   std::istringstream slha("Block MSQ2IN\n"
+                           "    1  2   8.0e5\n"
+                           "Block IMMSQ2IN\n"
+                           "    1  2   2.0e5\n"
+                           "    2  1  -2.0e5\n"
+                           "Block IMTUIN\n"
+                           "    3  3   700.\n");
+
+   CMSSMCKM_slha_io slha_io;
+   slha_io.read_from_stream(slha);
+   CMSSMCKM_input_parameters input;
+   slha_io.fill(input);
+
+   BOOST_CHECK_EQUAL(input.mq2Input(0, 1), 8.0e5);
+   BOOST_CHECK_EQUAL(input.Immq2Input(0, 1), 2.0e5);
+   BOOST_CHECK_EQUAL(input.Immq2Input(1, 0), -2.0e5);
+   BOOST_CHECK_EQUAL(input.ImTYuInput(2, 2), 700.);
+   BOOST_CHECK_EQUAL(input.ImTYdInput.cwiseAbs().maxCoeff(), 0.);
+   BOOST_CHECK_EQUAL(input.Imme2Input.cwiseAbs().maxCoeff(), 0.);
 }

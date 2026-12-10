@@ -347,6 +347,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Complex model parameters read from an SLHA input
+  block with ``LHInput[p]`` in the model file (e.g. the soft-breaking
+  squared masses ``MSQ2IN``, ``MSL2IN``, ... and trilinear couplings
+  ``TUIN``, ... of CMSSMCKM) took only the real part: the imaginary
+  part in the SLHA-2 block ``IMMSQ2IN`` etc. was ignored without a
+  warning.  It is now read, and ``LHInput[p]`` is the complex input.
+  The input of real parameters doesn't change.
+
 * [commit XXXXXXXXX]: FlexibleEFTHiggs models (e.g. SMEFTHiggs,
   MSSMEFTHiggs, NMSSMEFTHiggs) listed in ``SPINFO`` some problems
   twice, e.g. an error of the SM input parameters (alpha_s(MZ) = 3) or

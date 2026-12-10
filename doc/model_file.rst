@@ -892,6 +892,14 @@ Example::
        {mq2, 2 g2^2 LHInput[mq2]}
     };
 
+For a complex model parameter ``p``, ``LHInput[p]`` is complex: its real
+part is read from the input block and its imaginary part from the
+input block with the prefix "IM", as in the SLHA-2 standard (e.g.
+``MSQ2IN`` and ``IMMSQ2IN`` for ``mq2``).  FlexibleSUSY creates the
+input parameters ``pInput`` and ``ImpInput`` for them (e.g.
+``mq2Input`` and ``Immq2Input``), so ``LHInput[p]`` stands for
+``pInput + I ImpInput``.  A missing ``IM`` block means a real input.
+
 Soft-breaking parameters in the super-CKM basis
 """""""""""""""""""""""""""""""""""""""""""""""
 

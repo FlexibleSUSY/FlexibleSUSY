@@ -4293,23 +4293,34 @@ FindFixedParameters[] :=
 FindUnfixedParameters[parameters_List, fixed_List] :=
     Complement[parameters, DeleteDuplicates[Flatten[fixed]]];
 
-AddLesHouchesInputParameterInfo[par_, inputPar_, blockList_List] :=
-    Module[{definedPars, outputBlock, inputBlock, info},
+(* SLHA2 name of the input block of the imaginary part, e.g. MSQ2IN -> IMMSQ2IN *)
+CreateImaginaryInputBlockName[{blockName_, pdg_}] := {"IM" <> ToString[blockName], pdg};
+CreateImaginaryInputBlockName[blockName_] := "IM" <> ToString[blockName];
+
+(* adds the input parameter inputPar for LHInput[par], read from the input block of par's
+   output block; for a complex par also the input parameter imInputPar for its imaginary part,
+   read from the corresponding IM...IN block (imInputPar is None for a real par) *)
+AddLesHouchesInputParameterInfo[par_, inputPar_, imInputPar_, blockList_List] :=
+    Module[{definedPars, inputBlock, addInfo},
            definedPars = First /@ FlexibleSUSY`FSAuxiliaryParameterInfo;
-           If[!MemberQ[definedPars, inputPar],
-              outputBlock = Parameters`FindSLHABlock[blockList, par];
-              inputBlock = WriteOut`CreateInputBlockName[outputBlock];
-              info = {inputPar, { Parameters`InputParameter -> True,
-                                  SARAH`LesHouches -> inputBlock,
-                                  Parameters`ParameterDimensions -> Parameters`GetParameterDimensions[par],
-                                  Parameters`MassDimension -> Parameters`GetModelParameterMassDimension[par]
-                                } };
-              AppendTo[FlexibleSUSY`FSAuxiliaryParameterInfo, info];
+           inputBlock = WriteOut`CreateInputBlockName[Parameters`FindSLHABlock[blockList, par]];
+           addInfo[p_, block_] :=
+               If[!MemberQ[definedPars, p],
+                  AppendTo[FlexibleSUSY`FSAuxiliaryParameterInfo,
+                           {p, { Parameters`InputParameter -> True,
+                                 SARAH`LesHouches -> block,
+                                 Parameters`ParameterDimensions -> Parameters`GetParameterDimensions[par],
+                                 Parameters`MassDimension -> Parameters`GetModelParameterMassDimension[par]
+                               } }];
+                 ];
+           addInfo[inputPar, inputBlock];
+           If[imInputPar =!= None,
+              addInfo[imInputPar, CreateImaginaryInputBlockName[inputBlock]];
              ];
           ];
 
 AddLesHouchesInputParameterBlockInfo[inputPars_List, blockList_List] :=
-    AddLesHouchesInputParameterInfo[#[[1]], #[[2]], blockList]& /@ inputPars;
+    AddLesHouchesInputParameterInfo[#[[1]], #[[2]], #[[3]], blockList]& /@ inputPars;
 
 AppendLesHouchesInfo[lesHouchesList_List, auxiliaryInfo_List] :=
     Module[{getSLHAInfo},
@@ -4445,11 +4456,15 @@ SelectRenormalizationScheme[renormalizationScheme_] :=
               Quit[1];
           ];
 
+CombineReIm[re_, None | None[___]] := re;
+CombineReIm[re_, im_] := re + I im;
+
+(* replaces LHInput[p] by pInput, or by pInput + I ImpInput for a complex p *)
 RenameSLHAInputParametersInUserInput[lesHouchesInputParameters_] :=
     Module[{lesHouchesInputParameterReplacementRules},
            lesHouchesInputParameterReplacementRules = Flatten[{
-               Rule[SARAH`LHInput[#[[1]]], #[[2]]],
-               Rule[SARAH`LHInput[#[[1]][p__]], #[[2]][p]]
+               Rule[SARAH`LHInput[#[[1]]], CombineReIm[#[[2]], #[[3]]]],
+               Rule[SARAH`LHInput[#[[1]][p__]], CombineReIm[#[[2]][p], #[[3]][p]]]
            }& /@ lesHouchesInputParameters];
 
            FlexibleSUSY`LowScaleInput = FlexibleSUSY`LowScaleInput /.
@@ -4833,10 +4848,16 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                       ]
            ];
 
-           lesHouchesInputParameters = Select[StripSARAHIndices[{BetaFunction`GetName[#],
-                                                                 Symbol[CConversion`ToValidCSymbolString[BetaFunction`GetName[#]] <> "Input"]
-                                                                }& /@ Join[susyBetaFunctions, susyBreakingBetaFunctions]],
-                                              MemberQ[lesHouchesInputParameters,#[[1]]]&];
+           (* {parameter, input parameter, input parameter for the imaginary part or None} *)
+           lesHouchesInputParameters = Select[
+               Append[StripSARAHIndices[{BetaFunction`GetName[#],
+                                         Symbol[CConversion`ToValidCSymbolString[BetaFunction`GetName[#]] <> "Input"]}],
+                      If[Parameters`IsRealParameter[BetaFunction`GetName[#]],
+                         None,
+                         Symbol["Im" <> CConversion`ToValidCSymbolString[BetaFunction`GetName[#]] <> "Input"]
+                        ]
+                     ]& /@ Join[susyBetaFunctions, susyBreakingBetaFunctions],
+               MemberQ[lesHouchesInputParameters,#[[1]]]&];
 
            AddLesHouchesInputParameterBlockInfo[lesHouchesInputParameters, FlexibleSUSY`FSLesHouchesList];
 
