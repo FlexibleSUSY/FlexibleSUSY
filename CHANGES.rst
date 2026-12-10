@@ -361,6 +361,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In the C++ interface, the parameter classes of
+  a model (``<Model>_susy_parameters``, ``<Model>_soft_parameters`` and
+  so the model class) reported 0 from ``get_number_of_parameters()``
+  after ``clear()``, which the spectrum generators call before solving
+  the model.  Code that sized a vector by this number after a spectrum
+  calculation thus got an empty vector, while ``get()`` returned all
+  parameters.  The spectrum generator results weren't affected.  The
+  number of parameters is now kept by ``clear()``.
+
 * [commit XXXXXXXXX]: In models with complex parameters whose SARAH
   model declares the charged Higgs mixing matrix ZP real (e.g.
   CMSSMCKM, and the models based on SARAH's MSSM or NMSSM without
