@@ -80,11 +80,28 @@ contains
       call SetDeltaIR_cll(0d0, 0d0)
    end
 
+   subroutine set_delta_uv_dummy(delta) bind(C, name='set_delta_uv_impl')
+      real(C_DOUBLE), intent(in) :: delta
+
+      call SetDeltaUV_cll(delta)
+   end
+
    subroutine set_mu2_uv_dummy(scl2) bind(C, name='set_mu2_uv_impl')
       real(C_DOUBLE), intent(in) :: scl2
 
       call SetMuUV2_cll(scl2)
       call SetMuIR2_cll(scl2)
+   end
+
+   ! returns the error flag of COLLIER (0: no error, < 0: error) of the
+   ! calls since the last reset, and resets it
+   subroutine get_and_reset_error_flag_dummy(flag) bind(C, name='get_and_reset_error_flag_impl')
+      integer(C_INT), intent(out) :: flag
+      integer :: ef
+
+      call GetErrFlag_cll(ef)
+      flag = ef
+      if (ef /= 0) call InitErrFlag_cll()
    end
 
    subroutine A0_dummy(res, m02) bind(C, name='A0_impl')

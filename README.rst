@@ -76,7 +76,8 @@ Install required libraries and packages (if not already done)
 .. code-block:: shell
 
     pip install conan
-    conan install . --build=missing
+    conan profile detect
+    conan install . --build=missing -pr:h ./conan_profile
     sudo apt-get install libgsl-dev
     ./install-sarah
 
@@ -150,23 +151,42 @@ default, so they are passed to ``configure``:
        --with-eigen-incdir="$(brew --prefix eigen)/include/eigen3" \
        --with-gsl-config="$(brew --prefix gsl)/bin/gsl-config"
 
-The required and optional libraries Boost_, `Eigen 3`_, GM2Calc_,
-LoopTools_, Himalaya_ and TSIL_ can be also installed using the Conan_
-package manager.  If not already installed, Conan can be installed
-with pip
+The required and optional libraries Boost_, `Eigen 3`_, GM2Calc_ and
+TSIL_ can be also installed using the Conan_ package manager (version
+2).  If not already installed, Conan can be installed with pip
 
 .. code-block:: shell
 
     pip install conan
+    conan profile detect
 
-To install the libraries required by FlexibleSUSY, run
+To install these libraries, run in the FlexibleSUSY directory
 
 .. code-block:: shell
 
-    conan install . --build=missing
+    conan install . --build=missing -pr:h ./conan_profile
 
-The `GNU scientific library`_ can currently not be installed via
-Conan_.
+The profile ``conan_profile`` adds settings that some of the packages
+need to build with current compilers.  The libraries are
+installed as shared libraries, so before running FlexibleSUSY's tests
+or programs, add them to the library path with
+
+.. code-block:: shell
+
+    source conanrun.sh
+
+On macOS, ``DYLD_LIBRARY_PATH``, which ``conanrun.sh`` sets, is
+removed from the environment of system programs such as ``make`` and
+``/bin/sh``, so the tests run by ``make`` don't find the Boost
+libraries.  Build with the path to them stored in the programs
+instead:
+
+.. code-block:: shell
+
+    make CXX="clang++ -Wl,-rpath,$(PKG_CONFIG_PATH=. pkg-config --variable=libdir boost)"
+
+The `GNU scientific library`_, LoopTools_, COLLIER_ and Himalaya_
+must be installed in another way.
 
 If the required libraries are installed via Conan or the operating
 system's package manager, they will be found automatically by
@@ -231,6 +251,10 @@ Building a FlexibleSUSY model
    of your model (e.g. MSSM, NMSSM, etc.).  Note, that there are
    already plenty of pre-installed model files in FlexibleSUSY's and
    SARAH's model directories that can be used.
+
+   With `Claude Code`_, the SARAH and FlexibleSUSY model files of a new
+   model can be created interactively from a physics description, see
+   `Creating a model with Claude Code`_.
 
 1. Create a new or re-initialize an existing FlexibleSUSY model
 
@@ -695,11 +719,20 @@ additional libraries will be used
 .. code-block:: shell
 
     LDFLAGS = -static
-    LDLIBS  = -ldl
+    LDLIBS  = -lquadmath -ldl
 
 These linker-specific flags and additional libraries can be
 overwritten using ``--with-static-ldflags=`` and
 ``--with-static-ldlibs=``
+
+Static linking needs the static versions (``lib<name>.a``) of all
+libraries the executables use, including the C library, GSL and,
+if enabled, SQLite.  Many distributions don't install them by
+default or don't ship them at all, so ``configure`` links a test
+program statically and stops with the names of the missing libraries
+if that fails.  The Lilith interface can't be used with
+``--enable-static``, because its embedded Python loads modules as
+shared libraries.
 
 Example
 
@@ -783,9 +816,6 @@ or
 .. code-block:: shell
 
     ./configure --with-loop-libraries=looptools
-
-If LoopTools has been installed via Conan_, the configure will
-automatically find the paths to the LoopTools library.
 
 To use the LoopTools library and header files from a specific
 directory, run ``configure`` via
@@ -899,6 +929,45 @@ At runtime user can provide the Lilith database `.list` file
     models/<model>/run_<model>.x --lilith-db=/path/to/Lilith/database/file
 
 If not provided, the default file will be used.
+
+Lilith is called with ``FlexibleDecay[8] = 1`` and needs the
+loop-induced Higgs decays, i.e. the loop library Collier or LoopTools.
+FlexibleSUSY passes every neutral Higgs boson with a pole mass between
+123 and 128 GeV and a non-zero width, with its effective couplings
+(block ``EFFHIGGSCOUPLINGS``).  The precision in which Lilith treats a
+state depends on its CP property, which is fixed by the model, not by
+the parameter point:
+
+* **CP-even states** are passed in the precision ``BEST-QCD``: Lilith
+  uses its higher-order QCD predictions for production and decay, and
+  only the real parts of the couplings to fermions [1502.04138]_.
+* **CP-odd states**, and **all neutral Higgs bosons of CP-violating
+  models** (where the CP-even and CP-odd fields mix, e.g. MSSMCPV,
+  NMSSMCPV), are passed in the precision ``LO``, where Lilith uses the
+  real and imaginary parts of the couplings to fermions.  This holds
+  even at a point where the CP violation is negligible.
+
+Both precisions give the same likelihood for SM couplings, but they
+differ when the couplings deviate from the SM, e.g. by about 1 in
+:math:`\chi^2` for a top Yukawa coupling 10% below its SM value.  The
+:math:`\chi^2` of a CP-violating model is therefore not directly
+comparable to that of the same point in a CP-conserving model.
+
+Lilith 2 fails in the ``LO`` precision when the couplings to W and Z
+bosons differ by less than :math:`10^{-6}` (Lilith-2 pull request #4),
+which is the case for every CP-odd state, and for the Higgs bosons of
+CP-violating models with only Higgs doublets and singlets.
+FlexibleSUSY then passes the two couplings :math:`10^{-6}` below and
+above their value, which changes :math:`\chi^2` by less than
+:math:`10^{-4}`.
+
+The block ``LILITH`` contains the number of degrees of freedom of the
+data, :math:`\chi^2 = -2 \log L` of the point, :math:`\chi^2` of the
+SM Higgs boson, and the p-values of their difference for 1 and 2
+degrees of freedom.  The SM reference is always calculated for a Higgs
+boson with SM couplings and the mass ``FlexibleSUSYInput`` 1 (default
+125.09 GeV) in the precision ``BEST-QCD``; as all its reduced couplings
+are 1, it would be the same in ``LO``.
 
 Creating an addon
 -----------------
@@ -1103,6 +1172,8 @@ References
 .. _nlohmann: https://github.com/nlohmann/json
 
 .. _`FlexibleSUSY model file`: doc/model_file.rst
+.. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
+.. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst

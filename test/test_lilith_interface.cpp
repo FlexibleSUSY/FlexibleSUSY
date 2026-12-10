@@ -53,6 +53,27 @@ EffectiveCoupling_list make_higgs(double kb)
    return list;
 }
 
+/// a CP-odd state with small couplings, inside Lilith's mass window
+NeutralHiggsEffectiveCouplings make_cp_odd_higgs(double mass)
+{
+   NeutralHiggsEffectiveCouplings A;
+   A.particle = "Ah(2)";
+   A.mass = mass;
+   A.width = 1e-3;
+   A.CP = CP_property::odd;
+   A.gamgam.second = 0.1;
+   A.Zgam.second = 0.1;
+   A.gg.second = 0.1;
+   A.ZZ.second = 0.01;
+   A.WW.second = 0.02;
+   A.tt.second = std::complex<double>(0., 0.1);
+   A.cc.second = std::complex<double>(0., 0.1);
+   A.bb.second = std::complex<double>(0., 0.1);
+   A.tautau.second = std::complex<double>(0., 0.1);
+   A.mumu.second = std::complex<double>(0., 0.1);
+   return A;
+}
+
 SignalResult lilith(double kb)
 {
    const auto res = call_lilith(make_higgs(kb), Physical_input(), "");
@@ -118,7 +139,7 @@ BOOST_AUTO_TEST_CASE(test_sm_like_higgs)
 
    BOOST_CHECK_GT(res.ndof, 0U);
    BOOST_CHECK_GT(res.chi2BSM, 0.);
-   // the SM reference has ZZ = 1.00001 and no tt, cc, ... couplings
+   // the SM reference has no separate tt, cc, ... couplings
    BOOST_CHECK_CLOSE_FRACTION(res.chi2BSM, res.chi2SM, 1e-3);
 }
 
@@ -169,4 +190,57 @@ BOOST_AUTO_TEST_CASE(test_invalid_input_throws)
 
    // the next point isn't affected
    BOOST_CHECK_EQUAL(lilith(1.).chi2BSM, before);
+}
+
+BOOST_AUTO_TEST_CASE(test_sm_reference_independent_of_bsm_states)
+{
+   const double chi2SM = lilith(1.).chi2SM;
+
+   // a CP-even SM-like state at 125.09 GeV and a CP-odd state at 127 GeV,
+   // given in both orders
+   auto even_first = make_higgs(1.);
+   even_first.push_back(make_cp_odd_higgs(127.));
+
+   EffectiveCoupling_list odd_first;
+   odd_first.push_back(make_cp_odd_higgs(127.));
+   const auto sm_like = make_higgs(1.);
+   odd_first.push_back(NeutralHiggsEffectiveCouplings(*sm_like.begin()));
+
+   // only a CP-odd state
+   EffectiveCoupling_list odd_only;
+   odd_only.push_back(make_cp_odd_higgs(125.09));
+
+   for (const auto& list : {even_first, odd_first, odd_only}) {
+      const auto res = call_lilith(list, Physical_input(), "");
+      BOOST_REQUIRE(res.has_value());
+      BOOST_CHECK_EQUAL(res.value_or(SignalResult{}).chi2SM, chi2SM);
+   }
+}
+
+/// Lilith's LO precision (used for states that aren't CP-even) fails with
+/// KeyError: 'VBF13' when the couplings to W and Z differ by less than 1e-6
+BOOST_AUTO_TEST_CASE(test_lo_with_equal_couplings_to_w_and_z)
+{
+   const auto chi2 = [](double cw, double cz, CP_property cp) {
+      auto list = make_higgs(1.);
+      auto& h = *list.begin();
+      h.CP = cp;
+      h.WW.second = cw;
+      h.ZZ.second = cz;
+      const auto res = call_lilith(list, Physical_input(), "");
+      BOOST_REQUIRE(res.has_value());
+      return res.value_or(SignalResult{}).chi2BSM;
+   };
+
+   for (const auto cp : {CP_property::undefined, CP_property::odd}) {
+      // equal, nearly equal (the same after rounding to 6 digits) and zero
+      // couplings
+      for (const double cz : {0.98, 0.9800004, 0.9799996}) {
+         const double equal = chi2(0.98, cz, cp);
+         // continuous in the couplings
+         BOOST_CHECK_CLOSE_FRACTION(equal, chi2(0.98, 0.98 + 1e-5, cp), 1e-3);
+         BOOST_CHECK_CLOSE_FRACTION(equal, chi2(0.98, 0.98 - 1e-5, cp), 1e-3);
+      }
+      BOOST_CHECK_CLOSE_FRACTION(chi2(0., 0., cp), chi2(0., 1e-5, cp), 1e-6);
+   }
 }

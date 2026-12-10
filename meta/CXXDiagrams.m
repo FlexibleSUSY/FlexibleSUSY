@@ -1197,8 +1197,7 @@ CreateVertices[
 Module[{cxxVertices, vertexPartition,
         contextsToDistribute = {"SARAH`", "Susyno`LieGroups`", "FlexibleSUSY`", "CConversion`"}},
 
-   If[FlexibleSUSY`FSEnableParallelism,
-      LaunchKernels[];
+   If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the C++ vertices"],
       (* without this CForm includes context in name of symbols
          such that we get for example SARAH_g1 instead of g1 in
          generated C++ code *)

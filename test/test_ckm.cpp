@@ -13,6 +13,8 @@
 #include "random_matrix.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <complex>
 
 #ifdef ENABLE_RANDOM
 #include <random>
@@ -75,6 +77,84 @@ BOOST_AUTO_TEST_CASE( test_CKM_unitarity_from_wolfenstein )
    const Eigen::Matrix<double,3,3> ckm(ckm_pars.get_real_ckm());
 
    BOOST_CHECK(is_unitary(ckm));
+}
+
+namespace
+{
+
+struct Wolfenstein {
+   double lambda{0.}, A{0.}, rhobar{0.}, etabar{0.};
+};
+
+Wolfenstein get_wolfenstein(const CKM_parameters& ckm_pars)
+{
+   Wolfenstein w;
+   ckm_pars.get_wolfenstein(w.lambda, w.A, w.rhobar, w.etabar);
+   return w;
+}
+
+/// Wolfenstein parameters from the CKM matrix elements (PDG, Eq. (12.4))
+Wolfenstein
+wolfenstein_from_matrix(const Eigen::Matrix<std::complex<double>, 3, 3>& V)
+{
+   const double lambda =
+      std::abs(V(0, 1)) / std::hypot(std::abs(V(0, 0)), std::abs(V(0, 1)));
+   const double A = std::abs(V(1, 2)) / (lambda * std::abs(V(0, 1)));
+   const std::complex<double> rpe =
+      -V(0, 0) * std::conj(V(0, 2)) / (V(1, 0) * std::conj(V(1, 2)));
+   return {lambda, A, std::real(rpe), std::imag(rpe)};
+}
+
+void check_close(const Wolfenstein& a, const Wolfenstein& b, double eps)
+{
+   BOOST_CHECK_CLOSE_FRACTION(a.lambda, b.lambda, eps);
+   BOOST_CHECK_CLOSE_FRACTION(a.A, b.A, eps);
+   BOOST_CHECK_CLOSE_FRACTION(a.rhobar, b.rhobar, eps);
+   BOOST_CHECK_CLOSE_FRACTION(a.etabar, b.etabar, eps);
+}
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE(test_CKM_wolfenstein_round_trip)
+{
+   const Wolfenstein points[] = {
+      {0.22501, 0.826, 0.159, 0.348}, // PDG 2024 global fit
+      {0.22501, 0.826, -0.159, 0.348},  {0.22501, 0.826, 0.159, -0.348},
+      {0.22501, 0.826, -0.159, -0.348}, {0.5, 0.9, 0.7, 0.2},
+   };
+
+   for (const auto& w : points) {
+      CKM_parameters ckm_pars;
+      ckm_pars.set_from_wolfenstein(w.lambda, w.A, w.rhobar, w.etabar);
+      check_close(get_wolfenstein(ckm_pars), w, 1e-13);
+   }
+}
+
+BOOST_AUTO_TEST_CASE(test_CKM_wolfenstein_from_matrix)
+{
+   CKM_parameters ckm_pars;
+   ckm_pars.theta_12 = 0.2265;
+   ckm_pars.theta_13 = 0.00369;
+   ckm_pars.theta_23 = 0.0418;
+
+   for (const double delta : {1.144, -1.144, 2.5, -2.5}) {
+      ckm_pars.delta = delta;
+      check_close(get_wolfenstein(ckm_pars),
+                  wolfenstein_from_matrix(ckm_pars.get_complex_ckm()), 1e-13);
+   }
+}
+
+BOOST_AUTO_TEST_CASE(test_CKM_wolfenstein_diagonal)
+{
+   CKM_parameters ckm_pars;
+   ckm_pars.reset_to_diagonal();
+
+   const auto w = get_wolfenstein(ckm_pars);
+
+   BOOST_CHECK_EQUAL(w.lambda, 0.);
+   BOOST_CHECK_EQUAL(w.A, 0.);
+   BOOST_CHECK_EQUAL(w.rhobar, 0.);
+   BOOST_CHECK_EQUAL(w.etabar, 0.);
 }
 
 BOOST_AUTO_TEST_CASE( test_CKM_unitarity_from_angles )

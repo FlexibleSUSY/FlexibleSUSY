@@ -548,10 +548,11 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
            massName = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[inputMomentum == "", momentum = massName];
            mixingMatrix = FindMixingMatrixSymbolFor[particle];
-           mixingMatrixType = TreeMasses`GetMassMatrixType[particle];
-           selfEnergyMatrixType = mixingMatrixType;
-           mixingMatrixType = CreateCType[mixingMatrixType];
-           selfEnergyMatrixCType = mixingMatrixType;
+           selfEnergyMatrixType = TreeMasses`GetMassMatrixType[particle];
+           selfEnergyMatrixCType = CreateCType[selfEnergyMatrixType];
+           mixingMatrixType = If[TreeMasses`IsMixingMatrixAssumedReal[particle],
+                                 CreateCType[CConversion`MatrixType[CConversion`realScalarCType, dim, dim]],
+                                 selfEnergyMatrixCType];
            eigenArrayType = CreateCType[CConversion`ArrayType[CConversion`realScalarCType, dim]];
            (* create diagonalisation code snippet *)
            If[Head[mixingMatrix] === List,
