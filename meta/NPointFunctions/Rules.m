@@ -96,7 +96,7 @@ SubexpressionMassRules // secure;
 ];
 
 SubexpressionCouplingRules[] :=
-Module[{PL, PR, MT, FV, g, md, v, i, p},
+Module[{PL, PR, MT, FV, g, md, v, i, p, l},
    v = Global`FourVector;
    p = FeynArts`Mom;
    i = FeynArts`KI1;

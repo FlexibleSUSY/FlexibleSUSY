@@ -1492,7 +1492,7 @@ ToString[{lIndex1, lIndex2, lIndex3, lIndex4}]]; Quit[1]]
  * by `VertexFunctionBodyForFields[]`
  **)
 DeclareIndices[indexedFields_List, arrayName_String] :=
-    Module[{p, total = 0, fieldIndexList, decl = ""},
+    Module[{p, total = 0, fieldIndexList, decl = "", DeclareIndex},
            DeclareIndex[idx_, num_Integer, an_String] := (
                "const int " <> CConversion`ToValidCSymbolString[idx] <>
                " = " <> an <> "[" <> ToString[num] <> "];\n");

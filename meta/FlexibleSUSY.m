@@ -456,7 +456,7 @@ ToVersionString[{major_Integer, minor_Integer, patch_Integer}] :=
     ToString[major] <> "." <> ToString[minor] <> "." <> ToString[patch];
 
 ReplaceSymbolsInUserInput[rules_] :=
-    Module[{},
+    Module[{CheckParticleInPrecision},
            (* input/output blocks *)
            SARAH`MINPAR                          = SARAH`MINPAR                          /. rules;
            SARAH`EXTPAR                          = SARAH`EXTPAR                          /. rules;
@@ -1248,7 +1248,7 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
 
 WriteInitialGuesserClass[lowScaleGuess_List, susyScaleGuess_List, highScaleGuess_List, files_List] :=
    Module[{initialGuessAtLowScale, initialGuessAtLowScaleGaugeCouplings = "",
-           initialGuessAtHighScale, setDRbarYukawaCouplings,
+           initialGuessAtSUSYScale, initialGuessAtHighScale, setDRbarYukawaCouplings,
            allSettings},
           initialGuessAtLowScale  = Constraint`ApplyConstraints[lowScaleGuess];
           initialGuessAtLowScaleGaugeCouplings = Constraint`InitialGuessAtLowScaleGaugeCouplings[];
@@ -1275,7 +1275,7 @@ WriteInitialGuesserClass[lowScaleGuess_List, susyScaleGuess_List, highScaleGuess
 WriteSemiAnalyticInitialGuesserClass[lowScaleGuess_List, susyScaleGuess_List, highScaleGuess_List,
                                      solutionsScale_String, files_List] :=
    Module[{initialGuessAtLowScale, initialGuessAtLowScaleGaugeCouplings = "",
-           initialGuessAtHighScale, setDRbarYukawaCouplings,
+           initialGuessAtSUSYScale, initialGuessAtHighScale, setDRbarYukawaCouplings,
            allSettings},
           initialGuessAtLowScale  = Constraint`ApplyConstraints[lowScaleGuess];
           initialGuessAtLowScaleGaugeCouplings = Constraint`InitialGuessAtLowScaleGaugeCouplings[];
@@ -1395,7 +1395,7 @@ ExpandVEVIndices[vev_] :=
    EWSB eq. 4 corresponds to hh[3], the 1L tadpole[4] is real
  *)
 CreateHiggsToEWSBEqAssociation[] :=
-    Module[{vevs},
+    Module[{vevs, FindPositions},
            vevs = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`VEVs],
                         {_,{v_,_},{s_,_},{p_,_},___} :> {v,s,p}];
            If[Length[vevs] == 1,
@@ -2672,7 +2672,7 @@ WriteAMMClass[fields_List, files_List] :=
             (* we want to calculate an offset of g-2 compared to the SM *)
             discardSMcontributions = CConversion`CreateCBoolValue[True],
             graphs, diagrams, vertices, barZee = "", calculateForwadDeclaration, uncertaintyForwadDeclaration, leptonPoleMass,
-            ammWrapperDecl, ammWrapperDef, ammUncWrapperDecl, ammUncWrapperDef},
+            ammWrapperDecl, ammWrapperDef, ammUncWrapperDecl, ammUncWrapperDef, i, j},
 
       calculation =
          If[Length[fields] =!= 0,
@@ -3483,7 +3483,7 @@ WriteReferences[files_List] :=
                } ];
           ];
 
-WriteSMParticlesAliases[files_List] := Module[{},
+WriteSMParticlesAliases[files_List] := Module[{SimplifiedName, CreateParticleAlias, CreateParticleAliases, CreateSMParticleAliases},
    SimplifiedName[particle_ /; TreeMasses`IsSMChargedLepton[particle] && Head[particle] =!= SARAH`bar && Length@TreeMasses`GetSMChargedLeptons[] === 1] := "ChargedLepton";
    SimplifiedName[particle_ /; TreeMasses`GetSMElectronLeptonMultiplet[] === particle && Head[particle] =!= SARAH`bar && Length@TreeMasses`GetSMChargedLeptons[] > 1] := "Electron";
    SimplifiedName[particle_ /; TreeMasses`GetSMMuonLeptonMultiplet[] === particle && Head[particle] =!= SARAH`bar && Length@TreeMasses`GetSMChargedLeptons[] > 1] := "Muon";
@@ -4476,7 +4476,7 @@ RenameSLHAInputParametersInUserInput[lesHouchesInputParameters_] :=
           ];
 
 ReadSARAHBetaFunctions[] :=
-    Module[{susyBetaFunctions, susyBreakingBetaFunctions},
+    Module[{susyBetaFunctions, susyBreakingBetaFunctions, DeleteBuggyBetaFunctions},
            FSPrepareRGEs[FlexibleSUSY`FSRGELoopOrder];
 
            FlexibleSUSY`FSRenormalizationScheme = GetRenormalizationScheme[];
@@ -4712,7 +4712,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
             semiAnalyticHighScaleFiles, semiAnalyticSUSYScaleFiles, semiAnalyticLowScaleFiles,
             semiAnalyticSolnsOutputFile, semiAnalyticEWSBSubstitutions = {}, semiAnalyticInputScale = "",
             decaysFinalStateParticles = {}, decaysVertices = {},
-            decaysSLHAIncludeFiles = {}},
+            decaysSLHAIncludeFiles = {},
+            susyBetaFunctionsSARAH, susyBreakingBetaFunctionsSARAH, backwardsCompatRules, i,
+            spectrumGeneratorInterfaceInputFile, semiAnalyticConstraintFiles, edmVertices},
 
            Utils`PrintHeadline["Starting FlexibleSUSY"];
            FSDebugPrint["FlexibleSUSY", "meta code directory: ", $flexiblesusyMetaDir];

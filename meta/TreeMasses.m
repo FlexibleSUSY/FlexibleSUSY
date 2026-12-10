@@ -974,7 +974,7 @@ DeleteDuplicateSinglets[massMatrices_List] :=
           ];
 
 GetIntermediateMassMatrices[massMatrices_List] :=
-    Module[{intermediatePars, massEigenstates},
+    Module[{intermediatePars, massEigenstates, CreateMMs},
            CreateMMs[{massEigenstate_, mixingMatrix_}] :=
                Module[{massMatrix},
                       If[Head[massEigenstate] === List,
@@ -1155,7 +1155,7 @@ CreateFieldClassName[Susyno`LieGroups`conj[p_], OptionsPattern[{prefixNamespace 
     "typename field_traits::conj<" <> CreateFieldClassName[p, prefixNamespace -> OptionValue[prefixNamespace]] <> ">::type";
 
 FillSpectrumVector[particles_List] :=
-    Module[{par, parStr, massStr, latexName, result = ""},
+    Module[{i, par, parStr, massStr, latexName, result = ""},
            For[i = 1, i <= Length[particles], i++,
                par = particles[[i]];
                parStr = CConversion`ToValidCSymbolString[par];
@@ -1689,7 +1689,7 @@ AssignVectorBosonMassesFrom[eigenVector_] := "";
 CreateDiagonalizationFunction[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
     Module[{dim, body, result, U = "", V = "", dimStr = "", ev, evMap, particle, k,
             diagFunctionStr, matrixType, matrixElementType, vectorType,
-            OneDimMappingPre = "", OneDimMappingPost = ""},
+            OneDimMappingPre = "", OneDimMappingPost = "", matrixSymbol},
            dim = Length[matrix];
            dimStr = ToString[dim];
            particle = CConversion`ToValidCSymbolString[CConversion`GetHead[MakeESSymbol[eigenVector]]];
@@ -2229,7 +2229,7 @@ CountNumberOfMasses[mass_] :=
 
 CreateMixingMatrixArrayGetterSetter[masses_List, offset_Integer, func_] :=
     Module[{display = "", paramCount = 0, name = "", mass,
-            i, assignment = "", nAssignments = 0, CreateMixingAssignment},
+            i, mix, assignment = "", nAssignments = 0, CreateMixingAssignment},
            CreateMixingAssignment[mix_ /; mix === Null, _, _] := {"", 0};
            CreateMixingAssignment[{mix1_, mix2_}, paramCount_, type_] :=
                Module[{assignment, nAssignments, a, n},

@@ -285,7 +285,7 @@ AppendFieldIndices[lst_List, idx__] :=
    therefore not be accessed in the form Glu(gO2).
  *)
 Remove1DimensionalFieldIndices[lst_List] :=
-    Module[{k, fields, result = lst},
+    Module[{i, k, fields, result = lst},
            For[k = 1, k <= Length[result], k++,
                fields = GetField[result[[k]]] /. {f__}[_] :> {f};
                For[i = 1, i <= Length[fields], i++,
@@ -801,7 +801,7 @@ Utils`MakeUnknownInputDefinition[TabulateCalls];
 
 CreateNPointFunctions[nPointFunctions_List, vertexRules_List] :=
     Module[{prototypes = "", defs = "", vertexFunctionNames = {}, prototype, def,
-            relevantVertexRules, derivatives, pSq, terms, couplingHeads},
+            relevantVertexRules, derivatives, pSq, terms, couplingHeads, k},
            (* create coupling functions for all vertices in the list *)
            Print["Converting vertex functions ..."];
            (* extract vertex rules needed for the given nPointFunctions *)
@@ -1096,7 +1096,7 @@ GetTadpoleVectorCType[dim_] :=
     CConversion`CreateCType[GetTadpoleVectorType[dim]];
 
 CreateTwoLoopTadpoles[higgsBoson_, model_String] :=
-    Module[{prototype, function, functionName, dim, dimStr, cType},
+    Module[{prototype, function, functionName, dim, dimStr, cType, body},
            dim = GetDimension[higgsBoson];
            dimStr = ToString[dim];
            functionName = CreateTadpoleFunctionName[higgsBoson,2];
@@ -1925,7 +1925,7 @@ GetNLoopSelfEnergyCorrections[particle_, model_, loop_] :=
           ];
 
 CreateNLoopSelfEnergy[particle_, model_String, loop_, args_String] :=
-    Module[{prototype, function, functionName, dim, dimStr, cType},
+    Module[{prototype, function, functionName, dim, dimStr, cType, body},
            dim = Parameters`NumberOfIndependentEntriesOfSymmetricMatrix[GetDimension[particle[[1]]]];
            dimStr = ToString[dim];
            functionName = CreateSelfEnergyFunctionName[particle,loop];

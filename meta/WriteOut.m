@@ -660,14 +660,14 @@ GetExtraSLHAOutputBlockScale[scale_ /; scale === FlexibleSUSY`CurrentScale] := "
 GetExtraSLHAOutputBlockScale[scale_?NumericQ] := ToString[scale];
 
 GetExtraSLHAOutputBlockScale[scale_] :=
-    Module[{result},
+    Module[{result, scaleStr},
            scaleStr = CConversion`RValueToCFormString[
                Parameters`WrapPreprocessorMacroAround[Parameters`DecreaseIndexLiterals[scale]]];
            StringReplace[scaleStr, "CurrentScale" -> "model.get_scale()"]
           ];
 
 WriteExtraSLHAOutputBlock[outputBlocks_List] :=
-    Module[{result = "", reformed},
+    Module[{result = "", reformed, ReformeBlocks},
            ReformeBlocks[{block_, tuples_List}] := {{block, ReformeBlocks /@ tuples}, "model.get_scale()"};
            ReformeBlocks[{block_, scale_, tuples_List}] := {{block, ReformeBlocks /@ tuples},
                                                             GetExtraSLHAOutputBlockScale[scale]};
@@ -995,7 +995,7 @@ ParametersHaveSameDimension[pars_List] :=
     CConversion`HaveSameDimension[Parameters`GetType /@ pars];
 
 ConvertYukawaCouplingsToSLHA[] :=
-    Module[{result = ""},
+    Module[{result = "", yuks},
            yuks = GetYukawas[];
            Module[{dim, vL, vR},
                   dim = SARAH`getDimParameters[#][[1]];

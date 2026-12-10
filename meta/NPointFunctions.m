@@ -316,7 +316,7 @@ CacheNameForMeta // secure;
 ];
 
 WriteCache[new_, dir_, meta_] :=
-Module[{path, file, npfs, iosition},
+Module[{path, file, npfs, position},
    path = FileNameJoin@{dir, CacheNameForMeta@meta};
    If[FileExistsQ@path,
       npfs = Get@path;,
@@ -732,7 +732,7 @@ CXXGenericSum // secure;
 CXXGenericSum::errColors = "Color factor is not a number after projection: `1`";
 
 InitializeExternalIndices[npf_?IsNPointFunction] :=
-Module[{extIndices = GetExternalIndices@npf},
+Module[{extIndices = GetExternalIndices@npf, indices},
    indices = Array[
       "std::array<int, 1> i" <> ToString@# <>
          " {this->external_indices("<>ToString[#-1]<>")};\n"&,
@@ -997,9 +997,6 @@ Module[{sortedCpl, abbr, full, initCpl, initZero},
    initCpl = StringJoin@MapThread[#1<>" = "<>#2<>";\n"&, {abbr, full}];
    initZero = Table["z[" <> ToString[n-1] <> "] = (std::abs(g" <> ToString@n <> ") < std::numeric_limits<double>::epsilon())?0:1;\n", {n, Length@sortedCpl}];
 
-
-   info = {"g"<>ToString@#, ApplyCXXRules@sort[[#,1]], sort[[#,1]],
-      sort[[#,2]]}&;
    {
       "std::complex<double> "<>Utils`StringJoinWithSeparator[abbr, ", "]<>";\nstd::array<int, "<> ToString@Length@sortedCpl <> "> z{};",
       initCpl <> "\n" <> initZero,

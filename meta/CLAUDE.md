@@ -33,6 +33,13 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   after changing `meta/*.m` or `test/*.m`, before generating code or committing. It takes one kernel
   licence for a few seconds and refuses to start when `WL_CHECK_MAX_KERNELS` (default 2) main kernels
   are running, so don't run it while code generations use the kernels.
+  `utils/wl-leaks.sh [<base>]` (same options and kernel limit) reports, on the changed lines,
+  variables a function assigns without localizing them, e.g. a `For` counter missing from the
+  `Module` list (`For` doesn't localize it, unlike `Do` and `Table`), and helper functions defined
+  globally inside another function. Such a symbol is shared by the whole package context, so a
+  nested call that uses the same name overwrites the caller's value. Run it with wl-check; package
+  state (`[state]`) and variables a caller localizes with `Block` are reported too, so check each
+  finding.
   `utils/static_analysis.wl` lists all findings of whole files.
 
 ## Pitfalls

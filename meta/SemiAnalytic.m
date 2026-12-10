@@ -491,7 +491,7 @@ GetSemiAnalyticSolutions[settings_List] :=
             diracPars = {}, diracBCs = {}, diracSolns = {}, scalarMasses = {},
             scalarMassesBCs = {}, scalarMassesSolns = {}, softBilinears = {},
             softBilinearsBCs = {}, softBilinearsSolns = {}, softLinears = {},
-            softLinearBCs = {}, softLinearSolns = {}, result = {}},
+            softLinearsBCs = {}, softLinearsSolns = {}, result = {}},
 
            boundaryValSubs = GetBoundaryValueSubstitutions[settings];
 
@@ -712,7 +712,7 @@ ApplySemiAnalyticBoundaryConditions[settings_List, solutions_List, modelPrefix_S
           ];
 
 ReplacePreprocessorMacros[expr_String, solutions_List] :=
-    Module[{boundaryValues, coeffs, semiAnalyticPars},
+    Module[{boundaryValues, coeffs, semiAnalyticPars, macroRules},
            boundaryValues = CreateBoundaryValue /@ (GetBoundaryValueParameters[solutions]);
            coeffs = Flatten[CreateCoefficients /@ solutions];
            semiAnalyticPars = Join[boundaryValues, coeffs];
@@ -753,7 +753,7 @@ GetSubstitutionsWithIndices[{parameter_, replacement_}, basisPars_, coeffs_] :=
           ];
 
 GetSemiAnalyticEWSBSubstitutions[solution_SemiAnalyticSolution] :=
-    Module[{parameter, basisRules, basisPars, coeffs, replacement, result},
+    Module[{parameter, basisRules, basisPars, coeffs, replacement, result, dim},
            parameter = GetName[solution];
            dim = Parameters`GetParameterDimensions[parameter];
            basisRules = Rule[#, GetBoundaryValueParameterSymbol[#]]& /@ (GetBoundaryValueParameters[solution]);
@@ -812,7 +812,7 @@ HaveEquivalentZeroSet[monomialOne_, monomialTwo_] :=
 RemoveConjugates[expr_] := expr //. (Conjugate | SARAH`Conj | Susyno`LieGroups`conj)[p_] :> p;
 
 GetTrialInputsForSubset[monomials_List, defaultSettings_List] :=
-    Module[{i, j, nEq, pars, equivalentRealTerms, realValues, complexValues, trialValues, evaluateSettings},
+    Module[{i, j, nEq, pars, equivalentRealTerms, realValues, complexValues, trialValues, evaluateSettings, incr},
            pars = DeleteDuplicates[Flatten[GetParametersIncludingIndices /@ monomials]];
            incr = 1 / Length[pars];
            equivalentRealTerms = Gather[monomials, RemoveConjugates[#1] === RemoveConjugates[#2]&];
@@ -994,7 +994,7 @@ ExpandSemiAnalyticSolutions[solutions_List] :=
     ExpandSemiAnalyticSolution /@ solutions;
 
 GetSemiAnalyticParameterSubstitutions[solutions_List] :=
-    Module[{boundaryValues, expanded},
+    Module[{boundaryValues, expanded, boundaryValueRules},
            boundaryValueRules = Rule[#, GetBoundaryValueParameterSymbol[#]]& /@ (GetBoundaryValueParameters[solutions]);
            expanded = ExpandSemiAnalyticSolutions[solutions];
            {#[[1]], Parameters`ReplaceAllRespectingSARAHHeads[#[[2]], boundaryValueRules]}& /@ expanded
@@ -1053,7 +1053,7 @@ SaveBoundaryValueParameters[solutions_List] :=
           ];
 
 SetBoundaryValueParameterFromModel[parameter_] :=
-    Module[{parStr = CConversion`ToValidCSymbolString[parameter], value},
+    Module[{parStr = CConversion`ToValidCSymbolString[parameter], macro, value},
            Which[Parameters`IsModelParameter[parameter],
                  macro = "MODELPARAMETER",
                  Parameters`IsInputParameter[parameter],

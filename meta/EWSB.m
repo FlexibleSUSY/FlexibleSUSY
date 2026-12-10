@@ -400,7 +400,7 @@ SplitRealAndImagParts[eqs_List, pars_List] :=
 
 SimplifyEwsbEqs[equations_List, parametersFixedByEWSB_List] :=
     Module[{realParameters, complexParameters, simplificationRules,
-            renamedEqs, splitEqs},
+            renamedEqs, splitEqs, uniqueParameters},
            FSDebugPrint["EWSB", "Splitting Re[] and Im[] within EWSB eqs. ..."];
            splitEqs = SplitRealAndImagParts[equations, parametersFixedByEWSB];
            realParameters = Select[parametersFixedByEWSB, Parameters`IsRealParameter[#]&];
@@ -913,7 +913,7 @@ GetFixedParameter[p_] := Print["Error: not a rule: ", p];
    Out[]= a$191 + A[a]
  *)
 TransformSymbolsIn[expr_, symbols_List, Transformator_, protectedHeads_:{SARAH`L, SARAH`B, SARAH`T, SARAH`Q}] :=
-    Module[{transformationRules, protectedSymbols, protectionRules},
+    Module[{transformationRules, protectedSymbols, protectionRules, protectedHeadsPattern},
            transformationRules =  Rule[#, Transformator[#]]& /@ symbols;
            protectedHeadsPattern = Alternatives @@ (Blank /@ protectedHeads);
            protectedSymbols = Complement[
@@ -1295,7 +1295,7 @@ ApplyEWSBSubstitutions[parametersFixedByEWSB_List, substitutions_List, class_Str
           ];
 
 SolveEWSBIgnoringFailures[loops_Integer] :=
-    Module[{flagEWSB, unflagEWSB, warning, result,
+    Module[{flagEWSB, unflagEWSB, warning, result, body,
             flagFunc = "flag_no_ewsb" <> If[loops == 0, "_tree_level", ""]},
            flagEWSB = "this->problems." <> flagFunc <> "();\n";
            unflagEWSB = "this->problems.un" <> flagFunc <> "();\n";
