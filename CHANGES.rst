@@ -344,6 +344,19 @@ New features
   hand-written ones, has been removed, together with the shell test
   ``test_run_examples.sh`` that built and ran it.
 
+* The branching ratios of l -> l' gamma (``BrLToLGamma``) now include
+  the leading-logarithmic QED correction between the mass of the
+  lightest electrically charged BSM particle and the mass of the
+  decaying lepton, as the anomalous magnetic moments already did:
+  1 - (4 alpha/pi) ln(M/m_l) in the amplitude.  It lowers
+  BR(mu -> e gamma) by 13-18% and BR(tau -> l gamma) by about 8-10%
+  for M = 200 GeV to 1 TeV, and brings FlexibleSUSY's results closer to
+  those of flavio, which runs the Wilson coefficients down to the lepton
+  mass.  The lepton EDMs (``EDM[Fe[i]]``) include the same correction
+  now (e.g. -14% for the electron EDM, -8% for the muon EDM and -5% for
+  the tau EDM at a CMSSM point with M of a few hundred GeV); the quark
+  EDMs don't.
+
 Fixed bugs
 ----------
 

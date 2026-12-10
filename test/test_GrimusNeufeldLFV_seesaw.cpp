@@ -45,19 +45,24 @@
 #include <boost/test/unit_test.hpp>
 
 #include "GrimusNeufeldLFV_input_parameters.hpp"
+#include "GrimusNeufeldLFV_mass_eigenstates.hpp"
 #include "GrimusNeufeldLFV_observables.hpp"
 #include "GrimusNeufeldLFV_slha_io.hpp"
 #include "GrimusNeufeldLFV_spectrum_generator.hpp"
 #include "GrimusNeufeldLFV_two_scale_spectrum_generator.hpp"
 
+#include "cxx_qft/GrimusNeufeldLFV_context_base.hpp"
+#include "cxx_qft/GrimusNeufeldLFV_vertices.hpp"
 #include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
 #include "observables/l_to_l_conversion/settings.hpp"
 #include "physical_input.hpp"
 #include "spectrum_generator_settings.hpp"
 #include "two_scale_solver.hpp"
+#include "wrappers.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <string>
 #include <tuple>
@@ -77,6 +82,26 @@ const char* const names[] = {
    "BR(mu -> 3e)",      "BR(tau -> 3mu)",     "BR(tau -> 3e)",
    "BR(tau -> mu e e)", "BR(tau -> e mu mu)", "CR(mu -> e, Al)",
    "CR(mu -> e, Au)",   "CR(mu -> e, Ti)"};
+
+/**
+ * Leading-logarithmic QED correction to BR(l -> l' gamma) that
+ * BrLToLGamma includes, [1 - 4 alpha/pi ln(M/m_l)]^2, with M the mass of
+ * the lightest electrically charged BSM particle (the charged Higgs boson) and
+ * m_l the mass of the decaying lepton.  The analytic references are one-loop
+ * results without it, so the BRs of FlexibleSUSY are divided by it.  alpha and
+ * M are taken at the output scale (BrLToLGamma uses them at M): the difference
+ * is below 0.1% of the BR.
+ */
+double qed_log_factor(const GrimusNeufeldLFV_mass_eigenstates& model,
+                      double m_lepton)
+{
+   const GrimusNeufeldLFV_cxx_diagrams::context_base context{model};
+   const double alpha =
+      Sqr(GrimusNeufeldLFV_cxx_diagrams::unit_charge(context)) / (4 * Pi);
+   const double M = model.get_MHm(1);
+   const double f = 1 - 4 * alpha / Pi * std::log(M / m_lepton);
+   return f * f;
+}
 
 Observables calculate(const std::string& file)
 {
@@ -106,9 +131,12 @@ Observables calculate(const std::string& file)
    const auto obs =
       calculate_observables(model, qedqcd, lto, physical_input, settings);
 
-   return {obs.Fe1_to_Fe0_VP,
-           obs.Fe2_to_Fe0_VP,
-           obs.Fe2_to_Fe1_VP,
+   const double m_mu = qedqcd.displayPoleMmuon();
+   const double m_tau = qedqcd.displayPoleMtau();
+
+   return {obs.Fe1_to_Fe0_VP / qed_log_factor(model, m_mu),
+           obs.Fe2_to_Fe0_VP / qed_log_factor(model, m_tau),
+           obs.Fe2_to_Fe1_VP / qed_log_factor(model, m_tau),
            obs.Fe2to11bar1_All_1loop(0).real(),
            obs.Fe3to22bar2_All_1loop(0).real(),
            obs.Fe3to11bar1_All_1loop(0).real(),

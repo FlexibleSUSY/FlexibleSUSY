@@ -426,3 +426,100 @@ BOOST_AUTO_TEST_CASE( MSSM_dMA_at_as_mst1_eq_mst2 )
    BOOST_TEST_MESSAGE("Pietro Slavich    : " << dMA_ps);
    BOOST_TEST_MESSAGE("Limit mst1 -> mst2: " << dMA_fs_exact);
 }
+
+namespace {
+
+/// O((at + ab)^2) correction to the CP-even Higgs mass matrix,
+/// including the correction to the CP-odd Higgs mass
+Eigen::Matrix<double, 2, 2> calc_dMh_at_at(
+   double mst12, double mst22, double st, double ct,
+   double msb12, double msb22, double sb, double cb)
+{
+   const Point p;
+   return mssm_twoloophiggs::self_energy_higgs_2loop_at_at_mssm(
+      p.mt2, sqr(50.), p.mA2, mst12, mst22, msb12, msb22,
+      st, ct, sb, cb, p.q2, p.mu, 40., p.v2);
+}
+
+/// O(atau^2) correction to the CP-even Higgs mass matrix, including
+/// the correction to the CP-odd Higgs mass
+Eigen::Matrix<double, 2, 2> calc_dMh_atau_atau(
+   double mstau12, double mstau22, double stau, double ctau)
+{
+   const Point p;
+   return mssm_twoloophiggs::self_energy_higgs_2loop_atau_atau_mssm(
+      sqr(1.777), p.mA2, sqr(1200.), mstau12, mstau22,
+      stau, ctau, p.q2, p.mu, 40., p.v2);
+}
+
+double max_rel_diff(const Eigen::Matrix<double, 2, 2>& a,
+                    const Eigen::Matrix<double, 2, 2>& b)
+{
+   return (a - b).cwiseAbs().maxCoeff() / a.cwiseAbs().maxCoeff();
+}
+
+} // anonymous namespace
+
+// The corrections must be invariant under theta -> theta + Pi,
+// i.e. under (sin theta, cos theta) -> (-sin theta, -cos theta), for
+// the stop, sbottom and stau mixing angles.
+BOOST_AUTO_TEST_CASE( MSSM_2L_mixing_angle_plus_pi )
+{
+   const double st = std::sin(0.4), ct = std::cos(0.4);
+   const double sb = std::sin(-0.7), cb = std::cos(-0.7);
+   const double stau = std::sin(0.3), ctau = std::cos(0.3);
+   const double mst12 = sqr(900), mst22 = sqr(1100);
+   const double msb12 = sqr(950), msb22 = sqr(1050);
+   const double mstau12 = sqr(800), mstau22 = sqr(1000);
+
+   const auto at_at = calc_dMh_at_at(mst12, mst22, st, ct, msb12, msb22, sb, cb);
+   const auto at_at_t = calc_dMh_at_at(mst12, mst22, -st, -ct, msb12, msb22, sb, cb);
+   const auto at_at_b = calc_dMh_at_at(mst12, mst22, st, ct, msb12, msb22, -sb, -cb);
+   const auto at_at_tb = calc_dMh_at_at(mst12, mst22, -st, -ct, msb12, msb22, -sb, -cb);
+
+   BOOST_CHECK_SMALL(max_rel_diff(at_at, at_at_t), 1e-12);
+   BOOST_CHECK_SMALL(max_rel_diff(at_at, at_at_b), 1e-12);
+   BOOST_CHECK_SMALL(max_rel_diff(at_at, at_at_tb), 1e-12);
+
+   const auto atau_atau = calc_dMh_atau_atau(mstau12, mstau22, stau, ctau);
+   const auto atau_atau_tau = calc_dMh_atau_atau(mstau12, mstau22, -stau, -ctau);
+
+   BOOST_CHECK_SMALL(max_rel_diff(atau_atau, atau_atau_tau), 1e-12);
+}
+
+// For theta = Pi/2 the corrections must be finite and equal to those
+// for theta = 0 with interchanged masses.  theta = Pi/2 is returned
+// by sfermions::diagonalize_sfermions_2x2() for vanishing mixing and
+// mR < mL, e.g. for Xt = 0 and mU3 < mQ3.
+BOOST_AUTO_TEST_CASE( MSSM_2L_mixing_angle_pi_half )
+{
+   const double st = std::sin(0.4), ct = std::cos(0.4);
+   const double sb = std::sin(-0.7), cb = std::cos(-0.7);
+   const double mst12 = sqr(900), mst22 = sqr(1100);
+   const double msb12 = sqr(950), msb22 = sqr(1050);
+   const double mstau12 = sqr(800), mstau22 = sqr(1000);
+
+   // stop
+   {
+      const auto pi_half = calc_dMh_at_at(mst12, mst22, 1., 0., msb12, msb22, sb, cb);
+      const auto zero = calc_dMh_at_at(mst22, mst12, 0., 1., msb12, msb22, sb, cb);
+      BOOST_CHECK(pi_half.allFinite());
+      BOOST_CHECK_SMALL(max_rel_diff(zero, pi_half), 1e-3);
+   }
+
+   // sbottom
+   {
+      const auto pi_half = calc_dMh_at_at(mst12, mst22, st, ct, msb12, msb22, 1., 0.);
+      const auto zero = calc_dMh_at_at(mst12, mst22, st, ct, msb22, msb12, 0., 1.);
+      BOOST_CHECK(pi_half.allFinite());
+      BOOST_CHECK_SMALL(max_rel_diff(zero, pi_half), 1e-3);
+   }
+
+   // stau
+   {
+      const auto pi_half = calc_dMh_atau_atau(mstau12, mstau22, 1., 0.);
+      const auto zero = calc_dMh_atau_atau(mstau22, mstau12, 0., 1.);
+      BOOST_CHECK(pi_half.allFinite());
+      BOOST_CHECK_SMALL(max_rel_diff(zero, pi_half), 1e-3);
+   }
+}
