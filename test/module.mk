@@ -49,6 +49,8 @@ endif
 TEST_SRC := \
 		$(DIR)/test_amm_loop_functions.cpp \
 		$(DIR)/test_ffv_loop_functions.cpp \
+		$(DIR)/test_lfv_lepton_basis.cpp \
+		$(DIR)/test_lfv_wet_running.cpp \
 		$(DIR)/test_command_line_options.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
 		$(DIR)/test_decay_functions.cpp \

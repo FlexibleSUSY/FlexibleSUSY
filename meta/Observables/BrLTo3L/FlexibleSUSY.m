@@ -17,6 +17,10 @@ Module[
       ffvV = Flatten/@Tuples@{fermions, {TreeMasses`GetPhoton[]}};
 
       {npfV, npfDefinitions, obsPrototypes, obsDefinitions} = create@observables;
+      {obsPrototypes, obsDefinitions} = {
+         StringRiffle[{obsPrototypes, ##}, "\n\n"]&@@#[[All, 1]],
+         StringRiffle[{obsDefinitions, ##}, "\n\n"]&@@#[[All, 2]]
+      }&[leptonicCoefficients[slha, #]&/@ DeleteDuplicates@observables[[All, 1]]];
    ];
 
    WriteOut`ReplaceInFiles[files,
@@ -35,6 +39,43 @@ Module[
    {
       "FFV fields" -> DeleteDuplicates@exportFields,
       "C++ vertices" -> DeleteDuplicates@Join[ffvV, npfV]
+   }
+];
+
+(* the BrLTo3L observable whose contributions give the leptonic coefficients
+   that BrLToLGamma runs (for the lepton field lep), or None: All at one
+   loop if requested, otherwise another one-loop, otherwise any *)
+LeptonicCoefficientsObservable[slha_, lep_] :=
+Module[{observables},
+   observables = DeleteDuplicates[
+      Cases[Observables`GetRequestedObservables@slha, FlexibleSUSYObservable`BrLTo3L[lep, __]] /.
+         Rule[_, {_, _, _}] -> Rule[_, {_, _, _}]];
+   If[observables === {} || !(FlexibleSUSY`FSFeynArtsAvailable && FlexibleSUSY`FSFormCalcAvailable),
+      Return@None];
+   First@SortBy[observables, {!MatchQ[#[[3]], All|{All}] || #[[4]] =!= 1 &, #[[4]] =!= 1 &}]
+];
+
+LeptonicCoefficientsFunction[lep_] :=
+   "calculate_" <> CConversion`ToValidCSymbolString@lep <> "_leptonic_coefficients";
+
+(* function giving the leptonic coefficients of l_nI -> l_nO in the JMS basis
+   at the scale of the model, for the running in BrLTo3L and BrLToLGamma *)
+leptonicCoefficients[slha_, lep_] :=
+Module[{obs = LeptonicCoefficientsObservable[slha, lep], scalars, vectors, boxes, prototype},
+   {scalars, vectors, boxes} = Last@generate@obs;
+   prototype = "lfv_running::Coefficients " <> LeptonicCoefficientsFunction@lep <>
+      "(int nI, int nO, const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, const softsusy::QedQcd& qedqcd)";
+   {
+      prototype <> ";",
+      prototype <> " {\n" <>
+      "   return lfv_running::leptonic_to_jms(lfv_running::get_sector(nI, nO),\n" <>
+      "      match<fields::" <> CConversion`ToValidCSymbolString@lep <> ", fields::" <>
+      CConversion`ToValidCSymbolString@SARAH`Photon <> ",\n" <>
+      "         " <> If[obs[[4]] === 1,
+         "calculate_" <> #  <> "_" <> # <> "_" <> CConversion`ToValidCSymbolString@SARAH`Photon <>
+            "_form_factors"&@CConversion`ToValidCSymbolString@lep,
+         "zero"] <> ",\n" <>
+      "         " <> scalars <> ", " <> vectors <> ", " <> boxes <> ">(nI, nO, model, qedqcd));\n}"
    }
 ];
 

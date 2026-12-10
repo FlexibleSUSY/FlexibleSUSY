@@ -163,21 +163,30 @@ void check(const Observables& fs, const Observables& ref, std::size_t n)
 
 } // anonymous namespace
 
+// BR(mu -> 3e) is that of FlexibleSUSY with the coefficients run from the
+// matching scale to the muon mass (#984); the analytic one-loop result,
+// without the running, is given in the comments.  Where the dipole
+// dominates (first generation), the running lowers the BR by 23%: the
+// leading QED logarithm of the dipole, [1 - 4 alpha/pi ln(M/m_mu)]^2 =
+// 0.84, and alpha(m_mu)/alpha(M) = 0.93.
 BOOST_AUTO_TEST_CASE(test_third_generation)
 {
-   const Observables ref = {2.1993e-12, 2.7392e-13, 0., 0.};
+   // BR(mu -> 3e) at one loop: 2.7392e-13
+   const Observables ref = {2.1993e-12, 2.8141e-13, 0., 0.};
    check(calculate("test/data/S3LFV/b_t.in"), ref, 2);
 }
 
 BOOST_AUTO_TEST_CASE(test_first_generation)
 {
-   const Observables ref = {7.8129e-14, 4.3140e-16, 5.9932e-09, 1.1529e-08};
+   // BR(mu -> 3e) at one loop: 4.3140e-16
+   const Observables ref = {7.8129e-14, 3.3454e-16, 5.9932e-09, 1.1529e-08};
    check(calculate("test/data/S3LFV/d_u.in"), ref, 4);
 }
 
 BOOST_AUTO_TEST_CASE(test_first_generation_boxes)
 {
-   const Observables ref = {7.8129e-10, 4.4652e-12, 5.9927e-05, 1.1528e-04};
+   // BR(mu -> 3e) at one loop: 4.4652e-12
+   const Observables ref = {7.8129e-10, 3.4398e-12, 5.9927e-05, 1.1528e-04};
    check(calculate("test/data/S3LFV/d_u_large.in"), ref, 4);
 }
 

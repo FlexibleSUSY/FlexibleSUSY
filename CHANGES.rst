@@ -4,6 +4,24 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* ``BrLTo3L`` runs the dipole and four-lepton Wilson coefficients from
+  the scale of the model down to the mass of the decaying lepton in the
+  weak effective theory, with the one-loop QED and QCD anomalous
+  dimensions (as in ``wilson`` and ``flavio``), the b and c quarks
+  integrated out at their masses.  Before, the BR was calculated with
+  the coefficients at the scale of the model.  The running lowers the
+  BRs by about 10-25% where the dipole contributes much (the leading QED
+  logarithm of the dipole and alpha at the lepton mass), e.g. BR(mu ->
+  3e) by 20% at the MSSM point of ``test_MSSM_lfv_reference``, and
+  changes them by a few percent where the four-lepton vector operators
+  dominate.  In
+  models with ``BrLTo3L``, ``BrLToLGamma`` runs its dipoles in the same
+  way, together with the four-lepton coefficients that mix into them,
+  instead of the leading-logarithmic QED factor (+0.4% at that point).
+  The coefficients written to ``FWCOEF`` are still those at the scale
+  of the model.  ``LToLConversion`` isn't run yet.  See
+  ``doc/model_file.rst``.
+
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time
   (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for

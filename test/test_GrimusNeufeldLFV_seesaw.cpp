@@ -161,18 +161,26 @@ void check(const Observables& fs, const Observables& ref)
 
 } // anonymous namespace
 
+// The BRs of l -> 3l are those of FlexibleSUSY with the coefficients run
+// from the matching scale to the mass of the decaying lepton (#984); the
+// analytic one-loop results, without the running, are given in the
+// comments (the running lowers the BRs by 8-14%).
 BOOST_AUTO_TEST_CASE(test_seesaw_M200)
 {
-   const Observables ref = {2.5144e-10, 1.1176e-11, 1.9869e-11, 1.0184e-11,
-                            7.6463e-13, 5.0500e-13, 5.9048e-13, 2.5856e-13,
+   // l -> 3l at one loop: 1.0184e-11, 7.6463e-13, 5.0500e-13, 5.9048e-13,
+   // 2.5856e-13
+   const Observables ref = {2.5144e-10, 1.1176e-11, 1.9869e-11, 8.7738e-12,
+                            7.0043e-13, 4.5908e-13, 5.3700e-13, 2.3771e-13,
                             7.9571e-10, 1.2865e-09, 1.4050e-09};
    check(calculate("test/data/GrimusNeufeldLFV/seesaw_M200.in.spc"), ref);
 }
 
 BOOST_AUTO_TEST_CASE(test_seesaw_M1000_complex)
 {
-   const Observables ref = {8.1285e-11, 6.6569e-12, 5.4357e-12, 8.8569e-12,
-                            5.3729e-13, 7.5651e-13, 4.4415e-13, 4.3942e-13,
+   // l -> 3l at one loop: 8.8569e-12, 5.3729e-13, 7.5651e-13, 4.4415e-13,
+   // 4.3942e-13
+   const Observables ref = {8.1285e-11, 6.6569e-12, 5.4357e-12, 7.7038e-12,
+                            4.9383e-13, 6.9326e-13, 4.0907e-13, 4.0663e-13,
                             3.3037e-10, 5.2086e-10, 5.6974e-10};
    check(calculate("test/data/GrimusNeufeldLFV/seesaw_M1000.in.spc"), ref);
 }
