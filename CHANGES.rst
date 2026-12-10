@@ -347,6 +347,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``LToLConversion`` with the optional gluonic
+  contribution (``Block LToLConversion`` entry 1 = 1) left out the top
+  quark from the heavy-quark sum (c, b, t).  In the MSSM the top is
+  0.3-2% of this contribution and changes the conversion rate by less
+  than 1e-5; for a flavour-violating Higgs boson that couples to the
+  up-type quarks like the SM Higgs boson, it is a third of the
+  contribution.
+
 * [commit XXXXXXXXX]: In models with complex parameters whose SARAH
   model declares the charged Higgs mixing matrix ZP real (e.g.
   CMSSMCKM, and the models based on SARAH's MSSM or NMSSM without
