@@ -73,7 +73,11 @@ ConvertSoftSquaredMassesToSLHA::usage="";
 ConvertSfermionMixingsToSLHA::usage="converts the sfermion mixing matrices to the super-CKM/PMNS basis of the SLHA output";
 
 CalculateCKMMatrix::usage="";
-CalculatePMNSMatrix::usage="";
+CalculatePMNSMatrix::usage="CalculatePMNSMatrix[massMatrices] returns
+C++ code that calculates the PMNS matrix and the SLHA neutrino and
+charged lepton mixing matrices in the super-PMNS basis";
+HasSLHANeutrinoMixing::usage="True if the model has a 3x3 neutrino
+mixing matrix, of which the SLHA output contains the PMNS matrix";
 
 CreateInputBlockName::usage="Creates an SLHA input block name for a
  given SLHA block name";
@@ -1249,17 +1253,51 @@ IsMajoranaNeutrinoMixing[mm_] :=
            TreeMasses`FindMixingMatrixSymbolFor[First[neutrinos]] === mm
           ];
 
-CalculatePMNSMatrix[] :=
+(* True if the model has a 3x3 neutrino mixing matrix, of which the
+   SLHA output contains the PMNS matrix *)
+HasSLHANeutrinoMixing[] :=
+    MemberQ[Parameters`GetOutputParameters[], SARAH`ElectronMatrixL] &&
+    MemberQ[Parameters`GetOutputParameters[], SARAH`NeutrinoMM] &&
+    SARAH`getDimParameters[SARAH`ElectronMatrixL] === {3,3} &&
+    SARAH`getDimParameters[SARAH`ElectronMatrixL] === SARAH`getDimParameters[SARAH`NeutrinoMM];
+
+(* C++ code that sets the SLHA neutrino mixing matrix to the mixing of
+   the neutrino mass matrix of the current model parameters (not of the
+   last calculate_DRbar_masses(), which can be at another scale), so
+   that SLHA[ZVL] and SLHA[ZEL] in the constraints are in the
+   super-PMNS basis of the current parameters *)
+CalculateSLHANeutrinoMixing[massMatrices_List] :=
+    Module[{mm = SARAH`NeutrinoMM, nuMassMatrix, particle, mixings, vars, getter},
+           nuMassMatrix = Select[massMatrices, MatchQ[TreeMasses`GetMixingMatrixSymbol[#], mm | {mm, _}]&];
+           getter[s_] := "get_" <> CConversion`ToValidCSymbolString[s] <> "()";
+           If[Length[nuMassMatrix] =!= 1,
+              (* fall-back: mixing of the DR-bar mass eigenstates *)
+              Return[CreateSLHAFermionMixingMatrixName[mm] <> " = " <> getter[mm] <>
+                     If[Parameters`IsRealParameter[mm], ".cast<std::complex<double> >()", ""] <> ";\n"];
+             ];
+           nuMassMatrix = First[nuMassMatrix];
+           particle = CConversion`GetHead[TreeMasses`GetMassEigenstate[nuMassMatrix]];
+           mixings = Flatten[{TreeMasses`GetMixingMatrixSymbol[nuMassMatrix]}];
+           vars = ("mix_" <> CConversion`ToValidCSymbolString[#])& /@ mixings;
+           "{\n" <> TextFormatting`IndentText[
+               "// mixing of the neutrinos of the current model parameters\n" <>
+               "std::remove_cvref_t<decltype(" <> getter[FlexibleSUSY`M[particle]] <> ")> mass_" <>
+               CConversion`ToValidCSymbolString[particle] <> ";\n" <>
+               StringJoin[
+                   "std::remove_cvref_t<decltype(" <> getter[#[[1]]] <> ")> " <> #[[2]] <> ";\n"& /@
+                   Transpose[{mixings, vars}]] <>
+               TreeMasses`DiagonalizeMassMatrixQuietly[
+                   nuMassMatrix, "mass_" <> CConversion`ToValidCSymbolString[particle], vars] <>
+               CreateSLHAFermionMixingMatrixName[mm] <> " = " <> First[vars] <>
+               If[Parameters`IsRealParameter[mm], ".cast<std::complex<double> >()", ""] <> ";\n"
+           ] <> "}\n"
+          ];
+
+CalculatePMNSMatrix[massMatrices_List] :=
     Module[{result = ""},
-           If[MemberQ[Parameters`GetOutputParameters[], SARAH`ElectronMatrixL] &&
-              MemberQ[Parameters`GetOutputParameters[], SARAH`NeutrinoMM] &&
-              SARAH`getDimParameters[SARAH`ElectronMatrixL] === {3,3} &&
-              SARAH`getDimParameters[SARAH`ElectronMatrixL] === SARAH`getDimParameters[SARAH`NeutrinoMM]
+           If[HasSLHANeutrinoMixing[]
               ,
-              (* mixing of the DR-bar neutrino mass eigenstates *)
-              result = CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> " = get_" <>
-              CConversion`ToValidCSymbolString[SARAH`NeutrinoMM] <> "()" <>
-              If[Parameters`IsRealParameter[SARAH`NeutrinoMM], ".cast<std::complex<double> >()", ""] <> ";\n";
+              result = CalculateSLHANeutrinoMixing[massMatrices];
               result = result <> "pmns = " <>
               CreateSLHAFermionMixingMatrixName[SARAH`ElectronMatrixL] <> " * " <>
               CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ".adjoint();\n";

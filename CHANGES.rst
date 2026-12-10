@@ -35,7 +35,11 @@ New features
   mixing matrix of the super-CKM basis of the SLHA output, calculated
   from the Yukawa couplings at the scale of the boundary condition.
   It reads soft-breaking parameters given in the super-CKM basis, e.g.
-  ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  See
+  ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  In
+  models with three neutrinos (e.g. UMSSM, MSSMD5O), ``SLHA[ZVL]``
+  (``SLHA[UV]`` for Majorana neutrinos) is likewise the neutrino mixing
+  matrix of the super-PMNS basis, and ``SLHA[ZEL]``, ``SLHA[ZER]`` are
+  rephased so that the PMNS matrix is in the PDG convention.  See
   ``doc/model_file.rst``.
 
 * UMSSM builds the neutrino Yukawa couplings from the PMNS matrix of

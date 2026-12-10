@@ -87,16 +87,16 @@ double max_diff(const CMat3& a, const CMat3& b)
    return (a - b).cwiseAbs().maxCoeff();
 }
 
-/// calculates the PMNS matrix of the SLHA output for Yukawa couplings
-/// built from the given PMNS matrix, rotated by the given orthogonal
-/// matrices of the left-handed leptons (rl), right-handed charged
-/// leptons (re) and right-handed neutrinos (rv)
-CMat3 calculate_slha_pmns(const Mat3& pmns, const Mat3& rl, const Mat3& re,
-                          const Mat3& rv)
-{
-   const double vu = 240.;
-   const double vd = 24.;
+constexpr double vu = 240.;
+constexpr double vd = 24.;
 
+/// sets the lepton Yukawa couplings built from the given PMNS matrix,
+/// rotated by the given orthogonal matrices of the left-handed leptons
+/// (rl), right-handed charged leptons (re) and right-handed neutrinos
+/// (rv)
+void set_lepton_yukawas(UMSSM_mass_eigenstates& model, const Mat3& pmns,
+                        const Mat3& rl, const Mat3& re, const Mat3& rv)
+{
    // neutrino masses (normal ordering) and charged-lepton Yukawas
    const Eigen::Vector3d mv(1.0e-11, 1.5e-11, 5.0e-11);
    const Eigen::Vector3d ye(2.9e-6, 6.0e-4, 1.0e-2);
@@ -107,12 +107,28 @@ CMat3 calculate_slha_pmns(const Mat3& pmns, const Mat3& rl, const Mat3& re,
       std::sqrt(2.) / vu * rl.transpose() * pmns * mv.asDiagonal() * rv;
    const Mat3 Ye = re * ye.asDiagonal() * rl;
 
+   model.set_Yv(Yv);
+   model.set_Ye(Ye);
+}
+
+UMSSM_mass_eigenstates make_model()
+{
    UMSSM_mass_eigenstates model;
    model.set_scale(91.1876);
    model.set_vu(vu);
    model.set_vd(vd);
-   model.set_Yv(Yv);
-   model.set_Ye(Ye);
+   return model;
+}
+
+/// calculates the PMNS matrix of the SLHA output for Yukawa couplings
+/// built from the given PMNS matrix, rotated by the given orthogonal
+/// matrices of the left-handed leptons (rl), right-handed charged
+/// leptons (re) and right-handed neutrinos (rv)
+CMat3 calculate_slha_pmns(const Mat3& pmns, const Mat3& rl, const Mat3& re,
+                          const Mat3& rv)
+{
+   auto model = make_model();
+   set_lepton_yukawas(model, pmns, rl, re, rv);
    model.calculate_DRbar_masses();
 
    const bool convert_masses_to_slha = false;
@@ -261,4 +277,48 @@ BOOST_AUTO_TEST_CASE(test_pmns_from_input)
          model, make_pmns_parameters(c.delta, c.alpha_1, c.alpha_2));
       BOOST_CHECK_LT(max_diff(pmns, c.expected), 1e-10);
    }
+}
+
+// SLHA[ZVL] and SLHA[ZEL] in the constraints of a model file are the
+// mixing matrices of the super-PMNS basis of the current parameters
+// (calculate_fermion_mixings_slha()), not of the last calculation of
+// the DR-bar masses, which can be at another scale.
+BOOST_AUTO_TEST_CASE(test_super_pmns_basis_of_current_parameters)
+{
+   const Mat3 one = Mat3::Identity();
+   const Mat3 rl =
+      signs(1., -1., -1.) * rotation(0.3, Eigen::Vector3d(0., 1., 1.));
+   const Mat3 re = signs(-1., -1., 1.);
+   const Mat3 rv = rotation(0.7, Eigen::Vector3d(1., 2., -0.5));
+
+   // DR-bar masses of other Yukawa couplings (lepton basis, no mixing)
+   auto model = make_model();
+   set_lepton_yukawas(model, one, one, one, one);
+   model.calculate_DRbar_masses();
+   set_lepton_yukawas(model, make_pmns() * signs(-1., 1., -1.), rl, re, rv);
+
+   const bool convert_masses_to_slha = false;
+   UMSSM_slha slha(model, convert_masses_to_slha);
+   slha.calculate_fermion_mixings_slha();
+
+   const CMat3 expected = make_pmns().cast<std::complex<double>>();
+   const CMat3 ZEL = slha.get_ZEL_slha();
+   const CMat3 ZVL = slha.get_ZVL_slha();
+
+   BOOST_CHECK_LT(max_diff(slha.get_pmns_matrix(), expected), 1e-12);
+   BOOST_CHECK_LT(max_diff(ZEL * ZVL.adjoint(), expected), 1e-12);
+
+   // ZVL diagonalizes the current neutrino mass matrix (M M^+, with
+   // M = ZVL^T diag ZVR), and ZEL the current charged-lepton Yukawa
+   // couplings (Ye^+ Ye, with Ye = ZER^T diag ZEL)
+   const CMat3 Mv =
+      (vu / std::numbers::sqrt2 * model.get_Yv()).cast<std::complex<double>>();
+   const CMat3 mv2 = ZVL.conjugate() * Mv * Mv.adjoint() * ZVL.transpose();
+   const CMat3 Ye = model.get_Ye().cast<std::complex<double>>();
+   const CMat3 ye2 = ZEL * Ye.adjoint() * Ye * ZEL.adjoint();
+
+   const CMat3 mv2_diag = mv2.diagonal().asDiagonal();
+   const CMat3 ye2_diag = ye2.diagonal().asDiagonal();
+   BOOST_CHECK_LT(max_diff(mv2, mv2_diag), 1e-12 * mv2.cwiseAbs().maxCoeff());
+   BOOST_CHECK_LT(max_diff(ye2, ye2_diag), 1e-12 * ye2.cwiseAbs().maxCoeff());
 }

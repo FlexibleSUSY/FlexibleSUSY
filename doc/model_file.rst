@@ -910,7 +910,20 @@ to the interaction basis with
 MSSM).  ``SLHA[Z]`` is the mixing matrix of the SLHA output,
 calculated from the Yukawa couplings at the scale of the boundary
 condition, so that an SLHA output file read back as input gives the
-same point.  Example (from ``model_files/CMSSMCKM/FlexibleSUSY.m.in``)::
+same point.  In models with a 3x3 neutrino mixing matrix (e.g. ``ZVL``
+of the Dirac neutrinos of UMSSM, ``UV`` of the Majorana neutrinos of
+MSSMD5O), ``SLHA[ZVL]`` (``SLHA[UV]``) is the neutrino mixing matrix of
+the super-PMNS basis: it diagonalizes the neutrino mass matrix of the
+current parameters, and together with ``SLHA[ZEL]`` it gives the PMNS
+matrix of the ``UPMNS`` output in the PDG convention
+(``SLHA[ZEL] SLHA[ZVL]^+``), with the neutrino mass eigenstates in the
+order of their masses.  The charged lepton matrices ``SLHA[ZEL]`` and
+``SLHA[ZER]`` are rephased accordingly.  The right-handed neutrino
+mixing (``ZVR``) and neutrino mixing matrices larger than 3x3 aren't
+available as ``SLHA[]``.  The mixing matrices are calculated from the
+parameters before the boundary condition is applied, so a boundary
+condition that sets the Yukawa couplings and uses ``SLHA[]`` rotates
+with the mixing of the previous Yukawa couplings.  Example (from ``model_files/CMSSMCKM/FlexibleSUSY.m.in``)::
 
     HighScaleInput = {
        {T[Yd], MatMul[Tp[SLHA[ZDR]], LHInput[T[Yd]], SLHA[ZDL]]},
