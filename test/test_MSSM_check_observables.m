@@ -21,7 +21,8 @@
 *)
 (* Tests Observables`CheckObservables, which checks the observables
    requested in ExtraSLHAOutputBlocks at the start of the code
-   generation (issue #71), in the MSSM. *)
+   generation (issue #71), in the MSSM, and the SLHA descriptions of
+   observables with a list of contributions. *)
 
 Get["utils/load-FlexibleSUSY.m"];
 
@@ -116,5 +117,17 @@ TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fd, 2 -> {1, 1, 1}, All,
 TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Tadpoles, 1]]], "errArguments"];
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Pb, All, 1]]], "errArguments"];
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[hh, 2 -> 1, Al, All, 1]]], "errArguments"];
+
+Print["testing SLHA descriptions ..."];
+
+TestEquality[Observables`GetObservableDescription[
+   FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]],
+   "CR(Fe(2)->Fe(1)) in Al for All at 1 loop"];
+TestEquality[Observables`GetObservableDescription[
+   FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, {Scalars}, 1]],
+   "CR(Fe(2)->Fe(1)) in Al for Scalars at 1 loop"];
+TestEquality[Observables`GetObservableDescription[
+   FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, {Scalars, Vectors}, 1]],
+   "BR(Fe(2)->Fe(1)Fe(1)barFe(1)) for Scalars+Vectors at 1 loop"];
 
 PrintTestSummary[];

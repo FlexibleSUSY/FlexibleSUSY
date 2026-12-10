@@ -347,6 +347,11 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The SLHA comment of ``BrLTo3L`` and
+  ``LToLConversion`` restricted to classes of diagrams (e.g.
+  ``LToLConversion[Fe, 2 -> 1, Al, {Scalars, Vectors}, 1]``) read
+  "for ListScalarsVectors"; it now reads "for Scalars+Vectors".
+
 * [commit XXXXXXXXX]: In models with complex parameters whose SARAH
   model declares the charged Higgs mixing matrix ZP real (e.g.
   CMSSMCKM, and the models based on SARAH's MSSM or NMSSM without
