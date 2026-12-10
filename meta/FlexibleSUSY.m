@@ -2522,6 +2522,11 @@ WriteCXXDiagramClass[vertices_List, files_List,
         physicalMassFunctions = CXXDiagrams`CreatePhysicalMassFunctions[];
         fields = CXXDiagrams`CreateFields[PotentialLSPParticles];
 
+        (* remove the vertex files of an earlier code generation, which may
+           have had more files *)
+        DeleteFile /@ FileNames[FlexibleSUSY`FSModelName <> "_vertices_*.cpp",
+                                cxxQFTVerticesOutputDirectory];
+
         (* unit_charge() in vertices.hpp needs the photon-electron vertex *)
         cxxVerticesParts =
            CXXDiagrams`CreateVertices[Append[vertices, CXXDiagrams`UnitChargeVertex[]]];

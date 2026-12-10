@@ -111,6 +111,7 @@ $(LIBSOFTSUSY_OBJ) $(RUN_SOFTSUSY_OBJ) $(RUN_SOFTPOINT_OBJ): \
 
 $(LIBSOFTSUSY): $(LIBSOFTSUSY_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 
 # HIGGSTOOLSLIBS contains libmodel_specific_SM (by its absolute path), which

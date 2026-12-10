@@ -329,6 +329,7 @@ $(LL@CLASSNAME@_OBJ) $(LL@CLASSNAME@_LIB): \
 
 $(LIB@CLASSNAME@): $(LIB@CLASSNAME@_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 
 $(DIR)/%.x: $(DIR)/%.o $(LIB@CLASSNAME@) $(MOD@CLASSNAME@_LIB) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)
