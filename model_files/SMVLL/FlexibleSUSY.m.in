@@ -1,0 +1,102 @@
+(* SM extended by a vector-like lepton doublet and a vector-like charged
+   lepton singlet, which mix with the SM leptons and violate lepton
+   flavour (SARAH model SMVLL).  All parameters are given at the scale
+   QEWSB. *)
+
+FSModelName = "@CLASSNAME@";
+FSEigenstates = SARAH`EWSB;
+FSDefaultSARAHModel = SMVLL;
+
+OnlyLowEnergyFlexibleSUSY = True;
+
+MINPAR = {{1, LambdaIN}};
+
+EXTPAR = {
+   {1, QEWSB},
+   {2, MVLIN},
+   {3, MVEIN},
+   {4, lamVLIN},
+   {5, lamVLbIN}
+};
+
+EWSBOutputParameters = { mu2 };
+
+SUSYScale = QEWSB;
+
+SUSYScaleFirstGuess = QEWSB;
+
+SUSYScaleInput = {
+   {\[Lambda], LambdaIN},
+   {MVL, MVLIN},
+   {MVE, MVEIN},
+   {lamVL, lamVLIN},
+   {lamVLb, lamVLbIN},
+   {YVL, LHInput[YVL]},
+   {YVE, LHInput[YVE]}
+};
+
+(* FlexibleSUSY's Delta r (vertex and box corrections) needs exactly 3
+   charged leptons, and Fe has 5 here.  The weak mixing angle is
+   therefore determined from the W pole mass.  The modification of the
+   W couplings of e and mu by the mixing (which shifts G_F) is then not
+   taken into account. *)
+FSWeakMixingAngleInput = FSMassW;
+
+LowScale = LowEnergyConstant[MZ];
+
+LowScaleFirstGuess = LowEnergyConstant[MZ];
+
+(* The light charged lepton masses also receive contributions from the
+   mixing with the vector-like leptons, of relative size
+   ~ (YVL v/MVE)^2, (YVE v/MVL)^2 and YVL lamVLb YVE v^2/(MVL MVE).
+   Ye is fixed from the SM lepton masses without them, so the light
+   lepton masses are reproduced only up to these corrections.
+   Ye Automatic doesn't work with the 5x5 lepton mass matrix. *)
+LowScaleInput = {
+   {v, 2 MZMSbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2]},
+   {Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / v},
+   {Yd, Sqrt[2] downQuarksDRbar / v},
+   {Ye, Sqrt[2] downLeptonsDRbar / v}
+};
+
+InitialGuessAtLowScale = {
+   {v, LowEnergyConstant[vev]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Sqrt[2] downLeptonsDRbar / v}
+};
+
+DefaultPoleMassPrecision = MediumPrecision;
+HighPoleMassPrecision    = {hh};
+MediumPoleMassPrecision  = {};
+LowPoleMassPrecision     = {};
+
+(* l -> 3l' and mu -> e conversion arise here at tree level (LFV Z and
+   Higgs couplings).  The one-loop entries (loop level 1) are the one-loop
+   amplitudes alone: the dipole contributions (from l -> l' gamma) are
+   finite, but the others are corrections to the tree-level amplitudes,
+   whose UV divergences are absorbed by the tree-level couplings, so they
+   depend on the renormalization scheme by themselves. *)
+ExtraSLHAOutputBlocks = {
+   {FlexibleSUSYOutput,
+           {{1, Hold[SUSYScale]},
+            {2, Hold[LowScale]} } },
+   {FlexibleSUSYLowEnergy, {
+         {20, FlexibleSUSYObservable`AMM[Fe[1]]},
+         {21, FlexibleSUSYObservable`AMM[Fe[2]]},
+         {22, FlexibleSUSYObservable`AMM[Fe[3]]},
+         {26, FlexibleSUSYObservable`BrLToLGamma[Fe, 2 -> 1]},
+         {27, FlexibleSUSYObservable`BrLToLGamma[Fe, 3 -> 1]},
+         {28, FlexibleSUSYObservable`BrLToLGamma[Fe, 3 -> 2]},
+         {30, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 0]},
+         {31, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 1]},
+         {32, FlexibleSUSYObservable`BrLTo3L[Fe, 3 -> {2, 2, 2}, All, 0]},
+         {33, FlexibleSUSYObservable`BrLTo3L[Fe, 3 -> {2, 2, 2}, All, 1]},
+         {40, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 0]},
+         {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]}
+      }
+   }
+};
+
+FSCalculateDecays = True;
+FSDecayParticles = {hh};

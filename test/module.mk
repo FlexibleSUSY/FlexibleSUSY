@@ -263,7 +263,10 @@ endif
 # UV finiteness of all observables (needs Collier for Delta_UV): one test
 # per model, generated from test_uv_finiteness.cpp.in, with the input
 # test/data/uv_finiteness/<model>.in.spc (not the SM, whose observables,
-# being BSM contributions only, are all zero)
+# being BSM contributions only, are all zero).  SMVLL isn't listed: it has
+# lepton flavour violation at tree level, so its one-loop l -> 3l and mu -> e
+# conversion are corrections to tree-level processes, whose divergences are
+# absorbed by the tree-level couplings, and depend on Delta by themselves.
 UV_FINITENESS_MODELS := \
 		DiracGauginos GrimusNeufeld GrimusNeufeldLFV MRSSM2 MSSM MSSMCPV NMSSM S3 \
 		S3LFV ScalarLeptoquarks InertLFV
@@ -521,6 +524,13 @@ endif
 ifeq ($(WITH_InertLFV),yes)
 TEST_SRC += \
 		$(DIR)/test_InertLFV_br_l_to_3l_tree.cpp
+endif
+
+# tree-level l -> 3l' and mu -> e conversion through LFV Z couplings of
+# SMVLL vs an independent calculation
+ifeq ($(WITH_SMVLL),yes)
+TEST_SRC += \
+		$(DIR)/test_SMVLL_lfv_tree.cpp
 endif
 
 # tree-level mu -> e conversion of the S1 leptoquark of ScalarLeptoquarks
@@ -1425,6 +1435,7 @@ $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
 $(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
+$(DIR)/test_SMVLL_lfv_tree.x: $(LIBSMVLL)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 

@@ -133,6 +133,10 @@ Report what was checked and what wasn't:
 
 - **Patterns in SARAH:** `conj[_]` and `bar[_]` evaluate inside patterns. Use `HoldPattern` in any Mathematica you write against SARAH's output.
 - **Field names:** prefer not to name a SARAH field `S`, `F`, `V`, `U` or `T`: these are also SARAH's symbols for the FeynArts field classes. A real field with such a name used to break the FeynArts model file of the NPointFunctions observables (`BrLTo3L`, `LToLConversion`); FlexibleSUSY now handles that case, but other clashes aren't excluded.
+- **Extra charged leptons mixing with the SM ones** (vector-like leptons, `Fe` with more than 3 generations):
+  - **Lepton Yukawas:** `{Ye, Automatic}` can't invert the larger mass matrix. Use `{Ye, Sqrt[2] downLeptonsDRbar / v}` in `LowScaleInput` (`Tp[...]` if the mass matrix is `v Ye^T/Sqrt[2]`) and say that the light masses then miss the mixing corrections. `CKM` isn't available in `InitialGuessAtLowScale`: use `Automatic` for `Yu` and `Yd` there.
+  - **Weak mixing angle:** Delta r needs exactly 3 charged leptons, so set `FSWeakMixingAngleInput = FSMassW;` with that reason.
+  - **SM flags:** only the 3 lightest `Fe` count as SM fields (e.g. for the SM contributions discarded in a_l).
 - **Global symmetries:** a symmetry that some term breaks counts as broken. FlexibleSUSY then generates decays it would forbid, which cost time but give zero widths.
 - **Models sharing a SARAH model** must not be generated in parallel: they share SARAH's cache in `Output/<SARAHModel>/`.
 - **Generated code:** never edit the files in `models/<Model>/` to fix the model. Change the SARAH or model file and regenerate.
