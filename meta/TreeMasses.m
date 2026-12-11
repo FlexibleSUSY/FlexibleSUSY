@@ -146,6 +146,13 @@ Higgs mixing matrix ZP), so that the vertices contain it without
 complex conjugation.  FlexibleSUSY then stores it as a real matrix and
 obtains it from the real part of the mass matrix.";
 
+CreateSMGenerationChecks::usage="CreateSMGenerationChecks[massMatrices]
+creates C++ code that checks, after the tree-level masses are calculated,
+that the first 3 mass eigenstates of SM lepton and quark multiplets with
+more than 3 generations (e.g. with vector-like fermions) are mostly SM
+fermions, as the code assumes (e.g. in the threshold corrections of the
+gauge couplings), and otherwise flags a warning.";
+
 CreateMixingAngleChecks::usage="CreateMixingAngleChecks[massMatrices]
 creates C++ code that checks, after the tree-level masses are
 calculated, that the mixing angles (e.g. ThetaW, ThetaWp), which are
@@ -2149,6 +2156,42 @@ CreateMixingAngleCheck[massMatrix_TreeMasses`FSMassMatrix] :=
 
 CreateMixingAngleChecks[massMatrices_List] :=
     StringJoin[CreateMixingAngleCheck /@ massMatrices];
+
+(* The SM fraction of a mass eigenstate (a row of the mixing matrices) is
+   the weight of the first 3 components of the gauge basis, which are the
+   SM fields in SARAH's matter sectors (e.g. {eL, eL4, eL5}); for Dirac
+   fermions it is the smaller of the left- and right-handed fractions, as
+   a state that is SM-like in one chirality only (e.g. a light singlet
+   mixing strongly with the muon) isn't an SM fermion.  The first 3
+   eigenstates, in the order of the masses, should have an SM fraction
+   above 1/2. *)
+CreateSMGenerationCheck[massMatrix_TreeMasses`FSMassMatrix] :=
+    Module[{eigenstate = GetMassEigenstate[massMatrix], mix = GetMixingMatrixSymbol[massMatrix],
+            mixes, name},
+           If[Head[eigenstate] =!= Symbol || !(IsSMLepton[eigenstate] || IsSMQuark[eigenstate]) ||
+              GetDimension[eigenstate] <= 3,
+              Return[""]];
+           mixes = Flatten[{mix}];
+           If[mixes === {} || !And @@ (Head[#] === Symbol& /@ mixes), Return[""]];
+           name = CConversion`ToValidCSymbolString[eigenstate];
+           "{\n" <> IndentText[
+               "// the first 3 " <> name <> " are taken to be the SM fermions\n" <>
+               "double min_sm_fraction = 1.;\n" <>
+               "for (int i = 0; i < 3; i++) {\n" <>
+               IndentText[StringJoin[
+                   ("min_sm_fraction = std::min(min_sm_fraction, " <>
+                    CConversion`ToValidCSymbolString[#] <> ".row(i).head<3>().squaredNorm());\n")& /@ mixes]] <>
+               "}\n" <>
+               "if (min_sm_fraction < 0.5) {\n" <>
+               IndentText["problems.flag_non_sm_like_light_states(\"" <> name <> "\", min_sm_fraction);\n"] <>
+               "} else {\n" <>
+               IndentText["problems.unflag_non_sm_like_light_states(\"" <> name <> "\");\n"] <>
+               "}\n"] <>
+           "}\n"
+          ];
+
+CreateSMGenerationChecks[massMatrices_List] :=
+    StringJoin[CreateSMGenerationCheck /@ massMatrices];
 
 CallGenerationHelperFunctionName[gen_, fermion_, msf1_String, msf2_String, theta_] :=
     "calculate_" <>

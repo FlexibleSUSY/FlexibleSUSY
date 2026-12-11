@@ -73,6 +73,7 @@ void Problems::clear()
    failed_minimum.clear();
    failed_root.clear();
    inconsistent_mixing_angles.clear();
+   non_sm_like_light_states.clear();
    exception_msg = "";
    failed_ewsb = false;
    failed_ewsb_tree_level = false;
@@ -95,6 +96,7 @@ void Problems::add(const Problems& other)
    map_or(failed_minimum, other.failed_minimum);
    map_or(failed_root, other.failed_root);
    map_or(inconsistent_mixing_angles, other.inconsistent_mixing_angles);
+   map_or(non_sm_like_light_states, other.non_sm_like_light_states);
 
    if (exception_msg.empty() && !other.exception_msg.empty())
       exception_msg = other.exception_msg;
@@ -144,6 +146,8 @@ unsigned Problems::number_of_warnings() const
    unsigned count = 0;
    if (have_bad_mass()) count++;
    if (have_inconsistent_mixing_angles())
+      count++;
+   if (have_non_sm_like_light_states())
       count++;
    return count;
 }
@@ -247,6 +251,13 @@ std::vector<std::string> Problems::get_warning_strings() const
       strings.emplace_back("Warning: mixing angles inconsistent with " +
                            m.first + " (deviation " +
                            flexiblesusy::to_string(m.second) + ")");
+   }
+
+   for (const auto& m : non_sm_like_light_states) {
+      strings.emplace_back("Warning: the 3 lightest " + m.first +
+                           " aren't all SM-like (smallest SM fraction " +
+                           flexiblesusy::to_string(m.second) +
+                           "), but are treated as the SM fermions");
    }
 
    return strings;
@@ -419,6 +430,12 @@ void Problems::flag_inconsistent_mixing_angles(const std::string& mixing_matrix,
    inconsistent_mixing_angles[mixing_matrix] = deviation;
 }
 
+void Problems::flag_non_sm_like_light_states(const std::string& field,
+                                             double sm_fraction)
+{
+   non_sm_like_light_states[field] = sm_fraction;
+}
+
 void Problems::unflag_bad_mass(int particle)
 {
    bad_masses.at(particle) = false;
@@ -514,6 +531,11 @@ void Problems::unflag_inconsistent_mixing_angles(
    const std::string& mixing_matrix)
 {
    inconsistent_mixing_angles.erase(mixing_matrix);
+}
+
+void Problems::unflag_non_sm_like_light_states(const std::string& field)
+{
+   non_sm_like_light_states.erase(field);
 }
 
 bool Problems::is_bad_mass(int particle) const
@@ -619,6 +641,11 @@ bool Problems::no_root() const
 bool Problems::have_inconsistent_mixing_angles() const
 {
    return !inconsistent_mixing_angles.empty();
+}
+
+bool Problems::have_non_sm_like_light_states() const
+{
+   return !non_sm_like_light_states.empty();
 }
 
 std::vector<int> Problems::get_bad_masses() const
