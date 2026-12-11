@@ -133,8 +133,8 @@ int CLASSNAME::solve_iteratively(@ModelName@_mass_eigenstates& model_to_solve)
 int CLASSNAME::solve_iteratively_with(
    @ModelName@_mass_eigenstates& model_to_solve, EWSB_solver* solver, const EWSB_vector_t& x_init)
 {
-   const int status = solver->solve(x_init);
-
+   int status = solver->solve(x_init);
+@checkSignsOfEWSBSolution@
    if (status == EWSB_solver::SUCCESS)
       set_ewsb_solution(model_to_solve, solver);
 
@@ -258,6 +258,45 @@ CLASSNAME::EWSB_vector_t CLASSNAME::ewsb_step(
 @fillArrayWithEWSBParameters@
 
    return ewsb_parameters;
+}
+
+/**
+ * Returns the EWSB output parameters of the model in the form in
+ * which they are passed to the EWSB solvers (absolute values of
+ * parameters with a free phase).
+ *
+ * @param model model
+ * @return EWSB output parameters
+ */
+Eigen::ArrayXd CLASSNAME::get_ewsb_output_parameters(
+   const @ModelName@_mass_eigenstates& model) const
+{
+   EWSB_vector_t x(EWSB_vector_t::Zero());
+
+@getEWSBOutputParameters@
+   return x.array();
+}
+
+/**
+ * Sets the EWSB output parameters of the model, given in the form
+ * returned by get_ewsb_output_parameters(), and evaluates the
+ * semi-analytic solutions with them.
+ *
+ * @param model model
+ * @param x EWSB output parameters
+ */
+void CLASSNAME::set_ewsb_output_parameters(
+   @ModelName@_mass_eigenstates& model, const Eigen::ArrayXd& x) const
+{
+   if (x.size() != number_of_ewsb_equations) {
+      throw SetupError("@ModelName@_ewsb_solver<Semi_analytic>::"
+                       "set_ewsb_output_parameters: wrong number of parameters");
+   }
+
+@setEWSBOutputParameters@
+   if (solutions) {
+      solutions->evaluate_solutions(model);
+   }
 }
 
 void CLASSNAME::set_semi_analytic_solutions(

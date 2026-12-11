@@ -20,6 +20,7 @@
 #define DECAY_H
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <initializer_list>
 #include <map>
@@ -79,6 +80,8 @@ enum class CP_property {
    undefined ///< not a CP eigenstate (CP violation)
 };
 
+class Decays_list;
+
 class NeutralHiggsEffectiveCouplings {
 public:
    std::string particle {};
@@ -108,8 +111,14 @@ public:
    std::pair<std::string, double> gg = {};
    double lam {};
    double undetectedWidth {0.};
+   /// partial widths of the two-body decays, in GeV, by the PDG codes
+   /// of the final state; used to pass the decays into other Higgs
+   /// bosons (φ -> φ1 φ2, φ -> Z φ1) to HiggsTools
+   std::vector<std::pair<std::array<int, 2>, double>> two_body_widths;
 
    double get_undetected_width() const { return undetectedWidth; }
+   /// sets two_body_widths from the decays of the particle
+   void set_two_body_widths(Decays_list const&);
    /// adds the total width minus the invisible width to the
    /// undetected width (from which the widths of the channels passed
    /// to HiggsTools and Lilith were subtracted); a negative result is
@@ -143,7 +152,10 @@ public:
                      std::pair<std::string, std::complex<double>> const&,
                      double partialW);
    void set_invisible_width(std::string const& p, double);
-   void push_back(NeutralHiggsEffectiveCouplings&& el) { effective_coupling_list.push_back(el); };
+   void push_back(NeutralHiggsEffectiveCouplings el)
+   {
+      effective_coupling_list.push_back(std::move(el));
+   }
 
    std::size_t size() const noexcept { return effective_coupling_list.size(); }
 

@@ -10,6 +10,11 @@
 # BR(mu -> 3e) = 3.221e-12 here instead of 2.876e-12).  In a low-scale MSSM
 # setup the fixed order also agrees better with the BR(mu -> 3e)/BR(mu
 # -> e gamma) of SARAH's SPheno (FlavorKit).
+#
+# Since the LFV observables no longer solve the EWSB again with loop
+# tadpoles at their scale (#960), they use the mu of the SLHA output, and
+# BR(mu -> 3e) moved from 2.876e-12 to 2.895e-12 here (BR(mu -> e gamma)
+# by +0.7% too).
 
 BASEDIR=$(dirname $0)
 
@@ -37,7 +42,7 @@ br_mu_3e=$(awk '/^Block FlexibleSUSYLowEnergy/ { b = 1; next }
 
 echo "BR(mu -> 3e) = $br_mu_3e"
 
-CHECK_EQUAL_FRACTION "$br_mu_3e" "2.87613447E-12" "1e-5" || {
+CHECK_EQUAL_FRACTION "$br_mu_3e" "2.89466825E-12" "1e-5" || {
     echo "Test status: FAIL"
     exit 1
 }

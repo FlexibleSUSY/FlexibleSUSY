@@ -112,7 +112,7 @@ _flexiblesusy_configure()
         '--with-shared-ldlibs=-[Additional libraries to be linked during shared library linking]:libraries: ' \
         '--with-shared-lib-cmd=-[Command to make shared library]:command:_command_names -e' \
         '--with-shared-lib-ext=-[File extension for shared library]:extension: ' \
-        '--with-solvers=-[Comma separated list of RG solver algorithms]:solvers:_values -s , solver all two_scale lattice semi_analytic shooting' \
+        '--with-solvers=-[Comma separated list of RG solver algorithms]:solvers:_values -s , solver all two_scale semi_analytic shooting' \
         '--with-sqlite-libdir=-[Path to search for SQLite library]:directory:_flexiblesusy_files -/' \
         '--with-sqlite-incdir=-[Path to search for SQLite header]:directory:_flexiblesusy_files -/' \
         '--with-static-ldflags=-[Linker flags for static linking]:flags: ' \

@@ -419,6 +419,30 @@ auto MaxRelDiff(const Eigen::PlainObjectBase<Derived>& a,
    return max;
 }
 
+/**
+ * Relative difference of two matrices or vectors in the Frobenius
+ * norm, |a - b| / max(|a|, |b|), or 0 if both vanish.  Unlike
+ * MaxRelDiff() it isn't sensitive to the rounding noise of entries
+ * that are much smaller than the largest one (e.g. off-diagonal
+ * entries of Yukawa matrices).
+ */
+template <class DerivedA, class DerivedB>
+double RelDiffNorm(const Eigen::MatrixBase<DerivedA>& a,
+                   const Eigen::MatrixBase<DerivedB>& b)
+{
+   if (a.rows() != b.rows() || a.cols() != b.cols()) {
+      throw SetupError("RelDiffNorm: Matrices/Vectors have different size!");
+   }
+
+   const double norm = std::max(a.norm(), b.norm());
+
+   if (norm == 0.) {
+      return 0.;
+   }
+
+   return (a - b).norm() / norm;
+}
+
 // MaxAbsValue /////////////////////////////////////////////////////////
 
 inline double MaxAbsValue(double x) noexcept { return Abs(x); }

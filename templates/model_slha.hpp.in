@@ -61,6 +61,8 @@ public:
    const @ModelName@_physical& get_physical_slha() const; ///< returns pole masses to SLHA convention
    @ModelName@_physical& get_physical_slha(); ///< returns pole masses to SLHA convention
    void set_convert_masses_to_slha(bool); ///< allow/disallow for negative majoran fermion masses
+   /// calculates the fermion mixing matrices of the SLHA super-CKM/PMNS basis and the CKM/PMNS matrices from the current Yukawa couplings
+   void calculate_fermion_mixings_slha();
 
    // interface functions
    virtual void calculate_spectrum() override;

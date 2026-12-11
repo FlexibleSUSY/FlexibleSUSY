@@ -228,7 +228,11 @@ Module[{
       npf = GetCache[inFields, outFields, npfDir, metaInfo];
       If[npf =!= Null, Return@npf];
    ];
-   If[FileExistsQ[faModel <> ".mod"] === False,
+   (* a model file written by an older MakeModelFile.m may be wrong (e.g. without the conjugated
+      scalars of ScalarLeptoquarks), so it is written again *)
+   If[FileExistsQ[faModel <> ".mod"] === False ||
+      AbsoluteTime@FileDate[faModel <> ".mod", "Modification"] <
+      AbsoluteTime@FileDate[FileNameJoin@{FlexibleSUSY`$flexiblesusyMetaDir, "NPointFunctions", "MakeModelFile.m"}, "Modification"],
       kernel = LaunchSubkernel[];
       WriteModelFile@kernel;
       CloseKernels@kernel;
@@ -287,8 +291,17 @@ Module[{inFields, outFields, dirMod = "", obsDir},
    outFields = meta[[1, 2]];
    opts = SortBy[Cases[meta[[2]], _Rule], First];
    obsDir = FileNameJoin@{dir, "Observables", SymbolName@Head@Utils`FSGetOption[opts, Observable]};
+   (* The newest modification time of the observable's files and of the
+      NPointFunctions code that computes the amplitudes: the time of the
+      directory changes only when files are added or removed, not when a file
+      (e.g. NPointFunctions.m with the settings) is edited. *)
    If[DirectoryQ@obsDir,
-      dirMod = "modtime" <> DateString@FileDate[obsDir, "Modification"];
+      dirMod = "modtime" <> DateString@Max[
+         AbsoluteTime@FileDate[#, "Modification"]& /@ Join[
+            Prepend[FileNames["*", obsDir], obsDir],
+            FileNames["*.m", FileNameJoin@{dir, "NPointFunctions"}],
+            {FileNameJoin@{dir, "NPointFunctions.m"}}
+         ]];
    ];
    StringReplace[
       Utils`StringJoinWithSeparator[
@@ -303,7 +316,7 @@ CacheNameForMeta // secure;
 ];
 
 WriteCache[new_, dir_, meta_] :=
-Module[{path, file, npfs, iosition},
+Module[{path, file, npfs, position},
    path = FileNameJoin@{dir, CacheNameForMeta@meta};
    If[FileExistsQ@path,
       npfs = Get@path;,
@@ -719,7 +732,7 @@ CXXGenericSum // secure;
 CXXGenericSum::errColors = "Color factor is not a number after projection: `1`";
 
 InitializeExternalIndices[npf_?IsNPointFunction] :=
-Module[{extIndices = GetExternalIndices@npf},
+Module[{extIndices = GetExternalIndices@npf, indices},
    indices = Array[
       "std::array<int, 1> i" <> ToString@# <>
          " {this->external_indices("<>ToString[#-1]<>")};\n"&,
@@ -984,9 +997,6 @@ Module[{sortedCpl, abbr, full, initCpl, initZero},
    initCpl = StringJoin@MapThread[#1<>" = "<>#2<>";\n"&, {abbr, full}];
    initZero = Table["z[" <> ToString[n-1] <> "] = (std::abs(g" <> ToString@n <> ") < std::numeric_limits<double>::epsilon())?0:1;\n", {n, Length@sortedCpl}];
 
-
-   info = {"g"<>ToString@#, ApplyCXXRules@sort[[#,1]], sort[[#,1]],
-      sort[[#,2]]}&;
    {
       "std::complex<double> "<>Utils`StringJoinWithSeparator[abbr, ", "]<>";\nstd::array<int, "<> ToString@Length@sortedCpl <> "> z{};",
       initCpl <> "\n" <> initZero,

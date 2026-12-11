@@ -93,6 +93,8 @@ LIBFLEXI_HDR := \
 		$(DIR)/cxx_qft/vertices.hpp \
 		$(DIR)/database.hpp \
 		$(DIR)/decays/decay.hpp \
+		$(DIR)/decays/decay_channel.hpp \
+		$(DIR)/decays/decay_table_row.hpp \
 		$(DIR)/decays/decay_amplitudes.hpp \
 		$(DIR)/decays/decay_functions.hpp \
 		$(DIR)/decays/flexibledecay_problems.hpp \
@@ -238,6 +240,7 @@ FUTI := $(DIR)/libfortran_utils
 
 $(FUTI).a : $(FUTI).o
 	$(Q)$(MSG)
+	$(Q)rm -f $@
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(FUTI).o
 
 # configure puts the absolute path of the library into FUTILIBS, a
@@ -298,6 +301,7 @@ COLLWRAP := $(LOOP_DIR)/libcollier_wrapper
 
 $(COLLWRAP).a : $(COLLWRAP).o
 	$(Q)$(MSG)
+	$(Q)rm -f $@
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(COLLWRAP).o
 
 # alias of the absolute path in LOOPFUNCLIBS (see FUTI above)
@@ -391,10 +395,12 @@ endif
 ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIBFLEXI): $(LIBFLEXI_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(GSLLIBS) $(FLIBS) $(SQLITELIBS) $(GM2CALCLIBS) $(THREADLIBS)
 else
 $(LIBFLEXI): $(LIBFLEXI_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 

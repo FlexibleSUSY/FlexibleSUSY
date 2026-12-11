@@ -295,3 +295,26 @@ BOOST_AUTO_TEST_CASE(test_normalize_to_interval_complex)
    BOOST_CHECK_CLOSE(std::arg(m(1,0)),  1., 1e-15);
    BOOST_CHECK_CLOSE(std::arg(m(1,1)), -1., 1e-15);
 }
+
+BOOST_AUTO_TEST_CASE(test_has_large_imaginary_part)
+{
+   Eigen::Matrix<std::complex<double>, 2, 2> m;
+   m << 4., std::complex<double>(1., 1e-6), std::complex<double>(1., -1e-6), 2.;
+
+   BOOST_CHECK(!has_large_imaginary_part(m, 1e-4));
+   BOOST_CHECK(has_large_imaginary_part(m, 1e-8));
+
+   m(0, 1) = std::complex<double>(1., 1e-3);
+   m(1, 0) = std::conj(m(0, 1));
+   BOOST_CHECK(has_large_imaginary_part(m, 1e-4));
+
+   // real matrices
+   m = m.real().cast<std::complex<double>>();
+   BOOST_CHECK(!has_large_imaginary_part(m, 0.));
+
+   const Eigen::Matrix<double, 2, 2> r = m.real();
+   BOOST_CHECK(!has_large_imaginary_part(r, 0.));
+
+   m.setZero();
+   BOOST_CHECK(!has_large_imaginary_part(m, 0.));
+}

@@ -44,6 +44,16 @@ GetObservableName::usage="returns name of observable in Observables struct";
 GetObservableType::usage="returns type of observable";
 GetObservableDescription::usage="returns description of observable.";
 IsObservable::usage = "Returns true if given symbol is an observable.";
+CheckObservables::usage = "CheckObservables[blocks] checks the observables
+requested in the ExtraSLHAOutputBlocks of the model file and quits with an
+error message if one of them is unknown, has an unsupported form, or refers to
+a field or generation that the model doesn't have.  Called once at the start of
+the code generation, because the functions that use the observables later are
+called many times.";
+CheckObservableArguments::usage = "CheckObservableArguments[obs] returns a list
+of strings that say what is wrong with the arguments of the observable obs in
+the current model (empty if nothing is).  Observables with arguments define it
+next to their DefineObservable.";
 
 Begin["`Private`"];
 
@@ -56,6 +66,108 @@ GetRequestedObservables[blocks_] :=
            observables = DeleteDuplicates[Cases[blocks, a_?IsObservable :> a, {0, Infinity}]];
            observables
           ];
+
+CheckObservables::errUnknown = "`1` in ExtraSLHAOutputBlocks is not an observable known to FlexibleSUSY. Known observables: `2`.";
+CheckObservables::errContext = "`1` in ExtraSLHAOutputBlocks is not an observable. Did you mean `2`?";
+CheckObservables::errForm = "The observable `1` in ExtraSLHAOutputBlocks doesn't have a supported form (see doc/model_file.rst).";
+CheckObservables::errArguments = "The observable `1` in ExtraSLHAOutputBlocks is invalid in this model: `2`.";
+
+CheckObservables[blocks_List] :=
+    Module[{observableSymbols = FlexibleSUSYObservable`FSObservables,
+            observableNames, unknown, misplaced, requested, problems},
+           observableNames = SymbolName /@ observableSymbols;
+           (* symbols in the observables' context that are not
+              observables: typos or removed observables *)
+           unknown = DeleteDuplicates @ Cases[blocks,
+              s_Symbol /; Context[Unevaluated[s]] === "FlexibleSUSYObservable`" &&
+                          !MemberQ[observableSymbols, Unevaluated[s]],
+              {0, Infinity}, Heads -> True];
+           Utils`AssertOrQuit[unknown === {}, CheckObservables::errUnknown,
+              ToString[First[unknown], InputForm],
+              StringRiffle[Sort[DeleteDuplicates[observableNames]], ", "]];
+           (* observables written without their context; Unevaluated,
+              because the blocks contain held symbols with values,
+              e.g. Hold[LowScale] *)
+           misplaced = DeleteDuplicates @ Cases[blocks,
+              s_Symbol /; Context[Unevaluated[s]] =!= "FlexibleSUSYObservable`" &&
+                          MemberQ[observableNames, SymbolName[Unevaluated[s]]],
+              {0, Infinity}, Heads -> True];
+           Utils`AssertOrQuit[misplaced === {}, CheckObservables::errContext,
+              ToString[First[misplaced], InputForm],
+              "FlexibleSUSYObservable`" <> SymbolName[First[misplaced]]];
+           (* every use of an observable, including malformed ones *)
+           requested = DeleteDuplicates @ Cases[blocks,
+              x_ /; MemberQ[observableSymbols, Unevaluated[x]] ||
+                    MemberQ[observableSymbols, Head[Unevaluated[x]]],
+              {0, Infinity}];
+           Utils`AssertOrQuit[StringQ[GetObservableName[#]],
+              CheckObservables::errForm, ToString[#, InputForm]]& /@ requested;
+           (
+              problems = CheckObservableArguments[#];
+              Utils`AssertOrQuit[problems === {}, CheckObservables::errArguments,
+                 ToString[#, InputForm], StringRiffle[problems, "; "]]
+           )& /@ requested;
+          ];
+
+Utils`MakeUnknownInputDefinition@CheckObservables;
+
+(* helpers for CheckObservableArguments *)
+
+(* a field with a generation index, p[i], or without one *)
+FieldProblems[p_[idx_]] :=
+    Module[{dim},
+           If[!TreeMasses`IsParticle[p], Return[{ToString[p] <> " is not a field of the model"}]];
+           dim = TreeMasses`GetDimension[p];
+           Which[
+              dim === 1,
+                 {ToString[p] <> " has a single generation, write it without an index"},
+              !(IntegerQ[idx] && 1 <= idx <= dim),
+                 {"the generation index of " <> ToString[p] <> " must be an integer from 1 to " <> ToString[dim]},
+              True, {}
+           ]
+          ];
+
+FieldProblems[p_] :=
+    Which[
+       !TreeMasses`IsParticle[p], {ToString[p] <> " is not a field of the model"},
+       TreeMasses`GetDimension[p] =!= 1,
+          {ToString[p] <> " has " <> ToString[TreeMasses`GetDimension[p]] <>
+           " generations, give one as " <> ToString[p] <> "[i]"},
+       True, {}
+    ];
+
+FermionProblems[f_] :=
+    Module[{problems = FieldProblems[f]},
+           If[problems === {} && !TreeMasses`IsFermion[f],
+              problems = {ToString[f] <> " is not a fermion"}];
+           problems
+          ];
+
+(* a fermion and a list of its generations, given separately *)
+GenerationProblems[p_, idx_List] :=
+    Module[{dim},
+           If[!TreeMasses`IsParticle[p], Return[{ToString[p] <> " is not a field of the model"}]];
+           If[!TreeMasses`IsFermion[p], Return[{ToString[p] <> " is not a fermion"}]];
+           dim = TreeMasses`GetDimension[p];
+           If[AllTrue[idx, IntegerQ[#] && 1 <= # <= dim &], {},
+              {"the generation indices of " <> ToString[p] <> " must be integers from 1 to " <> ToString[dim]}]
+          ];
+
+(* contributions and loop order of the NPointFunctions observables *)
+ContributionProblems[contr_, loopN_] :=
+    Join[
+       If[MemberQ[{0, 1}, loopN], {}, {"the loop order must be 0 or 1"}],
+       If[AllTrue[Flatten[{contr}],
+                  MatchQ[#, _Symbol] && MemberQ[{"All", "NoScalars", "Penguins", "Scalars", "Vectors", "Boxes"}, SymbolName[#]] &],
+          {},
+          {"the contributions must be All, NoScalars, Penguins, or a list of Scalars, Vectors, Boxes"}]
+    ];
+
+CheckObservableArguments[(FlexibleSUSYObservable`AMM |
+                          FlexibleSUSYObservable`AMMUncertainty |
+                          FlexibleSUSYObservable`EDM)[f_]] := FermionProblems[f];
+
+CheckObservableArguments[_] := {};
 
 GetObservableName[FlexibleSUSYObservable`AMM[p_[idx_]]] := GetObservableName[FlexibleSUSYObservable`AMM[p]] <> "_" <> ToString[idx];
 GetObservableName[FlexibleSUSYObservable`AMM[p_]] := "amm_" <> CConversion`ToValidCSymbolString[p];
@@ -227,16 +339,31 @@ FillInterfaceData[obs_List] :=
            filled
           ];
 
-(* runs the model once to the scale of the a_l calculation (the mass of
-   the lightest charged BSM particle), shared by all a_l and their
-   uncertainties *)
+(* runs the model once to the mass of the lightest charged BSM particle,
+   the scale of the a_l and of the LFV observables, and shares it among
+   them *)
 RunToAMMScale[obs_List] :=
-    If[MemberQ[obs, FlexibleSUSYObservable`AMM[_] | FlexibleSUSYObservable`AMMUncertainty[_]],
-       "// model at the scale of the a_l calculation, shared by all a_l\n" <>
-       FlexibleSUSY`FSModelName <> "_mass_eigenstates amm_model(MODEL);\n" <>
-       "const bool amm_model_is_valid = " <> FlexibleSUSY`FSModelName <> "_amm::run_to_amm_scale(amm_model);\n",
-       ""
-      ];
+    Module[{amm, lfv, model = FlexibleSUSY`FSModelName <> "_mass_eigenstates", code = ""},
+           amm = MemberQ[obs, FlexibleSUSYObservable`AMM[_] | FlexibleSUSYObservable`AMMUncertainty[_]];
+           lfv = MemberQ[obs, FlexibleSUSYObservable`BrLToLGamma[__] |
+                              FlexibleSUSYObservable`BrLTo3L[__] |
+                              FlexibleSUSYObservable`LToLConversion[__]];
+           If[amm || lfv,
+              code = "// model at the mass of the lightest charged BSM particle, shared by\n" <>
+                     "// the a_l and the LFV observables\n" <>
+                     model <> " amm_model(MODEL);\n" <>
+                     "const bool amm_model_is_valid = " <> FlexibleSUSY`FSModelName <>
+                     "_amm::run_to_amm_scale(amm_model);\n";
+             ];
+           If[lfv,
+              code = code <>
+                     "// LFV observables: the same model (if its running failed, they run\n" <>
+                     "// the model themselves)\n" <>
+                     "const " <> model <> "& lfv_model = amm_model_is_valid ? amm_model : MODEL;\n" <>
+                     "const bool lfv_run_to_msusy = !amm_model_is_valid;\n";
+             ];
+           code
+          ];
 
 CalculateObservables[something_, structName_String] :=
     Module[{observables},

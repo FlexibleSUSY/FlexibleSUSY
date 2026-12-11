@@ -140,6 +140,24 @@ argument, might be printed twice.";
 
 PrintHeadline::usage = "Print fancy head line";
 
+LaunchSubkernels::usage = "LaunchSubkernels[step_String] launches the
+parallel subkernels for the code generation step `step` and returns True
+if at least one could be started.  Otherwise it prints one warning that
+`step` runs sequentially and returns False.";
+
+ParallelOrSequentialMap::usage = "ParallelOrSequentialMap[f, list, step, opts] maps f over
+list on the parallel subkernels if FlexibleSUSY`FSEnableParallelism is True and
+LaunchSubkernels[step] could start at least one, and sequentially otherwise.  Returns
+{time in seconds, result} of the map, as AbsoluteTiming.  Afterwards the distributed
+definitions are cleared and the subkernels closed (CloseSubkernels[]).  Options:
+\"Setup\" :> expr is evaluated on the main kernel after the subkernels are launched and
+before ParallelMap (e.g. ParallelEvaluate, DistributeDefinitions);
+\"SequentialFunction\" -> g is mapped instead of f in the sequential case (Automatic: f);
+\"ParallelMapOptions\" -> {...} are passed to ParallelMap.";
+
+CloseSubkernels::usage = "CloseSubkernels[] clears the definitions distributed to the
+parallel subkernels and closes them.";
+
 PrintAndReturn::usage = "Print result and return it";
 
 AssertWithMessage::usage = "AssertWithMessage[assertion_, message_String]:
@@ -435,6 +453,59 @@ Module[{up, down, all, usageString, infoString, simplify},
 ];
 MakeUnknownInputDefinition@MakeUnknownInputDefinition;
 MakeUnknownInputDefinition // Protect;
+
+(* The subkernels of all running Wolfram kernels share a licence pool
+   ($MaxLicenseSubprocesses).  If none is free, LaunchKernels[] returns {}
+   and each subkernel that failed prints a licence error ("license ...
+   has expired", "Invalid password") directly to the terminal, which
+   Quiet can't suppress; ParallelMap would then run sequentially with
+   only a ParallelMap::nopar message.  Explain this once and let the
+   caller take its sequential branch instead. *)
+LaunchSubkernels[step_String] :=
+    (
+       Quiet[LaunchKernels[]];
+       If[$KernelCount > 0,
+          True,
+          FSFancyWarning["No Wolfram subkernel could be started (the ",
+                         $MaxLicenseSubprocesses, " subkernel licences are shared by all running ",
+                         "Wolfram kernels).  The licence errors above are harmless: ",
+                         step, " runs sequentially, which is slower but gives the same result."];
+          False
+       ]
+    );
+
+LaunchSubkernels // MakeUnknownInputDefinition;
+
+CloseSubkernels[] :=
+    (
+       Needs["Parallel`Developer`"];
+       Parallel`Developer`ClearDistributedDefinitions[];
+       Parallel`Developer`ClearKernels[];
+       CloseKernels[];
+    );
+
+CloseSubkernels // MakeUnknownInputDefinition;
+
+ParallelOrSequentialMap::errFlag = "FlexibleSUSY`FSEnableParallelism must be True or False, not `1`.";
+
+Options[ParallelOrSequentialMap] = {"Setup" :> Null, "SequentialFunction" -> Automatic, "ParallelMapOptions" -> {}};
+
+ParallelOrSequentialMap[f_, list_List, step_String, opts:OptionsPattern[]] :=
+    Module[{result, sequentialFunction = OptionValue["SequentialFunction"]},
+       AssertOrQuit[BooleanQ[FlexibleSUSY`FSEnableParallelism],
+                    ParallelOrSequentialMap::errFlag, FlexibleSUSY`FSEnableParallelism];
+       If[FlexibleSUSY`FSEnableParallelism && LaunchSubkernels[step],
+          OptionValue["Setup"];
+          result = AbsoluteTiming[ParallelMap[f, list, Sequence @@ OptionValue["ParallelMapOptions"]]];
+          CloseSubkernels[];
+          result
+          ,
+          If[sequentialFunction === Automatic, sequentialFunction = f];
+          AbsoluteTiming[Map[sequentialFunction, list]]
+       ]
+    ];
+
+ParallelOrSequentialMap // MakeUnknownInputDefinition;
 
 DynamicInclude[path_String] :=
 Module[{separatedQ, wildQ, files},
