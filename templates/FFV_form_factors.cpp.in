@@ -33,7 +33,7 @@
 #include <valarray>
 
 using namespace flexiblesusy;
-using namespace flexiblesusy::ffv_loop_functions::one_loop;
+namespace lf = flexiblesusy::ffv_loop_functions::one_loop;
 using namespace @ModelName@_cxx_diagrams;
 using namespace @ModelName@_cxx_diagrams::fields;
 
@@ -259,9 +259,9 @@ std::valarray<std::complex<double>> FFV_SSF<Fj, Fi, V, SA, SB, F>::value(
          const auto mS = context.mass<SA>(scalarFieldIndicesIn);
          const auto mF = context.mass<F>(fermionFieldIndicesIn);
          const auto x = Power2(mF/mS);
-         const auto LoopFunctionA = FA(x);
-         const auto LoopFunctionB = FB(x);
-         const auto LoopFunctionC = FC(x);
+         const auto LoopFunctionA = lf::FA(x);
+         const auto LoopFunctionB = lf::FB(x);
+         const auto LoopFunctionC = lf::FC(x);
 
          // SARAH returns this coupling as some expression and momenta difference:
          // incoming momenta of one scalar comes with + sign,
@@ -350,9 +350,9 @@ std::valarray<std::complex<double>> FFV_FFS<Fj, Fi, V, FA, FB, S>::value(
          const auto mF = context.mass<FA>(fermionFieldIndicesIn);
          const auto mS = context.mass<S>(scalarFieldIndicesIn);
          const auto x = Power2(mF/mS);
-         const auto LoopFunctionD = FD(x);
-         const auto LoopFunctionE = FE(x);
-         const auto LoopFunctionF = FF(x);
+         const auto LoopFunctionD = lf::FD(x);
+         const auto LoopFunctionE = lf::FE(x);
+         const auto LoopFunctionF = lf::FF(x);
 
          const std::complex<double> vector_boson_coupling{vertexEmit.left()};
 
@@ -431,9 +431,9 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
          const auto mV = context.mass<VA>(vectorFieldIndicesIn);
          const auto mF = context.mass<F>(fermionFieldIndicesIn);
          const auto x = Power2(mF/mV);
-         const auto LoopFunctionH = FH(x);
-         const auto LoopFunctionJ = FJ(x);
-         const auto LoopFunctionK = FK(x);
+         const auto LoopFunctionH = lf::FH(x);
+         const auto LoopFunctionJ = lf::FJ(x);
+         const auto LoopFunctionK = lf::FK(x);
 
          // triple gauge boson vertex
          // need to check that the sign and function call are correct
@@ -510,9 +510,9 @@ std::valarray<std::complex<double>> FFV_FFV<Fj, Fi, P, FA, FB, V>::value(
          const auto mV = context.mass<V>(vectorFieldIndicesIn);
          const auto mF = context.mass<FA>(fermionFieldIndicesIn);
          const auto x = Power2(mF/mV);
-         const auto LoopFunctionC = FC(x);
-         const auto LoopFunctionL = FL(x);
-         const auto LoopFunctionM = FM(x);
+         const auto LoopFunctionC = lf::FC(x);
+         const auto LoopFunctionL = lf::FL(x);
+         const auto LoopFunctionM = lf::FM(x);
 
          const std::complex<double> vector_boson_coupling{vertexEmit.left()};
 
@@ -597,8 +597,8 @@ std::valarray<std::complex<double>> FFV_VSF<Fj, Fi, P, VA, GB, F>::value(
             const auto mF = context.mass<F>(fermionFieldIndicesIn);
             const auto x = Power2(mF/mV);
             const auto y = Power2(mF/mG);
-            const auto LoopFunctionN = FN(x,y);
-            const auto LoopFunctionO = FO(x, Power2(mG/mV));
+            const auto LoopFunctionN = lf::FN(x,y);
+            const auto LoopFunctionO = lf::FO(x, Power2(mG/mV));
 
             // scalar-vector-vector vertex
             // check that definition and sign is correct
@@ -675,8 +675,8 @@ std::valarray<std::complex<double>> FFV_SVF<Fj, Fi, P, GA, VB, F>::value(
             const auto mF = context.mass<F>(fermionFieldIndicesIn);
             const auto x = Power2(mF/mV);
             const auto y = Power2(mF/mG);
-            const auto LoopFunctionN = FN(x,y);
-            const auto LoopFunctionO = FO(x, Power2(mG/mV));
+            const auto LoopFunctionN = lf::FN(x,y);
+            const auto LoopFunctionO = lf::FO(x, Power2(mG/mV));
 
             // scalar-vector-vector vertex
             // check that definition and sign is correct

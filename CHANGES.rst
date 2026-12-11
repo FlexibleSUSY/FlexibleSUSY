@@ -377,6 +377,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: A model with a field named ``FA``, ``FB``, ...,
+  ``FO`` (e.g. a heavy neutral lepton ``FN``) didn't compile when it
+  calculated an anomalous magnetic moment, an electric dipole moment
+  or a lepton flavour violating observable (l -> l' gamma, l -> 3l,
+  mu -> e conversion), because these names clashed with loop functions
+  of FlexibleSUSY.
+
 * [commit XXXXXXXXX]: In the C++ interface, the parameter classes of
   a model (``<Model>_susy_parameters``, ``<Model>_soft_parameters`` and
   so the model class) reported 0 from ``get_number_of_parameters()``
