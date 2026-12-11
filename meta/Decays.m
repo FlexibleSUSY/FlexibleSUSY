@@ -2357,54 +2357,45 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
            Print[""];
            FSFancyLine[];
            Print["Creating a C++ code for decay amplitudes..."];
-           If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the decay amplitudes"],
-              (* FlexibleSUSY`M and Susyno`LieGroups`M (from SARAH) both exist
-                 on the main kernel, with both contexts on $ContextPath and
-                 FlexibleSUSY` first.  The subkernels get copies of both, with
-                 the same context order, so M resolves as on the main kernel,
-                 but each subkernel reports General::shdw for it.  Only this
-                 known clash is silenced: other General::shdw messages can
-                 point to a real problem, e.g. a model symbol created in
-                 Global` on a subkernel but in SARAH` on the main kernel. *)
-              ParallelEvaluate[Off[Susyno`LieGroups`M::shdw, FlexibleSUSY`M::shdw], DistributedContexts->None];
-              ParallelEvaluate[(BeginPackage[#];EndPackage[];)& /@ contextsToDistribute, DistributedContexts->All];
-              (* ParallelMap would distribute the definitions that the decays
-                 depend on itself.  Among them are SARAH's
-                 InvMat[n][a__Integer] = result[[a]], defined with Set, so
-                 that collecting them on the main kernel evaluates
-                 result[[a]] with the symbol a and gives harmless
-                 Part::pkspec1 messages (SARAH silences them when it makes
-                 the definitions).  They are distributed here, with only
-                 these messages silenced; Quiet around ParallelMap would
-                 also hide messages from the subkernels. *)
-              With[{decays = Flatten[Last /@ particleDecays, 1]},
-                 Quiet[
-                    DistributeDefinitions[CreateTotalAmplitudeSpecialization, decays],
-                    {Part::pkspec1}
+           specializations = Utils`ParallelOrSequentialMap[
+              CreateTotalAmplitudeSpecialization[#, modelName]&,
+              Flatten[Last /@ particleDecays, 1],
+              "the creation of the decay amplitudes",
+              "Setup" :> (
+                 (* FlexibleSUSY`M and Susyno`LieGroups`M (from SARAH) both exist
+                    on the main kernel, with both contexts on $ContextPath and
+                    FlexibleSUSY` first.  The subkernels get copies of both, with
+                    the same context order, so M resolves as on the main kernel,
+                    but each subkernel reports General::shdw for it.  Only this
+                    known clash is silenced: other General::shdw messages can
+                    point to a real problem, e.g. a model symbol created in
+                    Global` on a subkernel but in SARAH` on the main kernel. *)
+                 ParallelEvaluate[Off[Susyno`LieGroups`M::shdw, FlexibleSUSY`M::shdw], DistributedContexts->None];
+                 ParallelEvaluate[(BeginPackage[#];EndPackage[];)& /@ contextsToDistribute, DistributedContexts->All];
+                 (* ParallelMap would distribute the definitions that the decays
+                    depend on itself.  Among them are SARAH's
+                    InvMat[n][a__Integer] = result[[a]], defined with Set, so
+                    that collecting them on the main kernel evaluates
+                    result[[a]] with the symbol a and gives harmless
+                    Part::pkspec1 messages (SARAH silences them when it makes
+                    the definitions).  They are distributed here, with only
+                    these messages silenced; Quiet around ParallelMap would
+                    also hide messages from the subkernels. *)
+                 With[{decays = Flatten[Last /@ particleDecays, 1]},
+                    Quiet[
+                       DistributeDefinitions[CreateTotalAmplitudeSpecialization, decays],
+                       {Part::pkspec1}
+                    ]
                  ]
-              ];
-              specializations =
-                 AbsoluteTiming@ParallelMap[
-                    CreateTotalAmplitudeSpecialization[#, modelName]&,
-                    Flatten[Last /@ particleDecays, 1],
-                    DistributedContexts -> All, Method -> "FinestGrained"
+              ),
+              "SequentialFunction" -> ((
+                 If[!MemberQ[listing, GetInitialState[#]],
+                    Print["Creating C++ code for ", GetInitialState[#], " decays..."];
+                    AppendTo[listing, GetInitialState[#]];
                  ];
-              Needs["Parallel`Developer`"];
-              Parallel`Developer`ClearDistributedDefinitions[];
-              Parallel`Developer`ClearKernels[];
-              CloseKernels[]
-              ,
-              specializations =
-                 AbsoluteTiming@Map[
-                    (
-                       If[!MemberQ[listing, GetInitialState[#]],
-                          Print["Creating C++ code for ", GetInitialState[#], " decays..."];
-                          AppendTo[listing, GetInitialState[#]];
-                       ];
-                       CreateTotalAmplitudeSpecialization[#, modelName]
-                    )&,
-                    Flatten[Last /@ particleDecays, 1]
-                 ]
+                 CreateTotalAmplitudeSpecialization[#, modelName]
+              )&),
+              "ParallelMapOptions" -> {DistributedContexts -> All, Method -> "FinestGrained"}
            ];
            Print["The creation of C++ code for decays took", FSRound[First@specializations, 1], "s"];
            specializations = Last@specializations;
