@@ -4,6 +4,13 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* New model SMVLL: the Standard Model extended by a vector-like lepton
+  doublet and a vector-like charged lepton singlet, which mix with the
+  SM leptons through Yukawa couplings to the Higgs doublet.  It
+  calculates the lepton flavour violating observables (l -> l' gamma,
+  l -> 3l' at tree level and at one loop, mu -> e conversion, LFV Higgs
+  decays) and the anomalous magnetic moments.
+
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time
   (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for

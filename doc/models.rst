@@ -84,6 +84,17 @@ Standard Model and simple extensions
      - Leptoquarks/ScalarLeptoquarks
      - SM extended by a singlet scalar leptoquark and a scalar singlet,
        with lepton-flavour-violating observables.
+   * - SMVLL
+     - SMVLL\*
+     - SM extended by a vector-like lepton doublet and a vector-like
+       charged lepton singlet that mix with the SM leptons; lepton flavour
+       violation at tree level (Z and h exchange in
+       :math:`\ell\to 3\ell'` and :math:`\mu\to e` conversion, LFV Higgs
+       decays) and chirally enhanced dipoles (:math:`a_\ell`,
+       :math:`\ell\to\ell'\gamma`).  Example of extra charged leptons
+       mixing with the SM ones: ``Fe`` has 5 generations, so ``Ye`` is set
+       from the lepton masses (not ``Automatic``) and the weak mixing angle
+       from :math:`M_W` (``FSWeakMixingAngleInput = FSMassW``).
 
 Two-Higgs-doublet models and other non-supersymmetric models
 ------------------------------------------------------------
