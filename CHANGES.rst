@@ -365,9 +365,11 @@ New features
   ``model_specific/SM/libmodel_specific_SM``, which every model links.
   Programs that don't calculate decays no longer need HiggsTools and
   Python to link against ``libflexisusy``, also with shared libraries,
-  and ``flexiblesusy-config --higgstoolslibs`` (``HIGGSTOOLSLIBS``)
-  lists only HiggsTools again.  Own programs that call this interface
-  must link ``libmodel_specific_SM`` before ``libflexisusy``.
+  and ``flexiblesusy-config --higgstoolslibs`` and ``--higgstoolsflags``
+  (``HIGGSTOOLSLIBS``, ``HIGGSTOOLSFLAGS``) list only HiggsTools again.
+  Own programs that call this interface must link
+  ``libmodel_specific_SM`` before ``libflexisusy`` and compile with
+  ``-Imodel_specific/SM``.
 
 Fixed bugs
 ----------

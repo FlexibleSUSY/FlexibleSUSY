@@ -217,7 +217,7 @@ LLFLAGS=""
 LLLIBS=""
 higgstools_inc_dir=""
 higgstools_lib_dir=""
-HIGGSTOOLSFLAGS="-Imodel_specific/SM"
+HIGGSTOOLSFLAGS=""
 HIGGSTOOLSLIBS=""
 lilith_dir=""
 himalaya_lib_dir=""
@@ -2169,7 +2169,7 @@ check_higgstools_incl() {
             return 1
         fi
     else
-        HIGGSTOOLSFLAGS="$HIGGSTOOLSFLAGS -I$higgstools_inc_dir"
+        HIGGSTOOLSFLAGS="-I$higgstools_inc_dir"
         return 0
     fi
     return 0
