@@ -29,6 +29,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/global_thread_pool.cpp \
 		$(DIR)/gm2calc_interface.cpp \
 		$(DIR)/gsl_multimin_fminimizer.cpp \
+		$(DIR)/gsl_min_fminimizer.cpp \
 		$(DIR)/gsl_multiroot_fsolver.cpp \
 		$(DIR)/gsl_utils.cpp \
 		$(DIR)/gsl_vector.cpp \
@@ -42,6 +43,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/logger.cpp \
 		$(DIR)/loop_libraries/library_softsusy.cpp \
 		$(DIR)/lowe.cpp \
+		$(DIR)/minimizer_1d.cpp \
 		$(DIR)/sfermions.cpp \
 		$(DIR)/mixings.cpp \
 		$(DIR)/model.cpp \
@@ -119,6 +121,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/gm2calc_interface.hpp \
 		$(DIR)/gsl.hpp \
 		$(DIR)/gsl_multimin_fminimizer.hpp \
+		$(DIR)/gsl_min_fminimizer.hpp \
 		$(DIR)/gsl_multiroot_fsolver.hpp \
 		$(DIR)/gsl_utils.hpp \
 		$(DIR)/gsl_vector.hpp \
@@ -141,6 +144,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/loop_libraries/library_softsusy.hpp \
 		$(DIR)/mathlink_utils.hpp \
 		$(DIR)/minimizer.hpp \
+		$(DIR)/minimizer_1d.hpp \
 		$(DIR)/mixings.hpp \
 		$(DIR)/model.hpp \
 		$(DIR)/multiindex.hpp \

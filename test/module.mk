@@ -77,6 +77,7 @@ TEST_SRC := \
 		$(DIR)/test_goldstones.cpp \
 		$(DIR)/test_gsl_vector.cpp \
 		$(DIR)/test_minimizer.cpp \
+		$(DIR)/test_minimizer_1d.cpp \
 		$(DIR)/test_namespace_collisions.cpp \
 		$(DIR)/test_mssm_twoloop_as.cpp \
 		$(DIR)/test_mssm_twoloop_mb.cpp \
