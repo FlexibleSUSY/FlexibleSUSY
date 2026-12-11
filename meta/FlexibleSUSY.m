@@ -1429,6 +1429,7 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
             slhaSoftSquaredMassesGetter = "",
             convertSoftSquaredMassesToSLHA = "",
             convertSfermionMixingsToSLHA = "",
+            convertFermionMixingsToSLHA = "",
             slhaFerimonMixingMatricesDef = "",
             slhaFerimonMixingMatricesGetters = "",
             slhaPoleMassGetters = "",
@@ -1446,6 +1447,7 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
            slhaSoftSquaredMassesGetter = WriteOut`CreateSLHASoftSquaredMassesGetters[];
            convertSoftSquaredMassesToSLHA = WriteOut`ConvertSoftSquaredMassesToSLHA[];
            convertSfermionMixingsToSLHA = WriteOut`ConvertSfermionMixingsToSLHA[];
+           convertFermionMixingsToSLHA = WriteOut`ConvertFermionMixingsToSLHA[];
            slhaFerimonMixingMatricesDef = WriteOut`CreateSLHAFermionMixingMatricesDef[];
            slhaFerimonMixingMatricesGetters = WriteOut`CreateSLHAFermionMixingMatricesGetters[];
            calculateCKMMatrix = WriteOut`CalculateCKMMatrix[];
@@ -1467,6 +1469,7 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
                             "@slhaSoftSquaredMassesGetter@"    -> IndentText[slhaSoftSquaredMassesGetter],
                             "@convertSoftSquaredMassesToSLHA@" -> IndentText[convertSoftSquaredMassesToSLHA],
                             "@convertSfermionMixingsToSLHA@"   -> IndentText[convertSfermionMixingsToSLHA],
+                            "@convertFermionMixingsToSLHA@"    -> IndentText[convertFermionMixingsToSLHA],
                             "@slhaPoleMassGetters@"            -> IndentText[slhaPoleMassGetters],
                             "@slhaPoleMixingMatrixGetters@"    -> IndentText[slhaPoleMixingMatrixGetters],
                             "@calculateCKMMatrix@"             -> IndentText[calculateCKMMatrix],

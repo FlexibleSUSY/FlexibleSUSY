@@ -78,6 +78,7 @@ void @ModelName@_slha::convert_to_slha()
    convert_trilinear_couplings_to_slha();
    convert_soft_squared_masses_to_slha();
    convert_sfermion_mixings_to_slha();
+   convert_fermion_mixings_to_slha();
 }
 
 /**
@@ -128,6 +129,16 @@ void @ModelName@_slha::convert_trilinear_couplings_to_slha()
 void @ModelName@_slha::convert_sfermion_mixings_to_slha()
 {
 @convertSfermionMixingsToSLHA@
+}
+
+/**
+ * Convert the mixing matrices of the quarks and charged leptons to the
+ * basis of the Yukawa couplings in SLHA convention, in which these are
+ * diagonal and non-negative
+ */
+void @ModelName@_slha::convert_fermion_mixings_to_slha()
+{
+@convertFermionMixingsToSLHA@
 }
 
 /**

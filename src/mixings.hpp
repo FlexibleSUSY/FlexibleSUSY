@@ -147,6 +147,45 @@ void convert_sfermion_mixings_to_slha(Eigen::MatrixBase<DerivedZ>& z,
    detail::assign_mixing(z, zc);
 }
 
+/**
+ * Rotates the mixing matrices of a Dirac fermion from the interaction
+ * basis of the model to the basis of the SLHA output, in which the
+ * Yukawa couplings are diagonal and non-negative.
+ *
+ * The mass matrix M is diagonalized as M = uL^T diag(m) uR, and the
+ * Yukawa coupling Y with M proportional to Y^T is converted to SLHA
+ * convention as Y = vR^T diag(y) vL (fs_svd).  In the basis of the
+ * SLHA Yukawa couplings the mass matrix is vL^* M vR^dagger, which
+ * is diagonalized by
+ *
+ *    uL -> uL * vL^dagger,   uR -> uR * vR^dagger
+ *
+ * If the Lagrangian relates the masses and the Yukawa couplings with
+ * a negative sign (e.g. M = -v Y^T / sqrt(2)), one of the converted
+ * matrices carries this sign.
+ *
+ * A real @p uL, @p uR (in models with real parameters, where the
+ * rotations are real) stays real.
+ *
+ * @param uL left-handed fermion mixing matrix (n x n)
+ * @param uR right-handed fermion mixing matrix (n x n)
+ * @param vL left-handed fermion mixing matrix in SLHA convention (n x n)
+ * @param vR right-handed fermion mixing matrix in SLHA convention (n x n)
+ */
+template <class DerivedUL, class DerivedUR, class DerivedL, class DerivedR>
+void convert_fermion_mixings_to_slha(Eigen::MatrixBase<DerivedUL>& uL,
+                                     Eigen::MatrixBase<DerivedUR>& uR,
+                                     const Eigen::MatrixBase<DerivedL>& vL,
+                                     const Eigen::MatrixBase<DerivedR>& vR)
+{
+   const Eigen::MatrixXcd uLc =
+      uL.template cast<std::complex<double>>() * vL.adjoint();
+   const Eigen::MatrixXcd uRc =
+      uR.template cast<std::complex<double>>() * vR.adjoint();
+   detail::assign_mixing(uL, uLc);
+   detail::assign_mixing(uR, uRc);
+}
+
 void convert_symmetric_fermion_mixings_to_slha(double&,
                                                Eigen::Matrix<double, 1, 1>&);
 

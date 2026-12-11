@@ -41,7 +41,9 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
   and soft masses are rotated to the super-CKM basis with `ZDL_slha`, `ZDR_slha`, ... (fermions
   f_L -> vL f_L, f_R -> vR^* f_R, e.g. `md2_slha = ZDR^* md2 ZDR^T`; SARAH's right-handed sfermion
   block in the basis (SdL, SdR) is `md2` itself). Everything written next to them must use the same
-  basis (sfermion mixings: z -> z diag(vL^dagger, vR^T), PR #802). To check an SLHA output, rebuild
+  basis (sfermion mixings: z -> z diag(vL^dagger, vR^T), PR #802; quark and charged-lepton mixings: uL -> uL vL^dagger,
+  uR -> uR vR^dagger, `convert_fermion_mixings_to_slha`, so that a negative sign of M = c Y^T, as for the up quarks of
+  `sarah/THDM-II`, ends up in the mixings). To check an SLHA output, rebuild
   Z^dagger m^2 Z from the mixing and MASS blocks at tree-level pole masses (`FlexibleSUSY[4] = [5] = 0`)
   and compare it with the soft-mass blocks; mixing matrices must be unitary including their `IM` blocks.
   Inputs in the super-CKM basis must be rotated with the same matrices: `SLHA[ZDL]` in a model file becomes

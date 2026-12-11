@@ -798,6 +798,57 @@ BOOST_AUTO_TEST_CASE(test_slha_sfermion_mixing_super_ckm_basis)
    BOOST_CHECK_EQUAL(Zr(1, 1), -0.6);
 }
 
+// The mixing matrices of a Dirac fermion are written in the basis of the
+// SLHA Yukawa coupling (diagonal, non-negative), also if the Lagrangian
+// gives M = -v Y^T/sqrt(2), as for the up quarks of FlexibleSUSY's THDM-II.
+BOOST_AUTO_TEST_CASE(test_slha_fermion_mixing_yukawa_basis)
+{
+   using C = std::complex<double>;
+   using M3 = Eigen::Matrix<C, 3, 3>;
+
+   M3 Y;
+   // clang-format off
+   Y << C(1e-5, 2e-6), C(3e-4, -1e-4), C(2e-3),
+        C(-2e-5),      C(4e-3, 1e-3),  C(4e-2, -1e-2),
+        C(8e-6, 1e-6), C(1e-4),        C(0.95, 0.05);
+   // clang-format on
+
+   for (const double c : {174., -174.}) {
+      // mass matrix M = c Y^T, diagonalized as M = uL^T diag(m) uR
+      const M3 mass_matrix = c * Y.transpose();
+      Eigen::Array<double, 3, 1> m;
+      M3 uL, uR;
+      fs_svd(mass_matrix, m, uL, uR);
+
+      // SLHA Yukawa coupling Y = vR^T diag(y) vL
+      Eigen::Array<double, 3, 1> y;
+      M3 vL, vR;
+      fs_svd(Y, y, vR, vL);
+
+      convert_fermion_mixings_to_slha(uL, uR, vL, vR);
+
+      // mass matrix rebuilt from the converted mixings: c diag(y)
+      const M3 rebuilt = uL.transpose() * m.matrix().asDiagonal() * uR;
+      for (int i = 0; i < 3; i++) {
+         for (int k = 0; k < 3; k++) {
+            BOOST_CHECK_SMALL(
+               std::abs(rebuilt(i, k) - (i == k ? C(c * y(i)) : C(0.))),
+               1e-12 * std::abs(c));
+         }
+      }
+   }
+
+   // real mixing matrices with real rotations stay real
+   Eigen::Matrix<double, 1, 1> uLr, uRr, minus_one;
+   uLr << 1.;
+   uRr << 1.;
+   minus_one << -1.;
+   convert_fermion_mixings_to_slha(
+      uLr, uRr, Eigen::Matrix<double, 1, 1>::Identity(), minus_one);
+   BOOST_CHECK_EQUAL(uLr(0, 0), 1.);
+   BOOST_CHECK_EQUAL(uRr(0, 0), -1.);
+}
+
 template<int N>
 void convert_symmetric_fermion_mixings_to_slha_forloop(
    Eigen::Array<double, N, 1>& m,
