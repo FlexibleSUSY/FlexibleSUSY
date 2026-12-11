@@ -57,6 +57,13 @@ make -j4                               # runs the meta code, then compiles
   Because of this, a generated file that you patched by hand for an experiment is
   overwritten by the next `make` after any change to `meta/` or `templates/` (even a
   comment). Let the code generation run first, then patch.
+- **Compiling without regenerating after a meta change:** when a change of `meta/` or `templates/`
+  doesn't concern a model (or its regeneration can wait), `make ENABLE_META=no ...` compiles the
+  existing generated code for that one call, as `--disable-meta` would, without reconfiguring (the
+  progress counter in `config/Makefile.in` runs make this way too). It also leaves out the
+  Mathematica tests and the Mathematica-generated test sources. To skip one model permanently,
+  `touch models/<M>/00_DELETE_ME_TO_RERUN_METACODE`; the generated sources depend on the stamp
+  order-only, so nothing is recompiled. Either way the model's code doesn't contain the change.
 - **Run times:** code generation takes minutes per model, and longer for large models.
   The slowest steps are usually the vertices, decays, `BrLTo3L` and unitarity.
 - **`make -n` isn't a safe dry run:** it can still trigger the meta code, because the

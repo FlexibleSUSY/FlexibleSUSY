@@ -619,6 +619,25 @@ Warning: Please make sure all C++ source files of your model are
 available in the model directory ``models/<model>/``.  Otherwise the
 compilation will fail.
 
+The C++ code of a model is regenerated whenever a file in ``meta/`` or
+``templates/`` is newer than the model's code, even after a change that
+doesn't concern the model.  To compile the existing code once, without
+reconfiguring, pass ``ENABLE_META=no`` to make:
+
+.. code-block:: shell
+
+    make ENABLE_META=no
+
+To skip the regeneration of a single model until the next change, mark
+its code as up to date:
+
+.. code-block:: shell
+
+    touch models/<model>/00_DELETE_ME_TO_RERUN_METACODE
+
+In both cases the compiled code doesn't contain the changes of
+``meta/`` and ``templates/``.
+
 
 Exporting the generated source code
 -----------------------------------
