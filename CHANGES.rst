@@ -377,6 +377,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The tree-level branching ratios of lepton
+  decays into three leptons of the same flavour (``BrLTo3L`` with
+  loop level 0, e.g. ``BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 0]`` for
+  mu -> 3e) were 4 times too large.  Decays into leptons of different
+  flavours and the one-loop branching ratios (loop level 1) were
+  correct.
+
 * [commit XXXXXXXXX]: In the C++ interface, the parameter classes of
   a model (``<Model>_susy_parameters``, ``<Model>_soft_parameters`` and
   so the model class) reported 0 from ``get_number_of_parameters()``
