@@ -46,6 +46,7 @@ struct VG {
    static constexpr auto massless = true;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -61,6 +62,7 @@ struct gG {
    static constexpr auto massless = true;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -76,6 +78,7 @@ struct Hp {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 1;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
@@ -91,6 +94,7 @@ struct Fv {
    static constexpr auto massless = true;
    static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = 0;
@@ -106,6 +110,7 @@ struct Ah {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 1;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -121,6 +126,7 @@ struct hh {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -136,6 +142,7 @@ struct VP {
    static constexpr auto massless = true;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -151,6 +158,7 @@ struct VZ {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -166,6 +174,7 @@ struct gP {
    static constexpr auto massless = true;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -181,6 +190,7 @@ struct gZ {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -196,6 +206,7 @@ struct gWp {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
@@ -211,6 +222,7 @@ struct gWpC {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = -1;
@@ -226,6 +238,7 @@ struct Fd {
    static constexpr auto massless = false;
    static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = -0.3333333333333333;
@@ -241,6 +254,7 @@ struct Fu {
    static constexpr auto massless = false;
    static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = 0.6666666666666666;
@@ -256,6 +270,7 @@ struct Fe {
    static constexpr auto massless = false;
    static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = -1;
@@ -271,6 +286,7 @@ struct VWp {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
@@ -289,51 +305,6 @@ using vectors = type_list<VG, VP, VZ, VWp>;
 using ghosts = type_list<gG, gP, gZ, gWp, gWpC>;
 
 } // namespace standard_model_cxx_diagrams::fields
-
-namespace cxx_diagrams::fields{
-
-// Fields that are their own Lorentz conjugates.
-template<> struct conj<standard_model_cxx_diagrams::fields::VG> { using type = standard_model_cxx_diagrams::fields::VG; };
-template<> struct conj<standard_model_cxx_diagrams::fields::Ah> { using type = standard_model_cxx_diagrams::fields::Ah; };
-template<> struct conj<standard_model_cxx_diagrams::fields::hh> { using type = standard_model_cxx_diagrams::fields::hh; };
-template<> struct conj<standard_model_cxx_diagrams::fields::VP> { using type = standard_model_cxx_diagrams::fields::VP; };
-template<> struct conj<standard_model_cxx_diagrams::fields::VZ> { using type = standard_model_cxx_diagrams::fields::VZ; };
-
-template<>
-struct is_vector<flexiblesusy::standard_model_cxx_diagrams::fields::VG > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gG > : public std::true_type {};
-template<>
-struct is_scalar<flexiblesusy::standard_model_cxx_diagrams::fields::Hp > : public std::true_type {};
-template<>
-struct is_fermion<flexiblesusy::standard_model_cxx_diagrams::fields::Fv > : public std::true_type {};
-template<>
-struct is_scalar<flexiblesusy::standard_model_cxx_diagrams::fields::Ah > : public std::true_type {};
-template<>
-struct is_scalar<flexiblesusy::standard_model_cxx_diagrams::fields::hh > : public std::true_type {};
-template<>
-struct is_vector<flexiblesusy::standard_model_cxx_diagrams::fields::VP > : public std::true_type {};
-template<>
-struct is_vector<flexiblesusy::standard_model_cxx_diagrams::fields::VZ > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gP > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gZ > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gWp > : public std::true_type {};
-template<>
-struct is_ghost<flexiblesusy::standard_model_cxx_diagrams::fields::gWpC > : public std::true_type {};
-template<>
-struct is_fermion<flexiblesusy::standard_model_cxx_diagrams::fields::Fd > : public std::true_type {};
-template<>
-struct is_fermion<flexiblesusy::standard_model_cxx_diagrams::fields::Fu > : public std::true_type {};
-template<>
-struct is_fermion<flexiblesusy::standard_model_cxx_diagrams::fields::Fe > : public std::true_type {};
-template<>
-struct is_vector<flexiblesusy::standard_model_cxx_diagrams::fields::VWp > : public std::true_type {};
-
-
-} // namespace cxx_diagrams::fields
 
 } // namespace flexiblesusy
 

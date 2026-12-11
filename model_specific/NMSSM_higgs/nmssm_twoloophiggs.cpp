@@ -47,7 +47,8 @@ Eigen::Matrix<double, 3, 1> tadpole_higgs_2loop_at_as_nmssm(
 
    Eigen::Matrix<double, 3, 1> result;
    result.head<2>() = t_mssm;
-   // rescale T1 to get TS
+   // rescale T1 to get TS: at O(at as) the potential depends on S only
+   // through mu_eff H_d (stop mixing), so vS^2 TS = vd^2 T1
    result(2) = t_mssm(0) * sqr(vd/vs);
 
    return result;
@@ -69,8 +70,9 @@ Eigen::Matrix<double, 3, 1> tadpole_higgs_2loop_ab_as_nmssm(
 
    Eigen::Matrix<double, 3, 1> result;
    result.head<2>() = t_mssm;
-   // rescale T1 to get TS
-   result(2) = t_mssm(0) * sqr(vu/vs);
+   // rescale T2 to get TS: at O(ab as) the potential depends on S only
+   // through mu_eff H_u (sbottom mixing), so vS^2 TS = vu^2 T2
+   result(2) = t_mssm(1) * sqr(vu / vs);
 
    return result;
 }

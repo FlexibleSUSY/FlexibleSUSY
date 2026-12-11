@@ -48,6 +48,10 @@ LIB@CLASSNAME@_CXXQFT_VERTICES_SRC ?= ''
 		$(DIR)/@CLASSNAME@_plot_rgflow.gnuplot \
 		$(DIR)/@CLASSNAME@_plot_spectrum.gnuplot
 
+# list of the vertices in cxx_qft/, read by meta tests (not exported)
+@CLASSNAME@_CXXQFT_CREATED_VERTICES := \
+		$(DIR)/cxx_qft/@CLASSNAME@_created_vertices.m
+
 @CLASSNAME@_TARBALL := \
 		$(MODNAME).tar.gz
 
@@ -129,9 +133,6 @@ LIB@CLASSNAME@_CXXQFT_HDR := \
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
 -include $(DIR)/two_scale.mk
-endif
-ifneq ($(findstring lattice,$(SOLVERS)),)
--include $(DIR)/lattice.mk
 endif
 ifneq ($(findstring semi_analytic,$(SOLVERS)),)
 -include $(DIR)/semi_analytic.mk
@@ -258,6 +259,7 @@ clean-$(MODNAME)-src:
 		$(Q)-rm -f $(METACODE_STAMP_@CLASSNAME@)
 		$(Q)-rm -f $(@CLASSNAME@_INCLUDE_MK)
 		$(Q)-rm -f $(@CLASSNAME@_CXXQFT_VERTICES_MK)
+		$(Q)-rm -f $(@CLASSNAME@_CXXQFT_CREATED_VERTICES)
 		$(Q)-rm -f $(@CLASSNAME@_SLHA_INPUT)
 		$(Q)-rm -f $(@CLASSNAME@_REFERENCES)
 		$(Q)-rm -f $(@CLASSNAME@_GNUPLOT)
@@ -303,7 +305,7 @@ run-metacode-$(MODNAME): $(METACODE_STAMP_@CLASSNAME@)
 ifeq ($(ENABLE_META),yes)
 $(METACODE_STAMP_@CLASSNAME@): $(DIR)/start.m $(DIR)/FlexibleSUSY.m $(META_SRC) $(TEMPLATES) $(SARAH_MODEL_FILES_@CLASSNAME@)
 		@$(MSG_NO_PROGRESS)
-		$(Q)printf "%s" "Get[\"$<\"]; Quit[]" | "$(MATH)" || (echo "Error: The code generation failed!"; exit 1)
+		$(Q)$(RUN_MATHEMATICA) "$(MATH)" "$<" || (echo "Error: The code generation failed!"; exit 1)
 		@touch "$(METACODE_STAMP_@CLASSNAME@)"
 		@echo "Note: to regenerate @CLASSNAME@ source files," \
 		      "please remove the file "
@@ -327,6 +329,7 @@ $(LL@CLASSNAME@_OBJ) $(LL@CLASSNAME@_LIB): \
 
 $(LIB@CLASSNAME@): $(LIB@CLASSNAME@_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 
 $(DIR)/%.x: $(DIR)/%.o $(LIB@CLASSNAME@) $(MOD@CLASSNAME@_LIB) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)

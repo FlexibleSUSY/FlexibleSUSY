@@ -27,7 +27,6 @@ BeginPackage["Vertices`", {
     "SelfEnergies`",
     "Parameters`",
     "TreeMasses`",
-    "LatticeUtils`",
     "Utils`"}
 ]
 
@@ -35,6 +34,10 @@ VertexRules::usage;
 ToCpPattern::usage="ToCpPattern[cp] converts field indices inside cp to patterns, e.g. ToCpPattern[Cp[bar[UFd[{gO1}]], Sd[{gI1}], Glu[{1}]][PL]] === Cp[bar[UFd[{gO1_}]], Sd[{gI1_}], Glu[{1}]][PL].";
 ToCp::usage="ToCp[cpPattern] converts field index patterns inside cpPattern to symbols, e.g. ToCp@Cp[bar[UFd[{gO1_}]], Sd[{gI1_}], Glu[{1}]][PL] === Cp[bar[UFd[{gO1}]], Sd[{gI1}], Glu[{1}]][PL].";
 FieldIndexList::usage;
+FixDiagonalization::usage="FixDiagonalization[massMatrices] replaces the mixing matrix z of each
+Majorana mass matrix TreeMasses`FSMassMatrix[m, f, z] by {z, z}, as such a matrix is diagonalized
+as m = z^T diag z (SARAH's specification doesn't distinguish it from a hermitian matrix).  The
+result is the form of the mass matrices that VertexRules expects.";
 SortCp::usage="SortCp[cp] sorts fields in cp into SARAH internal order.";
 SortCps::usage="SortCps[nPointFunctions] sorts all SARAH`Cp[] and SARAH`Cp[][] in nPointFunctions.";
 EnforceCpColorStructures::usage;
@@ -79,6 +82,71 @@ SarahDummyIndexQ::usage="Checks if an index is a dummy index. Returns True for i
 SortFieldsInCp::usage="";
 
 Begin["`Private`"]
+
+FixDiagonalization[fsMassMatrices_List] := FixDiagonalization/@fsMassMatrices;
+
+(*
+   Diagonalization conventions of SARAH:
+
+      SVD: m = u^T diag v,
+	where u and v are the 1st and the 2nd mixing matrices from
+	DEFINITION[_][MatterSector]
+
+      hermitian: m = z^dagger diag z
+
+   According to the SARAH documentation, the specification of the
+   neutraliino mass matrix is indistinguishable from that of a
+   hermitian matrix even though it must be diagonalized as
+
+      symmetric: m = u^T diag u
+
+   This leads to the following amendment:
+ *)
+FixDiagonalization[TreeMasses`FSMassMatrix[m_, f_, z_Symbol]?MajoranaMassMatrixQ] :=
+    TreeMasses`FSMassMatrix[m, f, {z, z}];
+
+FixDiagonalization[m_TreeMasses`FSMassMatrix] := m;
+
+MajoranaMassMatrixQ[TreeMasses`FSMassMatrix[_?MatrixQ, _, _]?MajoranaMassQ] := True;
+
+MajoranaMassMatrixQ[_TreeMasses`FSMassMatrix] := False;
+
+MajoranaMassQ[TreeMasses`FSMassMatrix[_, _?MajoranaQ, _]] := True;
+
+MajoranaMassQ[_TreeMasses`FSMassMatrix] := False;
+
+MajoranaQ[field_] := MemberQ[SARAH`MajoranaPart, field];
+
+SingleCase[args__] := Module[{
+	cases = Cases[args]
+    },
+    Assert[Length[cases] === 1];
+    First[cases]
+];
+
+SetAttributes[Done, HoldFirst];
+
+Done[exp_, msg__] := Module[{
+	result,
+	time
+    },
+    WriteString["stdout", msg];
+    result = Timing[exp];
+    If[(time = Round[First[result] 1*^3]) === 0,
+       time = ToString[Round[First[result] 1*^6]] <> " us",
+       time = ToString[time] <> " ms"];
+    WriteString["stdout", time];
+    Last[result]
+];
+
+SetAttributes[DoneLn, HoldFirst];
+
+DoneLn[exp_, msg__] := Module[{
+	result = Done[exp, msg]
+    },
+    WriteString["stdout", "\n"];
+    result
+];
 
 LoadVerticesIfNecessary[] :=
    If[Head[SARAH`VertexList3] === Symbol || Length[SARAH`VertexList3] === 0,

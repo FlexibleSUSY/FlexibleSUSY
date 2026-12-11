@@ -18,11 +18,15 @@
 
 #include "spectrum_generator_settings.hpp"
 #include "error.hpp"
+#include "logger.hpp"
 #include "string_format.hpp"
 
 #include <cmath>
 #include <iostream>
+#include <mutex>
+#include <set>
 #include <string>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -396,6 +400,55 @@ Threshold_corrections Spectrum_generator_settings::get_threshold_corrections() c
 void Spectrum_generator_settings::set_threshold_corrections(const Threshold_corrections& tc)
 {
    set(threshold_corrections, tc.get());
+}
+
+/**
+ * Returns warnings about combinations of settings that are allowed but
+ * inconsistent.
+ *
+ * The pole mass loop order (FlexibleSUSY[4]) and the EWSB loop order
+ * (FlexibleSUSY[5]) should be equal: the pole masses are calculated at
+ * the loop-corrected minimum of the potential, so the tadpoles of the
+ * EWSB conditions must be of the same order as the self-energies,
+ * otherwise e.g. the Goldstone bosons don't stay massless at that order.
+ */
+std::vector<std::string>
+get_inconsistency_warnings(const Spectrum_generator_settings& settings)
+{
+   std::vector<std::string> warnings;
+
+   const auto pole_order = static_cast<int>(
+      settings.get(Spectrum_generator_settings::pole_mass_loop_order));
+   const auto ewsb_order = static_cast<int>(
+      settings.get(Spectrum_generator_settings::ewsb_loop_order));
+
+   if (pole_order != ewsb_order) {
+      warnings.push_back(
+         "the pole mass loop order (FlexibleSUSY[4] = " +
+         std::to_string(pole_order) +
+         ") differs from the EWSB loop order (FlexibleSUSY[5] = " +
+         std::to_string(ewsb_order) +
+         "): the pole masses are then calculated with tadpoles and "
+         "self-energies of different "
+         "orders, which is inconsistent.  Set both to the same value.");
+   }
+
+   return warnings;
+}
+
+void warn_about_inconsistent_settings(
+   const Spectrum_generator_settings& settings)
+{
+   static std::mutex mutex;
+   static std::set<std::string> warned;
+
+   const std::scoped_lock lock(mutex);
+
+   for (const auto& w : get_inconsistency_warnings(settings)) {
+      if (warned.insert(w).second) {
+         WARNING("Warning: " << w);
+      }
+   }
 }
 
 std::ostream& operator<<(std::ostream& ostr, const Spectrum_generator_settings& sgs)

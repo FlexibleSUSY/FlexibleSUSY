@@ -121,3 +121,18 @@ BOOST_AUTO_TEST_CASE( test_custom_precision )
    check_close(rge.display(), ToDoubleVector(eig.get()), 1e-12);
    BOOST_CHECK_EQUAL(rge.displayMu(), eig.get_scale());
 }
+
+BOOST_AUTO_TEST_CASE(test_reset_keeps_number_of_parameters)
+{
+   Eigen_model model;
+   model.set_loops(2);
+   model.set_thresholds(1);
+
+   model.reset();
+
+   BOOST_CHECK_EQUAL(model.get_number_of_parameters(), 10);
+   BOOST_CHECK_EQUAL(model.get_number_of_parameters(), model.get().size());
+   BOOST_CHECK_EQUAL(model.get_loops(), 0);
+   BOOST_CHECK_EQUAL(model.get_thresholds(), 0);
+   BOOST_CHECK_EQUAL(model.get_scale(), 0.);
+}

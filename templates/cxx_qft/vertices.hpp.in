@@ -99,13 +99,21 @@ struct context_base;
 
 namespace detail {
 @CXXDiagrams_VertexPrototypes@
-
-cxx_diagrams::ChiralVertex unit_charge(const context_base& context);
 } // namespace detail
 
+/**
+ * Returns the unit charge e from the photon-electron vertex of the
+ * first generation (lowest indices).  It is positive if the covariant
+ * derivative is D = d + i Q e A, as in SARAH.  The meta code creates
+ * this vertex for every model (CXXDiagrams`UnitChargeVertex[]).
+ */
 inline double unit_charge(const context_base& context)
 {
-   return -(detail::unit_charge(context).left().real() /
+   using UnitChargeVertex = Vertex<fields::Photon,
+                                   typename fields::bar<fields::Electron>::type,
+                                   fields::Electron>;
+   return -(UnitChargeVertex::evaluate(UnitChargeVertex::index_bounds.lower,
+                                       context).left().real() /
             fields::Electron::electricCharge);
 }
 

@@ -422,4 +422,97 @@ TestEquality[subFreePhases, {Sign[m12]}];
 TestEquality[Sort[Rule[#[[1]],Expand[#[[2]]]]& /@ subSolution],
              Sort[Rule[#[[1]],Expand[#[[2]]]]& /@ {m12 -> Sign[m12] Sqrt[-(m0^2 + x)], AzeroSqr -> -(m0^2 + y)}]];
 
+Print["testing sign inputs of numerically solved EWSB output parameters ..."];
+
+Parameters`SetInputParameters[{m12, Sign[vS], Sign[mu], LambdaInput}];
+
+(* no analytic solution: Sign[vS] is imposed numerically, kappa and m0Sq have no sign input *)
+TestEquality[EWSB`GetNumericalSignInputs[{kappa, vS, m0Sq}, {}, {}], {{2, Sign[vS]}}];
+(* analytic solution: the signs are handled through the free phases *)
+TestEquality[EWSB`GetNumericalSignInputs[{kappa, vS, m0Sq}, {vS -> 1, kappa -> 1, m0Sq -> 1}, {Sign[vS]}], {}];
+TestEquality[EWSB`GetNumericalSignInputs[{BMu, mu}, {}, {}], {{2, Sign[mu]}}];
+(* Sign[p] that is not an input parameter *)
+TestEquality[EWSB`GetNumericalSignInputs[{kappa, vS2, m0Sq}, {}, {}], {}];
+
+TestEquality[EWSB`ImposeSignInputsOnInitialGuess[{{2, Sign[vS]}}],
+             "x_init[1] = Sign(INPUT(SignvS))*Abs(x_init[1]);\n"];
+TestEquality[EWSB`ImposeSignInputsOnInitialGuess[{}], ""];
+TestEquality[EWSB`CheckSignsOfEWSBSolution[{}], ""];
+With[{code = EWSB`CheckSignsOfEWSBSolution[{{2, Sign[vS]}, {3, Sign[mu]}}]},
+     TestEquality[StringContainsQ[code, "Sign(INPUT(SignvS))*solution(1) < 0 ||"], True];
+     TestEquality[StringContainsQ[code, "Sign(INPUT(Signmu))*solution(2) < 0) {"], True];
+     TestEquality[StringContainsQ[code, "status = EWSB_solver::FAIL;"], True];
+];
+
+Print["testing the numerical check of user-defined EWSB solutions ..."];
+
+SeedRandom[42];
+
+(* MSSM-like tree-level equations with tadpoles *)
+chkEqs = {
+   mHd2 vd + \[Mu]^2 vd - B[\[Mu]] vu + g2^2 (vd^2 - vu^2) vd/8 - tadpole[1],
+   mHu2 vu + \[Mu]^2 vu - B[\[Mu]] vd - g2^2 (vd^2 - vu^2) vu/8 - tadpole[2]
+};
+
+(* sequential solution: B[mu] uses the new mu *)
+chkSol = {
+   \[Mu] -> Sign[\[Mu]] Sqrt[(mHd2 vd^2 - mHu2 vu^2 + g2^2 (vd^2 - vu^2) (vd^2 + vu^2)/8 - vd tadpole[1] + vu tadpole[2])/(vu^2 - vd^2)],
+   B[\[Mu]] -> (mHd2 vd + \[Mu]^2 vd + g2^2 (vd^2 - vu^2) vd/8 - tadpole[1])/vu
+};
+
+chk = EWSB`CheckEWSBSolution[chkEqs, chkSol, {}, {\[Mu], B[\[Mu]]}];
+TestEquality[chk[[1]], True];
+
+(* wrong sign of a tadpole *)
+chk = EWSB`CheckEWSBSolution[chkEqs, chkSol /. (B[\[Mu]] -> e_) :> (B[\[Mu]] -> (e /. tadpole[1] -> -tadpole[1])), {}, {\[Mu], B[\[Mu]]}];
+TestEquality[chk[[1]], False];
+
+(* wrong normalization of a gauge coupling *)
+chk = EWSB`CheckEWSBSolution[chkEqs, chkSol /. g2 -> Sqrt[3/5] g2, {}, {\[Mu], B[\[Mu]]}];
+TestEquality[chk[[1]], False];
+
+(* EWSB substitutions with a parameter fixed by them: vd, vu from tan(beta) *)
+chkSubs = {vd -> v Cos[ArcTan[TanBeta]], vu -> v Sin[ArcTan[TanBeta]]};
+chk = EWSB`CheckEWSBSolution[chkEqs /. mHu2 -> mHu2 + 0 TanBeta,
+                             {mHd2 -> (B[\[Mu]] vu - \[Mu]^2 vd - g2^2 (vd^2 - vu^2) vd/8 + tadpole[1])/vd,
+                              mHu2 -> (B[\[Mu]] vd - \[Mu]^2 vu + g2^2 (vd^2 - vu^2) vu/8 + tadpole[2])/vu},
+                             chkSubs, {mHd2, mHu2}];
+TestEquality[chk[[1]], True];
+
+(* a solution that can't be evaluated *)
+chk = EWSB`CheckEWSBSolution[chkEqs, {\[Mu] -> Which[n == 1, mHd2], B[\[Mu]] -> mHu2}, {}, {\[Mu], B[\[Mu]]}];
+TestEquality[chk[[1]], Indeterminate];
+
+Print["testing the signed roots of user-defined EWSB solutions ..."];
+
+Parameters`SetModelParameters[{\[Mu], B[\[Mu]], \[Lambda], vS, vd, mHd2}];
+Parameters`SetRealParameters[{\[Mu], B[\[Mu]]}];
+
+(* SMSSM-like: mu = c + Sign[mu] k Sqrt[X], X depends on the other output B[mu] *)
+userSolution = {
+   B[\[Mu]] -> mHd2 vd,
+   \[Mu] -> (-20 Sqrt[2] vd vS \[Lambda] + Sign[\[Mu]] Sqrt[400 vd^2 vS^2 \[Lambda]^2 - 160 vd (mHd2 vd - B[\[Mu]])])/(80 vd)
+};
+
+signedRoots = EWSB`FindSignedRootsInSolution[userSolution, {\[Mu], B[\[Mu]]}];
+
+TestEquality[Length[signedRoots], 1];
+TestEquality[signedRoots[[1,1]], Sign[\[Mu]]];
+TestEquality[Simplify[signedRoots[[1,2]] + \[Lambda] vS/(2 Sqrt[2])], 0];
+TestEquality[Simplify[signedRoots[[1,3]] - 1/(80 vd)], 0];
+TestEquality[EWSB`GetFreePhaseSymbol /@ signedRoots, {Sign[\[Mu]]}];
+
+(* CMSSM-like: c = 0 *)
+signedRoots = EWSB`FindSignedRootsInSolution[{\[Mu] -> Sign[\[Mu]] Sqrt[mHd2 - B[\[Mu]]]}, {\[Mu], B[\[Mu]]}];
+TestEquality[signedRoots, {EWSB`SignedRoot[Sign[\[Mu]], 0, 1]}];
+
+(* no Sign[]: nothing to impose *)
+TestEquality[EWSB`FindSignedRootsInSolution[{\[Mu] -> mHd2 - B[\[Mu]]}, {\[Mu], B[\[Mu]]}], {}];
+
+(* offset depends on an EWSB output parameter: not imposed (warning) *)
+TestEquality[EWSB`FindSignedRootsInSolution[{\[Mu] -> B[\[Mu]] + Sign[\[Mu]] Sqrt[mHd2]}, {\[Mu], B[\[Mu]]}], {}];
+
+(* Sign[] not multiplying a square root: not imposed (warning) *)
+TestEquality[EWSB`FindSignedRootsInSolution[{\[Mu] -> Sign[\[Mu]] mHd2}, {\[Mu], B[\[Mu]]}], {}];
+
 PrintTestSummary[];

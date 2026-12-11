@@ -72,6 +72,35 @@ Higgs bosons and the squarks in SARAH's MSSM:
 
 A shorter list makes the code generation and compilation faster.
 
+Which decay channels are generated
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For each decaying particle, the code generation considers all 2-body
+final states that conserve electric charge, colour and the exact global
+symmetries of the model (e.g. R-parity), and leaves out those whose
+width vanishes at every order:
+
+- final states with Goldstone bosons or ghosts, and decays into the
+  decaying particle itself;
+- a scalar into another scalar and a massless vector (photon or gluon),
+  e.g. :math:`H \to h \gamma`, which is forbidden by gauge invariance
+  and angular momentum (the decay into a massive vector, such as
+  :math:`H \to A Z`, is kept);
+- a scalar into a massless fermion and antifermion that exist in one
+  chirality only, e.g. :math:`h \to \nu \bar\nu` in the SM: their
+  helicities add up to :math:`\pm 1`, which a spin-0 particle can't
+  provide;
+- in models with separate CP-even and CP-odd scalars, scalar decays that
+  violate CP, such as :math:`h \to h A`, :math:`A \to A A` or
+  :math:`h \to h Z`, unless the model has a tree-level vertex for them.
+
+During the code generation, each remaining channel prints a status:
+``Done.``, ``No diagrams.`` if the model has no tree-level or 1-loop
+diagram for it (e.g. :math:`h \to \nu \nu` without lepton-number
+violation), or ``Left out.`` for loop-induced decays into two different
+colour octets, which aren't supported yet.  A channel with ``No
+diagrams.`` doesn't appear in the ``DECAY`` blocks.
+
 Configuration
 +++++++++++++
 
@@ -83,10 +112,10 @@ __ https://github.com/FlexibleSUSY/FlexibleSUSY/tree/development#support-for-alt
 
 Higgs-physics constraints from HiggsTools (HiggsBounds and HiggsSignals) and from Lilith are optional.
 They need FlexibleSUSY to be configured with them, see
-`HiggsTools support`__ and `Lilith support`__ in the README.
+`HiggsTools support`__ and `Lilith support`_ in the README.
 
 __ https://github.com/FlexibleSUSY/FlexibleSUSY/tree/development#higgstools-support
-__ https://github.com/FlexibleSUSY/FlexibleSUSY/tree/development#lilith-support
+.. _Lilith support: https://github.com/FlexibleSUSY/FlexibleSUSY/tree/development#lilith-support
 
 Runtime options
 +++++++++++++++
@@ -157,8 +186,15 @@ The entries are:
    The results are printed in the blocks ``HIGGSBOUNDS`` and ``HIGGSSIGNALS``.
    The HiggsBounds and HiggsSignals datasets are given on the command line with
    ``--higgsbounds-dataset=<directory>`` and ``--higgssignals-dataset=<directory>``.
+   Decays of a neutral Higgs boson into other neutral Higgs bosons (e.g. H → h h,
+   h → a a) or into one of them and a Z boson (e.g. A → Z H) are passed to HiggsTools
+   as partial widths, so that the searches for these processes apply.  Decays into
+   other BSM particles are passed as undetected.
 #. Call Lilith (0 = no, 1 = yes; default 0).
    The Lilith database is given on the command line with ``--lilith-db=<file>``.
+   The results are printed in the block ``LILITH``.  CP-even Higgs bosons are passed
+   to Lilith in its precision ``BEST-QCD``, CP-odd ones and all neutral Higgs bosons
+   of CP-violating models in ``LO``; see `Lilith support`_ in the README.
 #. Use the Higgs mixing matrices of the pole masses instead of the tree-level ones
    in the decays (0 = no, 1 = yes; default 1).
    With 1, the mixing matrices that diagonalize the loop-corrected Higgs mass
@@ -168,8 +204,14 @@ Entries 2 to 4 and 9 influence only the calculation of Higgs decays.
 
 The loop library used by the decays is selected by entry 31 of the block
 ``FlexibleSUSY``.
-Decays are only calculated with 1 (COLLIER) or 2 (LoopTools); with the other
-loop libraries they are skipped.
+The loop-induced decays (e.g. :math:`h \to \gamma\gamma`, :math:`h \to g g`,
+:math:`h \to Z\gamma`) are only calculated with 1 (COLLIER) or 2 (LoopTools).
+With the other loop libraries, or if FlexibleSUSY was configured without
+COLLIER and LoopTools, all other decays are calculated, ``DCINFO`` contains a
+warning, and the outputs that need the loop-induced decays are skipped: the
+``EFFHIGGSCOUPLINGS`` block, the normalized effective couplings
+(``FlexibleDecay[6]``), HiggsTools (``FlexibleDecay[7]``) and Lilith
+(``FlexibleDecay[8]``).
 For example:
 
 .. code-block::

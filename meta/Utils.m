@@ -140,6 +140,11 @@ argument, might be printed twice.";
 
 PrintHeadline::usage = "Print fancy head line";
 
+LaunchSubkernels::usage = "LaunchSubkernels[step_String] launches the
+parallel subkernels for the code generation step `step` and returns True
+if at least one could be started.  Otherwise it prints one warning that
+`step` runs sequentially and returns False.";
+
 PrintAndReturn::usage = "Print result and return it";
 
 AssertWithMessage::usage = "AssertWithMessage[assertion_, message_String]:
@@ -435,6 +440,28 @@ Module[{up, down, all, usageString, infoString, simplify},
 ];
 MakeUnknownInputDefinition@MakeUnknownInputDefinition;
 MakeUnknownInputDefinition // Protect;
+
+(* The subkernels of all running Wolfram kernels share a licence pool
+   ($MaxLicenseSubprocesses).  If none is free, LaunchKernels[] returns {}
+   and each subkernel that failed prints a licence error ("license ...
+   has expired", "Invalid password") directly to the terminal, which
+   Quiet can't suppress; ParallelMap would then run sequentially with
+   only a ParallelMap::nopar message.  Explain this once and let the
+   caller take its sequential branch instead. *)
+LaunchSubkernels[step_String] :=
+    (
+       Quiet[LaunchKernels[]];
+       If[$KernelCount > 0,
+          True,
+          FSFancyWarning["No Wolfram subkernel could be started (the ",
+                         $MaxLicenseSubprocesses, " subkernel licences are shared by all running ",
+                         "Wolfram kernels).  The licence errors above are harmless: ",
+                         step, " runs sequentially, which is slower but gives the same result."];
+          False
+       ]
+    );
+
+LaunchSubkernels // MakeUnknownInputDefinition;
 
 DynamicInclude[path_String] :=
 Module[{separatedQ, wildQ, files},
