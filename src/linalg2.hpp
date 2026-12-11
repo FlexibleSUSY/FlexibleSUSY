@@ -1555,6 +1555,38 @@ double calculate_dirac_singlet_mass(T value, std::complex<double>& phase)
    return std::abs(value);
 }
 
+/**
+ * Returns the largest deviation max_{ij} |a(i,j) - z_i b(i,j)| between
+ * the rows of two matrices, where the phase z_i (|z_i| = 1; a sign for
+ * real matrices) of each row is chosen to align row i of b with row i
+ * of a.  Used to compare a mixing matrix, whose rows (eigenvectors)
+ * have arbitrary phases, with the same matrix built from mixing angles.
+ *
+ * @param a matrix
+ * @param b matrix of the same dimensions
+ * @return largest deviation
+ */
+template <class DerivedA, class DerivedB>
+double max_deviation_up_to_row_phases(const Eigen::MatrixBase<DerivedA>& a,
+                                      const Eigen::MatrixBase<DerivedB>& b)
+{
+   const auto ac = a.template cast<std::complex<double>>().eval();
+   const auto bc = b.template cast<std::complex<double>>().eval();
+   double deviation = 0.;
+
+   for (Eigen::Index i = 0; i < ac.rows(); ++i) {
+      // overlap = sum_j conj(b(i,j)) a(i,j)
+      const std::complex<double> overlap = bc.row(i).dot(ac.row(i));
+      const double abs_overlap = std::abs(overlap);
+      const std::complex<double> phase =
+         abs_overlap > 0. ? overlap / abs_overlap : std::complex<double>(1.);
+      deviation = std::max(
+         deviation, (ac.row(i) - phase * bc.row(i)).cwiseAbs().maxCoeff());
+   }
+
+   return deviation;
+}
+
 } // namespace flexiblesusy
 
 #endif // LINALG2_H
