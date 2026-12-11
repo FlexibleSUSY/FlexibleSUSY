@@ -12,6 +12,8 @@ model_specific_SM_CXXQFT_VERTICES_MK := \
 LIB_model_specific_SM_CXXQFT_VERTICES_SRC ?= ''
 
 LIB_model_specific_SM_SRC := \
+		$(DIR)/decays/experimental_constraints.cpp \
+		$(DIR)/decays/lilith_interface.cpp \
 		$(DIR)/decays/standard_model_decays.cpp \
 		$(DIR)/decays/standard_model_decay_table.cpp \
 		$(DIR)/sm_fourloophiggs.cpp \
@@ -30,6 +32,8 @@ LIB_model_specific_SM_SRC := \
 LIB_model_specific_SM_SRC += $(LIB_model_specific_SM_CXXQFT_VERTICES_SRC)
 
 LIB_model_specific_SM_HDR := \
+		$(DIR)/decays/experimental_constraints.hpp \
+		$(DIR)/decays/lilith_interface.hpp \
 		$(DIR)/decays/standard_model_decays.hpp \
 		$(DIR)/decays/standard_model_decay_table.hpp \
 		$(DIR)/sm_fourloophiggs.hpp \
@@ -95,6 +99,17 @@ distclean::     distclean-$(MODNAME)
 
 $(LIB_model_specific_SM_DEP) $(LIB_model_specific_SM_OBJ): CPPFLAGS += $(GSLFLAGS) $(EIGENFLAGS) $(BOOSTFLAGS) -Imodel_specific/SM
 
+# interface to HiggsTools and Lilith (Python)
+$(DIR)/decays/experimental_constraints.d $(DIR)/decays/experimental_constraints.o \
+$(DIR)/decays/lilith_interface.d $(DIR)/decays/lilith_interface.o: \
+	CPPFLAGS += $(HIGGSTOOLSFLAGS) $(LILITHFLAGS) $(PYTHONFLAGS)
+
+# Lilith's root directory (LILITHFLAGS = -I<root>/lilith/c-api), from which
+# the Python module lilith is imported
+LILITH_DIR := $(patsubst -I%/lilith/c-api,%,$(filter -I%/lilith/c-api,$(LILITHFLAGS)))
+$(DIR)/decays/lilith_interface.d $(DIR)/decays/lilith_interface.o: \
+	CPPFLAGS += -DFLEXIBLESUSY_LILITH_DIR='"$(LILITH_DIR)"'
+
 ifneq (,$(findstring yes,$(ENABLE_LOOPTOOLS)$(ENABLE_FFLITE)))
 $(LIB_model_specific_SM_DEP) $(LIB_model_specific_SM_OBJ): CPPFLAGS += $(LOOPFUNCFLAGS)
 endif
@@ -103,7 +118,7 @@ ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIB_model_specific_SM): $(LIB_model_specific_SM_OBJ)
 		@$(MSG)
 		$(Q)rm -f $@
-		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(THREADLIBS)
+		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(HIGGSTOOLSLIBS) $(PYTHONLIBS) $(THREADLIBS)
 else
 $(LIB_model_specific_SM): $(LIB_model_specific_SM_OBJ)
 		@$(MSG)

@@ -2216,11 +2216,6 @@ check_higgstools() {
     else
         enable_higgstools=no
     fi
-    # libflexisusy uses code from model_specific/SM (also without
-    # HiggsTools).  MODULE_LIBEXT is known here (check_linking).  The
-    # absolute path is needed for shared libraries, which executables
-    # record by the path given on the link line.
-    HIGGSTOOLSLIBS="${HIGGSTOOLSLIBS:+$HIGGSTOOLSLIBS }$ABSBASEDIR/model_specific/SM/libmodel_specific_SM${MODULE_LIBEXT}"
 }
 
 check_python() {

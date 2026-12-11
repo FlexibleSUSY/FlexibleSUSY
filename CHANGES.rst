@@ -358,6 +358,17 @@ New features
   the tau EDM at a CMSSM point with M of a few hundred GeV); the quark
   EDMs don't.
 
+* The interface to HiggsTools and Lilith
+  (``decays/experimental_constraints.hpp``,
+  ``decays/lilith_interface.hpp``) has moved from the core library
+  ``libflexisusy`` to the SM library
+  ``model_specific/SM/libmodel_specific_SM``, which every model links.
+  Programs that don't calculate decays no longer need HiggsTools and
+  Python to link against ``libflexisusy``, also with shared libraries,
+  and ``flexiblesusy-config --higgstoolslibs`` (``HIGGSTOOLSLIBS``)
+  lists only HiggsTools again.  Own programs that call this interface
+  must link ``libmodel_specific_SM`` before ``libflexisusy``.
+
 Fixed bugs
 ----------
 
