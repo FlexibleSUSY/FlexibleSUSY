@@ -33,7 +33,7 @@ BOOST_AUTO_TEST_CASE( test_CNMSSM_ewsb_tree_level_solution )
 
    CNMSSM_ewsb_solver<Semi_analytic> ewsb_solver;
    ewsb_solver.set_loop_order(0);
-   ewsb_solver.set_semi_analytic_solutions(&solns);
+   ewsb_solver.set_semi_analytic_solutions(solns);
    model.set_ewsb_solver(
       std::make_shared<CNMSSM_ewsb_solver<Semi_analytic> >(ewsb_solver));
 
@@ -71,7 +71,7 @@ BOOST_AUTO_TEST_CASE( test_CNMSSM_ewsb_one_loop_solution )
 
    CNMSSM_ewsb_solver<Semi_analytic> ewsb_solver;
    ewsb_solver.set_loop_order(1);
-   ewsb_solver.set_semi_analytic_solutions(&solns);
+   ewsb_solver.set_semi_analytic_solutions(solns);
    model.set_ewsb_solver(
       std::make_shared<CNMSSM_ewsb_solver<Semi_analytic> >(ewsb_solver));
 
@@ -117,7 +117,7 @@ BOOST_AUTO_TEST_CASE( test_CNMSSM_ewsb_two_loop_solution )
 
    CNMSSM_ewsb_solver<Semi_analytic> ewsb_solver;
    ewsb_solver.set_loop_order(2);
-   ewsb_solver.set_semi_analytic_solutions(&solns);
+   ewsb_solver.set_semi_analytic_solutions(solns);
    model.set_ewsb_solver(
       std::make_shared<CNMSSM_ewsb_solver<Semi_analytic> >(ewsb_solver));
 

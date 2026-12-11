@@ -25,6 +25,7 @@
  */
 
 #include "@ModelName@_semi_analytic_solutions.hpp"
+#include "@ModelName@_mass_eigenstates_interface.hpp"
 #include "@ModelName@_soft_parameters.hpp"
 
 #include "wrappers.hpp"
@@ -48,20 +49,20 @@ void @ModelName@_semi_analytic_solutions::initialize_trial_values()
 @initializeTrialBoundaryValues@
 }
 
-void @ModelName@_semi_analytic_solutions::calculate_trial_data(const @ModelName@_soft_parameters& model)
+void @ModelName@_semi_analytic_solutions::calculate_trial_data(const @ModelName@_soft_parameters& model, double eps)
 {
    for (auto& point: trial_data) {
-      point.model = run_to_output_scale(model, point.boundary_values);
+      point.model = run_to_output_scale(model, point.boundary_values, eps);
    }
 }
 
 @ModelName@_soft_parameters @ModelName@_semi_analytic_solutions::run_to_output_scale(
-   const @ModelName@_soft_parameters& model, const Boundary_values& values) const
+   const @ModelName@_soft_parameters& model, const Boundary_values& values, double eps) const
 {
    @ModelName@_soft_parameters result(model);
    set_to_boundary_values(result, values);
 
-   result.run_to(output_scale);
+   result.run_to(output_scale, eps);
 
    return result;
 }
@@ -92,12 +93,12 @@ std::map<int,@ModelName@_semi_analytic_solutions::Data_vector_t> @ModelName@_sem
  * each term defines a linear system, which is solved for the
  * coefficients.
  */
-void @ModelName@_semi_analytic_solutions::calculate_coefficients(const @ModelName@_soft_parameters& model_)
+void @ModelName@_semi_analytic_solutions::calculate_coefficients(const @ModelName@_soft_parameters& model_, double eps)
 {
    @ModelName@_soft_parameters model(model_);
-   model.run_to(input_scale);
+   model.run_to(input_scale, eps);
 
-   calculate_trial_data(model);
+   calculate_trial_data(model, eps);
    std::map<int,Data_vector_t> datasets(create_datasets());
 
 @createBasisEvaluators@
@@ -118,9 +119,13 @@ void @ModelName@_semi_analytic_solutions::set_to_boundary_values(
  * appearing in the boundary conditions.
  */
 void @ModelName@_semi_analytic_solutions::evaluate_solutions(
-   @ModelName@_soft_parameters& model) const
+   @ModelName@_mass_eigenstates_interface& model) const
 {
+#undef INPUTPARAMETER
+#define INPUTPARAMETER(parameter) model.get_input_parameters().parameter
 @evaluateSemiAnalyticSolns@
+#undef INPUTPARAMETER
+#define INPUTPARAMETER(parameter) model.get_input().parameter
 }
 
 @calculateCoefficientsFunctions@
