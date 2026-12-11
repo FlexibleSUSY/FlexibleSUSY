@@ -517,6 +517,12 @@ TEST_SRC += \
 		$(DIR)/test_S3LFV_lfv.cpp
 endif
 
+# tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
+ifeq ($(WITH_InertLFV),yes)
+TEST_SRC += \
+		$(DIR)/test_InertLFV_br_l_to_3l_tree.cpp
+endif
+
 # tree-level mu -> e conversion of the S1 leptoquark of ScalarLeptoquarks
 # (needs Collier)
 ifeq ($(WITH_ScalarLeptoquarksLFV) $(ENABLE_COLLIER), yes yes)
@@ -1418,6 +1424,7 @@ $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
+$(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
