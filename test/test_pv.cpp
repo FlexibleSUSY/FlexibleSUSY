@@ -400,3 +400,47 @@ BOOST_AUTO_TEST_CASE(test_zero_momentum_nearly_degenerate)
    BOOST_CHECK_CLOSE_FRACTION(softsusy::d27(m, m, m, m), -1. / (12. * m * m),
                               1e-14);
 }
+
+// masses whose squares differ by 1% to 100%, where the recursion of the
+// divided differences lost up to 1e-8 to cancellations; references from
+// Lagrange's formula with 60 digits (mpmath)
+BOOST_AUTO_TEST_CASE(test_zero_momentum_moderate_spread)
+{
+   struct Data {
+      std::array<double, 4> m;
+      double c0, d0, d00;
+   };
+   const Data data[] = {
+      {{80.379, 91.1876, 100., 110.},
+       -6.1016915641217563e-5,
+       2.0233711781012914e-9,
+       -9.1335310965479844e-6},
+      {{1000., 1020., 1050., 1080.},
+       -4.774588258164599e-7,
+       1.4389481169497553e-13,
+       -7.740497936386011e-8},
+      {{500., 505., 520., 540.},
+       -1.9349646630384014e-6,
+       2.3472965686218471e-12,
+       -3.126232459070677e-7},
+      {{91.1876, 80.379, 85., 95.},
+       -6.8361905200972721e-5,
+       2.7974711941414303e-9,
+       -1.0778681918461578e-5},
+      {{1000., 1010., 1300., 1400.},
+       -4.1083941508120791e-7,
+       8.7491578542899308e-14,
+       -5.9838980284281317e-8},
+   };
+
+   for (const auto& d : data) {
+      BOOST_TEST_MESSAGE("masses " << d.m[0] << ", " << d.m[1] << ", " << d.m[2]
+                                   << ", " << d.m[3]);
+      BOOST_CHECK_CLOSE_FRACTION(softsusy::c0(d.m[0], d.m[1], d.m[2]), d.c0,
+                                 1e-13);
+      BOOST_CHECK_CLOSE_FRACTION(softsusy::d0(d.m[0], d.m[1], d.m[2], d.m[3]),
+                                 d.d0, 1e-13);
+      BOOST_CHECK_CLOSE_FRACTION(softsusy::d27(d.m[0], d.m[1], d.m[2], d.m[3]),
+                                 d.d00, 1e-13);
+   }
+}
