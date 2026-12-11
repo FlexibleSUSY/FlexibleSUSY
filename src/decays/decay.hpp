@@ -152,7 +152,10 @@ public:
                      std::pair<std::string, std::complex<double>> const&,
                      double partialW);
    void set_invisible_width(std::string const& p, double);
-   void push_back(NeutralHiggsEffectiveCouplings&& el) { effective_coupling_list.push_back(el); };
+   void push_back(NeutralHiggsEffectiveCouplings el)
+   {
+      effective_coupling_list.push_back(std::move(el));
+   }
 
    std::size_t size() const noexcept { return effective_coupling_list.size(); }
 

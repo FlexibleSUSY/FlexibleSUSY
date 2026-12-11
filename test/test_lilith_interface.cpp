@@ -204,7 +204,7 @@ BOOST_AUTO_TEST_CASE(test_sm_reference_independent_of_bsm_states)
    EffectiveCoupling_list odd_first;
    odd_first.push_back(make_cp_odd_higgs(127.));
    const auto sm_like = make_higgs(1.);
-   odd_first.push_back(NeutralHiggsEffectiveCouplings(*sm_like.begin()));
+   odd_first.push_back(*sm_like.begin());
 
    // only a CP-odd state
    EffectiveCoupling_list odd_only;
