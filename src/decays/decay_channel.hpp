@@ -104,13 +104,16 @@ constexpr bool is_off_shell_decay_allowed()
  *
  * Goldstone bosons, decays of a particle into itself and kinematically
  * closed channels are skipped; the latter not if
- * is_off_shell_decay_allowed<FieldIn, FieldOut1, FieldOut2>().
+ * is_off_shell_decay_allowed<FieldIn, FieldOut1, FieldOut2>().  The
+ * threshold uses the final-state masses of get_partial_width(), see
+ * final_state_mass(): the input pole mass for a Z boson.
  *
  * If both final state fields are the same, (i, j) and (j, i) are the same
  * final state, so only the generations j >= i are calculated.
  *
  * @param decays_calculator decays class of the model
  * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
  * @param index_in field indices of the decaying particle
  * @param decays list of decays of the decaying particle
  */
@@ -118,6 +121,7 @@ template <class FieldIn, class FieldOut1, class FieldOut2,
           class Decays_calculator, class Context>
 void add_decay_channel(
    Decays_calculator& decays_calculator, const Context& context,
+   double mz_pole,
    const typename cxx_diagrams::field_indices<FieldIn>::type& index_in,
    Decays_list& decays)
 {
@@ -147,8 +151,8 @@ void add_decay_channel(
 
          if constexpr (check_threshold) {
             if (m_in <=
-                context.template physical_mass<FieldOut1>(index_out1) +
-                   context.template physical_mass<FieldOut2>(index_out2)) {
+                final_state_mass<FieldOut1>(context, mz_pole, index_out1) +
+                   final_state_mass<FieldOut2>(context, mz_pole, index_out2)) {
                continue;
             }
          }

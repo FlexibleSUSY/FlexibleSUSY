@@ -762,7 +762,11 @@ Fixed bugs
   phase space of every decay into a Z used the recalculated mass too, also
   where the amplitude already used the input (e.g. A -> Z Z, H+ -> W+ Z).  The
   affected widths change by up to about 1% (e.g. 0.15% for
-  chargino(2) -> chargino(1) Z in the MSSM example point).
+  chargino(2) -> chargino(1) Z in the MSSM example point).  The check
+  whether such a decay is kinematically open now uses the input Z mass
+  too, so that a decay just above the threshold is no longer left out
+  (or listed with width 0) when the two masses lie on different sides
+  of it.
 
 * [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
   MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the
