@@ -59,12 +59,41 @@ by the doublet EWSB equations (no tadpoles), has a massless Goldstone
 boson, so its trace is the mass squared of the CP-odd state.
 matterSector is SARAH`DEFINITION[eigenstates][SARAH`MatterSector].";
 
+CheckSfermionMassMatrix::usage = "CheckSfermionMassMatrix[massMatrix,
+type, {ml2, mr2, yf, Tyf}, {vd, vu, gY, g2, mu}] checks that the
+third-generation block of the sfermion mass matrix massMatrix (squared
+masses in the basis of left-handed, then right-handed sfermions of three
+generations; only left-handed ones for type \"neutrino\") equals the
+2x2 matrix of sfermions::diagonalize_sfermions_2x2(), which the MSSM and
+NMSSM higher-order corrections use for the stops, sbottoms, staus and
+sneutrinos.  type is \"up\", \"down\", \"electron\" or
+\"neutrino\".  ml2, mr2, yf and Tyf are the soft mass, Yukawa and
+trilinear matrices (yf and Tyf 0 for neutrinos), gY the hypercharge
+coupling without GUT normalization.  Flavour violation is switched off,
+and gauge couplings and VEVs other than gY, g2, vd, vu and those in mu
+are set to zero (extra D-terms are neglected by these corrections).";
+
+CheckFermionMass::usage = "CheckFermionMass[massMatrix, yukawa, vev, signed]
+checks that the third-generation entry of the quark or lepton mass matrix
+massMatrix equals yukawa[3,3] vev/Sqrt[2] (in magnitude, if signed is
+False), with flavour violation switched off.";
+
+CheckWMass::usage = "CheckWMass[wMatrix, g2, vevs] checks that the
+tree-level W mass squared wMatrix equals g2^2 Total[vevs^2]/4, i.e. that
+the VEVs are normalized as v = 2 MW/g2 (about 246 GeV).  VEVs other than
+vevs are set to zero.";
+
+GetSMLikeVEV::usage = "GetSMLikeVEV[wMatrix, g2, vev] returns the SM-like
+VEV 2 MW/g2 from the tree-level W mass squared wMatrix, with all VEVs
+except vev set to zero.";
+
 RunModelFileChecks::usage = "RunModelFileChecks[massMatrices,
 ewsbEquations] runs the checks for the boundary conditions, EffectiveMu
 and EffectiveMASqr of the current model and prints a warning for each
-formula that fails.  EffectiveMu and EffectiveMASqr are only checked if
-they are used, i.e. if the MSSM or NMSSM higher-order corrections are
-switched on.";
+formula that fails.  EffectiveMu, EffectiveMASqr and the conventions of
+the quark and sfermion mass matrices are only checked if they are used,
+i.e. if the SM, MSSM or NMSSM higher-order corrections are switched
+on.";
 
 Begin["`Private`"];
 
@@ -82,21 +111,26 @@ MakeCheckable[expr_] :=
         Re[x_] :> x,
         Im[_] :> 0,
         SARAH`sum[i_, a_, b_, e_] :> Sum[e, {i, a, b}],
-        SARAH`Delta[i_, j_] :> KroneckerDelta[i, j],
+        HoldPattern[SARAH`Delta[_Symbol, _Symbol]] :> 1, (* colour and generation indices of one-generation fields *)
+        HoldPattern[SARAH`Delta[i_, j_]] :> KroneckerDelta[i, j],
         FlexibleSUSY`GUTNormalization[g_] :> Parameters`GetGUTNormalization[g]
     };
 
-(* parameters of an expression: compound ones (B[mu], T[lambda], Yu[0,0])
-   first, then plain symbols *)
+(* parameters of an expression: compound ones (T[Yu][2,2], then B[mu],
+   T[lambda], Yu[0,0]) first, then plain symbols *)
 FindVariables[expr_] :=
-    Module[{compound, plain},
-           compound = DeleteDuplicates @ Cases[expr,
+    Module[{compound2, compound, plain},
+           compound2 = DeleteDuplicates @ Cases[expr,
+                           e : ((h_Symbol[__])[__]) /; IsUserSymbol[h], {0, Infinity}];
+           (* the compound parameters are replaced by 1 (not 0, which would
+              remove the symbols multiplying them) before looking further *)
+           compound = DeleteDuplicates @ Cases[expr /. Thread[compound2 -> 1],
                           e : (h_Symbol[__]) /; IsUserSymbol[h] &&
                                                 h =!= FlexibleSUSY`Phase,
                           {0, Infinity}];
-           plain = DeleteDuplicates @ Cases[expr /. Thread[compound -> 0] /. FlexibleSUSY`Phase[_] -> 0,
+           plain = DeleteDuplicates @ Cases[expr /. Thread[Join[compound2, compound] -> 1] /. FlexibleSUSY`Phase[_] -> 1,
                                             _Symbol?IsUserSymbol, {0, Infinity}, Heads -> False];
-           Join[compound, plain]
+           Join[compound2, compound, plain]
           ];
 
 RandomValues[vars_List] :=
@@ -273,6 +307,131 @@ CheckEffectiveMASqr[effectiveMASqr_, massMatrices_List, ewsbEquations_List,
 CheckEffectiveMASqr[args___] := Utils`AssertOrQuit[False, CheckEffectiveMASqr::errArgs, {args}];
 CheckEffectiveMASqr::errArgs = "Wrong arguments: `1`";
 
+(* ===== conventions assumed by the SM, MSSM and NMSSM higher-order corrections ===== *)
+
+(* largest index of the parameter matrices in an expression: the index of
+   the third generation (2 or 3, depending on the index base), also in
+   mass matrices of one generation only (NoFV models) *)
+GetLastGenerationIndex[expr_, matrices_List] :=
+    Module[{idx = Cases[expr, (Alternatives @@ matrices)[i_Integer, j_Integer] :> Max[i, j], {0, Infinity}]},
+           If[idx === {}, None, Max[idx]]
+          ];
+
+(* rules that set the off-diagonal entries of the parameter matrices to zero *)
+NoFlavourViolation[matrices_List] :=
+    {(m:(Alternatives @@ matrices))[i_Integer, j_Integer] /; i =!= j :> 0};
+
+(* the mass matrix of a field with one component is {m} or m *)
+ToMatrix[m_?MatrixQ] := m;
+ToMatrix[{m_}] := {{m}};
+ToMatrix[m_] := {{m}};
+
+(* mass matrix of a field, as a matrix, or None *)
+GetMassMatrixOf[massMatrices_List, field_] :=
+    Module[{mm = FindMassMatrix[massMatrices, field]},
+           If[Length[mm] =!= 1, None, ToMatrix[TreeMasses`GetMassMatrix[First[mm]]]]
+          ];
+
+(* gauge couplings and VEVs other than the given ones -> 0 *)
+ZeroOtherCouplingsAndVEVs[expr_, keep_List] :=
+    expr /. Thread[Complement[Select[FindVariables[expr],
+                                     (Parameters`IsGaugeCoupling[#] || IsVEVParameter[#])&], keep] -> 0];
+
+$sfermionTypes = {"up", "down", "electron", "neutrino"};
+
+(* isospin and hypercharges (Q = T3 + Y/2) of src/sfermions.cpp *)
+SfermionQuantumNumbers["up"]       := {1/2, 1/3, -4/3};
+SfermionQuantumNumbers["down"]     := {-1/2, 1/3, 2/3};
+SfermionQuantumNumbers["neutrino"] := {1/2, -1, 0};
+SfermionQuantumNumbers["electron"] := {-1/2, -1, 2};
+
+(* the 2x2 matrix of sfermions::diagonalize_sfermions_2x2() for real parameters *)
+SfermionMatrix2x2[type_String, {ml2_, mr2_, yf_, Tyf_}, {vd_, vu_, gY_, g2_, mu_}] :=
+    Module[{T3, Yl, Yr, v, vOther, vev2 = (vd^2 - vu^2)/4},
+           {T3, Yl, Yr} = SfermionQuantumNumbers[type];
+           {v, vOther} = If[T3 > 0, {vu, vd}, {vd, vu}];
+           {{ml2 + yf^2 v^2/2 + (T3 g2^2 - Yl gY^2/2) vev2, (v Tyf - vOther yf mu)/Sqrt[2]},
+            {(v Tyf - vOther yf mu)/Sqrt[2], mr2 + yf^2 v^2/2 - Yr gY^2 vev2/2}}
+          ];
+
+CheckSfermionMassMatrix[massMatrix_?MatrixQ, type_String /; MemberQ[$sfermionTypes, type],
+                        pars:{ml2_, mr2_, yf_, Tyf_}, vevPars:{vd_, vu_, gY_, g2_, mu_}] :=
+    Module[{n = Length[massMatrix], matrices, g3, block, expected, keep, rules, vars},
+           matrices = Cases[pars, Except[0]];
+           g3 = GetLastGenerationIndex[MakeCheckable[massMatrix], matrices];
+           If[g3 === None,
+              Return[{Indeterminate, "the soft masses, Yukawa couplings and trilinears are not found in the mass matrix"}]];
+           block = Which[
+               type === "neutrino" && n === 3, {{massMatrix[[3, 3]]}},
+               type === "neutrino" && n === 1, massMatrix,
+               type =!= "neutrino" && n === 6, massMatrix[[{3, 6}, {3, 6}]],
+               type =!= "neutrino" && n === 2, massMatrix,
+               True, Return[{Indeterminate, "the mass matrix has " <> ToString[n] <> " rows, expected " <>
+                                            If[type === "neutrino", "3 or 1", "6 or 2"]}]];
+           expected = SfermionMatrix2x2[type, If[# === 0, 0, #[g3, g3]]& /@ pars, vevPars];
+           If[type === "neutrino", expected = {{expected[[1, 1]]}}];
+           rules = NoFlavourViolation[matrices];
+           block = MakeCheckable[block] //. rules;
+           expected = MakeCheckable[expected];
+           keep = Select[FindVariables[MakeCheckable[vevPars]],
+                         (Parameters`IsGaugeCoupling[#] || IsVEVParameter[#])&];
+           block = ZeroOtherCouplingsAndVEVs[block, keep];
+           vars = FindVariables[{block, expected}];
+           CheckAtRandomPoints[
+               Function[Module[{rnd = RandomValues[vars], b, e},
+                               b = N[block /. rnd]; e = N[expected /. rnd];
+                               If[!MatrixQ[b, NumericQ] || !MatrixQ[e, NumericQ], Return[Indeterminate, Module]];
+                               Max[Abs[Flatten[b - e]]] / Max[Abs[Flatten[e]]]
+                              ]],
+               "the sfermion mass matrix could not be evaluated"]
+          ];
+
+CheckSfermionMassMatrix[None, __] := {Indeterminate, "no mass matrix found"};
+CheckSfermionMassMatrix[args___] := Utils`AssertOrQuit[False, CheckSfermionMassMatrix::errArgs, {args}];
+CheckSfermionMassMatrix::errArgs = "Wrong arguments: `1`";
+
+CheckFermionMass[massMatrix_?MatrixQ, yukawa_, vev_ /; vev =!= None, signed:(True | False)] :=
+    Module[{n = Length[massMatrix], g3, entry, expected, vars},
+           g3 = GetLastGenerationIndex[MakeCheckable[massMatrix], {yukawa}];
+           If[g3 === None, Return[{Indeterminate, "the Yukawa coupling is not found in the mass matrix"}]];
+           entry = Which[n === 3, massMatrix[[3, 3]],
+                         n === 1, massMatrix[[1, 1]],
+                         True, Return[{Indeterminate, "the mass matrix has " <> ToString[n] <> " rows"}]];
+           entry = MakeCheckable[entry] //. NoFlavourViolation[{yukawa}];
+           expected = MakeCheckable[yukawa[g3, g3] vev/Sqrt[2]];
+           vars = FindVariables[{entry, expected}];
+           CheckAtRandomPoints[
+               Function[Module[{rnd = RandomValues[vars], a, b},
+                               a = N[entry /. rnd]; b = N[expected /. rnd];
+                               If[signed, RelativeDifference[a, b], RelativeDifference[Abs[a], Abs[b]]]]],
+               "the fermion mass matrix could not be evaluated"]
+          ];
+
+CheckFermionMass[None, __] := {Indeterminate, "no mass matrix found"};
+CheckFermionMass[_, _, None, _] := {Indeterminate, "the SM-like VEV could not be determined from the W mass"};
+CheckFermionMass[args___] := Utils`AssertOrQuit[False, CheckFermionMass::errArgs, {args}];
+CheckFermionMass::errArgs = "Wrong arguments: `1`";
+
+CheckWMass[wMatrix_?MatrixQ, g2_, vevs_List] :=
+    Module[{entry, expected, vars},
+           If[Dimensions[wMatrix] =!= {1, 1}, Return[{Indeterminate, "the W mass matrix is not 1x1"}]];
+           entry = ZeroOtherCouplingsAndVEVs[MakeCheckable[wMatrix[[1, 1]]], Join[{g2}, vevs]];
+           expected = g2^2 Total[vevs^2]/4;
+           vars = FindVariables[{entry, expected}];
+           CheckAtRandomPoints[
+               Function[Module[{rnd = RandomValues[vars]}, RelativeDifference[N[entry /. rnd], N[expected /. rnd]]]],
+               "the W mass matrix could not be evaluated"]
+          ];
+
+CheckWMass[None, __] := {Indeterminate, "no mass matrix of the W boson found"};
+CheckWMass[args___] := Utils`AssertOrQuit[False, CheckWMass::errArgs, {args}];
+CheckWMass::errArgs = "Wrong arguments: `1`";
+
+GetSMLikeVEV[wMatrix_?MatrixQ, g2_, vev_] /; Dimensions[wMatrix] === {1, 1} :=
+    2 Sqrt[ZeroOtherCouplingsAndVEVs[MakeCheckable[wMatrix[[1, 1]]], {g2, vev}]]/g2;
+
+GetSMLikeVEV[___] := None;
+
 (* ===== driver ===== *)
 
 FormatResidual[x_?NumericQ] :=
@@ -301,6 +460,58 @@ UsesEffectiveMASqr[] :=
     FlexibleSUSY`UseHiggs2LoopNMSSM === True ||
     FlexibleSUSY`UseHiggs3LoopNMSSM === True;
 
+UsesSMHiggsCorrections[] :=
+    FlexibleSUSY`UseHiggs2LoopSM === True ||
+    FlexibleSUSY`UseHiggs3LoopSM === True ||
+    FlexibleSUSY`UseHiggs4LoopSM === True ||
+    FlexibleSUSY`UseHiggs3LoopSplit === True;
+
+(* the mass matrix that contains the third-generation entry of the soft
+   mass par, but none of the soft masses in exclude: Su or St for mu2,
+   Sv or SvtL for ml2 without me2 *)
+FindSfermionMassMatrix[massMatrices_List, par_, exclude_List:{}] :=
+    Module[{matrices = TreeMasses`GetMassMatrix /@ massMatrices, g3, found},
+           g3 = GetLastGenerationIndex[matrices, {par}];
+           If[g3 === None, Return[None]];
+           found = Select[matrices, !FreeQ[#, par[g3, g3]] && FreeQ[#, Alternatives @@ exclude]&];
+           If[Length[found] =!= 1, None, ToMatrix[First[found]]]
+          ];
+
+ReportSfermionChecks[massMatrices_List] :=
+    Module[{vevPars = {SARAH`VEVSM1, SARAH`VEVSM2,
+                       Parameters`GetGUTNormalization[SARAH`hyperchargeCoupling] SARAH`hyperchargeCoupling,
+                       SARAH`leftCoupling, Parameters`GetEffectiveMu[]}},
+           Do[ReportCheck["the mass matrix of the third-generation " <> sf[[1]],
+                          CheckSfermionMassMatrix[FindSfermionMassMatrix[massMatrices, sf[[4]], sf[[5]]],
+                                                  sf[[2]], sf[[3]], vevPars],
+                          "The MSSM/NMSSM higher-order corrections compute it with the MSSM formula " <>
+                          "(sfermions::diagonalize_sfermions_2x2) from the soft masses, Yukawa couplings, " <>
+                          "trilinears T = A y, the VEVs vd = VEVSM1, vu = VEVSM2 and EffectiveMu."],
+              {sf, {{"up-type squarks", "up",
+                     {SARAH`SoftSquark, SARAH`SoftUp, SARAH`UpYukawa, SARAH`TrilinearUp}, SARAH`SoftUp, {}},
+                    {"down-type squarks", "down",
+                     {SARAH`SoftSquark, SARAH`SoftDown, SARAH`DownYukawa, SARAH`TrilinearDown}, SARAH`SoftDown, {}},
+                    {"charged sleptons", "electron",
+                     {SARAH`SoftLeftLepton, SARAH`SoftRightLepton, SARAH`ElectronYukawa, SARAH`TrilinearLepton},
+                     SARAH`SoftRightLepton, {}},
+                    {"sneutrinos", "neutrino", {SARAH`SoftLeftLepton, 0, 0, 0},
+                     SARAH`SoftLeftLepton, {SARAH`SoftRightLepton}}}}];
+          ];
+
+(* {name, multiplet, Yukawa coupling} of the third-generation fermions *)
+ThirdGenerationFermions[] := {
+    {"top quark", TreeMasses`GetSMTopQuarkMultiplet[], SARAH`UpYukawa},
+    {"bottom quark", TreeMasses`GetSMBottomQuarkMultiplet[], SARAH`DownYukawa},
+    {"tau lepton", TreeMasses`GetSMTauLeptonMultiplet[], SARAH`ElectronYukawa}
+};
+
+ReportFermionMassChecks[massMatrices_List, vevs_List, vevName_String, signed_, hint_String] :=
+    MapThread[
+        ReportCheck["the " <> #1[[1]] <> " mass (y v/Sqrt[2] with v = " <> If[vevName === "", ToString[#2], vevName] <> ")",
+                    CheckFermionMass[GetMassMatrixOf[massMatrices, #1[[2]]], #1[[3]], #2, signed],
+                    hint]&,
+        {ThirdGenerationFermions[], vevs}];
+
 RunModelFileChecks[massMatrices_List, ewsbEquations_List] :=
     Module[{vevDefs = SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`VEVs],
             matter = SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`MatterSector]},
@@ -319,6 +530,22 @@ RunModelFileChecks[massMatrices_List, ewsbEquations_List] :=
               ReportCheck["EffectiveMASqr",
                           CheckEffectiveMASqr[Parameters`GetEffectiveMASqr[], massMatrices, ewsbEquations, vevDefs, matter],
                           "EffectiveMASqr must be the tree-level mass squared of the MSSM-like CP-odd Higgs boson."]];
+           If[UsesEffectiveMu[],
+              ReportCheck["the normalization of the VEVs (MW^2 = g2^2 (vd^2 + vu^2)/4)",
+                          CheckWMass[GetMassMatrixOf[massMatrices, SARAH`VectorW], SARAH`leftCoupling,
+                                     {SARAH`VEVSM1, SARAH`VEVSM2}],
+                          "The MSSM/NMSSM higher-order corrections assume v^2 = vd^2 + vu^2 = (246 GeV)^2."];
+              ReportFermionMassChecks[massMatrices, {SARAH`VEVSM2, SARAH`VEVSM1, SARAH`VEVSM1}, "", True,
+                                      "The MSSM/NMSSM higher-order corrections assume m_t = y_t vu/Sqrt[2], " <>
+                                      "m_b = y_b vd/Sqrt[2], m_tau = y_tau vd/Sqrt[2] and tan(beta) = VEVSM2/VEVSM1."];
+              ReportSfermionChecks[massMatrices]];
+           If[UsesSMHiggsCorrections[],
+              ReportFermionMassChecks[massMatrices,
+                                      ConstantArray[GetSMLikeVEV[GetMassMatrixOf[massMatrices, SARAH`VectorW],
+                                                                 SARAH`leftCoupling, SARAH`VEVSM], 3],
+                                      "2 MW/g2", False,
+                                      "The SM higher-order Higgs mass corrections assume |m_f| = |y_f| v/Sqrt[2] " <>
+                                      "with v = 2 MW/g2 (246 GeV)."]];
           ];
 
 RunModelFileChecks[args___] := Utils`AssertOrQuit[False, RunModelFileChecks::errArgs, {args}];

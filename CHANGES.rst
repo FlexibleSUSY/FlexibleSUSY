@@ -9,10 +9,15 @@ New features
   and warns if they disagree: VEVs set from the Z mass (``MZDRbar``,
   ``MZMSbar``) in the boundary conditions, and ``EffectiveMu`` and
   ``EffectiveMASqr`` when the MSSM or NMSSM higher-order corrections
-  that use them are switched on.  Before, a wrongly normalized formula
-  (e.g. a factor :math:`\sqrt{2}` in a VEV, or the wrong sign of
-  :math:`\mu`) silently gave a wrong electroweak scale or wrong Higgs
-  mass corrections.
+  that use them are switched on.  It also checks the conventions that
+  the SM, MSSM and NMSSM higher-order corrections assume: the relation
+  between the third-generation fermion masses, Yukawa couplings and VEVs
+  (e.g. :math:`m_t = y_t v_u/\sqrt{2}`), and in the MSSM and NMSSM the
+  mass matrices of the third-generation squarks and sleptons, which
+  these corrections recompute with the MSSM formulas.  Before, a wrongly
+  normalized formula (e.g. a factor :math:`\sqrt{2}` in a VEV, or the
+  wrong sign of :math:`\mu`) silently gave a wrong electroweak scale or
+  wrong Higgs mass corrections.
 
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM

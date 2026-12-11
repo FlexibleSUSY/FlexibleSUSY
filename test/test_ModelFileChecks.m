@@ -21,7 +21,8 @@
 *)
 
 (* Tests of the numerical checks of model-file formulas (VEVs from MZ,
-   EffectiveMu, EffectiveMASqr) with hand-written MSSM-like mass
+   EffectiveMu, EffectiveMASqr) and of the conventions of the quark and
+   sfermion mass matrices with hand-written MSSM-like mass
    matrices, in the conventions of SARAH's MSSM (GUT-normalized g1). *)
 
 Needs["SARAH`"];
@@ -34,7 +35,7 @@ SARAH`VEVSM1 = vd;
 SARAH`VEVSM2 = vu;
 SARAH`hyperchargeCoupling = gY1;
 SARAH`leftCoupling = gL2;
-SARAH`BetaVEV = {{vd, 0, 0}, {vu, 0, 0}, {vS, 0, 0}, {vL[1], 0, 0}};
+SARAH`BetaVEV = {{vd, 0, 0}, {vu, 0, 0}, {vS, 0, 0}, {vL[1], 0, 0}, {v, 0, 0}};
 SARAH`BetaGauge = {{gY1, 0, 0}, {gL2, 0, 0}, {gS3, 0, 0}, {gp, 0, 0}};
 
 vevDefinitions = {
@@ -149,5 +150,85 @@ TestEquality[IsFalse[CheckEffectiveMASqr[B[Mu] (vd^2 + vu^2)/(2 vd vu), {ahMatri
 TestEquality[IsIndeterminate[CheckEffectiveMASqr[B[Mu] (vd^2 + vu^2)/(vd vu), {ahMatrix},
                                                  ewsbEqs /. B[Mu] -> 2 B[Mu],
                                                  vevDefinitions, matterSector]], True];
+
+(* ===== sfermion mass matrices ===== *)
+
+Print["testing sfermion mass matrices ..."];
+
+(* MSSM-like stop mass matrix with flavour violation, in the basis
+   (uL1, uL2, uL3, uR1, uR2, uR3); gY without GUT normalization *)
+gYSM = Sqrt[3/5] gY1;
+dL = (gL2^2/2 - gYSM^2/6) (vd^2 - vu^2)/4;
+dR = (2 gYSM^2/3) (vd^2 - vu^2)/4;
+stopMatrix[sgnMu_, vUp_, vDown_] := Module[{ml, mr, x},
+    ml = Table[mq2[i, j] + vUp^2/2 Sum[Yu[k, i] Yu[k, j], {k, 3}] + KroneckerDelta[i, j] dL, {i, 3}, {j, 3}];
+    mr = Table[mu2[i, j] + vUp^2/2 Sum[Yu[i, k] Yu[j, k], {k, 3}] + KroneckerDelta[i, j] dR, {i, 3}, {j, 3}];
+    x  = Table[(vUp T[Yu][j, i] - sgnMu vDown Yu[j, i] Mu)/Sqrt[2], {i, 3}, {j, 3}];
+    ArrayFlatten[{{ml, x}, {Transpose[x], mr}}]
+];
+stopPars = {mq2, mu2, Yu, T[Yu]};
+vevPars = {vd, vu, gYSM, gL2, Mu};
+
+TestEquality[IsTrue[CheckSfermionMassMatrix[stopMatrix[1, vu, vd], "up", stopPars, vevPars]], True];
+(* opposite sign of mu *)
+TestEquality[IsFalse[CheckSfermionMassMatrix[stopMatrix[-1, vu, vd], "up", stopPars, vevPars]], True];
+(* VEVs exchanged, i.e. tan(beta) inverted *)
+TestEquality[IsFalse[CheckSfermionMassMatrix[stopMatrix[1, vd, vu], "up", stopPars, vevPars]], True];
+(* A_t = T_u/Y_u would be wrong if T_u were defined with a factor *)
+TestEquality[IsFalse[CheckSfermionMassMatrix[stopMatrix[1, vu, vd] /. T[Yu][i_, j_] :> 2 T[Yu][i, j],
+                                             "up", stopPars, vevPars]], True];
+(* g1 with GUT normalization taken for gY *)
+TestEquality[IsFalse[CheckSfermionMassMatrix[stopMatrix[1, vu, vd], "up", stopPars, {vd, vu, gY1, gL2, Mu}]], True];
+(* indices starting at 0, as in the generated code *)
+TestEquality[IsTrue[CheckSfermionMassMatrix[stopMatrix[1, vu, vd] /. (p:(mq2 | mu2 | Yu | T[Yu]))[i_, j_] :> p[i - 1, j - 1],
+                                            "up", stopPars, vevPars]], True];
+(* Z' D-terms are neglected *)
+TestEquality[IsTrue[CheckSfermionMassMatrix[stopMatrix[1, vu, vd] + gp^2 vS^2 IdentityMatrix[6], "up", stopPars, vevPars]], True];
+(* NMSSM-like: mu_eff = lambda vS/Sqrt[2] *)
+TestEquality[IsTrue[CheckSfermionMassMatrix[stopMatrix[1, vu, vd] /. Mu -> lam vS/Sqrt[2], "up", stopPars,
+                                            {vd, vu, gYSM, gL2, lam vS/Sqrt[2]}]], True];
+
+(* one generation only (NoFV models): 2x2 matrix of the third generation *)
+stop2x2 = stopMatrix[1, vu, vd][[{3, 6}, {3, 6}]];
+TestEquality[IsTrue[CheckSfermionMassMatrix[stop2x2, "up", stopPars, vevPars]], True];
+TestEquality[IsFalse[CheckSfermionMassMatrix[stop2x2 /. Mu -> -Mu, "up", stopPars, vevPars]], True];
+
+(* sneutrinos: only left-handed *)
+sneutrinoMatrix = Table[ml2[i, j] + KroneckerDelta[i, j] (gL2^2/2 + gYSM^2/2) (vd^2 - vu^2)/4, {i, 3}, {j, 3}];
+TestEquality[IsTrue[CheckSfermionMassMatrix[sneutrinoMatrix, "neutrino", {ml2, 0, 0, 0}, vevPars]], True];
+TestEquality[IsFalse[CheckSfermionMassMatrix[sneutrinoMatrix /. vd^2 - vu^2 -> vu^2 - vd^2, "neutrino",
+                                             {ml2, 0, 0, 0}, vevPars]], True];
+
+TestEquality[IsIndeterminate[CheckSfermionMassMatrix[IdentityMatrix[4], "up", stopPars, vevPars]], True];
+
+(* ===== quark masses ===== *)
+
+Print["testing quark masses ..."];
+
+topMatrix[s_, v_] := Table[s v Yu[j, i]/Sqrt[2], {i, 3}, {j, 3}];
+
+TestEquality[IsTrue[CheckFermionMass[topMatrix[1, vu], Yu, vu, True]], True];
+TestEquality[IsFalse[CheckFermionMass[topMatrix[-1, vu], Yu, vu, True]], True];
+TestEquality[IsTrue[CheckFermionMass[topMatrix[-1, vu], Yu, vu, False]], True];
+TestEquality[IsFalse[CheckFermionMass[topMatrix[1, vd], Yu, vu, True]], True];
+TestEquality[IsFalse[CheckFermionMass[topMatrix[1, vu] Sqrt[2], Yu, vu, False]], True];
+TestEquality[IsTrue[CheckFermionMass[{{vu Yu[3, 3]/Sqrt[2]}}, Yu, vu, True]], True];
+
+(* ===== normalization of the VEVs ===== *)
+
+Print["testing the normalization of the VEVs ..."];
+
+TestEquality[IsTrue[CheckWMass[{{gL2^2 (vd^2 + vu^2)/4}}, gL2, {vd, vu}]], True];
+TestEquality[IsFalse[CheckWMass[{{gL2^2 (vd^2 + vu^2)/2}}, gL2, {vd, vu}]], True];
+(* triplet VEV neglected *)
+TestEquality[IsTrue[CheckWMass[{{gL2^2 (vd^2 + vu^2 + 4 vS^2)/4}}, gL2, {vd, vu}]], True];
+
+(* SM-like VEV normalized as v = 174 GeV (SplitMSSM): m_t = y_t v *)
+wSplit = {{gL2^2 v^2/2}};
+TestEquality[IsTrue[CheckFermionMass[{{v Yu[3, 3]}}, Yu, GetSMLikeVEV[wSplit, gL2, v], False]], True];
+TestEquality[IsFalse[CheckFermionMass[{{v Yu[3, 3]/Sqrt[2]}}, Yu, GetSMLikeVEV[wSplit, gL2, v], False]], True];
+(* SM: v = 246 GeV *)
+TestEquality[IsTrue[CheckFermionMass[{{v Yu[3, 3]/Sqrt[2]}}, Yu, GetSMLikeVEV[{{gL2^2 v^2/4}}, gL2, v], False]], True];
+TestEquality[IsIndeterminate[CheckFermionMass[{{v Yu[3, 3]}}, Yu, GetSMLikeVEV[{{1, 0}, {0, 1}}, gL2, v], False]], True];
 
 PrintTestSummary[];

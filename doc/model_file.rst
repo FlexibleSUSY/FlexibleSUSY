@@ -1458,6 +1458,20 @@ effective CP-odd MSSM-like Higgs must be specified in the
           mass matrix in the Landau gauge, where the EWSB conditions
           are solved for the soft Higgs masses).
 
+          These corrections also assume the conventions of the MSSM for
+          the VEVs and the third-generation fermions and sfermions,
+          which are checked in the same way:
+          :math:`M_W^2 = g_2^2 (v_d^2 + v_u^2)/4`, :math:`m_t = y_t v_u/\sqrt{2}`,
+          :math:`m_b = y_b v_d/\sqrt{2}` and :math:`m_\tau = y_\tau
+          v_d/\sqrt{2}` (with signs, so that :math:`\tan\beta` is
+          ``VEVSM2/VEVSM1``), and the mass matrices of the
+          third-generation squarks and sleptons must equal the MSSM ones
+          that the corrections use (``sfermions::diagonalize_sfermions_2x2``),
+          built from the soft masses, the Yukawa couplings, the
+          trilinears :math:`T = A y`, the VEVs and ``EffectiveMu``.
+          Flavour violation is switched off for the check, and
+          D-terms of additional gauge groups and VEVs are neglected.
+
 Standard Model
 ''''''''''''''
 
@@ -1499,6 +1513,15 @@ by setting in the model file::
            UseSM3LoopRGEs = True;      (* use 3-loop RGEs *)
            UseSM4LoopRGEs = True;      (* use 4-loop RGEs *)
            UseSM5LoopRGEs = True;      (* use 4-loop RGEs *)
+
+.. note:: The SM corrections assume :math:`|m_f| = |y_f| v/\sqrt{2}`
+          for the top and bottom quark and the tau lepton, with
+          :math:`v = 2 M_W/g_2 \approx 246` GeV.  The code generation
+          checks this numerically against the model's tree-level mass
+          matrices, also for ``UseHiggs3LoopSplit``, and warns if it
+          doesn't hold.  The normalization of the model's own VEV
+          (``VEVSM``) doesn't matter: in ``SplitMSSM`` it is
+          :math:`v/\sqrt{2} \approx 174` GeV.
 
 Split-MSSM
 ''''''''''
