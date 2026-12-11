@@ -1004,7 +1004,7 @@ CallPartialWidthCalculation[decay_FSParticleDecay] :=
     Module[{initialState = GetInitialState[decay], finalState = GetFinalState[decay], body},
            Utils`AssertOrQuit[Length[finalState] === 2, CallPartialWidthCalculation::errFinalState, decay];
            body = "add_decay_channel<" <> CXXNameOfField[initialState] <> ", " <>
-              StringRiffle[CXXNameOfField /@ finalState, ", "] <> ">(*this, context, in_idx, decays);\n";
+              StringRiffle[CXXNameOfField /@ finalState, ", "] <> ">(*this, context, qedqcd.displayPoleMZ(), in_idx, decays);\n";
            (* loop-induced decays need COLLIER or LoopTools *)
            If[GetDecayTopologiesAndDiagramsAtLoopOrder[decay, 0] === {},
               body = "if (loop_library_for_loop_decays()) {\n" <> TextFormatting`IndentText[body] <> "}\n"
