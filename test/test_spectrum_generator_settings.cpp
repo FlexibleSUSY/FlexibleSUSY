@@ -266,3 +266,88 @@ BOOST_AUTO_TEST_CASE(test_inconsistency_warnings)
    BOOST_CHECK(warnings[0].find("FlexibleSUSY[4] = 2") != std::string::npos);
    BOOST_CHECK(warnings[0].find("FlexibleSUSY[5] = 1") != std::string::npos);
 }
+
+namespace
+{
+
+/// returns whether the settings with the given pole mass and EWSB loop
+/// orders give a warning for a model with the given loop orders
+bool warns(int pole_order, int ewsb_order, const Higgs_loop_orders& orders)
+{
+   Spectrum_generator_settings s;
+   s.set(Spectrum_generator_settings::pole_mass_loop_order, pole_order);
+   s.set(Spectrum_generator_settings::ewsb_loop_order, ewsb_order);
+   return !get_inconsistency_warnings(s, orders).empty();
+}
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE(test_inconsistency_warnings_available_orders)
+{
+   // SM with 2-, 3- and 4-loop corrections, which contain their tadpoles,
+   // and 1-loop tadpoles in the EWSB conditions
+   const Higgs_loop_orders sm{
+      .max_tadpole_order = 1,
+      .self_energy = {{true, true, true, true, true}},
+      .contains_tadpoles = {{false, false, true, true, true}}};
+   BOOST_CHECK(!warns(4, 4, sm));
+   BOOST_CHECK(!warns(3, 2, sm));
+   BOOST_CHECK(!warns(4, 1, sm));
+   BOOST_CHECK(!warns(1, 3, sm));
+   BOOST_CHECK(warns(2, 0, sm)); // 1-loop tadpoles missing
+   BOOST_CHECK(warns(0, 1, sm)); // 1-loop self-energy missing
+
+   // MSSM with 2-loop self-energies and tadpoles, 3-loop from Himalaya
+   const Higgs_loop_orders mssm{
+      .max_tadpole_order = 2,
+      .self_energy = {{true, true, true, true, false}},
+      .contains_tadpoles = {{false, false, false, true, false}}};
+   BOOST_CHECK(!warns(3, 3, mssm));
+   BOOST_CHECK(!warns(3, 2, mssm));
+   BOOST_CHECK(!warns(4, 2, mssm));
+   BOOST_CHECK(warns(2, 1, mssm));
+   BOOST_CHECK(warns(1, 2, mssm));
+   BOOST_CHECK(warns(3, 1, mssm));
+
+   // MSSM with 2-loop corrections only: 3 and 4 are clamped to 2
+   const Higgs_loop_orders mssm2l{
+      .max_tadpole_order = 2,
+      .self_energy = {{true, true, true, false, false}},
+      .contains_tadpoles = {}};
+   BOOST_CHECK(!warns(3, 4, mssm2l));
+   BOOST_CHECK(warns(2, 1, mssm2l));
+
+   // a model with 1-loop corrections only
+   const Higgs_loop_orders one_loop{
+      .max_tadpole_order = 1,
+      .self_energy = {{true, true, false, false, false}},
+      .contains_tadpoles = {}};
+   BOOST_CHECK(!warns(2, 1, one_loop));
+   BOOST_CHECK(!warns(1, 4, one_loop));
+   BOOST_CHECK(warns(1, 0, one_loop));
+
+   // the warning names the effective orders and the settings
+   Spectrum_generator_settings s;
+   s.set(Spectrum_generator_settings::pole_mass_loop_order, 3);
+   s.set(Spectrum_generator_settings::ewsb_loop_order, 1);
+   const auto warnings = get_inconsistency_warnings(s, mssm);
+   BOOST_REQUIRE_EQUAL(warnings.size(), 1);
+   BOOST_TEST_MESSAGE(warnings[0]);
+   BOOST_CHECK(
+      warnings[0].find(
+         "with the 2-loop Higgs self-energies, but without the tadpoles") !=
+      std::string::npos);
+   BOOST_CHECK(warnings[0].find("(FlexibleSUSY[4] = 3, FlexibleSUSY[5] = 1)") !=
+               std::string::npos);
+
+   // tadpoles without self-energies, with the default (all orders available)
+   s.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+   s.set(Spectrum_generator_settings::ewsb_loop_order, 3);
+   const auto warnings2 = get_inconsistency_warnings(s);
+   BOOST_REQUIRE_EQUAL(warnings2.size(), 1);
+   BOOST_TEST_MESSAGE(warnings2[0]);
+   BOOST_CHECK(
+      warnings2[0].find(
+         "with the 2, 3-loop tadpoles, but without the Higgs self-energies") !=
+      std::string::npos);
+}

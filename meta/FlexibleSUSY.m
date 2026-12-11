@@ -819,6 +819,35 @@ GenerationIndexRule[par_, name_String] :=
     "@Generations(" ~~ name ~~ ")@" :>
     ToString[TreeMasses`GetDimension[par]];
 
+(* Loop orders of the Higgs self-energies and tadpoles of the model, as
+   a Higgs_loop_orders (src/spectrum_generator_settings.hpp), for the
+   check of the pole mass and EWSB loop orders.  The 2-loop tadpoles are
+   in the EWSB conditions only with the MSSM/NMSSM 2-loop corrections.
+   The SM-type 2-, 3- and 4-loop corrections, the 3-loop Split-MSSM
+   corrections (model_specific/SM, SplitMSSM: "The result contains the
+   n-loop tadpole diagrams") and the 3-loop corrections of Himalaya
+   (one- and two-point functions, arXiv:1708.05720, Sec. 2) contain
+   their tadpoles. *)
+CreateHiggsLoopOrders[] :=
+    Module[{tadpoles2L, selfEnergy, containsTadpoles, toBool, toArray},
+           toBool[b_] := If[TrueQ[b], "true", "false"];
+           toArray[l_List] := "{{" <> Utils`StringJoinWithSeparator[toBool /@ l, ", "] <> "}}";
+           tadpoles2L = SARAH`UseHiggs2LoopMSSM === True || FlexibleSUSY`UseHiggs2LoopNMSSM === True;
+           (* index 0 (tree level) is unused *)
+           selfEnergy = {
+               True,
+               True,
+               tadpoles2L || FlexibleSUSY`UseHiggs2LoopSM === True,
+               FlexibleSUSY`UseHiggs3LoopMSSM === True || FlexibleSUSY`UseHiggs3LoopNMSSM === True ||
+               FlexibleSUSY`UseHiggs3LoopSM === True || FlexibleSUSY`UseHiggs3LoopSplit === True,
+               FlexibleSUSY`UseHiggs4LoopSM === True
+           };
+           containsTadpoles = {False, False, selfEnergy[[3]] && !tadpoles2L, selfEnergy[[4]], selfEnergy[[5]]};
+           "Higgs_loop_orders{.max_tadpole_order = " <> If[tadpoles2L, "2", "1"] <>
+               ", .self_energy = " <> toArray[selfEnergy] <>
+               ", .contains_tadpoles = " <> toArray[containsTadpoles] <> "}"
+          ];
+
 GeneralReplacementRules[] :=
     Join[
     ParticleIndexRule[SARAH`VectorZ, "VectorZ"],
@@ -873,6 +902,7 @@ GeneralReplacementRules[] :=
       "@hyperchargeCouplingInverseGutNormalization@" -> CConversion`RValueToCFormString[1/Parameters`GetGUTNormalization[SARAH`hyperchargeCoupling]],
       "@leftCouplingInverseGutNormalization@" -> CConversion`RValueToCFormString[1/Parameters`GetGUTNormalization[SARAH`leftCoupling]],
       "@perturbativityThreshold@" -> ToString[N[FlexibleSUSY`FSPerturbativityThreshold]],
+      "@higgsLoopOrders@"     -> CreateHiggsLoopOrders[],
       "@ModelName@"           -> FlexibleSUSY`FSModelName,
       "@numberOfModelParameters@" -> ToString[numberOfModelParameters],
       "@numberOfParticles@"    -> ToString[Length @ GetLoopCorrectedParticles[FlexibleSUSY`FSEigenstates]],
