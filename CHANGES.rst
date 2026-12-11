@@ -377,6 +377,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: A model with a field named ``FA``, ``FB``, ...,
+  ``FO`` (e.g. a heavy neutral lepton ``FN``) didn't compile when it
+  calculated an anomalous magnetic moment, an electric dipole moment
+  or a lepton flavour violating observable (l -> l' gamma, l -> 3l,
+  mu -> e conversion), because these names clashed with loop functions
+  of FlexibleSUSY.
+
 * [commit XXXXXXXXX]: The tree-level branching ratios of lepton
   decays into three leptons of the same flavour (``BrLTo3L`` with
   loop level 0, e.g. ``BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 0]`` for
