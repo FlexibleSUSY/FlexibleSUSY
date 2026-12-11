@@ -46,7 +46,11 @@ The code:
   - `specializations/`: hand-written channels such as H -> qq, gg, gamma gamma.
 - **Couplings and masses:** decays use the `*_mass_eigenstates_decoupling_scheme` class
   (`flag = 1`). It solves EWSB at tree level and, with FlexibleDecay[9] = 1, replaces
-  the Higgs mixing matrices by pole mixing matrices.
+  the Higgs mixing matrices by pole mixing matrices. It is filled from the SM run to the decay
+  scale (`fill_from(Standard_model)` in `templates/mass_eigenstates_decoupling_scheme.cpp.in`): the
+  running quark and lepton masses (`context.mass<UpTypeQuark>(...)`, ...) are the SM MS-bar masses and
+  alpha_s is the 6-flavour SM MS-bar coupling, also in SUSY models (no DR-bar conversion). So SM QCD
+  corrections written with MS-bar m_t(mu) can use these masses directly.
 - **Width form factors:** the width of S -> V V with massless vectors uses
   `form_factor_21` (and `form_factor_eps`). `form_factor_g` only enters through the
   Ward check.

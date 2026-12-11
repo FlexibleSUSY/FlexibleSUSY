@@ -284,13 +284,19 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   | two Higgs doublets | `THDMII` (`GrimusNeufeld`: 2HDM + Majorana neutrino) |
   | leptoquarks, SU(2) triplet | `S3` (SM + triplet scalar leptoquark), `ScalarLeptoquarks` |
   | SUSY with quark and lepton flavour violation (full 3x3 matrices) | `MSSM` |
-  | flavour-diagonal SUSY (NoFV) | `MSSMNoFV`, `CMSSMNoFV` |
+  | flavour-diagonal SUSY (NoFV) | `MSSMNoFV`, `CMSSMNoFV` (no decays) |
   | complex parameters, CP violation | `MSSMCPV`, `NMSSMCPV` (+ singlet) |
   | extra U(1), Z' | `UMSSM` |
   | CKM basis | `CMSSMCKM` |
   | extended gauge group (left-right) | `LRLR` |
   | Dirac gauginos, R-symmetry, NPointFunctions observables | `MRSSM2` (slowest to generate) |
   | solvers: semi-analytic, EFT Higgs, Himalaya | `CMSSMSemiAnalytic`, `MSSMNoFVEFTHiggs`, `NUHMSSMNoFVHimalaya` |
+  | several charged Higgs bosons, SU(2) triplet VEV | `TMSSM` (3 H^±), `MRSSM2` |
+
+  Check that a test model computes what the change touches: the NoFV models, `cCMSSM`, `CSE6SSM`,
+  `BLSMlightZp` and `GrimusNeufeld` set `FSCalculateDecays = False` in their model file, so changes of
+  the decays, or of what is computed from them (effective Higgs couplings, HiggsTools, Lilith), can't be
+  tested there (`grep -L 'FSCalculateDecays *= *False' model_files/*/FlexibleSUSY.m.in` lists the others).
 
   When a change touches only one part (e.g. an observable), switch off the parts it can't
   affect in the test models before generating code: append `FSCalculateDecays = False;` and

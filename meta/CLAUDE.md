@@ -44,6 +44,9 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
 
 ## Pitfalls
 
+- **`&` binds more loosely than `->`:** `"Opt" -> (body)&` is `("Opt" -> body)&`, a pure function, not a rule, so
+  it doesn't match `OptionsPattern[]` and the call falls through to the `MakeUnknownInputDefinition` catch-all
+  ("... is not supported"). Write `"Opt" -> ((body)&)` or `"Opt" -> Function[x, ...]`.
 - **SARAH:** `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
   `sum[i, 1, 2, a[i]]`.
   `conj` also evaluates patterns: `conj[m_Symbol]` and `conj[_]` become `m_Symbol` and `_`, so a rule
@@ -74,6 +77,12 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   with its default in the public part of `FlexibleSUSY.m`, and refer to it with the same context
   everywhere in the meta code. Otherwise one explicit `FlexibleSUSY`Flag` (or `SARAH`Flag`)
   elsewhere silently changes which symbol the model file sets.
+- **Private helpers with a name SARAH already uses:** a new definition `f[...] := ...` in a package's
+  private part is attached to an existing symbol `f` of any context on `$ContextPath` (SARAH's
+  public names are there), not to `Package`Private`f`. The code generation then works, but it
+  redefines SARAH's `f`, and `Package`Private`f[...]` in a meta test stays unevaluated (e.g.
+  `NumberOfDiagrams`, a SARAH SPheno function). Check a new name with
+  `grep -r <name> <SARAH>/Package` (or `Names["*`<name>"]`) and pick a specific one.
 - **`For` loop bounds that don't evaluate:** `For[l = 1, l <= f[x], l++, ...]` runs zero times if
   `f[x]` stays unevaluated (e.g. a function with no matching definition), without any message.
 - **`DownValues` are sorted:** `Last /@ DownValues[f]` returns the values in Mathematica's canonical order of
