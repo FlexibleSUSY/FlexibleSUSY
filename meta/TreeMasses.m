@@ -146,6 +146,14 @@ Higgs mixing matrix ZP), so that the vertices contain it without
 complex conjugation.  FlexibleSUSY then stores it as a real matrix and
 obtains it from the real part of the mass matrix.";
 
+CreateMixingAngleChecks::usage="CreateMixingAngleChecks[massMatrices]
+creates C++ code that checks, after the tree-level masses are
+calculated, that the mixing angles (e.g. ThetaW, ThetaWp), which are
+calculated from the mixing matrices (DependenceSPheno), reproduce the
+mixing matrices through which the vertices are written in terms of these
+angles (SARAH's Dependence, e.g. of ZZ).  A deviation is flagged as a
+warning (Problems::flag_inconsistent_mixing_angles).";
+
 ReplaceDependencies::usage="returs expression with dependencies
 (ThetaW etc.) replaced by the user-defined expressions (";
 
@@ -2081,6 +2089,66 @@ ReplaceDependencies[expr_] :=
 
 ReplaceDependenciesReverse[expr_] :=
     expr /. (Reverse /@ CreateDependencyFunctionSymbols[]);
+
+(* SARAH's Dependence of the mixing matrix mix, if it is a matrix
+   written in terms of angles that are calculated from mixing matrices
+   (DependenceSPheno), otherwise None *)
+GetMixingMatrixDependenceOnAngles[mix_Symbol] :=
+    Module[{deps, dep, angles = Parameters`GetDependenceSPhenoSymbols[], symbols},
+           deps = Cases[SARAH`ParameterDefinitions,
+                        {mix, {___, SARAH`Dependence -> d_List, ___}} :> d];
+           If[deps === {}, Return[None]];
+           dep = First[deps];
+           symbols = DeleteDuplicates @
+                     Cases[dep, s_Symbol /; Context[s] =!= "System`", {0, Infinity}, Heads -> True];
+           (* every symbol must be an angle or a parameter of the model *)
+           If[!MatrixQ[dep] || FreeQ[dep, Alternatives @@ angles] || !FreeQ[dep, mix] ||
+              !And @@ ((MemberQ[angles, #] || Parameters`IsParameter[#])& /@ symbols),
+              None,
+              dep
+             ]
+          ];
+
+GetMixingMatrixDependenceOnAngles[_] := None;
+
+(* The rows of the mixing matrix are the mass eigenstates (the columns
+   for vector bosons, whose mixing matrices are transposed), in the
+   order of the eigenvalues, each with an arbitrary phase.  The order of
+   the eigenstates in the Dependence is SARAH's.  For fields with
+   Goldstone bosons the two orders agree only after
+   reorder_DRbar_masses(), so these aren't checked. *)
+CreateMixingAngleCheck[massMatrix_TreeMasses`FSMassMatrix] :=
+    Module[{mix = GetMixingMatrixSymbol[massMatrix], eigenstate = GetMassEigenstate[massMatrix],
+            type = GetMixingMatrixType[massMatrix], dep, dim, mixStr, depStr, elements, eigenvectors},
+           If[Head[mix] =!= Symbol, Return[""]];
+           dep = GetMixingMatrixDependenceOnAngles[mix];
+           dim = Length[GetMassMatrix[massMatrix]];
+           If[dep === None || Dimensions[dep] =!= {dim, dim} ||
+              GetDimensionStartSkippingGoldstones[eigenstate] =!= 1 ||
+              (CConversion`IsRealType[type] && !FreeQ[dep, Complex]),
+              Return[""]];
+           mixStr = CConversion`ToValidCSymbolString[mix];
+           depStr = mixStr <> "_from_angles";
+           eigenvectors[m_String] := If[IsVector[eigenstate], m <> ".transpose()", m];
+           elements = Utils`StringJoinWithSeparator[
+               CConversion`RValueToCFormString[ReplaceDependencies[Parameters`DecreaseIndexLiterals[#]]]& /@
+                   Flatten[dep], ",\n"];
+           "{\n" <> IndentText[
+               "// " <> mixStr <> " from the mixing angles, as in the vertices\n" <>
+               "decltype(" <> mixStr <> ") " <> depStr <> ";\n" <>
+               depStr <> " <<\n" <> IndentText[elements] <> ";\n" <>
+               "const double deviation = max_deviation_up_to_row_phases(" <>
+               eigenvectors[mixStr] <> ", " <> eigenvectors[depStr] <> ");\n" <>
+               "if (deviation > 1e-6) {\n" <>
+               IndentText["problems.flag_inconsistent_mixing_angles(\"" <> mixStr <> "\", deviation);\n"] <>
+               "} else {\n" <>
+               IndentText["problems.unflag_inconsistent_mixing_angles(\"" <> mixStr <> "\");\n"] <>
+               "}\n"] <>
+           "}\n"
+          ];
+
+CreateMixingAngleChecks[massMatrices_List] :=
+    StringJoin[CreateMixingAngleCheck /@ massMatrices];
 
 CallGenerationHelperFunctionName[gen_, fermion_, msf1_String, msf2_String, theta_] :=
     "calculate_" <>

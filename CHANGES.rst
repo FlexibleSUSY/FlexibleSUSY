@@ -126,6 +126,17 @@ New features
   HiggsSignals and Lilith. Previously available 2D p-values are marked
   accordingly.
 
+* The spectrum generators now check at each parameter point that the
+  mixing angles from which the vertices are calculated, such as the weak
+  mixing angle and the Z-Z' mixing angle (``ThetaW``, ``ThetaWp``),
+  reproduce the mixing matrix of the neutral gauge bosons from which they
+  are derived, and give the warning "mixing angles inconsistent with ZZ"
+  (``SPINFO`` 3) otherwise.  This catches an angle with the wrong sign,
+  as in the Z' models with SARAH's default definition of ``ThetaWp``
+  (wherever the Z-Z' mixing angle is negative): the Z and Z' of the
+  vertices are then not the mass eigenstates, and couplings and decays
+  involving them are wrong.
+
 * The code generation now checks the PDG codes of the model, which
   FlexibleSUSY uses to identify particles in the SLHA output and in the
   decay tables: it stops if a physical mass eigenstate has the PDG code 0
