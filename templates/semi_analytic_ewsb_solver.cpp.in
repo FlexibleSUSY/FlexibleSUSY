@@ -255,12 +255,4 @@ CLASSNAME::EWSB_vector_t CLASSNAME::ewsb_step(
    return ewsb_parameters;
 }
 
-void CLASSNAME::set_semi_analytic_solutions(
-   @ModelName@_semi_analytic_solutions* s)
-{
-   if (s != nullptr) {
-      solutions = *s;
-   }
-}
-
 } // namespace flexiblesusy

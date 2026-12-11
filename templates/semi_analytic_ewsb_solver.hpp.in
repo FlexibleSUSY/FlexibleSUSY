@@ -60,8 +60,11 @@ public:
    virtual int get_number_of_iterations() const override { return number_of_iterations; }
    virtual double get_precision() const override { return precision; }
 
-   void set_semi_analytic_solutions(@ModelName@_semi_analytic_solutions*); /// @todo(alex): maybe remove or change signature
+   /// replaces the semi-analytic solutions by a copy of the given ones
+   void set_semi_analytic_solutions(const @ModelName@_semi_analytic_solutions& s) { solutions = s; }
+   /// returns the semi-analytic solutions used to solve the EWSB eqs.
    const @ModelName@_semi_analytic_solutions& get_semi_analytic_solutions() const { return solutions; }
+   /// returns the semi-analytic solutions used to solve the EWSB eqs.
    @ModelName@_semi_analytic_solutions& get_semi_analytic_solutions() { return solutions; }
 
    virtual int solve(@ModelName@_mass_eigenstates&) override;

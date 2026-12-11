@@ -312,14 +312,6 @@ CNMSSM<Semi_analytic> run_single_semi_analytic_iteration(
 {
    CNMSSM<Semi_analytic> next_model(model);
 
-   CNMSSM_semi_analytic_solutions& solutions(
-      next_model.get_semi_analytic_solutions());
-
-   CNMSSM_ewsb_solver<Semi_analytic> ewsb_solver;
-   ewsb_solver.set_semi_analytic_solutions(&solutions);
-   next_model.set_ewsb_solver(
-      std::make_shared<CNMSSM_ewsb_solver<Semi_analytic> >(ewsb_solver));
-
    CNMSSM_high_scale_constraint<Semi_analytic> high_scale_constraint;
    CNMSSM_susy_scale_constraint<Semi_analytic> susy_scale_constraint;
    CNMSSM_low_scale_constraint<Semi_analytic> low_scale_constraint;
