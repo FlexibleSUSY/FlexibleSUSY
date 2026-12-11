@@ -317,6 +317,26 @@ double final_state_vector_mass(
    }
 }
 
+/**
+ * Mass of a particle in the final state of a decay: for a vector boson
+ * final_state_vector_mass(), otherwise the physical mass.
+ *
+ * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
+ * @param indices field indices of the particle
+ */
+template <class Field, class Context>
+double final_state_mass(
+   const Context& context, double mz_pole,
+   const typename cxx_diagrams::field_indices<Field>::type& indices)
+{
+   if constexpr (cxx_diagrams::fields::is_vector<Field>::value) {
+      return final_state_vector_mass<Field>(context, mz_pole, indices);
+   } else {
+      return context.template physical_mass<Field>(indices);
+   }
+}
+
 // returns a squared color generator for a 3 point amplitude with FieldIn, FieldOut1 and FieldOut2
 // averaged over inital state colors
 // the generator is guessed from color representations of FieldIn, FieldOut1 and FieldOut2

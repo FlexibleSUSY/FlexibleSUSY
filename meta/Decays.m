@@ -1162,7 +1162,7 @@ CreateTotalAmplitudeSpecializationDecl[decay_FSParticleDecay, modelName_] :=
            CreateTotalAmplitudeFunctionName[] <> templatePars <> "(" <> args <> ") const;\n"
           ];
 
-(* mass of a vector boson in the final state of S -> V V, V -> V S and V -> V V,
+(* mass of a vector boson in the final state of a decay amplitude,
    see final_state_vector_mass in src/decays/decay.hpp
    (for tests: replace 'physical_mass' with 'mass' to check the Ward identity) *)
 CreateVectorMassString[vector_, idx_String, paramsStruct_] :=
@@ -1192,10 +1192,8 @@ GetDecayAmplitudeMasses[decay_FSParticleDecay, paramsStruct_] :=
            Utils`AssertOrQuit[Sort[positions] === {1, 2} &&
                               And @@ MapThread[isSpin[#1][finalState[[#2]]]&, {spins, positions}],
                               GetDecayAmplitudeMasses::errType, type, decay];
-           (* SSV and FFV take the vector mass from the spectrum (bug 171, PR #916) *)
-           mass[field_?TreeMasses`IsVector, idx_String] /;
-              MemberQ[{"Decay_amplitude_SVV", "Decay_amplitude_VVS", "Decay_amplitude_VVV"}, type] :=
-              CreateVectorMassString[field, idx, paramsStruct];
+           (* every final-state vector: input pole mass for the Z (bug 171) *)
+           mass[field_?TreeMasses`IsVector, idx_String] := CreateVectorMassString[field, idx, paramsStruct];
            mass[field_, idx_String] := paramsStruct <> ".physical_mass<" <> CXXDiagrams`CXXNameOfField[field] <> ">(" <> idx <> ")";
            Join[{{"m_decay", paramsStruct <> ".physical_mass<" <>
                   CXXDiagrams`CXXNameOfField[GetInitialState[decay]] <> ">(idx_1)"}},

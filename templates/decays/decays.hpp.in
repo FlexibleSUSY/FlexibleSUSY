@@ -206,10 +206,11 @@ double @ModelName@_decays::get_partial_width(
    typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2)
 {
 
-   // on-shell masses
+   // on-shell masses (of a final-state Z boson: the input pole mass, as
+   // in the amplitudes)
    const double mIn = context.physical_mass<FieldIn>(indexIn);
-   const double mOut1 = context.physical_mass<FieldOut1>(indexOut1);
-   const double mOut2 = context.physical_mass<FieldOut2>(indexOut2);
+   const double mOut1 = final_state_mass<FieldOut1>(context, qedqcd.displayPoleMZ(), indexOut1);
+   const double mOut2 = final_state_mass<FieldOut2>(context, qedqcd.displayPoleMZ(), indexOut2);
 
    // is decay kinematically allowed?
    if(mIn < mOut1 + mOut2) {
