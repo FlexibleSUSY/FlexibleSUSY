@@ -2302,10 +2302,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                     Function[particle,
                        {particle, Join @@ Pick[Last[decaysLists], decayTasks[[All, 1]], particle]}] /@ decayParticles
                  };
-                 Needs["Parallel`Developer`"];
-                 Parallel`Developer`ClearDistributedDefinitions[];
-                 Parallel`Developer`ClearKernels[];
-                 CloseKernels[];
+                 Utils`CloseSubkernels[];
                  ,
                  decaysLists =
                     AbsoluteTiming @ Map[
