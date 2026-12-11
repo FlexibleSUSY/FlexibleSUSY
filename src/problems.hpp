@@ -57,6 +57,12 @@ public:
    /// written in terms of the angles
    void flag_inconsistent_mixing_angles(const std::string& mixing_matrix,
                                         double deviation);
+   /// warning: one of the first 3 mass eigenstates of an SM fermion
+   /// multiplet with more than 3 generations (e.g. with vector-like
+   /// fermions) is mostly BSM, although the code takes the first 3 to be
+   /// the SM fermions; sm_fraction is its smallest SM fraction
+   void flag_non_sm_like_light_states(const std::string& field,
+                                      double sm_fraction);
 
    void unflag_bad_mass(int particle);
    void unflag_all_bad_masses();
@@ -77,6 +83,7 @@ public:
    void unflag_no_minimum(const std::string& msg);
    void unflag_no_root(const std::string& msg);
    void unflag_inconsistent_mixing_angles(const std::string& mixing_matrix);
+   void unflag_non_sm_like_light_states(const std::string& field);
 
    bool is_bad_mass(int particle) const;
    bool is_running_tachyon(int particle) const;
@@ -90,6 +97,7 @@ public:
    bool have_failed_rg_integration() const;
    bool have_failed_pole_mass_convergence() const;
    bool have_inconsistent_mixing_angles() const;
+   bool have_non_sm_like_light_states() const;
    bool no_ewsb() const;
    bool no_ewsb_tree_level() const;
    bool no_GFermi_convergence() const;
@@ -152,6 +160,9 @@ private:
    /// mixing matrices not reproduced by the mixing angles (name, largest
    /// deviation)
    std::map<std::string, double> inconsistent_mixing_angles;
+   /// SM fermion multiplets whose first 3 states aren't SM-like (field,
+   /// smallest SM fraction)
+   std::map<std::string, double> non_sm_like_light_states;
    std::string exception_msg;          ///< exception message
    bool failed_ewsb{false};            ///< no EWSB
    bool failed_ewsb_tree_level{false}; ///< no tree-level EWSB

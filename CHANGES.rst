@@ -467,6 +467,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models where heavy fermions belong to the
+  same field as the SM leptons or quarks (e.g. vector-like leptons
+  mixing with the SM leptons, or the charginos of the munuSSM, which
+  mix with the charged leptons), these heavy states were left out of
+  the decoupling of the electromagnetic and strong couplings at the
+  low scale and of Delta alpha in the W mass prediction.  The gauge
+  couplings of such models were therefore off, e.g. g1 and g2 by about
+  0.4% for two vector-like leptons around 1 TeV.  The heavy states are
+  now included.  A new warning, "the 3 lightest ... aren't all
+  SM-like", is shown if one of the three lightest states of such a
+  field is mostly a BSM state, because they are then still treated as
+  the SM fermions.
+
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
   form factors had the wrong sign in its part proportional to the mass of
