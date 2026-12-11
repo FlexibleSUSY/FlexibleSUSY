@@ -20,7 +20,7 @@
 
 *)
 
-BeginPackage["Constraint`", {"CConversion`", "BetaFunction`", "Parameters`", "TextFormatting`", "TreeMasses`", "Utils`"}];
+BeginPackage["Constraint`", {"CConversion`", "BetaFunction`", "Parameters`", "TextFormatting`", "TreeMasses`", "Utils`", "WriteOut`"}];
 
 ApplyConstraints::usage="";
 RemoveRedundantSolveEWSB::usage="Removes an FSSolveEWSBFor right after a
@@ -323,12 +323,17 @@ ReplaceSignInputs[expr_] :=
        Global`INPUTPARAMETER[CConversion`ToValidCSymbol[Sign[p]]];
 
 (* fermion mixing matrices that SLHA[m] can refer to: those of the
-   SLHA output (WriteOut`ConvertYukawaCouplingsToSLHA) *)
+   SLHA output (WriteOut`ConvertYukawaCouplingsToSLHA), and the 3x3
+   neutrino mixing matrix of the super-PMNS basis, and that of the
+   right-handed Dirac neutrinos (WriteOut`CalculatePMNSMatrix) *)
 GetSLHAFermionMixingMatrices[] :=
-    Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
-            SARAH`DownMatrixR, SARAH`UpMatrixR,
-            SARAH`ElectronMatrixL, SARAH`ElectronMatrixR},
-           MemberQ[Parameters`GetOutputParameters[], #]&];
+    Join[
+        Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
+                SARAH`DownMatrixR, SARAH`UpMatrixR,
+                SARAH`ElectronMatrixL, SARAH`ElectronMatrixR},
+               MemberQ[Parameters`GetOutputParameters[], #]&],
+        If[WriteOut`HasSLHANeutrinoMixing[], {SARAH`NeutrinoMM}, {}],
+        WriteOut`GetSLHARightNeutrinoMixing[]];
 
 (* local C++ variable that holds SLHA[m] *)
 CreateSLHAMixingSymbol[m_] :=

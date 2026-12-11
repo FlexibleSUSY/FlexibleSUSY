@@ -35,7 +35,12 @@ New features
   mixing matrix of the super-CKM basis of the SLHA output, calculated
   from the Yukawa couplings at the scale of the boundary condition.
   It reads soft-breaking parameters given in the super-CKM basis, e.g.
-  ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  See
+  ``{mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}``.  In
+  models with three neutrinos (e.g. UMSSM, MSSMD5O), ``SLHA[ZVL]``
+  (``SLHA[UV]`` for Majorana neutrinos) is likewise the neutrino mixing
+  matrix of the super-PMNS basis (with ``SLHA[ZVR]`` for right-handed
+  Dirac neutrinos), and ``SLHA[ZEL]``, ``SLHA[ZER]`` are
+  rephased so that the PMNS matrix is in the PDG convention.  See
   ``doc/model_file.rst``.
 
 * UMSSM builds the neutrino Yukawa couplings from the PMNS matrix of
@@ -369,6 +374,16 @@ Fixed bugs
   calculation thus got an empty vector, while ``get()`` returned all
   parameters.  The spectrum generator results weren't affected.  The
   number of parameters is now kept by ``clear()``.
+
+* [commit XXXXXXXXX]: In models with complex quark mixing
+  matrices (e.g. CMSSMCKM), the CKM matrix of the SLHA output and the
+  quark mixings in the super-CKM basis had a numerical noise of up to
+  about 1e-7 when the CKM phase delta is close to 0 or pi: e.g. for a
+  real CKM input (``VCKMIN`` with etabar = 0) the block ``IMVCKM``
+  contained values of order 1e-8 instead of 0, and for delta = 1e-6
+  the CKM matrix was off by 2e-6.  The CKM matrix is now brought to
+  the PDG convention to machine precision for every delta.  Other
+  results change only within the precision of the calculation.
 
 * [commit XXXXXXXXX]: In models with complex parameters whose SARAH
   model declares the charged Higgs mixing matrix ZP real (e.g.

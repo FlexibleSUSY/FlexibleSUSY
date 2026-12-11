@@ -158,9 +158,11 @@ MatchingScaleInput={};
 AutomaticInputAtMSUSY = True; (* input unfixed parameters at MSUSY *)
 TreeLevelEWSBSolution = {};
 Pole;
-SLHA::usage="SLHA[m] is the fermion mixing matrix m (e.g. ZDL, ZUR, ZEL) of the
-super-CKM/PMNS basis of the SLHA output: the mixing matrix that
-diagonalizes the current Yukawa couplings, rephased so that the CKM
+SLHA::usage="SLHA[m] is the fermion mixing matrix m (e.g. ZDL, ZUR, ZEL,
+or the 3x3 neutrino mixing matrix ZVL or UV, and ZVR of right-handed
+Dirac neutrinos) of the super-CKM/PMNS basis
+of the SLHA output: the mixing matrix that diagonalizes the current
+Yukawa couplings (neutrino mass matrix), rephased so that the CKM
 (and PMNS) matrix is in the PDG convention.  Use it in the
 constraints to read soft-breaking parameters in the super-CKM basis,
 e.g. {mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]}.";
@@ -1447,7 +1449,7 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
            slhaFerimonMixingMatricesDef = WriteOut`CreateSLHAFermionMixingMatricesDef[];
            slhaFerimonMixingMatricesGetters = WriteOut`CreateSLHAFermionMixingMatricesGetters[];
            calculateCKMMatrix = WriteOut`CalculateCKMMatrix[];
-           calculatePMNSMatrix = WriteOut`CalculatePMNSMatrix[];
+           calculatePMNSMatrix = WriteOut`CalculatePMNSMatrix[massMatrices];
            For[k = 1, k <= Length[massMatrices], k++,
                slhaPoleMassGetters         = slhaPoleMassGetters <> TreeMasses`CreateSLHAPoleMassGetter[massMatrices[[k]]];
                slhaPoleMixingMatrixGetters = slhaPoleMixingMatrixGetters <> TreeMasses`CreateSLHAPoleMixingMatrixGetter[massMatrices[[k]]];
