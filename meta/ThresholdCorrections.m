@@ -74,6 +74,28 @@ GetLorentzRepresentationFactor[particle_] :=
 GetMultiplicityForUnbrokenGroups[particle_, group_] :=
     Times @@ Cases[SARAH`getIndizesWI[particle], {Except[SARAH`generation | group], i_} :> i];
 
+(* prefactor of the log of a particle's mass in the threshold correction
+   of a gauge coupling, Eq.(11) and (13) of arXiv:1406.2319 *)
+GetCouplingThresholdPrefactor[particle_, coupling_, name_] :=
+    Module[{prefactor},
+           prefactor =
+              GetLorentzRepresentationFactor[particle] \
+              GetMultiplicityForUnbrokenGroups[particle,name] \
+              If[coupling === SARAH`electricCharge,
+                 TreeMasses`GetElectricCharge[particle]^2,
+                 SA`Dynkin[particle, Position[SARAH`Gauge, name][[1, 1]]]
+                ];
+           If[NumericQ[prefactor], prefactor, 0]
+          ];
+
+(* SM lepton and quark multiplets with more than 3 generations, e.g. with
+   vector-like fermions mixing with the SM ones.  As in
+   TreeMasses`IsSMParticleElementwise, the masses are ordered and the
+   first 3 generations are the SM ones, the others heavy. *)
+GetSMFermionsWithExtraGenerations[] :=
+    Select[TreeMasses`GetParticles[],
+           (TreeMasses`IsSMLepton[#] || TreeMasses`IsSMQuark[#]) && GetDimension[#] > 3 &];
+
 (* Calculate threshold correction for a gauge coupling from SM
    (MS-bar) to a given renormalization scheme in the given model. *)
 CalculateCoupling[{coupling_, name_, group_}, scheme_] :=
@@ -82,15 +104,7 @@ CalculateCoupling[{coupling_, name_, group_}, scheme_] :=
            susyParticles = TreeMasses`GetSusyParticles[];
            For[i = 1, i <= Length[susyParticles], i++,
                particle = susyParticles[[i]];
-               (* Eq.(11) and (13) of arXiv:1406.2319 *)
-               prefactor =
-                  GetLorentzRepresentationFactor[particle] \
-                  GetMultiplicityForUnbrokenGroups[particle,name] \
-                  If[coupling === SARAH`electricCharge,
-                     TreeMasses`GetElectricCharge[particle]^2,
-                     SA`Dynkin[particle, Position[SARAH`Gauge, name][[1, 1]]]
-                    ];
-               If[!NumericQ[prefactor], prefactor = 0];
+               prefactor = GetCouplingThresholdPrefactor[particle, coupling, name];
                (* sum over generations *)
                If[GetDimension[particle] == 1,
                   result -= prefactor Global`FiniteLog[Abs[FlexibleSUSY`M[particle]/Global`currentScale]];,
@@ -98,6 +112,11 @@ CalculateCoupling[{coupling_, name_, group_}, scheme_] :=
                                 {i,TreeMasses`GetDimensionStartSkippingSMGoldstones[particle],GetDimension[particle]}];
                  ];
               ];
+           (* heavy generations of SM fermion multiplets *)
+           Do[prefactor = GetCouplingThresholdPrefactor[particle, coupling, name];
+              result -= Sum[prefactor Global`FiniteLog[Abs[FlexibleSUSY`M[particle][i-1]/Global`currentScale]],
+                            {i, 4, GetDimension[particle]}],
+              {particle, GetSMFermionsWithExtraGenerations[]}];
            conversion = Switch[scheme,
                                FlexibleSUSY`DRbar, DRbarConversion[group],
                                FlexibleSUSY`MSbar, 0,

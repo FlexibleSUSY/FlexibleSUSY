@@ -1847,7 +1847,8 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                ];
            clearPhases = Phases`ClearPhases[phases];
            calculateAllMasses = TreeMasses`CallMassCalculationFunctions[massMatrices] <>
-                                TreeMasses`CreateMixingAngleChecks[massMatrices];
+                                TreeMasses`CreateMixingAngleChecks[massMatrices] <>
+                                TreeMasses`CreateSMGenerationChecks[massMatrices];
            tadpoleEqPrototypes = EWSB`CreateEWSBEqPrototype[SARAH`HiggsBoson];
            tadpoleEqFunctions  = EWSB`CreateEWSBEqFunction[SARAH`HiggsBoson, ewsbEquationsTreeLevel];
            higgsToEWSBEqAssociation     = CreateHiggsToEWSBEqAssociation[];
