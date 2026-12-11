@@ -71,6 +71,7 @@ CreateSLHASoftSquaredMassesDefinition::usage="";
 CreateSLHASoftSquaredMassesGetters::usage="";
 ConvertSoftSquaredMassesToSLHA::usage="";
 ConvertSfermionMixingsToSLHA::usage="converts the sfermion mixing matrices to the super-CKM/PMNS basis of the SLHA output";
+ConvertFermionMixingsToSLHA::usage="converts the mixing matrices of the quarks and charged leptons to the basis of the SLHA Yukawa couplings";
 
 CalculateCKMMatrix::usage="";
 CalculatePMNSMatrix::usage="CalculatePMNSMatrix[massMatrices] returns
@@ -1187,6 +1188,26 @@ ConvertSfermionMixingToSLHA[mix_, vs_List] :=
     CConversion`ToValidCSymbolString[mix] <> "), " <>
     Utils`StringJoinWithSeparator[CreateSLHAFermionMixingMatrixName /@ vs, ", "] <>
     ");\n";
+
+(* mixing matrices of the quarks and charged leptons in the basis of
+   the Yukawa couplings of the SLHA output, which
+   ConvertYukawaCouplingsToSLHA[] makes diagonal and non-negative *)
+ConvertFermionMixingsToSLHA[] :=
+    Module[{result = ""},
+           Module[{vL, vR},
+                  {vL, vR} = GetMixingMatricesFor[#];
+                  If[Parameters`IsOutputParameter[{vL, vR}] &&
+                     ParametersHaveSameDimension[{vL, vR, #}],
+                     result = result <>
+                              "flexiblesusy::convert_fermion_mixings_to_slha(" <>
+                              "PHYSICAL_SLHA(" <> CConversion`ToValidCSymbolString[vL] <> "), " <>
+                              "PHYSICAL_SLHA(" <> CConversion`ToValidCSymbolString[vR] <> "), " <>
+                              CreateSLHAFermionMixingMatrixName[vL] <> ", " <>
+                              CreateSLHAFermionMixingMatrixName[vR] <> ");\n";
+                    ];
+           ]& /@ GetYukawas[];
+           result
+          ];
 
 ConvertSfermionMixingsToSLHA[] :=
     Module[{result = "", sfermions},

@@ -366,6 +366,23 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The mixing matrices of the quarks and charged
+  leptons in the SLHA output (``UULMIX``, ``UURMIX``, ``UDLMIX``,
+  ``UDRMIX``, ``UELMIX``, ``UERMIX``) didn't belong to the Yukawa
+  couplings written next to them (``Yu``, ``Yd``, ``Ye``), which are
+  diagonal and non-negative.  A mass matrix rebuilt from these blocks
+  therefore didn't agree with the model's Lagrangian in two cases.  In
+  models whose Lagrangian gives the masses with a negative sign, such as
+  the up quarks of THDMII and the other models based on FlexibleSUSY's
+  THDM-II, the sign of the masses was flipped.  In models with quark
+  flavour mixing (CMSSMCKM, MRSSM2CKM, ...), the up-quark mass matrix
+  had off-diagonal elements (4% of the top mass in CMSSMCKM at its
+  example point).  The mixing
+  matrices are now written in the basis of the written Yukawa couplings,
+  so in THDMII one of the two up-quark mixing matrices carries the
+  sign.  The calculated spectrum and observables don't change, nor do
+  the outputs of models such as the SM and the MSSM.  (Issue #644)
+
 * [commit XXXXXXXXX]: In the C++ interface, the parameter classes of
   a model (``<Model>_susy_parameters``, ``<Model>_soft_parameters`` and
   so the model class) reported 0 from ``get_number_of_parameters()``
