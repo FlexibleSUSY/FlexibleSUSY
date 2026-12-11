@@ -366,6 +366,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models whose up-type Yukawa couplings mix the
+  quark flavours, such as the models with a CKM matrix in the Yukawa
+  couplings (CMSSMCKM, MRSSM2CKM, S3), the QCD corrections to the top
+  pole mass were partly applied to the wrong combination of up-type
+  quarks.  The up-quark pole masses (with ``FlexibleSUSY[3] = 1``)
+  and especially the pole mixing matrices of the up-type quarks
+  (``UULMIX``, ``UURMIX``) were affected: at the CMSSMCKM example
+  point, the top pole mass changes by 7 MeV at 1-loop order, and the
+  mixing matrices change by up to 1.3e-3 (absolute), mostly at
+  2-loop order.  Since the fix, the 2-loop QCD corrections leave the
+  mixing matrices unchanged, as they should.  Models without quark
+  flavour mixing aren't affected.
+
 * [commit XXXXXXXXX]: In the C++ interface, the parameter classes of
   a model (``<Model>_susy_parameters``, ``<Model>_soft_parameters`` and
   so the model class) reported 0 from ``get_number_of_parameters()``

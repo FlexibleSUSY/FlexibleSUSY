@@ -98,6 +98,48 @@ void assign_mixing(Eigen::MatrixBase<DerivedDst>& dst,
 } // namespace detail
 
 /**
+ * Returns the part of the matrix @p delta that connects the left- and
+ * right-handed components of the mass eigenstate @p i of a Dirac
+ * fermion with the mass matrix M = u^T diag(s) v (convention of
+ * fs_svd):
+ *
+ *    u^T e_i (u^* delta v^dagger)_{ii} e_i^T v ,
+ *
+ * where e_i is the i-th unit vector.  For delta = M this is the term
+ * s_i u^T e_i e_i^T v of M, which belongs to the eigenstate i.  A
+ * correction to the mass of this eigenstate alone, e.g. a higher-order
+ * QCD correction to the top-quark mass, is added to M in this form, so
+ * that it is applied in the mass eigenstate basis also when M is not
+ * diagonal (e.g. with quark flavour mixing in the Yukawa couplings).
+ *
+ * If @p delta is real, the real part is returned.
+ *
+ * @param delta matrix in the interaction basis (n x n)
+ * @param u left-handed mixing matrix of M (n x n)
+ * @param v right-handed mixing matrix of M (n x n)
+ * @param i index of the mass eigenstate
+ */
+template <class DerivedD, class DerivedU, class DerivedV>
+typename DerivedD::PlainObject
+fermion_mass_eigenstate_part(const Eigen::MatrixBase<DerivedD>& delta,
+                             const Eigen::MatrixBase<DerivedU>& u,
+                             const Eigen::MatrixBase<DerivedV>& v,
+                             Eigen::Index i)
+{
+   const Eigen::RowVectorXcd ui =
+      u.row(i).template cast<std::complex<double>>();
+   const Eigen::RowVectorXcd vi =
+      v.row(i).template cast<std::complex<double>>();
+   const std::complex<double> delta_ii =
+      (ui.conjugate() * delta.template cast<std::complex<double>>() *
+       vi.adjoint())
+         .value();
+   typename DerivedD::PlainObject result(delta.rows(), delta.cols());
+   detail::assign_mixing(result, (ui.transpose() * vi * delta_ii).eval());
+   return result;
+}
+
+/**
  * Rotates the mixing matrix of 2n sfermions from the interaction basis
  * (f_L, f_R) of the model to the super-CKM (super-PMNS) basis of the
  * SLHA output, in which the Yukawa couplings are diagonal.
