@@ -18,10 +18,13 @@
 
 #include "@ModelName@_model_slha.hpp"
 #include "ckm.hpp"
+#include "eigen_utils.hpp"
 #include "linalg2.hpp"
 #include "mixings.hpp"
 #include "pmns.hpp"
 #include "wrappers.hpp"
+
+#include <type_traits>
 
 #define LOCALPHYSICAL(p) physical.p
 #define MODELPARAMETER(p) this->p

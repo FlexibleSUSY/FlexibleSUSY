@@ -277,6 +277,14 @@ corresponding to a given goldstone boson";
 CallSVDFunction::usage="";
 CallDiagonalizeSymmetricFunction::usage="";
 CallDiagonalizeHermitianFunction::usage="";
+GetDiagonalizationMethod::usage="GetDiagonalizationMethod[massMatrix]
+returns how the tree-level mass matrix is diagonalized: \"svd\",
+\"symmetric\" or \"hermitian\"";
+DiagonalizeMassMatrixQuietly::usage="DiagonalizeMassMatrixQuietly[massMatrix,
+eigenvalues, mixings] returns C++ code that diagonalizes the current
+tree-level mass matrix of massMatrix as calculate_M<X>() does, but stores the
+eigenvalues and mixing matrices in the given variables (mixings: {U} or
+{U, V} for an SVD) and doesn't flag problems";
 
 FlagPoleTachyon::usage = "";
 FlagRunningTachyon::usage = "";
@@ -1698,6 +1706,30 @@ AssignVectorBosonMassesFrom[eigenVector_List] :=
 
 AssignVectorBosonMassesFrom[eigenVector_] := "";
 
+GetDiagonalizationMethod[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
+    Which[Head[mixingMatrixSymbol] === List && Length[mixingMatrixSymbol] == 2, "svd",
+          IsSymmetric[matrix] && Head[eigenVector] =!= List && IsFermion[CConversion`GetHead[eigenVector]], "symmetric",
+          True, "hermitian"];
+
+GetDiagonalizationMethod[massMatrix_TreeMasses`FSMassMatrix] :=
+    GetDiagonalizationMethod[GetMassMatrix[massMatrix], GetMassEigenstate[massMatrix],
+                             GetMixingMatrixSymbol[massMatrix]];
+
+DiagonalizeMassMatrixQuietly[massMatrix_TreeMasses`FSMassMatrix, eigenvalues_String, mixings_List] :=
+    Module[{particle = GetMassEigenstate[massMatrix], method = GetDiagonalizationMethod[massMatrix],
+            matrix},
+           matrix = "get_mass_matrix_" <> CConversion`ToValidCSymbolString[CConversion`GetHead[particle]] <> "()";
+           If[IsMixingMatrixAssumedReal[particle], matrix = "Re(" <> matrix <> ")"];
+           Switch[method,
+                  "svd",
+                  "fs_svd(" <> matrix <> ", " <> eigenvalues <> ", " <> mixings[[1]] <> ", " <> mixings[[2]] <> ");\n",
+                  _,
+                  "fs_diagonalize_" <> method <> "(" <> matrix <> ", " <> eigenvalues <> ", " <> mixings[[1]] <> ");\n" <>
+                  If[IsVector[particle], mixings[[1]] <> ".transposeInPlace();\n", ""] <>
+                  "normalize_to_interval(" <> mixings[[1]] <> ");\n"
+                 ]
+          ];
+
 CreateDiagonalizationFunction[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
     Module[{dim, body, result, U = "", V = "", dimStr = "", ev, evMap, particle, k,
             diagFunctionStr, matrixType, matrixElementType, vectorType,
@@ -1732,7 +1764,7 @@ CreateDiagonalizationFunction[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
               matrixSymbol = matrixSymbol <> "_map";
               evMap = ev <> "_map";
              ];
-           If[Head[mixingMatrixSymbol] === List && Length[mixingMatrixSymbol] == 2,
+           If[GetDiagonalizationMethod[matrix, eigenVector, mixingMatrixSymbol] === "svd",
               (* use SVD *)
               U = CConversion`ToValidCSymbolString[mixingMatrixSymbol[[1]]];
               V = CConversion`ToValidCSymbolString[mixingMatrixSymbol[[2]]];
@@ -1742,7 +1774,7 @@ CreateDiagonalizationFunction[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
               ,
               (* use conventional diagonalization *)
               U = CConversion`ToValidCSymbolString[mixingMatrixSymbol];
-              If[IsSymmetric[matrix] && Head[eigenVector] =!= List && IsFermion[CConversion`GetHead[eigenVector]],
+              If[GetDiagonalizationMethod[matrix, eigenVector, mixingMatrixSymbol] === "symmetric",
                  body = body <> "\n" <> OneDimMappingPre <> "\n" <>
                         CallDiagonalizeSymmetricFunction[eigenVector, matrixSymbol, evMap, U] <> "\n" <>
                         OneDimMappingPost;,
