@@ -22,6 +22,10 @@ LIBFLEXI_SRC := \
 		$(DIR)/decays/flexibledecay_settings.cpp \
 		$(DIR)/decays/one_loop_decay_diagrams.cpp \
 		$(DIR)/decays/decay_corrections.cpp \
+		$(DIR)/decays/three_body_decays.cpp \
+		$(DIR)/decays/three_body_decays_FFFF.cpp \
+		$(DIR)/decays/three_body_decays_SFFS.cpp \
+		$(DIR)/decays/three_body_decays_SFFV.cpp \
 		$(DIR)/eta.cpp \
 		$(DIR)/factorial.cpp \
 		$(DIR)/divided_difference.cpp \
@@ -101,6 +105,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/decays/flexibledecay_settings.hpp \
 		$(DIR)/decays/one_loop_decay_diagrams.hpp \
 		$(DIR)/decays/decay_corrections.hpp \
+		$(DIR)/decays/three_body_decays.hpp \
 		$(wildcard $(DIR)/decays/specializations/*/*.inc) \
 		$(DIR)/derivative.hpp \
 		$(DIR)/eigen_utils.hpp \

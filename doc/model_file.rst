@@ -1446,6 +1446,16 @@ Example (MSSM)::
 `b-physics <observables/b_physics.rst>`_.
 
 
+Decays
+------
+
+The decays (FlexibleDecay) are configured with
+:code:`FSCalculateDecays` (default :code:`True`), the decaying particles
+:code:`FSDecayParticles` and the tree-level three-body decays
+:code:`FSEnableThreeBodyDecays` (default :code:`False`; :code:`True` or a
+list of fermions and scalars, e.g. :code:`{Chi, Cha, Glu}`).  See
+`FlexibleDecay <observables/FlexibleDecay.rst>`_.
+
 Output blocks
 -------------
 

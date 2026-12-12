@@ -116,6 +116,29 @@ New features
   hypercharge coupling) was used without notice, so that the EWSB
   conditions were solved wrongly or not at all.
 
+* FlexibleDecay can calculate tree-level three-body decays of fermions
+  and scalars (``FSEnableThreeBodyDecays = True`` in the model file, or
+  a list of particles such as ``{Chi, Cha, Glu}``; off by default, in
+  development): F -> F f f' (e.g. neutralino, chargino and gluino
+  decays in compressed spectra), S -> S' f f' (e.g. stop -> b sneutrino
+  l) and S -> f f' V with a massive vector (e.g. stop -> b W neutralino),
+  with all diagrams with one propagator and their interference.  A
+  three-body final state is calculated if none of its propagators can be
+  on shell; otherwise it is a two-body decay followed by a decay.  As in
+  CalcHEP, the propagators have the total two-body widths near the pole
+  only.  Where all two-body decays
+  are closed, the widths agree with CalcHEP in the MSSM within 2e-4.
+  Decays of the Higgs boson into a W or Z boson and SM fermions remain
+  part of h -> ZZ and h -> WW, which keep the SM decays of the W and Z;
+  with BSM fermions (e.g. h -> Z neutralino neutralino through an
+  off-shell Z) they are three-body decays.  h -> Z LSP LSP with
+  Z -> nu nubar is added to the invisible width of the Higgs boson passed
+  to HiggsTools and Lilith.  The three-body decays are calculated in
+  parallel (new entry ``FlexibleDecay[10]``: number of threads, default
+  0 = automatic from the available cores and the load).  The widths are
+  integrated to 1e-4 relative precision, or to 1e-6 of the two-body width
+  of the decaying particle, whichever is larger.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
@@ -391,6 +414,15 @@ New features
 
 Fixed bugs
 ----------
+
+* [commit XXXXXXXXX]: FlexibleDecay with ``FlexibleDecay[4] = 1``
+  (single off-shell decays h -> V V*): the width of h -> ZZ or h -> WW
+  of a Higgs boson was set to zero, with a warning, when a pair of BSM
+  particles that the Z or W boson couples to was lighter than m_h - m_V
+  (e.g. light neutralinos).  The width is now calculated, with the SM
+  decays of the off-shell boson, as with ``FlexibleDecay[4] = 2`` (the
+  default); decays into a vector boson and a BSM pair are three-body
+  decays of their own.
 
 * [commit XXXXXXXXX]: A model with a field named ``FA``, ``FB``, ...,
   ``FO`` (e.g. a heavy neutral lepton ``FN``) didn't compile when it

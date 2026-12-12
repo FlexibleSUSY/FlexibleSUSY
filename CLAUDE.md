@@ -244,6 +244,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   | 7 | HiggsTools |
   | 8 | Lilith |
   | 9 | pole Higgs mixings (default 1) |
+  | 10 | threads for the three-body decays (default 0 = automatic) |
 
 ## Tests
 
