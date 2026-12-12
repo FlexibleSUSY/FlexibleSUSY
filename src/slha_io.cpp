@@ -762,6 +762,23 @@ double SLHA_io::read_entry(const std::string& block_name, int key) const
 }
 
 /**
+ * Reads a complex entry from a block of real parts and a block of
+ * imaginary parts (e.g. HMIX and IMHMIX).  A missing entry counts as 0.
+ *
+ * @param re_block_name name of the block of real parts
+ * @param im_block_name name of the block of imaginary parts
+ * @param key number of the entry
+ *
+ * @return complex entry
+ */
+std::complex<double>
+SLHA_io::read_complex_entry(const std::string& re_block_name,
+                            const std::string& im_block_name, int key) const
+{
+   return {read_entry(re_block_name, key), read_entry(im_block_name, key)};
+}
+
+/**
  * Reads scale definition from SLHA block.
  *
  * @param block_name block name
