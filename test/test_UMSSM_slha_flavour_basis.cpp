@@ -19,9 +19,11 @@
 // The SLHA output writes the neutrino Yukawa couplings of UMSSM (and
 // their trilinear couplings) in the super-PMNS basis, with the index of
 // the lepton doublet in the basis of the charged-lepton mass
-// eigenstates (as m_L^2).  The output must not depend on the
-// interaction basis of the leptons, and reading it back with
-// UMSSM_slha_io::fill() must give the same masses and PMNS matrix.
+// eigenstates (as m_L^2) and the index of the right-handed (Dirac)
+// neutrinos in the basis of the neutrino mass eigenstates, as the soft
+// mass mvR2.  The output must not depend on the interaction basis of
+// the leptons, and reading it back with UMSSM_slha_io::fill() must give
+// the same masses and PMNS matrix.
 
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_UMSSM_slha_flavour_basis
@@ -43,6 +45,7 @@
 #include <Eigen/Geometry>
 
 #include <cmath>
+#include <numbers>
 #include <sstream>
 
 using namespace flexiblesusy;
@@ -103,22 +106,32 @@ UMSSM_mass_eigenstates solve()
 
    BOOST_REQUIRE(!spectrum_generator.get_problems().have_problem());
 
-   return std::get<0>(spectrum_generator.get_models());
+   UMSSM_mass_eigenstates model = std::get<0>(spectrum_generator.get_models());
+
+   // flavour mixing of the right-handed sneutrinos
+   Mat3 mvR2;
+   mvR2 << 1.2e8, 2.0e7, -1.0e7, 2.0e7, 0.9e8, 3.0e7, -1.0e7, 3.0e7, 1.5e8;
+   model.set_mvR2(mvR2);
+   model.calculate_DRbar_masses();
+
+   return model;
 }
 
-/// the same model with the lepton doublets L -> rl L and the
-/// right-handed charged leptons e -> re e rotated
+/// the same model with the lepton doublets L -> rl L, the right-handed
+/// charged leptons e -> re e and neutrinos vR -> rv vR rotated
 UMSSM_mass_eigenstates rotate_leptons(UMSSM_mass_eigenstates model,
-                                      const Mat3& rl, const Mat3& re)
+                                      const Mat3& rl, const Mat3& re,
+                                      const Mat3& rv)
 {
    // Ye_{ij} e_i L_j -> (re^T Ye rl)_{ij} e_i L_j,
-   // Yv_{ij} L_i vR_j -> (rl^T Yv)_{ij} L_i vR_j
+   // Yv_{ij} L_i vR_j -> (rl^T Yv rv)_{ij} L_i vR_j
    model.set_Ye(re.transpose() * model.get_Ye() * rl);
    model.set_TYe(re.transpose() * model.get_TYe() * rl);
-   model.set_Yv(rl.transpose() * model.get_Yv());
-   model.set_TYv(rl.transpose() * model.get_TYv());
+   model.set_Yv(rl.transpose() * model.get_Yv() * rv);
+   model.set_TYv(rl.transpose() * model.get_TYv() * rv);
    model.set_ml2(rl.transpose() * model.get_ml2() * rl);
    model.set_me2(re.transpose() * model.get_me2() * re);
+   model.set_mvR2(rv.transpose() * model.get_mvR2() * rv);
    model.calculate_DRbar_masses();
    return model;
 }
@@ -172,13 +185,15 @@ Mat3 rl() { return rotation(0.7, {1., 2., 3.}); }
 /// generic rotation of the right-handed charged leptons
 Mat3 re() { return rotation(-1.1, {3., -1., 2.}); }
 
+/// generic rotation of the right-handed neutrinos
+Mat3 rv() { return rotation(0.4, {-2., 1., 1.}); }
+
 } // anonymous namespace
 
 BOOST_AUTO_TEST_CASE(test_output_independent_of_lepton_basis)
 {
-   auto model = solve();
-   model.calculate_DRbar_masses();
-   const auto rotated = rotate_leptons(model, rl(), re());
+   const auto model = solve();
+   const auto rotated = rotate_leptons(model, rl(), re(), rv());
 
    const UMSSM_slha slha(model, false);
    const UMSSM_slha slha_rotated(rotated, false);
@@ -190,16 +205,23 @@ BOOST_AUTO_TEST_CASE(test_output_independent_of_lepton_basis)
    BOOST_CHECK_LT(max_rel_diff(slha_rotated.get_TYv_slha().cwiseAbs(),
                                slha.get_TYv_slha().cwiseAbs()),
                   1e-10);
+   BOOST_CHECK_LT(max_rel_diff(slha_rotated.get_mvR2_slha().cwiseAbs(),
+                               slha.get_mvR2_slha().cwiseAbs()),
+                  1e-10);
    BOOST_CHECK_LT(max_rel_diff(slha_rotated.get_pmns_matrix().cwiseAbs(),
                                slha.get_pmns_matrix().cwiseAbs()),
                   1e-10);
+
+   // |Yv_slha(i,j)| = sqrt(2)/vu |U_PMNS(i,j)| m_nu(j)
+   const Mat3 expected = std::numbers::sqrt2 / model.get_vu() *
+                         slha.get_pmns_matrix().cwiseAbs() *
+                         model.get_MFv().matrix().asDiagonal();
+   BOOST_CHECK_LT(max_rel_diff(slha.get_Yv_slha().cwiseAbs(), expected), 1e-10);
 }
 
 BOOST_AUTO_TEST_CASE(test_fill_restores_lepton_sector)
 {
-   auto model = solve();
-   model.calculate_DRbar_masses();
-   const auto rotated = rotate_leptons(model, rl(), re());
+   const auto rotated = rotate_leptons(solve(), rl(), re(), rv());
    const UMSSM_slha slha(rotated, false);
 
    const auto read = write_and_read(slha);
@@ -219,5 +241,7 @@ BOOST_AUTO_TEST_CASE(test_fill_restores_lepton_sector)
    BOOST_CHECK_LT(max_rel_diff(slha_read.get_Yv_slha(), slha.get_Yv_slha()),
                   eps);
    BOOST_CHECK_LT(max_rel_diff(slha_read.get_TYv_slha(), slha.get_TYv_slha()),
+                  eps);
+   BOOST_CHECK_LT(max_rel_diff(slha_read.get_mvR2_slha(), slha.get_mvR2_slha()),
                   eps);
 }

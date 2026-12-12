@@ -1151,7 +1151,9 @@ Fixed bugs
   spectrum read back from the output (``<Model>_slha_io::fill()``)
   described another point.  These parameters are now written in the
   super-CKM (super-PMNS) basis too, with each quark or lepton index
-  rotated as in the soft-breaking parameters (see
+  rotated as in the soft-breaking parameters, and in UMSSM also the
+  index of the right-handed (Dirac) neutrinos, so that the right-handed
+  sneutrino soft masses ``mv2`` are in the super-PMNS basis as well (see
   ``doc/model_file.rst``).  The input blocks (``...IN``) are still read
   in the interaction basis.
 

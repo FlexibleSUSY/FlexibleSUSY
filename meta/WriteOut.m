@@ -1248,11 +1248,14 @@ ConvertSoftSquaredMassesToSLHA[] :=
      u_R, d_R       -> vR(u), vR(d)
      lepton doublet -> vL(e), as m_L^2
      e_R            -> vR(e)
+     nu_R           -> vR(nu), only for Dirac neutrinos with a 3x3
+                       super-PMNS mixing (GetSLHARightNeutrinoMixing[])
 
-   Indices of other fields (right-handed neutrinos, vector-like
-   fermions, ...) aren't rotated.  Whether an index is rotated with the
-   matrix or with its complex conjugate is calibrated with the Yukawa
-   couplings, Y -> vR^* Y vL^dagger.  This reproduces the conversion of
+   Indices of other fields (Majorana right-handed neutrinos,
+   vector-like fermions, ...) aren't rotated.  Whether an index is
+   rotated with the matrix or with its complex conjugate is calibrated
+   with the Yukawa couplings, Y -> vR^* Y vL^dagger (for nu_R with the
+   coupling in the neutrino mass matrix).  This reproduces the conversion of
    the trilinear couplings and soft-breaking squared masses above.
 
    SARAH drops conj[] of parameters declared real, so for them the
@@ -1323,6 +1326,7 @@ SLHAFlavourReference[] := SLHAFlavourReference[] =
            add[SARAH`DownYukawa    , 2, "Q"];
            add[SARAH`ElectronYukawa, 1, "eR"];
            add[SARAH`ElectronYukawa, 2, "L"];
+           ref = Join[ref, SLHAFlavourRightNeutrinoReference[]];
            ref = Union[ref];
            conflicts = Select[GatherBy[ref, First], Length[#] > 1&];
            If[conflicts =!= {},
@@ -1337,6 +1341,39 @@ SLHAFlavourReference[] := SLHAFlavourReference[] =
            ref
           ];
 
+(* Dirac neutrinos with a super-PMNS mixing of the right-handed
+   neutrinos (GetSLHARightNeutrinoMixing[] = {vR}): {par, k, conj}, the
+   parameter whose k-th index belongs to the right-handed neutrinos in
+   the neutrino mass matrix M (rows: left-handed, columns: right-handed
+   neutrinos, vL^* M vR^dagger diagonal), and whether M contains its
+   complex conjugate; or {} *)
+SLHAFlavourRightNeutrinoYukawa[] :=
+    Module[{neutrinos = TreeMasses`GetSMNeutralLeptons[], mm, cands},
+           If[GetSLHARightNeutrinoMixing[] === {} || Length[neutrinos] =!= 1, Return[{}]];
+           mm = SARAH`MassMatrix[First[neutrinos]];
+           If[!MatrixQ[mm] || Dimensions[mm] =!= {3,3}, Return[{}]];
+           (* element (1,2): left-handed index 1, right-handed index 2 *)
+           cands = Union[Join[
+               Cases[{mm[[1,2]]}, HoldPattern[Susyno`LieGroups`conj[p_[1, 2]]] :> {p, 2, True}, Infinity],
+               Cases[{mm[[1,2]]}, HoldPattern[Susyno`LieGroups`conj[p_[2, 1]]] :> {p, 1, True}, Infinity],
+               Cases[{mm[[1,2]] /. HoldPattern[Susyno`LieGroups`conj[_]] -> 1}, p_[1, 2] :> {p, 2, False}, Infinity],
+               Cases[{mm[[1,2]] /. HoldPattern[Susyno`LieGroups`conj[_]] -> 1}, p_[2, 1] :> {p, 1, False}, Infinity]]];
+           cands = Select[cands, (MemberQ[Parameters`GetModelParameters[], First[#]] &&
+                                  SARAH`getDimParameters[First[#]] === {3,3})&];
+           If[Length[cands] === 1, First[cands], {}]
+          ];
+
+(* reference of the fields of the right-handed Dirac neutrinos, as in
+   SLHAFlavourReference[]: vL^* Y vR^dagger diagonal for M ~ Y *)
+SLHAFlavourRightNeutrinoReference[] :=
+    Module[{yuk = SLHAFlavourRightNeutrinoYukawa[], occ},
+           If[yuk === {}, Return[{}]];
+           occ = Select[SLHAFlavourIndexOccurrences[yuk[[1]]], #[[1]] === yuk[[2]]&];
+           Join @@ ({{#[[2]], #[[3]]} -> {"vR", !yuk[[3]]},
+                     {#[[2]], !#[[3]]} -> {"vR", yuk[[3]]}}& /@ occ)
+          ];
+
+SLHAFlavourMixingMatrix["vR", _    ] := First[GetSLHARightNeutrinoMixing[]];
 SLHAFlavourMixingMatrix["Q" , True ] := SARAH`UpMatrixL;
 SLHAFlavourMixingMatrix["Q" , False] := SARAH`DownMatrixL;
 SLHAFlavourMixingMatrix["uR", _    ] := SARAH`UpMatrixR;
