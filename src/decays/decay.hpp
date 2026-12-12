@@ -158,7 +158,10 @@ public:
    void set_invisible_width(std::string const& p, double);
    /// adds to the invisible width of p (e.g. of a three-body decay)
    void add_invisible_width(std::string const& p, double);
-   void push_back(NeutralHiggsEffectiveCouplings&& el) { effective_coupling_list.push_back(el); };
+   void push_back(NeutralHiggsEffectiveCouplings el)
+   {
+      effective_coupling_list.push_back(std::move(el));
+   }
 
    std::size_t size() const noexcept { return effective_coupling_list.size(); }
 
@@ -331,6 +334,26 @@ double final_state_vector_mass(
          return mz_pole;
       }
       return context.template physical_mass<Vector>(indices);
+   }
+}
+
+/**
+ * Mass of a particle in the final state of a decay: for a vector boson
+ * final_state_vector_mass(), otherwise the physical mass.
+ *
+ * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
+ * @param indices field indices of the particle
+ */
+template <class Field, class Context>
+double final_state_mass(
+   const Context& context, double mz_pole,
+   const typename cxx_diagrams::field_indices<Field>::type& indices)
+{
+   if constexpr (cxx_diagrams::fields::is_vector<Field>::value) {
+      return final_state_vector_mass<Field>(context, mz_pole, indices);
+   } else {
+      return context.template physical_mass<Field>(indices);
    }
 }
 

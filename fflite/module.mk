@@ -79,6 +79,7 @@ distclean::     distclean-$(MODNAME)
 
 $(LIBFFLITE): $(LIBFFLITE_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 
 ifeq ($(ENABLE_FFLITE),yes)

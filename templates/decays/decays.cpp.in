@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 #include "@ModelName@_decays.hpp"
 #include "@ModelName@_mass_eigenstates_decoupling_scheme.hpp"
@@ -104,6 +105,56 @@ standard_model::Standard_model const& CLASSNAME::get_initialised_sm()
 double CLASSNAME::get_decay_scale(double mass) const
 {
    return std::max(mass, qedqcd.displayPoleMZ());
+}
+
+/**
+ * Creates the model whose masses and couplings are used in the decays of
+ * a particle.
+ *
+ * @param particle_model model at the decay scale of the particle
+ * @param decay_mass physical mass of the decaying particle
+ * @param is_higgs whether the decaying particle is a Higgs boson, whose
+ * decays can use the pole Higgs mixing matrices (FlexibleDecay[9])
+ */
+std::unique_ptr<@ModelName@_mass_eigenstates_interface> CLASSNAME::create_decay_model(
+   @ModelName@_mass_eigenstates& particle_model, double decay_mass, bool is_higgs)
+{
+   const int flag = 1;
+   switch (flag) {
+   case 1: {
+      auto dm = std::make_unique<@ModelName@_mass_eigenstates_decoupling_scheme>(
+         particle_model.get_input());
+      if (is_higgs) {
+         dm->set_use_pole_higgs_mixings(
+            flexibledecay_settings.get(FlexibleDecay_settings::use_pole_higgs_mixings) != 0.0);
+      }
+      // fill_from BSM model has to be called before fill_from SM
+      // both calls are required
+      dm->fill_from(particle_model);
+      standard_model::Standard_model sm = get_initialised_sm();
+      // set loop level for RGE running to match RGE setting
+      // of BSM model
+      sm.set_loops(particle_model.get_loops());
+      if (run_to_decay_particle_scale) {
+         sm.run_to(get_decay_scale(decay_mass));
+      }
+      sm.solve_ewsb_tree_level();
+      sm.calculate_DRbar_masses();
+      dm->fill_from(sm);
+      return dm;
+   }
+   case 2: {
+      particle_model.solve_ewsb_tree_level();
+      particle_model.calculate_DRbar_masses();
+      // decoupling scheme automatically reorders Goldstones to first
+      // positions in tree-level mass and mixing matrices. The
+      // non-decoupled model does not.
+      particle_model.reorder_DRbar_masses();
+      return std::make_unique<@ModelName@_mass_eigenstates>(particle_model);
+   }
+   default:
+      throw SetupError("flag value is not supported");
+   }
 }
 
 void CLASSNAME::calculate_decays()
@@ -213,6 +264,44 @@ int fieldPDG(const typename field_indices<Field>::type indx) {
 // -------- specializations for decays needing higher order SM corrections --------
 
 @partialWidthSpecializationDefs@
+
+template <typename Field>
+void CLASSNAME::set_neutral_higgs_effc(int gI1, context_base const& context,
+                                       CP_property cp)
+{
+   using Settings = FlexibleDecay_settings;
+   const auto& settings = flexibledecay_settings;
+   const bool needed = settings.get(Settings::call_higgstools) != 0. ||
+                       settings.get(Settings::call_lilith) != 0. ||
+                       settings.get(Settings::calculate_normalized_effc) != 0.;
+   if (!needed) {
+      return;
+   }
+
+   const auto in_idx = cxx_diagrams::generation_indices<Field>(gI1);
+   const std::string name = field_as_string<Field>(in_idx);
+   auto found =
+      std::find_if(std::begin(neutral_higgs_effc), std::end(neutral_higgs_effc),
+                   [&name](NeutralHiggsEffectiveCouplings const& effC) {
+                      return effC.particle == name;
+                   });
+   if (found == std::end(neutral_higgs_effc)) {
+      problems.add_warning(name + ": no effective couplings available");
+      return;
+   }
+
+   const auto& decays = decay_table.get_decays<Field>(in_idx);
+   found->width = decays.get_total_width();
+   found->mass = context.physical_mass<Field>(in_idx);
+   found->calculate_undetected_br();
+   found->set_two_body_widths(decays);
+   found->CP = cp;
+   found->pdgid = Field::pdgids.at(gI1);
+   // quartic self-coupling
+   const auto indices = concatenate(in_idx, in_idx, in_idx, in_idx);
+   found->lam = std::real(
+      Vertex<Field, Field, Field, Field>::evaluate(indices, context).value());
+}
 
 @decaysCalculationFunctions@
 @partialWidthCalculationFunctions@

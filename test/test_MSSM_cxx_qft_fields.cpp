@@ -24,6 +24,7 @@
 #include <type_traits>
 
 #include "cxx_qft/MSSM_fields.hpp"
+#include "cxx_qft/fields.hpp"
 #include "cxx_qft/standard_model_fields.hpp"
 
 // The Lorentz conjugation of self-conjugate fields and the traits

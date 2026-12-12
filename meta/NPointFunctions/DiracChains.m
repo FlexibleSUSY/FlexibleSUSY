@@ -40,7 +40,7 @@ Module[{abbr, subs, chains, generic},
 ProceedChains // secure;
 
 ModifyDiracChains[expression_] :=
-Module[{i = 0, rules, sp, L, reveal},
+Module[{i = 0, rules, sp, L, reveal, chainRules},
    If[Not@MatchQ[chains@$loopNumber, {__Rule}],
       Return@expression
    ];

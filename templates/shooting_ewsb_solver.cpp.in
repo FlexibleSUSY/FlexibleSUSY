@@ -126,8 +126,8 @@ int CLASSNAME::solve_iteratively(@ModelName@_mass_eigenstates& model_to_solve)
 int CLASSNAME::solve_iteratively_with(
    @ModelName@_mass_eigenstates& model_to_solve, EWSB_solver* solver, const EWSB_vector_t& x_init)
 {
-   const int status = solver->solve(x_init);
-
+   int status = solver->solve(x_init);
+@checkSignsOfEWSBSolution@
    if (status == EWSB_solver::SUCCESS)
       set_ewsb_solution(model_to_solve, solver);
 

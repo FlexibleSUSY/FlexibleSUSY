@@ -38,6 +38,7 @@
 #include "decays/flexibledecay_settings.hpp"
 #include "decays/decay_amplitudes.hpp"
 #include "decays/decay.hpp"
+#include "decays/decay_channel.hpp"
 #include "decays/three_body_decays.hpp"
 #include "logger.hpp"
 #include "lowe.h"
@@ -137,6 +138,11 @@ private:
 
    standard_model::Standard_model const& get_initialised_sm();
    double get_decay_scale(double) const;
+   /// model whose masses and couplings are used in the decays of a
+   /// particle with the given mass
+   std::unique_ptr<@ModelName@_mass_eigenstates_interface> create_decay_model(
+      @ModelName@_mass_eigenstates& particle_model, double decay_mass,
+      bool is_higgs);
 
    template<typename FieldIn, typename FieldOut1, typename FieldOut2>
    double amplitude_squared(@ModelName@_cxx_diagrams::context_base const& context,
@@ -153,6 +159,13 @@ private:
                   typename cxx_diagrams::field_indices<FieldIn>::type const& indexIn,
                   typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
                   typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2);
+
+   /// sets the effective couplings of generation gI1 of the neutral
+   /// Higgs boson Field (for HiggsTools, Lilith and the normalized
+   /// effective couplings) from its decays, which must be calculated
+   template <typename Field>
+   void set_neutral_higgs_effc(int gI1,
+      @ModelName@_cxx_diagrams::context_base const& context, CP_property cp);
 
    double get_alphas(@ModelName@_cxx_diagrams::context_base const&) const;
    double get_alpha(@ModelName@_cxx_diagrams::context_base const&) const;
@@ -270,10 +283,11 @@ double @ModelName@_decays::get_partial_width(
    typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2)
 {
 
-   // on-shell masses
+   // on-shell masses (of a final-state Z boson: the input pole mass, as
+   // in the amplitudes)
    const double mIn = context.physical_mass<FieldIn>(indexIn);
-   const double mOut1 = context.physical_mass<FieldOut1>(indexOut1);
-   const double mOut2 = context.physical_mass<FieldOut2>(indexOut2);
+   const double mOut1 = final_state_mass<FieldOut1>(context, qedqcd.displayPoleMZ(), indexOut1);
+   const double mOut2 = final_state_mass<FieldOut2>(context, qedqcd.displayPoleMZ(), indexOut2);
 
    // is decay kinematically allowed?
    if(mIn < mOut1 + mOut2) {

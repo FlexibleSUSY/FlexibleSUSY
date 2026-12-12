@@ -43,6 +43,20 @@ EWSB substitutions are applied to the equations; parameters fixed by
 them are iterated to their fixed point.  Returns {True, maxResidual},
 {False, maxResidual} or {Indeterminate, reason}.";
 
+SignedRoot::usage="SignedRoot[Sign[p], c, k] is a free sign of a
+user-defined EWSB solution of the form p = c + Sign[p] k Sqrt[X]: the
+numerical EWSB solvers set p = c + Sign[p] Sign(k) |x - c|, so that
+they find the root selected by the input Sign[p].";
+
+FindSignedRootsInSolution::usage="FindSignedRootsInSolution[solution,
+ewsbOutputParameters] returns a SignedRoot[] for each EWSB output
+parameter p whose user-defined solution has the form
+p = c + Sign[p] k Sqrt[X], where c and k don't depend on EWSB output
+parameters.";
+
+GetFreePhaseSymbol::usage="GetFreePhaseSymbol[phase] returns the input
+parameter (Sign[p] or Phase[p]) of a free phase.";
+
 CreateEWSBEqPrototype::usage="creates C function prototype for a
 given EWSB equation";
 
@@ -60,6 +74,20 @@ to C form";
 
 CreateTreeLevelEwsbSolver::usage="Converts tree-level EWSB solutions
 to C form";
+
+GetNumericalSignInputs::usage="GetNumericalSignInputs[parametersFixedByEWSB,
+ewsbSolution, freePhases] returns {i, Sign[p]} for each EWSB output
+parameter p (at position i) that has an input parameter Sign[p] and
+is solved only numerically (no analytic EWSB solution, so no free
+phase).";
+
+ImposeSignInputsOnInitialGuess::usage="ImposeSignInputsOnInitialGuess[signInputs,
+arrayName] creates C++ code that gives the entries of the initial
+guess the signs requested by the inputs Sign[p].";
+
+CheckSignsOfEWSBSolution::usage="CheckSignsOfEWSBSolution[signInputs]
+creates C++ code that rejects a numerical EWSB solution (status FAIL)
+whose signs differ from those requested by the inputs Sign[p].";
 
 CreateEWSBRootFinders::usage="Creates comma separated list of GSL root
 finders";
@@ -225,9 +253,25 @@ CreateEWSBEqFunction[higgs_, equation_List] :=
 
 FindFreePhase[parameter_, freePhases_] :=
     Module[{phases},
-           phases = Cases[freePhases, FlexibleSUSY`Phase[parameter] | Sign[parameter]];
+           phases = Cases[freePhases, FlexibleSUSY`Phase[parameter] | Sign[parameter] |
+                                      SignedRoot[Sign[parameter], __]];
            If[phases === {}, Null, phases[[1]]]
           ];
+
+GetFreePhaseSymbol[SignedRoot[sign_, __]] := sign;
+GetFreePhaseSymbol[phase_] := phase;
+
+(* returns the C++ expression of a parameter that equals c + Sign[p] k Sqrt[X],
+   so that x of any sign maps to the root selected by Sign[p] *)
+WrapPhase[SignedRoot[sign_, c_, k_], str_String, macro_String:"LOCALINPUT"] :=
+    "[&]() -> double {\n" <>
+    TextFormatting`IndentText[
+       Parameters`CreateLocalConstRefs[{c, k}] <>
+       "const double offset = Re(" <> CConversion`RValueToCFormString[Parameters`DecreaseIndexLiterals[c]] <> ");\n" <>
+       "const double sign = Sign(Re(" <> CConversion`RValueToCFormString[Parameters`DecreaseIndexLiterals[k]] <> "));\n" <>
+       "return offset + " <> macro <> "(" <> CConversion`ToValidCSymbolString[sign] <> ")*sign*Abs(" <>
+       str <> " - offset);\n"
+    ] <> "}()";
 
 WrapPhase[phase_ /; phase === Null, str_String, macro_String:"LOCALINPUT"] :=
     str;
@@ -356,7 +400,7 @@ SplitRealAndImagParts[eqs_List, pars_List] :=
 
 SimplifyEwsbEqs[equations_List, parametersFixedByEWSB_List] :=
     Module[{realParameters, complexParameters, simplificationRules,
-            renamedEqs, splitEqs},
+            renamedEqs, splitEqs, uniqueParameters},
            FSDebugPrint["EWSB", "Splitting Re[] and Im[] within EWSB eqs. ..."];
            splitEqs = SplitRealAndImagParts[equations, parametersFixedByEWSB];
            realParameters = Select[parametersFixedByEWSB, Parameters`IsRealParameter[#]&];
@@ -731,6 +775,38 @@ CheckEWSBSolution[equations_List, solution_List, substitutions_List, ewsbOutputP
                 ]
           ];
 
+IsSquareRoot[Power[x_, 1/2]] := !NumericQ[x];
+IsSquareRoot[_] := False;
+
+FindSignedRoot[Rule[par_, expr_], ewsbOutputParameters_List] :=
+    Module[{s, e, c, r, roots, k, deps},
+           If[FreeQ[expr, Sign[par]], Return[Null]];
+           e = expr /. Sign[par] -> s;
+           c = e /. s -> 0;
+           r = D[e, s];
+           roots = DeleteDuplicates[Cases[r, _?IsSquareRoot, {0, Infinity}]];
+           If[!FreeQ[r, s] || Length[roots] != 1,
+              Utils`FSFancyWarning[
+                 "The user-defined EWSB solution for ", par,
+                 " doesn't have the form c + Sign[", par, "] k Sqrt[X].",
+                 " The numerical EWSB solvers can find a solution with either sign."];
+              Return[Null];
+             ];
+           k = Together[r / First[roots]];
+           deps = Intersection[Parameters`FindAllParameters[{c, k}], ewsbOutputParameters];
+           If[!FreeQ[k, _?IsSquareRoot] || deps =!= {},
+              Utils`FSFancyWarning[
+                 "In the user-defined EWSB solution for ", par,
+                 " = c + Sign[", par, "] k Sqrt[X], c or k depend on a square root or on the EWSB output parameters ",
+                 deps, ". The numerical EWSB solvers can find a solution with either sign."];
+              Return[Null];
+             ];
+           SignedRoot[Sign[par], c, k]
+          ];
+
+FindSignedRootsInSolution[solution_List, ewsbOutputParameters_List] :=
+    DeleteCases[FindSignedRoot[#, ewsbOutputParameters]& /@ solution, Null];
+
 StripSign[Times[int_?NumericQ,expr_]] := Abs[int] expr;
 
 StripSign[expr_] := expr;
@@ -837,7 +913,7 @@ GetFixedParameter[p_] := Print["Error: not a rule: ", p];
    Out[]= a$191 + A[a]
  *)
 TransformSymbolsIn[expr_, symbols_List, Transformator_, protectedHeads_:{SARAH`L, SARAH`B, SARAH`T, SARAH`Q}] :=
-    Module[{transformationRules, protectedSymbols, protectionRules},
+    Module[{transformationRules, protectedSymbols, protectionRules, protectedHeadsPattern},
            transformationRules =  Rule[#, Transformator[#]]& /@ symbols;
            protectedHeadsPattern = Alternatives @@ (Blank /@ protectedHeads);
            protectedSymbols = Complement[
@@ -1028,6 +1104,47 @@ CreateEWSBRootFinder[rootFinder_ /; rootFinder === FlexibleSUSY`GSLBroyden] :=
 CreateEWSBRootFinder[rootFinder_ /; rootFinder === FlexibleSUSY`GSLNewton] :=
     CreateNewEWSBRootFinder[] <> "Root_finder<number_of_ewsb_equations>::GSLNewton)";
 
+GetNumericalSignInputs[parametersFixedByEWSB_List, ewsbSolution_List, freePhases_List] :=
+    Module[{inputs = Parameters`GetInputParameters[], idx},
+           If[ewsbSolution =!= {}, Return[{}]];
+           idx = Select[Range[Length[parametersFixedByEWSB]],
+                        MemberQ[inputs, Sign[parametersFixedByEWSB[[#]]]] &&
+                        FindFreePhase[parametersFixedByEWSB[[#]], freePhases] === Null &];
+           {#, Sign[parametersFixedByEWSB[[#]]]}& /@ idx
+          ];
+
+Utils`MakeUnknownInputDefinition[GetNumericalSignInputs];
+
+ImposeSignInputsOnInitialGuess[signInputs_List, arrayName_String:"x_init"] :=
+    StringJoin[
+       (arrayName <> "[" <> ToString[#[[1]] - 1] <> "] = Sign(INPUT(" <>
+        CConversion`ToValidCSymbolString[#[[2]]] <> "))*Abs(" <>
+        arrayName <> "[" <> ToString[#[[1]] - 1] <> "]);\n")& /@ signInputs
+    ];
+
+CheckSignsOfEWSBSolution[{}] := "";
+
+CheckSignsOfEWSBSolution[signInputs_List] :=
+    "if (status == EWSB_solver::SUCCESS) {\n" <>
+    TextFormatting`IndentText[
+       "const auto& model = model_to_solve;\n" <>
+       "const auto solution = solver->get_solution();\n" <>
+       "// reject a solution with signs other than requested by the input\n" <>
+       "if (" <>
+       Utils`StringJoinWithSeparator[
+          ("Sign(INPUT(" <> CConversion`ToValidCSymbolString[#[[2]]] <> "))*solution(" <>
+           ToString[#[[1]] - 1] <> ") < 0")& /@ signInputs,
+          " ||\n    "] <> ") {\n" <>
+       TextFormatting`IndentText[
+          "VERBOSE_MSG(\"\\t\\t\\t\" << solver->name() << \" found a solution with signs other than requested by " <>
+          Utils`StringJoinWithSeparator[CConversion`ToValidCSymbolString[#[[2]]]& /@ signInputs, ", "] <>
+          ": \" << solution.transpose());\n" <>
+          "status = EWSB_solver::FAIL;\n"
+       ] <>
+       "}\n"
+    ] <>
+    "}\n";
+
 CreateEWSBRootFinders[{}] :=
     Block[{},
           Print["Error: List of EWSB root finders must not be empty!"];
@@ -1178,7 +1295,7 @@ ApplyEWSBSubstitutions[parametersFixedByEWSB_List, substitutions_List, class_Str
           ];
 
 SolveEWSBIgnoringFailures[loops_Integer] :=
-    Module[{flagEWSB, unflagEWSB, warning, result,
+    Module[{flagEWSB, unflagEWSB, warning, result, body,
             flagFunc = "flag_no_ewsb" <> If[loops == 0, "_tree_level", ""]},
            flagEWSB = "this->problems." <> flagFunc <> "();\n";
            unflagEWSB = "this->problems.un" <> flagFunc <> "();\n";

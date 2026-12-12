@@ -261,10 +261,10 @@ __ https://github.com/FlexibleSUSY/FlexibleSUSY/tree/development#support-for-alt
 
 Higgs-physics constraints from HiggsTools (HiggsBounds and HiggsSignals) and from Lilith are optional.
 They need FlexibleSUSY to be configured with them, see
-`HiggsTools support`__ and `Lilith support`__ in the README.
+`HiggsTools support`__ and `Lilith support`_ in the README.
 
 __ https://github.com/FlexibleSUSY/FlexibleSUSY/tree/development#higgstools-support
-__ https://github.com/FlexibleSUSY/FlexibleSUSY/tree/development#lilith-support
+.. _Lilith support: https://github.com/FlexibleSUSY/FlexibleSUSY/tree/development#lilith-support
 
 Runtime options
 +++++++++++++++
@@ -342,6 +342,9 @@ The entries are:
    other BSM particles are passed as undetected.
 #. Call Lilith (0 = no, 1 = yes; default 0).
    The Lilith database is given on the command line with ``--lilith-db=<file>``.
+   The results are printed in the block ``LILITH``.  CP-even Higgs bosons are passed
+   to Lilith in its precision ``BEST-QCD``, CP-odd ones and all neutral Higgs bosons
+   of CP-violating models in ``LO``; see `Lilith support`_ in the README.
 #. Use the Higgs mixing matrices of the pole masses instead of the tree-level ones
    in the decays (0 = no, 1 = yes; default 1).
    With 1, the mixing matrices that diagonalize the loop-corrected Higgs mass

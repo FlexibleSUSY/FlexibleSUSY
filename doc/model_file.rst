@@ -395,6 +395,23 @@ Example: In the CMSSM ``LowScaleInput`` is given as follows::
        {vu, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Sin[ArcTan[TanBeta]]}
     };
 
+In the low-scale constraint, the Yukawa couplings can also be built
+from the fermion masses and mixing matrices of the SLHA input:
+``upQuarksDRbar``, ``downQuarksDRbar``, ``downLeptonsDRbar`` and
+``neutrinoDRbar`` are the diagonal matrices of the DR-bar masses (for
+the neutrinos: the pole masses ``SMINPUTS`` 12, 14 and 8), and ``CKM``
+and ``PMNS`` are the CKM and PMNS matrices of the input blocks
+``VCKMIN`` and ``UPMNSIN``, in the PDG convention.  Example: the CKM
+models (``model_files/CMSSMCKM/FlexibleSUSY.m.in``) and UMSSM, with
+Dirac neutrinos (``W = Yv l.Hu.vR``)::
+
+    {Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / vu},
+    {Yv, Sqrt[2] Tp[MatMul[neutrinoDRbar, Adj[PMNS]]] / vu},
+
+If a real model parameter is set from ``PMNS``, the real PMNS matrix is
+used: a phase delta of the input is replaced by 0 or pi (with a
+warning), and the Majorana phases are dropped.
+
 The method to determine the weak mixing angle can be chosen by setting
 the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
 ``FSFermiConstant`` or ``FSMassW``.  ``FSWeakMixingAngleInput`` is set to
@@ -893,7 +910,24 @@ to the interaction basis with
 MSSM).  ``SLHA[Z]`` is the mixing matrix of the SLHA output,
 calculated from the Yukawa couplings at the scale of the boundary
 condition, so that an SLHA output file read back as input gives the
-same point.  Example (from ``model_files/CMSSMCKM/FlexibleSUSY.m.in``)::
+same point.  In models with a 3x3 neutrino mixing matrix (e.g. ``ZVL``
+of the Dirac neutrinos of UMSSM, ``UV`` of the Majorana neutrinos of
+MSSMD5O), ``SLHA[ZVL]`` (``SLHA[UV]``) is the neutrino mixing matrix of
+the super-PMNS basis: it diagonalizes the neutrino mass matrix of the
+current parameters, and together with ``SLHA[ZEL]`` it gives the PMNS
+matrix of the ``UPMNS`` output in the PDG convention
+(``SLHA[ZEL] SLHA[ZVL]^+``), with the neutrino mass eigenstates in the
+order of their masses.  The charged lepton matrices ``SLHA[ZEL]`` and
+``SLHA[ZER]`` are rephased accordingly.  For Dirac neutrinos,
+``SLHA[ZVR]`` is the mixing matrix of the right-handed neutrinos, with
+the same phases as ``SLHA[ZVL]``, so that the neutrino mass matrix
+:math:`\frac{v_u}{\sqrt{2}} Y_\nu` is
+``MatMul[Tp[SLHA[ZVL]], diag(m), SLHA[ZVR]]`` with positive masses.
+Neutrino mixing matrices larger than 3x3 aren't available as
+``SLHA[]``.  The mixing matrices are calculated from the
+parameters before the boundary condition is applied, so a boundary
+condition that sets the Yukawa couplings and uses ``SLHA[]`` rotates
+with the mixing of the previous Yukawa couplings.  Example (from ``model_files/CMSSMCKM/FlexibleSUSY.m.in``)::
 
     HighScaleInput = {
        {T[Yd], MatMul[Tp[SLHA[ZDR]], LHInput[T[Yd]], SLHA[ZDL]]},
@@ -1025,6 +1059,18 @@ wrong normalization of the hypercharge coupling (FlexibleSUSY uses the
 GUT-normalized ``g1``) and wrong signs of the tadpole terms.  Solutions
 that can't be evaluated at random values (e.g. ``Which[]`` depending on
 an input parameter) are not checked.
+
+Note: If the EWSB conditions are quadratic in a parameter ``p``, its
+solution can select one of the two roots with an input parameter
+``Sign[p]``, in the form ``p -> c + Sign[p] k Sqrt[X]``, where ``c``
+and ``k`` don't depend on the EWSB output parameters (example:
+``SMSSM``, where ``Sign[\[Mu]]`` is the sign of the effective mu
+parameter).  The tree-level solution is only used by the fixed-point
+iteration; the other EWSB solvers (root finders) then search for
+``p = c + Sign[p] Sign(k) |x - c|``, so that they find the root
+selected by ``Sign[p]`` too.  If ``Sign[p]`` appears in the solution
+for ``p`` in another form, a warning is printed during code generation
+and the root finders can find either root.
 
 Automatic input of unspecified model parameters
 '''''''''''''''''''''''''''''''''''''''''''''''
@@ -1305,7 +1351,13 @@ BSM contributions to the electric dipole moment (EDM)
 
 FlexibleSUSY can calculate the BSM contributions to the electric
 dipole moments (EDM) of fermions at the 1-loop level in models with
-complex parameters.  The following table lists the Mathematica symbols
+complex parameters.  For colourless fermions (leptons) the EDM includes
+the leading-logarithmic QED correction
+:math:`1 - \frac{4\alpha Q_f^2}{\pi}\ln\frac{M}{m_f}`, with
+:math:`M` the mass of the lightest electrically charged BSM particle,
+as :math:`a_f^{\text{BSM}}` and ``BrLToLGamma`` (about -14% for the
+electron EDM for :math:`M` of a few hundred GeV); the EDMs of quarks
+don't include it.  The following table lists the Mathematica symbols
 to enable the calculation of the EDM :math:`d_f^{\text{BSM}}` of the
 fermion :math:`f`.
 
@@ -1342,7 +1394,28 @@ photon.  ``n`` is the loop order (0 or 1), ``contr`` the contributions
 included: ``All``, ``NoScalars`` or ``Penguins``.  The supported nuclei
 ``N`` are ``Al``, ``Au`` and ``Ti``.  ``BrLTo3L`` and
 ``LToLConversion`` need FeynArts and FormCalc; without them they are
-left out with a warning.
+left out with a warning.  At one loop they include the photon and Z
+penguins and the boxes, also those with W and Z bosons in the loop
+(Feynman gauge), which dominate when the lepton flavour violation comes
+from neutrino mixing; boxes with a photon or gluon in the loop are left
+out.  The result at one loop is the one-loop amplitude alone, without
+the tree-level one.  In models with lepton flavour violation at tree
+level (e.g. leptoquarks contributing to the conversion), the one-loop
+penguins and boxes are therefore only a part of the one-loop corrections
+to the tree-level amplitude: the vertex corrections and self-energies of
+the tree-level couplings and the boxes with a photon or gluon are
+missing, so the boxes with W and Z bosons are an incomplete,
+gauge-dependent set there.
+
+``BrLToLGamma`` includes the leading-logarithmic QED correction to the
+dipole operator between the mass :math:`M` of the lightest electrically
+charged BSM particle and the mass :math:`m_{l_i}` of the decaying
+lepton, the same as in :math:`a_f^{\text{BSM}}`: the amplitude is
+multiplied by :math:`1 - \frac{4\alpha}{\pi}\ln\frac{M}{m_{l_i}}`,
+which lowers the branching ratio by about 8-18% for :math:`M` between
+200 GeV and 1 TeV.  In models without electrically charged BSM particles the
+factor is 1.  The QED running of the coefficients of ``BrLTo3L`` and
+``LToLConversion`` isn't included yet.
 
 Example (MSSM)::
 

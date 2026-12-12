@@ -35,9 +35,13 @@ const auto integrator = runge_kutta::Basic_rk_integrator<Eigen::ArrayXd>();
 
 } // anonymous namespace
 
+/**
+ * Resets the scale and the settings of the RG running (loop orders,
+ * tolerances) to their defaults.  The number of parameters is a
+ * property of the model and is kept.
+ */
 void Beta_function::reset()
 {
-   num_pars = 0;
    loops = 0;
    thresholds = 0;
    scale = 0.0;

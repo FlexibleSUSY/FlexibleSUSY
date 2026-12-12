@@ -145,7 +145,7 @@ DefVWSelfEnergy[] :=
           ];
 
 YukawaMatching[] :=
-    Module[{fermion, yukawa, result},
+    Module[{fermion, yukawa, result, prefactor},
            fermion = {TreeMasses`GetSMTopQuarkMultiplet[],
                       TreeMasses`GetSMBottomQuarkMultiplet[],
                       TreeMasses`GetSMTauLeptonMultiplet[]};
@@ -926,7 +926,7 @@ PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, {___}},
 (*creates C++ code for needed couplings and all parts of deltaVB*)
 (*based on CreateNPointFunctions from SelfEnergies.m*)
 CreateDeltaVBContributions[deltaVBcontris_List, vertexRules_List] :=
-    Module[{relevantVertexRules, prototypes = "", defs = "", vertexFunctionNames = {}, couplingHeads, p, d},
+    Module[{k, relevantVertexRules, prototypes = "", defs = "", vertexFunctionNames = {}, couplingHeads, p, d},
            Print["Converting vertex functions ..."];
            relevantVertexRules = Cases[vertexRules, r:(Rule[a_, b_] /; !FreeQ[deltaVBcontris, a])];
            {prototypes, defs, vertexFunctionNames} =
@@ -942,7 +942,7 @@ CreateDeltaVBContributions[deltaVBcontris_List, vertexRules_List] :=
           ];
 
 GetNeutrinoIndex[] :=
-    Module[{neutrinofield, chargedleptonfield, coupl, result = ""},
+    Module[{k, neutrinofield, chargedleptonfield, coupl, result = ""},
            If[!MuonDecayWorks,
               Return["return 0;"]];
            neutrinofield = TreeMasses`GetSMNeutralLeptons[];
@@ -998,7 +998,7 @@ CreateContributionCall[0] := "0."; (*needed in case of an error*)
 
 (*creates C++ code for calling the different functions contributing to deltaVB*)
 CreateDeltaVBCalculation[deltaVBcontris_List] :=
-    Module[{type, result = "", boxcontri, vertexcontris, wavecontris},
+    Module[{k, type, result = "", boxcontri, vertexcontris, wavecontris},
            If[!(TreeMasses`FindMixingMatrixSymbolFor[TreeMasses`GetSMNeutralLeptons[][[1]]] === Null),
               Utils`FSFancyWarning["Neutrino mixing is not considered in muon decay"]];
            type = CConversion`CreateCType[CConversion`ScalarType[CConversion`complexScalarCType]];

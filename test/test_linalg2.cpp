@@ -784,4 +784,30 @@ BOOST_AUTO_TEST_CASE(test_diagonalize_symmetric_errbd)
    BOOST_CHECK(u.isUnitary());
 }
 
+BOOST_AUTO_TEST_CASE(test_max_deviation_up_to_row_phases)
+{
+   const double c = std::cos(0.5), s = std::sin(0.5);
+   Eigen::Matrix<double, 2, 2> a;
+   a << c, s, -s, c;
+
+   // rows with other signs: no deviation
+   Eigen::Matrix<double, 2, 2> b;
+   b << -c, -s, -s, c;
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(a, b), 1e-15);
+
+   // angle with the wrong sign: deviation 2 sin(0.5)
+   Eigen::Matrix<double, 2, 2> wrong;
+   wrong << c, -s, s, c;
+   BOOST_CHECK_CLOSE_FRACTION(max_deviation_up_to_row_phases(a, wrong), 2 * s,
+                              1e-14);
+
+   // complex rows with arbitrary phases
+   const std::complex<double> z1 = std::polar(1., 0.3),
+                              z2 = std::polar(1., -2.1);
+   Eigen::Matrix<std::complex<double>, 2, 2> ac;
+   ac << z1 * c, z1 * s, -z2 * s, z2 * c;
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(ac, a), 1e-15);
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(a, ac), 1e-15);
+}
+
 #endif // TEST_LINALG2_PART8

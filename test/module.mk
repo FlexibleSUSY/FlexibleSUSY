@@ -38,10 +38,12 @@ $(LIBPV_DEP) $(LIBPV_OBJ): CPPFLAGS += $(LOOPFUNCFLAGS)
 ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIBPV): $(LIBPV_OBJ) | $(filter-out -%,$(LOOPFUNCLIBS))
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(LOOPFUNCLIBS)
 else
 $(LIBPV): $(LIBPV_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 ################################################################################
@@ -51,6 +53,7 @@ TEST_SRC := \
 		$(DIR)/test_ffv_loop_functions.cpp \
 		$(DIR)/test_command_line_options.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
+		$(DIR)/test_decay_channel.cpp \
 		$(DIR)/test_decay_functions.cpp \
 		$(DIR)/test_flexibledecay_problems.cpp \
 		$(DIR)/test_decay_corrections.cpp \
@@ -119,7 +122,6 @@ TEST_SRC := \
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
-		$(DIR)/test_run_examples.sh \
 		$(DIR)/test_run_all_spectrum_generators.sh \
 		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_space_dir.sh \
@@ -265,8 +267,8 @@ endif
 # test/data/uv_finiteness/<model>.in.spc (not the SM, whose observables,
 # being BSM contributions only, are all zero)
 UV_FINITENESS_MODELS := \
-		DiracGauginos GrimusNeufeld MRSSM2 MSSM MSSMCPV NMSSM S3 \
-		ScalarLeptoquarks
+		DiracGauginos GrimusNeufeld GrimusNeufeldLFV MRSSM2 MSSM MSSMCPV NMSSM S3 \
+		S3LFV ScalarLeptoquarks InertLFV
 
 ifeq ($(ENABLE_COLLIER), yes)
 TEST_SRC += \
@@ -374,6 +376,7 @@ endif
 ifeq ($(WITH_CMSSMCKM),yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp \
+		$(DIR)/test_CMSSMCKM_real_charged_Higgs_mixing.cpp \
 		$(DIR)/test_CMSSMCKM_super_ckm_input.cpp
 endif
 
@@ -425,7 +428,8 @@ endif
 ifeq ($(WITH_CNMSSM), yes)
 TEST_SRC += \
 		$(DIR)/test_CNMSSM_ewsb.cpp \
-		$(DIR)/test_CNMSSM_semi_analytic_solutions.cpp
+		$(DIR)/test_CNMSSM_semi_analytic_solutions.cpp \
+		$(DIR)/test_CNMSSM_sign_vS.cpp
 endif
 
 ifeq ($(WITH_CE6SSM), yes)
@@ -495,6 +499,37 @@ ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
 		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
 		$(DIR)/test_GrimusNeufeld_ewsb.cpp
+endif
+
+ifeq ($(WITH_UMSSM), yes)
+TEST_SRC += \
+		$(DIR)/test_UMSSM_pmns.cpp
+endif
+
+# W and Z loops of BrLTo3L, LToLConversion vs a type-I seesaw (needs Collier)
+ifeq ($(WITH_GrimusNeufeldLFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_GrimusNeufeldLFV_seesaw.cpp
+endif
+
+# mu -> e gamma, mu -> 3e and mu -> e conversion of the S3 leptoquark vs
+# analytic results (needs Collier)
+ifeq ($(WITH_S3LFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_S3LFV_lfv.cpp
+endif
+
+# tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
+ifeq ($(WITH_InertLFV),yes)
+TEST_SRC += \
+		$(DIR)/test_InertLFV_br_l_to_3l_tree.cpp
+endif
+
+# tree-level mu -> e conversion of the S1 leptoquark of ScalarLeptoquarks
+# (needs Collier)
+ifeq ($(WITH_ScalarLeptoquarksLFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_ScalarLeptoquarksLFV_lfv.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -668,6 +703,7 @@ TEST_SH += \
 		$(DIR)/test_CMSSM_profile.sh \
 		$(DIR)/test_CMSSM_QedQcd_exception.sh \
 		$(DIR)/test_CMSSM_QedQcd_no_convergence.sh \
+		$(DIR)/test_CMSSM_sm_input_error.sh \
 		$(DIR)/test_CMSSM_streams.sh
 TEST_SRC += \
 		$(DIR)/test_CMSSM_mass_eigenstates_decoupling_scheme.cpp \
@@ -746,7 +782,8 @@ TEST_SRC += \
 		$(DIR)/test_MSSM_matching_selfenergy_Fd.cpp
 ifeq ($(ENABLE_COLLIER),yes)
 TEST_SRC += \
-		$(DIR)/test_MSSM_lfv_decoupling.cpp
+		$(DIR)/test_MSSM_lfv_decoupling.cpp \
+		$(DIR)/test_MSSM_lfv_reference.cpp
 endif
 endif
 endif
@@ -914,9 +951,19 @@ TEST_SH += \
 		$(DIR)/test_SMEFTHiggs.sh
 endif
 
+ifeq ($(WITH_SMEFTHiggs),yes)
+TEST_SH += \
+		$(DIR)/test_SMEFTHiggs_problems_once.sh
+endif
+
 ifeq ($(WITH_SplitMSSMEFTHiggs),yes)
 TEST_SH += \
 		$(DIR)/test_SplitMSSMEFTHiggs.sh
+endif
+
+ifeq ($(WITH_SMEFTHiggs),yes)
+TEST_SH += \
+		$(DIR)/test_SMEFTHiggs_sm_input_error.sh
 endif
 
 ifeq ($(WITH_SM) $(WITH_SMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes yes)
@@ -1298,7 +1345,7 @@ ifeq ($(ENABLE_COLLIER),yes)
 
 $(DIR)/test_MRSSM2_l_to_l_conversion.o $(DIR)/test_MRSSM2_l_to_l_conversion.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MRSSM2_l_to_l_conversion.x: $(LIBMRSSM2) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)
-$(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC)
+$(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC) $(METACODE_STAMP_MRSSM2)
 	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
@@ -1332,6 +1379,7 @@ $(DIR)/test_MSSM_matching_selfenergy_Fd.o $(DIR)/test_MSSM_matching_selfenergy_F
 $(DIR)/test_MSSM_matching_selfenergy_Fd.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 
 $(DIR)/test_MSSM_lfv_decoupling.x: $(LIBMSSM)
+$(DIR)/test_MSSM_lfv_reference.x: $(LIBMSSM)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp : $(DIR)/test_MSSM_matching_selfenergy_Fd.meta $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
 	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
@@ -1373,6 +1421,13 @@ $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 
+$(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
+
+$(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
+$(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
+$(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
+$(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
+
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
 $(DIR)/test_MRSSM2_amm.x: $(LIBMRSSM2)
@@ -1386,6 +1441,8 @@ $(DIR)/test_MRSSM2_l_to_lgamma.x: $(LIBMRSSM2)
 $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_CMSSMCKM_real_charged_Higgs_mixing.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSMCKM_super_ckm_input.x: $(LIBCMSSMCKM)
 
@@ -1576,6 +1633,8 @@ $(DIR)/test_CNMSSM_ewsb.x: $(LIBCNMSSM)
 
 $(DIR)/test_CNMSSM_semi_analytic_solutions.x: $(LIBCNMSSM)
 
+$(DIR)/test_CNMSSM_sign_vS.x: $(LIBCNMSSM)
+
 $(DIR)/test_CNMSSM_consistent_solutions.x: $(LIBCNMSSM) $(LIBNMSSM)
 
 $(DIR)/test_CE6SSM_ewsb.x: $(LIBCE6SSM)
@@ -1660,10 +1719,12 @@ $(TEST_OBJ) $(TEST_DEP): CPPFLAGS += -Itest/SOFTSUSY $(MODtest_INC) $(BOOSTFLAGS
 ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIBTEST): $(LIBTEST_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(GSLLIBS)
 else
 $(LIBTEST): $(LIBTEST_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 

@@ -20,7 +20,7 @@
 
 *)
 
-BeginPackage["Constraint`", {"CConversion`", "BetaFunction`", "Parameters`", "TextFormatting`", "TreeMasses`", "Utils`"}];
+BeginPackage["Constraint`", {"CConversion`", "BetaFunction`", "Parameters`", "TextFormatting`", "TreeMasses`", "Utils`", "WriteOut`"}];
 
 ApplyConstraints::usage="";
 RemoveRedundantSolveEWSB::usage="Removes an FSSolveEWSBFor right after a
@@ -51,6 +51,13 @@ GetSMMatchingScale::usage="returns SM matching scale from low-energy data set";
 
 InitialApplyConstraint::usage="apply constaints before calculating the mass spectrum";
 SetTemporarily::usage="SetTemporarily[settings, modelPrefix, capture] sets the FSTemporary[] parameters of the\nsettings and restores their old values when the enclosing C++ scope is left";
+
+RestrictPMNSToReal::usage="RestrictPMNSToReal[settings] returns C++
+code that replaces the PMNS matrix of the low-scale constraint by the
+real PMNS matrix (e^(i delta) -> +1 or -1, without Majorana phases) if
+the settings set a real model parameter from the PMNS matrix, and warns
+if the input phase delta is thereby changed.  Otherwise the real part of
+the complex PMNS matrix would be used, which is not unitary.";
 
 Begin["`Private`"];
 
@@ -309,13 +316,24 @@ ApplyConstraint[p_, _] :=
           Quit[1];
          ];
 
+(* In constraints and initial guesses, Sign[p] is the input parameter
+   Sign[p], if there is one, not the sign of the current value of p. *)
+ReplaceSignInputs[expr_] :=
+    expr /. Sign[p_] /; Parameters`IsInputParameter[Sign[p]] :>
+       Global`INPUTPARAMETER[CConversion`ToValidCSymbol[Sign[p]]];
+
 (* fermion mixing matrices that SLHA[m] can refer to: those of the
-   SLHA output (WriteOut`ConvertYukawaCouplingsToSLHA) *)
+   SLHA output (WriteOut`ConvertYukawaCouplingsToSLHA), and the 3x3
+   neutrino mixing matrix of the super-PMNS basis, and that of the
+   right-handed Dirac neutrinos (WriteOut`CalculatePMNSMatrix) *)
 GetSLHAFermionMixingMatrices[] :=
-    Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
-            SARAH`DownMatrixR, SARAH`UpMatrixR,
-            SARAH`ElectronMatrixL, SARAH`ElectronMatrixR},
-           MemberQ[Parameters`GetOutputParameters[], #]&];
+    Join[
+        Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
+                SARAH`DownMatrixR, SARAH`UpMatrixR,
+                SARAH`ElectronMatrixL, SARAH`ElectronMatrixR},
+               MemberQ[Parameters`GetOutputParameters[], #]&],
+        If[WriteOut`HasSLHANeutrinoMixing[], {SARAH`NeutrinoMM}, {}],
+        WriteOut`GetSLHARightNeutrinoMixing[]];
 
 (* local C++ variable that holds SLHA[m] *)
 CreateSLHAMixingSymbol[m_] :=
@@ -346,8 +364,10 @@ ReplaceSLHAMixings[expr_] :=
     expr /. {SARAH`Conj[FlexibleSUSY`SLHA][m_] :> SARAH`Conj[CreateSLHAMixingSymbol[m]],
              FlexibleSUSY`SLHA[m_] :> CreateSLHAMixingSymbol[m]};
 
-ApplyConstraints[settings_List, modelPrefix_String:"MODEL->"] :=
-    Module[{result, noMacros, noTemp, slhaMixings},
+ApplyConstraints[settingsWithSigns_List, modelPrefix_String:"MODEL->"] :=
+    Module[{result, noMacros, noTemp, settings, slhaMixings},
+           settings = If[MatchQ[#, {_, _}], {#[[1]], ReplaceSignInputs[#[[2]]]}, ReplaceSignInputs[#]]& /@
+                      settingsWithSigns;
            slhaMixings = CalculateSLHAFermionMixings[settings, modelPrefix];
            noMacros = DeleteCases[
                settings,
@@ -871,6 +891,36 @@ SetRestrictions[settings_List] :=
 
 InitialApplyConstraint[settings_List] :=
     SetTemporarily[settings] <> "\n" <> SetRestrictions[settings];
+
+(* True if a real model parameter is set from an expression that
+   contains the symbol with the given name *)
+SetsRealParameterFrom[settings_List, name_String] :=
+    AnyTrue[
+        Cases[settings, {par_, value_} /; value =!= Automatic :> {par, value}],
+        (Parameters`IsModelParameter[#[[1]]] &&
+         Parameters`IsRealParameter[#[[1]]] &&
+         !FreeQ[#[[2]], s_Symbol /; SymbolName[Unevaluated[s]] === name])&
+    ];
+
+RestrictPMNSToReal[settings_List] :=
+    If[SetsRealParameterFrom[settings, "PMNS"],
+       "// The model parameters set from the PMNS matrix are real: use the\n" <>
+       "// real PMNS matrix, with e^(i delta) = +1 or -1 and without\n" <>
+       "// Majorana phases.\n" <>
+       "pmns = qedqcd.get_real_pmns().cast<std::complex<double> >();\n" <>
+       "{\n" <>
+       IndentText[
+           "const double delta = qedqcd.displayPMNS().delta;\n" <>
+           "if (!is_zero(std::sin(delta), 1e-10)) {\n" <>
+           IndentText[
+               "WARNING(\"The parameters of this model are real, so the PMNS phase delta = \"\n" <>
+               "        << delta << \" is replaced by \" << (std::cos(delta) >= 0 ? \"0\" : \"pi\"));\n"
+           ] <>
+           "}\n"
+       ] <>
+       "}\n",
+       ""
+      ];
 
 End[];
 

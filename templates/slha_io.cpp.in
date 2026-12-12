@@ -298,8 +298,8 @@ void @ModelName@_slha_io::set_pmns(
    const Eigen::Matrix<std::complex<double>,3,3>& pmns_matrix,
    double scale)
 {
-   slha_io.set_block("VPMNS"  , pmns_matrix.real(), "Re(PMNS)", scale);
-   slha_io.set_block("IMVPMNS", pmns_matrix.imag(), "Im(PMNS)", scale);
+   slha_io.set_block("UPMNS"  , pmns_matrix.real(), "Re(PMNS)", scale);
+   slha_io.set_block("IMUPMNS", pmns_matrix.imag(), "Im(PMNS)", scale);
 }
 
 /**
