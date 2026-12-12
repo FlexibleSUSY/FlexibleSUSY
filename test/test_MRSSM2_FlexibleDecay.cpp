@@ -693,8 +693,9 @@ Block IMVCKM Q= 1.00000000E+03
    BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_barFdFd(&m, 0, 2, 2),
                               0.0025634108458618405, 5e-12);
    // h -> c cbar
-   BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_barFuFu(&m, 0, 1, 1),
-                              0.00012289267709167259, 2e-13);
+   BOOST_CHECK_CLOSE_FRACTION(
+      decays_with_HO.partial_width_hh_to_barFuFu(&m, 0, 1, 1),
+      0.00012289267709179337, 2e-13);
    // QED corrections
    // BOOST_CHECK_CLOSE_FRACTION(decays.partial_width_hh_to_barFdFd(&m, 0, 2, 2),
    //                            2.6059181498481999E-003, 5e-15);
@@ -724,12 +725,14 @@ Block IMVCKM Q= 1.00000000E+03
    // h -> gamma Z
    BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVZ(&m, 0), 7.8704345707650875e-06, 5e-11);
 
-   BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_Ah_to_VGVG(&m, 1), 0.00029585462066712443, 2e-13);
+   BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_Ah_to_VGVG(&m, 1),
+                              0.00029585462073606619, 2e-13);
 
    BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_Ah_to_barFdFd(&m, 1, 2, 2),
                               27.422744591984291, 5e-12);
-   BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_Ah_to_barFuFu(&m, 1, 1, 1),
-                              6.5374236623950305e-07, 2e-13);
+   BOOST_CHECK_CLOSE_FRACTION(
+      decays_with_HO.partial_width_Ah_to_barFuFu(&m, 1, 1, 1),
+      6.5374236600054595e-07, 2e-13);
 
    // -----------------------------------------------------
    // decays without higher-order SM corrections
@@ -741,8 +744,9 @@ Block IMVCKM Q= 1.00000000E+03
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_hh_to_barFdFd(&m, 0, 2, 2),
                               0.0016025829292552107, 2e-13);
    // h -> c cbar
-   BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_hh_to_barFuFu(&m, 0, 1, 1),
-                              8.4238943320917841e-05, 2e-13);
+   BOOST_CHECK_CLOSE_FRACTION(
+      decays_without_HO.partial_width_hh_to_barFuFu(&m, 0, 1, 1),
+      8.4238943289591947e-05, 2e-13);
    // h -> tau+ tau-
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_hh_to_barFeFe(&m, 0, 2, 2),
                               0.00027252978357707359, 5e-12);
@@ -759,15 +763,21 @@ Block IMVCKM Q= 1.00000000E+03
 
    // scalar sgluon
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_phiO_to_VGVG(&m), 0.057227807158571162, 3e-11);
-   BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_phiO_to_barFuFu(&m, 2, 2), 9.300625612620111e-05, 2e-12);
+   BOOST_CHECK_CLOSE_FRACTION(
+      decays_without_HO.partial_width_phiO_to_barFuFu(&m, 2, 2),
+      9.2859707724791192e-05, 2e-12);
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_phiO_to_SuconjSu(&m, 0, 0), 7.5178588442628946, 1e-16);
 
    // pseudoscalar sgluon
    BOOST_CHECK_CLOSE_FRACTION(
       decays_without_HO.partial_width_sigmaO_to_VGVG(&m), 0., 1e-16);
-   BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_sigmaO_to_barFuFu(&m, 2, 2), 9.057611234446413e-05, 2e-14);
+   BOOST_CHECK_CLOSE_FRACTION(
+      decays_without_HO.partial_width_sigmaO_to_barFuFu(&m, 2, 2),
+      9.0576112263598084e-05, 2e-14);
 
-   BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_Su_to_GluFu(&m, 3, 0), 56.21133546983561, 1e-16);
+   BOOST_CHECK_CLOSE_FRACTION(
+      decays_without_HO.partial_width_Su_to_GluFu(&m, 3, 0), 56.211301206360758,
+      1e-16);
 
    // sgluon -> gluino anti-gluino at tree level (issue #260), with a
    // lighter gluino so that both channels are open; vertices g3 f^{abc}

@@ -50,6 +50,11 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
   conversion, which would turn `Conj[SLHA[ZDR]]` into `Conj(SLHA)(ZDR)`). The plain `ZDL` in a constraint is the stored matrix of
   the last `calculate_DRbar_masses()`, i.e. of another scale (M_SUSY in a GUT-scale constraint) and with the phases of
   the diagonalization.
+  Reading an output back (`<M>_slha_io::fill()`) can't undo these rotations, as they aren't written, only the CKM
+  matrix: with a `VCKM` block, `fill_drbar_parameters()` picks the interaction basis with diagonal down-type Yukawas
+  (Yu -> Yu V, TYu -> TYu V, up-squark mixing z -> z diag(V, 1); `WriteOut`ConvertParametersFromSLHA`), which is exact
+  only if every flavour-carrying parameter is converted to SLHA. Parameters written unconverted (leptoquark couplings,
+  neutrino Yukawas) and the lepton sector with a PMNS matrix are read in another basis than Ye, Yd.
 - **CKM matrix:** the built-in SM (`model_specific/SM/standard_model.cpp`) has a unit CKM matrix:
   `initialise_from_input(qedqcd)` puts the running masses on the diagonal of the Yukawa matrices and
   ignores the CKM matrix of `qedqcd`. The same holds for every model with `{Yu, Automatic}` (SM, MSSM,

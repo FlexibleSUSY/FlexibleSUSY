@@ -134,6 +134,7 @@ private:
    void set_model_parameters(const standard_model::Standard_model&);
    void set_ckm(const Eigen::Matrix<std::complex<double>,3,3>&, double);
    void set_pmns(const Eigen::Matrix<std::complex<double>,3,3>&, double);
+   Eigen::Matrix<std::complex<double>,3,3> read_ckm() const;
    double read_scale() const;
    void fill_drbar_parameters(@ModelName@_mass_eigenstates&) const;
    void fill_physical(@ModelName@_physical&) const;

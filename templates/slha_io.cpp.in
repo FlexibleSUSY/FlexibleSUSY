@@ -303,6 +303,25 @@ void @ModelName@_slha_io::set_pmns(
 }
 
 /**
+ * Reads the CKM matrix written by set_ckm() (blocks VCKM and IMVCKM).
+ *
+ * @return CKM matrix, or the unit matrix if the block VCKM is missing
+ */
+Eigen::Matrix<std::complex<double>,3,3> @ModelName@_slha_io::read_ckm() const
+{
+   Eigen::Matrix<std::complex<double>,3,3> ckm(Eigen::Matrix<std::complex<double>,3,3>::Identity());
+
+   if (slha_io.block_exists("VCKM")) {
+      Eigen::Matrix<double,3,3> re_ckm(Eigen::Matrix<double,3,3>::Zero());
+      slha_io.read_block("VCKM", re_ckm);
+      ckm = re_ckm.cast<std::complex<double> >();
+      slha_io.read_block_imag("IMVCKM", ckm);
+   }
+
+   return ckm;
+}
+
+/**
  * Stores the model (DR-bar) parameters in the SLHA object.
  *
  * @param model model class
@@ -657,12 +676,18 @@ void @ModelName@_slha_io::fill(@ModelName@_input_parameters& input) const
 /**
  * Reads DR-bar parameters from a SLHA output file.
  *
+ * The Yukawa couplings, trilinear couplings and soft-breaking squared
+ * masses of the output are in the super-CKM basis.  With quark flavour
+ * mixing (block VCKM) they are rotated to the interaction basis in
+ * which the down-type quarks are mass eigenstates, so that the model
+ * has the CKM matrix of the output.
+ *
  * @param model model class to be filled
  */
 void @ModelName@_slha_io::fill_drbar_parameters(@ModelName@_mass_eigenstates& model) const
 {
 @readLesHouchesOutputParameters@
-
+@convertParametersFromSLHA@
    model.set_scale(read_scale());
 }
 
@@ -678,6 +703,7 @@ void @ModelName@_slha_io::fill(@ModelName@_mass_eigenstates& model) const
 
    @ModelName@_physical physical_hk;
    fill_physical(physical_hk);
+@convertSfermionMixingsFromSLHA@
    physical_hk.convert_to_hk();
    model.get_physical() = physical_hk;
 }
