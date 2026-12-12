@@ -4,6 +4,21 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The code generation checks formulas that are written by hand in the
+  model file numerically against the model's tree-level mass matrices,
+  and warns if they disagree: VEVs set from the Z mass (``MZDRbar``,
+  ``MZMSbar``) in the boundary conditions, and ``EffectiveMu`` and
+  ``EffectiveMASqr`` when the MSSM or NMSSM higher-order corrections
+  that use them are switched on.  It also checks the conventions that
+  the SM, MSSM and NMSSM higher-order corrections assume: the relation
+  between the third-generation fermion masses, Yukawa couplings and VEVs
+  (e.g. :math:`m_t = y_t v_u/\sqrt{2}`), and in the MSSM and NMSSM the
+  mass matrices of the third-generation squarks and sleptons, which
+  these corrections recompute with the MSSM formulas.  Before, a wrongly
+  normalized formula (e.g. a factor :math:`\sqrt{2}` in a VEV, or the
+  wrong sign of :math:`\mu`) silently gave a wrong electroweak scale or
+  wrong Higgs mass corrections.
+
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time
   (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
@@ -101,6 +116,29 @@ New features
   hypercharge coupling) was used without notice, so that the EWSB
   conditions were solved wrongly or not at all.
 
+* FlexibleDecay can calculate tree-level three-body decays of fermions
+  and scalars (``FSEnableThreeBodyDecays = True`` in the model file, or
+  a list of particles such as ``{Chi, Cha, Glu}``; off by default, in
+  development): F -> F f f' (e.g. neutralino, chargino and gluino
+  decays in compressed spectra), S -> S' f f' (e.g. stop -> b sneutrino
+  l) and S -> f f' V with a massive vector (e.g. stop -> b W neutralino),
+  with all diagrams with one propagator and their interference.  A
+  three-body final state is calculated if none of its propagators can be
+  on shell; otherwise it is a two-body decay followed by a decay.  As in
+  CalcHEP, the propagators have the total two-body widths near the pole
+  only.  Where all two-body decays
+  are closed, the widths agree with CalcHEP in the MSSM within 2e-4.
+  Decays of the Higgs boson into a W or Z boson and SM fermions remain
+  part of h -> ZZ and h -> WW, which keep the SM decays of the W and Z;
+  with BSM fermions (e.g. h -> Z neutralino neutralino through an
+  off-shell Z) they are three-body decays.  h -> Z LSP LSP with
+  Z -> nu nubar is added to the invisible width of the Higgs boson passed
+  to HiggsTools and Lilith.  The three-body decays are calculated in
+  parallel (new entry ``FlexibleDecay[10]``: number of threads, default
+  0 = automatic from the available cores and the load).  The widths are
+  integrated to 1e-4 relative precision, or to 1e-6 of the two-body width
+  of the decaying particle, whichever is larger.
+
 * MSSMCPV now also calculates BR(mu -> 3e) and the mu -> e conversion rate
   in aluminium (``FlexibleSUSYLowEnergy`` entries 31 and 41), as MSSM
   does, so that these lepton flavour violating observables can be studied
@@ -125,6 +163,17 @@ New features
 * Added the corresponding 1D p-values for the :math:`$\chi^2$` computed by
   HiggsSignals and Lilith. Previously available 2D p-values are marked
   accordingly.
+
+* The spectrum generators now check at each parameter point that the
+  mixing angles from which the vertices are calculated, such as the weak
+  mixing angle and the Z-Z' mixing angle (``ThetaW``, ``ThetaWp``),
+  reproduce the mixing matrix of the neutral gauge bosons from which they
+  are derived, and give the warning "mixing angles inconsistent with ZZ"
+  (``SPINFO`` 3) otherwise.  This catches an angle with the wrong sign,
+  as in the Z' models with SARAH's default definition of ``ThetaWp``
+  (wherever the Z-Z' mixing angle is negative): the Z and Z' of the
+  vertices are then not the mass eigenstates, and couplings and decays
+  involving them are wrong.
 
 * The code generation now checks the PDG codes of the model, which
   FlexibleSUSY uses to identify particles in the SLHA output and in the
@@ -363,6 +412,19 @@ New features
   the tau EDM at a CMSSM point with M of a few hundred GeV); the quark
   EDMs don't.
 
+* The interface to HiggsTools and Lilith
+  (``decays/experimental_constraints.hpp``,
+  ``decays/lilith_interface.hpp``) has moved from the core library
+  ``libflexisusy`` to the SM library
+  ``model_specific/SM/libmodel_specific_SM``, which every model links.
+  Programs that don't calculate decays no longer need HiggsTools and
+  Python to link against ``libflexisusy``, also with shared libraries,
+  and ``flexiblesusy-config --higgstoolslibs`` and ``--higgstoolsflags``
+  (``HIGGSTOOLSLIBS``, ``HIGGSTOOLSFLAGS``) list only HiggsTools again.
+  Own programs that call this interface must link
+  ``libmodel_specific_SM`` before ``libflexisusy`` and compile with
+  ``-Imodel_specific/SM``.
+
 Fixed bugs
 ----------
 
@@ -376,6 +438,29 @@ Fixed bugs
   contributions to lepton flavour violation (``FO``).  They are now
   precise to about 1e-13.  Spectra and observables change only within
   the precision of the calculation.
+
+* [commit XXXXXXXXX]: FlexibleDecay with ``FlexibleDecay[4] = 1``
+  (single off-shell decays h -> V V*): the width of h -> ZZ or h -> WW
+  of a Higgs boson was set to zero, with a warning, when a pair of BSM
+  particles that the Z or W boson couples to was lighter than m_h - m_V
+  (e.g. light neutralinos).  The width is now calculated, with the SM
+  decays of the off-shell boson, as with ``FlexibleDecay[4] = 2`` (the
+  default); decays into a vector boson and a BSM pair are three-body
+  decays of their own.
+
+* [commit XXXXXXXXX]: A model with a field named ``FA``, ``FB``, ...,
+  ``FO`` (e.g. a heavy neutral lepton ``FN``) didn't compile when it
+  calculated an anomalous magnetic moment, an electric dipole moment
+  or a lepton flavour violating observable (l -> l' gamma, l -> 3l,
+  mu -> e conversion), because these names clashed with loop functions
+  of FlexibleSUSY.
+
+* [commit XXXXXXXXX]: The tree-level branching ratios of lepton
+  decays into three leptons of the same flavour (``BrLTo3L`` with
+  loop level 0, e.g. ``BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 0]`` for
+  mu -> 3e) were 4 times too large.  Decays into leptons of different
+  flavours and the one-loop branching ratios (loop level 1) were
+  correct.
 
 * [commit XXXXXXXXX]: In the C++ interface, the parameter classes of
   a model (``<Model>_susy_parameters``, ``<Model>_soft_parameters`` and
@@ -700,7 +785,15 @@ Fixed bugs
   order (``FlexibleSUSY[5]``), which is inconsistent, now gives a
   warning (once per process); and when the decays are skipped because
   the loop library is softsusy or fflite, the ``DCINFO`` block now says
-  so (entry 3) instead of being left out.
+  so (entry 3) instead of being left out.  The warning about the loop
+  orders takes into account which loop orders the model has: it is
+  given only if a Higgs self-energy is used without the tadpoles of the
+  same order or vice versa, and no longer for settings that differ only
+  above the available orders, such as ``FlexibleSUSY[4] = 3`` with
+  ``FlexibleSUSY[5] = 2`` in the SM, whose 2- and 3-loop Higgs mass
+  corrections contain their tadpoles.  It is now also given in
+  FlexibleEFTHiggs models (e.g. MSSMEFTHiggs), which had no such
+  warning.  ``doc/slha_input.rst`` lists the available orders.
 
 * [commit XXXXXXXXX]: The loop library can be chosen only once per
   process.  A later request for another one (``FlexibleSUSY[31]`` in
@@ -738,6 +831,21 @@ Fixed bugs
   mass (by +78 MeV at the shipped example point, which now gives
   118.75 GeV).  Found with the new check of user-defined EWSB
   solutions.
+
+* [commit XXXXXXXXX]: FlexibleDecay: decays with a Z boson in the final
+  state now all use the input Z pole mass (``SMINPUTS`` 4).  The decays of
+  a scalar into a scalar and a Z (e.g. A -> h Z, H -> A Z, squark -> squark Z) and of a fermion
+  into a fermion and a Z (e.g. neutralino or chargino -> neutralino or
+  chargino Z) used the Z pole mass recalculated from the model's
+  parameters, which differs from the input at the per-mille level.  The
+  phase space of every decay into a Z used the recalculated mass too, also
+  where the amplitude already used the input (e.g. A -> Z Z, H+ -> W+ Z).  The
+  affected widths change by up to about 1% (e.g. 0.15% for
+  chargino(2) -> chargino(1) Z in the MSSM example point).  The check
+  whether such a decay is kinematically open now uses the input Z mass
+  too, so that a decay just above the threshold is no longer left out
+  (or listed with width 0) when the two masses lie on different sides
+  of it.
 
 * [commit XXXXXXXXX]: In models with colour-octet scalars (sgluons:
   MRSSM2, MRSSM2CKM, DiracGauginos, ...), FlexibleDecay left out the

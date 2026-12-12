@@ -68,6 +68,7 @@ TEST_SRC := \
 		$(DIR)/test_max_abs_re_eigenvalue.cpp \
 		$(DIR)/test_composite_root_finder.cpp \
 		$(DIR)/test_hVV_4body.cpp \
+		$(DIR)/test_three_body_decays.cpp \
 		$(DIR)/test_logger.cpp \
 		$(DIR)/test_derivative.cpp \
 		$(DIR)/test_eigen_utils.cpp \
@@ -139,6 +140,7 @@ TEST_META := \
 		$(DIR)/test_Constraint.m \
 		$(DIR)/test_Decays_final_states.m \
 		$(DIR)/test_EWSB.m \
+		$(DIR)/test_ModelFileChecks.m \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
@@ -186,7 +188,8 @@ TEST_META += \
 		$(DIR)/test_MSSM_check_observables.m \
 		$(DIR)/test_MSSM_colour_factors.m \
 		$(DIR)/test_MSSM_decay_symmetry_factors.m \
-		$(DIR)/test_MSSM_unsupported_vertices.m
+		$(DIR)/test_MSSM_unsupported_vertices.m \
+		$(DIR)/test_MSSM_three_body_decays.m
 endif
 
 ifneq ($(OPERATING_SYSTEM),Darwin)
@@ -223,6 +226,8 @@ endif
 ifeq ($(WITH_NUHMSSMNoFVHimalaya),yes)
 TEST_SRC += \
 		$(DIR)/test_NUHMSSMNoFVHimalaya.cpp
+endif
+ifeq ($(WITH_NUHMSSMNoFVHimalaya) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
 		$(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m
 endif
@@ -515,6 +520,12 @@ endif
 ifeq ($(WITH_S3LFV) $(ENABLE_COLLIER), yes yes)
 TEST_SRC += \
 		$(DIR)/test_S3LFV_lfv.cpp
+endif
+
+# tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
+ifeq ($(WITH_InertLFV),yes)
+TEST_SRC += \
+		$(DIR)/test_InertLFV_br_l_to_3l_tree.cpp
 endif
 
 # tree-level mu -> e conversion of the S1 leptoquark of ScalarLeptoquarks
@@ -901,6 +912,8 @@ endif
 ifeq ($(WITH_HSSUSY),yes)
 TEST_SH += \
 		$(DIR)/test_HSSUSY_SUSYHD.sh
+endif
+ifeq ($(WITH_HSSUSY) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
 		$(DIR)/test_HSSUSY_uncertainty.m
 endif
@@ -916,14 +929,14 @@ TEST_SH += \
 endif
 
 ifeq ($(WITH_MSSMEFTHiggs),yes)
-TEST_META += \
-		$(DIR)/test_MSSMEFTHiggs_uncertainty.m
 TEST_SRC += \
 		$(DIR)/test_MSSMEFTHiggs_lambda_threshold_correction.cpp
 TEST_SH += \
 		$(DIR)/test_MSSMEFTHiggs_profile.sh
 endif
 ifeq ($(WITH_MSSMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes)
+TEST_META += \
+		$(DIR)/test_MSSMEFTHiggs_uncertainty.m
 TEST_SH += \
 		$(DIR)/test_MSSMEFTHiggs_librarylink.sh
 endif
@@ -1011,11 +1024,11 @@ endif
 
 ifeq ($(WITH_CMSSM),yes)
 TEST_META += \
-		$(DIR)/test_CMSSM_3loop_beta.m \
-		$(DIR)/test_CMSSM_unitarity.m
+		$(DIR)/test_CMSSM_3loop_beta.m
 endif
 ifeq ($(WITH_CMSSM) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
+		$(DIR)/test_CMSSM_unitarity.m \
 		$(DIR)/test_CMSSM_librarylink.m \
 		$(DIR)/test_CMSSM_librarylink_parallel.m
 TEST_SH += \
@@ -1098,31 +1111,8 @@ $(DIR)/test_amm_loop_functions.x: CPPFLAGS += -DTEST_DATA_DIR="\"test/data/amm_l
 
 $(DIR)/test_lilith_interface.d $(DIR)/test_lilith_interface.x: CPPFLAGS += $(PYTHONFLAGS)
 
-# libflexisusy (experimental_constraints.o) and the SM library in
-# HIGGSTOOLSLIBS need each other, so libflexisusy is repeated after it,
-# followed by the archives it needs (loop library wrappers, Fortran utils)
-$(DIR)/test_lilith_interface.x: $(DIR)/test_lilith_interface.o
-		@$(MSG)
-		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
-		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
-		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
-
-# see test_lilith_interface.x
-$(DIR)/test_HiggsTools_datasets.x: $(DIR)/test_HiggsTools_datasets.o
-		@$(MSG)
-		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
-		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
-		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
-
 # includes HiggsTools headers to check the predictions passed to it
 $(DIR)/test_HiggsTools_bsm_decays.o $(DIR)/test_HiggsTools_bsm_decays.d: CPPFLAGS += $(HIGGSTOOLSFLAGS)
-
-# see test_lilith_interface.x
-$(DIR)/test_HiggsTools_bsm_decays.x: $(DIR)/test_HiggsTools_bsm_decays.o
-		@$(MSG)
-		$(Q)$(CXX) -o $@ $(call abspathx,$^) \
-		$(HIGGSTOOLSLIBS) $(call abspathx,$(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)) \
-		$(filter -%,$(LOOPFUNCLIBS)) $(GM2CALCLIBS) $(HIMALAYALIBS) $(BOOSTTESTLIBS) $(THREADLIBS) $(GSLLIBS) $(SQLITELIBS) $(TSILLIBS) $(FLIBS) $(PYTHONLIBS)
 
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) distclean-$(MODNAME) \
 		clean-$(MODNAME)-dep clean-$(MODNAME)-log \
@@ -1242,7 +1232,7 @@ $(DIR)/test_depgen.sh.xml: $(DEPGEN_EXE)
 
 $(DIR)/test_looplibrary_environment.sh.xml : $(DIR)/test_looplibrary_environment.x
 
-$(DIR)/test_lowMSSM.sh.xml: $(RUN_CMSSM_EXE) $(RUN_lowMSSM_EXE)
+$(DIR)/test_lowMSSM.sh.xml: $(EXECMSSM_EXE) $(EXElowMSSM_EXE)
 
 $(DIR)/test_MSSM_br_l_to_3l.sh.xml: $(EXEMSSM_EXE)
 
@@ -1266,7 +1256,7 @@ $(DIR)/test_pv_softsusy.x: $(DIR)/test_pv_crosschecks.cpp src/numerics.o src/div
 endif
 endif
 
-$(DIR)/test_CMSSMNoFV_benchmark.x.xml: $(RUN_CMSSM_EXE) $(RUN_SOFTPOINT_EXE)
+$(DIR)/test_CMSSMNoFV_benchmark.x.xml: $(EXECMSSMNoFV_EXE) $(RUN_SOFTPOINT_EXE)
 
 $(DIR)/test_compare_ewsb_solvers.x: \
 	$(LIBCMSSMGSLHybrid) $(LIBCMSSMGSLHybridS) $(LIBCMSSMGSLBroyden) \
@@ -1418,6 +1408,7 @@ $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
+$(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
@@ -1531,7 +1522,7 @@ $(DIR)/test_NMSSM_susy_scale_constraint.x: $(LIBNMSSM)
 
 $(DIR)/test_NMSSM_tree_level_spectrum.x: $(LIBNMSSM)
 
-$(DIR)/test_NMSSM_benchmark.x.xml: $(RUN_NMSSM_EXE) $(RUN_SOFTPOINT_EXE)
+$(DIR)/test_NMSSM_benchmark.x.xml: $(EXENMSSM_EXE) $(RUN_SOFTPOINT_EXE)
 
 $(DIR)/test_NMSSM_slha_output.x.xml: $(EXAMPLES_EXE) $(DIR)/test_NMSSM_slha_output.in.spc $(RUN_SOFTPOINT_EXE)
 $(DIR)/test_NMSSM_slha_output.x: $(LIBNMSSM)

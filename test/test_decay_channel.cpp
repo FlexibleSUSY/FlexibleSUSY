@@ -76,6 +76,9 @@ using Ft = Field<6, ParticleType::fermion, false, 1, 0, 6>; // top only
 using VZ = Field<7, ParticleType::vector, true, 1, 0, 23>;
 using VW = Field<8, ParticleType::vector, false, 1, 0, -24>;
 
+/// input pole mass of the Z boson, as the physical mass of VZ
+constexpr double mz_pole = 91.;
+
 /// physical masses of the fields
 template <class F>
 const std::array<double, F::numberOfGenerations> masses{};
@@ -152,7 +155,7 @@ BOOST_AUTO_TEST_CASE(test_identical_final_states)
 {
    Decays_calculator calculator;
    Decays_list decays(25);
-   add_decay_channel<H, Chi, Chi>(calculator, Context{}, {1}, decays);
+   add_decay_channel<H, Chi, Chi>(calculator, Context{}, mz_pole, {1}, decays);
 
    const std::vector<std::pair<int, int>> expected{{0, 0}, {0, 1}, {1, 1}};
    BOOST_TEST(calculator.calls == expected);
@@ -167,14 +170,14 @@ BOOST_AUTO_TEST_CASE(test_goldstones_and_self_decays)
 {
    Decays_calculator calculator;
    Decays_list decays(35);
-   add_decay_channel<H, H, H>(calculator, Context{}, {2}, decays);
+   add_decay_channel<H, H, H>(calculator, Context{}, mz_pole, {2}, decays);
 
    const std::vector<std::pair<int, int>> expected{{1, 1}};
    BOOST_TEST(calculator.calls == expected);
 
    Decays_calculator calculator2;
    Decays_list decays2(35);
-   add_decay_channel<H, A, VZ>(calculator2, Context{}, {2}, decays2);
+   add_decay_channel<H, A, VZ>(calculator2, Context{}, mz_pole, {2}, decays2);
    const std::vector<std::pair<int, int>> expected2{{1, 0}};
    BOOST_TEST(calculator2.calls == expected2);
 }
@@ -184,14 +187,14 @@ BOOST_AUTO_TEST_CASE(test_thresholds)
 {
    Decays_calculator calculator;
    Decays_list decays(36);
-   add_decay_channel<A, S, conj<S>>(calculator, Context{}, {1}, decays);
+   add_decay_channel<A, S, conj<S>>(calculator, Context{}, mz_pole, {1}, decays);
    BOOST_TEST(calculator.calls.empty());
 
    // h -> W W and h -> Z Z below the threshold
    Decays_calculator calculator2;
    Decays_list decays2(25);
-   add_decay_channel<H, conj<VW>, VW>(calculator2, Context{}, {1}, decays2);
-   add_decay_channel<H, VZ, VZ>(calculator2, Context{}, {1}, decays2);
+   add_decay_channel<H, conj<VW>, VW>(calculator2, Context{}, mz_pole, {1}, decays2);
+   add_decay_channel<H, VZ, VZ>(calculator2, Context{}, mz_pole, {1}, decays2);
    BOOST_CHECK_EQUAL(calculator2.calls.size(), 2);
    const std::set<std::vector<int>> states{{-24, 24}, {23, 23}};
    BOOST_TEST(final_states(decays2) == states);
@@ -199,15 +202,29 @@ BOOST_AUTO_TEST_CASE(test_thresholds)
    // A -> t t below the threshold, all generations
    Decays_calculator calculator3;
    Decays_list decays3(36);
-   add_decay_channel<A, bar<Fu>, Fu>(calculator3, Context{}, {1}, decays3);
+   add_decay_channel<A, bar<Fu>, Fu>(calculator3, Context{}, mz_pole, {1}, decays3);
    BOOST_CHECK_EQUAL(calculator3.calls.size(), 9);
    BOOST_CHECK(final_states(decays3).count({-6, 6}) == 1);
 
    // a single-generation top quark is checked against the threshold
    Decays_calculator calculator4;
    Decays_list decays4(36);
-   add_decay_channel<A, bar<Ft>, Ft>(calculator4, Context{}, {1}, decays4);
+   add_decay_channel<A, bar<Ft>, Ft>(calculator4, Context{}, mz_pole, {1}, decays4);
    BOOST_TEST(calculator4.calls.empty());
+}
+
+/// the threshold of a channel with a Z boson uses the input Z pole mass,
+/// as the width does, not the physical (recomputed) mass of VZ (91 GeV)
+BOOST_AUTO_TEST_CASE(test_threshold_with_input_mz)
+{
+   // H(300) -> A(150) Z: open with M_Z = 91 or 140 GeV, closed with 160 GeV
+   for (const auto& [mz, open] : {std::pair{91., true}, std::pair{140., true},
+                                  std::pair{160., false}}) {
+      Decays_calculator calculator;
+      Decays_list decays(35);
+      add_decay_channel<H, A, VZ>(calculator, Context{}, mz, {2}, decays);
+      BOOST_TEST(calculator.calls.empty() == !open);
+   }
 }
 
 /// rows of the decay table: one for each generation except the Goldstone

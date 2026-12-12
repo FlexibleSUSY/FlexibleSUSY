@@ -560,6 +560,7 @@ void Model_data::put_fd_settings(MLINK link) const
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_higgstools)), "callHiggsTools");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_lilith)), "callLilith");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::use_pole_higgs_mixings)), "usePoleHiggsMixings");
+   MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::three_body_threads)), "threeBodyThreads");
 
    MLEndPacket(link);
 }
