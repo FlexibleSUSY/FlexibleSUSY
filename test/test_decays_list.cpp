@@ -24,6 +24,7 @@
 #include "decays/decay.hpp"
 #include "error.hpp"
 
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -58,6 +59,29 @@ BOOST_AUTO_TEST_CASE(test_total_width_after_replacing_negative_width)
 
    BOOST_CHECK_EQUAL(decays.size(), 2);
    BOOST_CHECK_CLOSE_FRACTION(decays.get_total_width(), 1.2, 1e-15);
+}
+
+/// A width without a channel (a negative three-body remainder) counts in
+/// the total width only, also after non-finite channels are removed.
+BOOST_AUTO_TEST_CASE(test_unlisted_width)
+{
+   Decays_list decays(1000002);
+   decays.set_decay(10., {6, 1000021}, "~t -> t ~g");
+   decays.set_decay(2., {-6, 6, 1000002}, "~t -> t tbar ~t1");
+   decays.add_unlisted_width(-0.5);
+
+   BOOST_CHECK_EQUAL(decays.size(), 2);
+   BOOST_CHECK_EQUAL(decays.get_unlisted_width(), -0.5);
+   BOOST_CHECK_CLOSE_FRACTION(decays.get_total_width(), 11.5, 1e-15);
+
+   decays.set_decay(std::numeric_limits<double>::quiet_NaN(), {5, 1000024},
+                    "~t -> b ~chi+");
+   BOOST_CHECK_EQUAL(decays.remove_non_finite_widths().size(), 1);
+   BOOST_CHECK_CLOSE_FRACTION(decays.get_total_width(), 11.5, 1e-15);
+
+   decays.clear();
+   BOOST_CHECK_EQUAL(decays.get_unlisted_width(), 0.);
+   BOOST_CHECK_EQUAL(decays.get_total_width(), 0.);
 }
 
 /// The channels are ordered by their final-state PDG codes, and

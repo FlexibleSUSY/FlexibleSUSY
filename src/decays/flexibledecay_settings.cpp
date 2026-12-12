@@ -41,7 +41,9 @@ const std::array<std::string, FlexibleDecay_settings::NUMBER_OF_OPTIONS>
       "call HiggsTools",
       "call Lilith",
       "use pole Higgs mixings in decays",
-      "number of threads for three-body decays (0 = automatic)"};
+      "number of threads for three-body decays (0 = automatic)",
+      "three-body final states with an on-shell propagator (0 = leave out, 1 "
+      "= subtract the on-shell part)"};
 
 bool is_integer(double value)
 {
@@ -153,6 +155,9 @@ void FlexibleDecay_settings::set(Settings o, double value)
       assert_integer(value, descriptions.at(o).c_str());
       assert_ge(value, 0, descriptions.at(o).c_str());
       break;
+   case three_body_resonances: // 11 [bool]
+      assert_bool(value, descriptions.at(o).c_str());
+      break;
    default:
       break;
    }
@@ -189,6 +194,8 @@ void FlexibleDecay_settings::set(const FlexibleDecay_settings::Settings_t& s)
  * or 1 (yes)                                              | 1 (= enabled) | |
  * three_body_threads                         | 0 (automatic) or number of
  * threads                             | 0 (= automatic)          |
+ * three_body_resonances                      | 0 (leave out) or 1 (subtract
+ * the on-shell part)                     | 1 (= subtract)           |
  */
 void FlexibleDecay_settings::reset()
 {
@@ -203,6 +210,7 @@ void FlexibleDecay_settings::reset()
    values[call_lilith]                                = 0.0;
    values[use_pole_higgs_mixings]                     = 1.0;
    values[three_body_threads] = 0.0;
+   values[three_body_resonances] = 1.0;
 }
 
 Decay_corrections FlexibleDecay_settings::get_decay_corrections() const

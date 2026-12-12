@@ -146,6 +146,20 @@ double SFFV_squared_amplitude(const std::array<double, 4>& masses, double s12,
 bool is_resonant(const std::array<double, 4>& masses, const Diagram& d);
 
 /**
+ * Whether the width can be calculated: false if a contributing diagram
+ * (couplings non-zero at both vertices) is resonant (is_resonant) but has
+ * no width.  Such a final state is then left to the two-body decay into
+ * the propagator particle.
+ */
+bool can_calculate(const std::array<double, 4>& masses,
+                   std::span<const Diagram> diagrams);
+
+/// whether a contributing diagram (couplings non-zero at both vertices) is
+/// resonant (is_resonant)
+bool has_resonance(const std::array<double, 4>& masses,
+                   std::span<const Diagram> diagrams);
+
+/**
  * Width of an SM particle that is not in the decay table, as a propagator:
  * the Z boson, the W boson and the top quark (PDG); 0 for the others.
  *
@@ -197,8 +211,21 @@ constexpr double default_rel_tolerance = 1e-4;
  * identical final-state particles is not included.  Decays with m0 - m1 - m2 -
  * m3 <= 1e-6 m0 are treated as closed.  A propagator without a width must not
  * go on shell inside the Dalitz region; otherwise std::invalid_argument is
- * thrown (see is_resonant).  The integration doesn't map resonance peaks yet,
- * so on-shell propagators with a narrow width are not integrated reliably.
+ * thrown (see is_resonant and can_calculate).
+ *
+ * Resonant propagators (with a width) are integrated in q^2 = M^2 + M Gamma
+ * sinh(u) around their poles.  With subtract_resonances, the on-shell part of
+ * each resonant diagram is subtracted at each point of the Dalitz plot
+ * (diagram subtraction, cf. arXiv:0805.3067): |M_R|^2 with the numerator at
+ * q^2 = M^2 and the decay angle of the propagator kept, times the
+ * Breit-Wigner factor, divided by the fraction of the Breit-Wigner inside
+ * the Dalitz region.  Its integral is exactly Gamma(0 -> X l) Gamma(X -> j k)
+ * / Gamma_X (narrow-width approximation), i.e. the two-body decay into the
+ * propagator particle X followed by its decay, so that the three-body width
+ * can be added to the two-body ones without double counting, and the sum is
+ * the width with all diagrams.  The remainder
+ * holds the non-resonant diagrams, the interference with the resonant ones
+ * and the off-shell part of the resonant ones; it can be negative.
  *
  * The integration stops when the error estimate is below rel_tolerance times
  * the width or below abs_tolerance (in GeV), whichever is larger.  An absolute
@@ -208,17 +235,20 @@ Width_result FFFF_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
                         const Colour_matrix& colour = {},
                         double rel_tolerance = default_rel_tolerance,
-                        double abs_tolerance = 0.);
+                        double abs_tolerance = 0.,
+                        bool subtract_resonances = true);
 Width_result SFFS_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
                         const Colour_matrix& colour = {},
                         double rel_tolerance = default_rel_tolerance,
-                        double abs_tolerance = 0.);
+                        double abs_tolerance = 0.,
+                        bool subtract_resonances = true);
 Width_result SFFV_width(const std::array<double, 4>& masses,
                         std::span<const Diagram> diagrams,
                         const Colour_matrix& colour = {},
                         double rel_tolerance = default_rel_tolerance,
-                        double abs_tolerance = 0.);
+                        double abs_tolerance = 0.,
+                        bool subtract_resonances = true);
 
 /**
  * Rough estimates of FFFF_width, SFFS_width and SFFV_width: one 21-point
@@ -227,7 +257,8 @@ Width_result SFFV_width(const std::array<double, 4>& masses,
  * absolute integration tolerance for a particle without two-body decays, for
  * which the widths of channels that vanish up to rounding (e.g. flavour
  * violating ones without flavour violation) would otherwise be integrated to
- * the iteration limit.
+ * the iteration limit.  They return the absolute value, as a width with
+ * subtracted resonances can be negative.
  */
 double FFFF_width_estimate(const std::array<double, 4>& masses,
                            std::span<const Diagram> diagrams,

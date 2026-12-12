@@ -28,6 +28,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 #include <string>
 
 #include "@ModelName@_decays.hpp"
@@ -182,6 +184,19 @@ try {
 #endif
    // three-body decays, after all two-body decays
 @callThreeBodyDecaysFunctions@
+   // negative three-body widths that belong to no channel
+   for (const auto& decays_list : decay_table) {
+      const double unlisted = decays_list.get_unlisted_width();
+      if (unlisted < -three_body_unlisted_warning*decays_list.get_total_width()) {
+         std::ostringstream ostr;
+         // short: SLHA lines are limited to 200 characters
+         ostr << "particle " << decays_list.get_particle_id() << ": "
+              << std::setprecision(3) << unlisted
+              << " GeV of negative 3-body widths not listed (interference); BRs add up to "
+              << std::fixed << 1. - unlisted/decays_list.get_total_width();
+         problems.add_warning(ostr.str());
+      }
+   }
 }
 catch (std::exception& e) {
    problems.add_fatal_error(e.what());

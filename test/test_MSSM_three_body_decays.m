@@ -231,6 +231,14 @@ TestEquality[StringContainsQ[ThreeBodyDecays`Private`CallThreeBodyDecay[First[Fi
                              "if (!(gO1 >= 3 || gO2 >= 3)) {"], True];
 TestEquality[StringContainsQ[ThreeBodyDecays`CallThreeBodyDecays[FindDecay[hhDecays, {Chi, Chi, VZ}]], "if (!("], False];
 
+(* a negative remainder after the subtraction of resonances is no channel *)
+With[{code = ThreeBodyDecays`CallThreeBodyDecays[FindDecay[hhDecays, {Chi, Chi, VZ}]]},
+   TestEquality[StringContainsQ[code, "} else if (partial_width < -abs_tolerance) {"], True];
+   TestEquality[StringContainsQ[code, "decays.add_unlisted_width(partial_width);"], True];
+   (* a remainder within the integration tolerance is listed as zero *)
+   TestEquality[StringContainsQ[code, "decays.set_decay(std::max(0., partial_width), {"], True];
+];
+
 (* h -> Z LSP LSP with Z -> nu nubar adds to the invisible width *)
 TestEquality[StringContainsQ[ThreeBodyDecays`Private`AddInvisibleWidth[First[FindDecay[hhDecays, {Chi, Chi, VZ}]]],
                              "add_invisible_width(field_as_string<hh>(in_idx), BR_Z_to_invisible*partial_width)"], True];
