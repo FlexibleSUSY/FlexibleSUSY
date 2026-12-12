@@ -136,7 +136,7 @@ overlap_integrals get_overlap_integrals(const Nucleus N, const softsusy::QedQcd&
    overlap_integrals res;
 
    // get muon pole mass from input slha file
-   const auto muon_pole_mass_5o2 = pow(qedqcd.displayMass(softsusy::mMuon), 5./2.);
+   const auto muon_pole_mass_5o2 = pow(qedqcd.displayPoleMmuon(), 5./2.);
 
    // Tab. 2 of hep-ph/0203110 (neutron densities from pionic atoms); Ti is
    // not in it, so its values are from Tab. 4 (from proton scattering)

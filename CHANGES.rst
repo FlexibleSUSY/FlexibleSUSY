@@ -437,6 +437,16 @@ Fixed bugs
   default); decays into a vector boson and a BSM pair are three-body
   decays of their own.
 
+* [commit XXXXXXXXX]: The lepton Yukawa couplings of all models were
+  too large, by about 3.3% (electron), 1.3% (muon) and 0.3% (tau),
+  because the input pole masses of the charged leptons (``SMINPUTS``
+  11, 13, 7) were used as MS-bar masses at 2 GeV.  They are now
+  converted to MS-bar masses first (one-loop QED).  The charged-lepton
+  pole masses in the ``MASS`` block, which exceeded the input pole
+  masses by these amounts, now agree with them to better than 0.1%,
+  and the widths of h -> mu mu and h -> tau tau decrease by about
+  2.6% and 0.6% (SM).
+
 * [commit XXXXXXXXX]: A model with a field named ``FA``, ``FB``, ...,
   ``FO`` (e.g. a heavy neutral lepton ``FN``) didn't compile when it
   calculated an anomalous magnetic moment, an electric dipole moment

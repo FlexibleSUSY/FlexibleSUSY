@@ -278,9 +278,9 @@ struct LeptonOperators {
  */
 double get_pole_mass(int g, const softsusy::QedQcd& qedqcd) {
    switch (g) {
-      case 0: return qedqcd.displayMass(softsusy::mElectron);
-      case 1: return qedqcd.displayMass(softsusy::mMuon);
-      case 2: return qedqcd.displayMass(softsusy::mTau);
+      case 0: return qedqcd.displayPoleMel();
+      case 1: return qedqcd.displayPoleMmuon();
+      case 2: return qedqcd.displayPoleMtau();
       default: throw std::invalid_argument("Unrecognized lepton");
    }
 }
