@@ -1891,6 +1891,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
             lspGetters = "", lspFunctions = "",
             convertMixingsToSLHAConvention = "",
             convertMixingsToHKConvention = "",
+            fixMixingPhasesForSLHA = "",
             enablePoleMassThreads = True,
             ewsbSolverHeaders = "", defaultEWSBSolverCctor = "",
             smDecouplingParameters = { SARAH`hyperchargeCoupling,
@@ -1905,6 +1906,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
            },
            convertMixingsToSLHAConvention = WriteOut`ConvertMixingsToSLHAConvention[massMatrices];
            convertMixingsToHKConvention   = WriteOut`ConvertMixingsToHKConvention[massMatrices];
+           fixMixingPhasesForSLHA         = WriteOut`FixMixingPhasesForSLHA[massMatrices];
            independentEwsbEquations = EWSB`GetLinearlyIndependentEqs[ewsbEquations, parametersFixedByEWSB,
                                                                      ewsbSubstitutions];
            ewsbEquationsTreeLevel = ewsbEquations /. FlexibleSUSY`tadpole[_] -> 0;
@@ -2245,6 +2247,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                             "@solveEWSBTemporarily@"         -> solveEWSBTemporarily,
                             "@convertMixingsToSLHAConvention@" -> IndentText[convertMixingsToSLHAConvention],
                             "@convertMixingsToHKConvention@"   -> IndentText[convertMixingsToHKConvention],
+                            "@fixMixingPhasesForSLHA@"         -> IndentText[fixMixingPhasesForSLHA],
                             "@ewsbSolverHeaders@"            -> ewsbSolverHeaders,
                             "@defaultEWSBSolverCctor@"       -> defaultEWSBSolverCctor,
                             Sequence @@ GeneralReplacementRules[]
@@ -3512,7 +3515,7 @@ WriteUtilitiesClass[massMatrices_List, betaFun_List, inputParameters_List, extra
            readLesHouchesInputParameters = WriteOut`ReadLesHouchesInputParameters[{First[#], #[[2]]}& /@ extraSLHAInputParameters];
            readLesHouchesOutputParameters = WriteOut`ReadLesHouchesOutputParameters[lesHouchesParameters];
            readLesHouchesPhysicalParameters = WriteOut`ReadLesHouchesPhysicalParameters[lesHouchesParameters, "LOCALPHYSICAL",
-                                                                                        "DEFINE_PHYSICAL_PARAMETER"];
+                                                                                        "DEFINE_PHYSICAL_PARAMETER", massMatrices];
            writeSLHAMassBlock = WriteOut`WriteSLHAMassBlock[massMatrices];
            writeSLHAMixingMatricesBlocks  = WriteOut`WriteSLHAMixingMatricesBlocks[lesHouchesParameters, massMatrices];
            writeSLHAModelParametersBlocks = WriteOut`WriteSLHAModelParametersBlocks[lesHouchesParameters];
