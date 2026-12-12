@@ -51,6 +51,7 @@ void Decays_list::clear()
 {
    decays.clear();
    total_width = 0.;
+   unlisted_width = 0.;
 }
 
 const Decay& Decays_list::get_decay(
@@ -145,7 +146,7 @@ std::vector<std::string> Decays_list::remove_non_finite_widths()
    // a non-finite partial width makes the total width non-finite, so
    // it must be recalculated rather than corrected
    if (!problems.empty()) {
-      total_width = 0.;
+      total_width = std::isfinite(unlisted_width) ? unlisted_width : 0.;
       for (const auto& el : decays) {
          total_width += std::abs(el.second.get_width());
       }

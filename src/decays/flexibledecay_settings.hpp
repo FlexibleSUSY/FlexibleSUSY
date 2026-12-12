@@ -41,9 +41,12 @@ public:
       call_higgstools,                            ///< [7]
       call_lilith,                                ///< [8]
       use_pole_higgs_mixings,                     ///< [9]
-      three_body_threads, ///< [10] threads for three-body decays (0 =
-                          ///< automatic)
-      NUMBER_OF_OPTIONS   ///< number of possible options
+      three_body_threads,    ///< [10] threads for three-body decays (0 =
+                             ///< automatic)
+      three_body_resonances, ///< [11] three-body final states with an
+                             ///< on-shell propagator: 0 = leave out,
+                             ///< 1 = subtract the on-shell part
+      NUMBER_OF_OPTIONS      ///< number of possible options
    };
 
    using Settings_t = Eigen::Array<double,NUMBER_OF_OPTIONS,1>;

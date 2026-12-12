@@ -3294,7 +3294,8 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
    callHiggsTools -> 0,
    callLilith -> 0,
    usePoleHiggsMixings -> 1,
-   threeBodyThreads -> 0
+   threeBodyThreads -> 0,
+   threeBodyResonances -> 1
 };\n";
                addFDOptions1 = ", Sequence @@ fdDefaultSettings";
                addFDOptions2 = "| fdSettings";
@@ -3309,7 +3310,8 @@ OptionValue[calcNormalizedEffC],
 OptionValue[callHiggsTools],
 OptionValue[callLilith],
 OptionValue[usePoleHiggsMixings],
-OptionValue[threeBodyThreads]";
+OptionValue[threeBodyThreads],
+OptionValue[threeBodyResonances]";
 setDecayOptions =
 "FlexibleDecay_settings flexibledecay_settings;
 flexibledecay_settings.set(FlexibleDecay_settings::min_br_to_print, pars.next());
@@ -3322,6 +3324,7 @@ flexibledecay_settings.set(FlexibleDecay_settings::call_higgstools, pars.next())
 flexibledecay_settings.set(FlexibleDecay_settings::call_lilith, pars.next());
 flexibledecay_settings.set(FlexibleDecay_settings::use_pole_higgs_mixings, pars.next());
 flexibledecay_settings.set(FlexibleDecay_settings::three_body_threads, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::three_body_resonances, pars.next());
 // as run_<M>.x: no EFFHIGGSCOUPLINGS block in models with a CP-violating Higgs sector
 if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && " <> FlexibleSUSY`FSModelName <> "_info::is_CP_violating_Higgs_sector) {
    static bool warned = false;
