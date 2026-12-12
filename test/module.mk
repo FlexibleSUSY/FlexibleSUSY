@@ -638,6 +638,11 @@ TEST_SH += \
 		$(DIR)/test_cCMSSM.sh
 endif
 
+ifeq ($(WITH_CMSSM) $(WITH_CMSSMCKM),yes yes)
+TEST_SH += \
+		$(DIR)/test_CMSSMCKM_CMSSM_top_pole_mass.sh
+endif
+
 ifeq ($(ENABLE_LOOPTOOLS),yes)
 ifneq ($(OPERATING_SYSTEM),Darwin)
 
@@ -1245,6 +1250,8 @@ $(DIR)/test_looplibrary_environment.sh.xml : $(DIR)/test_looplibrary_environment
 $(DIR)/test_lowMSSM.sh.xml: $(RUN_CMSSM_EXE) $(RUN_lowMSSM_EXE)
 
 $(DIR)/test_MSSM_br_l_to_3l.sh.xml: $(EXEMSSM_EXE)
+
+$(DIR)/test_CMSSMCKM_CMSSM_top_pole_mass.sh.xml: $(EXECMSSM_EXE) $(EXECMSSMCKM_EXE)
 
 $(DIR)/test_run_all_spectrum_generators.sh.xml: allexec
 
