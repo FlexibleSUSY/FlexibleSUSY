@@ -98,43 +98,28 @@ double integer_power(double c, int e) noexcept
 }
 
 /**
- * Scaled Taylor coefficient b_n of x^p log(x) at c > 0 for n <= 2, which
- * contains log(c): the coefficient of (x - c)^n is b_n c^(p-n) (the powers
- * of c are applied by the caller, so that none of them under- or
- * overflows).
+ * Scaled Taylor coefficient b_n of x^p log(x) at c > 0 for n = 0, 1, 2,
+ * which contains log(c): the coefficient of (x - c)^n is b_n c^(p-n) (the
+ * powers of c are applied by the caller, so that none of them under- or
+ * overflows).  The coefficients of n >= 3 don't contain log(c) and are
+ * given by high_coefficient(); the caller (taylor_sum()) only passes
+ * n <= 2 here.
  */
 double low_coefficient(Log_kernel k, int n, double log_c) noexcept
 {
+   std::array<double, 3> b{};
    switch (k) {
    case Log_kernel::log_x:
-      switch (n) {
-      case 0:
-         return log_c;
-      case 1:
-         return 1.;
-      default:
-         return -0.5;
-      }
+      b = {log_c, 1., -0.5};
+      break;
    case Log_kernel::x_log_x:
-      switch (n) {
-      case 0:
-         return log_c;
-      case 1:
-         return log_c + 1.;
-      default:
-         return 0.5;
-      }
+      b = {log_c, log_c + 1., 0.5};
+      break;
    case Log_kernel::x2_log_x:
-      switch (n) {
-      case 0:
-         return log_c;
-      case 1:
-         return 2. * log_c + 1.;
-      default:
-         return log_c + 1.5;
-      }
+      b = {log_c, 2. * log_c + 1., log_c + 1.5};
+      break;
    }
-   return 0.;
+   return b[n];
 }
 
 /// scaled Taylor coefficient b_n of x^p log(x) for n >= 3, see
