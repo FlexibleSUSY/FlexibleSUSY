@@ -428,6 +428,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The loop functions at zero external momenta of
+  the softsusy loop library (``FlexibleSUSY[31] = 0``: C0, D0, C00,
+  D00, used e.g. in the box diagrams of the W mass and sin(theta_W)
+  calculation and in the observables) lost precision when the squared
+  masses differ by about 1% to 100%: up to 1e-8 relative for D0 and
+  D00 (6e-9 at the shipped MSSMCPV point), and up to 4e-9 for the
+  photon monopole loop function of the vector-scalar-fermion
+  contributions to lepton flavour violation (``FO``).  They are now
+  precise to about 1e-13.  Spectra and observables change only within
+  the precision of the calculation.
+
 * [commit XXXXXXXXX]: The SLHA output of UMSSM didn't contain the
   gauge couplings g1, g2, g3: they were written to the block ``gauge``,
   which was then replaced by the block ``GAUGE`` with the U(1)' coupling
