@@ -14,6 +14,13 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
   `calculate_DRbar_masses()`, which re-solves the EWSB at tree level and restores the
   loop-level values afterwards. W, Z, gluino and top start from those stored running masses.
   This is consistent at one loop; other choices differ at two loops.
+- **Running b and lepton masses at the low scale (`calculate_MFd_DRbar`, `calculate_MFe_DRbar`,
+  `meta/LoopMasses.m`):** they solve m_SM = m_tree (1 - Σ_L - Σ_R) - Σ_S for the tree-level mass, with
+  the "heavy" self-energies of the current parameters, iterated by the solver. Σ_S isn't proportional to
+  the Yukawa coupling in general (leptoquark, vector-like lepton loops), so it must not be divided by the
+  input mass. The leptons don't divide it at all and multiply Σ_S of the mass eigenstate by the
+  sign of the tree-level diagonal mass, so the Yukawa coupling may change its sign when the loop part
+  exceeds the mass. The bottom divides Σ_S by the tree-level mass: same fixed point, but it fails there.
 - **Small VEVs:** if an EWSB output multiplies a small VEV (e.g. the singlet and triplet of the
   MRSSM, vS, vT ~ 1 GeV), the tadpoles enter as t/v and the two-loop differences between codes
   that solve for different parameters (SPheno: mS2, mT2; FS: vS, vT) can be large. Compare at

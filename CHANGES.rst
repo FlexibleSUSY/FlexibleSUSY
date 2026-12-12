@@ -428,6 +428,25 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The running charged-lepton masses (and so the
+  lepton Yukawa couplings) at the low scale were wrong in models where
+  BSM loops give the leptons a mass not proportional to their Yukawa
+  coupling, e.g. leptoquarks coupling to both lepton chiralities, or
+  vector-like leptons.  In ScalarLeptoquarks with leptoquark couplings
+  :math:`\lambda_L = \lambda_R = x` to the muon and the top quark, the
+  calculated muon pole mass was 4% (28%) larger for :math:`x = 0.04`
+  (0.07) than for :math:`x = 0`, and 5.8 times as large for
+  :math:`x = 0.2`; now it differs by 0.6% (1.8%, 13%), which is left
+  to 2-loop corrections.  At the shipped ScalarLeptoquarks point the tau pole mass changes from 1.7921 to
+  1.7800 GeV (input 1.777 GeV).  In SUSY models the lepton Yukawa
+  couplings were off by a term of second order in the
+  :math:`\tan\beta`-enhanced correction: at the shipped MSSM point with
+  :math:`\tan\beta = 40` the tau pole mass was 0.8% larger than at
+  :math:`\tan\beta = 5`, now 0.03%.  The 1-loop threshold correction is
+  now inverted exactly, as for the bottom quark, and allows a lepton
+  Yukawa coupling of opposite sign when the loop contribution exceeds
+  the lepton mass.
+
 * [commit XXXXXXXXX]: The SLHA output of UMSSM didn't contain the
   gauge couplings g1, g2, g3: they were written to the block ``gauge``,
   which was then replaced by the block ``GAUGE`` with the U(1)' coupling

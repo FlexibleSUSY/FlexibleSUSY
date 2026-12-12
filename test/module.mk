@@ -675,6 +675,11 @@ TEST_SH += \
 		$(DIR)/test_BLSMlightZp_ZZp_mixing.sh
 endif
 
+ifeq ($(WITH_ScalarLeptoquarks),yes)
+TEST_SH += \
+		$(DIR)/test_ScalarLeptoquarks_lepton_mass.sh
+endif
+
 ifeq ($(WITH_MSSM),yes)
 TEST_SH += \
 		$(DIR)/test_standalone.sh

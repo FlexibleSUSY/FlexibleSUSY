@@ -1183,6 +1183,24 @@ CreateRunningDRbarMassFunction[particle_ /; particle === TreeMasses`GetSMBottomQ
            Return[result <> IndentText[body] <> "}\n\n"];
           ];
 
+(* Sign of the tree-level mass of the generation idx in the interaction
+   basis, i.e. of the diagonal element of the tree-level mass matrix
+   (+1 if it is zero).  The mass eigenstate has a positive mass, so its
+   scalar self-energy Sigma_S is that of the interaction basis times
+   this sign.  A multiplet without mixing matrix keeps the sign in its
+   mass, so the sign is +1 there. *)
+TreeLevelMassSign[particle_, sign_String] :=
+    Module[{getter = "get_mass_matrix_" <> CConversion`ToValidCSymbolString[particle] <> "()"},
+           "const double " <> sign <> " = " <>
+           Which[TreeMasses`GetDimension[particle] == 1,
+                 "Re(" <> getter <> ") < 0 ? -1. : 1.;\n",
+                 TreeMasses`IsUnmixed[particle],
+                 "1.;\n",
+                 True,
+                 "Re(" <> getter <> "(idx,idx)) < 0 ? -1. : 1.;\n"
+                ]
+          ];
+
 CreateRunningDRbarMassFunction[particle_ /; TreeMasses`IsSMChargedLepton[particle], renormalizationScheme_] :=
     Module[{result, body, selfEnergyFunctionS, selfEnergyFunctionPL,
             selfEnergyFunctionPR, name, drbarConversion, gPrime,
@@ -1218,8 +1236,16 @@ CreateRunningDRbarMassFunction[particle_ /; TreeMasses`IsSMChargedLepton[particl
               body = body <>
               "const double drbar_conversion = " <> RValueToCFormString[drbarConversion] <> ";\n" <>
               "const double m_sm_drbar = m_sm_msbar * drbar_conversion;\n" <>
-              "const double delta_mf_1loop = - self_energy_1/m_sm_drbar - self_energy_PL - self_energy_PR;\n\n" <>
-              "const double m_susy_drbar = m_sm_drbar / (1.0 + delta_mf_1loop);\n\n" <>
+              TreeLevelMassSign[particle, "sign_tree"] <>
+              "\n// 1-loop relation m_sm = m_tree (1 - Sigma_L - Sigma_R) - Sigma_S\n" <>
+              "// in the interaction basis, solved for m_tree with the\n" <>
+              "// self-energies of the current parameters.  Sigma_S isn't\n" <>
+              "// divided by a mass, because it isn't proportional to the\n" <>
+              "// Yukawa coupling in general (e.g. leptoquark or vector-like\n" <>
+              "// lepton loops).  m_tree can then be negative: Sigma_S of the\n" <>
+              "// mass eigenstate changes its sign with that of m_tree.\n" <>
+              "const double m_susy_drbar = (m_sm_drbar + sign_tree * self_energy_1)\n" <>
+              "   / (1.0 - self_energy_PL - self_energy_PR);\n\n" <>
               "return m_susy_drbar;\n";
              ];
            Return[result <> IndentText[body] <> "}\n\n"];
