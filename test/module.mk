@@ -1228,7 +1228,7 @@ $(DIR)/test_depgen.sh.xml: $(DEPGEN_EXE)
 
 $(DIR)/test_looplibrary_environment.sh.xml : $(DIR)/test_looplibrary_environment.x
 
-$(DIR)/test_lowMSSM.sh.xml: $(RUN_CMSSM_EXE) $(RUN_lowMSSM_EXE)
+$(DIR)/test_lowMSSM.sh.xml: $(EXECMSSM_EXE) $(EXElowMSSM_EXE)
 
 $(DIR)/test_MSSM_br_l_to_3l.sh.xml: $(EXEMSSM_EXE)
 
@@ -1252,7 +1252,7 @@ $(DIR)/test_pv_softsusy.x: $(DIR)/test_pv_crosschecks.cpp src/numerics.o src/div
 endif
 endif
 
-$(DIR)/test_CMSSMNoFV_benchmark.x.xml: $(RUN_CMSSM_EXE) $(RUN_SOFTPOINT_EXE)
+$(DIR)/test_CMSSMNoFV_benchmark.x.xml: $(EXECMSSMNoFV_EXE) $(RUN_SOFTPOINT_EXE)
 
 $(DIR)/test_compare_ewsb_solvers.x: \
 	$(LIBCMSSMGSLHybrid) $(LIBCMSSMGSLHybridS) $(LIBCMSSMGSLBroyden) \
@@ -1518,7 +1518,7 @@ $(DIR)/test_NMSSM_susy_scale_constraint.x: $(LIBNMSSM)
 
 $(DIR)/test_NMSSM_tree_level_spectrum.x: $(LIBNMSSM)
 
-$(DIR)/test_NMSSM_benchmark.x.xml: $(RUN_NMSSM_EXE) $(RUN_SOFTPOINT_EXE)
+$(DIR)/test_NMSSM_benchmark.x.xml: $(EXENMSSM_EXE) $(RUN_SOFTPOINT_EXE)
 
 $(DIR)/test_NMSSM_slha_output.x.xml: $(EXAMPLES_EXE) $(DIR)/test_NMSSM_slha_output.in.spc $(RUN_SOFTPOINT_EXE)
 $(DIR)/test_NMSSM_slha_output.x: $(LIBNMSSM)
