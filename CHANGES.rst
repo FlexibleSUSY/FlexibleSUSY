@@ -714,7 +714,15 @@ Fixed bugs
   order (``FlexibleSUSY[5]``), which is inconsistent, now gives a
   warning (once per process); and when the decays are skipped because
   the loop library is softsusy or fflite, the ``DCINFO`` block now says
-  so (entry 3) instead of being left out.
+  so (entry 3) instead of being left out.  The warning about the loop
+  orders takes into account which loop orders the model has: it is
+  given only if a Higgs self-energy is used without the tadpoles of the
+  same order or vice versa, and no longer for settings that differ only
+  above the available orders, such as ``FlexibleSUSY[4] = 3`` with
+  ``FlexibleSUSY[5] = 2`` in the SM, whose 2- and 3-loop Higgs mass
+  corrections contain their tadpoles.  It is now also given in
+  FlexibleEFTHiggs models (e.g. MSSMEFTHiggs), which had no such
+  warning.  ``doc/slha_input.rst`` lists the available orders.
 
 * [commit XXXXXXXXX]: The loop library can be chosen only once per
   process.  A later request for another one (``FlexibleSUSY[31]`` in

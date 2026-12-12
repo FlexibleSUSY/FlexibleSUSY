@@ -92,7 +92,8 @@ void @ModelName@_spectrum_generator_interface<T>::set_settings(
 {
    settings = settings_;
    Loop_library::set(settings.get(Spectrum_generator_settings::loop_library));
-   warn_about_inconsistent_settings(settings);
+   // loop orders of the model's Higgs self-energies and tadpoles
+   warn_about_inconsistent_settings(settings, @higgsLoopOrders@);
 
    model.set_pole_mass_loop_order(settings.get(Spectrum_generator_settings::pole_mass_loop_order));
    model.set_ewsb_loop_order(settings.get(Spectrum_generator_settings::ewsb_loop_order));
