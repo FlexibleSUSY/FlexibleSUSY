@@ -506,7 +506,8 @@ endif
 
 ifeq ($(WITH_UMSSM), yes)
 TEST_SRC += \
-		$(DIR)/test_UMSSM_pmns.cpp
+		$(DIR)/test_UMSSM_pmns.cpp \
+		$(DIR)/test_UMSSM_slha_gauge_blocks.cpp
 endif
 
 # W and Z loops of BrLTo3L, LToLConversion vs a type-I seesaw (needs Collier)
@@ -1404,6 +1405,8 @@ $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
+
+$(DIR)/test_UMSSM_slha_gauge_blocks.x: $(LIBUMSSM)
 
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
