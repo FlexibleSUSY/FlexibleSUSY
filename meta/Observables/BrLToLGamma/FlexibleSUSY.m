@@ -125,9 +125,9 @@ createBrLToLGamma[inFermion_ -> {outFermion_, spectator_}] :=
                   "double leptonInMassOS;\n" <>
                   "switch (generationIndex1) {\n" <>
                   IndentText[
-                     "case 0: leptonInMassOS = qedqcd.displayMass(softsusy::mElectron); break;\n" <>
-                     "case 1: leptonInMassOS = qedqcd.displayMass(softsusy::mMuon);     break;\n" <>
-                     "case 2: leptonInMassOS = qedqcd.displayMass(softsusy::mTau);      break;\n" <>
+                     "case 0: leptonInMassOS = qedqcd.displayPoleMel();      break;\n" <>
+                     "case 1: leptonInMassOS = qedqcd.displayPoleMmuon();    break;\n" <>
+                     "case 2: leptonInMassOS = qedqcd.displayPoleMtau();     break;\n" <>
                      "default: throw std::invalid_argument(\"Unrecognized lepton\");\n"
                   ] <>
                   "}\n" <>

@@ -63,6 +63,24 @@ double getRunMtFromMz(double poleMt, double asMZ, double mz) {
   return getRunMt(poleMt, getAsmt(poleMt, asMZ, mz));
 }
 
+/**
+ * MS-bar mass m(Q) of a charged lepton from its pole mass M, at one-loop
+ * QED: matching m(M) = M (1 - alpha/pi) at Q = M and running with the
+ * one-loop anomalous dimension, d ln m / d ln Q = -3 alpha/(2 pi), at
+ * fixed alpha. Expanded to O(alpha), this is the one-loop relation
+ * m(Q) = M [1 - alpha/pi (1 + 3/4 ln(Q^2/M^2))]; the large logarithm of
+ * the electron (Q = 2 GeV) is resummed.
+ *
+ * @param pole_mass pole mass M
+ * @param alpha alpha_em(Q)
+ * @param scale renormalization scale Q
+ */
+double getRunMlFromPole(double pole_mass, double alpha, double scale)
+{
+   const double a_pi = alpha / flexiblesusy::Pi;
+   return pole_mass * (1.0 - a_pi) * std::pow(scale / pole_mass, -1.5 * a_pi);
+}
+
 } // anonymous namespace
 
 const std::array<std::string, NUMBER_OF_LOW_ENERGY_INPUT_PARAMETERS> QedQcd_input_parmeter_names = {
@@ -449,10 +467,11 @@ void QedQcd::to(double scale, double precision_goal, int max_iterations) {
       setMass(mDown, displayMd2GeV());
       setMass(mStrange, displayMs2GeV());
 
-      // set me, mm, ml at 2 GeV
-      setMass(mElectron, displayPoleMel());
-      setMass(mMuon, displayPoleMmuon());
-      setMass(mTau, displayPoleMtau());
+      // set me, mm, ml at 2 GeV from the pole masses
+      const double alpha_2GeV = displayAlpha(ALPHA);
+      setMass(mElectron, getRunMlFromPole(displayPoleMel(), alpha_2GeV, 2.0));
+      setMass(mMuon, getRunMlFromPole(displayPoleMmuon(), alpha_2GeV, 2.0));
+      setMass(mTau, getRunMlFromPole(displayPoleMtau(), alpha_2GeV, 2.0));
 
       // check convergence
       runto_safe(scale, running_precision);
