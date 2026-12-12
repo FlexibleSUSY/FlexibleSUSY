@@ -459,11 +459,19 @@ SplitRealAndImagPartBlocks[{block_, {parameter_ /; Head[parameter] =!= List}}] :
 
 SortBlocks[{}] := {};
 
+(* SLHA block names are case-insensitive: parameters of blocks whose
+   names differ only in case (e.g. "gauge" and "GAUGE") go into one
+   block, named as the first one.  Otherwise SLHA_io::set_block() would
+   replace the first block with the second one. *)
+SLHABlockKey[block_] := ToUpperCase[ToString[block]];
+
 SortBlocks[modelParameters_List] :=
     Module[{reformed, allBlocks, collected},
            reformed = LesHouchesNameToFront /@ modelParameters;
-           allBlocks = DeleteDuplicates[Transpose[reformed][[1]]];
-           collected = {#, Cases[reformed, {#, a_} :> a]}& /@ allBlocks;
+           allBlocks = DeleteDuplicatesBy[Transpose[reformed][[1]], SLHABlockKey];
+           collected = Function[{block},
+                                {block, Cases[reformed, {b_ /; SLHABlockKey[b] === SLHABlockKey[block], a_} :> a]}
+                               ] /@ allBlocks;
            Flatten[SplitRealAndImagPartBlocks /@ collected, 1]
           ];
 
@@ -837,7 +845,8 @@ ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSI
 GetDRbarBlocks[lesHouchesParameters_List] :=
     Module[{modelParameters},
            modelParameters = GetSLHAModelParameters[lesHouchesParameters];
-           DeleteDuplicates[Cases[modelParameters, {_, blockName_Symbol} | {_, {blockName_Symbol, _?NumberQ}} :> blockName]]
+           DeleteDuplicatesBy[Cases[modelParameters, {_, blockName_Symbol} | {_, {blockName_Symbol, _?NumberQ}} :> blockName],
+                              SLHABlockKey]
           ];
 
 GetDRbarBlockNames[lesHouchesParameters_List] :=

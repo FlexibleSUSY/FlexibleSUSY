@@ -428,6 +428,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The SLHA output of UMSSM didn't contain the
+  gauge couplings g1, g2, g3: they were written to the block ``gauge``,
+  which was then replaced by the block ``GAUGE`` with the U(1)' coupling
+  gp, because SLHA block names are case-insensitive.  A spectrum read
+  back from such an output (``<Model>_slha_io::fill()``) therefore had
+  vanishing gauge couplings.  All four couplings are now written to one
+  block ``gauge``.  The same applies to every model whose parameters are
+  assigned to SLHA blocks whose names differ only in case.
+
 * [commit XXXXXXXXX]: FlexibleDecay with ``FlexibleDecay[4] = 1``
   (single off-shell decays h -> V V*): the width of h -> ZZ or h -> WW
   of a Higgs boson was set to zero, with a warning, when a pair of BSM
