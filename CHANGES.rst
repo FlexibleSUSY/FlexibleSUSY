@@ -1138,6 +1138,25 @@ Fixed bugs
   and the up-squark mixing are now rotated with it, so that the read
   model has the same masses, mixings and CKM matrix as the output.
 
+* [commit XXXXXXXXX]: The SLHA output gave the Yukawa couplings,
+  trilinear couplings and soft-breaking squared masses in the super-CKM
+  (super-PMNS) basis, but the other parameters with quark or lepton
+  generation indices in the model's interaction basis, which isn't part
+  of the output: e.g. the leptoquark couplings of S3 and
+  ScalarLeptoquarks, the neutrino Yukawa couplings of UMSSM, MSSMRHN,
+  BLSM and U1xMSSM3G, the couplings of GrimusNeufeld's singlet neutrino
+  and the Weinberg operator of MSSMD5O.  These blocks therefore didn't
+  fit to the other blocks of the output (e.g. a leptoquark coupling
+  wasn't the coupling of the quark and lepton mass eigenstates), and a
+  spectrum read back from the output (``<Model>_slha_io::fill()``)
+  described another point.  These parameters are now written in the
+  super-CKM (super-PMNS) basis too, with each quark or lepton index
+  rotated as in the soft-breaking parameters, and in UMSSM also the
+  index of the right-handed (Dirac) neutrinos, so that the right-handed
+  sneutrino soft masses ``mv2`` are in the super-PMNS basis as well (see
+  ``doc/model_file.rst``).  The input blocks (``...IN``) are still read
+  in the interaction basis.
+
 * [commit XXXXXXXXX]: The mu -> e conversion rates (``LToLConversion``)
   had the photon dipole contribution with the wrong sign relative to the
   other contributions (photon monopole, Z penguins, boxes, scalars), so

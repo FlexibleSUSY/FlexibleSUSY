@@ -911,11 +911,28 @@ In models with flavour mixing of the quarks (or leptons), the SLHA-2
 standard gives the soft-breaking squared masses and trilinear
 couplings in the super-CKM (super-PMNS) basis, the basis where the
 Yukawa couplings are diagonal and the CKM matrix is in the PDG
-convention.  The SLHA output of FlexibleSUSY uses this basis.  The input,
+convention.  The SLHA output of FlexibleSUSY uses this basis, also for
+the other parameters with quark or lepton generation indices, such as
+leptoquark couplings or neutrino Yukawa couplings: each such index is
+rotated as in the soft-breaking parameters, i.e. an index of the quark
+doublet with ``ZDL`` (as in ``mq2``, or with ``ZUL`` if another index of
+the parameter belongs to the right-handed up-type quarks, as in ``Yu``),
+of the lepton doublet with ``ZEL``, and of the right-handed quarks and
+charged leptons with ``ZUR``, ``ZDR`` and ``ZER``, and of right-handed
+Dirac neutrinos with ``ZVR`` (UMSSM).  Indices of other fields
+(Majorana right-handed neutrinos, vector-like fermions, ...) aren't
+rotated.  The input,
 however, is not rotated implicitly: ``LHInput[p]`` is the value of the
 input block as given, so ``{mq2, LHInput[mq2]}`` sets ``mq2`` in the
 interaction basis (in models without quark flavour mixing the two
-bases coincide).  To read the input in the super-CKM basis, rotate it
+bases coincide).  The same holds for the other parameters with quark or
+lepton indices, e.g. the leptoquark couplings ``YS3LIN`` of S3: in
+models that set Yd and Ye diagonal at the scale where these inputs are
+used (as the shipped models with low-scale input do), the interaction
+basis there is the super-CKM/PMNS basis up to the signs of the fields,
+so the input and output blocks differ only by the RG running and the
+scale at which they're given (except for parameters that are rotated
+with ``ZUL``, such as ``Yu``).  To read the input in the super-CKM basis, rotate it
 to the interaction basis with
 ``SLHA[Z]``, where ``Z`` is one of the fermion mixing matrices ``ZDL``,
 ``ZDR``, ``ZUL``, ``ZUR``, ``ZEL`` and ``ZER`` (SARAH's names in the
