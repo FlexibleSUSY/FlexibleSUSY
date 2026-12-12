@@ -26,13 +26,22 @@
 #include "@ModelName@_two_scale_susy_scale_constraint.hpp"
 
 
+#include "convergence_tester.hpp"
 #include "error.hpp"
+#include "initial_guesser.hpp"
 #include "lowe.h"
+#include "newton_fd.hpp"
 #include "numerics2.hpp"
+#include "raii.hpp"
 #include "two_scale_running_precision.hpp"
 #include "two_scale_solver.hpp"
 
+#include <exception>
 #include <limits>
+#include <memory>
+#include <vector>
+
+#include <Eigen/Core>
 
 namespace flexiblesusy {
 
@@ -41,6 +50,92 @@ double @ModelName@_spectrum_generator<Two_scale>::get_pole_mass_scale() const
    return settings.get(Spectrum_generator_settings::pole_mass_scale) != 0. ?
       settings.get(Spectrum_generator_settings::pole_mass_scale) :
       susy_scale;
+}
+
+/**
+ * Solves the boundary value problem by shooting on the EWSB output
+ * parameters, if the iteration doesn't converge or ends without a
+ * solution of the EWSB equations.
+ *
+ * Near the boundary of electroweak symmetry breaking (e.g. at the
+ * focus point of the MSSM) the solution of the iteration can be
+ * strongly repulsive: the iteration overshoots to a point without a
+ * solution of the EWSB equations, keeps the EWSB output parameters
+ * there and settles at a point flagged "no ewsb", although a solution
+ * exists.  With the EWSB output parameters held fixed the iteration
+ * converges, and the tadpole equations at the end are a smooth
+ * function of the fixed EWSB output parameters.  They are solved with
+ * Newton's method, starting from the last solution of the EWSB
+ * equations found during the iteration, then from the initial guess.
+ *
+ * @return true if a solution without problems was found; the model
+ * then holds it
+ */
+bool @ModelName@_spectrum_generator<Two_scale>::shoot_ewsb_outputs(
+   RGFlow<Two_scale>& solver, Convergence_tester& convergence_tester,
+   Initial_guesser& initial_guesser,
+   @ModelName@_ewsb_solver<Two_scale>& ewsb_solver)
+{
+   VERBOSE_MSG("Solving BVP by shooting on the EWSB output parameters");
+
+   // with fixed EWSB outputs the iteration converges without damping;
+   // a failing evaluation should fail fast
+   solver.set_damped_fallback(false);
+   const auto restore_damping =
+      make_raii_guard([&solver]() { solver.set_damped_fallback(true); });
+
+   const auto residual = [&](const Eigen::VectorXd& x) -> Eigen::VectorXd {
+      ewsb_solver.set_fixed_ewsb_outputs(x);
+      convergence_tester.restart();
+      try {
+         solver.solve();
+      } catch (const Error&) {
+         return Eigen::VectorXd::Constant(
+            x.size(), std::numeric_limits<double>::quiet_NaN());
+      }
+      return ewsb_solver.get_fixed_ewsb_residual();
+   };
+
+   // starting points: the last solution of the EWSB equations found
+   // during the iteration (close to the solution, where the
+   // iteration oscillates around it), then the initial guess
+   std::vector<Eigen::VectorXd> starts;
+   if (ewsb_solver.get_last_ewsb_solution().size() > 0) {
+      starts.push_back(ewsb_solver.get_last_ewsb_solution());
+   }
+   ewsb_solver.unset_fixed_ewsb_outputs();
+   initial_guesser.guess();
+   starts.push_back(ewsb_solver.get_ewsb_outputs_guess(this->model));
+
+   bool success = false;
+
+   for (const auto& x0 : starts) {
+      Newton_fd_settings newton_settings;
+      newton_settings.precision =
+         settings.get(Spectrum_generator_settings::precision);
+      newton_settings.max_evaluations = max_ewsb_shooting_evaluations;
+      const auto result = newton_fd(residual, x0, newton_settings);
+
+      if (result.converged) {
+         // solve once more at the solution (the last evaluation may
+         // have been a finite-difference step); a solution with
+         // problems (e.g. tachyons) is not used
+         success = residual(result.x).allFinite() &&
+                   !this->model.get_problems().have_problem();
+      }
+
+      VERBOSE_MSG("Shooting on the EWSB output parameters "
+                  << (success ? "succeeded" : "failed") << " after "
+                  << result.evaluations << " evaluations");
+
+      if (success) {
+         break;
+      }
+   }
+
+   ewsb_solver.unset_fixed_ewsb_outputs();
+
+   return success;
 }
 
 /**
@@ -78,9 +173,9 @@ void @ModelName@_spectrum_generator<Two_scale>::run_except(const softsusy::QedQc
    model.set_zero_threshold(
       settings.get(Spectrum_generator_settings::beta_zero_threshold));
 
-   @ModelName@_ewsb_solver<Two_scale> ewsb_solver;
-   model.set_ewsb_solver(
-      std::make_shared<@ModelName@_ewsb_solver<Two_scale> >(ewsb_solver));
+   const auto ewsb_solver =
+      std::make_shared<@ModelName@_ewsb_solver<Two_scale> >();
+   model.set_ewsb_solver(ewsb_solver);
 
    @ModelName@_susy_scale_constraint<Two_scale> susy_scale_constraint(&model, qedqcd);
    @ModelName@_low_scale_constraint<Two_scale>  low_scale_constraint(&model, qedqcd);
@@ -120,7 +215,35 @@ void @ModelName@_spectrum_generator<Two_scale>::run_except(const softsusy::QedQc
    susy_scale = low_scale = 0.;
    reached_precision = std::numeric_limits<double>::infinity();
 
-   solver.solve();
+   bool solved = false;
+   std::exception_ptr no_convergence;
+   try {
+      solver.solve();
+      solved = !model.get_problems().no_ewsb();
+   } catch (const NoConvergenceError&) {
+      no_convergence = std::current_exception();
+   }
+
+   double accuracy = convergence_tester.get_current_accuracy();
+
+   if (!solved) {
+      // result of the iteration, kept if shooting fails
+      const auto saved_model = model;
+      const auto saved_susy_scale_constraint = susy_scale_constraint;
+      const auto saved_low_scale_constraint = low_scale_constraint;
+
+      if (shoot_ewsb_outputs(solver, convergence_tester, initial_guesser,
+                             *ewsb_solver)) {
+         accuracy = convergence_tester.get_current_accuracy();
+      } else {
+         model = saved_model;
+         susy_scale_constraint = saved_susy_scale_constraint;
+         low_scale_constraint = saved_low_scale_constraint;
+         if (no_convergence) {
+            std::rethrow_exception(no_convergence);
+         }
+      }
+   }
 
    // impose low-scale constraint one last time
    model.run_to(low_scale_constraint.get_scale());
@@ -128,7 +251,7 @@ void @ModelName@_spectrum_generator<Two_scale>::run_except(const softsusy::QedQc
 
    susy_scale = susy_scale_constraint.get_scale();
    low_scale  = low_scale_constraint.get_scale();
-   reached_precision = convergence_tester.get_current_accuracy();
+   reached_precision = accuracy;
 
    calculate_spectrum();
 

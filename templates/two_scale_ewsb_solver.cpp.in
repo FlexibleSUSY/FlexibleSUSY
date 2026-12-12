@@ -33,6 +33,7 @@
 #include "raii.hpp"
 #include "wrappers.hpp"
 
+#include <limits>
 #include <memory>
 
 namespace flexiblesusy {
@@ -129,8 +130,11 @@ int CLASSNAME::solve_iteratively_with(
 {
    int status = solver->solve(x_init);
 @checkSignsOfEWSBSolution@
-   if (status == EWSB_solver::SUCCESS)
+   if (status == EWSB_solver::SUCCESS) {
       set_ewsb_solution(model_to_solve, solver);
+      has_last_solution = true;
+      last_solution = solver->get_solution();
+   }
 
    return status;
 }
@@ -188,10 +192,81 @@ int CLASSNAME::solve_iteratively_at(@ModelName@_mass_eigenstates& model_to_solve
 
 int CLASSNAME::solve(@ModelName@_mass_eigenstates& model_to_solve)
 {
+   if (fixed_outputs) {
+      return solve_fixed(model_to_solve);
+   }
    if (loop_order == 0) {
       return solve_tree_level(model_to_solve);
    }
    return solve_iteratively_at(model_to_solve, loop_order);
+}
+
+/**
+ * Sets the EWSB output parameters to the fixed values given to
+ * set_fixed_ewsb_outputs() instead of solving the EWSB equations, and
+ * stores the tadpole equations at the loop order of the solver, so
+ * that they can be solved for the EWSB output parameters from outside
+ * (shooting).  Flags no problem.
+ *
+ * @param model model to set the EWSB output parameters in
+ *
+ * @return EWSB_solver::SUCCESS
+ */
+int CLASSNAME::solve_fixed(@ModelName@_mass_eigenstates& model)
+{
+   const EWSB_vector_t& ewsb_pars = fixed_ewsb_outputs;
+@getEWSBParametersFromVector@
+@setEWSBParametersFromLocalCopies@
+@applyEWSBSubstitutions@
+   model.calculate_DRbar_masses();
+   model.get_problems().unflag_no_ewsb();
+   model.get_problems().unflag_no_ewsb_tree_level();
+
+   auto tmp = model;
+   tmp.set_ewsb_loop_order(loop_order);
+   fixed_ewsb_residual = Re(tmp.tadpole_equations());
+
+   return EWSB_solver::SUCCESS;
+}
+
+/**
+ * Keeps the EWSB output parameters fixed at the given values in all
+ * following calls of solve(), see solve_fixed().
+ *
+ * @param x EWSB output parameters
+ */
+void CLASSNAME::set_fixed_ewsb_outputs(const Eigen::VectorXd& x)
+{
+   if (x.size() != number_of_ewsb_equations) {
+      throw SetupError("set_fixed_ewsb_outputs: wrong number of EWSB "
+                       "output parameters");
+   }
+   fixed_outputs = true;
+   fixed_ewsb_outputs = x;
+   fixed_ewsb_residual.setConstant(std::numeric_limits<double>::quiet_NaN());
+}
+
+void CLASSNAME::unset_fixed_ewsb_outputs()
+{
+   fixed_outputs = false;
+}
+
+Eigen::VectorXd CLASSNAME::get_ewsb_outputs_guess(const @ModelName@_mass_eigenstates& model) const
+{
+   return initial_guess(model);
+}
+
+Eigen::VectorXd CLASSNAME::get_fixed_ewsb_residual() const
+{
+   return fixed_ewsb_residual;
+}
+
+Eigen::VectorXd CLASSNAME::get_last_ewsb_solution() const
+{
+   if (has_last_solution) {
+      return last_solution;
+   }
+   return Eigen::VectorXd();
 }
 
 int CLASSNAME::solve_tree_level(@ModelName@_mass_eigenstates& model)

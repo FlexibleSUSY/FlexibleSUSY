@@ -50,6 +50,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/mixings.cpp \
 		$(DIR)/model.cpp \
 		$(wildcard $(DIR)/observables/*/*.cpp) \
+		$(DIR)/newton_fd.cpp \
 		$(DIR)/numerics.cpp \
 		$(DIR)/numerics2.cpp \
 		$(DIR)/observables.cpp \
@@ -150,6 +151,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/model.hpp \
 		$(DIR)/multiindex.hpp \
 		$(wildcard $(DIR)/observables/*/*.hpp) \
+		$(DIR)/newton_fd.hpp \
 		$(DIR)/names.hpp \
 		$(DIR)/numerics.h \
 		$(DIR)/numerics2.hpp \
