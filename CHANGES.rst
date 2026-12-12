@@ -428,6 +428,11 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The C++ code of a model whose SARAH
+  ``particles.m`` lists a field without a PDG code (e.g. a ghost, as
+  ``gCo2`` in the test model SMSU3) didn't compile.  Such a field now
+  gets the PDG code 0, as the ghosts that aren't listed there.
+
 * [commit XXXXXXXXX]: After each run of ``configure``, ``make``
   regenerated the code of the model MSSMMuBMu, although nothing had
   changed.  The same happened for any model whose ``FlexibleSUSY.m``

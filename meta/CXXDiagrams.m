@@ -234,10 +234,16 @@ ParticleColorRepAsString[part_] :=
    ];
 
 (* in SARAH particles.m PDG is sometimes a list of integers, and sometimes just an integer;
-   that there is one code per generation is checked by the C++ compiler (has_one_pdgid_per_generation) *)
+   a field listed there without PDG (e.g. a ghost) has none (None): give it 0, as SARAH does
+   for the ghosts it doesn't list; that there is one code per generation is checked by the
+   C++ compiler (has_one_pdgid_per_generation) *)
 PDGIdsOfField[field_] :=
    Module[{pdgs = SARAH`getPDGList[field]},
-      If[IntegerQ[pdgs], {pdgs}, pdgs]
+      Which[
+         IntegerQ[pdgs], {pdgs},
+         ListQ[pdgs], pdgs,
+         True, Table[0, {TreeMasses`GetDimension[field]}]
+      ]
    ];
 
 (* number of the first generations of a field that are Goldstone bosons *)

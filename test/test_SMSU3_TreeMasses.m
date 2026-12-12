@@ -26,6 +26,7 @@ Needs["SARAH`"];
 Needs["FlexibleSUSY`", "FlexibleSUSY.m"];
 Needs["TestSuite`", "TestSuite.m"];
 Needs["TreeMasses`", "TreeMasses.m"];
+Needs["CXXDiagrams`", "CXXDiagrams.m"];
 
 SARAH`SARAH[OutputDirectory] = FileNameJoin[{Directory[], "Output"}];
 SARAH`SARAH[InputDirectories] = {
@@ -47,5 +48,13 @@ TestEquality[TreeMasses`IsMassless[gWp], False];
 TestEquality[TreeMasses`IsMassless[VWp], False];
 TestEquality[TreeMasses`IsMassless[gCo2], True];
 TestEquality[TreeMasses`IsMassless[VCo2], True];
+
+Print["testing PDGIdsOfField[] ..."];
+
+(* gCo2 is listed in particles.m without PDG: SARAH gives None *)
+TestEquality[CXXDiagrams`Private`PDGIdsOfField[gCo2], {0}];
+TestEquality[CXXDiagrams`Private`PDGIdsOfField[gG], {0}];
+TestEquality[CXXDiagrams`Private`PDGIdsOfField[VCo2], {1000000}];
+TestEquality[CXXDiagrams`Private`PDGIdsOfField[Fe], {11, 13, 15}];
 
 PrintTestSummary[];
