@@ -217,7 +217,7 @@ LLFLAGS=""
 LLLIBS=""
 higgstools_inc_dir=""
 higgstools_lib_dir=""
-HIGGSTOOLSFLAGS="-Imodel_specific/SM"
+HIGGSTOOLSFLAGS=""
 HIGGSTOOLSLIBS=""
 lilith_dir=""
 himalaya_lib_dir=""
@@ -2169,7 +2169,7 @@ check_higgstools_incl() {
             return 1
         fi
     else
-        HIGGSTOOLSFLAGS="$HIGGSTOOLSFLAGS -I$higgstools_inc_dir"
+        HIGGSTOOLSFLAGS="-I$higgstools_inc_dir"
         return 0
     fi
     return 0
@@ -2216,11 +2216,6 @@ check_higgstools() {
     else
         enable_higgstools=no
     fi
-    # libflexisusy uses code from model_specific/SM (also without
-    # HiggsTools).  MODULE_LIBEXT is known here (check_linking).  The
-    # absolute path is needed for shared libraries, which executables
-    # record by the path given on the link line.
-    HIGGSTOOLSLIBS="${HIGGSTOOLSLIBS:+$HIGGSTOOLSLIBS }$ABSBASEDIR/model_specific/SM/libmodel_specific_SM${MODULE_LIBEXT}"
 }
 
 check_python() {

@@ -37,13 +37,18 @@ The code:
     factor and sign of momentum structures can differ), and SPheno's `DecayFunctions.f90`.
   - `one_loop_decay_diagrams.cpp`: generated generic diagrams.
   - `decay.cpp`: decay tables and effective couplings.
+  - `specializations/`: hand-written channels such as H -> qq, gg, gamma gamma.
+- **HiggsTools and Lilith interface (`model_specific/SM/decays/`):** in the SM library, not in
+  `libflexisusy`, because it needs the SM decays, HiggsTools and Python; programs that don't
+  compute decays (SOFTSUSY test programs, most tests) therefore link neither of them, also with
+  shared libraries. Every model links the SM library (`configure` always adds `SM` to its
+  model-specific modules), and so does every test (`MODtest_LIB`).
   - `experimental_constraints.cpp`: HiggsTools and Lilith.
   - `lilith_interface.cpp`: calls Lilith's Python class `lilith.Lilith` directly (functions
     named as in Lilith's C API `lilith/c-api/lilith.c`, which isn't used: it calls `exit(1)`
     and leaks). Errors throw; one `Lilith` object per database is cached and never released.
     Lilith's root comes from `-DFLEXIBLESUSY_LILITH_DIR`, derived from `LILITHFLAGS` in
-    `src/module.mk`. Test: `test_lilith_interface` (default database, no environment needed).
-  - `specializations/`: hand-written channels such as H -> qq, gg, gamma gamma.
+    `model_specific/SM/module.mk`. Test: `test_lilith_interface` (default database, no environment needed).
 - **Couplings and masses:** decays use the `*_mass_eigenstates_decoupling_scheme` class
   (`flag = 1`). It solves EWSB at tree level and, with FlexibleDecay[9] = 1, replaces
   the Higgs mixing matrices by pole mixing matrices. It is filled from the SM run to the decay
