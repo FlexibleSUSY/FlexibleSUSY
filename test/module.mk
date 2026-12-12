@@ -505,7 +505,8 @@ endif
 
 ifeq ($(WITH_UMSSM), yes)
 TEST_SRC += \
-		$(DIR)/test_UMSSM_pmns.cpp
+		$(DIR)/test_UMSSM_pmns.cpp \
+		$(DIR)/test_UMSSM_slha_flavour_basis.cpp
 endif
 
 # W and Z loops of BrLTo3L, LToLConversion vs a type-I seesaw (needs Collier)
@@ -519,6 +520,12 @@ endif
 ifeq ($(WITH_S3LFV) $(ENABLE_COLLIER), yes yes)
 TEST_SRC += \
 		$(DIR)/test_S3LFV_lfv.cpp
+endif
+
+# SLHA output of the leptoquark coupling in the super-CKM/PMNS basis
+ifeq ($(WITH_S3),yes)
+TEST_SRC += \
+		$(DIR)/test_S3_slha_flavour_basis.cpp
 endif
 
 # tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
@@ -1425,6 +1432,8 @@ $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
+$(DIR)/test_UMSSM_slha_flavour_basis.x: $(LIBUMSSM)
+
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
@@ -1447,6 +1456,8 @@ $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 $(DIR)/test_CMSSMCKM_real_charged_Higgs_mixing.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSMCKM_slha_fill.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_S3_slha_flavour_basis.x: $(LIBS3)
 
 $(DIR)/test_CMSSMCKM_super_ckm_input.x: $(LIBCMSSMCKM)
 

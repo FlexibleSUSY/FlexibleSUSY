@@ -911,7 +911,16 @@ In models with flavour mixing of the quarks (or leptons), the SLHA-2
 standard gives the soft-breaking squared masses and trilinear
 couplings in the super-CKM (super-PMNS) basis, the basis where the
 Yukawa couplings are diagonal and the CKM matrix is in the PDG
-convention.  The SLHA output of FlexibleSUSY uses this basis.  The input,
+convention.  The SLHA output of FlexibleSUSY uses this basis, also for
+the other parameters with quark or lepton generation indices, such as
+leptoquark couplings or neutrino Yukawa couplings: each such index is
+rotated as in the soft-breaking parameters, i.e. an index of the quark
+doublet with ``ZDL`` (as in ``mq2``, or with ``ZUL`` if another index of
+the parameter belongs to the right-handed up-type quarks, as in ``Yu``),
+of the lepton doublet with ``ZEL``, and of the right-handed quarks and
+charged leptons with ``ZUR``, ``ZDR`` and ``ZER``.  Indices of other
+fields (right-handed neutrinos, vector-like fermions, ...) aren't
+rotated.  The input,
 however, is not rotated implicitly: ``LHInput[p]`` is the value of the
 input block as given, so ``{mq2, LHInput[mq2]}`` sets ``mq2`` in the
 interaction basis (in models without quark flavour mixing the two

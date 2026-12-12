@@ -73,6 +73,7 @@ public:
 @slhaYukawaGetter@
 @slhaTrilinearCouplingsGetter@
 @slhaSoftSquaredMassesGetter@
+@slhaFlavourParametersGetter@
 @slhaFerimonMixingMatricesGetters@
 
 private:
@@ -84,6 +85,7 @@ private:
 @slhaFerimonMixingMatricesDef@
 @slhaTrilinearCouplingsDef@
 @slhaSoftSquaredMassesDef@
+@slhaFlavourParametersDef@
 
    void calculate_ckm_matrix();
    void calculate_pmns_matrix();
@@ -91,6 +93,7 @@ private:
    void convert_trilinear_couplings_to_slha();
    void convert_soft_squared_masses_to_slha();
    void convert_sfermion_mixings_to_slha();
+   void convert_flavour_parameters_to_slha();
 };
 
 } // namespace flexiblesusy

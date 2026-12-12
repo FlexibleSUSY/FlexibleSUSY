@@ -1511,6 +1511,9 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
             slhaSoftSquaredMassesGetter = "",
             convertSoftSquaredMassesToSLHA = "",
             convertSfermionMixingsToSLHA = "",
+            slhaFlavourParametersDef = "",
+            slhaFlavourParametersGetter = "",
+            convertFlavourParametersToSLHA = "",
             slhaFerimonMixingMatricesDef = "",
             slhaFerimonMixingMatricesGetters = "",
             slhaPoleMassGetters = "",
@@ -1528,6 +1531,9 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
            slhaSoftSquaredMassesGetter = WriteOut`CreateSLHASoftSquaredMassesGetters[];
            convertSoftSquaredMassesToSLHA = WriteOut`ConvertSoftSquaredMassesToSLHA[];
            convertSfermionMixingsToSLHA = WriteOut`ConvertSfermionMixingsToSLHA[];
+           slhaFlavourParametersDef = WriteOut`CreateSLHAFlavourParametersDefinition[];
+           slhaFlavourParametersGetter = WriteOut`CreateSLHAFlavourParametersGetters[];
+           convertFlavourParametersToSLHA = WriteOut`ConvertFlavourParametersToSLHA[];
            slhaFerimonMixingMatricesDef = WriteOut`CreateSLHAFermionMixingMatricesDef[];
            slhaFerimonMixingMatricesGetters = WriteOut`CreateSLHAFermionMixingMatricesGetters[];
            calculateCKMMatrix = WriteOut`CalculateCKMMatrix[];
@@ -1549,6 +1555,9 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
                             "@slhaSoftSquaredMassesGetter@"    -> IndentText[slhaSoftSquaredMassesGetter],
                             "@convertSoftSquaredMassesToSLHA@" -> IndentText[convertSoftSquaredMassesToSLHA],
                             "@convertSfermionMixingsToSLHA@"   -> IndentText[convertSfermionMixingsToSLHA],
+                            "@slhaFlavourParametersDef@"       -> IndentText[slhaFlavourParametersDef],
+                            "@slhaFlavourParametersGetter@"    -> IndentText[slhaFlavourParametersGetter],
+                            "@convertFlavourParametersToSLHA@" -> IndentText[convertFlavourParametersToSLHA],
                             "@slhaPoleMassGetters@"            -> IndentText[slhaPoleMassGetters],
                             "@slhaPoleMixingMatrixGetters@"    -> IndentText[slhaPoleMixingMatrixGetters],
                             "@calculateCKMMatrix@"             -> IndentText[calculateCKMMatrix],

@@ -79,6 +79,7 @@ void @ModelName@_slha::convert_to_slha()
    calculate_fermion_mixings_slha();
    convert_trilinear_couplings_to_slha();
    convert_soft_squared_masses_to_slha();
+   convert_flavour_parameters_to_slha();
    convert_sfermion_mixings_to_slha();
 }
 
@@ -138,6 +139,18 @@ void @ModelName@_slha::convert_sfermion_mixings_to_slha()
 void @ModelName@_slha::convert_soft_squared_masses_to_slha()
 {
 @convertSoftSquaredMassesToSLHA@
+}
+
+/**
+ * Convert the other parameters with generation indices of SM fermions
+ * (e.g. leptoquark and neutrino Yukawa couplings) to the
+ * super-CKM/PMNS basis of the SLHA output: each such index is rotated
+ * as in the Yukawa couplings, trilinear couplings and soft-breaking
+ * squared masses
+ */
+void @ModelName@_slha::convert_flavour_parameters_to_slha()
+{
+@convertFlavourParametersToSLHA@
 }
 
 const @ModelName@_physical& @ModelName@_slha::get_physical_slha() const

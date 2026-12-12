@@ -72,10 +72,22 @@ CreateSLHASoftSquaredMassesDefinition::usage="";
 CreateSLHASoftSquaredMassesGetters::usage="";
 ConvertSoftSquaredMassesToSLHA::usage="";
 ConvertSfermionMixingsToSLHA::usage="converts the sfermion mixing matrices to the super-CKM/PMNS basis of the SLHA output";
+GetSLHAFlavourParameters::usage="GetSLHAFlavourParameters[] returns
+{{par, {rot1, ...}}, ...}: the model parameters other than the
+Yukawa couplings, trilinear couplings and soft-breaking squared masses
+of ConvertYukawaCouplingsToSLHA[] etc. whose generation indices are
+rotated to the super-CKM/PMNS basis in the SLHA output; rot_k is None
+(index not rotated) or {mixing matrix, conjugated?}";
+CreateSLHAFlavourParametersDefinition::usage="";
+CreateSLHAFlavourParametersGetters::usage="";
+ConvertFlavourParametersToSLHA::usage="ConvertFlavourParametersToSLHA[]
+returns C++ code that converts the parameters of
+GetSLHAFlavourParameters[] to the super-CKM/PMNS basis";
 ConvertParametersFromSLHA::usage="ConvertParametersFromSLHA[] returns
-C++ code that rotates the Yukawa and trilinear couplings read from the
-super-CKM basis of an SLHA output to the interaction basis in which the
-down-type quarks are mass eigenstates (u_L -> V_CKM u_L)";
+C++ code that rotates the parameters with an index in the basis of the
+left-handed up-type quarks (Yukawa and trilinear couplings) read from
+the super-CKM basis of an SLHA output to the interaction basis in which
+the down-type quarks are mass eigenstates (u_L -> V_CKM u_L)";
 ConvertSfermionMixingsFromSLHA::usage="ConvertSfermionMixingsFromSLHA[]
 returns C++ code that rotates the up-type squark mixing matrix read from
 an SLHA output to the basis of ConvertParametersFromSLHA[]";
@@ -365,7 +377,8 @@ WriteSLHAMatrix[{mixingMatrix_, lesHouchesName_}, head_String, scale_String, set
                         mixingMatrix === SARAH`SoftUp ||
                         mixingMatrix === SARAH`SoftDown ||
                         mixingMatrix === SARAH`SoftLeftLepton ||
-                        mixingMatrix === SARAH`SoftRightLepton,
+                        mixingMatrix === SARAH`SoftRightLepton ||
+                        MemberQ[First /@ GetSLHAFlavourParameters[], mixingMatrix],
                         str <> "_slha",
                         str
                        ];
@@ -1223,6 +1236,201 @@ ConvertSoftSquaredMassesToSLHA[] :=
            result
           ];
 
+(* SLHA basis of the other parameters with generation indices
+
+   The output writes every flavour index in the super-CKM/PMNS basis
+   of the Yukawa couplings (SLHA2).  Each generation index of a model
+   parameter is rotated with the SLHA mixing matrix of the SM fermion
+   multiplet that carries it in SARAH's Lagrangian of gauge eigenstates:
+
+     quark doublet  -> vL(d), as m_Q^2; vL(u) if another index of the
+                       parameter is carried by u_R, as in Y_u
+     u_R, d_R       -> vR(u), vR(d)
+     lepton doublet -> vL(e), as m_L^2
+     e_R            -> vR(e)
+
+   Indices of other fields (right-handed neutrinos, vector-like
+   fermions, ...) aren't rotated.  Whether an index is rotated with the
+   matrix or with its complex conjugate is calibrated with the Yukawa
+   couplings, Y -> vR^* Y vL^dagger.  This reproduces the conversion of
+   the trilinear couplings and soft-breaking squared masses above.
+
+   SARAH drops conj[] of parameters declared real, so for them the
+   conjugation is ambiguous; they're rotated as unconjugated
+   parameters, which is exact for real mixing matrices. *)
+
+(* terms of the Lagrangian of gauge eigenstates *)
+SLHAFlavourGaugeTerms[] := SLHAFlavourGaugeTerms[] =
+    Module[{lag = Expand[SARAH`LagrangianComplete[First[SARAH`NameOfStates]]]},
+           (* remove spinor/SU(2) component indices: f[{i,c}][1] -> f[{i,c}] *)
+           lag = lag /. (h_Symbol[l_List][_Integer]) :> h[l];
+           If[Head[lag] === Plus, List @@ lag, {lag}]
+          ];
+
+(* {k, field, effective conjugation} if exactly one field carries the
+   generation index i (k-th index of a parameter instance) in the term t *)
+SLHAFlavourFieldsWithIndex[t_, i_Symbol, k_Integer, conjPar:(True|False)] :=
+    Module[{conjugated, plain},
+           conjugated = Cases[{t},
+                              HoldPattern[Susyno`LieGroups`conj[h_Symbol[{i, ___}]]] :> {k, h, !conjPar},
+                              Infinity];
+           plain = Cases[{t /. HoldPattern[Susyno`LieGroups`conj[_Symbol[{i, ___}]]] -> 1},
+                         h_Symbol[{i, ___}] :> {k, h, conjPar}, Infinity];
+           If[Length[conjugated] + Length[plain] === 1, Join[conjugated, plain], {}]
+          ];
+
+SLHAFlavourFieldsWithIndex[__] := {};
+
+(* fields carrying the generation indices of par in the term t *)
+SLHAFlavourIndexOccurrences[t_, par_] :=
+    Module[{instances, rest},
+           instances = Join[
+               Cases[{t}, HoldPattern[Susyno`LieGroups`conj[par[idx__]]] :> {True, {idx}}, Infinity],
+               Cases[{t /. HoldPattern[Susyno`LieGroups`conj[par[__]]] -> 1},
+                     par[idx__] :> {False, {idx}}, Infinity]];
+           rest = t /. {HoldPattern[Susyno`LieGroups`conj[par[__]]] -> 1, par[__] -> 1};
+           Join @@ (Function[{inst},
+                       Join @@ MapIndexed[SLHAFlavourFieldsWithIndex[rest, #1, First[#2], First[inst]]&,
+                                          Last[inst]]] /@ instances)
+          ];
+
+SLHAFlavourIndexOccurrences[par_] :=
+    Union[Join @@ (SLHAFlavourIndexOccurrences[#, par]& /@
+                   Select[SLHAFlavourGaugeTerms[], !FreeQ[#, par]&])];
+
+IsSLHAConvertibleYukawa[yuk_] :=
+    MemberQ[Parameters`GetModelParameters[], yuk] &&
+    Module[{vL, vR},
+           {vL, vR} = GetMixingMatricesFor[yuk];
+           Parameters`IsOutputParameter[{vL, vR}] &&
+           ParametersHaveSameDimension[{vL, vR, yuk}]
+          ];
+
+(* {field, effective conjugation} -> {multiplet, conjugated matrix?},
+   from the fields of the Yukawa couplings that can be converted *)
+SLHAFlavourReference[] := SLHAFlavourReference[] =
+    Module[{ref = {}, add, conflicts},
+           add[yuk_, k_, multiplet_] :=
+               If[IsSLHAConvertibleYukawa[yuk],
+                  ref = Join[ref,
+                             Join @@ ({{#[[2]], #[[3]]} -> {multiplet, True},
+                                       {#[[2]], !#[[3]]} -> {multiplet, False}}& /@
+                                      Select[SLHAFlavourIndexOccurrences[yuk], #[[1]] === k&])];
+                 ];
+           add[SARAH`UpYukawa      , 1, "uR"];
+           add[SARAH`UpYukawa      , 2, "Q"];
+           add[SARAH`DownYukawa    , 1, "dR"];
+           add[SARAH`DownYukawa    , 2, "Q"];
+           add[SARAH`ElectronYukawa, 1, "eR"];
+           add[SARAH`ElectronYukawa, 2, "L"];
+           ref = Union[ref];
+           conflicts = Select[GatherBy[ref, First], Length[#] > 1&];
+           If[conflicts =!= {},
+              Utils`FSFancyWarning[
+                  "The fields of the Yukawa couplings can't be assigned to ",
+                  "SM fermion multiplets uniquely: ", conflicts, ". ",
+                  "Parameters other than the Yukawa couplings, trilinear couplings ",
+                  "and soft-breaking squared masses are written to the SLHA output ",
+                  "in the interaction basis."];
+              ref = {};
+             ];
+           ref
+          ];
+
+SLHAFlavourMixingMatrix["Q" , True ] := SARAH`UpMatrixL;
+SLHAFlavourMixingMatrix["Q" , False] := SARAH`DownMatrixL;
+SLHAFlavourMixingMatrix["uR", _    ] := SARAH`UpMatrixR;
+SLHAFlavourMixingMatrix["dR", _    ] := SARAH`DownMatrixR;
+SLHAFlavourMixingMatrix["L" , _    ] := SARAH`ElectronMatrixL;
+SLHAFlavourMixingMatrix["eR", _    ] := SARAH`ElectronMatrixR;
+
+(* rotations of the generation indices of par: None (not rotated) or
+   {mixing matrix, conjugated?} for each index, or $Failed *)
+GetSLHAFlavourRotations[par_] :=
+    Module[{dims = SARAH`getDimParameters[par], occ, ref = SLHAFlavourReference[],
+            multiplets, upType, rots},
+           If[ref === {} || !MatchQ[dims, {_Integer} | {_Integer, _Integer}],
+              Return[$Failed]];
+           occ = SLHAFlavourIndexOccurrences[par];
+           multiplets = Table[
+               Module[{m = Union[Replace[{#[[2]], #[[3]]}, Append[ref, _ -> None]]& /@
+                                 Select[occ, #[[1]] === k&]]},
+                      (* SARAH drops conj[] of real parameters *)
+                      If[Parameters`IsRealParameter[par] &&
+                         MatchQ[m, {{s_, False}, {s_, True}}],
+                         m = {{m[[1,1]], True}}];
+                      Which[m === {} || m === {None}, None,
+                            Length[m] === 1, First[m],
+                            True,
+                            Utils`FSFancyWarning[
+                                "The generation index ", k, " of ", par,
+                                " is carried by different fields (", Select[occ, #[[1]] === k&],
+                                "). It is written to the SLHA output in the interaction basis."];
+                            $Failed
+                           ]
+               ], {k, Length[dims]}];
+           If[MemberQ[multiplets, $Failed], Return[$Failed]];
+           upType = MemberQ[multiplets, {"uR", _}];
+           rots = Replace[multiplets,
+                          {m_String, c_} :> {SLHAFlavourMixingMatrix[m, upType], c}, {1}];
+           If[!And @@ MapThread[
+                  (#1 === None ||
+                   (MemberQ[Parameters`GetOutputParameters[], First[#1]] &&
+                    SARAH`getDimParameters[First[#1]] === {#2, #2}))&,
+                  {rots, dims}],
+              Utils`FSFancyWarning[
+                  "The generation indices of ", par, " (", dims, ") don't match the ",
+                  "SLHA fermion mixing matrices ", DeleteCases[rots, None], ". ",
+                  "It is written to the SLHA output in the interaction basis."];
+              Return[$Failed]
+             ];
+           rots
+          ];
+
+GetSLHAFlavourParameters[] := GetSLHAFlavourParameters[] =
+    Module[{pars},
+           pars = Complement[Parameters`GetModelParameters[],
+                             GetYukawas[], GetTrilinearCouplings[], GetSoftSquaredMasses[]];
+           pars = Select[pars, MatchQ[SARAH`getDimParameters[#], {_Integer} | {_Integer, _Integer}]&];
+           Select[{#, GetSLHAFlavourRotations[#]}& /@ pars,
+                  (ListQ[#[[2]]] && !MatchQ[#[[2]], {None..}])&]
+          ];
+
+CreateSLHAFlavourParameterName[par_] :=
+    CConversion`ToValidCSymbolString[par] <> "_slha";
+
+CreateSLHAFlavourParametersDefinition[] :=
+    StringJoin[Parameters`CreateParameterDefinitionAndDefaultInitialize[
+        {CreateSLHAFlavourParameterName[#], Parameters`GetType[#]}
+    ]& /@ (First /@ GetSLHAFlavourParameters[])];
+
+CreateSLHAFlavourParametersGetters[] :=
+    StringJoin[CConversion`CreateInlineGetters[
+        CreateSLHAFlavourParameterName[#], CreateSLHAFlavourParameterName[#], Parameters`GetType[#]
+    ]& /@ (First /@ GetSLHAFlavourParameters[])];
+
+(* factor that rotates the first index (from the left) *)
+SLHAFlavourLeftFactor[{mat_, True}]  := CreateSLHAFermionMixingMatrixName[mat] <> ".conjugate()";
+SLHAFlavourLeftFactor[{mat_, False}] := CreateSLHAFermionMixingMatrixName[mat];
+
+(* factor that rotates the second index (from the right) *)
+SLHAFlavourRightFactor[{mat_, True}]  := CreateSLHAFermionMixingMatrixName[mat] <> ".adjoint()";
+SLHAFlavourRightFactor[{mat_, False}] := CreateSLHAFermionMixingMatrixName[mat] <> ".transpose()";
+
+ConvertFlavourParameterToSLHA[{par_, rots_List}] :=
+    Module[{factors},
+           factors = Join[
+               If[First[rots] === None, {}, {SLHAFlavourLeftFactor[First[rots]]}],
+               {"MODELPARAMETER(" <> CConversion`ToValidCSymbolString[par] <> ")"},
+               If[Length[rots] === 2 && Last[rots] =!= None, {SLHAFlavourRightFactor[Last[rots]]}, {}]];
+           CreateSLHAFlavourParameterName[par] <> " = " <>
+           CConversion`CastTo[Utils`StringJoinWithSeparator[factors, " * "],
+                              Parameters`GetType[par]] <> ";\n"
+          ];
+
+ConvertFlavourParametersToSLHA[] :=
+    StringJoin[ConvertFlavourParameterToSLHA /@ GetSLHAFlavourParameters[]];
+
 (* interaction basis of a mixing matrix, e.g. {SdL, SdR} for ZD *)
 GetSfermionMixingBasis[mix_] :=
     Module[{sector},
@@ -1291,27 +1499,49 @@ GetSLHAParametersRotatedWithUpMatrixL[] :=
                   ParametersHaveSameDimension[{vL, vR, #}]
            ]&];
 
-(* The Yukawa couplings, trilinear couplings and soft-breaking squared
-   masses are written in the super-CKM basis (Y -> vR^* Y vL^dagger,
-   diagonal Yukawa couplings).  The rotations vL, vR aren't written,
-   only the CKM matrix V = vL(u) vL(d)^dagger.  On reading, choose the
-   interaction basis vL(d) = vR(d) = vR(u) = 1, vL(u) = V: the
-   down-type Yukawa couplings stay diagonal, Yu -> Yu V and TYu -> TYu V,
-   the soft-breaking squared masses stay as they are (m_Q^2 is written
-   in the basis of the down-type quarks). *)
+(* parameters read from an SLHA output with an index rotated with vL(u):
+   {par, {rot1, ...}} as in GetSLHAFlavourParameters[] *)
+GetSLHAParametersReadWithCKM[] :=
+    Join[{#, {{SARAH`UpMatrixR, True}, {SARAH`UpMatrixL, True}}}& /@
+         GetSLHAParametersRotatedWithUpMatrixL[],
+         Select[GetSLHAFlavourParameters[], MemberQ[#[[2]], {SARAH`UpMatrixL, _}]&]];
+
+(* undoes the rotation of the indices rotated with vL(u) = V *)
+(* SARAH`UpMatrixL gets its value (e.g. ZUL) when the model is loaded *)
+SLHAReadLeftFactor[{m_, True}] /; m === SARAH`UpMatrixL   := "ckm.transpose() * ";
+SLHAReadLeftFactor[{m_, False}] /; m === SARAH`UpMatrixL  := "ckm.adjoint() * ";
+SLHAReadLeftFactor[_]                                     := "";
+SLHAReadRightFactor[{m_, True}] /; m === SARAH`UpMatrixL  := " * ckm";
+SLHAReadRightFactor[{m_, False}] /; m === SARAH`UpMatrixL := " * ckm.conjugate()";
+SLHAReadRightFactor[_]                                    := "";
+
+ConvertParameterFromSLHA[{par_, rots_List}] :=
+    Module[{parStr = CConversion`ToValidCSymbolString[par], expr},
+           expr = "model.get_" <> parStr <> "()" <>
+                  If[Parameters`IsRealParameter[par], ".template cast<std::complex<double> >()", ""];
+           expr = SLHAReadLeftFactor[First[rots]] <> expr <>
+                  If[Length[rots] === 2, SLHAReadRightFactor[Last[rots]], ""];
+           "model.set_" <> parStr <> "(" <>
+           If[Parameters`IsRealParameter[par],
+              CConversion`CastTo[expr, Parameters`GetType[par]],
+              expr] <> ");\n"
+          ];
+
+(* The Yukawa couplings, trilinear couplings, soft-breaking squared
+   masses and the parameters of GetSLHAFlavourParameters[] are written
+   in the super-CKM basis (Y -> vR^* Y vL^dagger, diagonal Yukawa
+   couplings).  The rotations vL, vR aren't written, only the CKM
+   matrix V = vL(u) vL(d)^dagger.  On reading, choose the interaction
+   basis vL(d) = vR(d) = vR(u) = 1, vL(u) = V: the down-type Yukawa
+   couplings stay diagonal, Yu -> Yu V and TYu -> TYu V, the
+   soft-breaking squared masses stay as they are (m_Q^2 is written in
+   the basis of the down-type quarks), and so do the other parameters,
+   except for indices rotated with vL(u). *)
 ConvertParametersFromSLHA[] :=
     Module[{pars, body},
-           pars = GetSLHAParametersRotatedWithUpMatrixL[];
+           pars = GetSLHAParametersReadWithCKM[];
            If[!HasSLHACKMMatrix[] || pars === {}, Return[""]];
-           body = StringJoin[
-               Module[{parStr = CConversion`ToValidCSymbolString[#]},
-                      "model.set_" <> parStr <> "(" <>
-                      If[Parameters`IsRealParameter[#],
-                         CConversion`CastTo[
-                             "model.get_" <> parStr <> "().template cast<std::complex<double> >() * ckm",
-                             Parameters`GetType[#]],
-                         "model.get_" <> parStr <> "() * ckm"] <> ");\n"
-               ]& /@ pars];
+           body = StringJoin[ConvertParameterFromSLHA /@ pars];
            "// super-CKM basis -> interaction basis with diagonal down-type\n" <>
            "// Yukawa couplings: u_L -> V_CKM u_L\n" <>
            "if (slha_io.block_exists(\"VCKM\")) {\n" <>

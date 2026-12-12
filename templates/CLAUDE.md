@@ -53,8 +53,12 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
   Reading an output back (`<M>_slha_io::fill()`) can't undo these rotations, as they aren't written, only the CKM
   matrix: with a `VCKM` block, `fill_drbar_parameters()` picks the interaction basis with diagonal down-type Yukawas
   (Yu -> Yu V, TYu -> TYu V, up-squark mixing z -> z diag(V, 1); `WriteOut`ConvertParametersFromSLHA`), which is exact
-  only if every flavour-carrying parameter is converted to SLHA. Parameters written unconverted (leptoquark couplings,
-  neutrino Yukawas) and the lepton sector with a PMNS matrix are read in another basis than Ye, Yd.
+  because every flavour-carrying parameter is converted to SLHA: the other parameters with SM fermion generation indices
+  (leptoquark couplings, neutrino Yukawas, ...) get `<p>_slha` in `convert_flavour_parameters_to_slha()`
+  (`WriteOut`GetSLHAFlavourParameters`: each index rotated with the matrix of the SM multiplet that carries it in
+  `SARAH`LagrangianComplete[GaugeES]`, conjugation calibrated with Yu/Yd/Ye; Q index with vL(d), or vL(u) next to a u_R
+  index). Leptons are read in the charged-lepton mass basis, no rotation needed. SARAH drops `conj[]` of parameters declared
+  `Real -> True`, so for them the conjugation can't be derived (exact for real mixing matrices only).
 - **CKM matrix:** the built-in SM (`model_specific/SM/standard_model.cpp`) has a unit CKM matrix:
   `initialise_from_input(qedqcd)` puts the running masses on the diagonal of the Yukawa matrices and
   ignores the CKM matrix of `qedqcd`. The same holds for every model with `{Yu, Automatic}` (SM, MSSM,
