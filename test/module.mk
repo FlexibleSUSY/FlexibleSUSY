@@ -1238,6 +1238,82 @@ $(DIR)/test_MSSM_br_l_to_3l.sh.xml: $(EXEMSSM_EXE)
 
 $(DIR)/test_run_all_spectrum_generators.sh.xml: allexec
 
+# Tests that run spectrum generators (models/<M>/run_<M>.x) or load
+# LibraryLink libraries (models/<M>/<M>_librarylink.m) depend on them, so
+# that `make execute-tests' works without a previous `make'.  The variables
+# are empty for models that aren't configured, and these tests are only run
+# when their models are.
+$(DIR)/test_BLSMlightZp_ZZp_mixing.sh.xml: $(EXEBLSMlightZp_EXE)
+$(DIR)/test_cCMSSM.sh.xml: $(EXEcCMSSM_EXE) $(EXECMSSM_EXE)
+$(DIR)/test_CE6SSM_spectrum.sh.xml: $(EXECE6SSM_EXE) $(EXEE6SSM_EXE)
+$(DIR)/test_CMSSM_gluino.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_librarylink.m.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_librarylink_slha.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_memory_leaks.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_profile.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_QedQcd_exception.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_QedQcd_no_convergence.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_slha_doubled_blocks.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_slha_output.x.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_sm_input_error.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_streams.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSMCKM_spectrum.sh.xml: $(EXECMSSMCKM_EXE)
+$(DIR)/test_CMSSMCPV_librarylink.m.xml: $(EXECMSSMCPV_EXE)
+$(DIR)/test_CMSSMCPV_spectrum.sh.xml: $(EXECMSSMCPV_EXE) $(EXECMSSM_EXE)
+$(DIR)/test_CMSSMCPVSemiAnalytic_spectrum.sh.xml: $(EXECMSSMCPVSemiAnalytic_EXE) $(EXECMSSMCPV_EXE)
+$(DIR)/test_CMSSMNoFV_GM2Calc.sh.xml: $(EXECMSSMNoFV_EXE)
+$(DIR)/test_CMSSMNoFV_profile.sh.xml: $(EXECMSSMNoFV_EXE)
+$(DIR)/test_CMSSMSemiAnalytic_spectrum.sh.xml: $(EXECMSSMSemiAnalytic_EXE) $(EXECMSSM_EXE)
+$(DIR)/test_CNMSSM_spectrum.sh.xml: $(EXECNMSSM_EXE) $(EXENMSSM_EXE)
+$(DIR)/test_compare_ewsb_solvers.x.xml: \
+	$(EXECMSSMFPIAbsolute_EXE) $(EXECMSSMFPIRelative_EXE) \
+	$(EXECMSSMFPITadpole_EXE) $(EXECMSSMGSLBroyden_EXE) \
+	$(EXECMSSMGSLHybridS_EXE) $(EXECMSSMGSLHybrid_EXE) \
+	$(EXECMSSMGSLNewton_EXE)
+$(DIR)/test_HSSUSY_SUSYHD.sh.xml: $(EXEHSSUSY_EXE)
+$(DIR)/test_lowNMSSM_spectrum.sh.xml: $(EXElowNMSSM_EXE)
+$(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_EXE) $(EXElowNUHMSSM_EXE)
+$(DIR)/test_MSSM_lfv_reference.x.xml: $(EXEMSSM_EXE)
+$(DIR)/test_MSSMEFTHiggs.sh.xml: $(EXEMSSMEFTHiggs_EXE) $(EXEHSSUSY_EXE) $(EXEMSSMMuBMu_EXE)
+$(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(EXEMSSMEFTHiggs_EXE)
+$(DIR)/test_MSSMEFTHiggs_profile.sh.xml: $(EXEMSSMEFTHiggs_EXE)
+$(DIR)/test_MSSMNoFVEFTHiggs.sh.xml: $(EXEMSSMNoFVEFTHiggs_EXE) $(EXEMSSMEFTHiggs_EXE)
+$(DIR)/test_munuSSMSemiAnalytic_spectrum.sh.xml: $(EXEmunuSSMSemiAnalytic_EXE) $(EXEmunuSSM_EXE)
+$(DIR)/test_NMSSM_profile.sh.xml: $(EXENMSSM_EXE)
+$(DIR)/test_NMSSM_slha_output.x.xml: $(EXENMSSM_EXE)
+$(DIR)/test_NMSSMEFTHiggsTwoScale.sh.xml: $(EXENMSSMEFTHiggsTwoScale_EXE) $(EXElowNMSSM_EXE)
+$(DIR)/test_NUHMSSMaltEFTHiggs.sh.xml: $(EXENUHMSSMaltEFTHiggs_EXE) $(EXENUHMSSMalt_EXE)
+$(DIR)/test_NUTNMSSM.sh.xml: $(EXENUTNMSSM_EXE)
+$(DIR)/test_SM_decays_without_loop_library.sh.xml: $(EXESM_EXE)
+$(DIR)/test_SM_observable_problems.sh.xml: $(EXESM_EXE)
+$(DIR)/test_SMEFTHiggs.sh.xml: $(EXESMEFTHiggs_EXE) $(EXESMHighPrecision_EXE)
+$(DIR)/test_SMEFTHiggs_problems_once.sh.xml: $(EXESMEFTHiggs_EXE)
+$(DIR)/test_SMEFTHiggs_sm_input_error.sh.xml: $(EXESMEFTHiggs_EXE)
+$(DIR)/test_SMSemiAnalytic_spectrum.sh.xml: $(EXESMSemiAnalytic_EXE) $(EXESM_EXE)
+$(DIR)/test_SplitMSSMEFTHiggs.sh.xml: $(EXESplitMSSMEFTHiggs_EXE)
+$(DIR)/test_SSMSemiAnalytic_spectrum.sh.xml: $(EXESSMSemiAnalytic_EXE) $(EXESSM_EXE)
+$(DIR)/test_THDMII_GM2Calc.sh.xml: $(EXETHDMII_EXE)
+$(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_spectrum.sh.xml: $(EXETHDMIIEWSBAtMZSemiAnalytic_EXE) $(EXETHDMII_EXE)
+$(DIR)/test_THDMIIMSSMBCFull_approximation.sh.xml: \
+	$(EXETHDMIIMSSMBC_EXE) $(EXETHDMIIMSSMBCApprox_EXE) \
+	$(EXEHGTHDMIIMSSMBC_EXE) $(EXEHGTHDMIIMSSMBCApprox_EXE)
+$(DIR)/test_VCMSSM_spectrum.sh.xml: $(EXEVCMSSM_EXE) $(EXECMSSM_EXE)
+
+ifeq ($(ENABLE_LIBRARYLINK),yes)
+$(DIR)/test_CMSSM_librarylink.m.xml: $(LLCMSSM_LIB)
+$(DIR)/test_CMSSM_librarylink_parallel.m.xml: $(LLCMSSM_LIB)
+$(DIR)/test_CMSSM_librarylink_slha.sh.xml: $(LLCMSSM_LIB)
+$(DIR)/test_CMSSM_unitarity.m.xml: $(LLCMSSM_LIB)
+$(DIR)/test_CMSSMCPV_librarylink.m.xml: $(LLCMSSMCPV_LIB)
+$(DIR)/test_HSSUSY_uncertainty.m.xml: $(LLHSSUSY_LIB)
+$(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(LLMSSMEFTHiggs_LIB)
+$(DIR)/test_MSSMEFTHiggs_uncertainty.m.xml: $(LLMSSMEFTHiggs_LIB)
+$(DIR)/test_multiple_librarylinks.m.xml: $(LLSM_LIB) $(LLSMEFTHiggs_LIB)
+$(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: $(LLNUHMSSMNoFVHimalaya_LIB)
+$(DIR)/test_SM_librarylink_invalid_paths.m.xml: $(LLSM_LIB)
+$(DIR)/test_SM_observable_problems.m.xml: $(LLSM_LIB)
+endif
+
 $(DIR)/test_CMSSM_NMSSM_linking.x: $(LIBCMSSM) $(LIBNMSSM)
 
 ifeq ($(ENABLE_LOOPTOOLS),yes)
