@@ -130,6 +130,29 @@ void convert_sfermion_mixings_to_slha(Eigen::MatrixBase<DerivedZ>& z,
 }
 
 /**
+ * Rotates the mixing matrix of 2n sfermions from the super-CKM
+ * (super-PMNS) basis of an SLHA output back to an interaction basis
+ * (f_L, f_R), the inverse of convert_sfermion_mixings_to_slha(z, vL, vR):
+ *
+ *    z -> z * diag(vL, vR^*)
+ *
+ * @param z sfermion mixing matrix (2n x 2n)
+ * @param vL left-handed fermion mixing matrix in SLHA convention (n x n)
+ * @param vR right-handed fermion mixing matrix in SLHA convention (n x n)
+ */
+template <class DerivedZ, class DerivedL, class DerivedR>
+void convert_sfermion_mixings_from_slha(Eigen::MatrixBase<DerivedZ>& z,
+                                        const Eigen::MatrixBase<DerivedL>& vL,
+                                        const Eigen::MatrixBase<DerivedR>& vR)
+{
+   const Eigen::Index n = vL.rows();
+   Eigen::MatrixXcd zc = z.template cast<std::complex<double>>();
+   zc.leftCols(n) = (zc.leftCols(n) * vL).eval();
+   zc.rightCols(n) = (zc.rightCols(n) * vR.conjugate()).eval();
+   detail::assign_mixing(z, zc);
+}
+
+/**
  * Rotates the mixing matrix of n left-handed sfermions (e.g. sneutrinos)
  * from the interaction basis to the super-CKM (super-PMNS) basis of the
  * SLHA output: z -> z * vL^dagger, see

@@ -3467,6 +3467,7 @@ WriteUtilitiesClass[massMatrices_List, betaFun_List, inputParameters_List, extra
             writeSLHAInputParameterBlocks = "",
             readLesHouchesInputParameters, writeExtraSLHAOutputBlock = "",
             readLesHouchesOutputParameters, readLesHouchesPhysicalParameters,
+            convertParametersFromSLHA = "", convertSfermionMixingsFromSLHA = "",
             gaugeCouplingNormalizationDecls = "",
             gaugeCouplingNormalizationDefs = "",
             numberOfDRbarBlocks, drBarBlockNames,
@@ -3514,6 +3515,8 @@ WriteUtilitiesClass[massMatrices_List, betaFun_List, inputParameters_List, extra
            fillInputParametersFromIMEXTPAR = Parameters`FillInputParametersFromTuples[imextpar, "IMEXTPAR"];
            readLesHouchesInputParameters = WriteOut`ReadLesHouchesInputParameters[{First[#], #[[2]]}& /@ extraSLHAInputParameters];
            readLesHouchesOutputParameters = WriteOut`ReadLesHouchesOutputParameters[lesHouchesParameters];
+           convertParametersFromSLHA = WriteOut`ConvertParametersFromSLHA[];
+           convertSfermionMixingsFromSLHA = WriteOut`ConvertSfermionMixingsFromSLHA[];
            readLesHouchesPhysicalParameters = WriteOut`ReadLesHouchesPhysicalParameters[lesHouchesParameters, "LOCALPHYSICAL",
                                                                                         "DEFINE_PHYSICAL_PARAMETER", massMatrices];
            writeSLHAMassBlock = WriteOut`WriteSLHAMassBlock[massMatrices];
@@ -3570,6 +3573,8 @@ WriteUtilitiesClass[massMatrices_List, betaFun_List, inputParameters_List, extra
                             "@readLesHouchesInputParameters@" -> IndentText[readLesHouchesInputParameters],
                             "@readLesHouchesOutputParameters@" -> IndentText[readLesHouchesOutputParameters],
                             "@readLesHouchesPhysicalParameters@" -> IndentText[readLesHouchesPhysicalParameters],
+                            "@convertParametersFromSLHA@" -> IndentText[convertParametersFromSLHA],
+                            "@convertSfermionMixingsFromSLHA@" -> IndentText[convertSfermionMixingsFromSLHA],
                             "@writeSLHAMassBlock@" -> IndentText[writeSLHAMassBlock],
                             "@writeSLHAMixingMatricesBlocks@"  -> IndentText[writeSLHAMixingMatricesBlocks],
                             "@writeSLHAModelParametersBlocks@" -> IndentText[writeSLHAModelParametersBlocks],

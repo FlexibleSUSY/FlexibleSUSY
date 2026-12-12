@@ -72,6 +72,13 @@ CreateSLHASoftSquaredMassesDefinition::usage="";
 CreateSLHASoftSquaredMassesGetters::usage="";
 ConvertSoftSquaredMassesToSLHA::usage="";
 ConvertSfermionMixingsToSLHA::usage="converts the sfermion mixing matrices to the super-CKM/PMNS basis of the SLHA output";
+ConvertParametersFromSLHA::usage="ConvertParametersFromSLHA[] returns
+C++ code that rotates the Yukawa and trilinear couplings read from the
+super-CKM basis of an SLHA output to the interaction basis in which the
+down-type quarks are mass eigenstates (u_L -> V_CKM u_L)";
+ConvertSfermionMixingsFromSLHA::usage="ConvertSfermionMixingsFromSLHA[]
+returns C++ code that rotates the up-type squark mixing matrix read from
+an SLHA output to the basis of ConvertParametersFromSLHA[]";
 
 CalculateCKMMatrix::usage="";
 CalculatePMNSMatrix::usage="CalculatePMNSMatrix[massMatrices] returns
@@ -1265,6 +1272,67 @@ ConvertSfermionMixingsToSLHA[] :=
               result = result <> ConvertSfermionMixingToSLHA[SARAH`SneutrinoMM, {SARAH`ElectronMatrixL}];
              ];
            result
+          ];
+
+(* True if the SLHA output contains the CKM matrix in the PDG convention *)
+HasSLHACKMMatrix[] :=
+    And @@ (MemberQ[Parameters`GetOutputParameters[], #] &&
+            SARAH`getDimParameters[#] === {3,3}& /@
+            {SARAH`DownMatrixL, SARAH`UpMatrixL, SARAH`DownMatrixR, SARAH`UpMatrixR});
+
+(* parameters converted to SLHA with the left-handed up-quark mixing,
+   i.e. rotated as u_L *)
+GetSLHAParametersRotatedWithUpMatrixL[] :=
+    Select[Join[GetYukawas[], GetTrilinearCouplings[]],
+           Module[{vL, vR},
+                  {vL, vR} = GetMixingMatricesFor[#];
+                  vL === SARAH`UpMatrixL &&
+                  Parameters`IsOutputParameter[{vL, vR}] &&
+                  ParametersHaveSameDimension[{vL, vR, #}]
+           ]&];
+
+(* The Yukawa couplings, trilinear couplings and soft-breaking squared
+   masses are written in the super-CKM basis (Y -> vR^* Y vL^dagger,
+   diagonal Yukawa couplings).  The rotations vL, vR aren't written,
+   only the CKM matrix V = vL(u) vL(d)^dagger.  On reading, choose the
+   interaction basis vL(d) = vR(d) = vR(u) = 1, vL(u) = V: the
+   down-type Yukawa couplings stay diagonal, Yu -> Yu V and TYu -> TYu V,
+   the soft-breaking squared masses stay as they are (m_Q^2 is written
+   in the basis of the down-type quarks). *)
+ConvertParametersFromSLHA[] :=
+    Module[{pars, body},
+           pars = GetSLHAParametersRotatedWithUpMatrixL[];
+           If[!HasSLHACKMMatrix[] || pars === {}, Return[""]];
+           body = StringJoin[
+               Module[{parStr = CConversion`ToValidCSymbolString[#]},
+                      "model.set_" <> parStr <> "(" <>
+                      If[Parameters`IsRealParameter[#],
+                         CConversion`CastTo[
+                             "model.get_" <> parStr <> "().template cast<std::complex<double> >() * ckm",
+                             Parameters`GetType[#]],
+                         "model.get_" <> parStr <> "() * ckm"] <> ");\n"
+               ]& /@ pars];
+           "// super-CKM basis -> interaction basis with diagonal down-type\n" <>
+           "// Yukawa couplings: u_L -> V_CKM u_L\n" <>
+           "if (slha_io.block_exists(\"VCKM\")) {\n" <>
+           TextFormatting`IndentText[
+               "const Eigen::Matrix<std::complex<double>,3,3> ckm = read_ckm();\n" <> body] <>
+           "}\n"
+          ];
+
+ConvertSfermionMixingsFromSLHA[] :=
+    Module[{zu = SARAH`UpSquarkMM},
+           If[!HasSLHACKMMatrix[] ||
+              GetSLHAParametersRotatedWithUpMatrixL[] === {} ||
+              !IsConvertibleSfermionMixing[zu, 6, 2],
+              Return[""]];
+           "// super-CKM basis -> basis of fill_drbar_parameters(): u_L -> V_CKM u_L\n" <>
+           "if (slha_io.block_exists(\"VCKM\")) {\n" <>
+           TextFormatting`IndentText[
+               "flexiblesusy::convert_sfermion_mixings_from_slha(physical_hk." <>
+               CConversion`ToValidCSymbolString[zu] <> ", read_ckm(), " <>
+               "Eigen::Matrix<std::complex<double>,3,3>::Identity());\n"] <>
+           "}\n"
           ];
 
 CalculateCKMMatrix[] :=

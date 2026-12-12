@@ -1126,6 +1126,18 @@ Fixed bugs
   ``CHARGEMIX``, ...) are now fixed with ``FlexibleSUSY[16] = 1`` too,
   as they were with the default ``FlexibleSUSY[16] = 0``.
 
+* [commit XXXXXXXXX]: Reading a spectrum back from an SLHA output
+  (``<Model>_slha_io::fill()``) of a model with quark flavour mixing
+  (CMSSMCKM, MRSSM2CKM, ...) lost the CKM matrix: the Yukawa
+  couplings, which the output gives in the super-CKM basis, were read
+  as couplings without flavour mixing, while the soft-breaking
+  parameters stayed in the super-CKM basis, so the read model described
+  another point (different squark masses and CKM matrix).  When the
+  output contains the CKM matrix (block ``VCKM``, written with
+  ``MODSEL[6]`` = 1 or 3), the up-type Yukawa and trilinear couplings
+  and the up-squark mixing are now rotated with it, so that the read
+  model has the same masses, mixings and CKM matrix as the output.
+
 * [commit XXXXXXXXX]: The mu -> e conversion rates (``LToLConversion``)
   had the photon dipole contribution with the wrong sign relative to the
   other contributions (photon monopole, Z penguins, boxes, scalars), so
