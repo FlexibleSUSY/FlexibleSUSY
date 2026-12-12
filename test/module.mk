@@ -516,6 +516,12 @@ TEST_SRC += \
 		$(DIR)/test_GrimusNeufeldLFV_seesaw.cpp
 endif
 
+# 1-loop quartic and mass beta functions of S3 vs the general formula
+ifeq ($(WITH_S3),yes)
+TEST_SRC += \
+		$(DIR)/test_S3_beta_functions.cpp
+endif
+
 # mu -> e gamma, mu -> 3e and mu -> e conversion of the S3 leptoquark vs
 # analytic results (needs Collier)
 ifeq ($(WITH_S3LFV) $(ENABLE_COLLIER), yes yes)
@@ -1409,6 +1415,7 @@ $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 $(DIR)/test_UMSSM_slha_gauge_blocks.x: $(LIBUMSSM)
 
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
+$(DIR)/test_S3_beta_functions.x: $(LIBS3)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
 $(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)

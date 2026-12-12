@@ -428,6 +428,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: S3, S3LFV: the self-coupling ``lambdaS3`` of the
+  leptoquark, :math:`\lambda_{S_3}/8\,\big(\mathrm{Tr}\,S_3^\dagger
+  S_3\big)^2`, entered the vertices and the RGEs with a wrong SU(2) and
+  colour structure: the four-leptoquark vertices weren't gauge invariant
+  and violated electric charge, and the 1-loop beta function had
+  :math:`63/2\,\lambda_{S_3}^2` in place of :math:`13/2\,\lambda_{S_3}^2`.
+  This affected the running of ``lambdaS3``, ``lambdaHS3`` and ``mS3``
+  and the leptoquark pole masses at one loop (by 0.05% to 0.2% at the
+  points of the shipped SLHA inputs, with ``lambdaS3`` = 0.1).  Note that
+  the model contains only three of the six gauge-invariant quartic
+  couplings of :math:`H` and :math:`S_3`; the RG running generates the
+  other three, which are neglected.
+
 * [commit XXXXXXXXX]: The SLHA output of UMSSM didn't contain the
   gauge couplings g1, g2, g3: they were written to the block ``gauge``,
   which was then replaced by the block ``GAUGE`` with the U(1)' coupling

@@ -79,7 +79,11 @@ Standard Model and simple extensions
      - S3\*
      - SM extended by the scalar leptoquark :math:`S_3` (SU(2) triplet);
        example of flavour observables (:math:`a_\ell`,
-       :math:`\ell\to\ell'\gamma`, :math:`b\to s\gamma`).
+       :math:`\ell\to\ell'\gamma`, :math:`b\to s\gamma`).  The
+       scalar potential has only three of the six gauge-invariant quartic
+       couplings (no :math:`(H^\dagger\tau^a H)(S_3^\dagger T^a S_3)`
+       portal, and only one of the three leptoquark self-couplings), so it isn't
+       closed under RG running.
    * - ScalarLeptoquarks
      - Leptoquarks/ScalarLeptoquarks
      - SM extended by a singlet scalar leptoquark and a scalar singlet,
