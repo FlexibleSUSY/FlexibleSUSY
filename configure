@@ -3730,6 +3730,9 @@ add_metaflags() {
 
       [ ! -e "$fs_" ] && continue
 
+      # the lines below are appended: start them on a new line
+      [ -n "$(tail -c 1 "$fs_")" ] && echo >> "$fs_"
+
       c_=$(grep "$tlib_" $fs_)
       if [ "$c_" != "$lib_" ]; then
          [ "$c_" != '' ] && sed -i "s/${tlib_}.*/${lib_}/g" $fs_ || echo "$lib_" >> $fs_

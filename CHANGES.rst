@@ -428,6 +428,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: After each run of ``configure``, ``make``
+  regenerated the code of the model MSSMMuBMu, although nothing had
+  changed.  The same happened for any model whose ``FlexibleSUSY.m``
+  doesn't end with a newline.  Models created before this fix need
+  ``./createmodel -f`` once.
+
 * [commit XXXXXXXXX]: MRSSM models (MRSSM, MRSSM2, MRSSM2CKM,
   MRSSMEFTHiggs): the 1-loop pole masses of the charginos Cha1 used a
   wrong chargino self-energy, which shifted them by up to a few 1e-4
