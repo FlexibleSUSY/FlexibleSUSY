@@ -4,6 +4,21 @@ FlexibleSUSY 2.9.1 [November, ?? 2026]
 New features
 ------------
 
+* The code generation checks formulas that are written by hand in the
+  model file numerically against the model's tree-level mass matrices,
+  and warns if they disagree: VEVs set from the Z mass (``MZDRbar``,
+  ``MZMSbar``) in the boundary conditions, and ``EffectiveMu`` and
+  ``EffectiveMASqr`` when the MSSM or NMSSM higher-order corrections
+  that use them are switched on.  It also checks the conventions that
+  the SM, MSSM and NMSSM higher-order corrections assume: the relation
+  between the third-generation fermion masses, Yukawa couplings and VEVs
+  (e.g. :math:`m_t = y_t v_u/\sqrt{2}`), and in the MSSM and NMSSM the
+  mass matrices of the third-generation squarks and sleptons, which
+  these corrections recompute with the MSSM formulas.  Before, a wrongly
+  normalized formula (e.g. a factor :math:`\sqrt{2}` in a VEV, or the
+  wrong sign of :math:`\mu`) silently gave a wrong electroweak scale or
+  wrong Higgs mass corrections.
+
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time
   (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for

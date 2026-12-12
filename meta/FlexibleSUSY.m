@@ -31,6 +31,7 @@ BeginPackage["FlexibleSUSY`",
               "CConversion`",
               "TreeMasses`",
               "EWSB`",
+              "ModelFileChecks`",
               "Traces`",
               "SelfEnergies`",
               "Vertices`",
@@ -5050,6 +5051,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
               Print["   };\n"];
              ];
            solverEwsbSolvers = SelectValidEWSBSolvers[solverEwsbSolutions, FlexibleSUSY`FSEWSBSolvers];
+           ModelFileChecks`RunModelFileChecks[massMatrices, ewsbEquations];
 
            Print["Input parameters: ", InputForm[Parameters`GetInputParameters[]]];
 
