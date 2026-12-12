@@ -45,6 +45,7 @@ ReadLesHouchesOutputParameters::usage="";
 ReadLesHouchesPhysicalParameters::usage="";
 ConvertMixingsToSLHAConvention::usage="";
 ConvertMixingsToHKConvention::usage="";
+FixMixingPhasesForSLHA::usage="fixes the arbitrary phases of complex scalar mixing matrices for the SLHA output";
 GetDRbarBlockNames::usage="";
 GetNumberOfDRbarBlocks::usage="";
 ParseCmdLineOptions::usage="";
@@ -739,9 +740,17 @@ ReadSLHAOutputBlock[{parameter_, {blockName_String, pdg_?NumberQ}}] :=
               gutNorm = " * " <> CConversion`RValueToCFormString[
                   1/Parameters`GetGUTNormalization[parameter]];
              ];
-           result = "model.set_" <> parmStr <>
-                    "(slha_io.read_entry(\"" <> blockName <> "\", " <>
-                    pdgStr <> ")" <> gutNorm <> ");\n";
+           (* complex parameter: real part from the block, imaginary part
+              from IM<block>, as written by WriteSLHAModelParametersBlocks *)
+           result = If[Parameters`IsRealParameter[parameter],
+                       "model.set_" <> parmStr <>
+                       "(slha_io.read_entry(\"" <> blockName <> "\", " <>
+                       pdgStr <> ")" <> gutNorm <> ");\n",
+                       "model.set_" <> parmStr <>
+                       "(slha_io.read_complex_entry(\"" <> blockName <> "\", \"" <>
+                       CreateImaginaryPartBlockName[blockName] <> "\", " <>
+                       pdgStr <> ")" <> gutNorm <> ");\n"
+                      ];
            Return[result];
           ];
 
@@ -758,26 +767,58 @@ ReadSLHAOutputBlock[{parameter_, {blockName_, pdg_?NumberQ}}] :=
          ];
 
 ReadSLHAOutputBlock[{parameter_, blockName_Symbol}] :=
-    Module[{typeStr, paramStr, blockNameStr},
-           typeStr = CConversion`CreateCType[Parameters`GetType[parameter]];
+    Module[{type, typeStr, paramStr, blockNameStr, imBlockNameStr},
+           type = Parameters`GetType[parameter];
+           typeStr = CConversion`CreateCType[type];
            paramStr = CConversion`ToValidCSymbolString[parameter];
            blockNameStr = ToString[blockName];
-           "{\n" <> IndentText[
-               typeStr <> " " <> paramStr <> ";\n" <>
-               "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
-               paramStr <> ");\n" <>
-               "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
-           "}\n"
+           imBlockNameStr = CreateImaginaryPartBlockName[blockName];
+           Which[
+               Parameters`IsRealParameter[parameter],
+               "{\n" <> IndentText[
+                   typeStr <> " " <> paramStr <> ";\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
+               "}\n",
+               (* complex scalar: real and imaginary part in the two blocks *)
+               MatchQ[type, CConversion`ScalarType[_]],
+               "{\n" <> IndentText[
+                   "double re_" <> paramStr <> " = 0., im_" <> paramStr <> " = 0.;\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", re_" <>
+                   paramStr <> ");\n" <>
+                   "slha_io.read_block(\"" <> imBlockNameStr <> "\", im_" <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(std::complex<double>(re_" <>
+                   paramStr <> ", im_" <> paramStr <> "));"] <> "\n" <>
+               "}\n",
+               True,
+               "{\n" <> IndentText[
+                   typeStr <> " " <> paramStr <> ";\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "slha_io.read_block_imag(\"" <> imBlockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
+               "}\n"
+           ]
           ];
 
-ReadSLHAPhysicalMixingMatrixBlock[{parameter_, blockName_}, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER"] :=
-    Module[{paramStr, blockNameStr},
+ReadSLHAPhysicalMixingMatrixBlock[{parameter_, blockName_}, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER", complexMixingMatrices_List:{}] :=
+    Module[{paramStr, blockNameStr, readImagPart = ""},
            paramStr = CConversion`ToValidCSymbolString[parameter];
            blockNameStr = ToString[blockName];
+           (* imaginary part of a complex mixing matrix, as written by
+              WriteSLHAMixingMatricesBlocks (missing if it is real) *)
+           If[MemberQ[complexMixingMatrices, parameter],
+              readImagPart = "slha_io.read_block_imag(\"" <>
+                             CreateImaginaryPartBlockName[blockName] <> "\", " <>
+                             paramStr <> ");\n";
+             ];
            "{\n" <> IndentText[
                defMacro <> "(" <> paramStr <> ");\n" <>
                "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
-               paramStr <> ");\n" <>
+               paramStr <> ");\n" <> readImagPart <>
                struct <> "(" <> paramStr <> ") = " <> paramStr <> ";"] <> "\n" <>
            "}\n"
           ];
@@ -826,10 +867,11 @@ ReadLesHouchesOutputParameters[lesHouchesParameters_List] :=
            Return[result];
           ];
 
-ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER"] :=
-    Module[{result = "", physicalParameters},
+ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER", massMatrices_List:{}] :=
+    Module[{result = "", physicalParameters, complexMix},
            physicalParameters = GetSLHAMixingMatrices[lesHouchesParameters];
-           (result = result <> ReadSLHAPhysicalMixingMatrixBlock[#,struct,defMacro])& /@ physicalParameters;
+           complexMix = GetComplexMixingMatrices[massMatrices];
+           (result = result <> ReadSLHAPhysicalMixingMatrixBlock[#,struct,defMacro,complexMix])& /@ physicalParameters;
            result = result <> "\n" <> ReadSLHAPhysicalMassBlock[struct];
            Return[result];
           ];
@@ -870,16 +912,30 @@ ConvertMixingsToConvention[massMatrices_List, convention_String] :=
                            eigenstateNameStr <> "), LOCALPHYSICAL(" <>
                            mixingMatrixSymStr <> "));\n";
                  ];
-               (* fix the arbitrary phases of complex scalar mixing matrices *)
-               If[convention === "slha" && TreeMasses`IsScalar[eigenstateName] &&
-                  Head[mixingMatrixSym] === Symbol && mixingMatrixSym =!= Null &&
-                  !CConversion`IsRealType[TreeMasses`GetMixingMatrixType[massMatrices[[i]]]],
-                  result = result <>
-                           "convert_scalar_mixings_to_slha(LOCALPHYSICAL(" <>
-                           CConversion`ToValidCSymbolString[mixingMatrixSym] <> "));\n";
-                 ];
               ];
            Return[result];
+          ];
+
+(* fixes the arbitrary phases of the complex scalar mixing matrices for
+   the SLHA output, independent of the sign convention of the Majorana
+   fermion masses.  The Dirac fermion mixings need no rephasing: the SVD
+   gives real matrices without CP violation. *)
+FixMixingPhasesForSLHA[massMatrices_List] :=
+    StringJoin[FixMixingPhaseForSLHA /@ massMatrices];
+
+FixMixingPhaseForSLHA[massMatrix_] :=
+    Module[{eigenstate, mix},
+           eigenstate = TreeMasses`GetMassEigenstate[massMatrix];
+           mix = TreeMasses`GetMixingMatrixSymbol[massMatrix];
+           Which[
+               mix === Null || CConversion`IsRealType[TreeMasses`GetMixingMatrixType[massMatrix]],
+               "",
+               TreeMasses`IsScalar[eigenstate] && Head[mix] === Symbol,
+               "convert_scalar_mixings_to_slha(LOCALPHYSICAL(" <>
+               CConversion`ToValidCSymbolString[mix] <> "));\n",
+               True,
+               ""
+           ]
           ];
 
 ParseCmdLineOption[{parameter_, CConversion`ScalarType[CConversion`realScalarCType | CConversion`integerScalarCType]}] :=

@@ -134,8 +134,13 @@ public:
    double read_block(const std::string&, const Tuple_processor&) const;
    template <class Derived>
    double read_block(const std::string&, Eigen::PlainObjectBase<Derived>&) const;
+   template <class Derived>
+   double read_block_imag(const std::string&,
+                          Eigen::PlainObjectBase<Derived>&) const;
    double read_block(const std::string&, double&) const;
    double read_entry(const std::string&, int) const;
+   std::complex<double> read_complex_entry(const std::string&,
+                                           const std::string&, int) const;
    double read_scale(const std::string&) const;
 
    // writing functions
@@ -202,6 +207,34 @@ double SLHA_io::read_block(const std::string& block_name, Eigen::PlainObjectBase
    return dense.cols() == 1
       ? read_vector(block_name, dense.data(), dense.rows())
       : read_matrix(block_name, dense.data(), dense.rows(), dense.cols());
+}
+
+/**
+ * Fills the imaginary part of a complex matrix or vector from a SLHA
+ * block (e.g. IMUMIX), keeping its real part.  Elements missing in the
+ * block keep their imaginary part.
+ *
+ * @param block_name block name
+ * @param dense complex matrix or vector to be filled
+ *
+ * @return scale (or 0 if no scale is defined)
+ */
+template <class Derived>
+double SLHA_io::read_block_imag(const std::string& block_name,
+                                Eigen::PlainObjectBase<Derived>& dense) const
+{
+   static_assert(Eigen::NumTraits<typename Derived::Scalar>::IsComplex,
+                 "read_block_imag() needs a complex matrix or vector");
+
+   Eigen::MatrixXd im = dense.imag();
+   const auto rows = static_cast<int>(im.rows());
+   const auto cols = static_cast<int>(im.cols());
+   const double scale = cols == 1
+                           ? read_vector(block_name, im.data(), rows)
+                           : read_matrix(block_name, im.data(), rows, cols);
+   dense.imag() = im;
+
+   return scale;
 }
 
 /**

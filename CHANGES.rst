@@ -1128,6 +1128,17 @@ Fixed bugs
   written to the corresponding SLHA2 block (``IMDSQMIX``, ``IMUMIX``,
   ...).  FlexibleSUSY's own results were not affected.
 
+* [commit XXXXXXXXX]: Reading a spectrum back from an SLHA output
+  (``<Model>_slha_io::fill()``, used for example by the FlexibleDecay
+  tests) ignored the imaginary parts of complex parameters and mixing
+  matrices (``IMHMIX``, ``IMMSOFT``, ``IMNMIX``, ``IMUMIX``, ...), so
+  CP-violating points were read as CP-conserving.  They are now read.
+  In the CP-violating MSSMCPV test point, the loop-induced decays of
+  the light Higgs change by up to 4e-6 relative.  Also, the phases of
+  complex scalar mixing matrices in the SLHA output (``USQMIX``,
+  ``CHARGEMIX``, ...) are now fixed with ``FlexibleSUSY[16] = 1`` too,
+  as they were with the default ``FlexibleSUSY[16] = 0``.
+
 * [commit XXXXXXXXX]: The mu -> e conversion rates (``LToLConversion``)
   had the photon dipole contribution with the wrong sign relative to the
   other contributions (photon monopole, Z penguins, boxes, scalars), so
