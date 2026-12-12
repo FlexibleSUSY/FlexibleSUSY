@@ -720,8 +720,9 @@ Fixed bugs
   same order or vice versa, and no longer for settings that differ only
   above the available orders, such as ``FlexibleSUSY[4] = 3`` with
   ``FlexibleSUSY[5] = 2`` in the SM, whose 2- and 3-loop Higgs mass
-  corrections contain their tadpoles.  ``doc/slha_input.rst`` lists the
-  available orders.
+  corrections contain their tadpoles.  It is now also given in
+  FlexibleEFTHiggs models (e.g. MSSMEFTHiggs), which had no such
+  warning.  ``doc/slha_input.rst`` lists the available orders.
 
 * [commit XXXXXXXXX]: The loop library can be chosen only once per
   process.  A later request for another one (``FlexibleSUSY[31]`` in
