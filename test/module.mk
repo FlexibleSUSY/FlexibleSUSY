@@ -226,6 +226,8 @@ endif
 ifeq ($(WITH_NUHMSSMNoFVHimalaya),yes)
 TEST_SRC += \
 		$(DIR)/test_NUHMSSMNoFVHimalaya.cpp
+endif
+ifeq ($(WITH_NUHMSSMNoFVHimalaya) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
 		$(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m
 endif
@@ -910,6 +912,8 @@ endif
 ifeq ($(WITH_HSSUSY),yes)
 TEST_SH += \
 		$(DIR)/test_HSSUSY_SUSYHD.sh
+endif
+ifeq ($(WITH_HSSUSY) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
 		$(DIR)/test_HSSUSY_uncertainty.m
 endif
@@ -925,14 +929,14 @@ TEST_SH += \
 endif
 
 ifeq ($(WITH_MSSMEFTHiggs),yes)
-TEST_META += \
-		$(DIR)/test_MSSMEFTHiggs_uncertainty.m
 TEST_SRC += \
 		$(DIR)/test_MSSMEFTHiggs_lambda_threshold_correction.cpp
 TEST_SH += \
 		$(DIR)/test_MSSMEFTHiggs_profile.sh
 endif
 ifeq ($(WITH_MSSMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes)
+TEST_META += \
+		$(DIR)/test_MSSMEFTHiggs_uncertainty.m
 TEST_SH += \
 		$(DIR)/test_MSSMEFTHiggs_librarylink.sh
 endif
@@ -1020,11 +1024,11 @@ endif
 
 ifeq ($(WITH_CMSSM),yes)
 TEST_META += \
-		$(DIR)/test_CMSSM_3loop_beta.m \
-		$(DIR)/test_CMSSM_unitarity.m
+		$(DIR)/test_CMSSM_3loop_beta.m
 endif
 ifeq ($(WITH_CMSSM) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
+		$(DIR)/test_CMSSM_unitarity.m \
 		$(DIR)/test_CMSSM_librarylink.m \
 		$(DIR)/test_CMSSM_librarylink_parallel.m
 TEST_SH += \
