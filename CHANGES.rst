@@ -462,6 +462,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: A model file with ``ShootingSolver`` in
+  ``FSBVPSolvers`` but without ``FlexibleEFTHiggs = True`` and
+  ``OnlyLowEnergyFlexibleSUSY = True`` led to C++ code that doesn't
+  compile ("use of undeclared identifier '$Failed'"), as the shooting
+  solver is only implemented for such models.  The code generation now
+  stops at the start with an error message saying so.
+
 * [commit XXXXXXXXX]: In models with real parameters that set the
   Yukawa couplings from the CKM matrix of the input (``CKM`` in the
   model file, e.g. ``{Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / v}`` in
