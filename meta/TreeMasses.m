@@ -2124,7 +2124,8 @@ CreateMixingAngleCheck[massMatrix_TreeMasses`FSMassMatrix] :=
            dep = GetMixingMatrixDependenceOnAngles[mix];
            dim = Length[GetMassMatrix[massMatrix]];
            If[dep === None || Dimensions[dep] =!= {dim, dim} ||
-              GetDimensionStartSkippingGoldstones[eigenstate] =!= 1 ||
+              (* eigenstate is a list for mixed vector bosons, e.g. {VP, VZ} *)
+              !AllTrue[Flatten[{eigenstate}], GetDimensionStartSkippingGoldstones[#] === 1&] ||
               (CConversion`IsRealType[type] && !FreeQ[dep, Complex]),
               Return[""]];
            mixStr = CConversion`ToValidCSymbolString[mix];
