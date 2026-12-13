@@ -29,6 +29,10 @@
  */
 
 #include "@ModelName@_semi_analytic_model.hpp"
+#include "@ModelName@_semi_analytic_ewsb_solver.hpp"
+#include "error.hpp"
+
+#include <memory>
 
 namespace flexiblesusy {
 
@@ -36,18 +40,49 @@ using namespace @ModelName@_info;
 
 #define CLASSNAME @ModelName@<Semi_analytic>
 
-#define COEFFICIENT(coefficient) solutions.get_##coefficient()
+#define COEFFICIENT(coefficient) get_semi_analytic_solutions().get_##coefficient()
 #define INPUTPARAMETER(parameter) model.get_input().parameter
 #define MODELPARAMETER(parameter) model.get_##parameter()
 
 CLASSNAME::@ModelName@(const @ModelName@_slha& model_, bool do_convert_masses_to_slha)
    : @ModelName@_slha(model_, do_convert_masses_to_slha)
 {
+   set_ewsb_solver(std::make_shared<Semi_analytic_ewsb_solver_t>());
 }
 
 CLASSNAME::@ModelName@(const @ModelName@_input_parameters& input_, bool do_convert_masses_to_slha)
    : @ModelName@_slha(input_, do_convert_masses_to_slha)
 {
+   set_ewsb_solver(std::make_shared<Semi_analytic_ewsb_solver_t>());
+}
+
+CLASSNAME::@ModelName@(const @ModelName@& other)
+   : Model(other)
+   , @ModelName@_slha(other)
+{
+   clone_semi_analytic_ewsb_solver();
+}
+
+CLASSNAME& CLASSNAME::operator=(const @ModelName@& other)
+{
+   if (this != &other) {
+      Model::operator=(other);
+      @ModelName@_slha::operator=(other);
+      clone_semi_analytic_ewsb_solver();
+   }
+   return *this;
+}
+
+void CLASSNAME::clone_semi_analytic_ewsb_solver()
+{
+   if (const auto* solver = get_semi_analytic_ewsb_solver()) {
+      set_ewsb_solver(std::make_shared<Semi_analytic_ewsb_solver_t>(*solver));
+   }
+}
+
+CLASSNAME::Semi_analytic_ewsb_solver_t* CLASSNAME::get_semi_analytic_ewsb_solver() const
+{
+   return dynamic_cast<Semi_analytic_ewsb_solver_t*>(get_ewsb_solver().get());
 }
 
 void CLASSNAME::calculate_spectrum()
@@ -73,6 +108,9 @@ void CLASSNAME::run_to(double scale, double eps)
 void CLASSNAME::print(std::ostream& out) const
 {
    @ModelName@_mass_eigenstates::print(out);
+   if (get_semi_analytic_ewsb_solver() == nullptr) {
+      return;
+   }
    out << "----------------------------------------\n"
           "semi-analytic coefficients:\n"
           "----------------------------------------\n";
@@ -86,12 +124,26 @@ void CLASSNAME::set_precision(double p)
 
 const @ModelName@_semi_analytic_solutions& CLASSNAME::get_semi_analytic_solutions() const
 {
-   return solutions;
+   const auto* solver = get_semi_analytic_ewsb_solver();
+
+   if (solver == nullptr) {
+      throw SetupError("@ModelName@<Semi_analytic>: the EWSB solver of the model"
+                       " is not a semi-analytic one.");
+   }
+
+   return solver->get_semi_analytic_solutions();
 }
 
 @ModelName@_semi_analytic_solutions& CLASSNAME::get_semi_analytic_solutions()
 {
-   return solutions;
+   auto* solver = get_semi_analytic_ewsb_solver();
+
+   if (solver == nullptr) {
+      throw SetupError("@ModelName@<Semi_analytic>: the EWSB solver of the model"
+                       " is not a semi-analytic one.");
+   }
+
+   return solver->get_semi_analytic_solutions();
 }
 
 /**
@@ -103,9 +155,10 @@ const @ModelName@_semi_analytic_solutions& CLASSNAME::get_semi_analytic_solution
  */
 void CLASSNAME::calculate_semi_analytic_solutions(double input_scale)
 {
+   auto& solutions = get_semi_analytic_solutions();
    solutions.set_input_scale(input_scale);
    solutions.set_output_scale(get_scale());
-   solutions.calculate_coefficients(*this);
+   solutions.calculate_coefficients(*this, get_precision());
    solutions.evaluate_solutions(*this);
 }
 
