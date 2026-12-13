@@ -82,6 +82,8 @@ struct Decay_amplitude_SVV {
    std::complex<double> form_factor_eps {0.};
 
    double square() const;
+   /// relative violation of the Ward identity (0 if the check doesn't apply)
+   double ward_identity_violation() const;
    Decay_amplitude_SVV operator+=(Decay_amplitude_SVV const& amp) {
       form_factor_g += amp.form_factor_g;
       form_factor_11 += amp.form_factor_11;

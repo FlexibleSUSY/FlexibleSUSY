@@ -18,11 +18,15 @@
 
 #include "spectrum_generator_settings.hpp"
 #include "error.hpp"
+#include "logger.hpp"
 #include "string_format.hpp"
 
 #include <cmath>
 #include <iostream>
+#include <mutex>
+#include <set>
 #include <string>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -396,6 +400,97 @@ Threshold_corrections Spectrum_generator_settings::get_threshold_corrections() c
 void Spectrum_generator_settings::set_threshold_corrections(const Threshold_corrections& tc)
 {
    set(threshold_corrections, tc.get());
+}
+
+/**
+ * Returns warnings about combinations of settings that are allowed but
+ * inconsistent.
+ *
+ * The pole masses are calculated at the loop-corrected minimum of the
+ * potential, so at each loop order the Higgs self-energy must come with
+ * the tadpoles of the same order, otherwise e.g. the Goldstone bosons
+ * don't stay massless at that order.  The tadpoles of order L enter
+ * either through the EWSB conditions (L <= FlexibleSUSY[5] and L <=
+ * orders.max_tadpole_order) or through the L-loop Higgs mass correction
+ * itself (orders.contains_tadpoles[L]).  The self-energy of order L
+ * enters if L <= FlexibleSUSY[4] and orders.self_energy[L].  Requested
+ * orders above the available ones therefore don't give a warning, e.g.
+ * FlexibleSUSY[4] = 3 and [5] = 2 in the SM, whose 2- and 3-loop
+ * corrections contain their tadpoles.
+ *
+ * @param settings spectrum generator settings
+ * @param orders loop orders of the Higgs self-energies and tadpoles of the
+ * model
+ */
+std::vector<std::string>
+get_inconsistency_warnings(const Spectrum_generator_settings& settings,
+                           const Higgs_loop_orders& orders)
+{
+   std::vector<std::string> warnings;
+
+   const auto pole_order = static_cast<int>(
+      settings.get(Spectrum_generator_settings::pole_mass_loop_order));
+   const auto ewsb_order = static_cast<int>(
+      settings.get(Spectrum_generator_settings::ewsb_loop_order));
+
+   // loop orders with a self-energy but no tadpoles, and vice versa
+   std::string without_tadpoles;
+   std::string without_self_energy;
+
+   const auto append = [](std::string& list, int l) {
+      list += (list.empty() ? "" : ", ") + std::to_string(l);
+   };
+
+   for (int l = 1; l <= Higgs_loop_orders::max_loop_order; ++l) {
+      const bool self_energy = l <= pole_order && orders.self_energy.at(l);
+      const bool tadpole_in_ewsb =
+         l <= ewsb_order && l <= orders.max_tadpole_order;
+      const bool tadpole =
+         tadpole_in_ewsb || (self_energy && orders.contains_tadpoles.at(l));
+      if (self_energy && !tadpole) {
+         append(without_tadpoles, l);
+      }
+      if (tadpole && !self_energy) {
+         append(without_self_energy, l);
+      }
+   }
+
+   const std::string settings_str =
+      " (FlexibleSUSY[4] = " + std::to_string(pole_order) +
+      ", FlexibleSUSY[5] = " + std::to_string(ewsb_order) +
+      "), which is inconsistent.  Set both to the same value.";
+
+   if (!without_tadpoles.empty()) {
+      warnings.push_back("the pole masses are calculated with the " +
+                         without_tadpoles +
+                         "-loop Higgs self-energies, but without the "
+                         "tadpoles of the same order" +
+                         settings_str);
+   }
+   if (!without_self_energy.empty()) {
+      warnings.push_back("the pole masses are calculated with the " +
+                         without_self_energy +
+                         "-loop tadpoles, but without the Higgs "
+                         "self-energies of the same order" +
+                         settings_str);
+   }
+
+   return warnings;
+}
+
+void warn_about_inconsistent_settings(
+   const Spectrum_generator_settings& settings, const Higgs_loop_orders& orders)
+{
+   static std::mutex mutex;
+   static std::set<std::string> warned;
+
+   const std::scoped_lock lock(mutex);
+
+   for (const auto& w : get_inconsistency_warnings(settings, orders)) {
+      if (warned.insert(w).second) {
+         WARNING("Warning: " << w);
+      }
+   }
 }
 
 std::ostream& operator<<(std::ostream& ostr, const Spectrum_generator_settings& sgs)

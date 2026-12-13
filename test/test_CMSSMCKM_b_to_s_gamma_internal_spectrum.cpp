@@ -192,10 +192,14 @@ Block MSOFTIN
    CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
 
    const auto calculated_value = CMSSMCKM_b_to_s_gamma::calculate_b_to_s_gamma(model, qedqcd);
-   constexpr std::complex<double> C7NP  {-0.0053094128952261635,  -9.7025869191383121e-05};
-   constexpr std::complex<double> C7pNP {-0.00012366231966027145, -2.2598442848446435e-06};
-   constexpr std::complex<double> C8NP  {0.016490888662826098,     0.00030121451286620036};
-   constexpr std::complex<double> C8pNP {0.00038601398040478963,   7.0507444188070971e-06};
+   constexpr std::complex<double> C7NP{-0.0058681596577653122,
+                                       -0.00010723409152359268};
+   constexpr std::complex<double> C7pNP{-0.00013677116326001862,
+                                        -2.499343370534216e-06};
+   constexpr std::complex<double> C8NP{0.016490006178544854,
+                                       0.00030119713244785087};
+   constexpr std::complex<double> C8pNP{0.00038610253177226298,
+                                        7.0523319812493361e-06};
 
    TEST_COMPLEX_CLOSE_FRACTION(C7NP , calculated_value[0], 6e-5);
    TEST_COMPLEX_CLOSE_FRACTION(C7pNP, calculated_value[1], 6e-5);

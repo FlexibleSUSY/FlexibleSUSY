@@ -1,0 +1,11 @@
+# Conan 2 profile for the dependencies of FlexibleSUSY, used with
+#   conan install . --build=missing -pr:h ./conan_profile
+# It extends the default profile (conan profile detect) with
+# workarounds for packages from ConanCenter that don't build with
+# current compilers:
+include(default)
+
+[conf]
+# TSIL 1.45 uses old-style function pointers, which C23 (the default of
+# GCC >= 15) rejects
+tsil/*:tools.build:cflags=["-std=gnu17"]

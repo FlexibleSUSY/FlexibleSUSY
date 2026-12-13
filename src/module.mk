@@ -22,8 +22,13 @@ LIBFLEXI_SRC := \
 		$(DIR)/decays/flexibledecay_settings.cpp \
 		$(DIR)/decays/one_loop_decay_diagrams.cpp \
 		$(DIR)/decays/decay_corrections.cpp \
+		$(DIR)/decays/three_body_decays.cpp \
+		$(DIR)/decays/three_body_decays_FFFF.cpp \
+		$(DIR)/decays/three_body_decays_SFFS.cpp \
+		$(DIR)/decays/three_body_decays_SFFV.cpp \
 		$(DIR)/eta.cpp \
 		$(DIR)/factorial.cpp \
+		$(DIR)/divided_difference.cpp \
 		$(DIR)/ffv_loop_functions.cpp \
 		$(DIR)/global_thread_pool.cpp \
 		$(DIR)/gm2calc_interface.cpp \
@@ -92,12 +97,15 @@ LIBFLEXI_HDR := \
 		$(DIR)/cxx_qft/vertices.hpp \
 		$(DIR)/database.hpp \
 		$(DIR)/decays/decay.hpp \
+		$(DIR)/decays/decay_channel.hpp \
+		$(DIR)/decays/decay_table_row.hpp \
 		$(DIR)/decays/decay_amplitudes.hpp \
 		$(DIR)/decays/decay_functions.hpp \
 		$(DIR)/decays/flexibledecay_problems.hpp \
 		$(DIR)/decays/flexibledecay_settings.hpp \
 		$(DIR)/decays/one_loop_decay_diagrams.hpp \
 		$(DIR)/decays/decay_corrections.hpp \
+		$(DIR)/decays/three_body_decays.hpp \
 		$(wildcard $(DIR)/decays/specializations/*/*.inc) \
 		$(DIR)/derivative.hpp \
 		$(DIR)/eigen_utils.hpp \
@@ -107,6 +115,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/ew_input.hpp \
 		$(DIR)/ewsb_solver.hpp \
 		$(DIR)/factorial.hpp \
+		$(DIR)/divided_difference.hpp \
 		$(DIR)/ffv_loop_functions.hpp \
 		$(DIR)/fixed_point_iterator.hpp \
 		$(DIR)/for_each.hpp \
@@ -120,6 +129,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/gsl_vector.hpp \
 		$(DIR)/harmonic.hpp \
 		$(DIR)/horner.hpp \
+		$(DIR)/index_table.hpp \
 		$(DIR)/loop_corrections.hpp \
 		$(DIR)/if.hpp \
 		$(DIR)/initial_guesser.hpp \
@@ -173,6 +183,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/thread_pool.hpp \
 		$(DIR)/threshold_corrections.hpp \
 		$(DIR)/threshold_loop_functions.hpp \
+		$(DIR)/type_list.hpp \
 		$(DIR)/unitarity.hpp \
 		$(DIR)/which.hpp \
 		$(DIR)/wrappers.hpp \
@@ -200,14 +211,6 @@ LIBFLEXI_HDR += \
 		$(DIR)/two_scale_solver.hpp
 endif
 
-LIBFLEXI_SRC += \
-		$(DIR)/decays/experimental_constraints.cpp \
-		$(DIR)/decays/lilith_interface.cpp
-
-LIBFLEXI_HDR += \
-		$(DIR)/decays/experimental_constraints.hpp \
-		$(DIR)/decays/lilith_interface.hpp
-
 ifneq ($(findstring shooting,$(SOLVERS)),)
 LIBFLEXI_HDR += \
 		$(DIR)/shooting_solver.hpp
@@ -232,11 +235,16 @@ LIBFLEXI_HDR += \
 
 FUTI := $(DIR)/libfortran_utils
 
-$(DIR)/fortran_utils.hpp $(DIR)/fortran_utils.cpp : $(FUTI).a
-
 $(FUTI).a : $(FUTI).o
 	$(Q)$(MSG)
+	$(Q)rm -f $@
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(FUTI).o
+
+# configure puts the absolute path of the library into FUTILIBS, a
+# prerequisite of executables.  Make it an alias of the relative name,
+# so that make, including `make -n', sees that the executables are out
+# of date when the library is rebuilt.
+$(ABSBASEDIR)/$(FUTI).a : $(FUTI).a ;
 
 $(FUTI).o : $(FUTI).f90
 	$(Q)$(MSG)
@@ -288,11 +296,13 @@ LIBFLEXI_HDR += \
 
 COLLWRAP := $(LOOP_DIR)/libcollier_wrapper
 
-$(LOOP_HDR) $(LOOP_SRC) : $(COLLWRAP).a
-
 $(COLLWRAP).a : $(COLLWRAP).o
 	$(Q)$(MSG)
+	$(Q)rm -f $@
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(COLLWRAP).o
+
+# alias of the absolute path in LOOPFUNCLIBS (see FUTI above)
+$(ABSBASEDIR)/$(COLLWRAP).a : $(COLLWRAP).a ;
 
 $(COLLWRAP).o : $(COLLWRAP).f90
 	$(Q)$(MSG)
@@ -367,13 +377,7 @@ clean::         clean-$(MODNAME)
 
 distclean::     distclean-$(MODNAME)
 
-$(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(GSLFLAGS) $(EIGENFLAGS) $(BOOSTFLAGS) $(HIGGSTOOLSFLAGS) $(LILITHFLAGS) $(PYTHONFLAGS) $(SQLITEFLAGS) $(GM2CALCFLAGS) $(TSILFLAGS)
-
-# Lilith's root directory (LILITHFLAGS = -I<root>/lilith/c-api), from which
-# the Python module lilith is imported
-LILITH_DIR := $(patsubst -I%/lilith/c-api,%,$(filter -I%/lilith/c-api,$(LILITHFLAGS)))
-$(DIR)/decays/lilith_interface.d $(DIR)/decays/lilith_interface.o: \
-	CPPFLAGS += -DFLEXIBLESUSY_LILITH_DIR='"$(LILITH_DIR)"'
+$(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(GSLFLAGS) $(EIGENFLAGS) $(BOOSTFLAGS) $(SQLITEFLAGS) $(GM2CALCFLAGS) $(TSILFLAGS)
 
 ifneq (,$(findstring yes,$(ENABLE_LOOPTOOLS)$(ENABLE_FFLITE)))
 $(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(LOOPFUNCFLAGS)
@@ -382,12 +386,18 @@ endif
 ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIBFLEXI): $(LIBFLEXI_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(GSLLIBS) $(FLIBS) $(SQLITELIBS) $(GM2CALCLIBS) $(THREADLIBS)
 else
 $(LIBFLEXI): $(LIBFLEXI_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 
 ALLDEP += $(LIBFLEXI_DEP)
 ALLLIB += $(LIBFLEXI)
+
+# The Fortran libraries are only needed for linking (every link rule has
+# them as prerequisites), so they are compiled after the code generation.
+ALLLIB += $(filter %.a,$(LIBAUX))

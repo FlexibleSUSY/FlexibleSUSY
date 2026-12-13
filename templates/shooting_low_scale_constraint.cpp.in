@@ -16,8 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 #include "@ModelName@_shooting_low_scale_constraint.hpp"
 #include "@ModelName@_shooting_model.hpp"
 #include "@ModelName@_info.hpp"
@@ -160,6 +158,7 @@ void @ModelName@_low_scale_constraint<Shooting>::initialize()
 
    ckm = qedqcd.get_complex_ckm();
    pmns = qedqcd.get_complex_pmns();
+@restrictPMNSToReal@
    upQuarksDRbar.setZero();
    downQuarksDRbar.setZero();
    downLeptonsDRbar.setZero();

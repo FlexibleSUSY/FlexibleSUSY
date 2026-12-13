@@ -232,4 +232,60 @@ TestEquality[Parameters`GetRealTypeFromDimension[{2, 3, 2}],
 TestEquality[Parameters`GetRealTypeFromDimension[{5, 4, 3, 2}],
              CConversion`TensorType[CConversion`realScalarCType, 5, 4, 3, 2]];
 
+Print["testing FindPDGCodeProblems[] and FindGoldstonePDGCodeProblems[] ..."];
+
+(* {name, dimension, PDG codes, number of Goldstone bosons, self-conjugate} *)
+pdgMSSMLike = {
+    {VP , 1, {22}, 0, True},
+    {VWm, 1, {-24}, 0, False},
+    {hh , 2, {25, 35}, 0, True},
+    {Ah , 2, {0, 36}, 1, True},
+    {Hpm, 2, {0, -37}, 1, False},
+    {Chi, 4, {1000022, 1000023, 1000025, 1000035}, 0, True},
+    {Cha, 2, {-1000024, -1000037}, 0, False},
+    {Fe , 3, {11, 13, 15}, 0, False}
+};
+
+TestEquality[Parameters`FindPDGCodeProblems[pdgMSSMLike], {}];
+TestEquality[Parameters`FindPDGCodeProblems[{}], {}];
+
+(* physical state with code 0 *)
+TestEquality[Parameters`FindPDGCodeProblems[{{hh, 2, {25, 0}, 0, True}}],
+             {"physical state hh(2) has the PDG code 0"}];
+TestEquality[Parameters`FindPDGCodeProblems[{{Glu, 1, {0}, 0, True}}],
+             {"physical state Glu has the PDG code 0"}];
+
+(* Goldstone boson with non-zero code, e.g. one Goldstone too many in the model *)
+TestEquality[Parameters`FindPDGCodeProblems[{{Ah, 3, {0, 36, 37}, 2, True}}], {}];
+TestEquality[Parameters`FindGoldstonePDGCodeProblems[{{Ah, 3, {0, 36, 37}, 2, True}}],
+             {"Goldstone boson Ah(2) has the PDG code 36 instead of 0"}];
+TestEquality[Parameters`FindGoldstonePDGCodeProblems[{{Ah, 1, {36}, 1, True}}],
+             {"Goldstone boson Ah has the PDG code 36 instead of 0"}];
+TestEquality[Parameters`FindGoldstonePDGCodeProblems[pdgMSSMLike], {}];
+
+(* wrong number of codes *)
+TestEquality[Parameters`FindPDGCodeProblems[{{hh, 3, {25, 35}, 0, True}}],
+             {"the PDG codes of hh ({25, 35}) are not a list of 3 integers"}];
+TestEquality[Parameters`FindPDGCodeProblems[{{hh, 1, None, 0, True}}],
+             {"the PDG codes of hh (None) are not a list of 1 integers"}];
+
+(* duplicates within a multiplet and between multiplets *)
+TestEquality[Parameters`FindPDGCodeProblems[{{hh, 2, {25, 25}, 0, True}}],
+             {"PDG code 25 is used by hh(1), hh(2)"}];
+TestEquality[Parameters`FindPDGCodeProblems[{{hh, 2, {25, 35}, 0, True}, {S, 1, {35}, 0, True}}],
+             {"PDG code 35 is used by hh(2), S"}];
+
+(* antiparticles: a complex field with -c clashes with a self-conjugate one with c *)
+TestEquality[Parameters`FindPDGCodeProblems[{{hh, 1, {25}, 0, True}, {X, 1, {-25}, 0, False}}],
+             {"PDG code 25 is used by hh, antiparticle of X"}];
+(* ... but two self-conjugate fields with c and -c don't clash *)
+TestEquality[Parameters`FindPDGCodeProblems[{{hh, 1, {25}, 0, True}, {S, 1, {-25}, 0, True}}], {}];
+(* a complex field with c and another with -c clash both ways *)
+TestEquality[Parameters`FindPDGCodeProblems[{{X, 1, {9}, 0, False}, {Y, 1, {-9}, 0, False}}],
+             {"PDG code 9 is used by X, antiparticle of Y",
+              "PDG code -9 is used by antiparticle of X, Y"}];
+
+(* Goldstone codes 0 don't count as duplicates *)
+TestEquality[Parameters`FindPDGCodeProblems[{{Ah, 2, {0, 36}, 1, True}, {Hpm, 2, {0, 37}, 1, False}}], {}];
+
 PrintTestSummary[];

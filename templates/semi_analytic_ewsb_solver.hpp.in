@@ -63,6 +63,11 @@ public:
    void set_semi_analytic_solutions(@ModelName@_semi_analytic_solutions*);
 
    virtual int solve(@ModelName@_mass_eigenstates&) override;
+
+   /// returns the EWSB output parameters of the model
+   Eigen::ArrayXd get_ewsb_output_parameters(const @ModelName@_mass_eigenstates&) const;
+   /// sets the EWSB output parameters and evaluates the semi-analytic solutions
+   void set_ewsb_output_parameters(@ModelName@_mass_eigenstates&, const Eigen::ArrayXd&) const;
 private:
    static constexpr int number_of_ewsb_equations = @numberOfEWSBEquations@;
    using EWSB_vector_t = Eigen::Matrix<double,number_of_ewsb_equations,1>;

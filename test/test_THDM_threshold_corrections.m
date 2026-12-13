@@ -110,7 +110,7 @@ lamPhi = (lamPhi //. quarks) + (lamPhi //. leptons);
 
 Print["testing THDM threshold corrections[] ..."];
 
-Get["test/model_files/THDMIIMSSMBC/FlexibleSUSY.m.in"];
+Get["test/model_files/THDMIIMSSMBC3G/FlexibleSUSY.m.in"];
 
 renameRules = {
     AtauInput -> Atau,

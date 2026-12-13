@@ -59,6 +59,7 @@
 #include "decays/MSSM_decays.hpp"
 
 #include "decays/decay_amplitudes.hpp"
+#include "decays/flexibledecay_problems.hpp"
 #include "decays/flexibledecay_settings.hpp"
 #include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
@@ -68,6 +69,7 @@
 #include <Eigen/Core>
 
 #include <complex>
+#include <string>
 
 using namespace flexiblesusy;
 using namespace flexiblesusy::MSSM_cxx_diagrams;
@@ -250,5 +252,87 @@ BOOST_AUTO_TEST_CASE(test_ward_identity_F_to_F_gamma_and_F_g)
          std::abs(amp.form_factor_p_1) + std::abs(amp.form_factor_p_2), 0.);
       BOOST_TEST_MESSAGE("Ward violation: " << ward_violation_FFV(amp));
       BOOST_CHECK_SMALL(ward_violation_FFV(amp), 1e-8);
+   }
+}
+
+namespace
+{
+
+/// number of warnings about the Ward identity
+int count_ward_warnings(const FlexibleDecay_problems& problems,
+                        const std::string& process)
+{
+   int n = 0;
+   for (const auto& w : problems.get_warning_strings()) {
+      if (w.find("Ward identity violated") != std::string::npos &&
+          w.find(process) != std::string::npos) {
+         ++n;
+      }
+   }
+   return n;
+}
+
+} // anonymous namespace
+
+// a violated Ward identity is reported in the problems of the decays
+// (DCINFO), with the decay channel, not on the terminal
+BOOST_AUTO_TEST_CASE(test_ward_identity_warning_in_problems)
+{
+   Loop_library::set(-1);
+
+   MSSM_slha_io slha_io;
+   slha_io.read_from_file("model_files/MSSM/LesHouches.in.MSSM");
+
+   softsusy::QedQcd qedqcd;
+   Physical_input physical_input;
+   Spectrum_generator_settings settings;
+   MSSM_input_parameters input;
+   slha_io.fill(settings);
+   slha_io.fill(qedqcd);
+   slha_io.fill(physical_input);
+   slha_io.fill(input);
+
+   MSSM_spectrum_generator<Two_scale> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.run(qedqcd, input);
+   BOOST_REQUIRE(!spectrum_generator.get_problems().have_problem());
+
+   // tree-level EWSB and tree-level masses everywhere: the identity holds
+   MSSM_mass_eigenstates model = spectrum_generator.get_model();
+   model.solve_ewsb_tree_level();
+   model.calculate_DRbar_masses();
+   auto physical = model.get_physical();
+   physical.Mhh = model.get_Mhh();
+   model.set_physical(physical);
+
+   {
+      MSSM_decays decays(model, qedqcd, physical_input,
+                         FlexibleDecay_settings());
+      const context_base context{&model};
+      decays.get_partial_width<fields::hh, fields::VP, fields::VP>(context, {0},
+                                                                   {}, {});
+      BOOST_CHECK_EQUAL(
+         count_ward_warnings(decays.get_problems(), "hh(1) -> VP VP"), 0);
+   }
+
+   // an external Higgs mass different from the one in the couplings
+   // violates the identity
+   physical.Mhh(0) *= 1.5;
+   model.set_physical(physical);
+
+   {
+      MSSM_decays decays(model, qedqcd, physical_input,
+                         FlexibleDecay_settings());
+      const context_base context{&model};
+      const auto amp =
+         decays.calculate_amplitude<fields::hh, fields::VP, fields::VP>(
+            context, {0}, {}, {});
+      BOOST_TEST_MESSAGE(
+         "violation of the Ward identity: " << amp.ward_identity_violation());
+      BOOST_REQUIRE_GT(amp.ward_identity_violation(), 0.1);
+      decays.get_partial_width<fields::hh, fields::VP, fields::VP>(context, {0},
+                                                                   {}, {});
+      BOOST_CHECK_EQUAL(
+         count_ward_warnings(decays.get_problems(), "hh(1) -> VP VP"), 1);
    }
 }

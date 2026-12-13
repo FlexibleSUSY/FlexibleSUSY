@@ -10,6 +10,8 @@
 #include "fixed_point_iterator.hpp"
 #include "wrappers.hpp"
 
+#include <limits>
+
 using namespace flexiblesusy;
 
 typedef Eigen::Matrix<double,2,1> EV2_t;
@@ -139,4 +141,32 @@ BOOST_AUTO_TEST_CASE( test_perturbation )
 
    BOOST_TEST_MESSAGE("fixed point iterator used " << get_number_of_calls() << " calls");
    BOOST_CHECK(get_number_of_calls() < 6);
+}
+
+/**
+ * Update function with a finite first and a NaN second component.
+ * The relative convergence test treats NaN as equal to NaN, so
+ * the iteration must be stopped by the check for finite values.
+ */
+const auto partly_non_finite = [](const EV2_t& /* x */) -> EV2_t {
+   EV2_t f;
+   f << 1.0, std::numeric_limits<double>::quiet_NaN();
+   number_of_calls++;
+   return f;
+};
+
+BOOST_AUTO_TEST_CASE(test_partly_non_finite)
+{
+   EV2_t start;
+   start << 1, 1;
+   Fixed_point_iterator<2> fpi(
+      partly_non_finite, 100,
+      fixed_point_iterator::Convergence_tester_relative<2>(1.0e-4));
+
+   reset();
+
+   const int status = fpi.find_fixed_point(start);
+
+   BOOST_CHECK_EQUAL(status, EWSB_solver::FAIL);
+   BOOST_CHECK_EQUAL(get_number_of_calls(), 1);
 }

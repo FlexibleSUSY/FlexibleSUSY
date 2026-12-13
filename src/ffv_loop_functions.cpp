@@ -17,9 +17,12 @@
 // ====================================================================
 
 #include "ffv_loop_functions.hpp"
+#include "divided_difference.hpp"
 #include "numerics2.hpp"
 #include "wrappers.hpp"
+#include <array>
 #include <cmath>
+#include <cstddef>
 
 namespace flexiblesusy {
 namespace ffv_loop_functions {
@@ -32,9 +35,137 @@ namespace one_loop {
 * These are FA(), FB() as specified in arXiv:0808.1819
 */
 
+namespace
+{
+
+/**
+ * Taylor series around r = 1 of the functions below whose closed forms
+ * have numerators ~ (1 - r)^n and lose digits for r -> 1 (relative
+ * error 1e-16/(1 - r)^n); generated with sympy, see
+ * flexiblesusy-tools/loopfunctions/ffv_series.py (relative error of the
+ * truncated series below 1e-18 for |r - 1| <= 0.2)
+ */
+// clang-format off
+// FA: series to y^24, max rel. error 1.6e-22 for |y| <= 0.2
+constexpr std::array<double, 25> fa_series = {
+    1.5000000000000000e+00, -2.9999999999999999e-01,  1.0000000000000001e-01,
+   -4.2857142857142858e-02,  2.1428571428571429e-02, -1.1904761904761904e-02,
+    7.1428571428571426e-03, -4.5454545454545452e-03,  3.0303030303030303e-03,
+   -2.0979020979020979e-03,  1.4985014985014985e-03, -1.0989010989010989e-03,
+    8.2417582417582418e-04, -6.3025210084033617e-04,  4.9019607843137254e-04,
+   -3.8699690402476783e-04,  3.0959752321981426e-04, -2.5062656641604010e-04,
+    2.0505809979494191e-04, -1.6939582156973461e-04,  1.4116318464144550e-04,
+   -1.1857707509881423e-04,  1.0033444816053512e-04, -8.5470085470085470e-05,
+    7.3260073260073260e-05
+};
+// FD: series to y^24, max rel. error 3.4e-19 for |y| <= 0.2
+constexpr std::array<double, 25> fd_series = {
+   -4.5000000000000000e+00,  3.2999999999999998e+00, -2.6000000000000001e+00,
+    2.1428571428571428e+00, -1.8214285714285714e+00,  1.5833333333333333e+00,
+   -1.3999999999999999e+00,  1.2545454545454546e+00, -1.1363636363636365e+00,
+    1.0384615384615385e+00, -9.5604395604395609e-01,  8.8571428571428568e-01,
+   -8.2499999999999996e-01,  7.7205882352941180e-01, -7.2549019607843135e-01,
+    6.8421052631578949e-01, -6.4736842105263159e-01,  6.1428571428571432e-01,
+   -5.8441558441558439e-01,  5.5731225296442688e-01, -5.3260869565217395e-01,
+    5.1000000000000001e-01, -4.8923076923076925e-01,  4.7008547008547008e-01,
+   -4.5238095238095238e-01
+};
+// FH: series to y^24, max rel. error 2.2e-21 for |y| <= 0.2
+constexpr std::array<double, 25> fh_series = {
+    1.2000000000000000e+01, -3.6000000000000001e+00,  1.6000000000000001e+00,
+   -8.5714285714285710e-01,  5.1428571428571423e-01, -3.3333333333333331e-01,
+    2.2857142857142856e-01, -1.6363636363636364e-01,  1.2121212121212122e-01,
+   -9.2307692307692313e-02,  7.1928071928071935e-02, -5.7142857142857141e-02,
+    4.6153846153846156e-02, -3.7815126050420166e-02,  3.1372549019607843e-02,
+   -2.6315789473684209e-02,  2.2291021671826627e-02, -1.9047619047619049e-02,
+    1.6404647983595352e-02, -1.4229249011857707e-02,  1.2422360248447204e-02,
+   -1.0909090909090910e-02,  9.6321070234113709e-03, -8.5470085470085479e-03,
+    7.6190476190476190e-03
+};
+// FI: series to y^24, max rel. error 1.1e-20 for |y| <= 0.2
+constexpr std::array<double, 25> fi_series = {
+    5.0000000000000000e-01, -1.6666666666666666e-01,  8.3333333333333329e-02,
+   -5.0000000000000003e-02,  3.3333333333333333e-02, -2.3809523809523808e-02,
+    1.7857142857142856e-02, -1.3888888888888888e-02,  1.1111111111111112e-02,
+   -9.0909090909090905e-03,  7.5757575757575760e-03, -6.4102564102564100e-03,
+    5.4945054945054949e-03, -4.7619047619047623e-03,  4.1666666666666666e-03,
+   -3.6764705882352941e-03,  3.2679738562091504e-03, -2.9239766081871343e-03,
+    2.6315789473684210e-03, -2.3809523809523812e-03,  2.1645021645021645e-03,
+   -1.9762845849802370e-03,  1.8115942028985507e-03, -1.6666666666666668e-03,
+    1.5384615384615385e-03
+};
+// FJ: series to y^24, max rel. error 5.7e-22 for |y| <= 0.2
+constexpr std::array<double, 25> fj_series = {
+    5.0000000000000000e+00, -1.1000000000000001e+00,  4.0000000000000002e-01,
+   -1.8571428571428572e-01,  1.0000000000000001e-01, -5.9523809523809521e-02,
+    3.8095238095238099e-02, -2.5757575757575757e-02,  1.8181818181818181e-02,
+   -1.3286713286713287e-02,  9.9900099900099900e-03, -7.6923076923076927e-03,
+    6.0439560439560442e-03, -4.8319327731092439e-03,  3.9215686274509803e-03,
+   -3.2249742002063981e-03,  2.6831785345717233e-03, -2.2556390977443610e-03,
+    1.9138755980861245e-03, -1.6374929418407679e-03,  1.4116318464144550e-03,
+   -1.2252964426877470e-03,  1.0702341137123746e-03, -9.4017094017094017e-04,
+    8.3028083028083028e-04
+};
+// FK: series to y^24, max rel. error 1.2e-21 for |y| <= 0.2
+constexpr std::array<double, 25> fk_series = {
+    6.6666666666666663e-01, -1.6666666666666666e-01,  6.6666666666666666e-02,
+   -3.3333333333333333e-02,  1.9047619047619049e-02, -1.1904761904761904e-02,
+    7.9365079365079361e-03, -5.5555555555555558e-03,  4.0404040404040404e-03,
+   -3.0303030303030303e-03,  2.3310023310023310e-03, -1.8315018315018315e-03,
+    1.4652014652014652e-03, -1.1904761904761906e-03,  9.8039215686274508e-04,
+   -8.1699346405228761e-04,  6.8799449604403163e-04, -5.8479532163742691e-04,
+    5.0125313283208019e-04, -4.3290043290043290e-04,  3.7643515904385469e-04,
+   -3.2938076416337287e-04,  2.8985507246376811e-04, -2.5641025641025641e-04,
+    2.2792022792022791e-04
+};
+// FL: series to y^24, max rel. error 1.7e-19 for |y| <= 0.2
+constexpr std::array<double, 25> fl_series = {
+    1.0500000000000000e+01, -6.2999999999999998e+00,  4.4000000000000004e+00,
+   -3.3428571428571430e+00,  2.6785714285714284e+00, -2.2261904761904763e+00,
+    1.8999999999999999e+00, -1.6545454545454545e+00,  1.4636363636363636e+00,
+   -1.3111888111888113e+00,  1.1868131868131868e+00, -1.0835164835164834e+00,
+    9.9642857142857144e-01, -9.2205882352941182e-01,  8.5784313725490191e-01,
+   -8.0185758513931893e-01,  7.5263157894736843e-01, -7.0902255639097744e-01,
+    6.7012987012987013e-01, -6.3523433088650483e-01,  6.0375494071146241e-01,
+   -5.7521739130434779e-01,  5.4923076923076919e-01, -5.2547008547008545e-01,
+    5.0366300366300365e-01
+};
+// FM: series to y^24, max rel. error 2.1e-20 for |y| <= 0.2
+constexpr std::array<double, 25> fm_series = {
+    1.5000000000000000e+00, -6.9999999999999996e-01,  4.0000000000000002e-01,
+   -2.5714285714285712e-01,  1.7857142857142858e-01, -1.3095238095238096e-01,
+    1.0000000000000001e-01, -7.8787878787878782e-02,  6.3636363636363630e-02,
+   -5.2447552447552448e-02,  4.3956043956043959e-02, -3.7362637362637362e-02,
+    3.2142857142857140e-02, -2.7941176470588237e-02,  2.4509803921568627e-02,
+   -2.1671826625386997e-02,  1.9298245614035089e-02, -1.7293233082706767e-02,
+    1.5584415584415584e-02, -1.4116318464144552e-02,  1.2845849802371542e-02,
+   -1.1739130434782608e-02,  1.0769230769230769e-02, -9.9145299145299154e-03,
+    9.1575091575091579e-03
+};
+// clang-format on
+
+/// maximal |r - 1| for which the series are used
+constexpr double series_range = 0.2;
+
+template <std::size_t N>
+double taylor_series(const std::array<double, N>& c, double y) noexcept
+{
+   double res = 0.;
+   for (std::size_t i = N; i > 0; --i) {
+      res = res * y + c[i - 1];
+   }
+   return res;
+}
+
+} // anonymous namespace
+
 // function from eq. 15 of hep-ph/9510309
 double FA(double r)
 {
+   if (std::abs(r - 1.0) < series_range) {
+      return taylor_series(fa_series, r - 1.0);
+   }
+
    if (is_zero(1.0 - r)) {
       return 1.5;
    } else if (is_zero(r)) {
@@ -112,6 +243,10 @@ double FC(double r)
 // function from eq. 17 of hep-ph/9510309
 double FD(double r)
 {
+   if (std::abs(r - 1.0) < series_range) {
+      return taylor_series(fd_series, r - 1.0);
+   }
+
    if (std::isinf(r)) {
       return 0.0;
    } else if (is_zero(1.0 - r)) {
@@ -183,25 +318,40 @@ double FF(double r)
 }
 
 //  One loop function for the form factor F1 which is the coefficient
-//  of ubar(pp,mj) \gamma^\mu u(p,mi), for the FFV_VVF contribution.
+//  of ubar(pp,mj) \gamma^\mu u(p,mi), for the FFV_VVF contribution:
+//  the photon monopole of the vector-vector-fermion diagram in Feynman
+//  gauge (r = mF^2/mV^2).  The monopoles of the diagrams with a would-be
+//  Goldstone boson are in FA (FFV_SSF) and FO (FFV_VSF, FFV_SVF); for
+//  a neutral fermion in a W loop the sum is the F_gamma(r) of Inami, Lim.
+//  FH = 4 OneLoopFunctionH of meta/AMuon/Analytic_Loop_Functions.m (the
+//  analytic loop functions of the vector diagrams, #216), which confirms
+//  its form; the factor 4 belongs to the 1/18 in FFV_VVF.  Both the form
+//  and the normalization were also checked against the q^2 slope of the
+//  diagram calculated with FeynArts/FormCalc.
 double FH(double r)
 {
-   if (is_zero(r)) {
-      return 41.0;
-   } else if (is_zero(1.0 - r)){
-      return 27.0;
-   } else {
-      return (41.0 - 207.0 * r + 279.0 * r * r - 113.0 * r * r * r + 6.0 * r * r * (-15.0 + 13.0 * r)
-              * std::log(r)) / Power4(1.0 - r);
-      //return (5.0 - 27.0 * r + 27.0 * r * r - 5.0 * r * r * r + 6.0 * (r - 3.0) * r * r * std::log(r)) /
-      //        Power4(1.0 - r);
+   if (std::abs(r - 1.0) < series_range) {
+      return taylor_series(fh_series, r - 1.0);
    }
+
+   if (is_zero(r)) {
+      return 20.0;
+   }
+
+   return 4.0 *
+          (5.0 - 27.0 * r + 27.0 * r * r - 5.0 * r * r * r +
+           6.0 * (r - 3.0) * r * r * std::log(r)) /
+          Power4(1.0 - r);
 }
 
 //  One loop function for the form factor F1 which is the coefficient
 //  of ubar(pp,mj) \gamma^\mu u(p,mi), for the FFV_VVF contribution.
 double FI(double r)
 {
+   if (std::abs(r - 1.0) < series_range) {
+      return taylor_series(fi_series, r - 1.0);
+   }
+
    if (is_zero(r)) {
       return 1.0;
    } else if (is_zero(1.0 - r)){
@@ -214,6 +364,10 @@ double FI(double r)
 // function from eq. 78 of hep-ph/2104.03691
 double FJ(double r)
 {
+   if (std::abs(r - 1.0) < series_range) {
+      return taylor_series(fj_series, r - 1.0);
+   }
+
    if (is_zero(r)) {
       return 7.0;
    } else if (is_zero(1.0 - r)){
@@ -227,6 +381,10 @@ double FJ(double r)
 // function from eq. 79 of hep-ph/2104.03691
 double FK(double r)
 {
+   if (std::abs(r - 1.0) < series_range) {
+      return taylor_series(fk_series, r - 1.0);
+   }
+
    if (is_zero(r)) {
       return 1.0;
    } else if (is_zero(1.0 - r)){
@@ -240,6 +398,10 @@ double FK(double r)
 //  of ubar(pp,mj) \gamma^\mu u(p,mi), for the FFV_FFV contribution.
 double FL(double r)
 {
+   if (std::abs(r - 1.0) < series_range) {
+      return taylor_series(fl_series, r - 1.0);
+   }
+
    if (is_zero(1.0 - r)){
       return 10.5;
    } else if (std::isinf(r)) {
@@ -253,6 +415,10 @@ double FL(double r)
 // function from eq. 80 of hep-ph/2104.03691
 double FM(double r)
 {
+   if (std::abs(r - 1.0) < series_range) {
+      return taylor_series(fm_series, r - 1.0);
+   }
+
    if (is_zero(r)) {
       return 4.0;
    } else if (is_zero(1.0 - r)){
@@ -268,6 +434,16 @@ double FM(double r)
 // function from eq. 81 of hep-ph/2104.03691
 double FN(double r, double s)
 {
+   // FN = s (g[1, r, r, s] - h[1, r, s]) with the divided differences of
+   // g(x) = x log x and h(x) = log x, numerically stable when r, s and 1
+   // are (nearly) equal
+   if (r > 0. && s > 0.) {
+      return s * (divided_difference(Log_kernel::x_log_x,
+                                     std::array<double, 4>{1., r, r, s}) -
+                  divided_difference(Log_kernel::log_x,
+                                     std::array<double, 3>{1., r, s}));
+   }
+
    if (is_zero(r - s)) {
       if (is_zero(r)) {
          return 1.0 / 2.0;
@@ -280,6 +456,36 @@ double FN(double r, double s)
       return s * (r * Power2(r - s) * std::log(r) + (r - 1.0) * ((r - s) * (s - 1.0) - (r - 1.0)
                               * r * std::log(r/s))) / Power2(1.0 - r) / Power2(r - s) / (s - 1.0);
    }
+}
+
+/**
+ * One loop function for the form factor F1 (photon monopole) of the
+ * FFV_VSF and FFV_SVF contributions, where the photon is emitted from
+ * the vector-scalar-photon vertex,
+ *
+ *    FO(x, w) = 12 Int_simplex a b / (a + b w + c x)^2
+ *             = -6 (u^2 log u)[1, 1, w, w, x]
+ *
+ * with x = mF^2/mV^2, w = mS^2/mV^2 and the divided difference of
+ * u^2 log u, which is numerically stable for (nearly) equal arguments.
+ * FO(x, 1) = (1 - 6x + 3x^2 + 2x^3 - 6x^2 log x)/(1 - x)^4, FO(1, 1) = 1/2.
+ */
+double FO(double x, double w)
+{
+   if (x > 0. && w > 0.) {
+      return -6. * divided_difference(Log_kernel::x2_log_x,
+                                      std::array<double, 5>{1., 1., w, w, x});
+   }
+
+   if (is_zero(x) && w > 0.) {
+      // limit x -> 0
+      if (is_zero(w - 1.)) {
+         return 1.;
+      }
+      return 6. * ((1. + w) * std::log(w) - 2. * (w - 1.)) / Power3(w - 1.);
+   }
+
+   return 0.;
 }
 
 } // namespace one_loop

@@ -20,6 +20,7 @@
 #define GSL_MULTIMIN_FMINIMIZER_H
 
 #include "gsl_vector.hpp"
+#include <gsl/gsl_errno.h>
 #include <gsl/gsl_multimin.h>
 
 namespace flexiblesusy {
@@ -47,6 +48,7 @@ public:
 
 private:
    gsl_multimin_fminimizer* solver = nullptr;
+   int set_status{GSL_SUCCESS}; ///< status of the initialization
 };
 
 } // namespace flexiblesusy

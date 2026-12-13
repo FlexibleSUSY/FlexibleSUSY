@@ -119,7 +119,7 @@ Eigen::ArrayXd QedQcd::get() const
    Eigen::ArrayXd y(a.size() + mf.size());
    y(0) = a(0);
    y(1) = a(1);
-   for (int i = 0; i < mf.size(); i++) {
+   for (Eigen::Index i = 0; i < mf.size(); i++) {
       y(i + 2) = mf(i);
    }
    return y;
@@ -129,7 +129,7 @@ void QedQcd::set(const Eigen::ArrayXd& y)
 {
    a(0) = y(0);
    a(1) = y(1);
-   for (int i = 0; i < mf.size(); i++) {
+   for (Eigen::Index i = 0; i < mf.size(); i++) {
       mf(i) = y(i + 2);
    }
 }
@@ -140,7 +140,7 @@ Eigen::ArrayXd QedQcd::beta() const
    dydx(0) = qedBeta();
    dydx(1) = qcdBeta();
    const auto y = massBeta();
-   for (int i = 0; i < y.size(); i++) {
+   for (Eigen::Index i = 0; i < y.size(); i++) {
       dydx(i + 2) = y(i);
    }
    return dydx;
@@ -361,7 +361,7 @@ Eigen::Array<double,9,1> QedQcd::massBeta() const {
 
   // switch off relevant beta functions
   if (get_thresholds() > 0) {
-     for(int i = 0; i < x.size(); i++) {
+     for (Eigen::Index i = 0; i < x.size(); i++) {
         if (get_scale() < mf(i)) {
            x(i) = 0.0;
         }

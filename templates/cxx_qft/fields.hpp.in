@@ -26,9 +26,11 @@
 #ifndef @ModelName@_CXXQFT_FIELDS_H
 #define @ModelName@_CXXQFT_FIELDS_H
 
-#include <boost/hana/tuple.hpp>
+#include <array>
 
 #include "cxx_qft/fields.hpp"
+#include "multiindex.hpp"
+#include "type_list.hpp"
 
 namespace flexiblesusy {
 namespace @ModelName@_cxx_diagrams::fields {
@@ -41,14 +43,6 @@ using cxx_diagrams::fields::bar;
 @CXXDiagrams_Fields@
 
 } // namespace @ModelName@_cxx_diagrams::fields
-
-namespace cxx_diagrams::fields {
-
-@CXXDiagrams_realFields@
-
-@defineFieldTraits@
-
-} // namespace cxx_diagrams::fields
 
 } // namespace flexiblesusy
 

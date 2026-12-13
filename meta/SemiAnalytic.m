@@ -173,7 +173,10 @@ IsBasisParameterSetting[setting_, solutions_List] :=
                         allBasisParameters] =!= {}
           ];
 
-RemoveUnusedSettings[constraints_List] := Select[constraints, IsSemiAnalyticSetting];
+(* keeps the settings of semi-analytic parameters, and the temporary
+   settings, which the boundary conditions may use *)
+RemoveUnusedSettings[constraints_List] :=
+    Select[constraints, (IsSemiAnalyticSetting[#] || MatchQ[#, {FlexibleSUSY`FSTemporary[_], _}])&];
 
 IsBoundaryConstraint[constraint_] :=
     Module[{sortedPars, fixedPars},
@@ -276,7 +279,8 @@ GetBoundaryValueFromSetting[par_, value_] :=
                                           Part[rhs, Sequence @@ (Symbol[#]& /@ indices)]],
                                      Evaluate[Sequence @@ (Inner[Function[{idx, bound}, {Symbol[idx], bound}],
                                                                  indices, dims, List])]]];,
-              (* @todo distinguish length 1 vectors from scalars? *)
+              (* scalars, and vectors of length 1, which
+                 Parameters`GetParameterDimensions treats as scalars *)
               result = {Rule[lhs, rhs]};
              ];
            result
@@ -310,7 +314,6 @@ GetBoundaryValueSubstitutions[settings_List] :=
                       {_, _},
                       rules = GetBoundaryValueFromSetting[noTemp[[i,1]], noTemp[[i,2]]];
                       finalRules = Last[(finalRules = Utils`AppendOrReplaceInList[finalRules, #, test])& /@ rules];,
-                      (* @todo intermediate boundary values can be added to a list of extra parameters *)
                       _?IsImplicitConstraint,
                       fixedPars = Select[Constraint`FindFixedParametersFromConstraint[{noTemp[[i]]}], IsSemiAnalyticParameter];
                       finalRules = Last[(finalRules = Utils`AppendOrReplaceInList[finalRules, Rule[#[[1]], #[[2]]], test])&
@@ -334,7 +337,11 @@ SumOverElements[par_] :=
            result
           ];
 
-(* @todo handle cases like TYu = Yu *)
+(* Splits a monomial into a coefficient, built from numbers and
+   dimensionless parameters, and a term, built from the dimensionful
+   boundary values.  A monomial without a dimensionful factor (e.g. from
+   a dimensionally inconsistent setting such as {T[Yu], Yu}) has no term
+   (Null) and is rejected by GetSolutionBasis. *)
 GetCoefficientAndTerm[monomial_?NumericQ, dimZeroPars_List] := {monomial, Null};
 
 GetCoefficientAndTerm[monomial_Times, dimZeroPars_List] :=
@@ -388,7 +395,9 @@ GetSolutionBasis[pars_List, subs_List, addConjugateTerms_:False] :=
                   If[term =!= Null,
                      basis = Append[basis, term];,
                      Print["Error: cannot interpret settings for parameters ", InputForm[pars]];
-                     Print["   because a boundary value cannot be determined."];
+                     Print["   because a boundary value cannot be determined for the term ",
+                           InputForm[monomials[[i]]], "."];
+                     Print["   Each term must contain a dimensionful boundary value."];
                      Quit[1];
                     ];
                  ];
@@ -482,7 +491,7 @@ GetSemiAnalyticSolutions[settings_List] :=
             diracPars = {}, diracBCs = {}, diracSolns = {}, scalarMasses = {},
             scalarMassesBCs = {}, scalarMassesSolns = {}, softBilinears = {},
             softBilinearsBCs = {}, softBilinearsSolns = {}, softLinears = {},
-            softLinearBCs = {}, softLinearSolns = {}, result = {}},
+            softLinearsBCs = {}, softLinearsSolns = {}, result = {}},
 
            boundaryValSubs = GetBoundaryValueSubstitutions[settings];
 
@@ -681,10 +690,12 @@ ReplaceImplicitConstraints[settings_List] :=
 
 ApplySemiAnalyticBoundaryConditions[settings_List, solutions_List, modelPrefix_String:"model."] :=
     Module[{noMacros, boundaryValues, parameters, i,
-            setBoundaryValues = "", result = ""},
+            setTemporarily, setBoundaryValues = "", result = ""},
            (* replace implicit constraints with placeholder values *)
            noMacros = ReplaceImplicitConstraints[settings];
-           (* @todo handle temporary settings properly *)
+           (* temporary settings are applied first, as in the constraint,
+              so that the boundary values below see the temporary values *)
+           setTemporarily = Constraint`SetTemporarily[noMacros, modelPrefix, "&model"];
            noMacros = DeleteCases[noMacros, {FlexibleSUSY`FSTemporary[_], _}];
            boundaryValues = GetBoundaryValueParameters[solutions];
            parameters = Select[Parameters`FindAllParameters[#[[2]]& /@ noMacros], !MemberQ[boundaryValues, #]&];
@@ -696,11 +707,12 @@ ApplySemiAnalyticBoundaryConditions[settings_List, solutions_List, modelPrefix_S
            setBoundaryValues = ("const auto " <> CConversion`ToValidCSymbolString[#]
                                 <> " = BOUNDARYVALUE(" <> CConversion`ToValidCSymbolString[#] <> ");\n")& /@ boundaryValues;
            (result = result <> ApplySettingLocally[#, modelPrefix])& /@ noMacros;
+           If[setTemporarily =!= "", setTemporarily <> "\n\n", ""] <>
            Parameters`CreateLocalConstRefs[parameters] <> StringJoin[setBoundaryValues] <> result
           ];
 
 ReplacePreprocessorMacros[expr_String, solutions_List] :=
-    Module[{boundaryValues, coeffs, semiAnalyticPars},
+    Module[{boundaryValues, coeffs, semiAnalyticPars, macroRules},
            boundaryValues = CreateBoundaryValue /@ (GetBoundaryValueParameters[solutions]);
            coeffs = Flatten[CreateCoefficients /@ solutions];
            semiAnalyticPars = Join[boundaryValues, coeffs];
@@ -741,7 +753,7 @@ GetSubstitutionsWithIndices[{parameter_, replacement_}, basisPars_, coeffs_] :=
           ];
 
 GetSemiAnalyticEWSBSubstitutions[solution_SemiAnalyticSolution] :=
-    Module[{parameter, basisRules, basisPars, coeffs, replacement, result},
+    Module[{parameter, basisRules, basisPars, coeffs, replacement, result, dim},
            parameter = GetName[solution];
            dim = Parameters`GetParameterDimensions[parameter];
            basisRules = Rule[#, GetBoundaryValueParameterSymbol[#]]& /@ (GetBoundaryValueParameters[solution]);
@@ -800,7 +812,7 @@ HaveEquivalentZeroSet[monomialOne_, monomialTwo_] :=
 RemoveConjugates[expr_] := expr //. (Conjugate | SARAH`Conj | Susyno`LieGroups`conj)[p_] :> p;
 
 GetTrialInputsForSubset[monomials_List, defaultSettings_List] :=
-    Module[{i, j, nEq, pars, equivalentRealTerms, realValues, complexValues, trialValues, evaluateSettings},
+    Module[{i, j, nEq, pars, equivalentRealTerms, realValues, complexValues, trialValues, evaluateSettings, incr},
            pars = DeleteDuplicates[Flatten[GetParametersIncludingIndices /@ monomials]];
            incr = 1 / Length[pars];
            equivalentRealTerms = Gather[monomials, RemoveConjugates[#1] === RemoveConjugates[#2]&];
@@ -982,7 +994,7 @@ ExpandSemiAnalyticSolutions[solutions_List] :=
     ExpandSemiAnalyticSolution /@ solutions;
 
 GetSemiAnalyticParameterSubstitutions[solutions_List] :=
-    Module[{boundaryValues, expanded},
+    Module[{boundaryValues, expanded, boundaryValueRules},
            boundaryValueRules = Rule[#, GetBoundaryValueParameterSymbol[#]]& /@ (GetBoundaryValueParameters[solutions]);
            expanded = ExpandSemiAnalyticSolutions[solutions];
            {#[[1]], Parameters`ReplaceAllRespectingSARAHHeads[#[[2]], boundaryValueRules]}& /@ expanded
@@ -1041,7 +1053,7 @@ SaveBoundaryValueParameters[solutions_List] :=
           ];
 
 SetBoundaryValueParameterFromModel[parameter_] :=
-    Module[{parStr = CConversion`ToValidCSymbolString[parameter], value},
+    Module[{parStr = CConversion`ToValidCSymbolString[parameter], macro, value},
            Which[Parameters`IsModelParameter[parameter],
                  macro = "MODELPARAMETER",
                  Parameters`IsInputParameter[parameter],

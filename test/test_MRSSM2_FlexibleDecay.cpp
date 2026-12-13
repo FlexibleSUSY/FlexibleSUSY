@@ -725,7 +725,7 @@ Block IMVCKM Q= 1.00000000E+03
    // without 2-loop QCD corrections to squark loop
    // BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVP(&m, 0), 8.3519576334971031e-06, 4e-11);
    // with 2-loop QCD corrections to squark loop
-   BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVP(&m, 0), 1.1323516625659973e-05, 4e-11);
+   BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVP(&m, 0), 1.1285484768171132e-05, 4e-11);
    // h -> gamma Z
    BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVZ(&m, 0), 7.8704345707650875e-06, 5e-11);
 
@@ -820,6 +820,30 @@ Block IMVCKM Q= 1.00000000E+03
                               std::abs(sff_p.form_factor_right),
                            0.);
       }
+   }
+
+   // sgluon -> gluino anti-gluino at tree level (issue #260), with a
+   // lighter gluino so that both channels are open; vertices g3 f^{abc}
+   // (scalar: L = R = i g3, pseudoscalar: L = -R = g3), colour factor
+   // f^2/8 = 3
+   {
+      auto m_light_glu = m;
+      auto phys = m_light_glu.get_physical();
+      phys.MGlu = 500.;
+      m_light_glu.set_physical(phys);
+
+      const double g3 = m_light_glu.get_g3();
+      const double mphiO = phys.MphiO;
+      const double msigmaO = phys.MsigmaO;
+      const double beta_phiO = std::sqrt(1. - Sqr(2. * phys.MGlu / mphiO));
+      const double beta_sigmaO = std::sqrt(1. - Sqr(2. * phys.MGlu / msigmaO));
+
+      BOOST_CHECK_CLOSE_FRACTION(
+         decays_without_HO.partial_width_phiO_to_barGluGlu(&m_light_glu),
+         3. * Sqr(g3) * mphiO * Cube(beta_phiO) / (8. * Pi), 1e-14);
+      BOOST_CHECK_CLOSE_FRACTION(
+         decays_without_HO.partial_width_sigmaO_to_barGluGlu(&m_light_glu),
+         3. * Sqr(g3) * msigmaO * beta_sigmaO / (8. * Pi), 1e-14);
    }
 }
 

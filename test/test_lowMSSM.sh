@@ -8,7 +8,8 @@
 BASEDIR=$(dirname $0)
 UTILSDIR=${BASEDIR}/../utils
 
-mssm_input="$BASEDIR/../model_files/CMSSM/LesHouches.in.CMSSM"
+mssm_input_orig="$BASEDIR/../model_files/CMSSM/LesHouches.in.CMSSM"
+mssm_input="$BASEDIR/test_lowMSSM_CMSSM.in.spc"
 mssm_output="$BASEDIR/test_lowMSSM_CMSSM.out.spc"
 lowmssm_input="$BASEDIR/test_lowMSSM_lowMSSM.in.spc"
 lowmssm_output="$BASEDIR/test_lowMSSM_lowMSSM.out.spc"
@@ -16,7 +17,7 @@ rel_error="1.7e-2"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd=`command -v numdiff`
+numdiff_cmd="$UTILSDIR/numdiff.sh"
 mssm_exe="$BASEDIR/../models/CMSSM/run_CMSSM.x"
 lowmssm_exe="$BASEDIR/../models/lowMSSM/run_lowMSSM.x"
 
@@ -26,10 +27,6 @@ if [ -z "$sed_cmd" ]; then
 fi
 if [ -z "$awk_cmd" ]; then
     echo "Error: awk command not found"
-    exit 1
-fi
-if [ -z "$numdiff_cmd" ]; then
-    echo "Error: numdiff command not found"
     exit 1
 fi
 if test ! -x "$mssm_exe"; then
@@ -69,8 +66,21 @@ remove_mixing_matrix_blocks() {
         | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=CHARGEMIX \
         | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=USQMIX \
         | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=SNUMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UELMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UERMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UDLMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UDRMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UULMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UURMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=FlexibleDecay \
         | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=FlexibleSUSYOutput -v entry=0
 }
+
+# switch off the decays: they aren't compared, and they switch on the
+# SM pole masses (FlexibleSUSY[3]) in the CMSSM output only
+{ $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=FlexibleDecay < $mssm_input_orig
+  printf "Block FlexibleDecay\n    0   0   # calculate decays\n"
+} > $mssm_input
 
 # generate CMSSM point
 echo -n "running CMSSM point ... "

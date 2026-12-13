@@ -28,11 +28,6 @@
 #include <array>
 #include <algorithm>
 
-#include <boost/mpl/erase.hpp>
-#include <boost/mpl/fold.hpp>
-#include <boost/mpl/joint_view.hpp>
-#include <boost/mpl/vector.hpp>
-
 namespace flexiblesusy {
 namespace cxx_diagrams {
 

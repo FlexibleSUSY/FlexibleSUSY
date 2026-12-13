@@ -21,10 +21,10 @@
 
 #include <boost/test/unit_test.hpp>
 #include <boost/test/data/test_case.hpp>
-#include <boost/fusion/include/boost_array.hpp>
-#include <boost/fusion/include/make_fused.hpp>
 #include <functional>
+#include <tuple>
 #include <typeinfo>
+#include <utility>
 
 #include "test_cxxdiagrams_vertices.hpp"
 #include "random_SM_dataset.hpp"
@@ -52,24 +52,31 @@ namespace detail
 @CXXDiagrams_VertexDefinitions@
 }
 
+/// returns a function that calls f with the elements of a tuple as arguments
+template<class F>
+auto make_fused(F f)
+{
+	return [f](const auto& args) {
+		return std::apply(
+			[f](const auto&... a) { return std::invoke(f, a...); }, args);
+	};
+}
+
 template<class ...Fields> class FSVertexWrapper
 {
 public:
-	using index_bounds = typename Vertex<Fields...>::index_bounds;
+	static constexpr auto index_bounds = Vertex<Fields...>::index_bounds;
 	using indices_type = typename Vertex<Fields...>::indices_type;
 	using vertex_type = typename Vertex<Fields...>::vertex_type;
 private:
-	using boost_indices_type = boost::array<int,
-		std::tuple_size_v<indices_type>
-	>;
 	using model_type = SM_mass_eigenstates;
 	
 	template<class Sequence>
 	static vertex_type evaluate_impl( Sequence &&model_and_indices );
 public:
 	template<int FieldIndex>
-	static typename field_indices<typename boost::mpl::at_c<
-		boost::mpl::vector<Fields...>, FieldIndex>::type>::type
+	static typename field_indices<
+		std::tuple_element_t<FieldIndex, std::tuple<Fields...>>>::type
 	indices_of_field(const indices_type& indices)
 	{
 		return Vertex<Fields...>::template
@@ -79,13 +86,10 @@ public:
 	static vertex_type evaluate( const indices_type& indices,
 		const context_base& context )
 	{
-		boost_indices_type boost_indices;
-		std::copy( indices.begin(), indices.end(), boost_indices.begin() );
-		
 		return evaluate_impl(
-			boost::fusion::push_front(
-            std::move( boost_indices ),
-            dynamic_cast<model_type const&>(context.model)
+			std::tuple_cat(
+				std::tie(dynamic_cast<model_type const&>(context.model)),
+				indices
 			)
 		);
 	}
@@ -120,7 +124,7 @@ BOOST_DATA_TEST_CASE( test_zero_vertices,
 	{
 		using namespace SM_cxx_diagrams;
 		using vertices = @ZeroVertices@;
-		boost::mpl::for_each<vertices>(
+		for_each_type<vertices>(
 			boost_test_tools::test_zero_vertex{ model } );
 	} else
 		BOOST_TEST( true );
@@ -143,7 +147,7 @@ BOOST_DATA_TEST_CASE( test_nonzero_vertices,
 	{
 		using namespace SM_cxx_diagrams;
 		using vertex_pairs = @NonzeroVertexPairs@;
-		boost::mpl::for_each<vertex_pairs>(
+		for_each_type<vertex_pairs>(
 			boost_test_tools::test_vertex_equality{ model } );
 	} else
 		BOOST_TEST( true );

@@ -23,12 +23,13 @@
 #include "Li2.hpp"
 #include <cmath>
 #include <limits>
+#include <numbers>
 
 namespace flexiblesusy {
 namespace mssm_twoloop_mt {
 
 namespace {
-   constexpr double Pi      = 3.1415926535897932384626433832795;
+   constexpr double Pi      = std::numbers::pi;
    constexpr double zt2     = 1.6449340668482264364724151666460;    // Zeta[2]
    constexpr double zt3     = 1.2020569031595942853997381615114;    // Zeta[3]
    constexpr double log2    = 6.9314718055994530941723212145818e-1; // Log[2]

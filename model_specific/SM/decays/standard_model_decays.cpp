@@ -16,7 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-
 /**
  * @file standard_model_decays.cpp
  * @brief implementation of particle decays in the SM
@@ -29,13 +28,7 @@
 
 #include <cmath>
 
-#define BOOST_MPL_CFG_NO_PREPROCESSED_HEADERS
-#define BOOST_MPL_LIMIT_LIST_SIZE 50
-#include <boost/mpl/for_each.hpp>
-#include <boost/mpl/int.hpp>
-#include <boost/mpl/at.hpp>
-#include <boost/mpl/list.hpp>
-#include <boost/hana/size.hpp>
+#include "type_list.hpp"
 
 #include "standard_model_decays.hpp"
 #include "standard_model.hpp"
@@ -108,14 +101,9 @@ double CLASSNAME::get_alpha(standard_model_cxx_diagrams::context_base const& con
    return Sqr(unit_charge(context))/(4.*Pi);
 }
 
-template <int N>
-constexpr auto _to_array = [](auto&& ...x) {
-   return std::array<int, N>{std::forward<decltype(x)>(x)...};
-};
-
 template <typename Field>
 int fieldPDG(const typename field_indices<Field>::type indx) {
-   return boost::hana::unpack(Field::pdgids, _to_array<boost::hana::size(Field::pdgids)>).at(indx.size() > 0 ? indx.at(0) : 0);
+   return Field::pdgids.at(indx.size() > 0 ? indx.at(0) : 0);
 }
 
 /* 1-loop BSM amplitudes
@@ -4689,7 +4677,6 @@ Decay_amplitude_SVV CLASSNAME::calculate_amplitude<hh, VZ, VZ>(
    result.form_factor_21 = std::complex<double>(0., 0.);
    result.form_factor_22 = std::complex<double>(0., 0.);
    result.form_factor_eps = std::complex<double>(0., 0.);
-   // @todo correct prefactors
    // tree-level amplitude
    const auto indices = concatenate(idx_1, idx_2, idx_3);
    const auto vertex =  Vertex<hh, VZ, VZ>::evaluate(indices, context);
@@ -4723,7 +4710,6 @@ Decay_amplitude_SVV CLASSNAME::calculate_amplitude<hh, VWp, typename conj<VWp>::
    result.form_factor_21 = std::complex<double>(0., 0.);
    result.form_factor_22 = std::complex<double>(0., 0.);
    result.form_factor_eps = std::complex<double>(0., 0.);
-   // @todo correct prefactors
    // tree-level amplitude
    const auto indices = concatenate(idx_1, idx_2, idx_3);
    const auto vertex =  Vertex<hh, VWp, typename conj<VWp>::type>::evaluate(indices, context);
@@ -5685,7 +5671,6 @@ Decay_amplitude_SFF CLASSNAME::calculate_amplitude<hh, typename bar<Fd>::type, F
    // set the initial value of an amplitude to 0
    result.form_factor_left = std::complex<double>(0., 0.);
    result.form_factor_right = std::complex<double>(0., 0.);
-   // @todo correct prefactors
    // tree-level amplitude
    const auto indices = concatenate(idx_3, idx_2, idx_1);
    const auto vertex =  Vertex<typename bar<Fd>::type, Fd, hh>::evaluate(indices, context);
@@ -5715,7 +5700,6 @@ Decay_amplitude_SFF CLASSNAME::calculate_amplitude<hh, typename bar<Fu>::type, F
    // set the initial value of an amplitude to 0
    result.form_factor_left = std::complex<double>(0., 0.);
    result.form_factor_right = std::complex<double>(0., 0.);
-   // @todo correct prefactors
    // tree-level amplitude
    const auto indices = concatenate(idx_3, idx_2, idx_1);
    const auto vertex =  Vertex<typename bar<Fu>::type, Fu, hh>::evaluate(indices, context);
@@ -5729,22 +5713,20 @@ Decay_amplitude_SFF CLASSNAME::calculate_amplitude<hh, typename bar<Fu>::type, F
 // -------- specializations for decays needing higher order SM corrections --------
 
 // List of potential Z boson decay products excluding pure SM decays
-typedef boost::mpl::list<
-> BSMForZdecay;
+using BSMForZdecay = type_list<>;
 
 // List of potential W boson decay products excluding pure SM decays
-typedef boost::mpl::list<
-> BSMForWdecay;
+using BSMForWdecay = type_list<>;
 
 template <typename DecayProds, typename V>
 bool check_3body_Vff_decay(const context_base& context, double  mHOS, const typename field_indices<V>::type& idx)  {
    bool found_problem = false;
    const double mVOS {context.physical_mass<V>(idx)};
-   boost::mpl::for_each<DecayProds>(
+   for_each_type<DecayProds>(
       [mHOS, mVOS, &idx, &context, &found_problem](auto arg) {
-         using T = decltype(arg);
-         using Field1 = typename boost::mpl::at<T, boost::mpl::int_<0>>::type;
-         using Field2 = typename boost::mpl::at<T, boost::mpl::int_<1>>::type;
+         using T = typename decltype(arg)::type;
+         using Field1 = type_list_element_t<0, T>;
+         using Field2 = type_list_element_t<1, T>;
          using vertexId1 = Vertex<V, Field1, Field2>;
          for (const auto& indexId1: index_range<vertexId1>()) {
             const auto externalFieldIndicesIn1 = vertexId1::template indices_of_field<0>(indexId1);
@@ -5762,8 +5744,7 @@ bool check_3body_Vff_decay(const context_base& context, double  mHOS, const type
                found_problem = true;
             }
          }
-      }
-   );
+      });
    return found_problem;
 }
 
@@ -5995,6 +5976,5 @@ double CLASSNAME::partial_width_hh_to_barFeFe(Standard_model const& model, int g
 
    return get_partial_width<hh, typename bar<Fe>::type, Fe>(context, in_indices, out_1_indices, out_2_indices);
 }
-
 
 } // namespace flexiblesusy

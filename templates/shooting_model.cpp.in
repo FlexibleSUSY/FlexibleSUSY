@@ -16,8 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 /**
  * @file @ModelName@_shooting_model.cpp
  * @brief implementation of the @ModelName@ model class
@@ -26,8 +24,7 @@
  * which solve EWSB and calculate pole masses and mixings from @RenScheme@
  * parameters.
  *
- * This file was generated at @DateAndTime@ with FlexibleSUSY
- * @FlexibleSUSYVersion@ (git commit: @FlexibleSUSYGitCommit@) and SARAH @SARAHVersion@ .
+ * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ (git commit: @FlexibleSUSYGitCommit@) and SARAH @SARAHVersion@ .
  */
 
 #include "@ModelName@_shooting_model.hpp"

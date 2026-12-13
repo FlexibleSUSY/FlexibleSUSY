@@ -52,16 +52,15 @@ double CLASSNAME::get_partial_width<Higgs, bar<ChargedLepton>::type, ChargedLept
       // the partial width (last argument), not the coupling
       neutral_higgs_effc.add_coupling(
          field_as_string<Higgs>(indexIn),
-            {
-               boost::hana::unpack(bar<ChargedLepton>::pdgids, _to_array<bar<ChargedLepton>::numberOfGenerations>).at(indexOut1.at(0)),
-               boost::hana::unpack(ChargedLepton::pdgids, _to_array<ChargedLepton::numberOfGenerations>).at(indexOut2.at(0))
-            },
-         std::pair<std::string, std::complex<double>> {
-            field_as_string<Higgs>(indexIn) + "-" + field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" + field_as_string<ChargedLepton>(indexOut2),
-            std::sqrt(res_S/(remove_normalization*betaOS2_S)) + 1i*std::sqrt(res_P/(remove_normalization*betaOS2_P))
-         },
-         res_S + res_P
-      );
+         {bar<ChargedLepton>::pdgids.at(indexOut1.at(0)),
+          ChargedLepton::pdgids.at(indexOut2.at(0))},
+         std::pair<std::string, std::complex<double>>{
+            field_as_string<Higgs>(indexIn) + "-" +
+               field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" +
+               field_as_string<ChargedLepton>(indexOut2),
+            std::sqrt(res_S / (remove_normalization * betaOS2_S)) +
+               1i * std::sqrt(res_P / (remove_normalization * betaOS2_P))},
+         res_S + res_P);
    }
 
    return res_S + res_P;

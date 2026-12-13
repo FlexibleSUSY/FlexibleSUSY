@@ -274,4 +274,47 @@ BOOST_AUTO_TEST_CASE(test_repeated_tensor_calls) {
 
 #endif
 
+#if LIBRARY_TYPE == 1 || LIBRARY_TYPE == 2
+// The UV-divergent constant Delta: known shifts of the divergent
+// functions, the finite ones unchanged.  Calculated twice with Delta = 0
+// in between, so that a stale tensor cache would show up.
+BOOST_AUTO_TEST_CASE(test_set_delta_uv) {
+   auto& lib = Loop_library::get();
+   const double delta = 3.5;
+   const double p2 = 3, m02 = 7, m12 = 11, scl2 = 50;
+
+   const auto a0 = lib.A0(m02, scl2);
+   std::array<std::complex<double>, B_N> b{}, b_delta{};
+   lib.B(b, p2, m02, m12, scl2);
+   std::array<std::complex<double>, C_N> c{}, c_delta{};
+   lib.C(c, 1, 2, 7, 40, 50, 60, scl2);
+   const auto d0 = lib.D0(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, scl2);
+
+   BOOST_REQUIRE(lib.set_delta_uv(delta));
+
+   BOOST_CHECK_CLOSE_FRACTION( lib.A0(m02, scl2).real(), a0.real() + m02*delta, 1e-12 );
+   lib.B(b_delta, p2, m02, m12, scl2);
+   BOOST_CHECK_CLOSE_FRACTION( b_delta[looplibrary::b0].real(), b[looplibrary::b0].real() + delta, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( b_delta[looplibrary::b1].real(), b[looplibrary::b1].real() - delta/2, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( b_delta[looplibrary::b00].real(),
+                               b[looplibrary::b00].real() + delta*(m02 + m12 - p2/3)/4, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( lib.B0(p2, m02, m12, scl2).real(), b[looplibrary::b0].real() + delta, 1e-12 );
+   lib.C(c_delta, 1, 2, 7, 40, 50, 60, scl2);
+   BOOST_CHECK_CLOSE_FRACTION( c_delta[looplibrary::c0].real(), c[looplibrary::c0].real(), 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( c_delta[looplibrary::c00].real(), c[looplibrary::c00].real() + delta/4, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( lib.D0(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, scl2).real(), d0.real(), 1e-12 );
+
+   // back to MS-bar/DR-bar
+   BOOST_REQUIRE(lib.set_delta_uv(0));
+   lib.B(b_delta, p2, m02, m12, scl2);
+   BOOST_CHECK_CLOSE_FRACTION( b_delta[looplibrary::b0].real(), b[looplibrary::b0].real(), 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( lib.A0(m02, scl2).real(), a0.real(), 1e-12 );
+}
+#else
+BOOST_AUTO_TEST_CASE(test_set_delta_uv) {
+   // not supported: the functions are MS-bar/DR-bar subtracted
+   BOOST_CHECK(!Loop_library::get().set_delta_uv(1));
+}
+#endif
+
 } // namespace flexiblesusy

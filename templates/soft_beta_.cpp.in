@@ -18,7 +18,10 @@
 
 
 #include "@ModelName@_soft_parameters.hpp"
+#include "numerics2.hpp"
 #include "wrappers.hpp"
+
+#include <type_traits>
 
 namespace flexiblesusy {
 
@@ -27,36 +30,43 @@ namespace flexiblesusy {
 
 namespace {
 
+/// real or complex number, which the operators below add to the diagonal
+template <typename T>
+concept Diagonal_scalar = std::is_arithmetic_v<T> || detail::is_complex<T>::value;
+
+/// unit matrix of the type of m
 template <typename Derived>
-typename Eigen::MatrixBase<Derived>::PlainObject operator+(const Eigen::MatrixBase<Derived>& m, double n)
+auto unit_matrix_like(const Eigen::MatrixBase<Derived>&)
 {
-   return m + Eigen::Matrix<double,
-                            Eigen::MatrixBase<Derived>::RowsAtCompileTime,
-                            Eigen::MatrixBase<Derived>::ColsAtCompileTime>::Identity() * n;
+   return Eigen::MatrixBase<Derived>::PlainObject::Identity();
 }
 
-template <typename Derived>
-typename Eigen::MatrixBase<Derived>::PlainObject operator+(double n, const Eigen::MatrixBase<Derived>& m)
+// m + n, m - n, ... with a scalar n mean m + n 1, m - n 1, ...  The
+// scalar can be complex, e.g. a sum of traces of complex matrices in
+// the 3-loop MSSM beta functions; the result is then complex.
+
+template <typename Derived, Diagonal_scalar T>
+auto operator+(const Eigen::MatrixBase<Derived>& m, const T& n)
 {
-   return m + Eigen::Matrix<double,
-                            Eigen::MatrixBase<Derived>::RowsAtCompileTime,
-                            Eigen::MatrixBase<Derived>::ColsAtCompileTime>::Identity() * n;
+   return (m + unit_matrix_like(m) * n).eval();
 }
 
-template <typename Derived>
-typename Eigen::MatrixBase<Derived>::PlainObject operator-(const Eigen::MatrixBase<Derived>& m, double n)
+template <typename Derived, Diagonal_scalar T>
+auto operator+(const T& n, const Eigen::MatrixBase<Derived>& m)
 {
-   return m - Eigen::Matrix<double,
-                            Eigen::MatrixBase<Derived>::RowsAtCompileTime,
-                            Eigen::MatrixBase<Derived>::ColsAtCompileTime>::Identity() * n;
+   return (m + unit_matrix_like(m) * n).eval();
 }
 
-template <typename Derived>
-typename Eigen::MatrixBase<Derived>::PlainObject operator-(double n, const Eigen::MatrixBase<Derived>& m)
+template <typename Derived, Diagonal_scalar T>
+auto operator-(const Eigen::MatrixBase<Derived>& m, const T& n)
 {
-   return - m + Eigen::Matrix<double,
-                            Eigen::MatrixBase<Derived>::RowsAtCompileTime,
-                            Eigen::MatrixBase<Derived>::ColsAtCompileTime>::Identity() * n;
+   return (m - unit_matrix_like(m) * n).eval();
+}
+
+template <typename Derived, Diagonal_scalar T>
+auto operator-(const T& n, const Eigen::MatrixBase<Derived>& m)
+{
+   return (unit_matrix_like(m) * n - m).eval();
 }
 
 } // anonymous namespace
