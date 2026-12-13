@@ -21,7 +21,7 @@ rel_error="1.7e-2"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd=`command -v numdiff`
+numdiff_cmd="$UTILSDIR/numdiff.sh"
 semi_analytic_exe="$BASEDIR/../models/CMSSMSemiAnalytic/run_CMSSMSemiAnalytic.x"
 two_scale_exe="$BASEDIR/../models/CMSSM/run_CMSSM.x"
 
@@ -32,11 +32,6 @@ fi
 
 if [ -z "$awk_cmd" ]; then
     echo "Error: awk command not found"
-    exit 1
-fi
-
-if [ -z "$numdiff_cmd" ]; then
-    echo "Error: numdiff command not found"
     exit 1
 fi
 

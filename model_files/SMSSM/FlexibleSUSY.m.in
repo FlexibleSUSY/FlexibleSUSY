@@ -8,6 +8,8 @@ FSDefaultSARAHModel = SMSSM;
 MINPAR = { {1, m0},
            {2, m12},
            {3, TanBeta},
+           (* sign of mu_eff = mu + lambda vS/Sqrt[2], not of mu: it selects
+              the root of the quadratic EWSB eq. in TreeLevelEWSBSolution *)
            {4, Sign[\[Mu]]},
            {5, Azero}
          };
@@ -151,6 +153,10 @@ ExtraSLHAOutputBlocks = {
            {{0, Hold[HighScale]},
             {1, Hold[SUSYScale]},
             {2, Hold[LowScale]} } },
+   {HMIX,
+           {{1, \[Mu]},
+            {10, ArcTan[vu/vd]},
+            {31, MS} } },
    {NMSSMRUN,
            {{1, \[Lambda]},
             {2, \[Kappa]},

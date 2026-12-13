@@ -19,6 +19,8 @@
 #ifndef OBSERVABLE_PROBLEMS_H
 #define OBSERVABLE_PROBLEMS_H
 
+#include <string>
+
 namespace flexiblesusy {
 
 namespace observable_problems {
@@ -37,14 +39,23 @@ public:
    bool have_non_perturbative_running() const;
    double get_non_perturbative_running_scale() const;
 
-   void flag_thrown(const char*);
+   void flag_failed_rg_integration(const std::string&, double);
+   bool have_failed_rg_integration() const;
+   const std::string& get_failed_rg_integration_reason() const;
+   double get_failed_rg_integration_scale() const;
+
+   void flag_thrown(const std::string&);
    bool have_thrown() const;
-   const char* get_thrown_message() const;
+   const std::string& get_thrown_message() const;
+
 private:
    bool thrown{false};
-   const char* thrown_msg{nullptr};
+   std::string thrown_msg;
    bool non_perturbative_running{false};
    double non_perturbative_running_to_scale{0.0};
+   bool failed_rg_integration{false};
+   std::string failed_rg_integration_reason;
+   double failed_rg_integration_scale{0.0};
 };
 
 /// a_muon problems

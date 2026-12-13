@@ -220,7 +220,6 @@ CreateProcessString[Rule[{initial_}, finalState_List]] :=
 CreateGraphIDString[GraphID[Topology == t_, Generic == g_, Number == n_]] :=
     "t" <> ToString[t] <> "g" <> ToString[g] <> "n" <> ToString[n];
 
-(* @todo fix an appropriate naming convention *)
 CreateOneLoopDiagramName[process_, graphID_, insertions_] :=
     Module[{processName, idString, nExt, internalFields, internalFieldsOrder},
            processName = CreateProcessName[process];

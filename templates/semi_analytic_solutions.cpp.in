@@ -28,6 +28,7 @@
 #include "@ModelName@_mass_eigenstates_interface.hpp"
 #include "@ModelName@_soft_parameters.hpp"
 
+#include "raii.hpp"
 #include "wrappers.hpp"
 
 namespace flexiblesusy {

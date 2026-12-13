@@ -34,6 +34,29 @@ from a list of equations";
 FindSolutionAndFreePhases::usage="Finds solution to the EWSB and free
 phases / signs."
 
+CheckEWSBSolution::usage="CheckEWSBSolution[equations, solution,
+substitutions, ewsbOutputParameters] checks a (user-defined) solution of
+the EWSB equations numerically at random real parameter values,
+including the tadpoles.  The solutions are evaluated in the given order,
+each with the values of the previous ones, as in the generated code.
+EWSB substitutions are applied to the equations; parameters fixed by
+them are iterated to their fixed point.  Returns {True, maxResidual},
+{False, maxResidual} or {Indeterminate, reason}.";
+
+SignedRoot::usage="SignedRoot[Sign[p], c, k] is a free sign of a
+user-defined EWSB solution of the form p = c + Sign[p] k Sqrt[X]: the
+numerical EWSB solvers set p = c + Sign[p] Sign(k) |x - c|, so that
+they find the root selected by the input Sign[p].";
+
+FindSignedRootsInSolution::usage="FindSignedRootsInSolution[solution,
+ewsbOutputParameters] returns a SignedRoot[] for each EWSB output
+parameter p whose user-defined solution has the form
+p = c + Sign[p] k Sqrt[X], where c and k don't depend on EWSB output
+parameters.";
+
+GetFreePhaseSymbol::usage="GetFreePhaseSymbol[phase] returns the input
+parameter (Sign[p] or Phase[p]) of a free phase.";
+
 CreateEWSBEqPrototype::usage="creates C function prototype for a
 given EWSB equation";
 
@@ -51,6 +74,20 @@ to C form";
 
 CreateTreeLevelEwsbSolver::usage="Converts tree-level EWSB solutions
 to C form";
+
+GetNumericalSignInputs::usage="GetNumericalSignInputs[parametersFixedByEWSB,
+ewsbSolution, freePhases] returns {i, Sign[p]} for each EWSB output
+parameter p (at position i) that has an input parameter Sign[p] and
+is solved only numerically (no analytic EWSB solution, so no free
+phase).";
+
+ImposeSignInputsOnInitialGuess::usage="ImposeSignInputsOnInitialGuess[signInputs,
+arrayName] creates C++ code that gives the entries of the initial
+guess the signs requested by the inputs Sign[p].";
+
+CheckSignsOfEWSBSolution::usage="CheckSignsOfEWSBSolution[signInputs]
+creates C++ code that rejects a numerical EWSB solution (status FAIL)
+whose signs differ from those requested by the inputs Sign[p].";
 
 CreateEWSBRootFinders::usage="Creates comma separated list of GSL root
 finders";
@@ -98,10 +135,6 @@ SolveEWSBIgnoringFailures::usage="Solve EWSB conditions without
 flagging a problem if no solution is found.";
 
 Begin["`Private`"];
-
-DebugPrint[msg___] :=
-    If[FlexibleSUSY`FSDebugOutput,
-       Print["Debug<EWSB>: ", Sequence @@ InputFormOfNonStrings /@ {msg}]];
 
 AppearsInEquationOnlyAs[parameter_, equation_, function_] :=
     FreeQ[equation /. function[parameter] :> Unique[CConversion`ToValidCSymbolString[parameter]], parameter];
@@ -220,9 +253,25 @@ CreateEWSBEqFunction[higgs_, equation_List] :=
 
 FindFreePhase[parameter_, freePhases_] :=
     Module[{phases},
-           phases = Cases[freePhases, FlexibleSUSY`Phase[parameter] | Sign[parameter]];
+           phases = Cases[freePhases, FlexibleSUSY`Phase[parameter] | Sign[parameter] |
+                                      SignedRoot[Sign[parameter], __]];
            If[phases === {}, Null, phases[[1]]]
           ];
+
+GetFreePhaseSymbol[SignedRoot[sign_, __]] := sign;
+GetFreePhaseSymbol[phase_] := phase;
+
+(* returns the C++ expression of a parameter that equals c + Sign[p] k Sqrt[X],
+   so that x of any sign maps to the root selected by Sign[p] *)
+WrapPhase[SignedRoot[sign_, c_, k_], str_String, macro_String:"LOCALINPUT"] :=
+    "[&]() -> double {\n" <>
+    TextFormatting`IndentText[
+       Parameters`CreateLocalConstRefs[{c, k}] <>
+       "const double offset = Re(" <> CConversion`RValueToCFormString[Parameters`DecreaseIndexLiterals[c]] <> ");\n" <>
+       "const double sign = Sign(Re(" <> CConversion`RValueToCFormString[Parameters`DecreaseIndexLiterals[k]] <> "));\n" <>
+       "return offset + " <> macro <> "(" <> CConversion`ToValidCSymbolString[sign] <> ")*sign*Abs(" <>
+       str <> " - offset);\n"
+    ] <> "}()";
 
 WrapPhase[phase_ /; phase === Null, str_String, macro_String:"LOCALINPUT"] :=
     str;
@@ -351,27 +400,27 @@ SplitRealAndImagParts[eqs_List, pars_List] :=
 
 SimplifyEwsbEqs[equations_List, parametersFixedByEWSB_List] :=
     Module[{realParameters, complexParameters, simplificationRules,
-            renamedEqs, splitEqs},
-           DebugPrint["Splitting Re[] and Im[] within EWSB eqs. ..."];
+            renamedEqs, splitEqs, uniqueParameters},
+           FSDebugPrint["EWSB", "Splitting Re[] and Im[] within EWSB eqs. ..."];
            splitEqs = SplitRealAndImagParts[equations, parametersFixedByEWSB];
            realParameters = Select[parametersFixedByEWSB, Parameters`IsRealParameter[#]&];
-           DebugPrint["real parameters: ", realParameters];
+           FSDebugPrint["EWSB", "real parameters: ", realParameters];
            complexParameters = Complement[parametersFixedByEWSB, realParameters];
-           DebugPrint["complex parameters: ", complexParameters];
+           FSDebugPrint["EWSB", "complex parameters: ", complexParameters];
            (* make parameters unique *)
            uniqueParameters = MakeParametersUnique[parametersFixedByEWSB];
-           DebugPrint["Making parameters unique via: ", uniqueParameters];
+           FSDebugPrint["EWSB", "Making parameters unique via: ", uniqueParameters];
            realParameters = realParameters /. uniqueParameters;
            complexParameters = complexParameters /. uniqueParameters;
            renamedEqs = splitEqs /. uniqueParameters;
-           DebugPrint["EWSB eqs. with unique parameters: ", renamedEqs];
+           FSDebugPrint["EWSB", "EWSB eqs. with unique parameters: ", renamedEqs];
            simplificationRules =
                Flatten[Join[{Rule[SARAH`Conj[#],#],
                              Rule[Susyno`LieGroups`conj[#],#]}& /@ realParameters,
                             ComplexParameterReplacementRules[renamedEqs, complexParameters]
                            ]
                       ];
-           DebugPrint["Simplification rules: ", simplificationRules];
+           FSDebugPrint["EWSB", "Simplification rules: ", simplificationRules];
            (* substitute back *)
            uniqueParameters = Reverse /@ uniqueParameters;
            renamedEqs /. simplificationRules /. uniqueParameters
@@ -431,7 +480,7 @@ TimeConstrainedEliminate[eqs_List, par_] :=
            result = TimeConstrained[Eliminate[eqs, par],
                                     FlexibleSUSY`FSSolveEWSBTimeConstraint, {}];
            If[result === {},
-              DebugPrint["unable to eliminate ", par, ": ", eqs];
+              FSDebugPrint["EWSB", "unable to eliminate ", par, ": ", eqs];
              ];
            result
           ];
@@ -470,7 +519,7 @@ EliminateOneParameter[{}, _List] := {};
 
 EliminateOneParameter[{eq_}, {p_}] :=
     Block[{},
-          DebugPrint["eliminating ", p, ": ", eq];
+          FSDebugPrint["EWSB", "eliminating ", p, ": ", eq];
           {TimeConstrainedSolve[eq, p]}
          ];
 
@@ -478,22 +527,22 @@ EliminateOneParameter[{eq_}, {p_}] :=
 SolveRest[eq1_, eq2_, par_] :=
     Module[{rest = {}, solution},
            If[FreeQ[eq1, par],
-              DebugPrint[par, " does not appear in equation: ", eq1];,
-              DebugPrint["solving rest for ", par, ": ", eq1];
+              FSDebugPrint["EWSB", par, " does not appear in equation: ", eq1];,
+              FSDebugPrint["EWSB", "solving rest for ", par, ": ", eq1];
               solution = TimeConstrainedSolve[eq1, par];
               If[IsNoSolution[solution],
-                 DebugPrint["Failed"];,
-                 DebugPrint["Solution found: ", solution];
+                 FSDebugPrint["EWSB", "Failed"];,
+                 FSDebugPrint["EWSB", "Solution found: ", solution];
                  AppendTo[rest, solution];
                 ];
              ];
            If[FreeQ[eq2, par],
-              DebugPrint[par, " does not appear in equation: ", eq2];,
-              DebugPrint["solving rest for ", par, ": ", eq2];
+              FSDebugPrint["EWSB", par, " does not appear in equation: ", eq2];,
+              FSDebugPrint["EWSB", "solving rest for ", par, ": ", eq2];
               solution = TimeConstrainedSolve[eq2, par];
               If[IsNoSolution[solution],
-                 DebugPrint["Failed"];,
-                 DebugPrint["Solution found: ", solution];
+                 FSDebugPrint["EWSB", "Failed"];,
+                 FSDebugPrint["EWSB", "Solution found: ", solution];
                  AppendTo[rest, solution];
                 ];
              ];
@@ -502,7 +551,7 @@ SolveRest[eq1_, eq2_, par_] :=
 
 EliminateOneParameter[{eq1_, eq2_}, {p1_, p2_}] :=
     Module[{reduction = {{}, {}}, solution, rest},
-           DebugPrint["Trying to eliminate one of the parameters ",
+           FSDebugPrint["EWSB", "Trying to eliminate one of the parameters ",
                       {p1,p2}, " from the eqs.: ",
                       {eq1,eq2}];
            If[FreeQ[{eq1, eq2}, p1],
@@ -516,69 +565,69 @@ EliminateOneParameter[{eq1_, eq2_}, {p1_, p2_}] :=
            (* special case: no elimination needed *)
            If[!FreeQ[{eq1},p1] && FreeQ[{eq1},p2] &&
               !FreeQ[{eq2},p2] && FreeQ[{eq2},p1],
-              DebugPrint["The two equations are independent of each other."];
-              DebugPrint["Step 1: solving for ", p1, ": ", eq1];
+              FSDebugPrint["EWSB", "The two equations are independent of each other."];
+              FSDebugPrint["EWSB", "Step 1: solving for ", p1, ": ", eq1];
               reduction[[1]] = TimeConstrainedSolve[{eq1}, p1];
               If[IsNoSolution[reduction[[1]]],
-                 DebugPrint["Failed"];
+                 FSDebugPrint["EWSB", "Failed"];
                  Return[{}];,
-                 DebugPrint["Solution: ", reduction[[1]]];
+                 FSDebugPrint["EWSB", "Solution: ", reduction[[1]]];
                 ];
-              DebugPrint["Step 2: solving for ", p2, ": ", eq2];
+              FSDebugPrint["EWSB", "Step 2: solving for ", p2, ": ", eq2];
               reduction[[2]] = TimeConstrainedSolve[{eq2}, p2];
               If[IsNoSolution[reduction[[2]]],
-                 DebugPrint["Failed"];
+                 FSDebugPrint["EWSB", "Failed"];
                  Return[{}];,
-                 DebugPrint["Solution: ", reduction[[2]]];
+                 FSDebugPrint["EWSB", "Solution: ", reduction[[2]]];
                 ];
-              DebugPrint["Full solution: ", reduction];
+              FSDebugPrint["EWSB", "Full solution: ", reduction];
               Return[reduction];
              ];
            If[!FreeQ[{eq1},p2] && FreeQ[{eq1},p1] &&
               !FreeQ[{eq2},p1] && FreeQ[{eq2},p2],
-              DebugPrint["The two equations are independent of each other."];
-              DebugPrint["Step 1: solving for ", p2, ": ", eq1];
+              FSDebugPrint["EWSB", "The two equations are independent of each other."];
+              FSDebugPrint["EWSB", "Step 1: solving for ", p2, ": ", eq1];
               reduction[[1]] = TimeConstrainedSolve[{eq1}, p2];
               If[IsNoSolution[reduction[[1]]],
-                 DebugPrint["Failed"];
+                 FSDebugPrint["EWSB", "Failed"];
                  Return[{}];,
-                 DebugPrint["Solution: ", reduction[[1]]];
+                 FSDebugPrint["EWSB", "Solution: ", reduction[[1]]];
                 ];
-              DebugPrint["Step 2: solving for ", p1, ": ", eq2];
+              FSDebugPrint["EWSB", "Step 2: solving for ", p1, ": ", eq2];
               reduction[[2]] = TimeConstrainedSolve[{eq2}, p1];
               If[IsNoSolution[reduction[[2]]],
-                 DebugPrint["Failed"];
+                 FSDebugPrint["EWSB", "Failed"];
                  Return[{}];,
-                 DebugPrint["Solution: ", reduction[[2]]];
+                 FSDebugPrint["EWSB", "Solution: ", reduction[[2]]];
                 ];
-              DebugPrint["Full solution: ", reduction];
+              FSDebugPrint["EWSB", "Full solution: ", reduction];
               Return[reduction];
              ];
-           DebugPrint["eliminate ", p1, " and solve for ", p2, ": ", {eq1, eq2}];
+           FSDebugPrint["EWSB", "eliminate ", p1, " and solve for ", p2, ": ", {eq1, eq2}];
            reduction[[1]] =
            TimeConstrainedSolve[TimeConstrainedEliminate[{eq1, eq2}, p1], p2];
-           DebugPrint["eliminate ", p2, " and solve for ", p1, ": ", {eq1, eq2}];
+           FSDebugPrint["EWSB", "eliminate ", p2, " and solve for ", p1, ": ", {eq1, eq2}];
            reduction[[2]] =
            TimeConstrainedSolve[TimeConstrainedEliminate[{eq1, eq2}, p2], p1];
            If[IsNoSolution[reduction[[1]]] || IsNoSolution[reduction[[2]]],
-              DebugPrint["Failed"];
+              FSDebugPrint["EWSB", "Failed"];
               Return[{}];
              ];
            If[ByteCount[reduction[[1]]] <= ByteCount[reduction[[2]]],
-              DebugPrint["continue with solution 1, because it is simpler:",
+              FSDebugPrint["EWSB", "continue with solution 1, because it is simpler:",
                          reduction[[1]]];
               rest = SolveRest[eq1, eq2, p1];
               If[IsNoSolution[rest],
-                 DebugPrint["could not solve rest for solution 1"];
+                 FSDebugPrint["EWSB", "could not solve rest for solution 1"];
                  Return[{}];
                 ];
               Return[{reduction[[1]], rest}];
               ,
-              DebugPrint["continue with solution 2, because it is simpler:",
+              FSDebugPrint["EWSB", "continue with solution 2, because it is simpler:",
                          reduction[[2]]];
               rest = SolveRest[eq1, eq2, p2];
               If[IsNoSolution[rest],
-                 DebugPrint["could not solve rest for solution 2"];
+                 FSDebugPrint["EWSB", "could not solve rest for solution 2"];
                  Return[{}];
                 ];
               Return[{reduction[[2]], rest}];
@@ -591,7 +640,7 @@ EliminateOneParameter[equations_List, parameters_List] :=
             largestIndependentSubset, s},
            independentSubset = FindIndependentSubset[equations, parameters];
            If[independentSubset === {},
-              DebugPrint["EWSB equations are not reducible"];
+              FSDebugPrint["EWSB", "EWSB equations are not reducible"];
               Return[{}];
              ];
            (* search for the largest independent equation subset *)
@@ -608,17 +657,17 @@ EliminateOneParameter[equations_List, parameters_List] :=
            reducedPars = largestIndependentSubset[[2]];
            reducedSolution = EliminateOneParameter[reducedEqs, reducedPars];
            If[reducedSolution === {},
-              DebugPrint["Could not solve reduced EWSB eqs. subset"];
+              FSDebugPrint["EWSB", "Could not solve reduced EWSB eqs. subset"];
               Return[{}];
              ];
            complementEq = Complement[equations, reducedEqs];
            complementPar = Complement[parameters, reducedPars];
            complementSolution = EliminateOneParameter[complementEq, complementPar];
            If[complementSolution === {},
-              DebugPrint["Could not solve remaining EWSB eqs. subset"];
+              FSDebugPrint["EWSB", "Could not solve remaining EWSB eqs. subset"];
               Return[{}];
              ];
-           DebugPrint["Solution = ", Join[reducedSolution, complementSolution]];
+           FSDebugPrint["EWSB", "Solution = ", Join[reducedSolution, complementSolution]];
            Join[reducedSolution, complementSolution]
           ];
 
@@ -630,18 +679,18 @@ ToMathematicaSolutionFormat[sol_List] :=
 FindSolution[equations_List, parametersFixedByEWSB_List] :=
     Module[{simplifiedEqs, makeParsUnique, solution,
             uniquePars, uniqueEqs},
-           DebugPrint["Simplifying the EWSB eqs. ..."];
+           FSDebugPrint["EWSB", "Simplifying the EWSB eqs. ..."];
            simplifiedEqs = SimplifyEwsbEqs[equations, parametersFixedByEWSB];
            simplifiedEqs = (# == 0)& /@ simplifiedEqs;
-           DebugPrint["Simplified EWSB eqs.: ", simplifiedEqs];
+           FSDebugPrint["EWSB", "Simplified EWSB eqs.: ", simplifiedEqs];
            (* replace non-symbol parameters by unique symbols *)
            makeParsUnique = MakeParametersUnique[parametersFixedByEWSB];
            uniquePars = parametersFixedByEWSB /. makeParsUnique;
            uniqueEqs = simplifiedEqs /. makeParsUnique;
-           DebugPrint["Eliminating the parameters ", uniquePars];
+           FSDebugPrint["EWSB", "Eliminating the parameters ", uniquePars];
            solution = ToMathematicaSolutionFormat @ EliminateOneParameter[uniqueEqs, uniquePars];
            If[solution === {},
-              DebugPrint["Trying Mathematica's Solve[] with time constraint of ",
+              FSDebugPrint["EWSB", "Trying Mathematica's Solve[] with time constraint of ",
                          FlexibleSUSY`FSSolveEWSBTimeConstraint, " seconds"];
               solution = TimeConstrainedSolve[uniqueEqs, uniquePars];
              ];
@@ -649,6 +698,114 @@ FindSolution[equations_List, parametersFixedByEWSB_List] :=
            makeParsUnique = Reverse /@ makeParsUnique;
            solution /. makeParsUnique
           ];
+
+(* ===== numerical check of user-defined EWSB solutions ===== *)
+
+IsUserSymbol[x_Symbol] := !MemberQ[{"System`"}, Context[x]];
+IsUserSymbol[_] := False;
+
+MakeCheckable[expr_] :=
+    expr /. {
+        HoldPattern[Susyno`LieGroups`conj[x_]] :> x,
+        Conjugate[x_] :> x,
+        SARAH`sum[i_, a_, b_, e_] :> Sum[e, {i, a, b}],
+        FlexibleSUSY`GUTNormalization[g_] :> Parameters`GetGUTNormalization[g]
+    };
+
+(* relative residual of an equation at the given values: |sum of terms| / max |term| *)
+RelativeResidual[eq_, rules_List] :=
+    Module[{terms, scale},
+           terms = N[If[Head[eq] === Plus, List @@ eq, {eq}] /. rules];
+           If[!VectorQ[terms, NumericQ], Return[Indeterminate]];
+           scale = Max[Abs[terms]];
+           If[scale == 0, 0, Abs[Total[terms]] / scale]
+          ];
+
+(* evaluates the solution at one random point; returns the maximum relative
+   residual of the equations, or Indeterminate *)
+CheckEWSBSolutionAtPoint[eqs_List, sol_List, subs_List, vars_List, maxIterations_Integer] :=
+    Module[{sgn = RandomChoice[{-1, 1}], rnd, subVals, vals, it, newSubVals,
+            converged = False, signRules, res},
+           signRules = {Sign[_] -> sgn, FlexibleSUSY`Phase[_] -> sgn};
+           rnd = Thread[vars -> RandomChoice[{-1, 1}, Length[vars]] RandomReal[{0.2, 2}, Length[vars]]];
+           (* parameters fixed by the EWSB substitutions start at random values *)
+           subVals = Thread[(First /@ subs) -> RandomReal[{0.2, 2}, Length[subs]]];
+           For[it = 0, it < maxIterations && !converged, it++,
+               vals = {};
+               Do[AppendTo[vals, sol[[k, 1]] -> N[sol[[k, 2]] /. Join[signRules, vals, subVals, rnd]]],
+                  {k, Length[sol]}];
+               If[subs === {}, converged = True; Break[]];
+               newSubVals = Thread[(First /@ subs) -> N[(Last /@ subs) /. Join[signRules, vals, rnd]]];
+               converged = TrueQ[And @@ MapThread[Abs[#1 - #2] <= 1*^-13 Max[1, Abs[#1]]&,
+                                                  {Last /@ newSubVals, Last /@ subVals}]];
+               subVals = newSubVals;
+              ];
+           If[!TrueQ[converged] || !VectorQ[Last /@ vals, NumericQ], Return[Indeterminate]];
+           (* skip points without a real solution *)
+           If[TrueQ[Max[Abs[Im[Last /@ vals]]] > 1*^-10 Max[1, Max[Abs[Last /@ vals]]]], Return[Indeterminate]];
+           res = RelativeResidual[#, Join[signRules, vals, subVals, rnd]]& /@ eqs;
+           If[!VectorQ[res, NumericQ], Return[Indeterminate]];
+           Max[res]
+          ];
+
+CheckEWSBSolution[equations_List, solution_List, substitutions_List, ewsbOutputParameters_List,
+                  numberOfPoints_Integer:20] :=
+    Module[{eqs, sol, subs, outs, compound, plain, vars, res, numeric, eqsSubs},
+           sol  = MakeCheckable[{#[[1]], #[[2]]}& /@ (List @@@ solution)];
+           subs = MakeCheckable[{#[[1]], #[[2]]}& /@ (List @@@ substitutions)];
+           outs = First /@ sol;
+           eqs  = MakeCheckable[equations];
+           eqsSubs = If[subs === {}, eqs, Parameters`ReplaceAllRespectingSARAHHeads[eqs, Rule @@@ subs]];
+           (* parameters: compound ones (B[mu], T[lambda], tadpole[1], Yu[1,1]) first, then plain symbols *)
+           compound = DeleteDuplicates @ Cases[{eqs, Last /@ sol, Last /@ subs},
+                         e : (h_Symbol[__]) /; IsUserSymbol[h] && h =!= FlexibleSUSY`Phase &&
+                                              !MemberQ[outs, e] && !MemberQ[First /@ subs, e],
+                         {0, Infinity}];
+           plain = DeleteDuplicates @ Cases[{eqs, Last /@ sol, Last /@ subs} /. Thread[compound -> 0] /.
+                                              (Sign | FlexibleSUSY`Phase)[_] -> 0,
+                         _Symbol?IsUserSymbol, {0, Infinity}, Heads -> False];
+           plain = Complement[plain, outs, First /@ subs];
+           vars = Join[compound, plain];
+           res = Table[CheckEWSBSolutionAtPoint[eqsSubs, sol, subs, vars, 100], {numberOfPoints}];
+           numeric = Cases[res, _?NumericQ];
+           Which[numeric === {},
+                 {Indeterminate, "the solution could not be evaluated at real parameter values"},
+                 Max[numeric] > 1*^-8, {False, Max[numeric]},
+                 True, {True, Max[numeric]}
+                ]
+          ];
+
+IsSquareRoot[Power[x_, 1/2]] := !NumericQ[x];
+IsSquareRoot[_] := False;
+
+FindSignedRoot[Rule[par_, expr_], ewsbOutputParameters_List] :=
+    Module[{s, e, c, r, roots, k, deps},
+           If[FreeQ[expr, Sign[par]], Return[Null]];
+           e = expr /. Sign[par] -> s;
+           c = e /. s -> 0;
+           r = D[e, s];
+           roots = DeleteDuplicates[Cases[r, _?IsSquareRoot, {0, Infinity}]];
+           If[!FreeQ[r, s] || Length[roots] != 1,
+              Utils`FSFancyWarning[
+                 "The user-defined EWSB solution for ", par,
+                 " doesn't have the form c + Sign[", par, "] k Sqrt[X].",
+                 " The numerical EWSB solvers can find a solution with either sign."];
+              Return[Null];
+             ];
+           k = Together[r / First[roots]];
+           deps = Intersection[Parameters`FindAllParameters[{c, k}], ewsbOutputParameters];
+           If[!FreeQ[k, _?IsSquareRoot] || deps =!= {},
+              Utils`FSFancyWarning[
+                 "In the user-defined EWSB solution for ", par,
+                 " = c + Sign[", par, "] k Sqrt[X], c or k depend on a square root or on the EWSB output parameters ",
+                 deps, ". The numerical EWSB solvers can find a solution with either sign."];
+              Return[Null];
+             ];
+           SignedRoot[Sign[par], c, k]
+          ];
+
+FindSignedRootsInSolution[solution_List, ewsbOutputParameters_List] :=
+    DeleteCases[FindSignedRoot[#, ewsbOutputParameters]& /@ solution, Null];
 
 StripSign[Times[int_?NumericQ,expr_]] := Abs[int] expr;
 
@@ -666,10 +823,10 @@ SignOrPhase[par_] :=
 ReduceTwoSolutions[sol1_, sol2_] :=
     Module[{par, signOrPhase, reducedSolution},
            par = sol1[[1]];
-           DebugPrint["Reducing solutions for ", par, "..."];
+           FSDebugPrint["EWSB", "Reducing solutions for ", par, "..."];
            signOrPhase = SignOrPhase[par];
            If[PossibleZeroQ[sol1[[2]] - sol2[[2]]],
-              DebugPrint["The two solutions for ", par, " are identical"];
+              FSDebugPrint["EWSB", "The two solutions for ", par, " are identical"];
               Return[{sol1}];
              ];
            If[!PossibleZeroQ[sol1[[2]] + sol2[[2]]],
@@ -679,13 +836,13 @@ ReduceTwoSolutions[sol1_, sol2_] :=
               ];
               Return[{}];
              ];
-           DebugPrint["The two solutions for ", par,
+           FSDebugPrint["EWSB", "The two solutions for ", par,
                       " are related by a global sign/phase: ",
                       sol1, ", ", sol2];
            reducedSolution = sol1 /.
                Rule[p_, expr_] :>
                Rule[p, signOrPhase StripSign[expr]];
-           DebugPrint["=> the reduced solution is: ",
+           FSDebugPrint["EWSB", "=> the reduced solution is: ",
                       {reducedSolution, signOrPhase}];
            {reducedSolution, signOrPhase}
           ];
@@ -694,7 +851,7 @@ ReduceSolution[{sol_}] := {{sol},{}};
 
 ReduceSolution[{sol1_, sol2_}] :=
     Module[{reducedSolution = {}, freePhases = {}, s, red},
-           DebugPrint["Reducing the two solutions: ", {sol1,sol2}];
+           FSDebugPrint["EWSB", "Reducing the two solutions: ", {sol1,sol2}];
            For[s = 1, s <= Length[sol1], s++,
                red = ReduceTwoSolutions[sol1[[s]], sol2[[s]]];
                Switch[Length[red],
@@ -725,13 +882,13 @@ FindSolutionAndFreePhases[equations_List, parametersFixedByEWSB_List, outputFile
              ];
            solution = FindSolution[eqsToSolve, parametersFixedByEWSB];
            {reducedSolution, freePhases} = ReduceSolution[solution];
-           DebugPrint["The full, reduced solution to the EWSB eqs. is:",
+           FSDebugPrint["EWSB", "The full, reduced solution to the EWSB eqs. is:",
                       reducedSolution];
            If[outputFile != "",
               If[reducedSolution === {},
-                 DebugPrint["Writing full, non-reduced solution to file ", outputFile];
+                 FSDebugPrint["EWSB", "Writing full, non-reduced solution to file ", outputFile];
                  Put[solution, outputFile];,
-                 DebugPrint["Writing reduced solution to file ", outputFile];
+                 FSDebugPrint["EWSB", "Writing reduced solution to file ", outputFile];
                  Put[reducedSolution, outputFile];
                 ];
              ];
@@ -756,7 +913,7 @@ GetFixedParameter[p_] := Print["Error: not a rule: ", p];
    Out[]= a$191 + A[a]
  *)
 TransformSymbolsIn[expr_, symbols_List, Transformator_, protectedHeads_:{SARAH`L, SARAH`B, SARAH`T, SARAH`Q}] :=
-    Module[{transformationRules, protectedSymbols, protectionRules},
+    Module[{transformationRules, protectedSymbols, protectionRules, protectedHeadsPattern},
            transformationRules =  Rule[#, Transformator[#]]& /@ symbols;
            protectedHeadsPattern = Alternatives @@ (Blank /@ protectedHeads);
            protectedSymbols = Complement[
@@ -947,6 +1104,47 @@ CreateEWSBRootFinder[rootFinder_ /; rootFinder === FlexibleSUSY`GSLBroyden] :=
 CreateEWSBRootFinder[rootFinder_ /; rootFinder === FlexibleSUSY`GSLNewton] :=
     CreateNewEWSBRootFinder[] <> "Root_finder<number_of_ewsb_equations>::GSLNewton)";
 
+GetNumericalSignInputs[parametersFixedByEWSB_List, ewsbSolution_List, freePhases_List] :=
+    Module[{inputs = Parameters`GetInputParameters[], idx},
+           If[ewsbSolution =!= {}, Return[{}]];
+           idx = Select[Range[Length[parametersFixedByEWSB]],
+                        MemberQ[inputs, Sign[parametersFixedByEWSB[[#]]]] &&
+                        FindFreePhase[parametersFixedByEWSB[[#]], freePhases] === Null &];
+           {#, Sign[parametersFixedByEWSB[[#]]]}& /@ idx
+          ];
+
+Utils`MakeUnknownInputDefinition[GetNumericalSignInputs];
+
+ImposeSignInputsOnInitialGuess[signInputs_List, arrayName_String:"x_init"] :=
+    StringJoin[
+       (arrayName <> "[" <> ToString[#[[1]] - 1] <> "] = Sign(INPUT(" <>
+        CConversion`ToValidCSymbolString[#[[2]]] <> "))*Abs(" <>
+        arrayName <> "[" <> ToString[#[[1]] - 1] <> "]);\n")& /@ signInputs
+    ];
+
+CheckSignsOfEWSBSolution[{}] := "";
+
+CheckSignsOfEWSBSolution[signInputs_List] :=
+    "if (status == EWSB_solver::SUCCESS) {\n" <>
+    TextFormatting`IndentText[
+       "const auto& model = model_to_solve;\n" <>
+       "const auto solution = solver->get_solution();\n" <>
+       "// reject a solution with signs other than requested by the input\n" <>
+       "if (" <>
+       Utils`StringJoinWithSeparator[
+          ("Sign(INPUT(" <> CConversion`ToValidCSymbolString[#[[2]]] <> "))*solution(" <>
+           ToString[#[[1]] - 1] <> ") < 0")& /@ signInputs,
+          " ||\n    "] <> ") {\n" <>
+       TextFormatting`IndentText[
+          "VERBOSE_MSG(\"\\t\\t\\t\" << solver->name() << \" found a solution with signs other than requested by " <>
+          Utils`StringJoinWithSeparator[CConversion`ToValidCSymbolString[#[[2]]]& /@ signInputs, ", "] <>
+          ": \" << solution.transpose());\n" <>
+          "status = EWSB_solver::FAIL;\n"
+       ] <>
+       "}\n"
+    ] <>
+    "}\n";
+
 CreateEWSBRootFinders[{}] :=
     Block[{},
           Print["Error: List of EWSB root finders must not be empty!"];
@@ -1097,7 +1295,7 @@ ApplyEWSBSubstitutions[parametersFixedByEWSB_List, substitutions_List, class_Str
           ];
 
 SolveEWSBIgnoringFailures[loops_Integer] :=
-    Module[{flagEWSB, unflagEWSB, warning, result,
+    Module[{flagEWSB, unflagEWSB, warning, result, body,
             flagFunc = "flag_no_ewsb" <> If[loops == 0, "_tree_level", ""]},
            flagEWSB = "this->problems." <> flagFunc <> "();\n";
            unflagEWSB = "this->problems.un" <> flagFunc <> "();\n";

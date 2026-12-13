@@ -140,6 +140,24 @@ argument, might be printed twice.";
 
 PrintHeadline::usage = "Print fancy head line";
 
+LaunchSubkernels::usage = "LaunchSubkernels[step_String] launches the
+parallel subkernels for the code generation step `step` and returns True
+if at least one could be started.  Otherwise it prints one warning that
+`step` runs sequentially and returns False.";
+
+ParallelOrSequentialMap::usage = "ParallelOrSequentialMap[f, list, step, opts] maps f over
+list on the parallel subkernels if FlexibleSUSY`FSEnableParallelism is True and
+LaunchSubkernels[step] could start at least one, and sequentially otherwise.  Returns
+{time in seconds, result} of the map, as AbsoluteTiming.  Afterwards the distributed
+definitions are cleared and the subkernels closed (CloseSubkernels[]).  Options:
+\"Setup\" :> expr is evaluated on the main kernel after the subkernels are launched and
+before ParallelMap (e.g. ParallelEvaluate, DistributeDefinitions);
+\"SequentialFunction\" -> g is mapped instead of f in the sequential case (Automatic: f);
+\"ParallelMapOptions\" -> {...} are passed to ParallelMap.";
+
+CloseSubkernels::usage = "CloseSubkernels[] clears the definitions distributed to the
+parallel subkernels and closes them.";
+
 PrintAndReturn::usage = "Print result and return it";
 
 AssertWithMessage::usage = "AssertWithMessage[assertion_, message_String]:
@@ -182,6 +200,12 @@ UnzipRules::usage = "Expands a set of compact rules into the full one:
 In[1]:= rules = {a -> b, {c, d} -> e};
         Utils`UnzipRules[rules]
 Out[1]= {a -> b, c -> e, d -> e}";
+
+FSDebugPrint::usage = "
+@brief Print debug messages from the meta phase. Printout is controlled by the
+       FlexibleSUSY`FSDebugOutput global variable.
+@param module name as string (e.g. Utils), message as sequence of strings
+";
 
 Begin["`Private`"];
 
@@ -331,7 +355,6 @@ Module[{warning, chopped},
    ];
    chopped = InsertLinebreaks[StringReplace[string, "\n"-> " "], len-9];
    chopped = StringReplace[chopped, "\n"-> "\n         "];
-   WriteString[$Output, warning <> chopped <> "\n"]
    If[$Notebooks,
       Print[warning, chopped];,
       WriteString[$Output, warning <> chopped <> "\n"];
@@ -431,6 +454,59 @@ Module[{up, down, all, usageString, infoString, simplify},
 MakeUnknownInputDefinition@MakeUnknownInputDefinition;
 MakeUnknownInputDefinition // Protect;
 
+(* The subkernels of all running Wolfram kernels share a licence pool
+   ($MaxLicenseSubprocesses).  If none is free, LaunchKernels[] returns {}
+   and each subkernel that failed prints a licence error ("license ...
+   has expired", "Invalid password") directly to the terminal, which
+   Quiet can't suppress; ParallelMap would then run sequentially with
+   only a ParallelMap::nopar message.  Explain this once and let the
+   caller take its sequential branch instead. *)
+LaunchSubkernels[step_String] :=
+    (
+       Quiet[LaunchKernels[]];
+       If[$KernelCount > 0,
+          True,
+          FSFancyWarning["No Wolfram subkernel could be started (the ",
+                         $MaxLicenseSubprocesses, " subkernel licences are shared by all running ",
+                         "Wolfram kernels).  The licence errors above are harmless: ",
+                         step, " runs sequentially, which is slower but gives the same result."];
+          False
+       ]
+    );
+
+LaunchSubkernels // MakeUnknownInputDefinition;
+
+CloseSubkernels[] :=
+    (
+       Needs["Parallel`Developer`"];
+       Parallel`Developer`ClearDistributedDefinitions[];
+       Parallel`Developer`ClearKernels[];
+       CloseKernels[];
+    );
+
+CloseSubkernels // MakeUnknownInputDefinition;
+
+ParallelOrSequentialMap::errFlag = "FlexibleSUSY`FSEnableParallelism must be True or False, not `1`.";
+
+Options[ParallelOrSequentialMap] = {"Setup" :> Null, "SequentialFunction" -> Automatic, "ParallelMapOptions" -> {}};
+
+ParallelOrSequentialMap[f_, list_List, step_String, opts:OptionsPattern[]] :=
+    Module[{result, sequentialFunction = OptionValue["SequentialFunction"]},
+       AssertOrQuit[BooleanQ[FlexibleSUSY`FSEnableParallelism],
+                    ParallelOrSequentialMap::errFlag, FlexibleSUSY`FSEnableParallelism];
+       If[FlexibleSUSY`FSEnableParallelism && LaunchSubkernels[step],
+          OptionValue["Setup"];
+          result = AbsoluteTiming[ParallelMap[f, list, Sequence @@ OptionValue["ParallelMapOptions"]]];
+          CloseSubkernels[];
+          result
+          ,
+          If[sequentialFunction === Automatic, sequentialFunction = f];
+          AbsoluteTiming[Map[sequentialFunction, list]]
+       ]
+    ];
+
+ParallelOrSequentialMap // MakeUnknownInputDefinition;
+
 DynamicInclude[path_String] :=
 Module[{separatedQ, wildQ, files},
    separatedQ = StringContainsQ[path, $PathnameSeparator];
@@ -465,7 +541,7 @@ singleInclude // Protect;
 
 DynamicInclude::errNoFile = "\nFile\n`1`\ndoes not exist and can't be loaded!";
 
-UnzipRules[rules:{Rule[_|{__}, _]...}] :=
+UnzipRules[rules:{Rule[_, _]...}] :=
    rules /. Rule[lhs:{__}, rhs_] :> Sequence@@ (Rule[#, rhs]&/@ lhs);
 UnzipRules // MakeUnknownInputDefinition;
 UnzipRules // Protect;
@@ -491,6 +567,10 @@ StringJoinWithReplacement ~ SetAttributes ~ {Locked,Protected};
 ReadLinesInFile[fileName_String] :=
 	Module[{fileHandle, lines = {}, line},
 		fileHandle = OpenRead[fileName, BinaryFormat -> True];
+		(* Read[$Failed, String] stays unevaluated, so without this check
+		   the loop below would never end *)
+		AssertWithMessage[Head[fileHandle] === InputStream,
+			"Utils`ReadLinesInFile[]: Unable to open file '" <> fileName <> "'"];
 
 		While[(line = Read[fileHandle, String]) =!= EndOfFile,
 			AssertWithMessage[line =!= $Failed,
@@ -537,6 +617,10 @@ VersionOrderGtEqThan[version_List, minimRequired_List] /;
 
 FSRound[num_, prec_] :=
    PaddedForm[num, {IntegerPart[Log[10, Abs[num]]] + prec + 1, prec}];
+
+FSDebugPrint[module_String, msg___] :=
+    If[FlexibleSUSY`FSDebugOutput,
+       Print["Debug<" <> module <> ">: ", Sequence @@ Utils`InputFormOfNonStrings /@ {msg}]];
 
 End[];
 

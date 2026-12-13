@@ -96,7 +96,7 @@ SubexpressionMassRules // secure;
 ];
 
 SubexpressionCouplingRules[] :=
-Module[{PL, PR, MT, FV, g, md, v, i, p},
+Module[{PL, PR, MT, FV, g, md, v, i, p, l},
    v = Global`FourVector;
    p = FeynArts`Mom;
    i = FeynArts`KI1;
@@ -181,6 +181,23 @@ Module[{fsFields},
    ]
 ];
 ExternalMomentaRules // secure;
+
+(* With external momenta set to zero (ExceptLoops, OperatorsOnly) the
+   self-energy topologies keep the mass of the external fermion on their leg
+   (mass[...] settings "keep ... mass untouched"), which is needed for the
+   propagator of the leg, 1/(m_ext^2 - m_int^2).  FormCalc's OnShell then puts
+   p_ext^2 = m_ext^2 into the propagator of the boson that connects the leg to
+   the other fermion line as well, so the two leg diagrams of a process see
+   different momenta (m_1^2, m_3^2) in it, although at zero momenta no momentum
+   flows through it.  Their UV divergences then don't cancel (e.g. the Higgs
+   penguins of the scalar coefficients of b -> s l l, (m_b^2 - m_s^2)/m_h^2).
+   The boson propagator is evaluated at zero momentum instead. *)
+ZeroMomentumBosonPropagatorRules[] :=
+{
+   Power[SARAH`Mass[ext_ /; FreeQ[ext, GenericS|GenericF|GenericV|GenericU]], 2] -
+   Power[mass:SARAH`Mass[(GenericS|GenericV)[_]], 2] :> -mass^2
+};
+ZeroMomentumBosonPropagatorRules // secure;
 
 End[];
 EndPackage[];

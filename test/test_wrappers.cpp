@@ -19,12 +19,14 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_wrappers
 
-#include <complex>
-#include <boost/test/unit_test.hpp>
-#include "wrappers.hpp"
 #include "stopwatch.hpp"
+#include "wrappers.hpp"
 #include <boost/lexical_cast.hpp>
 #include <boost/math/constants/constants.hpp>
+#include <boost/math/special_functions/zeta.hpp>
+#include <boost/test/unit_test.hpp>
+#include <complex>
+#include <numbers>
 
 #if defined(__CYGWIN__) || defined(__FreeBSD__)
 // std::to_string is missing on Cygwin and FreeBSD
@@ -48,9 +50,10 @@ BOOST_AUTO_TEST_CASE( test_Constants )
    BOOST_CHECK(True);
    BOOST_CHECK_EQUAL(zeta2         , boost::math::constants::zeta_two<double>());
    BOOST_CHECK_EQUAL(zeta3         , boost::math::constants::zeta_three<double>());
-   BOOST_CHECK_CLOSE_FRACTION(zeta4, std::riemann_zeta(4), 3e-16);
-   BOOST_CHECK_EQUAL(zeta5         , std::riemann_zeta(5));
-   BOOST_CHECK_EQUAL(ln2           , boost::math::constants::ln_two<double>());
+   // boost::math::zeta, because libc++ (macOS) has no std::riemann_zeta
+   BOOST_CHECK_CLOSE_FRACTION(zeta4, boost::math::zeta(4.), 3e-16);
+   BOOST_CHECK_EQUAL(zeta5, boost::math::zeta(5.));
+   BOOST_CHECK_EQUAL(ln2, std::numbers::ln2);
    BOOST_CHECK_CLOSE_FRACTION(oneOverSqrt2, 1/std::sqrt(2.), 3e-16);
 }
 
@@ -307,6 +310,20 @@ BOOST_AUTO_TEST_CASE( test_Delta )
    BOOST_CHECK_EQUAL(Delta(-2,0), 0);
 }
 
+BOOST_AUTO_TEST_CASE(test_KroneckerDelta)
+{
+   static_assert(KroneckerDelta(1, 1) == 1 && KroneckerDelta(1, 2) == 0 &&
+                    Delta(2, 2) == 1,
+                 "KroneckerDelta and Delta must be usable at compile time");
+
+   for (int i = -2; i <= 2; i++) {
+      for (int j = -2; j <= 2; j++) {
+         BOOST_CHECK_EQUAL(KroneckerDelta(i, j), i == j ? 1 : 0);
+         BOOST_CHECK_EQUAL(KroneckerDelta(i, j), Delta(i, j));
+      }
+   }
+}
+
 BOOST_AUTO_TEST_CASE( test_UnitStep )
 {
    BOOST_CHECK_EQUAL(UnitStep(-1  ), 0);
@@ -504,6 +521,28 @@ BOOST_AUTO_TEST_CASE(test_MaxRelDiff)
    BOOST_CHECK_CLOSE(MaxRelDiff(M1,M2), 2. , 1e-10);
 }
 
+BOOST_AUTO_TEST_CASE(test_RelDiffNorm)
+{
+   Eigen::Matrix<double, 2, 2> a, b;
+   a << 1., 0., 0., 0.;
+   b << 1., 1e-20, 0., 0.;
+
+   // tiny entries don't matter, unlike in MaxRelDiff
+   BOOST_CHECK_CLOSE(MaxRelDiff(a, b), 1., 1e-10);
+   BOOST_CHECK_SMALL(RelDiffNorm(a, b), 1e-19);
+
+   b << 1., 0.1, 0., 0.;
+   BOOST_CHECK_CLOSE(RelDiffNorm(a, b), 0.1 / std::sqrt(1.01), 1e-10);
+   BOOST_CHECK_CLOSE(RelDiffNorm(b, a), 0.1 / std::sqrt(1.01), 1e-10);
+
+   Eigen::Matrix<std::complex<double>, 2, 2> c, d;
+   c << 0., 0., 0., std::complex<double>(0., 2.);
+   d << 0., 0., 0., std::complex<double>(0., -2.);
+   BOOST_CHECK_CLOSE(RelDiffNorm(c, d), 2., 1e-10);
+
+   const Eigen::Matrix<double, 2, 2> z = Eigen::Matrix<double, 2, 2>::Zero();
+   BOOST_CHECK_EQUAL(RelDiffNorm(z, z), 0.);
+}
 
 BOOST_AUTO_TEST_CASE(test_MaxRelDiff_complex)
 {
@@ -623,9 +662,9 @@ BOOST_AUTO_TEST_CASE(test_Sqr)
       Eigen::ArrayXd v(3);
       v << 1, 2, 3;
       Eigen::ArrayXd v2(Sqr(v + v));
-      BOOST_CHECK_CLOSE(v2(0),  4, 1e-10);
-      BOOST_CHECK_CLOSE(v2(1), 16, 1e-10);
-      BOOST_CHECK_CLOSE(v2(2), 36, 1e-10);
+      BOOST_CHECK_CLOSE(v2(0), 4., 1e-10);
+      BOOST_CHECK_CLOSE(v2(1), 16., 1e-10);
+      BOOST_CHECK_CLOSE(v2(2), 36., 1e-10);
    }
    {
       Eigen::MatrixXd v(2,2);

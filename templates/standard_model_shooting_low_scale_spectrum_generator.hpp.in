@@ -16,8 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 #ifndef @ModelName@_STANDARD_MODEL_SHOOTING_SPECTRUM_GENERATOR_H
 #define @ModelName@_STANDARD_MODEL_SHOOTING_SPECTRUM_GENERATOR_H
 
@@ -52,7 +50,7 @@ protected:
    virtual void run_except(const softsusy::QedQcd&, const @ModelName@_input_parameters&) override;
 
 private:
-   static const int N = 7; ///< number of relevant SM parameters
+   static constexpr int N = 7; ///< number of relevant SM parameters
    using Vec_t = Eigen::Matrix<double, N, 1>;
 
    double susy_scale{0.};

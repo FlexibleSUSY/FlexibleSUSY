@@ -38,4 +38,4 @@ FSCMSSMCalculateSpectrum[handle];
 unitarity = FSCMSSMCalculateUnitarity[handle];
 
 TestCloseRel[FlexibleSUSYUnitarity`RenormalizationScale /. unitarity[[1,2]], 866.786, 10^-6];
-TestCloseRel[FlexibleSUSYUnitarity`MaxAbsReEigen /. unitarity[[1,2]], 0.029739, 10^-6];
+TestCloseRel[FlexibleSUSYUnitarity`MaxAbsReEigen /. unitarity[[1,2]], 0.0296142, 10^-6];

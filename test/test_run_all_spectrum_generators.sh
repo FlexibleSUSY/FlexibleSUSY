@@ -30,8 +30,7 @@ CMSSMCPV,_DEFAULT_,0
 CMSSMCPV,${BASEDIR}/test_CMSSMCPV_wrong_higgs_state.in.spc,0
 CMSSMYt2L,${DEFAULT_CMSSM_INPUT},0
 MSSMMuBMu,_DEFAULT_,0
-NUHMSSMalt,_DEFAULT_,0
-NUHMSSMaltEFTHiggs,_DEFAULT_,0
+NUHMSSMEFTHiggs,${HOMEDIR}/model_files/NUHMSSMEFTHiggs/LesHouches.in.NUHMSSMaltEFTHiggs,0
 cCMSSM,_DEFAULT_,0
 E6SSM,_DEFAULT_,0
 E6SSM,${BASEDIR}/test_E6SSM_nan.in.spc,1
@@ -80,13 +79,13 @@ NMSSMEFTHiggs,${HOMEDIR}/model_files/NMSSMEFTHiggs/LesHouches.in.NMSSMEFTHiggs_1
 NoInputParameters,${DEFAULT_SM_INPUT},0
 NoYukawaMSSM,${DEFAULT_CMSSM_INPUT},1
 NSM,_DEFAULT_,0
-NUHMSSM,_DEFAULT_,0
+NUHMSSM,${HOMEDIR}/model_files/NUHMSSM/LesHouches.in.NUHMSSMalt,0
 NUHMSSMNoFV,_DEFAULT_,0
 NUHMSSMNoFVHimalaya,_DEFAULT_,0
 NUTNMSSM,_DEFAULT_,0
 NUTNMSSM,${HOMEDIR}/model_files/NUTNMSSM/LesHouches.in.NUTNMSSM_GTP1,0
 NUTNMSSM,${HOMEDIR}/model_files/NUTNMSSM/LesHouches.in.NUTNMSSM_GTP2,0
-NUTNMSSM,${HOMEDIR}/model_files/NUTNMSSM/LesHouches.in.NUTNMSSM_1308.1333_BP1,1
+NUTNMSSM,${HOMEDIR}/model_files/NUTNMSSM/LesHouches.in.NUTNMSSM_1308.1333_BP1,0
 NUTNMSSM,${HOMEDIR}/model_files/NUTNMSSM/LesHouches.in.NUTNMSSM_1308.1333_BP2,1
 NUTNMSSM,${HOMEDIR}/model_files/NUTNMSSM/LesHouches.in.NUTNMSSM_1308.1333_BP3,0
 NUTSMSSM,_DEFAULT_,0
@@ -111,11 +110,9 @@ HSSUSY,${BASEDIR}/test_HSSUSY_SUSYHD_msq_m3_degenerate.in.spc,0
 HSSUSY,${BASEDIR}/test_HSSUSY_SUSYHD_msu_m3_degenerate.in.spc,0
 HSSUSY,${BASEDIR}/test_HSSUSY_SUSYHD_nondegenerate.in.spc,0
 THDMII,_DEFAULT_,0
-THDMIIMSSMBC,_DEFAULT_,0
 HTHDMIIMSSMBC,_DEFAULT_,0
 HGTHDMIIMSSMBC,_DEFAULT_,0
-THDMIIMSSMBCFull,_DEFAULT_,0
-HGTHDMIIMSSMBCFull,_DEFAULT_,0
+THDMIIMSSMBC,${HOMEDIR}/model_files/THDMIIMSSMBC/LesHouches.in.THDMIIMSSMBCFull,0
 TMSSM,_DEFAULT_,0
 UMSSM,_DEFAULT_,0
 YukawaCMSSM,${DEFAULT_CMSSM_INPUT},0
@@ -154,7 +151,13 @@ do
     fi
 
     case "$input" in
-        _DEFAULT_) input="${HOMEDIR}/model_files/${model}/LesHouches.in.${model}" ;;
+        _DEFAULT_)
+            input="${HOMEDIR}/model_files/${model}/LesHouches.in.${model}"
+            # models used only by tests have their files in test/model_files/
+            if test ! -e "${input}"; then
+                input="${HOMEDIR}/test/model_files/${model}/LesHouches.in.${model}"
+            fi
+            ;;
     esac
 
     if test ! -e "${input}"; then

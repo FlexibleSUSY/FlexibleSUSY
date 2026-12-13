@@ -193,6 +193,13 @@ public:
    virtual void DB(DBcoeff_t&, DB_ARGS) = 0;
    virtual void C(Ccoeff_t&, C_ARGS) = 0;
    virtual void D(Dcoeff_t&, D_ARGS) = 0;
+   /**
+    * Sets the UV-divergent constant Delta = 2/(4-D) - gamma_E + log(4 pi)
+    * that the loop functions contain (0 in MS-bar/DR-bar, the default).
+    * Only for tests of UV finiteness: a finite quantity must not depend
+    * on Delta.  Returns false if the library doesn't support it.
+    */
+   virtual bool set_delta_uv(double /* delta */) noexcept { return false; }
    virtual ~Loop_library_interface() {}
 };
 } // namespace looplibrary

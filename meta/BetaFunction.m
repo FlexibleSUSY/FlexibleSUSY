@@ -154,6 +154,45 @@ CollectMatMul[expr_] :=
                     FlexibleSUSY`FSSimplifyBetaFunctionsTimeConstraint,
                     expr];
 
+(* Matrix products that start with the same factors, such as
+   Yd^+.Yd.Yu^+.Yu and Yd^+.Yd.md2, are computed once per beta function
+   and reused: returns {definitions, expression with the products
+   replaced}. Each product that is the start of at least two products
+   of the expression gets a local variable, built from the variable of
+   the product without its last factor. A replaced product stays
+   wrapped in MatMul, so that Collect still groups its terms. *)
+MatMulPrefixes[chain_SARAH`MatMul] :=
+    Table[Take[chain, k], {k, 2, Length[chain]}];
+
+ReplaceSharedPrefix[chain_SARAH`MatMul, shared_Association] :=
+    Module[{prefix = SelectFirst[Reverse[MatMulPrefixes[chain]], KeyExistsQ[shared, #]&]},
+           If[MissingQ[prefix],
+              chain,
+              SARAH`MatMul[shared[prefix], Sequence @@ Drop[List @@ chain, Length[prefix]]]
+             ]
+          ];
+
+ShareMatMulPrefixes[expr_] :=
+    Module[{chains, counts, prefixes, shared = <||>, defs},
+           chains = Cases[expr, m_SARAH`MatMul /; Length[m] > 1, {0, Infinity}];
+           counts = Counts[Join @@ (MatMulPrefixes /@ chains)];
+           (* every start of a shared product is shared too, so sorting by
+              length defines each variable before it is used *)
+           prefixes = SortBy[Keys[Select[counts, # > 1&]], Length];
+           defs = MapIndexed[
+               Function[{prefix, idx},
+                  Module[{name = "matprod" <> ToString[First[idx]], def},
+                         def = If[Length[prefix] > 2,
+                                  SARAH`MatMul[shared[Most[prefix]], Last[prefix]],
+                                  prefix];
+                         shared[prefix] = Symbol["Global`" <> name];
+                         "const auto " <> name <> " = (" <> RValueToCFormString[def] <> ").eval();\n"
+                        ]],
+               prefixes];
+           {StringJoin[defs],
+            expr /. m_SARAH`MatMul /; Length[m] > 1 :> ReplaceSharedPrefix[m, shared]}
+          ];
+
 (* split expression into sub-expressions of given maximum size *)
 SplitExpression[expr_, size_Integer] :=
     CollectMatMul[Plus @@@ Utils`SplitList[ToList[expr, Plus], size]];
@@ -197,7 +236,7 @@ ConvertExprToC[expr_, type_, target_String] :=
  *)
 CreateBetaFunction[betaFunction_BetaFunction, loopOrder_Integer, sarahTraces_List] :=
      Module[{beta, betaName, name, betaStr,
-             type = ErrorType, localDecl, traceRules, expr},
+             type = ErrorType, localDecl, prodDecl, traceRules, expr},
             name      = ToValidCSymbolString[GetName[betaFunction]];
             betaName  = "beta_" <> name;
             type = GetType[betaFunction];
@@ -228,9 +267,10 @@ CreateBetaFunction[betaFunction_BetaFunction, loopOrder_Integer, sarahTraces_Lis
                beta = CConversion`CreateZero[type];
               ];
             beta       = Parameters`DecreaseIndexLiterals[beta];
+            {prodDecl, beta} = ShareMatMulPrefixes[beta];
             betaStr    = ConvertExprToC[beta, type, betaName];
             localDecl  = Parameters`CreateLocalConstRefsForInputParameters[expr] <>
-                         localDecl;
+                         localDecl <> prodDecl;
             Return[{localDecl, betaStr}];
            ];
 
@@ -257,13 +297,39 @@ CreateBetaFunctionCallSequential[betaFunction_BetaFunction, loopOrder_Integer] :
 CreateBetaFunctionCalls[betaFunctions_List, loopOrder_Integer] :=
     StringJoin[CreateBetaFunctionCallSequential[#,loopOrder]& /@ betaFunctions]
 
+(* Soft scalar mass matrices are hermitian (symmetric if real), but their beta functions are
+   evaluated as sums of matrix products such as mu2.Yu.Yu^+ + Yu.Yu^+.mu2, whose sum is
+   hermitian only up to rounding. The imaginary parts of the diagonal elements, which are
+   exactly zero, would then be rounding noise, which the adaptive RG integrator can't integrate
+   to its relative precision ("non-perturbative" running). Real matrices are symmetrised too, as
+   SPheno does, so that m^2_{ij} and m^2_{ji} stay exactly equal during the running.
+   Only the soft masses of one field, m^2_{ij} phi_i^* phi_j, are hermitian. Soft masses that mix
+   two different fields with the same quantum numbers (SARAH's SA`ListM2ijOFF, e.g. meEX2 in
+   U1xMSSM3G) are blocks off the diagonal and needn't be hermitian, even if they are square. *)
+IsOffDiagonalSoftScalarMass[par_] := !FreeQ[SA`ListM2ijOFF, par];
+
+IsHermitianMatrixBetaFunction[betaFunction_BetaFunction] :=
+    MatchQ[GetType[betaFunction],
+           CConversion`MatrixType[CConversion`complexScalarCType | CConversion`realScalarCType, n_, n_]] &&
+    MemberQ[SARAH`ListSoftBreakingScalarMasses, GetName[betaFunction]] &&
+    !IsOffDiagonalSoftScalarMass[GetName[betaFunction]];
+
+HermitianizeBetaFunction[betaFunction_BetaFunction] :=
+    Module[{betaName = "beta_" <> ToValidCSymbolString[GetName[betaFunction]]},
+           betaName <> " = 0.5 * (" <> betaName <> " + " <> betaName <> ".adjoint()).eval();\n"
+          ];
+
+HermitianizeBetaFunctions[betaFunctions_List] :=
+    StringJoin[HermitianizeBetaFunction /@ Select[betaFunctions, IsHermitianMatrixBetaFunction]];
+
 CreateBetaFunction[betaFunctions_List] :=
-    Module[{allBeta1L, allBeta2L, allBeta3L, allBeta4L, allBeta5L},
+    Module[{allBeta1L, allBeta2L, allBeta3L, allBeta4L, allBeta5L, hermitianize},
            allBeta1L = CreateBetaFunctionCalls[betaFunctions,1];
            allBeta2L = TextFormatting`IndentText @ CreateBetaFunctionCalls[betaFunctions,2];
            allBeta3L = TextFormatting`IndentText @ CreateBetaFunctionCalls[betaFunctions,3];
            allBeta4L = TextFormatting`IndentText @ CreateBetaFunctionCalls[betaFunctions,4];
            allBeta5L = TextFormatting`IndentText @ CreateBetaFunctionCalls[betaFunctions,5];
+           hermitianize = HermitianizeBetaFunctions[betaFunctions];
            StringJoin[DeclareBetaFunction /@ betaFunctions] <> "\n" <>
            "if (loops > 0) {\n" <>
            TextFormatting`IndentText[
@@ -288,7 +354,8 @@ CreateBetaFunction[betaFunctions_List] :=
                    ] <>
                    "\n}"
                ] <>
-               "\n}"
+               "\n}" <>
+               If[hermitianize === "", "", "\n\n" <> hermitianize]
            ] <>
            "\n}\n"
           ];

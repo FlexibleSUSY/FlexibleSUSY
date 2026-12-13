@@ -69,8 +69,10 @@ void Problems::clear()
    std::fill(pole_tachyons.begin(), pole_tachyons.end(), 0);
    std::fill(failed_pole_mass_convergence.begin(), failed_pole_mass_convergence.end(), 0);
    non_pert_pars.clear();
+   failed_rg_integration = FailedRGIntegration{};
    failed_minimum.clear();
    failed_root.clear();
+   inconsistent_mixing_angles.clear();
    exception_msg = "";
    failed_ewsb = false;
    failed_ewsb_tree_level = false;
@@ -92,9 +94,13 @@ void Problems::add(const Problems& other)
    map_or(non_pert_pars, other.non_pert_pars);
    map_or(failed_minimum, other.failed_minimum);
    map_or(failed_root, other.failed_root);
+   map_or(inconsistent_mixing_angles, other.inconsistent_mixing_angles);
 
    if (exception_msg.empty() && !other.exception_msg.empty())
       exception_msg = other.exception_msg;
+
+   if (!have_failed_rg_integration() && other.have_failed_rg_integration())
+      failed_rg_integration = other.failed_rg_integration;
 
    failed_ewsb = failed_ewsb || other.failed_ewsb;
    failed_ewsb_tree_level = failed_ewsb_tree_level || other.failed_ewsb_tree_level;
@@ -117,6 +123,8 @@ unsigned Problems::number_of_problems() const
    if (failed_ewsb_tree_level) count++;
    if (failed_GFermi_convergence) count++;
    if (non_perturbative || have_non_perturbative_parameter()) count++;
+   if (have_failed_rg_integration())
+      count++;
    if (failed_sinThetaW_convergence) count++;
    if (failed_GF_convergence) count++;
    if (no_minimum()) count++;
@@ -135,6 +143,8 @@ unsigned Problems::number_of_warnings() const
 {
    unsigned count = 0;
    if (have_bad_mass()) count++;
+   if (have_inconsistent_mixing_angles())
+      count++;
    return count;
 }
 
@@ -199,6 +209,17 @@ std::vector<std::string> Problems::get_problem_strings() const
       strings.emplace_back(str);
    }
 
+   if (have_failed_rg_integration()) {
+      const auto& f = failed_rg_integration;
+      std::string str("RG integration failed (" + f.reason +
+                      ") at Q = " + flexiblesusy::to_string(f.scale) + " GeV");
+      if (f.parameter >= 0) {
+         str += ", step size limited by " + get_parameter_name(f.parameter) +
+                " = " + flexiblesusy::to_string(f.value);
+      }
+      strings.emplace_back(str);
+   }
+
    for (const auto& m: failed_minimum) {
       strings.emplace_back(std::string("no minimum for parameters ") + m.first);
    }
@@ -220,6 +241,12 @@ std::vector<std::string> Problems::get_warning_strings() const
    for (int i = 0; i < n_particles; ++i) {
       if (bad_masses[i])
          strings.emplace_back("Warning: imprecise M" + particle_names->get(i));
+   }
+
+   for (const auto& m : inconsistent_mixing_angles) {
+      strings.emplace_back("Warning: mixing angles inconsistent with " +
+                           m.first + " (deviation " +
+                           flexiblesusy::to_string(m.second) + ")");
    }
 
    return strings;
@@ -324,15 +351,46 @@ void Problems::flag_non_perturbative_parameter(
 {
    const auto n_parameters = parameter_names->size();
 
-   if (parameter < -1 || parameter >= n_parameters)
+   if (parameter < -1 || parameter >= n_parameters) {
       ERROR("Parameter index " << parameter << " out of range [" << -1 << ", "
             << (n_parameters - 1) << "]");
+      parameter = -1;
+   }
 
    VERBOSE_MSG("Problem: " << get_parameter_name(parameter) << "(Q = "
                << scale << ") = " << value
                << " is non-perturbative (threshold = " << threshold << ").");
 
    non_pert_pars[parameter] = NonPerturbativeValue(value, scale, threshold);
+}
+
+/**
+ * Flags that the RG integration failed although all parameters are
+ * finite, e.g. because the step size became too small.
+ *
+ * @param reason reason why the integration failed
+ * @param parameter index of the parameter that limited the step size (-1 if
+ * unknown)
+ * @param value value of this parameter at the scale reached
+ * @param scale renormalization scale reached
+ */
+void Problems::flag_failed_rg_integration(const std::string& reason,
+                                          int parameter, double value,
+                                          double scale)
+{
+   const auto n_parameters = parameter_names->size();
+
+   if (parameter < -1 || parameter >= n_parameters) {
+      ERROR("Parameter index " << parameter << " out of range [" << -1 << ", "
+                               << (n_parameters - 1) << "]");
+      parameter = -1;
+   }
+
+   VERBOSE_MSG("Problem: RG integration failed ("
+               << reason << ") at Q = " << scale << " GeV");
+
+   failed_rg_integration = FailedRGIntegration{
+      .reason = reason, .parameter = parameter, .value = value, .scale = scale};
 }
 
 void Problems::flag_no_sinThetaW_convergence()
@@ -353,6 +411,12 @@ void Problems::flag_no_minimum(const std::string& msg, int status)
 void Problems::flag_no_root(const std::string& msg, int status)
 {
    failed_root[msg] = status;
+}
+
+void Problems::flag_inconsistent_mixing_angles(const std::string& mixing_matrix,
+                                               double deviation)
+{
+   inconsistent_mixing_angles[mixing_matrix] = deviation;
 }
 
 void Problems::unflag_bad_mass(int particle)
@@ -421,6 +485,11 @@ void Problems::unflag_all_non_perturbative_parameters()
    non_pert_pars.clear();
 }
 
+void Problems::unflag_failed_rg_integration()
+{
+   failed_rg_integration = FailedRGIntegration{};
+}
+
 void Problems::unflag_no_sinThetaW_convergence()
 {
    failed_sinThetaW_convergence = false;
@@ -439,6 +508,12 @@ void Problems::unflag_no_minimum(const std::string& msg)
 void Problems::unflag_no_root(const std::string& msg)
 {
    failed_root.erase(msg);
+}
+
+void Problems::unflag_inconsistent_mixing_angles(
+   const std::string& mixing_matrix)
+{
+   inconsistent_mixing_angles.erase(mixing_matrix);
 }
 
 bool Problems::is_bad_mass(int particle) const
@@ -489,6 +564,11 @@ bool Problems::have_non_perturbative_parameter() const
    return !non_pert_pars.empty();
 }
 
+bool Problems::have_failed_rg_integration() const
+{
+   return !failed_rg_integration.reason.empty();
+}
+
 bool Problems::have_failed_pole_mass_convergence() const
 {
    return std::any_of(failed_pole_mass_convergence.cbegin(),
@@ -534,6 +614,11 @@ bool Problems::no_minimum() const
 bool Problems::no_root() const
 {
    return !failed_root.empty();
+}
+
+bool Problems::have_inconsistent_mixing_angles() const
+{
+   return !inconsistent_mixing_angles.empty();
 }
 
 std::vector<int> Problems::get_bad_masses() const

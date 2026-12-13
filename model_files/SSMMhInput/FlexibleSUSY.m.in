@@ -38,8 +38,8 @@ SUSYScale = QEWSB;
 SUSYScaleFirstGuess = QEWSB;
 
 SUSYScaleInput = {
-   FSFindRoot[{\[Lambda]}, {MhInput - Pole[M[hh[1]]]}],
-   {vS, vSInput}
+   {vS, vSInput},
+   FSFindRoot[{\[Lambda]}, {MhInput - Pole[M[hh[1]]]}]
 };
 
 LowScale = LowEnergyConstant[MZ];

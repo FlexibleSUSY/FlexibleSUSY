@@ -269,9 +269,9 @@ void process_upmnsin_tuple(PMNS_parameters& pmns_parameters, int key, double val
    }
 }
 
-int column_major_index(int r, int c, int /* rows */ , int cols)
+int column_major_index(int r, int c, int rows, int /* cols */)
 {
-   return c*cols + r;
+   return c * rows + r;
 }
 
 template <typename T>
@@ -322,7 +322,7 @@ double read_matrix_(const SLHAea::Coll& data, const std::string& block_name, T* 
             const int i = to_int(line[0].c_str()) - 1;
             const int k = to_int(line[1].c_str()) - 1;
             if (0 <= i && i < rows && 0 <= k && k < cols) {
-               a[k*cols + i] = to_double(line[2].c_str());
+               a[k * rows + i] = to_double(line[2].c_str());
             }
          }
       }
@@ -762,6 +762,23 @@ double SLHA_io::read_entry(const std::string& block_name, int key) const
 }
 
 /**
+ * Reads a complex entry from a block of real parts and a block of
+ * imaginary parts (e.g. HMIX and IMHMIX).  A missing entry counts as 0.
+ *
+ * @param re_block_name name of the block of real parts
+ * @param im_block_name name of the block of imaginary parts
+ * @param key number of the entry
+ *
+ * @return complex entry
+ */
+std::complex<double>
+SLHA_io::read_complex_entry(const std::string& re_block_name,
+                            const std::string& im_block_name, int key) const
+{
+   return {read_entry(re_block_name, key), read_entry(im_block_name, key)};
+}
+
+/**
  * Reads scale definition from SLHA block.
  *
  * @param block_name block name
@@ -1025,7 +1042,7 @@ void SLHA_io::set_matrix_imag(const std::string& name, const std::complex<double
    set_block(detail::format_matrix_imag(block_head(name, scale), a, symbol, rows, cols));
 }
 
-void SLHA_io::set_hs_or_lilith(std::string const& block_name, const std::size_t ndof, const double chi2, const double chi2SMmin, const double mhSM, const double pval)
+void SLHA_io::set_hs_or_lilith(std::string const& block_name, const std::size_t ndof, const double chi2, const double chi2SMmin, const double mhSM, const double pval1d, const double pval2d)
 {
    std::ostringstream ss;
 
@@ -1033,8 +1050,9 @@ void SLHA_io::set_hs_or_lilith(std::string const& block_name, const std::size_t 
    ss << FORMAT_ELEMENT(1, ndof, "number of degrees of freedom");
    ss << FORMAT_ELEMENT(2, chi2, "𝜒²");
    ss << FORMAT_ELEMENT(3, chi2SMmin, "SM 𝜒² for mh = " + std::to_string(mhSM) + " GeV");
-   // SLHA doesn't print nicelly numbers with 3 digit exponent
-   ss << FORMAT_ELEMENT(4, pval > 1e-100 ? pval : 0., "p-value");
+   // SLHA doesn't print nicely numbers with 3 digit exponent
+   ss << FORMAT_ELEMENT(4, pval1d > 1e-99 ? pval1d : 0., "p-value (1d)");
+   ss << FORMAT_ELEMENT(5, pval2d > 1e-99 ? pval2d : 0., "p-value (2d)");
 
    set_block(ss);
 }
@@ -1064,27 +1082,29 @@ void SLHA_io::set_effectivecouplings_block(const std::vector<std::tuple<int, int
    set_block(decay);
 }
 
-#define DECAY_FERMION_RE(PDG1, PDG2, CHANNEL) (ss << FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, PDG1,  PDG2, std::real(effC.CHANNEL.second), effC.CHANNEL.first + "/SM with mhSM = m" + effC.particle))
-#define DECAY_FERMION_IM(PDG1, PDG2, CHANNEL) (ss << FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, PDG1,  PDG2, std::imag(effC.CHANNEL.second), effC.CHANNEL.first + "/SM with mhSM = m" + effC.particle))
-#define DECAY_VBOSON(PDG1, PDG2, CHANNEL) (ss << FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, PDG1,  PDG2, effC.CHANNEL.second, effC.CHANNEL.first + "/SM with mhSM = m" + effC.particle))
+#define DECAY_FERMION_RE(PDG1, PDG2, CHANNEL) (ss << (!effC.CHANNEL.first.empty() ? FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, PDG1,  PDG2, std::real(effC.CHANNEL.second), effC.CHANNEL.first + "/SM with mhSM = m" + effC.particle) : ""))
+#define DECAY_VBOSON(PDG1, PDG2, CHANNEL) (ss << (!effC.CHANNEL.first.empty() ? FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, PDG1,  PDG2, effC.CHANNEL.second, effC.CHANNEL.first + "/SM with mhSM = m" + effC.particle) : ""))
 
 void SLHA_io::set_normalized_effectivecouplings_block(const EffectiveCoupling_list& effCouplings) {
    std::ostringstream ss;
    ss << "Block NORMALIZEDEFFHIGGSCOUPLINGS\n";
    for (auto const& effC : effCouplings) {
       ss << FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, 0,  0, effC.width_sm, "SM Higgs width for mhSM = m" + effC.particle);
-      DECAY_FERMION_RE(-1, 1, uu);
-      DECAY_FERMION_RE(-2, 2, dd);
-      DECAY_FERMION_RE(-3, 3, ss);
-      DECAY_FERMION_RE(-4, 4, cc);
-      DECAY_FERMION_RE(-5, 5, bb);
-      DECAY_FERMION_RE(-6, 6, tt);
-      DECAY_FERMION_RE(-11, 11, ee);
-      DECAY_FERMION_RE(-13, 13, mumu);
-      DECAY_FERMION_RE(-15, 15, tautau);
+      if (effC.CP != CP_property::odd) {
+         DECAY_FERMION_RE(-1, 1, dd);
+         DECAY_FERMION_RE(-2, 2, uu);
+         DECAY_FERMION_RE(-3, 3, ss);
+         DECAY_FERMION_RE(-4, 4, cc);
+         DECAY_FERMION_RE(-5, 5, bb);
+         DECAY_FERMION_RE(-6, 6, tt);
+         DECAY_FERMION_RE(-11, 11, ee);
+         DECAY_FERMION_RE(-13, 13, mumu);
+         DECAY_FERMION_RE(-15, 15, tautau);
 
-      DECAY_VBOSON(-24, 24, WW);
-      DECAY_VBOSON(23, 23, ZZ);
+         DECAY_VBOSON(-24, 24, WW);
+         DECAY_VBOSON(23, 23, ZZ);
+      }
+
       DECAY_VBOSON(21, 21, gg);
       DECAY_VBOSON(22, 22, gamgam);
       DECAY_VBOSON(23, 22, Zgam);
@@ -1093,16 +1113,15 @@ void SLHA_io::set_normalized_effectivecouplings_block(const EffectiveCoupling_li
    set_block(ss);
 }
 
-#define DECAY_FERMION_IM(PDG1, PDG2, CHANNEL) (ss << FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, PDG1,  PDG2, std::imag(effC.CHANNEL.second), effC.CHANNEL.first + "/SM with mhSM = m" + effC.particle))
+#define DECAY_FERMION_IM(PDG1, PDG2, CHANNEL) (ss << (!effC.CHANNEL.first.empty() ? FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, PDG1,  PDG2, std::imag(effC.CHANNEL.second), effC.CHANNEL.first + "/SM with mhSM = m" + effC.particle) : ""))
 
 void SLHA_io::set_imnormalized_effectivecouplings_block(const EffectiveCoupling_list& effCouplings) {
    std::ostringstream ss;
    ss << "Block IMNORMALIZEDEFFHIGGSCOUPLINGS\n";
    for (auto const& effC : effCouplings) {
-      if (effC.CP == 1) continue;
-      ss << FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, 0,  0, effC.width_sm, "SM Higgs width for mhSM = m" + effC.particle);
-      DECAY_FERMION_IM(-1, 1, uu);
-      DECAY_FERMION_IM(-2, 2, dd);
+      if (effC.CP == CP_property::even) continue;
+      DECAY_FERMION_IM(-1, 1, dd);
+      DECAY_FERMION_IM(-2, 2, uu);
       DECAY_FERMION_IM(-3, 3, ss);
       DECAY_FERMION_IM(-4, 4, cc);
       DECAY_FERMION_IM(-5, 5, bb);

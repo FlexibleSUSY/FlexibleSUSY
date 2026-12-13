@@ -81,8 +81,9 @@ void @ModelName@_spectrum_generator<Semi_analytic>::run_except(const softsusy::Q
       settings.get(Spectrum_generator_settings::beta_zero_threshold));
 
    // the EWSB solver holds the semi-analytic solutions of the model
-   model.set_ewsb_solver(
-      std::make_shared<@ModelName@_ewsb_solver<Semi_analytic> >());
+   const auto ewsb_solver =
+      std::make_shared<@ModelName@_ewsb_solver<Semi_analytic> >();
+   model.set_ewsb_solver(ewsb_solver);
 
    @ModelName@_high_scale_constraint<Semi_analytic> high_scale_constraint(&model);
    @ModelName@_susy_scale_constraint<Semi_analytic> susy_scale_constraint(&model, qedqcd);
@@ -93,11 +94,6 @@ void @ModelName@_spectrum_generator<Semi_analytic>::run_except(const softsusy::Q
       [&@boundaryConstraint@] () { return @boundaryConstraint@.get_scale(); });
    @semiAnalyticConstraint@.set_scale(
       [&soft_constraint] () { return soft_constraint.get_scale(); });
-
-   high_scale_constraint.initialize();
-   susy_scale_constraint.initialize();
-   low_scale_constraint .initialize();
-   soft_constraint      .initialize();
 
    low_scale_constraint.set_SM_like_Higgs_index(
       settings.get(Spectrum_generator_settings::eft_higgs_index));
@@ -134,6 +130,14 @@ void @ModelName@_spectrum_generator<Semi_analytic>::run_except(const softsusy::Q
    solver.set_outer_convergence_tester(&outer_ct);
    solver.set_running_precision(&precision);
    solver.set_initial_guesser(&initial_guesser);
+   // parameters damped if the outer iteration doesn't converge
+   solver.set_outer_damping(
+      [ewsb_solver, &model] () {
+         return ewsb_solver->get_ewsb_output_parameters(model);
+      },
+      [ewsb_solver, &model] (const Eigen::ArrayXd& x) {
+         ewsb_solver->set_ewsb_output_parameters(model, x);
+      });
    solver.add_inner(&low_scale_constraint, &model);
    solver.add_inner(&high_scale_constraint, &model);
    solver.add_inner(&susy_scale_constraint, &model);

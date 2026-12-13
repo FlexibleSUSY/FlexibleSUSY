@@ -1,5 +1,4 @@
 include test/SOFTSUSY/module.mk
--include test/FlexibleDecay.mk
 
 DIR      := test
 MODNAME  := test
@@ -37,22 +36,39 @@ LIBPV     := $(DIR)/libpv$(MODULE_LIBEXT)
 $(LIBPV_DEP) $(LIBPV_OBJ): CPPFLAGS += $(LOOPFUNCFLAGS)
 
 ifeq ($(ENABLE_SHARED_LIBS),yes)
-$(LIBPV): $(LIBPV_OBJ)
+$(LIBPV): $(LIBPV_OBJ) | $(filter-out -%,$(LOOPFUNCLIBS))
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(LOOPFUNCLIBS)
 else
 $(LIBPV): $(LIBPV_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 ################################################################################
 
 TEST_SRC := \
 		$(DIR)/test_amm_loop_functions.cpp \
-		$(DIR)/test_array_view.cpp \
+		$(DIR)/test_ffv_loop_functions.cpp \
+		$(DIR)/test_command_line_options.cpp \
+		$(DIR)/test_decay_amplitudes.cpp \
+		$(DIR)/test_decay_channel.cpp \
+		$(DIR)/test_decay_functions.cpp \
+		$(DIR)/test_flexibledecay_problems.cpp \
+		$(DIR)/test_decay_corrections.cpp \
+		$(DIR)/test_decays_list.cpp \
+		$(DIR)/test_final_state_vector_mass.cpp \
+		$(DIR)/test_negative_width.cpp \
+		$(DIR)/test_non_finite_width.cpp \
+		$(DIR)/test_undetected_width.cpp \
 		$(DIR)/test_cast_model.cpp \
+		$(DIR)/test_effective_coupling_list.cpp \
 		$(DIR)/test_ckm.cpp \
+		$(DIR)/test_max_abs_re_eigenvalue.cpp \
 		$(DIR)/test_composite_root_finder.cpp \
+		$(DIR)/test_hVV_4body.cpp \
+		$(DIR)/test_three_body_decays.cpp \
 		$(DIR)/test_logger.cpp \
 		$(DIR)/test_derivative.cpp \
 		$(DIR)/test_eigen_utils.cpp \
@@ -68,6 +84,7 @@ TEST_SRC := \
 		$(DIR)/test_mssm_twoloop_mt.cpp \
 		$(DIR)/test_mssm_twoloop_mtau.cpp \
 		$(DIR)/test_MSSM_2L_limits.cpp \
+		$(DIR)/test_NMSSM_twoloophiggs.cpp \
 		$(DIR)/test_multiindex.cpp \
 		$(DIR)/test_numerics.cpp \
 		$(DIR)/test_observable_problems.cpp \
@@ -77,48 +94,68 @@ TEST_SRC := \
 		$(DIR)/test_root_finder.cpp \
 		$(DIR)/test_scan.cpp \
 		$(DIR)/test_sm_fourloop_as.cpp \
+		$(DIR)/test_sm_higher_loop_higgs.cpp \
 		$(DIR)/test_sm_mw.cpp \
 		$(DIR)/test_sminput.cpp \
+		$(DIR)/test_slha_format.cpp \
 		$(DIR)/test_slha_io.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_mt_calculation.cpp \
 		$(DIR)/test_standard_model_mw_calculation.cpp \
 		$(DIR)/test_string_conversion.cpp \
 		$(DIR)/test_string_format.cpp \
+		$(DIR)/test_index_table.cpp \
 		$(DIR)/test_sum.cpp \
 		$(DIR)/test_string_utils.cpp \
 		$(DIR)/test_threshold_corrections.cpp \
 		$(DIR)/test_threshold_loop_functions.cpp \
+		$(DIR)/test_type_list.cpp \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_hh_deriv.cpp \
 		$(DIR)/test_which.cpp \
 		$(DIR)/test_wrappers.cpp \
-		$(DIR)/test_looplibrary_environment.cpp
+		$(DIR)/test_looplibrary_softsusy.cpp \
+		$(DIR)/test_looplibrary_environment.cpp \
+		$(DIR)/test_loop_library_change_warning.cpp \
+		$(DIR)/test_loop_library_softsusy_ir.cpp
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
-		$(DIR)/test_run_examples.sh \
 		$(DIR)/test_run_all_spectrum_generators.sh \
+		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_space_dir.sh \
-		$(DIR)/test_wolframscript.sh \
-		$(DIR)/test_looplibrary_environment.sh
+		$(DIR)/test_looplibrary_environment.sh \
+		$(DIR)/test_numdiff.sh
+
+# needs a working (activated) Wolfram Engine
+ifeq ($(ENABLE_META),yes)
+TEST_SH += \
+		$(DIR)/test_wolframscript.sh
+endif
 
 TEST_META := \
 		$(DIR)/test_BetaFunction.m \
 		$(DIR)/test_CConversion.m \
 		$(DIR)/test_Constraint.m \
+		$(DIR)/test_Decays_final_states.m \
 		$(DIR)/test_EWSB.m \
+		$(DIR)/test_ModelFileChecks.m \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
+		$(DIR)/test_MSSM_2L_mb.m \
 		$(DIR)/test_MSSM_2L_mt.m \
 		$(DIR)/test_MSSM_2L_yb_softsusy.m \
 		$(DIR)/test_MSSM_2L_yt.m \
 		$(DIR)/test_MSSM_2L_yt_loopfunction.m \
 		$(DIR)/test_MSSM_2L_yt_softsusy.m \
+		$(DIR)/test_MSSM_global_symmetries.m \
 		$(DIR)/test_MSSMCPV_SARAH.m \
+		$(DIR)/test_MRSSM_global_symmetries.m \
 		$(DIR)/test_MRSSM_TreeMasses.m \
+		$(DIR)/test_MRSSM_unrotated_vertices.m \
+		$(DIR)/test_NMSSM_global_symmetries.m \
 		$(DIR)/test_Parameters.m \
 		$(DIR)/test_ReadSLHA.m \
 		$(DIR)/test_RGIntegrator.m \
@@ -127,6 +164,7 @@ TEST_META := \
 		$(DIR)/test_SM_4loop_as.m \
 		$(DIR)/test_SM_higgs_loop_corrections.m \
 		$(DIR)/test_SM_higgs_loop_corrections_atab.m \
+		$(DIR)/test_SM_higgs_loop_corrections_atab_origin.m \
 		$(DIR)/test_TestSuite.m \
 		$(DIR)/test_TextFormatting.m \
 		$(DIR)/test_THDM_threshold_corrections.m \
@@ -138,11 +176,21 @@ TEST_META := \
 		$(DIR)/test_Utils.m \
 		$(DIR)/test_Vertices.m \
 		$(DIR)/test_Vertices_SortCp.m \
+		$(DIR)/test_Vertices_FSVertex.m \
 		$(DIR)/test_Vertices_colorsum.m
 
 ifeq ($(WITH_E6SSM), yes)
 TEST_META += \
 		$(DIR)/test_E6SSM_CXXDiagrams.m
+endif
+
+ifeq ($(WITH_MSSM), yes)
+TEST_META += \
+		$(DIR)/test_MSSM_check_observables.m \
+		$(DIR)/test_MSSM_colour_factors.m \
+		$(DIR)/test_MSSM_decay_symmetry_factors.m \
+		$(DIR)/test_MSSM_unsupported_vertices.m \
+		$(DIR)/test_MSSM_three_body_decays.m
 endif
 
 ifneq ($(OPERATING_SYSTEM),Darwin)
@@ -152,6 +200,7 @@ endif
 
 ifeq ($(ENABLE_THREADS),yes)
 TEST_SRC += \
+		$(DIR)/test_loop_library_threads.cpp \
 		$(DIR)/test_thread_pool.cpp
 endif
 
@@ -178,6 +227,8 @@ endif
 ifeq ($(WITH_NUHMSSMNoFVHimalaya),yes)
 TEST_SRC += \
 		$(DIR)/test_NUHMSSMNoFVHimalaya.cpp
+endif
+ifeq ($(WITH_NUHMSSMNoFVHimalaya) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
 		$(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m
 endif
@@ -197,11 +248,46 @@ TEST_SRC += \
 		$(DIR)/test_NUHMSSMNoFVHimalaya_NUHNMSSMHimalaya.cpp
 endif
 
+ifeq ($(ENABLE_LOOPTOOLS), yes)
+TEST_SRC += \
+		$(DIR)/test_looplibrary_looptools.cpp
+endif
+
+ifeq ($(ENABLE_COLLIER), yes)
+TEST_SRC += \
+		$(DIR)/test_looplibrary_collier.cpp \
+		$(DIR)/test_loop_library_collier_errors.cpp
+endif
+
 endif # shooting
 
 ifeq ($(ENABLE_FFLITE), yes)
 TEST_SRC += \
 		$(DIR)/test_looplibrary_fflite.cpp
+endif
+
+# UV finiteness of all observables (needs Collier for Delta_UV): one test
+# per model, generated from test_uv_finiteness.cpp.in, with the input
+# test/data/uv_finiteness/<model>.in.spc (not the SM, whose observables,
+# being BSM contributions only, are all zero)
+UV_FINITENESS_MODELS := \
+		DiracGauginos GrimusNeufeld GrimusNeufeldLFV MRSSM2 MSSM MSSMCPV NMSSM S3 \
+		S3LFV ScalarLeptoquarks InertLFV
+
+ifeq ($(ENABLE_COLLIER), yes)
+TEST_SRC += \
+		$(foreach M,$(UV_FINITENESS_MODELS),$(if $(filter yes,$(WITH_$(M))),$(DIR)/test_$(M)_uv_finiteness.cpp))
+endif
+
+ifeq ($(ENABLE_LILITH), yes)
+TEST_SRC += \
+		$(DIR)/test_lilith_interface.cpp
+endif
+
+ifeq ($(ENABLE_HIGGSTOOLS), yes)
+TEST_SRC += \
+		$(DIR)/test_HiggsTools_bsm_decays.cpp \
+		$(DIR)/test_HiggsTools_datasets.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -293,7 +379,9 @@ endif
 
 ifeq ($(WITH_CMSSMCKM),yes)
 TEST_SRC += \
-		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp
+		$(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.cpp \
+		$(DIR)/test_CMSSMCKM_real_charged_Higgs_mixing.cpp \
+		$(DIR)/test_CMSSMCKM_super_ckm_input.cpp
 endif
 
 ifeq ($(WITH_MRSSM2),yes)
@@ -302,7 +390,7 @@ TEST_SRC += \
 		$(DIR)/test_MRSSM2_mw_calculation.cpp \
 		$(DIR)/test_MRSSM2_l_to_lgamma.cpp
 endif
-ifeq ($(WITH_MRSSM2) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_MRSSM2) $(FLEXIBLEDECAY_MRSSM2), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_MRSSM2_FlexibleDecay.cpp \
@@ -330,6 +418,11 @@ TEST_SRC += \
 		$(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
+ifeq ($(WITH_CMSSMSemiAnalyticTemporary), yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.cpp
+endif
+
 ifeq ($(WITH_CMSSMCPVSemiAnalytic), yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMCPVSemiAnalytic_ewsb.cpp \
@@ -339,7 +432,8 @@ endif
 ifeq ($(WITH_CNMSSM), yes)
 TEST_SRC += \
 		$(DIR)/test_CNMSSM_ewsb.cpp \
-		$(DIR)/test_CNMSSM_semi_analytic_solutions.cpp
+		$(DIR)/test_CNMSSM_semi_analytic_solutions.cpp \
+		$(DIR)/test_CNMSSM_sign_vS.cpp
 endif
 
 ifeq ($(WITH_CE6SSM), yes)
@@ -373,7 +467,12 @@ TEST_SRC += \
 		$(DIR)/test_SSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
-ifeq ($(WITH_THDMII) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_SSMMhInput), yes)
+TEST_SRC += \
+		$(DIR)/test_SSMMhInput_spectrum.cpp
+endif
+
+ifeq ($(WITH_THDMII) $(FLEXIBLEDECAY_THDMII), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
 		$(DIR)/test_THDMII_FlexibleDecay.cpp
@@ -382,6 +481,11 @@ ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
 		$(DIR)/test_THDMII_FlexibleDecay.cpp
 endif
+endif
+
+ifeq ($(WITH_THDMII),yes)
+TEST_SRC += \
+		$(DIR)/test_THDMII_unitarity.cpp
 endif
 
 ifeq ($(ENABLE_GM2CALC) $(WITH_THDMII),yes yes)
@@ -393,6 +497,44 @@ ifeq ($(WITH_THDMIIEWSBAtMZSemiAnalytic), yes)
 TEST_SRC += \
 		$(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_ewsb.cpp \
 		$(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_semi_analytic_solutions.cpp
+endif
+
+ifeq ($(WITH_GrimusNeufeld), yes)
+TEST_SRC += \
+		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
+		$(DIR)/test_GrimusNeufeld_ewsb.cpp
+endif
+
+ifeq ($(WITH_UMSSM), yes)
+TEST_SRC += \
+		$(DIR)/test_UMSSM_pmns.cpp \
+		$(DIR)/test_UMSSM_slha_gauge_blocks.cpp
+endif
+
+# W and Z loops of BrLTo3L, LToLConversion vs a type-I seesaw (needs Collier)
+ifeq ($(WITH_GrimusNeufeldLFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_GrimusNeufeldLFV_seesaw.cpp
+endif
+
+# mu -> e gamma, mu -> 3e and mu -> e conversion of the S3 leptoquark vs
+# analytic results (needs Collier)
+ifeq ($(WITH_S3LFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_S3LFV_lfv.cpp
+endif
+
+# tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
+ifeq ($(WITH_InertLFV),yes)
+TEST_SRC += \
+		$(DIR)/test_InertLFV_br_l_to_3l_tree.cpp
+endif
+
+# tree-level mu -> e conversion of the S1 leptoquark of ScalarLeptoquarks
+# (needs Collier)
+ifeq ($(WITH_ScalarLeptoquarksLFV) $(ENABLE_COLLIER), yes yes)
+TEST_SRC += \
+		$(DIR)/test_ScalarLeptoquarksLFV_lfv.cpp
 endif
 
 ifneq ($(findstring two_scale,$(SOLVERS)),)
@@ -537,15 +679,25 @@ endif
 ifeq ($(WITH_MSSM),yes)
 TEST_SH += \
 		$(DIR)/test_standalone.sh
+TEST_SRC += \
+		$(DIR)/test_MSSM_beta_function_benchmark.cpp \
+		$(DIR)/test_MSSM_cxx_qft_fields.cpp \
+		$(DIR)/test_MSSM_self_energy_matrices.cpp
 endif
-ifeq ($(WITH_MSSM) $(ENABLE_FLEXIBLEDECAY), yes yes)
+ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
+TEST_SH += \
+		$(DIR)/test_MSSM_br_l_to_3l.sh
+endif
+ifeq ($(WITH_MSSM) $(FLEXIBLEDECAY_MSSM), yes yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
-		$(DIR)/test_MSSM_FlexibleDecay.cpp
+		$(DIR)/test_MSSM_FlexibleDecay.cpp \
+		$(DIR)/test_MSSM_FlexibleDecay_ward.cpp
 endif
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
-		$(DIR)/test_MSSM_FlexibleDecay.cpp
+		$(DIR)/test_MSSM_FlexibleDecay.cpp \
+		$(DIR)/test_MSSM_FlexibleDecay_ward.cpp
 endif
 endif
 
@@ -556,6 +708,7 @@ TEST_SH += \
 		$(DIR)/test_CMSSM_profile.sh \
 		$(DIR)/test_CMSSM_QedQcd_exception.sh \
 		$(DIR)/test_CMSSM_QedQcd_no_convergence.sh \
+		$(DIR)/test_CMSSM_sm_input_error.sh \
 		$(DIR)/test_CMSSM_streams.sh
 TEST_SRC += \
 		$(DIR)/test_CMSSM_mass_eigenstates_decoupling_scheme.cpp \
@@ -563,7 +716,8 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_slha_input.cpp \
 		$(DIR)/test_CMSSM_two_loop_spectrum.cpp \
 		$(DIR)/test_CMSSM_info.cpp \
-		$(DIR)/test_CMSSM_mw_calculation.cpp
+		$(DIR)/test_CMSSM_mw_calculation.cpp \
+		$(DIR)/test_CMSSM_symmetric_beta.cpp
 endif
 
 ifeq ($(WITH_NMSSM),yes)
@@ -594,7 +748,17 @@ TEST_SH += \
 		$(DIR)/test_SM_observable_problems.sh
 endif
 
-ifeq ($(WITH_SM) $(ENABLE_FLEXIBLEDECAY), yes yes)
+# The test sources created by Mathematica (test_*.meta) are registered
+# when the meta code is enabled, and in the dry run that counts the build
+# steps, which runs with ENABLE_META=no but passes the real setting in
+# FS_PROGRESS_ENABLE_META (see FS_PROGRESS_STEPS in config/Makefile.in).
+TEST_META_SRC_ENABLED := $(if $(filter yes,$(ENABLE_META) $(FS_PROGRESS_ENABLE_META)),yes,no)
+
+ifeq ($(WITH_SM) $(TEST_META_SRC_ENABLED),yes yes)
+TEST_SRC += \
+		$(DIR)/test_SM_cxxdiagrams.cpp
+endif
+ifeq ($(WITH_SM) $(FLEXIBLEDECAY_SM), yes yes)
 TEST_SRC += \
 		$(DIR)/test_SM_cxxvertices.cpp
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
@@ -604,6 +768,28 @@ endif
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
 		$(DIR)/test_SM_FlexibleDecay.cpp
+endif
+ifeq ($(ENABLE_COLLIER),yes)
+TEST_SH += \
+		$(DIR)/test_SM_decays_without_loop_library.sh
+endif
+endif
+
+ifeq ($(ENABLE_FEYNARTS) $(ENABLE_FORMCALC) $(TEST_META_SRC_ENABLED),yes yes yes)
+ifeq ($(WITH_SM),yes)
+TEST_SRC += \
+		$(DIR)/test_SM_npointfunctions.cpp \
+		$(DIR)/test_SM_matching_selfenergy_Fd.cpp
+endif
+ifeq ($(WITH_MSSM),yes)
+TEST_SRC += \
+		$(DIR)/test_MSSM_npointfunctions.cpp \
+		$(DIR)/test_MSSM_matching_selfenergy_Fd.cpp
+ifeq ($(ENABLE_COLLIER),yes)
+TEST_SRC += \
+		$(DIR)/test_MSSM_lfv_decoupling.cpp \
+		$(DIR)/test_MSSM_lfv_reference.cpp
+endif
 endif
 endif
 
@@ -624,6 +810,11 @@ TEST_SRC += \
 		$(DIR)/test_NSM_low_scale_constraint.cpp
 endif
 
+ifeq ($(WITH_InertMSSM),yes)
+TEST_SRC += \
+		$(DIR)/test_InertMSSM_inert_charginos.cpp
+endif
+
 ifeq ($(WITH_lowMSSM) $(WITH_CMSSM),yes yes)
 TEST_SH += \
 		$(DIR)/test_lowMSSM.sh
@@ -634,6 +825,11 @@ TEST_SH += \
 		$(DIR)/test_lowNMSSM_spectrum.sh
 endif
 
+ifeq ($(WITH_lowNMSSM),yes)
+TEST_SRC += \
+		$(DIR)/test_lowNMSSM_2loop_singlet_sign.cpp
+endif
+
 ifeq ($(WITH_CMSSMGSLHybrid) $(WITH_CMSSMGSLHybridS) $(WITH_CMSSMGSLBroyden) $(WITH_CMSSMGSLNewton) $(WITH_CMSSMFPIRelative) $(WITH_CMSSMFPIAbsolute) $(WITH_CMSSMFPITadpole),yes yes yes yes yes yes yes)
 TEST_SRC += \
 		$(DIR)/test_compare_ewsb_solvers.cpp
@@ -642,7 +838,8 @@ endif
 ifeq ($(WITH_CMSSMCPV),yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMCPV_ewsb.cpp \
-		$(DIR)/test_CMSSMCPV_edm.cpp
+		$(DIR)/test_CMSSMCPV_edm.cpp \
+		$(DIR)/test_CMSSMCPV_hermitian_beta.cpp
 endif
 ifeq ($(WITH_CMSSMCPV) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
@@ -662,16 +859,27 @@ TEST_META += \
 endif
 
 ifeq ($(WITH_MSSMCPV),yes)
+TEST_SRC += \
+		$(DIR)/test_MSSMCPV_rephasing_invariance.cpp \
+		$(DIR)/test_MSSMCPV_unitarity.cpp \
+		$(DIR)/test_MSSMCPV_gluino_phase.cpp \
+		$(DIR)/test_MSSMCPV_amm_complex.cpp
 TEST_META += \
 		$(DIR)/test_MSSMCPV_TreeMasses.m
-ifeq ($(ENABLE_FLEXIBLEDECAY), yes)
+ifeq ($(ENABLE_COLLIER),yes)
+TEST_SRC += \
+		$(DIR)/test_MSSMCPV_mu_e_conversion.cpp
+endif
+ifeq ($(FLEXIBLEDECAY_MSSMCPV), yes)
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 1)
 TEST_SRC += \
-		$(DIR)/test_MSSMCPV_FlexibleDecay.cpp
+		$(DIR)/test_MSSMCPV_FlexibleDecay.cpp \
+		$(DIR)/test_MSSMCPV_rephasing_observables.cpp
 endif
 ifeq ($(FLEXIBLESUSY_LOOP_LIBRARY), 2)
 TEST_SRC += \
-		$(DIR)/test_MSSMCPV_FlexibleDecay.cpp
+		$(DIR)/test_MSSMCPV_FlexibleDecay.cpp \
+		$(DIR)/test_MSSMCPV_rephasing_observables.cpp
 endif
 endif
 endif
@@ -706,13 +914,15 @@ endif
 ifeq ($(WITH_HSSUSY),yes)
 TEST_SH += \
 		$(DIR)/test_HSSUSY_SUSYHD.sh
+endif
+ifeq ($(WITH_HSSUSY) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
 		$(DIR)/test_HSSUSY_uncertainty.m
 endif
 
-ifeq ($(WITH_NUHMSSMaltEFTHiggs) $(WITH_NUHMSSMalt),yes yes)
+ifeq ($(WITH_NUHMSSMEFTHiggs) $(WITH_NUHMSSM),yes yes)
 TEST_SH += \
-		$(DIR)/test_NUHMSSMaltEFTHiggs.sh
+		$(DIR)/test_NUHMSSMEFTHiggs.sh
 endif
 
 ifeq ($(WITH_HSSUSY) $(WITH_MSSMEFTHiggs) $(WITH_MSSMMuBMu),yes yes yes)
@@ -721,14 +931,14 @@ TEST_SH += \
 endif
 
 ifeq ($(WITH_MSSMEFTHiggs),yes)
-TEST_META += \
-		$(DIR)/test_MSSMEFTHiggs_uncertainty.m
 TEST_SRC += \
 		$(DIR)/test_MSSMEFTHiggs_lambda_threshold_correction.cpp
 TEST_SH += \
 		$(DIR)/test_MSSMEFTHiggs_profile.sh
 endif
 ifeq ($(WITH_MSSMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes)
+TEST_META += \
+		$(DIR)/test_MSSMEFTHiggs_uncertainty.m
 TEST_SH += \
 		$(DIR)/test_MSSMEFTHiggs_librarylink.sh
 endif
@@ -748,9 +958,19 @@ TEST_SH += \
 		$(DIR)/test_SMEFTHiggs.sh
 endif
 
+ifeq ($(WITH_SMEFTHiggs),yes)
+TEST_SH += \
+		$(DIR)/test_SMEFTHiggs_problems_once.sh
+endif
+
 ifeq ($(WITH_SplitMSSMEFTHiggs),yes)
 TEST_SH += \
 		$(DIR)/test_SplitMSSMEFTHiggs.sh
+endif
+
+ifeq ($(WITH_SMEFTHiggs),yes)
+TEST_SH += \
+		$(DIR)/test_SMEFTHiggs_sm_input_error.sh
 endif
 
 ifeq ($(WITH_SM) $(WITH_SMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes yes)
@@ -767,10 +987,11 @@ ifeq ($(WITH_SM) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_SH += \
 		$(DIR)/test_flexiblesusy-config.sh
 TEST_META += \
+		$(DIR)/test_SM_librarylink_invalid_paths.m \
 		$(DIR)/test_SM_observable_problems.m
 endif
 
-ifeq ($(WITH_THDMIIMSSMBC) $(WITH_THDMIIMSSMBCApprox) $(WITH_HGTHDMIIMSSMBC) $(WITH_HGTHDMIIMSSMBCApprox),yes yes yes yes)
+ifeq ($(WITH_THDMIIMSSMBC3G) $(WITH_THDMIIMSSMBCApprox) $(WITH_HGTHDMIIMSSMBC3G) $(WITH_HGTHDMIIMSSMBCApprox),yes yes yes yes)
 
 TEST_SH += \
 		$(DIR)/test_THDMIIMSSMBCFull_approximation.sh
@@ -805,11 +1026,11 @@ endif
 
 ifeq ($(WITH_CMSSM),yes)
 TEST_META += \
-		$(DIR)/test_CMSSM_3loop_beta.m \
-		$(DIR)/test_CMSSM_unitarity.m
+		$(DIR)/test_CMSSM_3loop_beta.m
 endif
 ifeq ($(WITH_CMSSM) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
+		$(DIR)/test_CMSSM_unitarity.m \
 		$(DIR)/test_CMSSM_librarylink.m \
 		$(DIR)/test_CMSSM_librarylink_parallel.m
 TEST_SH += \
@@ -822,7 +1043,7 @@ TEST_OBJ := \
 TEST_OBJ +=	$(foreach i, 1 2 3 4 5 6 7 8, $(DIR)/test_linalg2_part$(i).o)
 
 $(DIR)/test_linalg2_part%.d: $(DIR)/test_linalg2.cpp | $(DEPGEN)
-	$(Q)$(DEPGEN) $(CPPFLAGS) -DTEST_LINALG2_PART$* -MM -MI -o '$@' -MT '$*.o' $^
+	$(Q)$(DEPGEN) $(CPPFLAGS) -DTEST_LINALG2_PART$* -MM -MI -o '$@' -MT '$(@:.d=.o)' $<
 
 $(DIR)/test_linalg2_part%.o: $(DIR)/test_linalg2.cpp
 	@$(MSG)
@@ -833,6 +1054,34 @@ $(DIR)/test_linalg2_part$(i).o: | $(DIR)/test_linalg2_part$(shell echo $$(($(i)-
 
 TEST_DEP := \
 		$(TEST_OBJ:.o=.d)
+
+# Test sources created by Mathematica (CREATE_TEST_META_SRC).  Their
+# dependency files are written when they are compiled, instead of being
+# remade as makefiles: otherwise make would create the sources while it
+# remakes its makefiles, before the progress counter [step/total]
+# exists.  The dependency file of the last compilation lists the headers
+# the object depends on, which is all a rebuild needs; the source itself
+# depends on the code generation of its model.
+TEST_META_GEN_SRC := \
+		$(filter $(patsubst %.meta,%.cpp,$(wildcard $(DIR)/test_*.meta)),$(TEST_SRC))
+TEST_META_GEN_OBJ := $(TEST_META_GEN_SRC:.cpp=.o)
+TEST_META_GEN_DEP := $(TEST_META_GEN_SRC:.cpp=.d)
+TEST_DEP := $(filter-out $(TEST_META_GEN_DEP),$(TEST_DEP))
+
+$(TEST_META_GEN_DEP): ;
+-include $(TEST_META_GEN_DEP)
+
+$(TEST_META_GEN_OBJ): %.o: %.cpp | $(DEPGEN)
+	@$(MSG)
+	$(Q)$(DEPGEN) $(CPPFLAGS) -MM -MI -o '$*.d' -MT '$*.o' $<
+	$(Q)$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
+ifeq ($(ENABLE_META),yes)
+# Dependency files miss headers that don't exist yet (depgen -MI), such as
+# the generated headers of a model test whose .d file was created before the
+# code generation.  Recreate them after each code generation.
+$(TEST_DEP): $(addsuffix /00_DELETE_ME_TO_RERUN_METACODE,$(MODELS))
+endif
 
 TEST_EXE := \
 		$(TEST_OBJ:.o=.x)
@@ -847,6 +1096,8 @@ TEST_ALL_XML  += $(TEST_META_XML)
 endif
 
 TEST_ALL_LOG  := $(TEST_ALL_XML:.xml=.log)
+# logs of the test sources created by Mathematica (CREATE_TEST_META_SRC)
+TEST_META_SRC_ALL_LOG := $(addsuffix .log,$(wildcard $(DIR)/*.meta))
 
 ifeq ($(ENABLE_LOOPTOOLS),yes)
 ifneq ($(OPERATING_SYSTEM),Darwin)
@@ -860,6 +1111,11 @@ $(DIR)/test_threshold_loop_functions.x: CPPFLAGS += -DTEST_DATA_DIR="\"test/data
 
 $(DIR)/test_amm_loop_functions.x: CPPFLAGS += -DTEST_DATA_DIR="\"test/data/amm_loop_functions\""
 
+$(DIR)/test_lilith_interface.d $(DIR)/test_lilith_interface.x: CPPFLAGS += $(PYTHONFLAGS)
+
+# includes HiggsTools headers to check the predictions passed to it
+$(DIR)/test_HiggsTools_bsm_decays.o $(DIR)/test_HiggsTools_bsm_decays.d: CPPFLAGS += $(HIGGSTOOLSFLAGS)
+
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) distclean-$(MODNAME) \
 		clean-$(MODNAME)-dep clean-$(MODNAME)-log \
 		clean-$(MODNAME)-lib clean-$(MODNAME)-obj \
@@ -871,6 +1127,7 @@ all-$(MODNAME): $(LIBPV) $(LIBTEST) $(TEST_EXE) $(TEST_XML)
 
 clean-$(MODNAME)-dep: clean-SOFTSUSY-dep
 		$(Q)-rm -f $(TEST_DEP)
+		$(Q)-rm -f $(TEST_META_GEN_DEP)
 		$(Q)-rm -f $(LIBTEST_DEP)
 		$(Q)-rm -f $(LIBPV_DEP)
 
@@ -887,6 +1144,7 @@ clean-$(MODNAME)-log:
 		$(Q)-rm -f $(TEST_XML)
 		$(Q)-rm -f $(TEST_ALL_XML)
 		$(Q)-rm -f $(TEST_ALL_LOG)
+		$(Q)-rm -f $(TEST_META_SRC_ALL_LOG)
 
 clean-$(MODNAME): clean-$(MODNAME)-dep clean-$(MODNAME)-obj \
                   clean-$(MODNAME)-lib clean-$(MODNAME)-log
@@ -948,8 +1206,13 @@ $(DIR)/%.x.xml: $(DIR)/%.x
 $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		@rm -f $@ $(@:.xml=.log)
 		@$(PTR); \
-		printf "%s" "AppendTo[\$$Path, \"./meta/\"]; Get[\"$<\"]; \
-		Quit[TestSuite\`GetNumberOfFailedTests[]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
+		printf "%s" "AppendTo[\$$Path, \"./meta/\"]; \
+		CheckAbort[Check[Get[\"$<\"], \
+		Print[\"Error: syntax error in the test file\"]; Quit[1], \
+		{Syntax::sntx, Syntax::sntxf, Syntax::sntxi, Syntax::tsntxi, \
+		Syntax::bktmcp, Syntax::sntue}]; \
+		Quit[TestSuite\`GetNumberOfFailedTests[]], \
+		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
 
 $(DIR)/%.sh.xml: $(DIR)/%.sh
@@ -971,9 +1234,87 @@ $(DIR)/test_depgen.sh.xml: $(DEPGEN_EXE)
 
 $(DIR)/test_looplibrary_environment.sh.xml : $(DIR)/test_looplibrary_environment.x
 
-$(DIR)/test_lowMSSM.sh.xml: $(RUN_CMSSM_EXE) $(RUN_lowMSSM_EXE)
+$(DIR)/test_lowMSSM.sh.xml: $(EXECMSSM_EXE) $(EXElowMSSM_EXE)
+
+$(DIR)/test_MSSM_br_l_to_3l.sh.xml: $(EXEMSSM_EXE)
 
 $(DIR)/test_run_all_spectrum_generators.sh.xml: allexec
+
+# Tests that run spectrum generators (models/<M>/run_<M>.x) or load
+# LibraryLink libraries (models/<M>/<M>_librarylink.m) depend on them, so
+# that `make execute-tests' works without a previous `make'.  The variables
+# are empty for models that aren't configured, and these tests are only run
+# when their models are.
+$(DIR)/test_BLSMlightZp_ZZp_mixing.sh.xml: $(EXEBLSMlightZp_EXE)
+$(DIR)/test_cCMSSM.sh.xml: $(EXEcCMSSM_EXE) $(EXECMSSM_EXE)
+$(DIR)/test_CE6SSM_spectrum.sh.xml: $(EXECE6SSM_EXE) $(EXEE6SSM_EXE)
+$(DIR)/test_CMSSM_gluino.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_librarylink.m.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_librarylink_slha.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_memory_leaks.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_profile.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_QedQcd_exception.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_QedQcd_no_convergence.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_slha_doubled_blocks.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_slha_output.x.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_sm_input_error.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_streams.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSMCKM_spectrum.sh.xml: $(EXECMSSMCKM_EXE)
+$(DIR)/test_CMSSMCPV_librarylink.m.xml: $(EXECMSSMCPV_EXE)
+$(DIR)/test_CMSSMCPV_spectrum.sh.xml: $(EXECMSSMCPV_EXE) $(EXECMSSM_EXE)
+$(DIR)/test_CMSSMCPVSemiAnalytic_spectrum.sh.xml: $(EXECMSSMCPVSemiAnalytic_EXE) $(EXECMSSMCPV_EXE)
+$(DIR)/test_CMSSMNoFV_GM2Calc.sh.xml: $(EXECMSSMNoFV_EXE)
+$(DIR)/test_CMSSMNoFV_profile.sh.xml: $(EXECMSSMNoFV_EXE)
+$(DIR)/test_CMSSMSemiAnalytic_spectrum.sh.xml: $(EXECMSSMSemiAnalytic_EXE) $(EXECMSSM_EXE)
+$(DIR)/test_CNMSSM_spectrum.sh.xml: $(EXECNMSSM_EXE) $(EXENMSSM_EXE)
+$(DIR)/test_compare_ewsb_solvers.x.xml: \
+	$(EXECMSSMFPIAbsolute_EXE) $(EXECMSSMFPIRelative_EXE) \
+	$(EXECMSSMFPITadpole_EXE) $(EXECMSSMGSLBroyden_EXE) \
+	$(EXECMSSMGSLHybridS_EXE) $(EXECMSSMGSLHybrid_EXE) \
+	$(EXECMSSMGSLNewton_EXE)
+$(DIR)/test_HSSUSY_SUSYHD.sh.xml: $(EXEHSSUSY_EXE)
+$(DIR)/test_lowNMSSM_spectrum.sh.xml: $(EXElowNMSSM_EXE)
+$(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_EXE) $(EXElowNUHMSSM_EXE)
+$(DIR)/test_MSSM_lfv_reference.x.xml: $(EXEMSSM_EXE)
+$(DIR)/test_MSSMEFTHiggs.sh.xml: $(EXEMSSMEFTHiggs_EXE) $(EXEHSSUSY_EXE) $(EXEMSSMMuBMu_EXE)
+$(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(EXEMSSMEFTHiggs_EXE)
+$(DIR)/test_MSSMEFTHiggs_profile.sh.xml: $(EXEMSSMEFTHiggs_EXE)
+$(DIR)/test_MSSMNoFVEFTHiggs.sh.xml: $(EXEMSSMNoFVEFTHiggs_EXE) $(EXEMSSMEFTHiggs_EXE)
+$(DIR)/test_munuSSMSemiAnalytic_spectrum.sh.xml: $(EXEmunuSSMSemiAnalytic_EXE) $(EXEmunuSSM_EXE)
+$(DIR)/test_NMSSM_profile.sh.xml: $(EXENMSSM_EXE)
+$(DIR)/test_NMSSM_slha_output.x.xml: $(EXENMSSM_EXE)
+$(DIR)/test_NMSSMEFTHiggsTwoScale.sh.xml: $(EXENMSSMEFTHiggsTwoScale_EXE) $(EXElowNMSSM_EXE)
+$(DIR)/test_NUHMSSMaltEFTHiggs.sh.xml: $(EXENUHMSSMaltEFTHiggs_EXE) $(EXENUHMSSMalt_EXE)
+$(DIR)/test_NUTNMSSM.sh.xml: $(EXENUTNMSSM_EXE)
+$(DIR)/test_SM_decays_without_loop_library.sh.xml: $(EXESM_EXE)
+$(DIR)/test_SM_observable_problems.sh.xml: $(EXESM_EXE)
+$(DIR)/test_SMEFTHiggs.sh.xml: $(EXESMEFTHiggs_EXE) $(EXESMHighPrecision_EXE)
+$(DIR)/test_SMEFTHiggs_problems_once.sh.xml: $(EXESMEFTHiggs_EXE)
+$(DIR)/test_SMEFTHiggs_sm_input_error.sh.xml: $(EXESMEFTHiggs_EXE)
+$(DIR)/test_SMSemiAnalytic_spectrum.sh.xml: $(EXESMSemiAnalytic_EXE) $(EXESM_EXE)
+$(DIR)/test_SplitMSSMEFTHiggs.sh.xml: $(EXESplitMSSMEFTHiggs_EXE)
+$(DIR)/test_SSMSemiAnalytic_spectrum.sh.xml: $(EXESSMSemiAnalytic_EXE) $(EXESSM_EXE)
+$(DIR)/test_THDMII_GM2Calc.sh.xml: $(EXETHDMII_EXE)
+$(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_spectrum.sh.xml: $(EXETHDMIIEWSBAtMZSemiAnalytic_EXE) $(EXETHDMII_EXE)
+$(DIR)/test_THDMIIMSSMBCFull_approximation.sh.xml: \
+	$(EXETHDMIIMSSMBC_EXE) $(EXETHDMIIMSSMBCApprox_EXE) \
+	$(EXEHGTHDMIIMSSMBC_EXE) $(EXEHGTHDMIIMSSMBCApprox_EXE)
+$(DIR)/test_VCMSSM_spectrum.sh.xml: $(EXEVCMSSM_EXE) $(EXECMSSM_EXE)
+
+ifeq ($(ENABLE_LIBRARYLINK),yes)
+$(DIR)/test_CMSSM_librarylink.m.xml: $(LLCMSSM_LIB)
+$(DIR)/test_CMSSM_librarylink_parallel.m.xml: $(LLCMSSM_LIB)
+$(DIR)/test_CMSSM_librarylink_slha.sh.xml: $(LLCMSSM_LIB)
+$(DIR)/test_CMSSM_unitarity.m.xml: $(LLCMSSM_LIB)
+$(DIR)/test_CMSSMCPV_librarylink.m.xml: $(LLCMSSMCPV_LIB)
+$(DIR)/test_HSSUSY_uncertainty.m.xml: $(LLHSSUSY_LIB)
+$(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(LLMSSMEFTHiggs_LIB)
+$(DIR)/test_MSSMEFTHiggs_uncertainty.m.xml: $(LLMSSMEFTHiggs_LIB)
+$(DIR)/test_multiple_librarylinks.m.xml: $(LLSM_LIB) $(LLSMEFTHiggs_LIB)
+$(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: $(LLNUHMSSMNoFVHimalaya_LIB)
+$(DIR)/test_SM_librarylink_invalid_paths.m.xml: $(LLSM_LIB)
+$(DIR)/test_SM_observable_problems.m.xml: $(LLSM_LIB)
+endif
 
 $(DIR)/test_CMSSM_NMSSM_linking.x: $(LIBCMSSM) $(LIBNMSSM)
 
@@ -983,17 +1324,17 @@ $(DIR)/test_pv_fflite.x: $(DIR)/test_pv_crosschecks.cpp src/logger.cpp $(DIR)/pv
 		@$(MSG)
 		$(Q)$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $(call abspathx,$^) $(BOOSTTESTLIBS) $(THREADLIBS) $(FLIBS)
 
-$(DIR)/test_pv_looptools.x: $(DIR)/test_pv_crosschecks.cpp $(LIBPV)
+$(DIR)/test_pv_looptools.x: $(DIR)/test_pv_crosschecks.cpp $(LIBPV) | $(filter-out -%,$(LOOPFUNCLIBS))
 		@$(MSG)
 		$(Q)$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $(call abspathx,$^) $(LOOPFUNCLIBS) $(THREADLIBS) $(BOOSTTESTLIBS) $(FLIBS)
 
-$(DIR)/test_pv_softsusy.x: $(DIR)/test_pv_crosschecks.cpp src/numerics.o $(LIBPV)
+$(DIR)/test_pv_softsusy.x: $(DIR)/test_pv_crosschecks.cpp src/numerics.o src/divided_difference.o $(LIBPV) | $(filter-out -%,$(LOOPFUNCLIBS))
 		@$(MSG)
 		$(Q)$(CXX) $(CXXFLAGS) $(CPPFLAGS) -o $@ $(call abspathx,$^) $(LOOPFUNCLIBS) $(BOOSTTESTLIBS) $(GSLLIBS) $(FLIBS)
 endif
 endif
 
-$(DIR)/test_CMSSMNoFV_benchmark.x.xml: $(RUN_CMSSM_EXE) $(RUN_SOFTPOINT_EXE)
+$(DIR)/test_CMSSMNoFV_benchmark.x.xml: $(EXECMSSMNoFV_EXE) $(RUN_SOFTPOINT_EXE)
 
 $(DIR)/test_compare_ewsb_solvers.x: \
 	$(LIBCMSSMGSLHybrid) $(LIBCMSSMGSLHybridS) $(LIBCMSSMGSLBroyden) \
@@ -1020,22 +1361,40 @@ $(DIR)/test_looplibrary_looptools.cpp: $(DIR)/test_looplibrary.cpp.in
 $(DIR)/test_looplibrary_looptools.x: CPPFLAGS += -DLIBRARY_TYPE=2
 endif
 
+$(DIR)/test_%_uv_finiteness.cpp: $(DIR)/test_uv_finiteness.cpp.in
+	@sed 's/@ModelName@/$*/g' $< > $@
+
+$(foreach M,$(UV_FINITENESS_MODELS),$(eval $(DIR)/test_$(M)_uv_finiteness.x: $$(LIB$(M))))
+
 ifeq ($(ENABLE_FFLITE), yes)
 $(DIR)/test_looplibrary_fflite.cpp: $(DIR)/test_looplibrary.cpp.in
 	@cp $< $@
 $(DIR)/test_looplibrary_fflite.x: CPPFLAGS += -DLIBRARY_TYPE=3
 endif
 
-TEST_MSG = echo "\033[1;36m<<test<<\033[1;0m $<"
+# Creates a test source file $@ from the Mathematica script $<.  The
+# output of Mathematica (SARAH, FlexibleSUSY, ...) goes to a log file
+# and is printed only if $@ isn't created, so that a successful step
+# prints only its "Building" line, as the others.  With make -j, several test
+# sources are created at once; $(RUN_MATHEMATICA) waits for a free
+# licence.
+TEST_META_SRC_LOG = $(@:.cpp=.meta.log)
+CREATE_TEST_META_SRC = \
+	rm -f $@; \
+	$(RUN_MATHEMATICA) --log=$(TEST_META_SRC_LOG) "$(MATH)" "$<"; \
+	if [ ! -f $@ ]; then \
+		cat $(TEST_META_SRC_LOG); \
+		echo "Error: $< didn't create $@ (output in $(TEST_META_SRC_LOG))"; \
+		exit 1; \
+	fi
 
 ifeq ($(WITH_SM),yes)
 
 $(DIR)/test_SM_cxxdiagrams.o $(DIR)/test_SM_cxxdiagrams.d: CPPFLAGS += -Itest/SOFTSUSY $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_SM_cxxdiagrams.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_cxxdiagrams.cpp : $(DIR)/test_SM_cxxdiagrams.meta $(DIR)/test_SM_cxxdiagrams.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
-	@$(MSG)
-	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(MSG_GENERATE)
+	@$(CREATE_TEST_META_SRC)
 
 endif
 
@@ -1046,10 +1405,9 @@ ifeq ($(ENABLE_COLLIER),yes)
 
 $(DIR)/test_MRSSM2_l_to_l_conversion.o $(DIR)/test_MRSSM2_l_to_l_conversion.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MRSSM2_l_to_l_conversion.x: $(LIBMRSSM2) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)
-$(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC)
-	@$(MSG)
-	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+$(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC) $(METACODE_STAMP_MRSSM2)
+	@$(MSG_GENERATE)
+	@$(CREATE_TEST_META_SRC)
 
 endif
 endif
@@ -1059,16 +1417,14 @@ ifeq ($(WITH_SM),yes)
 $(DIR)/test_SM_npointfunctions.o $(DIR)/test_SM_npointfunctions.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_SM_npointfunctions.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_npointfunctions.cpp : $(DIR)/test_SM_npointfunctions.meta $(DIR)/test_SM_npointfunctions.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
-	@$(MSG)
-	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(MSG_GENERATE)
+	@$(CREATE_TEST_META_SRC)
 
 $(DIR)/test_SM_matching_selfenergy_Fd.o $(DIR)/test_SM_matching_selfenergy_Fd.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_SM_matching_selfenergy_Fd.x: $(LIBSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_SM_matching_selfenergy_Fd.cpp : $(DIR)/test_SM_matching_selfenergy_Fd.meta $(DIR)/test_SM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_SM)
-	@$(MSG)
-	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(MSG_GENERATE)
+	@$(CREATE_TEST_META_SRC)
 
 endif
 ifeq ($(WITH_MSSM),yes)
@@ -1076,34 +1432,63 @@ ifeq ($(WITH_MSSM),yes)
 $(DIR)/test_MSSM_npointfunctions.o $(DIR)/test_MSSM_npointfunctions.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MSSM_npointfunctions.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 $(DIR)/test_MSSM_npointfunctions.cpp : $(DIR)/test_MSSM_npointfunctions.meta $(DIR)/test_MSSM_npointfunctions.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
-	@$(MSG)
-	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(MSG_GENERATE)
+	@$(CREATE_TEST_META_SRC)
 
 $(DIR)/test_MSSM_matching_selfenergy_Fd.o $(DIR)/test_MSSM_matching_selfenergy_Fd.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
+
+$(DIR)/test_MSSM_lfv_decoupling.x: $(LIBMSSM)
+$(DIR)/test_MSSM_lfv_reference.x: $(LIBMSSM)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp : $(DIR)/test_MSSM_matching_selfenergy_Fd.meta $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
-	@$(MSG)
-	@$(TEST_MSG)
-	@printf "%s" "Get[\"$<\"]; Quit[0]" | "$(MATH)"
+	@$(MSG_GENERATE)
+	@$(CREATE_TEST_META_SRC)
 
 endif
-endif
-
-ifeq ($(ENABLE_HIGGSTOOLS), yes)
-$(DIR)/test_HiggsTools_CP.o: CPPFLAGS += $(MODtest_INC) $(HIGGSTOOLSFLAGS)
-$(DIR)/test_HiggsTools_CP.x: $(MODtest_LIB) $(LIBTEST)
 endif
 
 $(DIR)/test_MSSM_FlexibleDecay.x: $(LIBMSSM)
 
+$(DIR)/test_MSSM_beta_function_benchmark.x: $(LIBMSSM)
+
+$(DIR)/test_MSSM_cxx_qft_fields.x: $(LIBMSSM)
+
+$(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
+
+$(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
+
 $(DIR)/test_MSSMCPV_FlexibleDecay.x: $(LIBMSSMCPV)
+
+$(DIR)/test_MSSMCPV_gluino_phase.x: $(LIBMSSMCPV)
+
+$(DIR)/test_MSSMCPV_amm_complex.x: $(LIBMSSMCPV)
+
+$(DIR)/test_MSSMCPV_rephasing_invariance.x: $(LIBMSSMCPV)
+
+$(DIR)/test_MSSMCPV_unitarity.x: $(LIBMSSMCPV)
+
+$(DIR)/test_MSSMCPV_rephasing_observables.x: $(LIBMSSMCPV)
+
+$(DIR)/test_MSSMCPV_mu_e_conversion.x: $(LIBMSSMCPV)
 
 $(DIR)/test_CMSSM_database.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_gluino.sh: $(RUN_SOFTPOINT_EXE)
 
 $(DIR)/test_MRSSM2_FlexibleDecay.x: $(LIBMRSSM2)
+
+$(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
+
+$(DIR)/test_UMSSM_slha_gauge_blocks.x: $(LIBUMSSM)
+
+$(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
+$(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
+$(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
+$(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
 
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
@@ -1119,7 +1504,13 @@ $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 
+$(DIR)/test_CMSSMCKM_real_charged_Higgs_mixing.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_CMSSMCKM_super_ckm_input.x: $(LIBCMSSMCKM)
+
 $(DIR)/test_CMSSM_model.x: $(LIBCMSSM)
+
+$(DIR)/test_CMSSM_symmetric_beta.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_info.x: $(LIBCMSSM)
 
@@ -1167,6 +1558,8 @@ $(DIR)/test_CMSSMCPV_ewsb.x: $(LIBCMSSMCPV)
 
 $(DIR)/test_CMSSMCPV_edm.x: $(LIBCMSSMCPV)
 
+$(DIR)/test_CMSSMCPV_hermitian_beta.x: $(LIBCMSSMCPV)
+
 $(DIR)/test_CMSSMCPV_tree_level_spectrum.x: $(LIBCMSSM) $(LIBCMSSMCPV)
 
 $(DIR)/test_NMSSMEFTHiggs.x: $(LIBNMSSMEFTHiggs)
@@ -1209,7 +1602,7 @@ $(DIR)/test_NMSSM_susy_scale_constraint.x: $(LIBNMSSM)
 
 $(DIR)/test_NMSSM_tree_level_spectrum.x: $(LIBNMSSM)
 
-$(DIR)/test_NMSSM_benchmark.x.xml: $(RUN_NMSSM_EXE) $(RUN_SOFTPOINT_EXE)
+$(DIR)/test_NMSSM_benchmark.x.xml: $(EXENMSSM_EXE) $(RUN_SOFTPOINT_EXE)
 
 $(DIR)/test_NMSSM_slha_output.x.xml: $(EXAMPLES_EXE) $(DIR)/test_NMSSM_slha_output.in.spc $(RUN_SOFTPOINT_EXE)
 $(DIR)/test_NMSSM_slha_output.x: $(LIBNMSSM)
@@ -1221,6 +1614,8 @@ $(DIR)/test_SMSSM_ewsb.x: $(LIBSMSSM)
 $(DIR)/test_SMSSM_one_loop_spectrum.x: $(LIBSMSSM)
 
 $(DIR)/test_SMSSM_tree_level_spectrum.x: $(LIBSMSSM)
+
+$(DIR)/test_SSMMhInput_spectrum.x: $(LIBSSMMhInput)
 
 $(DIR)/test_NUTNMSSM_spectrum.x: $(LIBNUTNMSSM)
 
@@ -1276,6 +1671,8 @@ $(DIR)/test_SMSU3_low_scale_constraint.x: $(LIBSMSU3)
 
 $(DIR)/test_NSM_low_scale_constraint.x: $(LIBNSM)
 
+$(DIR)/test_InertMSSM_inert_charginos.x: $(LIBInertMSSM)
+
 $(DIR)/test_VCMSSM_ewsb.x: $(LIBVCMSSM) $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_unitarity.x: $(LIBCMSSM)
@@ -1288,6 +1685,8 @@ $(DIR)/test_CMSSMSemiAnalytic_ewsb_solution.x: $(LIBCMSSMSemiAnalytic) $(LIBCMSS
 
 $(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMSemiAnalytic)
 
+$(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.x: $(LIBCMSSMSemiAnalyticTemporary)
+
 $(DIR)/test_CMSSMCPVSemiAnalytic_ewsb.x: $(LIBCMSSMCPVSemiAnalytic)
 
 $(DIR)/test_CMSSMCPVSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMCPVSemiAnalytic)
@@ -1295,6 +1694,8 @@ $(DIR)/test_CMSSMCPVSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMCPVSemiAna
 $(DIR)/test_CNMSSM_ewsb.x: $(LIBCNMSSM)
 
 $(DIR)/test_CNMSSM_semi_analytic_solutions.x: $(LIBCNMSSM)
+
+$(DIR)/test_CNMSSM_sign_vS.x: $(LIBCNMSSM)
 
 $(DIR)/test_CNMSSM_consistent_solutions.x: $(LIBCNMSSM) $(LIBNMSSM)
 
@@ -1307,6 +1708,8 @@ $(DIR)/test_CE6SSM_semi_analytic_solutions.x: $(LIBCE6SSM)
 $(DIR)/test_CE6SSM_consistent_solutions.x: $(LIBCE6SSM) $(LIBE6SSM)
 
 $(DIR)/test_lowNMSSM_spectrum.sh: $(RUN_SOFTPOINT_EXE)
+
+$(DIR)/test_lowNMSSM_2loop_singlet_sign.x: $(LIBlowNMSSM)
 
 $(DIR)/test_lowNUHMSSMSemiAnalytic_ewsb.x: $(LIBlowNUHMSSMSemiAnalytic)
 
@@ -1334,6 +1737,8 @@ $(DIR)/test_SSMSemiAnalytic_consistent_solutions.x: $(LIBSSMSemiAnalytic) $(LIBS
 
 $(DIR)/test_THDMII_FlexibleDecay.x: $(LIBTHDMII)
 
+$(DIR)/test_THDMII_unitarity.x: $(LIBTHDMII)
+
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_ewsb.x: $(LIBTHDMIIEWSBAtMZSemiAnalytic)
 
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_semi_analytic_solutions.x: $(LIBTHDMIIEWSBAtMZSemiAnalytic)
@@ -1342,9 +1747,10 @@ $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_consistent_solutions.x: $(LIBTHDMIIEWSBAt
 
 # test rule for files which depend on pv #######################################
 ifneq ($(OPERATING_SYSTEM),Darwin)
+# test_pv_crosschecks.cpp is built only as test_pv_{fflite,looptools,softsusy}.x
+# (see test_pv_crosschecks.sh), with their own rules.
 PV_DEP_EXE := \
-		$(DIR)/test_pv.x \
-		$(DIR)/test_pv_crosschecks.x
+		$(DIR)/test_pv.x
 
 PV_DEP_OBJ := $(patsubst %.x, %.o, $(PV_DEP_EXE))
 
@@ -1375,14 +1781,16 @@ $(TEST_OBJ) $(TEST_DEP): CPPFLAGS += -Itest/SOFTSUSY $(MODtest_INC) $(BOOSTFLAGS
 ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIBTEST): $(LIBTEST_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(GSLLIBS)
 else
 $(LIBTEST): $(LIBTEST_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 
-ALLDEP += $(LIBTEST_DEP) $(TEST_DEP)
+ALLDEP += $(LIBTEST_DEP) $(LIBPV_DEP) $(TEST_DEP)
 ALLLIB += $(LIBTEST) $(LIBPV)
 ALLTST += $(TEST_EXE) $(PV_DEP_EXE)
 ALLMODDEP += $(MODtest_DEP)

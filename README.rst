@@ -43,7 +43,7 @@ modification, extension and reuse.
 
   If you use **FlexibleDecay** in your work, please cite [2106.05038]_ and
   [1211.2099]_. If you compute Higgs-physics constrainst using HiggsTools or
-  Lilith please also cite [2502.XXXXX]_ and (as appropriate) [2210.09332]_ or
+  Lilith please also cite [2603.12119]_ and (as appropriate) [2210.09332]_ or
   [1502.04138]_, [1908.03952]_, [2012.11408]_.
 
   If you use the W boson pole mass prediction in FlexibleSUSY 2.7.0
@@ -76,7 +76,8 @@ Install required libraries and packages (if not already done)
 .. code-block:: shell
 
     pip install conan
-    conan install . --build=missing
+    conan profile detect
+    conan install . --build=missing -pr:h ./conan_profile
     sudo apt-get install libgsl-dev
     ./install-sarah
 
@@ -102,13 +103,16 @@ Building FlexibleSUSY
 Requirements
 ------------
 
-* C++17 compiler (g++ >= 7.0.0 or clang++ >= 4.0.0 or icpc >= 18.0.0)
+* C++20 compiler (g++ >= 10.1.0, or clang++ >= 10.0.0 with libstdc++ >= 10;
+  on macOS Apple clang with its libc++, tested with Xcode 16 on Apple
+  Silicon; Intel's icpx is LLVM-based and counts as clang++, the classic
+  icpc is not supported)
 * Fortran compiler (gfortran, ifort)
 * `Mathematica/Wolfram Engine`_ (version 11.0 or higher)
 * SARAH_ (version 4.11.0 or higher)
-* Boost_ (version 1.37.0 or higher)
-* `Eigen 3`_ (version 3.1 or higher)
-* `GNU scientific library`_
+* Boost_ (version 1.62.0 or higher, except 1.64)
+* `Eigen 3`_ (version 3.3 or higher)
+* `GNU scientific library`_ (version 2.0 or higher)
 
 Optional:
 
@@ -117,9 +121,9 @@ Optional:
 * GM2Calc_ (version 2.1.0 or higher)
 * LoopTools_ (version 2.8 or higher)
 * HiggsTools_ (version 1.1.4 or higher)
-* Lilith_, requires Python3 development files
+* Lilith_ (requires Python3 development files)
 * COLLIER_
-* Himalaya_
+* Himalaya_ (version 2.0.0 or higher)
 * TSIL_
 
 Installation of required/optional libraries
@@ -134,23 +138,55 @@ On Debian/Ubuntu one may run for example
 
     sudo apt-get install libboost-all-dev libeigen3-dev libgsl-dev python3-dev
 
-The required and optional libraries Boost_, `Eigen 3`_, GM2Calc_,
-LoopTools_, Himalaya_ and TSIL_ can be also installed using the Conan_
-package manager.  If not already installed, Conan can be installed
-with pip
+On macOS, the libraries and the Fortran compiler (from GCC) can be
+installed with Homebrew_.  Homebrew's directories are not searched by
+default, so they are passed to ``configure``:
+
+.. code-block:: shell
+
+    brew install gcc boost eigen gsl
+    ./configure --with-cxx=clang++ --with-fc=gfortran \
+       --with-boost-incdir="$(brew --prefix boost)/include" \
+       --with-boost-libdir="$(brew --prefix boost)/lib" \
+       --with-eigen-incdir="$(brew --prefix eigen)/include/eigen3" \
+       --with-gsl-config="$(brew --prefix gsl)/bin/gsl-config"
+
+The required and optional libraries Boost_, `Eigen 3`_, GM2Calc_ and
+TSIL_ can be also installed using the Conan_ package manager (version
+2).  If not already installed, Conan can be installed with pip
 
 .. code-block:: shell
 
     pip install conan
+    conan profile detect
 
-To install the libraries required by FlexibleSUSY, run
+To install these libraries, run in the FlexibleSUSY directory
 
 .. code-block:: shell
 
-    conan install . --build=missing
+    conan install . --build=missing -pr:h ./conan_profile
 
-The `GNU scientific library`_ can currently not be installed via
-Conan_.
+The profile ``conan_profile`` adds settings that some of the packages
+need to build with current compilers.  The libraries are
+installed as shared libraries, so before running FlexibleSUSY's tests
+or programs, add them to the library path with
+
+.. code-block:: shell
+
+    source conanrun.sh
+
+On macOS, ``DYLD_LIBRARY_PATH``, which ``conanrun.sh`` sets, is
+removed from the environment of system programs such as ``make`` and
+``/bin/sh``, so the tests run by ``make`` don't find the Boost
+libraries.  Build with the path to them stored in the programs
+instead:
+
+.. code-block:: shell
+
+    make CXX="clang++ -Wl,-rpath,$(PKG_CONFIG_PATH=. pkg-config --variable=libdir boost)"
+
+The `GNU scientific library`_, LoopTools_, COLLIER_ and Himalaya_
+must be installed in another way.
 
 If the required libraries are installed via Conan or the operating
 system's package manager, they will be found automatically by
@@ -165,7 +201,7 @@ the following setup
 
 .. code-block:: shell
 
-    SARAH_VERSION=4.15.3
+    SARAH_VERSION=4.15.4
     cd ~/.Mathematica/Applications/
     wget https://sarah.hepforge.org/downloads/SARAH-${SARAH_VERSION}.tar.gz
     tar -xf SARAH-${SARAH_VERSION}.tar.gz
@@ -216,6 +252,10 @@ Building a FlexibleSUSY model
    already plenty of pre-installed model files in FlexibleSUSY's and
    SARAH's model directories that can be used.
 
+   With `Claude Code`_, the SARAH and FlexibleSUSY model files of a new
+   model can be created interactively from a physics description, see
+   `Creating a model with Claude Code`_.
+
 1. Create a new or re-initialize an existing FlexibleSUSY model
 
    .. code-block:: shell
@@ -249,12 +289,14 @@ Building a FlexibleSUSY model
 
        make
 
-   Use ``make -j<N>`` to use ``<N>`` CPU cores.  When ``make`` is
-   executed, Mathematica is called, which generates the C++ code for
-   the specified models.  All C++ source files are written to the
-   directory ``models/<model>/``.  When ``make`` has finished, the
-   following spectrum generator(s) are available for each specified
-   model:
+   Use ``make -j<N>`` to use ``<N>`` CPU cores.  Each build step is
+   printed with a counter ``[<step>/<total>]`` (switched off with
+   ``make PROGRESS=0``), and ``make VERBOSE=1`` prints the commands.
+   When ``make`` is executed, Mathematica is called, which generates
+   the C++ code for the specified models.  All C++ source files are
+   written to the directory ``models/<model>/``.  When ``make`` has
+   finished, the following spectrum generator(s) are available for
+   each specified model:
 
    * ``models/<model>/run_<model>.x``: command line spectrum generator
    * ``models/<model>/run_<model>.m``: Mathematica interface
@@ -276,9 +318,10 @@ Using FlexibleSUSY
 Available models
 ----------------
 
-FlexibleSUSY ships with many pre-generated models.  The following
-table includes an (incomplete) list of models with a detailed
-documentation.
+FlexibleSUSY ships with many pre-generated models.  The `list of
+models`_ gives each of them with a one-sentence description and the
+feature of FlexibleSUSY it illustrates.  The following table includes
+the models with a detailed documentation.
 
 ======================== ====================================
  Model                    Description
@@ -291,6 +334,7 @@ documentation.
 .. _`HSSUSY`: doc/models/HSSUSY.rst
 .. _`MSSMEFTHiggs`: doc/models/MSSMEFTHiggs.rst
 .. _`NUHMSSMNoFVHimalaya`: doc/models/NUHMSSMNoFVHimalaya.rst
+.. _`list of models`: doc/models.rst
 
 
 Command line
@@ -575,6 +619,25 @@ Warning: Please make sure all C++ source files of your model are
 available in the model directory ``models/<model>/``.  Otherwise the
 compilation will fail.
 
+The C++ code of a model is regenerated whenever a file in ``meta/`` or
+``templates/`` is newer than the model's code, even after a change that
+doesn't concern the model.  To compile the existing code once, without
+reconfiguring, pass ``ENABLE_META=no`` to make:
+
+.. code-block:: shell
+
+    make ENABLE_META=no
+
+To skip the regeneration of a single model until the next change, mark
+its code as up to date:
+
+.. code-block:: shell
+
+    touch models/<model>/00_DELETE_ME_TO_RERUN_METACODE
+
+In both cases the compiled code doesn't contain the changes of
+``meta/`` and ``templates/``.
+
 
 Exporting the generated source code
 -----------------------------------
@@ -632,7 +695,7 @@ libraries, which is the default) you need to pass the
 name extension for the shared libraries as well as the command to
 build them can be overwritten using the ``--with-shared-lib-ext=``
 ``--with-shared-lib-cmd=``.  parameters.  For example, when Intel
-compilers should be used, replace gcc by icc or icpc
+compilers should be used, replace gcc by icx or icpx
 
 .. code-block:: shell
 
@@ -675,11 +738,20 @@ additional libraries will be used
 .. code-block:: shell
 
     LDFLAGS = -static
-    LDLIBS  = -ldl
+    LDLIBS  = -lquadmath -ldl
 
 These linker-specific flags and additional libraries can be
 overwritten using ``--with-static-ldflags=`` and
 ``--with-static-ldlibs=``
+
+Static linking needs the static versions (``lib<name>.a``) of all
+libraries the executables use, including the C library, GSL and,
+if enabled, SQLite.  Many distributions don't install them by
+default or don't ship them at all, so ``configure`` links a test
+program statically and stops with the names of the missing libraries
+if that fails.  The Lilith interface can't be used with
+``--enable-static``, because its embedded Python loads modules as
+shared libraries.
 
 Example
 
@@ -763,9 +835,6 @@ or
 .. code-block:: shell
 
     ./configure --with-loop-libraries=looptools
-
-If LoopTools has been installed via Conan_, the configure will
-automatically find the paths to the LoopTools library.
 
 To use the LoopTools library and header files from a specific
 directory, run ``configure`` via
@@ -879,6 +948,45 @@ At runtime user can provide the Lilith database `.list` file
     models/<model>/run_<model>.x --lilith-db=/path/to/Lilith/database/file
 
 If not provided, the default file will be used.
+
+Lilith is called with ``FlexibleDecay[8] = 1`` and needs the
+loop-induced Higgs decays, i.e. the loop library Collier or LoopTools.
+FlexibleSUSY passes every neutral Higgs boson with a pole mass between
+123 and 128 GeV and a non-zero width, with its effective couplings
+(block ``EFFHIGGSCOUPLINGS``).  The precision in which Lilith treats a
+state depends on its CP property, which is fixed by the model, not by
+the parameter point:
+
+* **CP-even states** are passed in the precision ``BEST-QCD``: Lilith
+  uses its higher-order QCD predictions for production and decay, and
+  only the real parts of the couplings to fermions [1502.04138]_.
+* **CP-odd states**, and **all neutral Higgs bosons of CP-violating
+  models** (where the CP-even and CP-odd fields mix, e.g. MSSMCPV,
+  NMSSMCPV), are passed in the precision ``LO``, where Lilith uses the
+  real and imaginary parts of the couplings to fermions.  This holds
+  even at a point where the CP violation is negligible.
+
+Both precisions give the same likelihood for SM couplings, but they
+differ when the couplings deviate from the SM, e.g. by about 1 in
+:math:`\chi^2` for a top Yukawa coupling 10% below its SM value.  The
+:math:`\chi^2` of a CP-violating model is therefore not directly
+comparable to that of the same point in a CP-conserving model.
+
+Lilith 2 fails in the ``LO`` precision when the couplings to W and Z
+bosons differ by less than :math:`10^{-6}` (Lilith-2 pull request #4),
+which is the case for every CP-odd state, and for the Higgs bosons of
+CP-violating models with only Higgs doublets and singlets.
+FlexibleSUSY then passes the two couplings :math:`10^{-6}` below and
+above their value, which changes :math:`\chi^2` by less than
+:math:`10^{-4}`.
+
+The block ``LILITH`` contains the number of degrees of freedom of the
+data, :math:`\chi^2 = -2 \log L` of the point, :math:`\chi^2` of the
+SM Higgs boson, and the p-values of their difference for 1 and 2
+degrees of freedom.  The SM reference is always calculated for a Higgs
+boson with SM couplings and the mass ``FlexibleSUSYInput`` 1 (default
+125.09 GeV) in the precision ``BEST-QCD``; as all its reduced couplings
+are 1, it would be the same in ``LO``.
 
 Creating an addon
 -----------------
@@ -1055,6 +1163,8 @@ Further reading
 * `meta code documentation`_
 * `SLHA input parameters`_
 * `Observables`_
+* `Neutral gauge bosons in models with an extra U(1)`_
+* `Running faster: settings for parameter scans`_
 
 
 References
@@ -1066,6 +1176,7 @@ References
 .. _SOFTSUSY: http://softsusy.hepforge.org
 .. _Boost: http://www.boost.org
 .. _Conan: https://conan.io/
+.. _Homebrew: https://brew.sh/
 .. _Eigen 3: http://eigen.tuxfamily.org
 .. _FeynArts: http://www.feynarts.de
 .. _FormCalc: http://www.feynarts.de/formcalc
@@ -1080,10 +1191,14 @@ References
 .. _nlohmann: https://github.com/nlohmann/json
 
 .. _`FlexibleSUSY model file`: doc/model_file.rst
+.. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
+.. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst
 .. _`Observables`: doc/observables.rst
+.. _`Neutral gauge bosons in models with an extra U(1)`: doc/extra_u1_gauge_bosons.rst
+.. _`Running faster: settings for parameter scans`: doc/performance.rst
 
 .. [hep-ph:0104145] `CPC 143 (2002) 305-331 <https://inspirehep.net/record/555481>`_ [`arxiv:hep-ph/0104145 <http://arxiv.org/abs/hep-ph/0104145>`_]
 .. [0909.2863] `CPC 181 (2010) 1077-1086 <https://inspirehep.net/record/831371>`_ [`arxiv:0909.2863 <http://arxiv.org/abs/0909.2863>`_]
@@ -1105,9 +1220,9 @@ References
 .. [2106.05038] `CPC 283 (2023) 108584 <https://inspirehep.net/literature/1867840>`_ [`arxiv:2106.05038 <http://arxiv.org/abs/2106.05038>`_]
 .. [2110.13238] `Eur. Phys. J. C82 (2022) no. 3, 229 <https://inspirehep.net/literature/1952331>`_ [`arxiv:2110.13238 <https://arxiv.org/abs/2110.13238>`_]
 .. [2204.05285] `Phys. Rev. D 106 (2022) 9, 095023 <https://inspirehep.net/literature/2065408>`_ [`arxiv:2204.05285 <https://arxiv.org/abs/2204.05285>`_]
-.. [2402.14630] `CPC 302 (2024) 109244 <https://inspirehep.net/literature/2760779>`_ [`arxiv:2402.14630 <https://arxiv.org/pdf/2402.14630.pdf>`_]
-.. [2210.09332] `CPC 291 (2023) 108803 <https://inspirehep.net/literature/2166780>`_ [`arxiv:2210.09332 <https://arxiv.org/pdf/2210.09332.pdf>`_]
-.. [1502.04138] `Eur. Phys. J. C75 (2015) no. 9, 440 <https://inspirehep.net/literature/1345039>`_ [`arxiv:1502.04138 <https://arxiv.org/pdf/1502.04138.pdf>`_]
-.. [1908.03952] `SciPost Phys. 7 (2019) 4, 052 <https://inspirehep.net/literature/1749361>`_ [`arxiv:1908.03952 <https://arxiv.org/pdf/1908.03952.pdf>`_]
-.. [2012.11408] [`arxiv:2012.11408 <https://arxiv.org/pdf/2012.11408.pdf>`_]
-.. [2502.XXXXX] `CPC`_ [`arxiv:2502.XXXX <>`_]
+.. [2402.14630] `CPC 302 (2024) 109244 <https://inspirehep.net/literature/2760779>`_ [`arxiv:2402.14630 <https://arxiv.org/abs/2402.14630>`_]
+.. [2210.09332] `CPC 291 (2023) 108803 <https://inspirehep.net/literature/2166780>`_ [`arxiv:2210.09332 <https://arxiv.org/abs/2210.09332>`_]
+.. [1502.04138] `Eur. Phys. J. C75 (2015) no. 9, 440 <https://inspirehep.net/literature/1345039>`_ [`arxiv:1502.04138 <https://arxiv.org/abs/1502.04138>`_]
+.. [1908.03952] `SciPost Phys. 7 (2019) 4, 052 <https://inspirehep.net/literature/1749361>`_ [`arxiv:1908.03952 <https://arxiv.org/abs/1908.03952>`_]
+.. [2012.11408] `PoS TOOLS2020 (2021), 040 <https://inspirehep.net/literature/1837690>`_ [`arxiv:2012.11408 <https://arxiv.org/abs/2012.11408>`_]
+.. [2603.12119] `JHEP 10 (2026) 277 <https://inspirehep.net/literature/3128784>`_ [`arXiv:2603.12119 <https://arxiv.org/abs/2603.12119>`_]

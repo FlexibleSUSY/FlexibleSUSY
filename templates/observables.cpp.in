@@ -32,6 +32,8 @@
 #include "lowe.h"
 #include "physical_input.hpp"
 
+#include <limits>
+
 #ifdef ENABLE_GM2CALC
 #include "gm2calc_interface.hpp"
 #endif
@@ -118,13 +120,18 @@ void @ModelName@_observables::set(const Eigen::ArrayXd& vec)
    if (scale > 0.) {
       try {
          model_at_scale.run_to(scale);
+      } catch (const RGIntegrationError& e) {
+         @ModelName@_observables observables;
+         observables.problems.general.flag_failed_rg_integration(
+            e.get_reason_string(), e.get_scale());
+         return observables;
       } catch (const NonPerturbativeRunningError& e) {
          @ModelName@_observables observables;
          observables.problems.general.flag_non_perturbative_running(scale);
          return observables;
       } catch (const Error& e) {
          @ModelName@_observables observables;
-         observables.problems.general.flag_thrown(e.what());
+         observables.problems.general.flag_thrown(e.what_detailed());
          return observables;
       } catch (const std::exception& e) {
          @ModelName@_observables observables;
@@ -150,10 +157,13 @@ void @ModelName@_observables::set(const Eigen::ArrayXd& vec)
 
    try {
 @calculateObservables@
+   } catch (const RGIntegrationError& e) {
+      observables.problems.general.flag_failed_rg_integration(
+         e.get_reason_string(), e.get_scale());
    } catch (const NonPerturbativeRunningError& e) {
       observables.problems.general.flag_non_perturbative_running(e.get_scale());
    } catch (const Error& e) {
-      observables.problems.general.flag_thrown(e.what());
+      observables.problems.general.flag_thrown(e.what_detailed());
    } catch (const std::exception& e) {
       observables.problems.general.flag_thrown(e.what());
    }

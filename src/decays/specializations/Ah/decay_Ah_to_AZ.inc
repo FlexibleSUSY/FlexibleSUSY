@@ -10,6 +10,8 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, Photon, ZBoson>(
    }
 
    const auto amp = calculate_amplitude<PseudoscalarHiggs, Photon, ZBoson>(context, in_idx, out1_idx, out2_idx);
+   check_ward_identity<PseudoscalarHiggs, Photon, ZBoson>(amp, in_idx, out1_idx,
+                                                          out2_idx);
    const double mAh = context.physical_mass<PseudoscalarHiggs>(in_idx);
    const double mZ = qedqcd.displayPoleMZ();
    const double ps = 1./(8.*Pi) * std::sqrt(KallenLambda(1., 0., Sqr(mZ/mAh)));
@@ -41,7 +43,8 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, Photon, ZBoson>(
       neutral_higgs_effc.add_coupling(
          field_as_string<PseudoscalarHiggs>(in_idx),
          {22, 23},
-         std::pair<std::string, double> {tag, std::sqrt(res)}
+         std::pair<std::string, double> {tag, std::sqrt(res)},
+         res
       );
    }
 

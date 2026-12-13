@@ -61,7 +61,7 @@ BOOST_AUTO_TEST_CASE(test_is_finite)
 
    BOOST_CHECK(is_finite(sa));
    BOOST_CHECK(is_finite(ca));
-   BOOST_CHECK(is_finite(pa, 4));
+   BOOST_CHECK(is_finite({pa, 4}));
 }
 
 
@@ -74,7 +74,7 @@ BOOST_AUTO_TEST_CASE(test_is_finite_inf)
 
    BOOST_CHECK(!is_finite(sa));
    BOOST_CHECK(!is_finite(ca));
-   BOOST_CHECK(!is_finite(pa, 4));
+   BOOST_CHECK(!is_finite({pa, 4}));
 }
 
 
@@ -87,7 +87,7 @@ BOOST_AUTO_TEST_CASE(test_is_finite_nan)
 
    BOOST_CHECK(!is_finite(sa));
    BOOST_CHECK(!is_finite(ca));
-   BOOST_CHECK(!is_finite(pa, 4));
+   BOOST_CHECK(!is_finite({pa, 4}));
 }
 
 

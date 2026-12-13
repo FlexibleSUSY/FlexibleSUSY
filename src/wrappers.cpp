@@ -59,34 +59,9 @@ double Csc(double x) noexcept
    return 1./Sin(x);
 }
 
-int Delta(int i, int j) noexcept
-{
-   return i == j;
-}
-
-bool IsClose(double a, double b, double eps) noexcept
-{
-   return std::abs(a - b) < eps;
-}
-
 bool IsCloseRel(double a, double b, double eps) noexcept
 {
    return is_equal_rel(a, b, eps);
-}
-
-bool IsFinite(double x) noexcept
-{
-   return std::isfinite(x);
-}
-
-bool IsFinite(const std::complex<double>& x) noexcept
-{
-   return std::isfinite(x.real()) && std::isfinite(x.imag());
-}
-
-int KroneckerDelta(int i, int j) noexcept
-{
-   return i == j;
 }
 
 double Log(double a) noexcept
@@ -108,16 +83,6 @@ double FiniteLog(double a) noexcept
 {
    const double l = std::log(a);
    return std::isfinite(l) ? l : 0.;
-}
-
-double MaxAbsValue(double x) noexcept
-{
-   return Abs(x);
-}
-
-double MaxAbsValue(const std::complex<double>& x) noexcept
-{
-   return Abs(x);
 }
 
 double MaxRelDiff(double a, double b) noexcept
@@ -160,41 +125,6 @@ std::complex<double> PolyLog(int n, const std::complex<double>& z) noexcept
    return Li(n, z);
 }
 
-double Re(double x) noexcept
-{
-   return x;
-}
-
-double Re(const std::complex<double>& x) noexcept
-{
-   return std::real(x);
-}
-
-int Round(double a) noexcept
-{
-   return static_cast<int>(a >= 0. ? a + 0.5 : a - 0.5);
-}
-
-double Im(double) noexcept
-{
-   return 0.;
-}
-
-double Im(const std::complex<double>& x) noexcept
-{
-   return std::imag(x);
-}
-
-int Sign(double x) noexcept
-{
-   return (x >= 0.0 ? 1 : -1);
-}
-
-int Sign(int x) noexcept
-{
-   return (x >= 0 ? 1 : -1);
-}
-
 double SignedAbsSqrt(double a) noexcept
 {
    return Sign(a) * AbsSqrt(a);
@@ -219,16 +149,6 @@ DEFINE_ToString(signed long)
 DEFINE_ToString(signed long long)
 DEFINE_ToString(double)
 DEFINE_ToString(const std::complex<double>&)
-
-double Total(double a) noexcept
-{
-   return a;
-}
-
-std::complex<double> Total(const std::complex<double>& a) noexcept
-{
-   return a;
-}
 
 /// unit vector of length N into direction i
 Eigen::VectorXd UnitVector(int N, int i) noexcept

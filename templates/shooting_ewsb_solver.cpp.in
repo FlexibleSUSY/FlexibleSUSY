@@ -16,15 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 /**
  * @file @ModelName@_shooting_ewsb_solver.cpp
  *
  * @brief implementation of EWSB solver for two-scale iteration
  *
- * This file was generated at @DateAndTime@ with FlexibleSUSY
- * @FlexibleSUSYVersion@ (git commit: @FlexibleSUSYGitCommit@) and SARAH @SARAHVersion@ .
+ * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ (git commit: @FlexibleSUSYGitCommit@) and SARAH @SARAHVersion@ .
  */
 
 #include "@ModelName@_shooting_ewsb_solver.hpp"
@@ -129,8 +126,8 @@ int CLASSNAME::solve_iteratively(@ModelName@_mass_eigenstates& model_to_solve)
 int CLASSNAME::solve_iteratively_with(
    @ModelName@_mass_eigenstates& model_to_solve, EWSB_solver* solver, const EWSB_vector_t& x_init)
 {
-   const int status = solver->solve(x_init);
-
+   int status = solver->solve(x_init);
+@checkSignsOfEWSBSolution@
    if (status == EWSB_solver::SUCCESS)
       set_ewsb_solution(model_to_solve, solver);
 

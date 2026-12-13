@@ -60,17 +60,19 @@ Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors,
             "@photon_penguin@" -> If[loopN === 1, "calculate_@L@_@L@_@Ph@_form_factors", "zero"],
             "@class_scalars@" -> scalars,
             "@class_vectors@" -> vectors,
-            "@class_boxes@"   -> boxes
+            "@class_boxes@"   -> boxes,
+            "@tree_level@"    -> If[loopN === 0, "true", "false"]
          }
       ]&,
-      prototype <> " {
+      StringReplace[prototype, " = true" -> ""] <> " {
       return forge<
          fields::@L@, fields::@Ph@,
          @photon_penguin@,
          @class_scalars@,
          @class_vectors@,
-         @class_boxes@
-      >(nI, nO, nA, model, qedqcd);\n}"
+         @class_boxes@,
+         @tree_level@
+      >(nI, nO, nA, model, qedqcd, run_to_msusy);\n}"
    ];
 
    {npfVertices, npfCode, prototype <> ";", definition}
@@ -115,6 +117,10 @@ Module[{
             LoopTools`C0i[i_, Repeated[_, {3}], mm__] :> LoopTools`C0i[i, Sequence@@Array[0&, 3], mm],
             LoopTools`D0i[i_, Repeated[_, {6}], mm__] :> LoopTools`D0i[i, Sequence@@Array[0&, 6], mm]
          };
+         (* vector boson propagator at q^2 = 0 also in the penguins with a
+            self-energy on an external leg (see BrDLToDL) *)
+         npf = npf /. Plus[Power[m_[_[{_}]], 2], Times[-1, Power[m_[v_NPointFunctions`GenericV], 2]]] :>
+            -m[v]^2;
 
          {npf, operatorRules} = match@npf;
          extraVertices = NPointFunctions`VerticesForNPointFunction@npf;
@@ -125,7 +131,9 @@ Module[{
       ];
    ] &/@ {Scalars, Vectors, Boxes};
 
-   {{npfVertices, npfCode}, Last/@DownValues@forge}
+   (* in the order of the template parameters of forge in br_l_to_3l.cpp.in
+      (DownValues would sort them alphabetically) *)
+   {{npfVertices, npfCode}, forge /@ {Scalars, Vectors, Boxes}}
 ];
 ];
 

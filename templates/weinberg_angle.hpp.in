@@ -22,6 +22,7 @@
 
 #include "@ModelName@_mass_eigenstates.hpp"
 #include "ew_input.hpp"
+#include <complex>
 #include <utility>
 
 namespace flexiblesusy {
@@ -73,14 +74,24 @@ private:
    double piwwt_MW{0.};               ///< transverse W self-energy at p^2 = MW^2
    double piwwt_0{0.};                ///< transverse W self-energy at p^2 = 0
 
+   /// BSM box, vertex and external wave-function terms of
+   /// \f$\delta_{\text{VB}}^{\text{BSM}}\f$, which don't depend on sin(theta_W)
+   struct Delta_vb_bsm_terms {
+      std::complex<double> a1{};     ///< box
+      std::complex<double> deltaV{}; ///< vertex
+      std::complex<double> deltaZ{}; ///< external wave-function renormalization
+   };
+   Delta_vb_bsm_terms delta_vb_bsm_terms{}; ///< calculated once per calculate()
+
    double calculate_rho_hat_tree() const;
    double calculate_delta_rho_hat(double) const;
    double calculate_delta_r_hat(double, double) const;
    double calculate_delta_vb(double, double) const;
    double calculate_delta_vb_sm(double) const;
    int get_neutrino_index(int) const;
-   double calculate_delta_vb_bsm(double) const;
-   double calculate_mw_pole(double) const;
+   Delta_vb_bsm_terms calculate_delta_vb_bsm_terms() const;
+   double calculate_delta_vb_bsm(double, const Delta_vb_bsm_terms&) const;
+   double calculate_mw_pole(double, const Delta_vb_bsm_terms&) const;
    double calculate_delta_alpha_hat_bsm(double) const;
 
 @DeltaVBprototypes@

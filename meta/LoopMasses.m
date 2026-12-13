@@ -291,9 +291,9 @@ Do1DimFermion[particle_ /; particle === TreeMasses`GetSMTopQuarkMultiplet[], mas
             qcdOneLoop, qcdTwoLoop, qcdThreeLoop, qcdFourLoop
            },
            massName = ToValidCSymbolString[FlexibleSUSY`M[particle]];
-           topSelfEnergyFunctionS  = SelfEnergies`CreateHeavySelfEnergyFunctionName[particle[1], 1];
-           topSelfEnergyFunctionPL = SelfEnergies`CreateHeavySelfEnergyFunctionName[particle[PL], 1];
-           topSelfEnergyFunctionPR = SelfEnergies`CreateHeavySelfEnergyFunctionName[particle[PR], 1];
+           topSelfEnergyFunctionS  = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[1], 1];
+           topSelfEnergyFunctionPL = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[PL], 1];
+           topSelfEnergyFunctionPR = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[PR], 1];
            qcdOneLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDOneLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
            qcdTwoLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDTwoLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
            qcdThreeLoop = If[FlexibleSUSY`FSRenormalizationScheme === FlexibleSUSY`MSbar,
@@ -349,7 +349,7 @@ DoFastDiagonalization[particle_Symbol /; IsScalar[particle], tadpoles_List] :=
            massNameReordered = massName <> "_reordered";
            mixingMatrix = FindMixingMatrixSymbolFor[particle];
            massMatrixStr = "get_mass_matrix_" <> ToValidCSymbolString[particle];
-           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[particle, 1];
+           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1];
            selfEnergyMatrixType = TreeMasses`GetMassMatrixType[particle];
            selfEnergyMatrixCType = CreateCType[selfEnergyMatrixType];
            tadpoleMatrix = FillTadpoleMatrix[tadpoles, "tadpoles"];
@@ -402,6 +402,16 @@ DoFastDiagonalization[particle_Symbol /; IsScalar[particle], tadpoles_List] :=
            Return[result];
           ];
 
+(* 1-loop fermion mass matrix: SARAH's mass matrix M is defined by
+   L = -psiL_i M_ij psiR^c_j + h.c., so in Dirac notation
+   L = -bar(Psi) (M^T P_L + M^* P_R) Psi.  self_energy_1(i,j) is the
+   coefficient of bar(Psi)_i P_R Psi_j, i.e. it corrects M^*, and
+   self_energy_PR (PL) renormalizes the fields of the rows (columns)
+   of M as (self_energy_PR)^T = (self_energy_PR)^*.  Hence
+
+     delta_M = -self_energy_PR^* M - M self_energy_PL^* - self_energy_1^*
+
+   For real couplings the conjugations don't matter. *)
 DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
     Module[{result, dim, dimStr, massName, mixingMatrix, U, V,
             massNameReordered, reorderMasses,
@@ -422,9 +432,9 @@ DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
            mixingMatrix = FindMixingMatrixSymbolFor[particle];
            selfEnergyMatrixType = TreeMasses`GetMassMatrixType[particle];
            selfEnergyMatrixCType = CreateCType[selfEnergyMatrixType];
-           selfEnergyFunctionS  = SelfEnergies`CreateSelfEnergyFunctionName[particle[1], 1];
-           selfEnergyFunctionPL = SelfEnergies`CreateSelfEnergyFunctionName[particle[PL], 1];
-           selfEnergyFunctionPR = SelfEnergies`CreateSelfEnergyFunctionName[particle[PR], 1];
+           selfEnergyFunctionS  = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[1], 1];
+           selfEnergyFunctionPL = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[PL], 1];
+           selfEnergyFunctionPR = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[PR], 1];
            reorderMasses = CreateCType[CConversion`ArrayType[realScalarCType, dim]] <> " " <>
                        massNameReordered <> "(" <> massName <> ");\n" <>
                        "reorder_vector(" <> massNameReordered <> ", " <>
@@ -449,8 +459,8 @@ DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
                                  ] <>
                        "}\n" <>
                        "const " <> selfEnergyMatrixCType <> " M_tree(" <> massMatrixStr <> "());\n" <>
-                       "const " <> selfEnergyMatrixCType <> " delta_M(- self_energy_PR * M_tree " <>
-                       "- M_tree * self_energy_PL - self_energy_1);\n";
+                       "const " <> selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
+                       "- M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate());\n";
               If[IsMajoranaFermion[particle],
                  result = result <>
                           "const " <> selfEnergyMatrixCType <>
@@ -503,7 +513,7 @@ DoFastDiagonalization[particle_Symbol /; IsVector[particle], _] :=
            particleName = ToValidCSymbolString[particle];
            massName = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            mixingMatrix = ToValidCSymbolString[FindMixingMatrixSymbolFor[particle]];
-           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[particle, 1];
+           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1];
            selfEnergyMatrixType = TreeMasses`GetMassMatrixType[particle];
            selfEnergyMatrixCType = CreateCType[selfEnergyMatrixType];
            If[IsUnmixed[particle] && GetMassOfUnmixedParticle[particle] === 0,
@@ -531,17 +541,19 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
             momentum = inputMomentum, U, V, Utemp, Vtemp, tadpoleMatrix, diagSnippet,
             massMatrixStr,
             selfEnergyMatrixType, selfEnergyMatrixCType, eigenArrayType,
-            addHigherLoopHiggsContributions = "", calcHigherLoopHiggsContributions = "", n, l, k},
+            addHigherLoopHiggsContributions = "", calcHigherLoopHiggsContributions = "", n, l, k,
+            mixingMatrixType},
            dim = GetDimension[particle];
            dimStr = ToString[dim];
            particleName = ToValidCSymbolString[particle];
            massName = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[inputMomentum == "", momentum = massName];
            mixingMatrix = FindMixingMatrixSymbolFor[particle];
-           mixingMatrixType = TreeMasses`GetMassMatrixType[particle];
-           selfEnergyMatrixType = mixingMatrixType;
-           mixingMatrixType = CreateCType[mixingMatrixType];
-           selfEnergyMatrixCType = mixingMatrixType;
+           selfEnergyMatrixType = TreeMasses`GetMassMatrixType[particle];
+           selfEnergyMatrixCType = CreateCType[selfEnergyMatrixType];
+           mixingMatrixType = If[TreeMasses`IsMixingMatrixAssumedReal[particle],
+                                 CreateCType[CConversion`MatrixType[CConversion`realScalarCType, dim, dim]],
+                                 selfEnergyMatrixCType];
            eigenArrayType = CreateCType[CConversion`ArrayType[CConversion`realScalarCType, dim]];
            (* create diagonalisation code snippet *)
            If[Head[mixingMatrix] === List,
@@ -572,7 +584,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
                                IndentText["PHYSICAL(" <> U <> ") = " <> Utemp <> ";\n"];
                 ];
              ];
-           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[particle, 1];
+           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1];
            tadpoleMatrix = FillTadpoleMatrix[tadpole, "tadpoles"];
            massMatrixStr = "get_mass_matrix_" <> ToValidCSymbolString[particle];
            (* fill self-energy and do diagonalisation *)
@@ -645,9 +657,9 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
            eigenArrayType = CreateCType[CConversion`ArrayType[CConversion`realScalarCType, dim]];
            topTwoLoop = particle === TreeMasses`GetSMTopQuarkMultiplet[];
            If[topTwoLoop,
-              topSelfEnergyFunctionS  = SelfEnergies`CreateHeavySelfEnergyFunctionName[particle[1], 1];
-              topSelfEnergyFunctionPL = SelfEnergies`CreateHeavySelfEnergyFunctionName[particle[PL], 1];
-              topSelfEnergyFunctionPR = SelfEnergies`CreateHeavySelfEnergyFunctionName[particle[PR], 1];
+              topSelfEnergyFunctionS  = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[1], 1];
+              topSelfEnergyFunctionPL = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[PL], 1];
+              topSelfEnergyFunctionPR = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[PR], 1];
               thirdGenMass = TreeMasses`GetThirdGenerationMass[particle];
               qcdOneLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDOneLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
               qcdTwoLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDTwoLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
@@ -668,9 +680,9 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                                AddMtPoleQCDCorrections[3, qcdThreeLoop /. FlexibleSUSY`M[particle] -> thirdGenMass] <> "\n" <>
                                AddMtPoleQCDCorrections[4, qcdFourLoop /. FlexibleSUSY`M[particle] -> thirdGenMass] <> "\n";
              ];
-           selfEnergyFunctionS  = SelfEnergies`CreateSelfEnergyFunctionName[particle[1], 1];
-           selfEnergyFunctionPL = SelfEnergies`CreateSelfEnergyFunctionName[particle[PL], 1];
-           selfEnergyFunctionPR = SelfEnergies`CreateSelfEnergyFunctionName[particle[PR], 1];
+           selfEnergyFunctionS  = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[1], 1];
+           selfEnergyFunctionPL = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[PL], 1];
+           selfEnergyFunctionPR = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[PR], 1];
            If[dim > 1,
               result = qcdCorrections <>
                        "const " <> selfEnergyMatrixCType <> " M_tree(" <> massMatrixStr <> "());\n" <>
@@ -702,12 +714,12 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                                      "const " <> selfEnergyMatrixCType <> " self_energy_PR = " <> CastIfReal[selfEnergyFunctionPR <> "(p)", selfEnergyMatrixType] <> ";\n"
                                     ] <>
                                   If[topTwoLoop,
-                                     selfEnergyMatrixCType <> " delta_M(- self_energy_PR * M_tree " <>
-                                     "- M_tree * self_energy_PL - self_energy_1);\n" <>
+                                     selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
+                                     "- M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate());\n" <>
                                      "delta_M(2,2) -= M_tree(2,2) * (qcd_1l + qcd_2l + qcd_3l + qcd_4l);\n"
                                      ,
-                                     "const " <> selfEnergyMatrixCType <> " delta_M(- self_energy_PR * M_tree " <>
-                                     "- M_tree * self_energy_PL - self_energy_1);\n"
+                                     "const " <> selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
+                                     "- M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate());\n"
                                     ]
                                  ];
               If[IsMajoranaFermion[particle],
@@ -789,7 +801,7 @@ DoMediumDiagonalization[particle_Symbol /; IsVector[particle], inputMomentum_, _
            massName = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[inputMomentum == "", momentum = massName];
            mixingMatrix = ToValidCSymbolString[FindMixingMatrixSymbolFor[particle]];
-           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[particle, 1];
+           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1];
            selfEnergyMatrixType = TreeMasses`GetMassMatrixType[particle];
            selfEnergyMatrixCType = CreateCType[selfEnergyMatrixType];
            If[IsUnmixed[particle] && GetMassOfUnmixedParticle[particle] === 0,
@@ -948,7 +960,7 @@ Create1DimPoleMassPrototype[particle_Symbol] :=
 
 (* return pole mass of a singlet as a function of p *)
 Create1DimPoleMassFunction[particle_Symbol] :=
-    Module[{result, body = "", particleName, massName, mTree},
+    Module[{result, body = "", particleName, massName, mTree, selfEnergyFunction},
            If[GetDimension[particle] > 1,
               Utils`FSFancyWarning[
                  "Cannot generate extra pole mass calculation function for",
@@ -963,7 +975,7 @@ Create1DimPoleMassFunction[particle_Symbol] :=
            If[!IsMassless[particle],
                particleName = ToValidCSymbolString[particle];
                massName = ToValidCSymbolString[FlexibleSUSY`M[particle]];
-               selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[particle, 1];
+               selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1];
                (* vector bosons are always unmixed -> make sure the
                   right mass eigenvalue is used.  The mass matrix might
                   contain mixing matrix elements, which can result in
@@ -1130,9 +1142,9 @@ CreateRunningDRbarMassFunction[particle_ /; particle === TreeMasses`GetSMBottomQ
             dimParticle, treeLevelMass},
            dimParticle = TreeMasses`GetDimension[particle];
            treeLevelMass = TreeMasses`GetThirdGenerationMass[particle] /. a_[i_?IntegerQ] :> a[Global`idx];
-           selfEnergyFunctionS  = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[1], 1];
-           selfEnergyFunctionPL = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[PL], 1];
-           selfEnergyFunctionPR = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[PR], 1];
+           selfEnergyFunctionS  = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[1], 1];
+           selfEnergyFunctionPL = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[PL], 1];
+           selfEnergyFunctionPR = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[PR], 1];
            name = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[IsMassless[particle],
               If[dimParticle == 1,
@@ -1176,9 +1188,9 @@ CreateRunningDRbarMassFunction[particle_ /; TreeMasses`IsSMChargedLepton[particl
             selfEnergyFunctionPR, name, drbarConversion, gPrime,
             dimParticle},
            dimParticle = TreeMasses`GetDimension[particle];
-           selfEnergyFunctionS  = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[1], 1];
-           selfEnergyFunctionPL = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[PL], 1];
-           selfEnergyFunctionPR = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[PR], 1];
+           selfEnergyFunctionS  = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[1], 1];
+           selfEnergyFunctionPL = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[PL], 1];
+           selfEnergyFunctionPR = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[PR], 1];
            name = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[IsMassless[particle],
               If[dimParticle == 1,
@@ -1248,9 +1260,9 @@ CreateRunningDRbarMassFunction[particle_ /; particle === TreeMasses`GetSMTopQuar
             dimParticle, treeLevelMass},
            dimParticle = TreeMasses`GetDimension[particle];
            treeLevelMass = TreeMasses`GetThirdGenerationMass[particle] /. a_[i_?IntegerQ] :> a[Global`idx];
-           selfEnergyFunctionS  = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[1], 1];
-           selfEnergyFunctionPL = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[PL], 1];
-           selfEnergyFunctionPR = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[particle[PR], 1];
+           selfEnergyFunctionS  = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[1], 1];
+           selfEnergyFunctionPL = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[PL], 1];
+           selfEnergyFunctionPR = SelfEnergies`CreateHeavyRotatedSelfEnergyFunctionName[{particle, particle}[PR], 1];
            name = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[IsMassless[particle],
               If[dimParticle == 1,
@@ -1359,9 +1371,9 @@ CreateRunningDRbarMassFunction[particle_ /; IsFermion[particle], _] :=
     Module[{result, body, selfEnergyFunctionS, selfEnergyFunctionPL,
             selfEnergyFunctionPR, name, dimParticle},
            dimParticle = TreeMasses`GetDimension[particle];
-           selfEnergyFunctionS  = SelfEnergies`CreateSelfEnergyFunctionName[particle[1], 1];
-           selfEnergyFunctionPL = SelfEnergies`CreateSelfEnergyFunctionName[particle[PL], 1];
-           selfEnergyFunctionPR = SelfEnergies`CreateSelfEnergyFunctionName[particle[PR], 1];
+           selfEnergyFunctionS  = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}[1], 1];
+           selfEnergyFunctionPL = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}[PL], 1];
+           selfEnergyFunctionPR = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}[PR], 1];
            name = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[IsMassless[particle],
               If[dimParticle == 1,
@@ -1393,7 +1405,7 @@ CreateRunningDRbarMassFunction[particle_ /; IsFermion[particle], _] :=
 
 CreateRunningDRbarMassFunction[particle_, _] :=
     Module[{result, body, selfEnergyFunction, name, particleName},
-           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[particle, 1];
+           selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1];
            particleName = ToValidCSymbolString[particle];
            name = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[IsMassless[particle],
@@ -1431,7 +1443,7 @@ CreateLSPFunctions[{}] := {"", ""};
 
 CreateLSPFunctions[masses_List] :=
     Module[{prototype, function, mass, info, particleType, m,
-            comment},
+            comment, body},
            info = FlexibleSUSY`FSModelName <> "_info";
            particleType = info <> "::Particles";
            body = "double lsp_mass = std::numeric_limits<double>::max();
