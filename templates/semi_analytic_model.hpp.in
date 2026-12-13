@@ -39,20 +39,26 @@ namespace flexiblesusy {
 
 class Semi_analytic;
 class @ModelName@_semi_analytic_solutions;
+template <class T> class @ModelName@_ewsb_solver;
 
 /**
  * @class @ModelName@<Semi_analytic>
  * @brief model class with routines for determining masses and mixings and EWSB
+ *
+ * The semi-analytic solutions of the model are stored in its
+ * semi-analytic EWSB solver, which is created by the constructors.  A
+ * copy of the model gets a copy of the EWSB solver, so that the
+ * solutions of the copy and of the original are independent.
  */
 template<>
 class @ModelName@<Semi_analytic> : public Model, public @ModelName@_slha {
 public:
    explicit @ModelName@(const @ModelName@_input_parameters& input_ = @ModelName@_input_parameters(), bool do_convert_masses_to_slha = true);
    explicit @ModelName@(const @ModelName@_slha&, bool do_convert_masses_to_slha = true);
-   @ModelName@(const @ModelName@&) = default;
+   @ModelName@(const @ModelName@&);
    @ModelName@(@ModelName@&&) = default;
    virtual ~@ModelName@() = default;
-   @ModelName@& operator=(const @ModelName@&) = default;
+   @ModelName@& operator=(const @ModelName@&);
    @ModelName@& operator=(@ModelName@&&) = default;
 
    // interface functions
@@ -67,6 +73,9 @@ public:
     * @brief returns the current values of the semi-analytic coefficients
     *
     * @return the current set of semi-analytic solutions
+    *
+    * @throw SetupError if the EWSB solver of the model is not a
+    * semi-analytic one
     */
    const @ModelName@_semi_analytic_solutions& get_semi_analytic_solutions() const;
 
@@ -85,6 +94,13 @@ public:
    void calculate_semi_analytic_solutions(double);
 
 @getSemiAnalyticCoefficients@
+private:
+   using Semi_analytic_ewsb_solver_t = @ModelName@_ewsb_solver<Semi_analytic>;
+
+   /// returns the semi-analytic EWSB solver or nullptr
+   Semi_analytic_ewsb_solver_t* get_semi_analytic_ewsb_solver() const;
+   /// gives the model its own copy of a shared semi-analytic EWSB solver
+   void clone_semi_analytic_ewsb_solver();
 };
 
 std::ostream& operator<<(std::ostream&, const @ModelName@<Semi_analytic>&);
