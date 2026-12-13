@@ -361,19 +361,13 @@ FillDecaysSLHAData[] :=
        "}\n" <>
        "// results of FS<M>CallHiggsTools and FS<M>CallLilith, if called\n" <>
        "if (higgssignals.has_value()) {\n" <>
-          TextFormatting`IndentText[
-             "const SignalResult& hs = higgssignals.value();\n" <>
-             "slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", hs.ndof, hs.chi2BSM, hs.chi2SM, hs.mhRef, hs.pval1d, hs.pval2d);\n"
-          ] <>
+          TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", higgssignals.value());\n"] <>
        "}\n" <>
        "if (!higgsbounds.empty()) {\n" <>
           TextFormatting`IndentText["slha_io.set_higgsbounds(higgsbounds);\n"] <>
        "}\n" <>
        "if (lilith.has_value()) {\n" <>
-          TextFormatting`IndentText[
-             "const SignalResult& ll = lilith.value();\n" <>
-             "slha_io.set_hs_or_lilith(\"LILITH\", ll.ndof, ll.chi2BSM, ll.chi2SM, ll.mhRef, ll.pval1d, ll.pval2d);\n"
-          ] <>
+          TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"LILITH\", lilith.value());\n"] <>
        "}\n"
     ] <>
     "}";

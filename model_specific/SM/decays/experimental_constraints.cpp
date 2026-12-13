@@ -29,10 +29,11 @@
 #include "decays/lilith_interface.hpp"
 #endif
 
-#include "experimental_constraints.hpp"
 #include "decays/decay.hpp"
+#include "decays/higgs_constraint_results.hpp"
 #include "decays/standard_model_decays.hpp"
 #include "error.hpp"
+#include "experimental_constraints.hpp"
 
 #include <gsl/gsl_min.h>
 #include <gsl/gsl_errno.h>
@@ -519,8 +520,7 @@ void fill_higgstools_predictions(HP::Predictions& pred,
    }
 }
 
-std::tuple<std::optional<SignalResult>,
-           std::vector<std::tuple<int, double, double, std::string>>>
+std::tuple<std::optional<SignalResult>, std::vector<HiggsBoundsLimit>>
 call_higgstools(EffectiveCoupling_list const& bsm_input,
                 Physical_input const& physical_input,
                 std::string const& higgsbounds_dataset,
@@ -536,7 +536,7 @@ call_higgstools(EffectiveCoupling_list const& bsm_input,
    auto pred = Higgs::Predictions();
    fill_higgstools_predictions(pred, bsm_input);
 
-   std::vector<std::tuple<int, double, double, std::string>> hb_return {};
+   std::vector<HiggsBoundsLimit> hb_return{};
    if (path_exists(higgsbounds_dataset)) {
       const auto& bounds = get_higgsbounds(higgsbounds_dataset);
       auto hbResult = bounds(pred);

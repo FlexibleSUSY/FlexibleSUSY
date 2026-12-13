@@ -103,6 +103,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/decays/decay_functions.hpp \
 		$(DIR)/decays/flexibledecay_problems.hpp \
 		$(DIR)/decays/flexibledecay_settings.hpp \
+		$(DIR)/decays/higgs_constraint_results.hpp \
 		$(DIR)/decays/one_loop_decay_diagrams.hpp \
 		$(DIR)/decays/decay_corrections.hpp \
 		$(DIR)/decays/three_body_decays.hpp \
