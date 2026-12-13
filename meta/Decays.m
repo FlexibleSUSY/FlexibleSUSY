@@ -1635,35 +1635,47 @@ FeynArtsTopologyName[topology_] :=
       _, Print["Error: Cannot map topology to FeynArts name"]; Quit[1]
    ];
 
-(* Evaluates the vertex with the given index in its own loop, after the
-   index checks of that loop, and skips the inner loops if it is zero.
-   Its value depends only on its own indices, so evaluating it in the
-   innermost loop would repeat it for every combination of the inner
-   indices (MRSSM2: 22% of the decay run time). *)
-EvaluateVertexInLoop[index_String] :=
-   "auto const vertex" <> index <> "Val = vertex" <> index <> "::evaluate(index" <> index <> ", context);\n" <>
-   "if (vertex" <> index <> "Val.isZero())\n" <>
-   TextFormatting`IndentText["continue;\n"];
+(* C++ leg of a field of a generic vertex of the FeynArts translation, such
+   as S[2] or -F[5]: the fields 1, 2, 3 are the external fields idx_1,
+   idx_2, idx_3, the fields 4, 5, ... the internal lines 0, 1, ... *)
+LegOfGenericField[field_] :=
+   With[{n = First @ Cases[{field}, _Symbol[k_Integer] :> k, {0, Infinity}]},
+      If[n <= 3,
+         "cxx_diagrams::External<" <> ToString[n - 1] <> ">",
+         "cxx_diagrams::Internal<" <> ToString[n - 4] <> ">"
+      ]
+   ];
 
-(* checks[[i]] is placed at the top of the i-th loop, so that it skips all inner loops if it fails *)
-WrapCodeInLoop[indices_, checks_, code_] :=
-   (
-      "\n// loops over vertices' indices\n" <>
-      StringJoin@@(MapIndexed[
-      Nest[
-         TextFormatting`IndentText,
-         "for (const auto& index" <> ToString@#1 <> ": index_range<vertex" <> ToString@#1 <> ">()) {\n" <>
-            TextFormatting`IndentText[checks[[First@#2]]] <>
-            If[First@#2===Length[indices], "\n" <> TextFormatting`IndentText[code], ""],
-         First@#2 -1
-      ]&,
-      indices
-   ]) <>
-     StringJoin@@ (Nest[
-         TextFormatting`IndentText,
-         "}\n",
-         #-1
-         ]& /@ Reverse@Range@Length[indices]));
+(* Wraps code in the loop over the indices of the internal lines of a
+   diagram (cxx_diagrams::for_each_internal_index in
+   src/cxx_qft/diagram_indices.hpp), which evaluates each vertex in the loop
+   of its last line and runs code only if no vertex is zero.
+
+   lines     - C++ types of the internal lines
+   vertices  - names of the C++ vertex types
+   legs      - for each vertex, the C++ legs of its fields (LegOfGenericField)
+   externals - names of the indices of the external fields
+
+   In code, std::get<n>(lines) are the indices of line n and <vertex>Val
+   the value of each vertex. *)
+WrapCodeInLoopOverLines[lines_List, vertices_List, legs_List, externals_List, code_String] :=
+   "\n// loop over the indices of the internal lines\n" <>
+   "cxx_diagrams::for_each_internal_index<\n" <>
+   TextFormatting`IndentText[
+      StringRiffle[
+         Join[
+            {"cxx_diagrams::Internal_lines<" <> StringRiffle[lines, ", "] <> ">"},
+            MapThread[("cxx_diagrams::Attached_vertex<" <> StringRiffle[Prepend[#2, #1], ", "] <> ">")&, {vertices, legs}]
+         ],
+         ",\n"
+      ]
+   ] <> ">(\n" <>
+   TextFormatting`IndentText[
+      "context, std::tie(" <> StringRiffle[externals, ", "] <> "),\n" <>
+      "[&](const auto& lines" <> StringJoin[(", const auto& " <> # <> "Val")& /@ vertices] <> ") {\n" <>
+      TextFormatting`IndentText[code] <>
+      "});\n"
+   ];
 
 (* Symmetry factor S_gen/S_class of a diagram with the given internal lines.
 
@@ -1706,29 +1718,16 @@ SymmetryFactorForInsertion[edges_List, fieldAssociation_List] :=
 SameVerticesQ[vertices_List, diagram_List] :=
    Sort[Sort /@ vertices] === Sort[Sort /@ Drop[diagram, 3]];
 
-(* C++ condition that the loop field has the same indices at both of its
-   ends in each vertex, i.e. that the loop is flavour diagonal.  vertices
-   are the vertices in the order of the generated vertexId1, vertexId2,
-   ... (SortCp'ed), so that the positions are those of the C++ Vertex. *)
-SameLoopFieldIndicesCondition[vertices_List, loopField_] :=
-   StringRiffle[
-      MapIndexed[
-         Function[{vertex, n},
-            With[{pos1 = Position[vertex, loopField, {1}, Heads -> False],
-                  pos2 = Position[vertex, TreeMasses`FSAntiField[loopField], {1}, Heads -> False],
-                  v = "vertexId" <> ToString[First[n]]},
-               Utils`AssertOrQuit[MatchQ[pos1, {{_Integer}}] && MatchQ[pos2, {{_Integer}}],
-                  SameLoopFieldIndicesCondition::errVertex, loopField, vertex];
-               v <> "::template indices_of_field<" <> ToString@Utils`MathIndexToCPP@pos1[[1, 1]] <> ">(index" <> StringDrop[v, 6] <> ") == " <>
-               v <> "::template indices_of_field<" <> ToString@Utils`MathIndexToCPP@pos2[[1, 1]] <> ">(index" <> StringDrop[v, 6] <> ")"
-            ]
-         ],
-         vertices
-      ],
-      " &&\n"
+(* C++ condition that all internal lines of a loop of one field have the
+   same indices, i.e. that the loop is flavour diagonal (in the loop over
+   the lines, see WrapCodeInLoopOverLines) *)
+SameLineIndicesCondition[numberOfLines_Integer] :=
+   If[numberOfLines < 2, "true",
+      StringRiffle[
+         Table["std::get<0>(lines) == std::get<" <> ToString[k] <> ">(lines)", {k, numberOfLines - 1}],
+         " &&\n"
+      ]
    ];
-
-SameLoopFieldIndicesCondition::errVertex = "The field `1` and its antifield are expected once each in the vertex `2` of a 1-loop decay diagram.";
 
 (* C++ code that multiplies the given form factors of temp_result by factor *)
 ScaleFormFactors[factor_String, formFactors_List] :=
@@ -1742,7 +1741,7 @@ CPEvenFormFactorsSVV[] := {"form_factor_g", "form_factor_11", "form_factor_12", 
 WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
    Module[{indices, cppVertices,
       mass = {}, edges, translation, fieldAssociation, internalFieldPositions,
-      indexChecks, addIndexCheck, functionBody = "",
+      legs, lines, functionBody = "",
       verticesInFieldTypesForFACp, verticesForFACp, colorFac = "colorFac", symmetryFac = "symmetryFac", FinitePart = False,
       verticesForFACp2, verticesInFieldTypesForFACpCpSorted,
       (* colour triplet fermions *)
@@ -1808,23 +1807,10 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
             (StringRiffle[CXXDiagrams`CXXNameOfField /@ #2  ,", "] <> ">;\n")& @@@ Transpose[{indices, verticesForFACp2}];
 
       verticesInFieldTypesForFACpCpSorted = MapIndexed[Permute[#1, FindPermutation[verticesForFACp[[First@#2]], verticesForFACp2[[First@#2]]]]&, verticesInFieldTypesForFACp];
-      (* An index check is added to the loop over the last vertex it depends on *)
-      indexChecks = ConstantArray["", Length@indices];
-      addIndexCheck[vertex_Integer, check_String] :=
-         indexChecks[[vertex]] = indexChecks[[vertex]] <> "if (" <> check <> ")\n" <> TextFormatting`IndentText["continue;\n"];
-
-      (* skip indices that don't match external indices *)
-      With[{
-         positions = Position[verticesInFieldTypesForFACpCpSorted /. -f_[i_] :> f[i], (Field[#] /. translation[[4]])[#]]
-        },
-        Utils`AssertOrQuit[Length@positions === 1, WrapCodeInLoopOverInternalVertices::errExternal, #, diagram];
-        addIndexCheck[
-           positions[[1,1]],
-           "vertex" <> ToString@indices[[positions[[1,1]]]] <> "::template indices_of_field<" <>
-              ToString@Utils`MathIndexToCPP@positions[[1,2]] <> ">(index" <> ToString@indices[[positions[[1,1]]]] <> ")" <>
-              " != idx_" <> ToString[#]
-        ]
-      ]& /@ Range[3];
+      (* the C++ leg (external field or internal line) of each field of each
+         vertex; for_each_internal_index checks at compile time that each
+         external field is attached once and each line has two ends *)
+      legs = Map[LegOfGenericField, verticesInFieldTypesForFACpCpSorted, {2}];
 
       (* NOTE! Position has a weird feature that
          Position[{{x}}, x] = {{1, 1}} and
@@ -1836,36 +1822,17 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
          First@Position[verticesInFieldTypesForFACpCpSorted /. -field_ :> field, _[#]]& /@
             Range[4, Length@fieldAssociation];
 
+      (* C++ type of each internal line: the field at its first end *)
+      lines = CXXNameOfField[verticesForFACp2[[Sequence @@ #]]]& /@ internalFieldPositions;
+
       mass =
-         StringJoin @@ MapIndexed[
-            (
-               "const double mInternal" <> ToString[First[#2]] <> " {context.mass<" <>
-               CXXNameOfField[verticesForFACp2[[Sequence @@ #1]]] <> ">(" <>
-               "vertex" <> ToString@indices[[First[#1]]] <>
-               "::template indices_of_field<" <>
-               ToString@Utils`MathIndexToCPP[Last[#1]] <>
-               ">(index" <> ToString@indices[[First[#1]]] <>
-               "))};\n"
-            )&,
-            internalFieldPositions
+         StringJoin @ MapIndexed[
+            ("const double mInternal" <> ToString[First[#2]] <> " {context.mass<" <> #1 <>
+                ">(std::get<" <> ToString[First[#2] - 1] <> ">(lines))};\n")&,
+            lines
          ];
 
-      (* connect internal particles in vertices *)
-      With[{
-        positions = Position[verticesInFieldTypesForFACpCpSorted/. -f_[n_] :> Field[n] /. f_[n_] :> Field[n], Field[#]]
-         },
-        Utils`AssertOrQuit[Length@positions === 2, WrapCodeInLoopOverInternalVertices::errInternal, #, diagram];
-        addIndexCheck[
-           Max[positions[[1,1]], positions[[2,1]]],
-           "vertex" <> ToString@indices[[positions[[1,1]]]] <> "::template indices_of_field<" <>
-              ToString@Utils`MathIndexToCPP@positions[[1,2]] <> ">(index" <> ToString@indices[[positions[[1,1]]]] <> ")" <>
-              " != " <>
-              "vertex" <> ToString@indices[[positions[[2,1]]]] <> "::template indices_of_field<" <>
-              ToString@Utils`MathIndexToCPP@positions[[2,2]] <> ">(index" <> ToString@indices[[positions[[2,1]]]] <> ")"
-        ]
-      ]& /@ Range[4, Length@fieldAssociation];
-
-      (* body of nested loops over vertices indices *)
+      (* body of the loop over the indices of the lines *)
       Block[{ampCall =
                   ToString@symmetryFac <> " * " <> ToString@colorFac <> " * calculate_" <> translation[[1]] <> "(\n" <>
                   TextFormatting`IndentText[
@@ -1886,7 +1853,7 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
                (verticesForFACp2[[Sequence @@ #]]& /@ internalFieldPositions) /. SARAH`bar|Susyno`LieGroups`conj -> Identity]
 
                },
-         (* the vertices are evaluated in the index loops, see EvaluateVertexInLoop *)
+         (* the vertices are evaluated in the loop over the lines, see WrapCodeInLoopOverLines *)
          functionBody =
                   (
                   "// internal masses\n" <>
@@ -1901,7 +1868,7 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
                            "auto temp_result = " <> ampCall <> ";\n" <>
                            "if (flexibledecay_settings.get_decay_corrections().sm > 0 &&\n" <>
                            TextFormatting`IndentText[
-                              SameLoopFieldIndicesCondition[verticesForFACp2, First@fieldsInLoop] <>
+                              SameLineIndicesCondition[Length[lines]] <>
                               ") {\n" <>
                               (* the CP-even (CP-odd) correction only applies to the
                                  CP-even (CP-odd) form factors, so a pure CP-even
@@ -1924,7 +1891,7 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
                            If[!SA`CPViolationHiggsSector && Length[fieldsInLoop] === 1 && And@@Join[TreeMasses`IsScalar /@ fieldsInLoop, TreeMasses`ColorChargedQ /@ fieldsInLoop],
                            "\nif (flexibledecay_settings.get_decay_corrections().bsm > 0 &&\n" <>
                            TextFormatting`IndentText[
-                             SameLoopFieldIndicesCondition[verticesForFACp2, First@fieldsInLoop] <>
+                             SameLineIndicesCondition[Length[lines]] <>
                               ") {\n" <>
                            "result += " <> ampCall <> " * (1. + get_alphas(context)/Pi * " <>
                            ToString @ N[
@@ -1953,7 +1920,7 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
                            "auto temp_result = " <> ampCall <> ";\n" <>
                            "if (flexibledecay_settings.get_decay_corrections().sm > 0 &&\n" <>
                            TextFormatting`IndentText[
-                              SameLoopFieldIndicesCondition[verticesForFACp2, First@fieldsInLoop] <>
+                              SameLineIndicesCondition[Length[lines]] <>
                                  (* mPhi/mq < 0.8 *)
                                  "\n&& result.m_decay/mInternal1 < 0.8" <>
                                  (* mZ/mPhi < 0.75 *)
@@ -2003,15 +1970,13 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
                   ToString @ N[cf, 16] <> "}"
             ]
          ] <> ";\n" <>
-         WrapCodeInLoop[indices, MapThread[#1 <> EvaluateVertexInLoop[#2]&, {indexChecks, indices}], functionBody]
+         WrapCodeInLoopOverLines[lines, ("vertex" <> #)& /@ indices, legs, {"idx_1", "idx_2", "idx_3"}, functionBody]
                ] <>
          "}\n"
       }
    ];
 
 WrapCodeInLoopOverInternalVertices::errConj = "Could not find the conjugations of the internal fields that give the vertices of the 1-loop decay diagram `1`.";
-WrapCodeInLoopOverInternalVertices::errExternal = "The external field `1` is expected in exactly one vertex of the 1-loop decay diagram `2`.";
-WrapCodeInLoopOverInternalVertices::errInternal = "The internal field `1` is expected in exactly two vertices of the 1-loop decay diagram `2`.";
 
 FillOneLoopDecayAmplitudeFormFactors[decay_FSParticleDecay, modelName_, structName_, paramsStruct_] :=
     Module[{oneLoopTopAndInsertion, body = "", FinitePart = False},

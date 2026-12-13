@@ -377,9 +377,15 @@ CreateThreeBodyWidthPrototype[decay_FSThreeBodyDecay] :=
 CreateThreeBodyWidthPrototypes[decays_List] :=
     StringRiffle[CreateThreeBodyWidthPrototype /@ decays, "\n"];
 
-EvaluateVertex[{sorted_List, legs_List, _}, name_String] :=
-    "const auto " <> name <> " = Vertex<" <> StringRiffle[CXXField /@ sorted, ", "] <>
-    ">::evaluate(concatenate(" <> StringRiffle[legs, ", "] <> "), context);\n";
+(* C++ leg (src/cxx_qft/diagram_indices.hpp) of a field of a vertex,
+   labelled as in SortVertex: idx_0 ... idx_3 are the external fields, idx_X
+   the propagator, the only internal line *)
+LegOfLabel["idx_X"] := "cxx_diagrams::Internal<0>";
+LegOfLabel[label_String] := "cxx_diagrams::External<" <> StringDrop[label, 4] <> ">";
+
+AttachedVertex[{sorted_List, legs_List, _}] :=
+    "cxx_diagrams::Attached_vertex<Vertex<" <> StringRiffle[CXXField /@ sorted, ", "] <> ">, " <>
+    StringRiffle[LegOfLabel /@ legs, ", "] <> ">";
 
 (* mass of an external particle; for a final-state vector boson as in the
    two-body decays, e.g. the input pole mass of the Z boson (see
@@ -417,15 +423,12 @@ SetScalarVertexCoupling[{sorted_List, legs_List, _}, name_String] :=
            ]
           ];
 
+(* A diagram for each generation of the propagator X, without Goldstone
+   bosons, whose vertices are both non-zero (zero couplings give no
+   contribution and no resonance) *)
 CreateDiagramCode[ThreeBodyDiagram[pairing_, X_, vA_, vB_], n_Integer, isScalarDecay_] :=
-    Module[{isVector = TreeMasses`IsVector[X], isFermion = TreeMasses`IsFermion[X],
-            dim = TreeMasses`GetDimension[X],
-            start = TreeMasses`GetDimensionStartSkippingGoldstones[X], body, idxDecl, couplingsA},
-           idxDecl = "const typename cxx_diagrams::field_indices<" <> CXXField[X] <> ">::type idx_X" <>
-                     If[dim > 1, " {{gX}};\n", " {};\n"];
-           body = idxDecl <>
-                  EvaluateVertex[vA, "vA"] <>
-                  EvaluateVertex[vB, "vB"] <>
+    Module[{isVector = TreeMasses`IsVector[X], isFermion = TreeMasses`IsFermion[X], body},
+           body = "const auto& idx_X = std::get<0>(lines);\n" <>
                   "three_body::Diagram d;\n" <>
                   "d.pairing = " <> ToString[pairing] <> ";\n" <>
                   "d.propagator = three_body::Propagator::" <>
@@ -440,11 +443,16 @@ CreateDiagramCode[ThreeBodyDiagram[pairing_, X_, vA_, vB_], n_Integer, isScalarD
                   "d.colour = " <> ToString[n - 1] <> ";\n" <>
                   "diagrams.push_back(d);\n";
            "// diagram " <> ToString[n] <> ": pairing " <> ToString[pairing] <> ", propagator " <> ToString[X] <> "\n" <>
-           If[dim > 1,
-              "for (int gX = " <> ToString[start - 1] <> "; gX < " <> ToString[dim] <> "; ++gX) {\n" <>
-                 TextFormatting`IndentText[body] <> "}\n",
-              "{\n" <> TextFormatting`IndentText[body] <> "}\n"
-             ]
+           "cxx_diagrams::for_each_internal_index<\n" <>
+           TextFormatting`IndentText[
+              "cxx_diagrams::Internal_lines<cxx_diagrams::Without_goldstones<" <> CXXField[X] <> ">>,\n" <>
+              AttachedVertex[vA] <> ",\n" <>
+              AttachedVertex[vB]] <> ">(\n" <>
+           TextFormatting`IndentText[
+              "context, std::tie(idx_0, idx_1, idx_2, idx_3),\n" <>
+              "[&](const auto& lines, const auto& vA, const auto& vB) {\n" <>
+              TextFormatting`IndentText[body] <>
+              "});\n"]
           ];
 
 ColourMatrixCode[colour_List] :=
@@ -463,6 +471,8 @@ CreateThreeBodyWidthFunction[decay:FSThreeBodyDecay[initial_, finalState_List, d
                                              Join[{initial}, finalState]], ",\n"]] <> "\n};\n\n" <>
                   "std::vector<three_body::Diagram> diagrams;\n\n" <>
                   StringJoin[MapIndexed[CreateDiagramCode[#1, First[#2], TreeMasses`IsScalar[initial]]&, diagrams]] <> "\n" <>
+                  "// all couplings vanish\n" <>
+                  "if (diagrams.empty()) {\n" <> TextFormatting`IndentText["return std::nullopt;\n"] <> "}\n\n" <>
                   "// provisional: no 3-body width if a propagator can be on shell\n" <>
                   "for (const auto& d : diagrams) {\n" <>
                   TextFormatting`IndentText["if (three_body::is_resonant(masses, d)) {\n" <>
