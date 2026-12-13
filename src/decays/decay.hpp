@@ -149,7 +149,8 @@ public:
    /// adds the effective coupling and the partial width of a decay of
    /// particle p into the final state fs (PDG codes); for the lepton
    /// flavour violating final states (e mu, e tau, mu tau) only the
-   /// partial width is used, as HiggsTools takes widths for them
+   /// partial width is used, as HiggsTools takes widths for them; an
+   /// unknown final state only gives a warning
    void add_coupling(std::string const& p, std::array<int, 2> const& fs,
                      std::pair<std::string, double> const&, double partialW);
    void add_coupling(std::string const& p, std::array<int, 2> const& fs,
@@ -167,6 +168,9 @@ public:
 
 private:
    std::vector<NeutralHiggsEffectiveCouplings> effective_coupling_list {};
+
+   /// the entry of particle p, added if there is none
+   NeutralHiggsEffectiveCouplings& find_or_create(std::string const& p);
 };
 
 /**

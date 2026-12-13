@@ -27,9 +27,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
+#include <cstddef>
 #include <ios>
 #include <memory>
 #include <sstream>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "string_utils.hpp"
@@ -295,217 +299,140 @@ void NeutralHiggsEffectiveCouplings::set_two_body_widths(
    }
 }
 
-void EffectiveCoupling_list::set_invisible_width(std::string const& p, double c) {
-      auto found = std::find_if(
-         std::begin(effective_coupling_list), std::end(effective_coupling_list),
-         [&p](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == p;}
-      );
-      if (found == std::end(effective_coupling_list)) {
-         auto effC = NeutralHiggsEffectiveCouplings {};
-         effC.particle = p;
-         effC.invWidth = c;
-         effective_coupling_list.push_back(std::move(effC));
-      }
-      else {
-         found->invWidth = c;
-      }
+namespace
+{
+
+using Real_coupling =
+   std::pair<std::string, double> NeutralHiggsEffectiveCouplings::*;
+using Complex_coupling = std::pair<std::string, std::complex<double>>
+   NeutralHiggsEffectiveCouplings::*;
+using Width = double NeutralHiggsEffectiveCouplings::*;
+
+template <typename Member>
+struct Channel {
+   PDG_id_pairs final_state;
+   Member member;
+};
+
+/// channels whose coupling is passed as a real number
+constexpr std::array<Channel<Real_coupling>, 5> real_couplings = {{
+   {PDG_id_pairs::gg, &NeutralHiggsEffectiveCouplings::gg},
+   {PDG_id_pairs::gamgam, &NeutralHiggsEffectiveCouplings::gamgam},
+   {PDG_id_pairs::ZZ, &NeutralHiggsEffectiveCouplings::ZZ},
+   {PDG_id_pairs::WW, &NeutralHiggsEffectiveCouplings::WW},
+   {PDG_id_pairs::Zgam, &NeutralHiggsEffectiveCouplings::Zgam},
+}};
+
+/// channels whose coupling is passed as a complex number
+constexpr std::array<Channel<Complex_coupling>, 9> complex_couplings = {{
+   {PDG_id_pairs::dd, &NeutralHiggsEffectiveCouplings::dd},
+   {PDG_id_pairs::uu, &NeutralHiggsEffectiveCouplings::uu},
+   {PDG_id_pairs::ss, &NeutralHiggsEffectiveCouplings::ss},
+   {PDG_id_pairs::cc, &NeutralHiggsEffectiveCouplings::cc},
+   {PDG_id_pairs::bb, &NeutralHiggsEffectiveCouplings::bb},
+   {PDG_id_pairs::tt, &NeutralHiggsEffectiveCouplings::tt},
+   {PDG_id_pairs::ee, &NeutralHiggsEffectiveCouplings::ee},
+   {PDG_id_pairs::mumu, &NeutralHiggsEffectiveCouplings::mumu},
+   {PDG_id_pairs::tautau, &NeutralHiggsEffectiveCouplings::tautau},
+}};
+
+/// lepton flavour violating channels, for which only the sum of the
+/// partial widths of both charge combinations is passed
+constexpr std::array<Channel<Width>, 3> lfv_widths = {{
+   {PDG_id_pairs::emu, &NeutralHiggsEffectiveCouplings::emu_width},
+   {PDG_id_pairs::etau, &NeutralHiggsEffectiveCouplings::etau_width},
+   {PDG_id_pairs::mutau, &NeutralHiggsEffectiveCouplings::mutau_width},
+}};
+
+/// whether the final states agree, in any order of the particles
+bool is_final_state(std::array<int, 2> const& fs, PDG_id_pairs id)
+{
+   auto const& ref = pdg_id_pairs[id];
+   return std::is_permutation(fs.begin(), fs.end(), ref.begin(), ref.end());
 }
 
-void EffectiveCoupling_list::add_invisible_width(std::string const& p, double c)
+/// whether the final states agree up to charge conjugation
+bool is_final_state_or_conjugate(std::array<int, 2> const& fs, PDG_id_pairs id)
+{
+   return is_final_state(fs, id) || is_final_state({-fs[0], -fs[1]}, id);
+}
+
+template <typename Member, std::size_t N>
+Member find_channel(std::array<Channel<Member>, N> const& channels,
+                    std::array<int, 2> const& fs,
+                    bool (*matches)(std::array<int, 2> const&, PDG_id_pairs))
+{
+   for (auto const& ch : channels) {
+      if (matches(fs, ch.final_state)) {
+         return ch.member;
+      }
+   }
+   return nullptr;
+}
+
+void warn_unknown_channel(std::array<int, 2> const& fs)
+{
+   WARNING(
+      "HiggsTools interface warning: trying to add an unknown decay channel {" +
+      std::to_string(fs[0]) + ", " + std::to_string(fs[1]) + "}");
+}
+
+} // anonymous namespace
+
+NeutralHiggsEffectiveCouplings&
+EffectiveCoupling_list::find_or_create(std::string const& p)
 {
    const auto found = std::find_if(
       std::begin(effective_coupling_list), std::end(effective_coupling_list),
       [&p](NeutralHiggsEffectiveCouplings const& effC) {
          return effC.particle == p;
       });
-   if (found == std::end(effective_coupling_list)) {
-      auto effC = NeutralHiggsEffectiveCouplings{};
-      effC.particle = p;
-      effC.invWidth = c;
-      effective_coupling_list.push_back(std::move(effC));
+   if (found != std::end(effective_coupling_list)) {
+      return *found;
+   }
+   auto& effC = effective_coupling_list.emplace_back();
+   effC.particle = p;
+   return effC;
+}
+
+void EffectiveCoupling_list::set_invisible_width(std::string const& p, double c)
+{
+   find_or_create(p).invWidth = c;
+}
+
+void EffectiveCoupling_list::add_invisible_width(std::string const& p, double c)
+{
+   find_or_create(p).invWidth += c;
+}
+
+void EffectiveCoupling_list::add_coupling(
+   std::string const& p, std::array<int, 2> const& fs,
+   std::pair<std::string, double> const& c, double partialW)
+{
+   auto& effC = find_or_create(p);
+   if (const auto member = find_channel(real_couplings, fs, is_final_state)) {
+      effC.*member = c;
+      effC.undetectedWidth -= partialW;
    } else {
-      found->invWidth += c;
+      warn_unknown_channel(fs);
    }
 }
 
-void EffectiveCoupling_list::add_coupling(std::string const& p, std::array<int, 2> const& fs, std::pair<std::string, double> const& c, double partialW) {
-      auto found = std::find_if(
-         std::begin(effective_coupling_list), std::end(effective_coupling_list),
-         [&p](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == p;}
-      );
-      auto are_the_same = [](std::array<int, 2> const& a1, std::array<int, 2> const& a2) {return std::is_permutation(a1.begin(), a1.end(), a2.begin(), a2.end());};
-      if (found == std::end(effective_coupling_list)) {
-         auto effC = NeutralHiggsEffectiveCouplings {};
-         effC.particle = p;
-         if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::gg])) {
-            effC.gg = c;
-            effC.undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::gamgam])) {
-            effC.gamgam = c;
-            effC.undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ZZ])) {
-            effC.ZZ = c;
-            effC.undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::WW])) {
-            effC.WW = c;
-            effC.undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::Zgam])) {
-            effC.Zgam = c;
-            effC.undetectedWidth -= partialW;
-         }
-         effective_coupling_list.push_back(std::move(effC));
-      }
-      else {
-         if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::gg])) {
-            found->gg = c;
-            found->undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::gamgam])) {
-            found->gamgam = c;
-            found->undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ZZ])) {
-            found->ZZ = c;
-            found->undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::WW])) {
-            found->WW = c;
-            found->undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::Zgam])) {
-            found->Zgam = c;
-            found->undetectedWidth -= partialW;
-         }
-      }
-   }
-
-void EffectiveCoupling_list::add_coupling(std::string const& p, std::array<int, 2> const& fs, std::pair<std::string, std::complex<double>> const& c, double partialW) {
-
-   auto found = std::find_if(
-      std::begin(effective_coupling_list), std::end(effective_coupling_list),
-      [&p](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == p;}
-   );
-
-   auto are_the_same = [](std::array<int, 2> const& a1, std::array<int, 2> const& a2) {
-         return std::is_permutation(a1.begin(), a1.end(), a2.begin(), a2.end());
-   };
-   auto negate = [](std::array<int, 2> in) {
-      std::for_each(in.begin(), in.end(), [](int& el){el *= -1; });
-      return in;
-   };
-
-   if (found == std::end(effective_coupling_list)) {
-      auto effC = NeutralHiggsEffectiveCouplings {};
-      effC.particle = p;
-      if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::dd])) {
-         effC.dd = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::uu])) {
-         effC.uu = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ss])) {
-         effC.ss = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::cc])) {
-         effC.cc = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::bb])) {
-         effC.bb = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::tt])) {
-         effC.tt = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ee])) {
-         effC.ee = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mumu])) {
-         effC.mumu = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::tautau])) {
-         effC.tautau = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::emu]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::emu]))) {
-         effC.emu_width += partialW;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::etau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::etau]))) {
-         effC.etau_width += partialW;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mutau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::mutau]))) {
-         effC.mutau_width += partialW;
-         effC.undetectedWidth -= partialW;
-      }
-      else {
-         WARNING("HiggsTools interface warning: trying to add an unknown decay channel {" + std::to_string(fs[0]) + ", " + std::to_string(fs[1]) + "}");
-      }
-      effective_coupling_list.push_back(std::move(effC));
-   }
-   else {
-      if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::dd])) {
-         found->dd = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::uu])) {
-         found->uu = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ss])) {
-         found->ss = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::cc])) {
-         found->cc = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::bb])) {
-         found->bb = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::tt])) {
-         found->tt = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ee])) {
-         found->ee = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mumu])) {
-         found->mumu = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::tautau])) {
-         found->tautau = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::emu]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::emu]))) {
-         found->emu_width += partialW;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::etau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::etau]))) {
-         found->etau_width += partialW;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mutau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::mutau]))) {
-         found->mutau_width += partialW;
-         found->undetectedWidth -= partialW;
-      }
-      else {
-         WARNING("HiggsTools interface warning: trying to add an unknown decay channel {" + std::to_string(fs[0]) + ", " + std::to_string(fs[1]) + "}");
-      }
+void EffectiveCoupling_list::add_coupling(
+   std::string const& p, std::array<int, 2> const& fs,
+   std::pair<std::string, std::complex<double>> const& c, double partialW)
+{
+   auto& effC = find_or_create(p);
+   if (const auto member =
+          find_channel(complex_couplings, fs, is_final_state)) {
+      effC.*member = c;
+      effC.undetectedWidth -= partialW;
+   } else if (const auto width =
+                 find_channel(lfv_widths, fs, is_final_state_or_conjugate)) {
+      effC.*width += partialW;
+      effC.undetectedWidth -= partialW;
+   } else {
+      warn_unknown_channel(fs);
    }
 }
 
