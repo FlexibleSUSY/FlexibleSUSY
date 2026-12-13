@@ -3712,10 +3712,41 @@ GetSelfEnergyFileNames[outputDir_String, eigenstates_] :=
     FileNameJoin[{outputDir, ToString[eigenstates],
                   "One-Loop", "SelfEnergy.m"}];
 
+(* The self-energies, tadpoles and unrotated particles in SARAH's cache
+   (One-Loop/) and the vertex rules (Vertices/FSVertexRules.m) are written
+   or post-processed by FlexibleSUSY's meta code (e.g. the photon-Z
+   self-energy is appended to SelfEnergy.m), so they depend on its version.
+   A stamp of the meta code and of SARAH's version is stored next to them,
+   and they are recalculated when it differs, e.g. after an update of
+   FlexibleSUSY. *)
+GetLoopCorrectionsStampFileName[outputDir_String, eigenstates_] :=
+    FileNameJoin[{outputDir, ToString[eigenstates],
+                  "One-Loop", "FSMetaCodeStamp.m"}];
+
+GetVertexRulesStampFileName[outputDir_String, eigenstates_] :=
+    FileNameJoin[{outputDir, ToString[eigenstates],
+                  "Vertices", "FSMetaCodeStamp.m"}];
+
+(* SARAH version and hash of the meta code files (meta/*.m and the
+   observables), computed once per session *)
+MetaCodeStamp[] := MetaCodeStamp[] =
+    Module[{files = Sort @ Join[
+                FileNames["*.m", $flexiblesusyMetaDir],
+                FileNames["*.m", FileNameJoin[{$flexiblesusyMetaDir, "Observables"}], Infinity]]},
+           {SA`Version, Hash[FileHash[#, "SHA256"]& /@ files, "SHA256", "HexString"]}
+          ];
+
+WriteMetaCodeStamp[stampFile_String] :=
+    Put[MetaCodeStamp[], stampFile];
+
+MetaCodeStampIsUpToDate[stampFile_String] :=
+    FileExistsQ[stampFile] && Quiet[Get[stampFile]] === MetaCodeStamp[];
+
 NeedToCalculateSelfEnergies[eigenstates_] :=
     NeedToUpdateTarget[
         "self-energy",
-        GetSelfEnergyFileNames[$sarahCurrentOutputMainDir, eigenstates]];
+        GetSelfEnergyFileNames[$sarahCurrentOutputMainDir, eigenstates],
+        GetLoopCorrectionsStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
 
 GetTadpoleFileName[outputDir_String, eigenstates_] :=
     FileNameJoin[{outputDir, ToString[eigenstates],
@@ -3724,7 +3755,8 @@ GetTadpoleFileName[outputDir_String, eigenstates_] :=
 NeedToCalculateTadpoles[eigenstates_] :=
     NeedToUpdateTarget[
         "tadpole",
-        GetTadpoleFileName[$sarahCurrentOutputMainDir, eigenstates]];
+        GetTadpoleFileName[$sarahCurrentOutputMainDir, eigenstates],
+        GetLoopCorrectionsStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
 
 GetUnrotatedParticlesFileName[outputDir_String, eigenstates_] :=
     FileNameJoin[{outputDir, ToString[eigenstates],
@@ -3733,7 +3765,8 @@ GetUnrotatedParticlesFileName[outputDir_String, eigenstates_] :=
 NeedToCalculateUnrotatedParticles[eigenstates_] :=
     NeedToUpdateTarget[
         "unrotated particle",
-        GetUnrotatedParticlesFileName[$sarahCurrentOutputMainDir,eigenstates]];
+        GetUnrotatedParticlesFileName[$sarahCurrentOutputMainDir,eigenstates],
+        GetLoopCorrectionsStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
 
 (* The RGEs are cached per SARAH model, but calculated with the loop order
    FSRGELoopOrder of the FlexibleSUSY model file, so the loop order of the
@@ -3777,7 +3810,8 @@ GetVertexRuleFileName[outputDir_String, eigenstates_] :=
 NeedToCalculateVertices[eigenstates_] :=
     NeedToUpdateTarget[
         "vertex",
-        { GetVertexRuleFileName[$sarahCurrentOutputMainDir, eigenstates] }];
+        { GetVertexRuleFileName[$sarahCurrentOutputMainDir, eigenstates] },
+        GetVertexRulesStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
 
 NeedToUpdateTarget[name_String, targets_List] := Module[{
         targetsExist = FilesExist[targets],
@@ -3801,6 +3835,21 @@ NeedToUpdateTarget[name_String, targets_List] := Module[{
 
 NeedToUpdateTarget[name_String, target_] :=
     NeedToUpdateTarget[name, {target}];
+
+(* as above, but the targets are also updated when the stamp of the meta code
+   that wrote them is missing or differs *)
+NeedToUpdateTarget[name_String, targets_, stampFile_String] :=
+    Module[{targetList = Flatten[{targets}], single},
+           single = Length[targetList] === 1;
+           If[FilesExist[targetList] && !MetaCodeStampIsUpToDate[stampFile],
+              Print["The ", name, If[single, " file was", " files were"],
+                    " calculated with another version of FlexibleSUSY's",
+                    " meta code or SARAH, updating ",
+                    If[single, "it", "them"], " ..."];
+              True,
+              NeedToUpdateTarget[name, targetList]
+             ]
+          ];
 
 PrepareFSRules[] :=
     Block[{},
@@ -3887,6 +3936,7 @@ FSCheckLoopCorrections[eigenstates_] :=
               Get["createVPVZ.m"];
               AppendTo[selfEnergies, {{TreeMasses`GetPhoton[], TreeMasses`GetZBoson[]}, Global`GetVPVZSelfEnergy /. C->Cp}];
               Put[selfEnergies, fileName];
+              WriteMetaCodeStamp[GetLoopCorrectionsStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
              ];
           ];
 
@@ -5224,7 +5274,8 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                       Vertices`VertexRules[Join[nPointFunctions,
                                                 deltaVBwave, deltaVBvertex, deltaVBbox],
                                            vertexMassMatrices],
-                                           vertexRuleFileName],
+                                           vertexRuleFileName];
+              WriteMetaCodeStamp[GetVertexRulesStampFileName[$sarahCurrentOutputMainDir, FSEigenstates]],
               vertexRules = Get[vertexRuleFileName];
            ];
 

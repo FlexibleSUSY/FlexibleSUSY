@@ -428,6 +428,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: After an update of FlexibleSUSY, the code
+  generation could fail for models whose SARAH output had been cached
+  in ``Output/`` by an older version (e.g. ``Part::partd`` at "Creating
+  class for model" or "Cannot get the name of fields Sd[gO1, gO2]" at
+  "Converting self energies"), because the cached self-energies and
+  vertex rules were reused although the newer version writes them
+  differently.  They are now recalculated once when FlexibleSUSY's meta
+  code or the SARAH version has changed since they were cached; the
+  workaround of deleting ``Output/`` is no longer needed.
+
 * [commit XXXXXXXXX]: The SLHA input file ``LesHouches.in.MDM`` shipped
   with the MDM model didn't set the mass parameter of the fermion
   quintuplet (``MINPAR`` entry 2, ``YcIN``), so the example point had
