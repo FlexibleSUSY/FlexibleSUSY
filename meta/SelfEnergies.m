@@ -339,12 +339,30 @@ ConvertSarahTadpoles[tadpoles_List] :=
 SwapExternalIndicesOfContactTerms[expr_] :=
     expr /. c:SARAH`Cp[_, _, _, _] :> (c /. {SARAH`gO1 -> SARAH`gO2, SARAH`gO2 -> SARAH`gO1});
 
+(* SARAH can't compute the colour factor of a contact (4-point) term
+   when a colour index occurs more than twice among its fields, as in
+   the gluon self-energy with coloured scalars in the loop
+   (VG VG conj[S] S): CalculateColorFactor4 in SARAH's
+   Package/processes.m then returns the placeholder 999, e.g.
+   999*sum[gI1, 1, 6, A0[Mass2[Sd[{gI1}]]]*Cp[VG, VG, conj[Sd[{gI1}]], Sd[{gI1}]]],
+   or 999/2 for a real scalar.  Replace it by SARAH's symbol for an
+   unresolved colour factor, C: as for the scalar self-energies, the
+   vertex of such a coupling is then contracted over the internal colour
+   indices (Vertices`Private`ResolveColorFactor), and C is set to 1.  This
+   gives the colour factor Tr[{T^a, T^a}] of the seagull diagram, which
+   makes the gluon self-energy transverse (Pi_VG(0) = 0). *)
+ReplaceUnresolvedContactColorFactors[expr_] :=
+    expr /. Times[n:(_Integer|_Rational), rest__] /;
+             Numerator[n] === 999 && !FreeQ[{rest}, SARAH`Cp[_, _, _, _]] :>
+             n/999 C Times[rest];
+
 ConvertSarahSelfEnergies[selfEnergies_List] :=
     Module[{result, heavySE,
             tQuark = TreeMasses`GetSMTopQuarkMultiplet[],
             bQuark = TreeMasses`GetSMBottomQuarkMultiplet[]
            },
            result = (SelfEnergies`FSSelfEnergy @@@ selfEnergies) /. CreateMassEigenstateReplacements[];
+           result = ReplaceUnresolvedContactColorFactors[result];
            result = SwapExternalIndicesOfContactTerms[result];
            result = AppendFieldIndices[result, SARAH`gO1, SARAH`gO2];
            result = SplitFermionSelfEnergies[result];
