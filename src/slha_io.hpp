@@ -28,7 +28,9 @@
 #include <functional>
 #include <iosfwd>
 #include <memory>
+#include <optional>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <Eigen/Core>
@@ -160,6 +162,18 @@ public:
    void set_effectivecouplings_block(const std::vector<std::tuple<int, int, int, double, std::string>>&);
    void set_normalized_effectivecouplings_block(EffectiveCoupling_list const&);
    void set_imnormalized_effectivecouplings_block(EffectiveCoupling_list const&);
+   /// sets the blocks of the effective Higgs couplings
+   /// (EFFHIGGSCOUPLINGS, NORMALIZEDEFFHIGGSCOUPLINGS,
+   /// IMNORMALIZEDEFFHIGGSCOUPLINGS) according to the FlexibleDecay
+   /// settings, and the results of HiggsTools and Lilith (HIGGSSIGNALS,
+   /// HIGGSBOUNDS, LILITH) that are given
+   void set_higgs_couplings_and_constraints(
+      const std::vector<std::tuple<int, int, int, double, std::string>>&
+         effhiggscouplings,
+      EffectiveCoupling_list const& normalized_effc,
+      std::optional<SignalResult> const& higgssignals,
+      std::vector<HiggsBoundsLimit> const& higgsbounds,
+      std::optional<SignalResult> const& lilith, FlexibleDecay_settings const&);
    void set_modsel(const Modsel&);
    void set_physical_input(const Physical_input&);
    void set_settings(const Spectrum_generator_settings&);

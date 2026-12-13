@@ -17,6 +17,7 @@
 // ====================================================================
 
 #include "slha_io.hpp"
+#include "decays/decay.hpp"
 #include "decays/flexibledecay_settings.hpp"
 #include "decays/higgs_constraint_results.hpp"
 #include "error.hpp"
@@ -37,6 +38,7 @@
 #include <complex>
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -1122,10 +1124,21 @@ void SLHA_io::set_normalized_effectivecouplings_block(const EffectiveCoupling_li
 #define DECAY_FERMION_IM(PDG1, PDG2, CHANNEL) (ss << (!effC.CHANNEL.first.empty() ? FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, PDG1,  PDG2, std::imag(effC.CHANNEL.second), effC.CHANNEL.first + "/SM with mhSM = m" + effC.particle) : ""))
 
 void SLHA_io::set_imnormalized_effectivecouplings_block(const EffectiveCoupling_list& effCouplings) {
+   // the imaginary parts are written only for states that are not
+   // CP-even, so there is no block if there is no such state (e.g. in
+   // the SM)
+   const auto not_cp_even = [](NeutralHiggsEffectiveCouplings const& effC) {
+      return effC.CP != CP_property::even;
+   };
+   if (std::none_of(effCouplings.begin(), effCouplings.end(), not_cp_even)) {
+      return;
+   }
+
    std::ostringstream ss;
    ss << "Block IMNORMALIZEDEFFHIGGSCOUPLINGS\n";
    for (auto const& effC : effCouplings) {
-      if (effC.CP == CP_property::even) continue;
+      if (!not_cp_even(effC))
+         continue;
       DECAY_FERMION_IM(-1, 1, dd);
       DECAY_FERMION_IM(-2, 2, uu);
       DECAY_FERMION_IM(-3, 3, ss);
@@ -1138,6 +1151,39 @@ void SLHA_io::set_imnormalized_effectivecouplings_block(const EffectiveCoupling_
    }
 
    set_block(ss);
+}
+
+void SLHA_io::set_higgs_couplings_and_constraints(
+   const std::vector<std::tuple<int, int, int, double, std::string>>&
+      effhiggscouplings,
+   EffectiveCoupling_list const& normalized_effc,
+   std::optional<SignalResult> const& higgssignals,
+   std::vector<HiggsBoundsLimit> const& higgsbounds,
+   std::optional<SignalResult> const& lilith,
+   FlexibleDecay_settings const& flexibledecay_settings)
+{
+   // the effective couplings need the loop-induced decays
+   if (loop_library_for_loop_decays()) {
+      if (flexibledecay_settings.get(
+             FlexibleDecay_settings::print_effc_block) != 0.) {
+         set_effectivecouplings_block(effhiggscouplings);
+      }
+      if (flexibledecay_settings.get(
+             FlexibleDecay_settings::calculate_normalized_effc) != 0.) {
+         set_normalized_effectivecouplings_block(normalized_effc);
+         set_imnormalized_effectivecouplings_block(normalized_effc);
+      }
+   }
+
+   if (higgssignals.has_value()) {
+      set_hs_or_lilith("HIGGSSIGNALS", higgssignals.value());
+   }
+   if (!higgsbounds.empty()) {
+      set_higgsbounds(higgsbounds);
+   }
+   if (lilith.has_value()) {
+      set_hs_or_lilith("LILITH", lilith.value());
+   }
 }
 
 } // namespace flexiblesusy

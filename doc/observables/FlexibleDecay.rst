@@ -377,7 +377,9 @@ The entries are:
    Higgs sector.
 #. Calculate the Higgs couplings normalized to those of an SM Higgs boson of the
    same mass, and print them in the blocks ``NORMALIZEDEFFHIGGSCOUPLINGS`` and
-   ``IMNORMALIZEDEFFHIGGSCOUPLINGS`` (0 = no, 1 = yes; default 0).
+   ``IMNORMALIZEDEFFHIGGSCOUPLINGS`` (0 = no, 1 = yes; default 0).  The
+   latter holds the CP-odd couplings and is printed only if there is a Higgs
+   boson that is not CP-even (a CP-odd state or a CP-violating Higgs sector).
    They are calculated anyway when HiggsTools or Lilith is called.
 #. Call HiggsTools (0 = no, 1 = yes; default 0).
    The results are printed in the blocks ``HIGGSBOUNDS`` and ``HIGGSSIGNALS``.
