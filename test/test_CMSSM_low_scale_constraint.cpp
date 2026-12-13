@@ -199,3 +199,28 @@ BOOST_AUTO_TEST_CASE( test_low_energy_constraint )
    const double running_vev = Sqrt(Sqr(m.get_vu()) +  Sqr(m.get_vd()));
    BOOST_CHECK_CLOSE_FRACTION(running_vev, s.displayHvev(), 1.0e-9);
 }
+
+// A W pole mass far from the solution (e.g. predicted from a failed
+// EWSB solution in an earlier iteration) makes the sin(theta_W)
+// calculation fail.  The next calculation must start from the measured
+// W mass again, so that the iteration can recover.
+BOOST_AUTO_TEST_CASE(test_recovery_from_wrong_W_pole_mass)
+{
+   CMSSM<Two_scale> m;
+   MssmSoftsusy s;
+   CMSSM_input_parameters input;
+   QedQcd qedqcd;
+   setup_CMSSM(m, s, input);
+
+   m.get_physical().MVWm = 1.0e10;
+
+   CMSSM_low_scale_constraint<Two_scale> constraint(&m, qedqcd);
+
+   constraint.apply();
+   BOOST_CHECK(m.get_problems().no_sinThetaW_convergence());
+
+   constraint.apply();
+   BOOST_CHECK(!m.get_problems().no_sinThetaW_convergence());
+   BOOST_CHECK_CLOSE_FRACTION(m.get_physical().MVWm, qedqcd.displayPoleMW(),
+                              0.01);
+}
