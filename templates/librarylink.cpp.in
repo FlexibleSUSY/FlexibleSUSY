@@ -197,7 +197,7 @@ public:
 @getDecaysVirtualFunc@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
-   virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<std::tuple<int, double, double, std::string>>&) = 0;
+   virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<HiggsBoundsLimit>&) = 0;
    virtual void set_lilith_results(const std::optional<SignalResult>&) = 0;
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
@@ -227,7 +227,7 @@ public:
 @getSpectrumDecays@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
-   virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) override { higgssignals = hs; higgsbounds = hb; }
+   virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) override { higgssignals = hs; higgsbounds = hb; }
    virtual void set_lilith_results(const std::optional<SignalResult>& ll) override { lilith = ll; }
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
@@ -250,7 +250,7 @@ private:
    // results of FS@ModelName@CallHiggsTools and FS@ModelName@CallLilith,
    // written by FS@ModelName@ToSLHA
    std::optional<SignalResult> higgssignals {};
-   std::vector<std::tuple<int, double, double, std::string>> higgsbounds {};
+   std::vector<HiggsBoundsLimit> higgsbounds {};
    std::optional<SignalResult> lilith {};
 @decaysData@
 };
@@ -279,7 +279,7 @@ public:
       check_spectrum_pointer();
       return spectrum->get_normalized_higgs_effc();
    }
-   void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) {
+   void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) {
       check_spectrum_pointer();
       spectrum->set_higgstools_results(hs, hb);
    }
@@ -299,7 +299,7 @@ public:
    void put_problems(MLINK link) const;
    void put_warnings(MLINK link) const;
    void put_model_spectra(MLINK link) const;
-   void put_higgstools_results(MLINK, std::optional<SignalResult> const&, std::vector<std::tuple<int, double, double, std::string>> const&) const;
+   void put_higgstools_results(MLINK, std::optional<SignalResult> const&, std::vector<HiggsBoundsLimit> const&) const;
    void put_lilith_results(MLINK, std::optional<SignalResult> const&) const;
    void put_unitarity(MLINK link) const;
    void calculate_spectrum();
@@ -560,6 +560,7 @@ void Model_data::put_fd_settings(MLINK link) const
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_higgstools)), "callHiggsTools");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_lilith)), "callLilith");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::use_pole_higgs_mixings)), "usePoleHiggsMixings");
+   MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::three_body_threads)), "threeBodyThreads");
 
    MLEndPacket(link);
 }
@@ -899,7 +900,7 @@ void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> cons
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    if (ll.has_value()) {
-      SignalResult ll_ = ll.value();
+      const SignalResult& ll_ = ll.value();
       MLPutFunction(link, "List", 5);
       MLPutRuleTo(link, static_cast<int>(ll_.ndof), "ndof");
       MLPutRuleTo(link, ll_.chi2BSM, "chi2");
@@ -915,13 +916,13 @@ void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> cons
 #endif
 
 #ifdef ENABLE_HIGGSTOOLS
-void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> const& hs, std::vector<std::tuple<int, double, double, std::string>> const& hb) const
+void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> const& hs, std::vector<HiggsBoundsLimit> const& hb) const
 {
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    MLPutFunction(link, "List", 2);
    if (hs.has_value()) {
-      SignalResult hs_ = hs.value();
+      const SignalResult& hs_ = hs.value();
       MLPutFunction(link, "List", 5);
       MLPutRuleTo(link, static_cast<int>(hs_.ndof), "ndof");
       MLPutRuleTo(link, hs_.chi2BSM, "chi2");
@@ -935,12 +936,12 @@ void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> 
    MLPutFunction(link, "List", hb.size());
    for (const auto& el : hb) {
       MLPutFunction(link, "List", 4);
-      MLPutRuleTo(link, std::get<0>(el), "pdgid");
-      MLPutRuleTo(link, std::get<1>(el), "obsRatio");
-      MLPutRuleTo(link, std::get<2>(el), "expRatio");
+      MLPutRuleTo(link, el.pdgid, "pdgid");
+      MLPutRuleTo(link, el.obsRatio, "obsRatio");
+      MLPutRuleTo(link, el.expRatio, "expRatio");
       MLPutFunction(link, "Rule", 2);
       MLPutString(link, "bestAnalysis");
-      MLPutString(link, std::get<3>(el).c_str());
+      MLPutString(link, el.analysis.c_str());
    }
    MLEndPacket(link);
 }

@@ -8,6 +8,8 @@ META_SRC	:= \
 		$(META_DIR)/OneLoopDecaysUtils.m
 
 CALC_AMPLITUDES_SRC := \
+		$(META_DIR)/calc_amplitudes_FFS.m \
+		$(META_DIR)/calc_amplitudes_FFV.m \
 		$(META_DIR)/calc_amplitudes_SFF.m \
 		$(META_DIR)/calc_amplitudes_SSS.m \
 		$(META_DIR)/calc_amplitudes_SSV.m \
@@ -43,6 +45,7 @@ all: generate-src
 clean:
 	-rm -f $(CALC_AMPLITUDES_LOG)
 	-rm -f $(GENERATE_META_LOG)
+	-rm -f fc-amp-*.frm
 
 distclean: clean
 	-rm -f $(GENERATED_SRC)

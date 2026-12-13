@@ -375,7 +375,7 @@ double width_diff(int nI, int nA, T1 DL, T1 DR, T2 coeffs,
  *                         calculation first (false: model is already there).
  * @return Observable value and Wilson coefficients used to derive it.
  */
-template<class Lepton, class Photon, ffv Factor, npf Scalars, npf Vectors, npf Boxes>
+template<class Lepton, class Photon, ffv Factor, npf Scalars, npf Vectors, npf Boxes, bool TreeLevel>
 Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
    const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd,
    bool run_to_msusy) {
@@ -408,6 +408,13 @@ Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
 
    // If final leptons are the same, then we need to add u-penguins as well. If
    // not, then we can just sum them (we always calculate all boxes in npf).
+   // The tree-level n-point functions (topology treeAll) contain the
+   // u-channel diagrams already, while the one-loop penguins (penguinT) are
+   // t-channel only.  The Fierz exchange is an involution, so fierz() of the
+   // sum of both channels gives twice the coefficients: halve them.
+   if (TreeLevel && nO == nA) {
+      t_amp = 0.5 * t_amp;
+   }
    auto CXYl = (nO == nA) ? fierz(photon_amp, t_amp, box_amp)
                           : photon_amp + t_amp + box_amp;
    // Matching

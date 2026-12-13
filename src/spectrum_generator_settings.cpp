@@ -406,14 +406,25 @@ void Spectrum_generator_settings::set_threshold_corrections(const Threshold_corr
  * Returns warnings about combinations of settings that are allowed but
  * inconsistent.
  *
- * The pole mass loop order (FlexibleSUSY[4]) and the EWSB loop order
- * (FlexibleSUSY[5]) should be equal: the pole masses are calculated at
- * the loop-corrected minimum of the potential, so the tadpoles of the
- * EWSB conditions must be of the same order as the self-energies,
- * otherwise e.g. the Goldstone bosons don't stay massless at that order.
+ * The pole masses are calculated at the loop-corrected minimum of the
+ * potential, so at each loop order the Higgs self-energy must come with
+ * the tadpoles of the same order, otherwise e.g. the Goldstone bosons
+ * don't stay massless at that order.  The tadpoles of order L enter
+ * either through the EWSB conditions (L <= FlexibleSUSY[5] and L <=
+ * orders.max_tadpole_order) or through the L-loop Higgs mass correction
+ * itself (orders.contains_tadpoles[L]).  The self-energy of order L
+ * enters if L <= FlexibleSUSY[4] and orders.self_energy[L].  Requested
+ * orders above the available ones therefore don't give a warning, e.g.
+ * FlexibleSUSY[4] = 3 and [5] = 2 in the SM, whose 2- and 3-loop
+ * corrections contain their tadpoles.
+ *
+ * @param settings spectrum generator settings
+ * @param orders loop orders of the Higgs self-energies and tadpoles of the
+ * model
  */
 std::vector<std::string>
-get_inconsistency_warnings(const Spectrum_generator_settings& settings)
+get_inconsistency_warnings(const Spectrum_generator_settings& settings,
+                           const Higgs_loop_orders& orders)
 {
    std::vector<std::string> warnings;
 
@@ -422,29 +433,60 @@ get_inconsistency_warnings(const Spectrum_generator_settings& settings)
    const auto ewsb_order = static_cast<int>(
       settings.get(Spectrum_generator_settings::ewsb_loop_order));
 
-   if (pole_order != ewsb_order) {
-      warnings.push_back(
-         "the pole mass loop order (FlexibleSUSY[4] = " +
-         std::to_string(pole_order) +
-         ") differs from the EWSB loop order (FlexibleSUSY[5] = " +
-         std::to_string(ewsb_order) +
-         "): the pole masses are then calculated with tadpoles and "
-         "self-energies of different "
-         "orders, which is inconsistent.  Set both to the same value.");
+   // loop orders with a self-energy but no tadpoles, and vice versa
+   std::string without_tadpoles;
+   std::string without_self_energy;
+
+   const auto append = [](std::string& list, int l) {
+      list += (list.empty() ? "" : ", ") + std::to_string(l);
+   };
+
+   for (int l = 1; l <= Higgs_loop_orders::max_loop_order; ++l) {
+      const bool self_energy = l <= pole_order && orders.self_energy.at(l);
+      const bool tadpole_in_ewsb =
+         l <= ewsb_order && l <= orders.max_tadpole_order;
+      const bool tadpole =
+         tadpole_in_ewsb || (self_energy && orders.contains_tadpoles.at(l));
+      if (self_energy && !tadpole) {
+         append(without_tadpoles, l);
+      }
+      if (tadpole && !self_energy) {
+         append(without_self_energy, l);
+      }
+   }
+
+   const std::string settings_str =
+      " (FlexibleSUSY[4] = " + std::to_string(pole_order) +
+      ", FlexibleSUSY[5] = " + std::to_string(ewsb_order) +
+      "), which is inconsistent.  Set both to the same value.";
+
+   if (!without_tadpoles.empty()) {
+      warnings.push_back("the pole masses are calculated with the " +
+                         without_tadpoles +
+                         "-loop Higgs self-energies, but without the "
+                         "tadpoles of the same order" +
+                         settings_str);
+   }
+   if (!without_self_energy.empty()) {
+      warnings.push_back("the pole masses are calculated with the " +
+                         without_self_energy +
+                         "-loop tadpoles, but without the Higgs "
+                         "self-energies of the same order" +
+                         settings_str);
    }
 
    return warnings;
 }
 
 void warn_about_inconsistent_settings(
-   const Spectrum_generator_settings& settings)
+   const Spectrum_generator_settings& settings, const Higgs_loop_orders& orders)
 {
    static std::mutex mutex;
    static std::set<std::string> warned;
 
    const std::scoped_lock lock(mutex);
 
-   for (const auto& w : get_inconsistency_warnings(settings)) {
+   for (const auto& w : get_inconsistency_warnings(settings, orders)) {
       if (warned.insert(w).second) {
          WARNING("Warning: " << w);
       }

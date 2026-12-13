@@ -60,7 +60,8 @@ Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors,
             "@photon_penguin@" -> If[loopN === 1, "calculate_@L@_@L@_@Ph@_form_factors", "zero"],
             "@class_scalars@" -> scalars,
             "@class_vectors@" -> vectors,
-            "@class_boxes@"   -> boxes
+            "@class_boxes@"   -> boxes,
+            "@tree_level@"    -> If[loopN === 0, "true", "false"]
          }
       ]&,
       StringReplace[prototype, " = true" -> ""] <> " {
@@ -69,7 +70,8 @@ Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors,
          @photon_penguin@,
          @class_scalars@,
          @class_vectors@,
-         @class_boxes@
+         @class_boxes@,
+         @tree_level@
       >(nI, nO, nA, model, qedqcd, run_to_msusy);\n}"
    ];
 

@@ -217,7 +217,7 @@ LLFLAGS=""
 LLLIBS=""
 higgstools_inc_dir=""
 higgstools_lib_dir=""
-HIGGSTOOLSFLAGS="-Imodel_specific/SM"
+HIGGSTOOLSFLAGS=""
 HIGGSTOOLSLIBS=""
 lilith_dir=""
 himalaya_lib_dir=""
@@ -2009,6 +2009,43 @@ check_linking() {
     # LibraryLink lib must always be shared
     LIBLNK_LIBEXT="$SHARED_LIB_EXT"
     LIBLNK_MAKE_LIB_CMD="$SHARED_LIB_CMD"
+
+    # The LibraryLink library contains static libraries (libflexisusy,
+    # the model library, ...).  Hide their symbols: otherwise the
+    # LibraryLink libraries of two models loaded into one Mathematica
+    # kernel use one copy of their global objects, which is then
+    # destroyed twice when the kernel quits (double free).
+    if [ "x$enable_shared_libs" != xyes ] ; then
+        case "$LIBLNK_MAKE_LIB_CMD" in
+            *" -o")
+                check_linker_exclude_libs && \
+                    LIBLNK_MAKE_LIB_CMD="${LIBLNK_MAKE_LIB_CMD% -o} -Wl,--exclude-libs,ALL -o"
+                ;;
+        esac
+    fi
+}
+
+#_____________________________________________________________________
+check_linker_exclude_libs() {
+    checking_msg "linker option --exclude-libs"
+
+    local _src="${BASEDIR}/conftest_exclude_libs.cpp"
+    local _lib="${BASEDIR}/conftest_exclude_libs${SHARED_LIB_EXT}"
+
+    at_exit "rm -f \"${_src}\" \"${_lib}\""
+
+    echo "int conftest_exclude_libs() { return 0; }" > "${_src}"
+
+    if ${CXX} ${CXXFLAGS} -fPIC -shared -Wl,--exclude-libs,ALL \
+              -o "${_lib}" "${_src}" >> "$logfile" 2>&1 ; then
+        rm -f "${_src}" "${_lib}"
+        result "yes"
+        return 0
+    fi
+
+    rm -f "${_src}" "${_lib}"
+    result "no"
+    return 1
 }
 
 #_____________________________________________________________________
@@ -2169,7 +2206,7 @@ check_higgstools_incl() {
             return 1
         fi
     else
-        HIGGSTOOLSFLAGS="$HIGGSTOOLSFLAGS -I$higgstools_inc_dir"
+        HIGGSTOOLSFLAGS="-I$higgstools_inc_dir"
         return 0
     fi
     return 0
@@ -2216,11 +2253,6 @@ check_higgstools() {
     else
         enable_higgstools=no
     fi
-    # libflexisusy uses code from model_specific/SM (also without
-    # HiggsTools).  MODULE_LIBEXT is known here (check_linking).  The
-    # absolute path is needed for shared libraries, which executables
-    # record by the path given on the link line.
-    HIGGSTOOLSLIBS="${HIGGSTOOLSLIBS:+$HIGGSTOOLSLIBS }$ABSBASEDIR/model_specific/SM/libmodel_specific_SM${MODULE_LIBEXT}"
 }
 
 check_python() {
@@ -3734,6 +3766,9 @@ add_metaflags() {
       fs_="${m}/FlexibleSUSY.m"
 
       [ ! -e "$fs_" ] && continue
+
+      # the lines below are appended: start them on a new line
+      [ -n "$(tail -c 1 "$fs_")" ] && echo >> "$fs_"
 
       c_=$(grep "$tlib_" $fs_)
       if [ "$c_" != "$lib_" ]; then

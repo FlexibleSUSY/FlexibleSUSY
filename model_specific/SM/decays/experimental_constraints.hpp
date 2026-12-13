@@ -30,15 +30,17 @@
 #include "config.h"
 
 #include "decays/decay.hpp"
-#include "physical_input.hpp"
-#include "lowe.h"
-#include "spectrum_generator_settings.hpp"
 #include "decays/flexibledecay_settings.hpp"
+#include "decays/higgs_constraint_results.hpp"
+#include "lowe.h"
+#include "physical_input.hpp"
+#include "spectrum_generator_settings.hpp"
 
-#include <string>
-#include <vector>
 #include <optional>
+#include <string>
+#include <tuple>
 #include <utility>
+#include <vector>
 
 #ifdef ENABLE_HIGGSTOOLS
 namespace Higgs::predictions
@@ -56,16 +58,6 @@ EffectiveCoupling_list get_normalized_effective_couplings(
   Spectrum_generator_settings const& spectrum_generator_settings,
   FlexibleDecay_settings const& flexibledecay_settings);
 
-struct SignalResult {
-   std::size_t ndof {};
-   double mhRef {};
-   double chi2BSM {};
-   // SM chi2 for Physical_input::mh_pole
-   double chi2SM {};
-   double pval1d {};
-   double pval2d {};
-};
-
 double chi2_to_pval(double /* chi2BSM */, double /* chi2SM */, int /*dim*/);
 
 #ifdef ENABLE_HIGGSTOOLS
@@ -73,10 +65,10 @@ double chi2_to_pval(double /* chi2BSM */, double /* chi2SM */, int /*dim*/);
 void fill_higgstools_predictions(Higgs::predictions::Predictions&,
                                  EffectiveCoupling_list const&);
 
-std::tuple<std::optional<SignalResult>, std::vector<std::tuple<int, double, double, std::string>>> call_higgstools(
-   EffectiveCoupling_list const&,
-   Physical_input const&,
-   std::string const& higgsbounds_dataset, std::string const& higgssignals_dataset);
+std::tuple<std::optional<SignalResult>, std::vector<HiggsBoundsLimit>>
+call_higgstools(EffectiveCoupling_list const&, Physical_input const&,
+                std::string const& higgsbounds_dataset,
+                std::string const& higgssignals_dataset);
 #endif
 
 #ifdef ENABLE_LILITH
