@@ -918,8 +918,9 @@ Fixed bugs
   with VEVs of hundreds of TeV.  For example, the example point of
   CSE6SSM failed (issue #316); it is now valid, with Mh = 121.9 GeV.
   The solvers now also accept a solution when the last step changed it by
-  less than 1e-10 (relative).  Other results change at most at this
-  level.
+  less than 1e-10 (relative) and the remaining deviation from zero of the
+  EWSB equations corresponds to a change of the solution of at most this
+  size.  Other results change at most at this level.
 
 * [commit XXXXXXXXX]: A parameter fixed with ``FSFindRoot`` or
   ``FSMinimize`` from a pole mass (e.g. a quartic coupling from
