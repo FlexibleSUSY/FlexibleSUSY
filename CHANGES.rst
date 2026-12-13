@@ -308,6 +308,14 @@ New features
   (a spectrum point about 30% fewer), 20% fewer in the MSSMCPV.  The
   results change only at the level of rounding errors.
 
+* Faster runs with the loop library COLLIER (``FlexibleSUSY[31] = 1``,
+  which the decays need): the 2-point functions B0, B1 and B00 of the
+  self-energies are no longer calculated again for arguments that were
+  already used, and the lookup of the loop functions already
+  calculated is cheaper.  A point with decays is calculated about 15%
+  faster in the SM, THDMII and NMSSM, 10-12% faster in the MSSM and
+  MSSMCPV and 6% faster in the MRSSM2.  The results don't change.
+
 * Models that fix a parameter with ``FSFindRoot`` or ``FSMinimize``
   from the Higgs pole mass at the SUSY scale (e.g. SSMMhInput, where λ
   is fixed by the input Higgs mass) no longer calculate the Higgs pole

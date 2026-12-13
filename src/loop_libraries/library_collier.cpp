@@ -19,12 +19,14 @@
 #include "library_collier.hpp"
 #include "fortran_utils.hpp"
 #include "logger.hpp"
+#include "loop_library_interface.hpp"
 #include <boost/preprocessor/arithmetic/sub.hpp>
 #include <boost/preprocessor/cat.hpp>
 #include <boost/preprocessor/repetition/repeat.hpp>
 #include <boost/preprocessor/stringize.hpp>
 #include <cstddef>
-#include <functional>
+#include <cstdint>
+#include <cstring>
 #include <initializer_list>
 #include <limits>
 #include <new>
@@ -43,7 +45,7 @@
    void BOOST_PP_CAT(NAME, _impl)(std::complex<double>*, COLLIER_ARGS(ARGS));
 
 // Imaginary parts of momentum invariants are not suppoted by COLLIER 1.2.4
-#define COLLIER_B(R, ARGS, NAME)                                               \
+#define COLLIER_DB(R, ARGS, NAME)                                              \
    std::complex<double> Collier::NAME ARGS noexcept                            \
    {                                                                           \
       const std::complex<double> p10(p10_in.real(), 0.);                       \
@@ -100,7 +102,7 @@ void set_delta_uv_impl(double*);
 void get_and_reset_error_flag_impl(int*);
 
 BOOST_PP_SEQ_FOR_EACH(IMPL, A_ARGS_N, A_SEQ)
-BOOST_PP_SEQ_FOR_EACH(IMPL, B_ARGS_N, B_SEQ)
+void B0_impl(std::complex<double>*, COLLIER_ARGS(B_ARGS_N));
 BOOST_PP_SEQ_FOR_EACH(IMPL, DB_ARGS_N, DB_SEQ)
 BOOST_PP_SEQ_FOR_EACH(IMPL, C_ARGS_N, C_SEQ)
 BOOST_PP_SEQ_FOR_EACH(IMPL, D_ARGS_N, D_SEQ)
@@ -118,36 +120,52 @@ namespace looplibrary
 {
 
 template <std::size_t N, typename Coeff>
-std::size_t
-Tensor_cache<N, Coeff>::Hash::operator()(const Key& key) const noexcept
+std::size_t Tensor_cache<N, Coeff>::slot_index(const Key& key) noexcept
 {
-   std::size_t seed = 0;
+   // std::hash<double> calls an out-of-line byte hash for each element,
+   // which costs more than the lookup itself; mixing the bit patterns
+   // with a multiplication is enough here
+   std::uint64_t seed = 0;
    for (const double x : key) {
-      // -0.0 == 0.0, so both must have the same hash
-      const std::size_t h = std::hash<double>{}(x == 0.0 ? 0.0 : x);
-      seed ^= h + 0x9e3779b97f4a7c15ULL + (seed << 6U) + (seed >> 2U);
+      // -0.0 == 0.0, so both must have the same slot
+      const double y = x == 0.0 ? 0.0 : x;
+      std::uint64_t bits = 0;
+      std::memcpy(&bits, &y, sizeof(bits));
+      seed = (seed ^ bits) * 0x9e3779b97f4a7c15ULL;
    }
-   return seed;
+   seed ^= seed >> 32U;
+   return static_cast<std::size_t>(seed) & (n_slots - 1);
 }
 
 template <std::size_t N, typename Coeff>
 const Coeff* Tensor_cache<N, Coeff>::find(const Key& key) const noexcept
 {
-   const auto it = map.find(key);
-   return it == map.end() ? nullptr : &it->second;
+   if (slots.empty()) {
+      return nullptr;
+   }
+   const Slot& slot = slots[slot_index(key)];
+   return slot.used && slot.key == key ? &slot.coeff : nullptr;
 }
 
 template <std::size_t N, typename Coeff>
 void Tensor_cache<N, Coeff>::insert(const Key& key, const Coeff& coeff) noexcept
 {
-   try {
-      if (map.size() >= max_size) {
-         map.clear();
+   if (slots.empty()) {
+      try {
+         slots.resize(n_slots);
+      } catch (const std::bad_alloc&) {
+         // the cache is optional: continue without it
+         return;
       }
-      map.emplace(key, coeff);
-   } catch (const std::bad_alloc&) {
-      // the cache is optional: free its memory and continue without it
-      map.clear();
+   }
+   slots[slot_index(key)] = Slot{key, coeff, true};
+}
+
+template <std::size_t N, typename Coeff>
+void Tensor_cache<N, Coeff>::clear() noexcept
+{
+   for (auto& slot : slots) {
+      slot.used = false;
    }
 }
 
@@ -162,6 +180,7 @@ void Collier::initialize() noexcept
 bool Collier::set_delta_uv(double delta) noexcept
 {
    set_delta_uv_impl(&delta);
+   b0_cache.clear();
    b_cache.clear();
    c_cache.clear();
    d_cache.clear();
@@ -266,8 +285,47 @@ std::complex<double> Collier::A0(A_ARGS) noexcept
    return res;
 }
 
-BOOST_PP_SEQ_FOR_EACH(COLLIER_B, (B_ARGS), B_SEQ)
-BOOST_PP_SEQ_FOR_EACH(COLLIER_B, (DB_ARGS), DB_SEQ)
+std::complex<double> Collier::B0(B_ARGS) noexcept
+{
+   const std::complex<double> p10(p10_in.real(), 0.);
+   const std::complex<double> m02 = m02_in;
+   const std::complex<double> m12 = m12_in;
+   const decltype(b0_cache)::Key key{p10.real(), m02.real(), m02.imag(),
+                                     m12.real(), m12.imag(), scl2_in};
+
+   if (const auto* cached = b0_cache.find(key)) {
+      return *cached;
+   }
+
+   std::complex<double> res = 0.0;
+   set_mu2_uv(scl2_in);
+   B0_impl(&res, &p10, &m02, &m12);
+   check_error("B0", {p10, m02, m12});
+   b0_cache.insert(key, res);
+   return res;
+}
+
+/**
+ * B1 and B00 are taken from the cached B tensor: COLLIER computes the
+ * whole tensor (up to rank 2) for each of them anyway, and the
+ * self-energies ask for the same B1 and B00 many times (e.g. the left-
+ * and right-handed parts of a fermion self-energy).
+ */
+std::complex<double> Collier::B1(B_ARGS) noexcept
+{
+   Bcoeff_t b{};
+   B(b, p10_in, m02_in, m12_in, scl2_in);
+   return b[b1];
+}
+
+std::complex<double> Collier::B00(B_ARGS) noexcept
+{
+   Bcoeff_t b{};
+   B(b, p10_in, m02_in, m12_in, scl2_in);
+   return b[b00];
+}
+
+BOOST_PP_SEQ_FOR_EACH(COLLIER_DB, (DB_ARGS), DB_SEQ)
 BOOST_PP_SEQ_FOR_EACH(COLLIER_C, (C_ARGS), C_SEQ)
 BOOST_PP_SEQ_FOR_EACH(COLLIER_D, (D_ARGS), D_SEQ)
 
