@@ -991,7 +991,7 @@ TEST_META += \
 		$(DIR)/test_SM_observable_problems.m
 endif
 
-ifeq ($(WITH_THDMIIMSSMBC) $(WITH_THDMIIMSSMBCApprox) $(WITH_HGTHDMIIMSSMBC) $(WITH_HGTHDMIIMSSMBCApprox),yes yes yes yes)
+ifeq ($(WITH_THDMIIMSSMBC3G) $(WITH_THDMIIMSSMBCApprox) $(WITH_HGTHDMIIMSSMBC3G) $(WITH_HGTHDMIIMSSMBCApprox),yes yes yes yes)
 
 TEST_SH += \
 		$(DIR)/test_THDMIIMSSMBCFull_approximation.sh
