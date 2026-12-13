@@ -58,6 +58,7 @@ TEST_SRC := \
 		$(DIR)/test_flexibledecay_problems.cpp \
 		$(DIR)/test_decay_corrections.cpp \
 		$(DIR)/test_decays_list.cpp \
+		$(DIR)/test_qedqcd_at_scale_cache.cpp \
 		$(DIR)/test_final_state_vector_mass.cpp \
 		$(DIR)/test_negative_width.cpp \
 		$(DIR)/test_non_finite_width.cpp \
