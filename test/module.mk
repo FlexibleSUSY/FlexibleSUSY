@@ -387,6 +387,7 @@ endif
 ifeq ($(WITH_MRSSM2),yes)
 TEST_SRC += \
 		$(DIR)/test_MRSSM2_amm.cpp \
+		$(DIR)/test_MRSSM2_gluon_self_energy.cpp \
 		$(DIR)/test_MRSSM2_mw_calculation.cpp \
 		$(DIR)/test_MRSSM2_l_to_lgamma.cpp
 endif
@@ -682,6 +683,7 @@ TEST_SH += \
 TEST_SRC += \
 		$(DIR)/test_MSSM_beta_function_benchmark.cpp \
 		$(DIR)/test_MSSM_cxx_qft_fields.cpp \
+		$(DIR)/test_MSSM_gluon_self_energy.cpp \
 		$(DIR)/test_MSSM_self_energy_matrices.cpp
 endif
 ifeq ($(WITH_MSSM) $(ENABLE_COLLIER),yes yes)
@@ -1453,6 +1455,8 @@ $(DIR)/test_MSSM_beta_function_benchmark.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_cxx_qft_fields.x: $(LIBMSSM)
 
+$(DIR)/test_MSSM_gluon_self_energy.x: $(LIBMSSM)
+
 $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
@@ -1493,6 +1497,8 @@ $(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
 $(DIR)/test_MRSSM2_normalized_effc.x: $(LIBMRSSM2)
 
 $(DIR)/test_MRSSM2_amm.x: $(LIBMRSSM2)
+
+$(DIR)/test_MRSSM2_gluon_self_energy.x: $(LIBMRSSM2)
 
 $(DIR)/test_CMSSM_mass_eigenstates_decoupling_scheme.x: $(LIBCMSSM)
 
