@@ -361,6 +361,14 @@ New features
   faster in the MSSMCPV.  The results change only at the level of
   rounding errors.
 
+* Faster double off-shell decays of Higgs bosons into W and Z bosons,
+  h -> V* V* (``FlexibleDecay[4] = 1, 2``), which are calculated for
+  Higgs masses below about twice the W or Z mass: the integral over
+  the two virtualities is now calculated about 15 times faster.  A
+  spectrum point with decays is about 30% faster in the SM, 35% in the
+  THDMII and 5% in the MSSM.  The widths change by less than 1e-6
+  relative, well below the precision of the integration (1e-3).
+
 * When the RG running stops because the integrator cannot reach the
   target scale (step size too small or too many steps) while all
   parameters are still finite, the problem is now reported as ``RG

@@ -23,6 +23,7 @@
 
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_integration.h>
+#include <gsl/gsl_math.h>
 
 #include <algorithm>
 #include <array>
@@ -170,10 +171,63 @@ namespace {
 constexpr double hVV_4body_rel_tolerance = 1e-3;
 constexpr std::size_t hVV_4body_max_intervals = 200;
 
+struct HVV_4body_integral {
+   double value{};
+   double error{};
+   int status{GSL_SUCCESS};
+};
+
+/// integrand f(t) on [a, b] after the substitution t = b - (b - a) u^2
+struct Sqrt_endpoint_integrand {
+   const gsl_function* f{nullptr};
+   double a{};
+   double b{};
+
+   static double eval(double u, void* params)
+   {
+      const auto* p = static_cast<const Sqrt_endpoint_integrand*>(params);
+      const double length = p->b - p->a;
+      const double t = p->b - length * u * u;
+      return GSL_FN_EVAL(p->f, t) * 2. * length * u;
+   }
+};
+
+/**
+ * Integrates f over [a, b] with adaptive Gauss-Kronrod (21 points).
+ *
+ * If f behaves like sqrt(b - t) at the upper limit, as at a kinematic
+ * boundary, the substitution t = b - (b - a) u^2 gives a smooth integrand,
+ * which needs far fewer subdivisions.
+ */
+HVV_4body_integral integrate(const gsl_function& f, double a, double b,
+                             bool sqrt_at_upper_limit, double rel_tolerance,
+                             gsl_integration_workspace* workspace)
+{
+   HVV_4body_integral result;
+
+   if (sqrt_at_upper_limit) {
+      Sqrt_endpoint_integrand substituted{.f = &f, .a = a, .b = b};
+      gsl_function g;
+      g.function = &Sqrt_endpoint_integrand::eval;
+      g.params = &substituted;
+      result.status = gsl_integration_qag(
+         &g, 0., 1., 0., rel_tolerance, hVV_4body_max_intervals,
+         GSL_INTEG_GAUSS21, workspace, &result.value, &result.error);
+   } else {
+      result.status = gsl_integration_qag(
+         &f, a, b, 0., rel_tolerance, hVV_4body_max_intervals,
+         GSL_INTEG_GAUSS21, workspace, &result.value, &result.error);
+   }
+
+   return result;
+}
+
 struct HVV_4body_parameters {
    double mH{};
+   double mH_sq{};
    double mV_sq{};
    double mV_GammaV{};
+   double t_min{}; ///< t at q^2 = 0
    gsl_integration_workspace* inner_workspace{nullptr};
    double q1_sq{};
 
@@ -184,34 +238,35 @@ struct HVV_4body_parameters {
 double hVV_4body_inner(double t2, void* params)
 {
    const auto* p = static_cast<const HVV_4body_parameters*>(params);
-   const double mH_sq = Sqr(p->mH);
-   const double q2_sq = p->q_sq_from_t(t2);
-   const double kl = KallenLambda(1., p->q1_sq/mH_sq, q2_sq/mH_sq);
+   const double x1 = p->q1_sq / p->mH_sq;
+   const double x2 = p->q_sq_from_t(t2) / p->mH_sq;
+   const double kl = KallenLambda(1., x1, x2);
 
-   return kl > 0. ? std::sqrt(kl)*(kl + 12.*p->q1_sq*q2_sq/Power4(p->mH)) : 0.;
+   return kl > 0. ? std::sqrt(kl) * (kl + 12. * x1 * x2) : 0.;
 }
 
+/// integral over q2 < min(q1, mH - q1) for given q1
 double hVV_4body_outer(double t1, void* params)
 {
    auto* p = static_cast<HVV_4body_parameters*>(params);
    p->q1_sq = p->q_sq_from_t(t1);
 
-   if (p->q1_sq <= 0. || p->q1_sq >= Sqr(p->mH)) {
+   if (p->q1_sq <= 0. || p->q1_sq >= p->mH_sq) {
       return 0.;
    }
+
+   const double q1 = std::sqrt(p->q1_sq);
+   // beyond q1 = mH/2 the upper limit is the kinematic boundary
+   const bool at_boundary = 2. * q1 > p->mH;
+   const double q2_max = at_boundary ? p->mH - q1 : q1;
 
    gsl_function inner;
    inner.function = &hVV_4body_inner;
    inner.params = params;
 
-   double result = 0.;
-   double error = 0.;
-   gsl_integration_qag(
-      &inner, p->t_from_q_sq(0.), p->t_from_q_sq(Sqr(p->mH - std::sqrt(p->q1_sq))),
-      0., hVV_4body_rel_tolerance/3., hVV_4body_max_intervals, GSL_INTEG_GAUSS21,
-      p->inner_workspace, &result, &error);
-
-   return result;
+   return integrate(inner, p->t_min, p->t_from_q_sq(Sqr(q2_max)), at_boundary,
+                    hVV_4body_rel_tolerance / 3., p->inner_workspace)
+      .value;
 }
 
 } // anonymous namespace
@@ -222,6 +277,12 @@ double hVV_4body_outer(double t1, void* params)
  * The substitution q^2 = mV^2 + mV GammaV tan(t) turns each Breit-Wigner
  * factor times dq^2 into dt, which removes the resonance peaks from the
  * integrand.
+ *
+ * The integrand is symmetric in q1 <-> q2, so only the region q2 < q1 is
+ * integrated.  The outer integral is split at q1 = mH/2, where the upper
+ * limit of q2 changes from q1 to the kinematic boundary q1 + q2 = mH.  The
+ * integrand vanishes like a square root at that boundary, which a
+ * substitution removes (see integrate()).
  *
  * @param mH mass of the decaying Higgs boson
  * @param mV mass of the vector boson
@@ -238,24 +299,39 @@ HVV_4body_result hVV_4body(double mH, double mV, double GammaV)
    const Workspace inner_workspace(
       gsl_integration_workspace_alloc(hVV_4body_max_intervals), &gsl_integration_workspace_free);
 
-   HVV_4body_parameters params{mH, Sqr(mV), mV*GammaV, inner_workspace.get()};
+   HVV_4body_parameters params{
+      .mH = mH,
+      .mH_sq = Sqr(mH),
+      .mV_sq = Sqr(mV),
+      .mV_GammaV = mV * GammaV,
+      .inner_workspace = inner_workspace.get(),
+   };
+   params.t_min = params.t_from_q_sq(0.);
+   const double t_half = params.t_from_q_sq(0.25 * params.mH_sq);
+   const double t_max = params.t_from_q_sq(params.mH_sq);
 
    gsl_function outer;
    outer.function = &hVV_4body_outer;
    outer.params = &params;
 
-   HVV_4body_result result;
-
    // By default, GSL aborts if the requested precision is not reached.
    // The caller checks the error estimate instead.
    gsl_error_handler_t* error_handler = gsl_set_error_handler_off();
-   const int status = gsl_integration_qag(
-      &outer, params.t_from_q_sq(0.), params.t_from_q_sq(Sqr(mH)),
-      0., hVV_4body_rel_tolerance, hVV_4body_max_intervals, GSL_INTEG_GAUSS21,
-      outer_workspace.get(), &result.value, &result.error);
+   const HVV_4body_integral below_half =
+      integrate(outer, params.t_min, t_half, false, hVV_4body_rel_tolerance,
+                outer_workspace.get());
+   const HVV_4body_integral above_half =
+      integrate(outer, t_half, t_max, true, hVV_4body_rel_tolerance,
+                outer_workspace.get());
    gsl_set_error_handler(error_handler);
 
-   if (status != GSL_SUCCESS) {
+   // factor 2 from the region q2 > q1
+   HVV_4body_result result{
+      .value = 2. * (below_half.value + above_half.value),
+      .error = 2. * (below_half.error + above_half.error),
+   };
+
+   if (below_half.status != GSL_SUCCESS || above_half.status != GSL_SUCCESS) {
       result.error = std::max(result.error, std::abs(result.value));
    }
 
