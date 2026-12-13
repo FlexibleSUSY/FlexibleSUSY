@@ -40,12 +40,6 @@
 
 namespace flexiblesusy {
 
-constexpr std::array<int, 2> pdg_id_pairs[PDG_id_pairs::NUMBER_OF_PDG_IDS] = {
-   {-1, 1},   {-2, 2},   {-3, 3},   {-4, 4},   {-5, 5},   {-6, 6},
-   {-11, 11}, {-13, 13}, {-15, 15}, {-24, 24}, {23, 23},  {22, 22},
-   {22, 23},  {21, 21},  {-11, 13}, {-11, 15}, {-13, 15},
-};
-
 Decays_list::Decays_list(int initial_pdg_)
    : initial_pdg(initial_pdg_)
 {
@@ -310,57 +304,58 @@ using Width = double NeutralHiggsEffectiveCouplings::*;
 
 template <typename Member>
 struct Channel {
-   PDG_id_pairs final_state;
+   std::array<int, 2> final_state; ///< PDG codes
    Member member;
 };
 
 /// channels whose coupling is passed as a real number
 constexpr std::array<Channel<Real_coupling>, 5> real_couplings = {{
-   {PDG_id_pairs::gg, &NeutralHiggsEffectiveCouplings::gg},
-   {PDG_id_pairs::gamgam, &NeutralHiggsEffectiveCouplings::gamgam},
-   {PDG_id_pairs::ZZ, &NeutralHiggsEffectiveCouplings::ZZ},
-   {PDG_id_pairs::WW, &NeutralHiggsEffectiveCouplings::WW},
-   {PDG_id_pairs::Zgam, &NeutralHiggsEffectiveCouplings::Zgam},
+   {{21, 21}, &NeutralHiggsEffectiveCouplings::gg},
+   {{22, 22}, &NeutralHiggsEffectiveCouplings::gamgam},
+   {{23, 23}, &NeutralHiggsEffectiveCouplings::ZZ},
+   {{-24, 24}, &NeutralHiggsEffectiveCouplings::WW},
+   {{22, 23}, &NeutralHiggsEffectiveCouplings::Zgam},
 }};
 
 /// channels whose coupling is passed as a complex number
 constexpr std::array<Channel<Complex_coupling>, 9> complex_couplings = {{
-   {PDG_id_pairs::dd, &NeutralHiggsEffectiveCouplings::dd},
-   {PDG_id_pairs::uu, &NeutralHiggsEffectiveCouplings::uu},
-   {PDG_id_pairs::ss, &NeutralHiggsEffectiveCouplings::ss},
-   {PDG_id_pairs::cc, &NeutralHiggsEffectiveCouplings::cc},
-   {PDG_id_pairs::bb, &NeutralHiggsEffectiveCouplings::bb},
-   {PDG_id_pairs::tt, &NeutralHiggsEffectiveCouplings::tt},
-   {PDG_id_pairs::ee, &NeutralHiggsEffectiveCouplings::ee},
-   {PDG_id_pairs::mumu, &NeutralHiggsEffectiveCouplings::mumu},
-   {PDG_id_pairs::tautau, &NeutralHiggsEffectiveCouplings::tautau},
+   {{-1, 1}, &NeutralHiggsEffectiveCouplings::dd},
+   {{-2, 2}, &NeutralHiggsEffectiveCouplings::uu},
+   {{-3, 3}, &NeutralHiggsEffectiveCouplings::ss},
+   {{-4, 4}, &NeutralHiggsEffectiveCouplings::cc},
+   {{-5, 5}, &NeutralHiggsEffectiveCouplings::bb},
+   {{-6, 6}, &NeutralHiggsEffectiveCouplings::tt},
+   {{-11, 11}, &NeutralHiggsEffectiveCouplings::ee},
+   {{-13, 13}, &NeutralHiggsEffectiveCouplings::mumu},
+   {{-15, 15}, &NeutralHiggsEffectiveCouplings::tautau},
 }};
 
 /// lepton flavour violating channels, for which only the sum of the
 /// partial widths of both charge combinations is passed
 constexpr std::array<Channel<Width>, 3> lfv_widths = {{
-   {PDG_id_pairs::emu, &NeutralHiggsEffectiveCouplings::emu_width},
-   {PDG_id_pairs::etau, &NeutralHiggsEffectiveCouplings::etau_width},
-   {PDG_id_pairs::mutau, &NeutralHiggsEffectiveCouplings::mutau_width},
+   {{-11, 13}, &NeutralHiggsEffectiveCouplings::emu_width},
+   {{-11, 15}, &NeutralHiggsEffectiveCouplings::etau_width},
+   {{-13, 15}, &NeutralHiggsEffectiveCouplings::mutau_width},
 }};
 
 /// whether the final states agree, in any order of the particles
-bool is_final_state(std::array<int, 2> const& fs, PDG_id_pairs id)
+bool is_final_state(std::array<int, 2> const& fs, std::array<int, 2> const& ref)
 {
-   auto const& ref = pdg_id_pairs[id];
    return std::is_permutation(fs.begin(), fs.end(), ref.begin(), ref.end());
 }
 
 /// whether the final states agree up to charge conjugation
-bool is_final_state_or_conjugate(std::array<int, 2> const& fs, PDG_id_pairs id)
+bool is_final_state_or_conjugate(std::array<int, 2> const& fs,
+                                 std::array<int, 2> const& ref)
 {
-   return is_final_state(fs, id) || is_final_state({-fs[0], -fs[1]}, id);
+   return is_final_state(fs, ref) || is_final_state({-fs[0], -fs[1]}, ref);
 }
 
 template <typename Member, std::size_t N>
 Member find_channel(std::array<Channel<Member>, N> const& channels,
                     std::array<int, 2> const& fs,
-                    bool (*matches)(std::array<int, 2> const&, PDG_id_pairs))
+                    bool (*matches)(std::array<int, 2> const&,
+                                    std::array<int, 2> const&))
 {
    for (auto const& ch : channels) {
       if (matches(fs, ch.final_state)) {
