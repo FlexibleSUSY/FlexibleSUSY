@@ -428,6 +428,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Mathematica crashed when it quit after the
+  LibraryLink interfaces of two different models had been loaded into
+  one kernel (``free(): double free detected``).  The LibraryLink
+  libraries now keep their own copies of FlexibleSUSY's global data.
+  Existing builds need ``./configure`` and a rebuild of the LibraryLink
+  libraries.
+
 * [commit XXXXXXXXX]: After each run of ``configure``, ``make``
   regenerated the code of the model MSSMMuBMu, although nothing had
   changed.  The same happened for any model whose ``FlexibleSUSY.m``
