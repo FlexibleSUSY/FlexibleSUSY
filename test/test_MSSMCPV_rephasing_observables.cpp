@@ -288,6 +288,8 @@ std::map<std::vector<int>, double> collect_widths(const Table& table)
    for (const auto& list : table) {
       const std::vector<int> key{list.get_particle_id(), 0};
       widths[key] = list.get_total_width();
+      // negative three-body widths, which are no channel
+      widths[{list.get_particle_id(), -1}] = list.get_unlisted_width();
       for (const auto& entry : list) {
          std::vector<int> k{list.get_particle_id()};
          auto fs = entry.second.get_final_state_particle_ids();

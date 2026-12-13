@@ -21,6 +21,10 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <gsl/gsl_errno.h>
+#include <gsl/gsl_integration.h>
+#include <gsl/gsl_math.h>
+
 #include "decays/decay_functions.hpp"
 #include "decays/three_body_decays.hpp"
 
@@ -381,6 +385,252 @@ BOOST_AUTO_TEST_CASE(test_SFFV_width)
 
 // the rough estimates agree with the integrated widths to a few per cent at
 // most (they only set the scale of an absolute tolerance)
+namespace
+{
+
+double kallen(double a, double b, double c)
+{
+   return a * a + b * b + c * c - 2. * (a * b + a * c + b * c);
+}
+
+/// Gamma(F0 -> F1 X), [ubar1 (aL PL + aR PR) u0] for a scalar,
+/// [ubar1 gamma^mu (aL PL + aR PR) u0] for a vector X
+double width_FFX(double m0, double m1, double M, bool vector,
+                 std::complex<double> aL, std::complex<double> aR)
+{
+   const double sum = std::norm(aL) + std::norm(aR);
+   const double lr = std::real(aL * std::conj(aR));
+   const double amp_sq =
+      vector ? sum * (m0 * m0 + m1 * m1 - 2. * M * M +
+                      std::pow(m0 * m0 - m1 * m1, 2) / (M * M)) -
+                  12. * m0 * m1 * lr
+             : sum * (m0 * m0 + m1 * m1 - M * M) + 4. * m0 * m1 * lr;
+   return std::sqrt(kallen(m0 * m0, m1 * m1, M * M)) /
+          (16. * std::numbers::pi * std::pow(m0, 3)) * amp_sq / 2.;
+}
+
+/// Gamma(X -> F2 F3bar), [ubar2 (bL PL + bR PR) v3] (scalar X) or
+/// [ubar2 gamma^mu (bL PL + bR PR) v3] (vector X)
+double width_XFF(double M, double m2, double m3, bool vector,
+                 std::complex<double> bL, std::complex<double> bR)
+{
+   const double sum = std::norm(bL) + std::norm(bR);
+   const double lr = std::real(bL * std::conj(bR));
+   const double amp_sq =
+      vector ? (sum * (2. * M * M - m2 * m2 - m3 * m3 -
+                       std::pow(m2 * m2 - m3 * m3, 2) / (M * M)) +
+                12. * m2 * m3 * lr) /
+                  3.
+             : sum * (M * M - m2 * m2 - m3 * m3) - 4. * m2 * m3 * lr;
+   return std::sqrt(kallen(M * M, m2 * m2, m3 * m3)) /
+          (16. * std::numbers::pi * std::pow(M, 3)) * amp_sq;
+}
+
+} // anonymous namespace
+
+// The subtracted on-shell part of a resonant diagram integrates to the
+// two-body decay followed by the decay of the propagator particle,
+// Gamma(0 -> X l) Gamma(X -> j k)/Gamma_X, times the fraction of the
+// Breit-Wigner inside the Dalitz region; the two-body widths are
+// calculated independently with the formulas above.
+BOOST_AUTO_TEST_CASE(test_resonance_subtraction_factorizes)
+{
+   const std::array<double, 4> masses{500., 120., 30., 7.};
+   for (const auto propagator : {Propagator::scalar, Propagator::vector}) {
+      for (int pairing = 1; pairing <= 3; ++pairing) {
+         const auto d = make_diagram(pairing, propagator, 0.7, {0.2, 0.3}, 0.5,
+                                     {-0.4, 0.1}, 200., 3.);
+         const std::vector<FFFF_diagram> diagrams{d};
+         const bool vector = propagator == Propagator::vector;
+         // l: particle at the vertex of F0, (j, k): from the propagator
+         const int l = pairing;
+         const int j = pairing == 1 ? 2 : 1;
+         const int k = pairing == 3 ? 2 : 3;
+         const double m_gamma = d.mass * d.width;
+         const double s_min = std::pow(masses[j] + masses[k], 2);
+         const double s_max = std::pow(masses[0] - masses[l], 2);
+         // the subtracted part is the narrow-width product (the two-body
+         // decay times the BR of X), with the whole Breit-Wigner
+         const double expected =
+            width_FFX(masses[0], masses[l], d.mass, vector, d.aL, d.aR) *
+            width_XFF(d.mass, masses[j], masses[k], vector, d.bL, d.bR) /
+            d.width;
+         // the fraction of the Breit-Wigner outside the range is O(Gamma/M)
+         const double outside =
+            1. - (std::atan((s_max - d.mass * d.mass) / m_gamma) -
+                  std::atan((s_min - d.mass * d.mass) / m_gamma)) /
+                    std::numbers::pi;
+         BOOST_CHECK_GT(outside, 1e-3);
+
+         const auto full = FFFF_width(masses, diagrams, {}, 1e-10, 0., false);
+         const auto remainder = FFFF_width(masses, diagrams, {}, 1e-10, 0.);
+         BOOST_TEST_CONTEXT("pairing " << pairing << ", vector " << vector)
+         {
+            BOOST_CHECK_CLOSE_FRACTION(full.value - remainder.value, expected,
+                                       1e-9);
+            // the remainder (off-shell part and the Breit-Wigner outside
+            // the range) is O(Gamma/M) = 1.5e-2
+            BOOST_CHECK_LT(std::abs(remainder.value), 5e-2 * full.value);
+         }
+      }
+   }
+}
+
+// SFFS and SFFV: the subtracted part scales like 1/Gamma, as the
+// narrow-width product does
+BOOST_AUTO_TEST_CASE(test_resonance_subtraction_SFFS_SFFV)
+{
+   const auto subtracted = [](auto width_function, const auto& masses,
+                              Diagram d, double gamma) {
+      d.width = gamma;
+      const std::vector<Diagram> diagrams{d};
+      return (width_function(masses, diagrams, {}, 1e-10, 0., false).value -
+              width_function(masses, diagrams, {}, 1e-10, 0., true).value) *
+             gamma;
+   };
+
+   // S0 -> S1 F2 F3 through a fermion between S0 F2 and S1 F3 (pairing 2,
+   // q^2 = s13 in [(m1 + m3)^2, (m0 - m2)^2])
+   {
+      const std::array<double, 4> masses{400., 100., 20., 5.};
+      const auto d = make_diagram(2, Propagator::fermion, 0.6, {0.1, -0.2}, 0.3,
+                                  {0.25, 0.05}, 200.);
+      BOOST_CHECK_CLOSE_FRACTION(subtracted(&SFFS_width, masses, d, 1.),
+                                 subtracted(&SFFS_width, masses, d, 0.05),
+                                 1e-8);
+   }
+   // S0 -> F1 F2 V3 through a vector X, S0 -> X V3, X -> F1 F2 (pairing 3,
+   // q^2 = s12 in [(m1 + m2)^2, (m0 - m3)^2])
+   {
+      const std::array<double, 4> masses{400., 10., 3., 91.};
+      const auto d =
+         make_diagram(3, Propagator::vector, 50., 0., 0.4, {0.3, 0.1}, 200.);
+      BOOST_CHECK_CLOSE_FRACTION(subtracted(&SFFV_width, masses, d, 1.),
+                                 subtracted(&SFFV_width, masses, d, 0.05),
+                                 1e-8);
+   }
+}
+
+// two resonances in different invariants whose bands cross in the Dalitz
+// plot, and a non-resonant diagram: the remainder has a finite limit for
+// Gamma -> 0 and is integrated accurately for narrow widths
+BOOST_AUTO_TEST_CASE(test_resonance_subtraction_narrow)
+{
+   const std::array<double, 4> masses{500., 120., 30., 7.};
+   const auto remainder = [&](double gamma_over_m) {
+      const std::vector<FFFF_diagram> diagrams{
+         make_diagram(3, Propagator::vector, 0.7, {0.2, 0.3}, 0.5, {-0.4, 0.1},
+                      200., gamma_over_m * 200.),
+         make_diagram(2, Propagator::scalar, 0.7, {0.2, 0.3}, 0.5, {-0.4, 0.1},
+                      300., gamma_over_m * 300.),
+         make_diagram(1, Propagator::vector, 0.7, {0.2, 0.3}, 0.5, {-0.4, 0.1},
+                      600.)};
+      return FFFF_width(masses, diagrams, {}, 1e-6, 0.);
+   };
+   const auto r1 = remainder(1e-5);
+   const auto r2 = remainder(1e-7);
+   const auto r3 = remainder(1e-12);
+   BOOST_CHECK_LT(r1.error, 1e-5 * std::abs(r1.value));
+   BOOST_CHECK_LT(r3.error, 1e-5 * std::abs(r3.value));
+   BOOST_CHECK_CLOSE_FRACTION(r1.value, r2.value, 1e-4);
+   BOOST_CHECK_CLOSE_FRACTION(r2.value, r3.value, 1e-4);
+}
+
+namespace
+{
+
+struct Brute_force {
+   std::array<double, 4> masses{};
+   std::vector<Diagram> diagrams;
+   double s23{};
+};
+
+double brute_force_inner(double s12, void* params)
+{
+   const auto* p = static_cast<const Brute_force*>(params);
+   return FFFF_squared_amplitude(p->masses, s12, p->s23, p->diagrams);
+}
+
+double brute_force_outer(double s23, void* params)
+{
+   auto* p = static_cast<Brute_force*>(params);
+   p->s23 = s23;
+   const auto& m = p->masses;
+   // limits of s12 at fixed s23
+   const double sq = std::sqrt(s23);
+   const double E2 = (s23 - m[3] * m[3] + m[2] * m[2]) / (2. * sq);
+   const double E1 = (m[0] * m[0] - s23 - m[1] * m[1]) / (2. * sq);
+   const double p2 = std::sqrt(std::max(0., E2 * E2 - m[2] * m[2]));
+   const double p1 = std::sqrt(std::max(0., E1 * E1 - m[1] * m[1]));
+   const double lo = std::pow(E1 + E2, 2) - std::pow(p1 + p2, 2);
+   const double hi = std::pow(E1 + E2, 2) - std::pow(p1 - p2, 2);
+   gsl_function f{.function = &brute_force_inner, .params = params};
+   gsl_integration_workspace* w = gsl_integration_workspace_alloc(1000);
+   double result = 0., error = 0.;
+   gsl_integration_qag(&f, lo, hi, 0., 1e-9, 1000, GSL_INTEG_GAUSS61, w,
+                       &result, &error);
+   gsl_integration_workspace_free(w);
+   return result;
+}
+
+} // anonymous namespace
+
+// the full width (without subtraction) of a final state with a narrow
+// resonance in s13 (the outer variable) and two broad, overlapping ones in
+// s12 that leave the range of s12 for some s13, against a plain nested
+// integration over the Dalitz region
+BOOST_AUTO_TEST_CASE(test_resonant_integration_brute_force)
+{
+   Brute_force bf;
+   bf.masses = {500., 30., 50., 50.};
+   bf.diagrams = {
+      make_diagram(2, Propagator::scalar, 0.7, {0.2, 0.3}, 0.5, {-0.4, 0.1},
+                   200., 4.),
+      make_diagram(3, Propagator::vector, 0.4, 0.3, {0.1, 0.2}, 0.6, 390., 20.),
+      make_diagram(3, Propagator::scalar, 0.3, {0.5, 0.1}, 0.2, 0.4, 396.,
+                   20.)};
+   gsl_set_error_handler_off();
+   gsl_function f{.function = &brute_force_outer, .params = &bf};
+   gsl_integration_workspace* w = gsl_integration_workspace_alloc(1000);
+   double result = 0., error = 0.;
+   const auto& m = bf.masses;
+   const double s23_min = std::pow(m[2] + m[3], 2);
+   const double s23_max = std::pow(m[0] - m[1], 2);
+   // break points where the s12 and s13 resonances run along the boundary
+   std::vector<double> points{s23_min, s23_max};
+   gsl_integration_qagp(&f, points.data(), points.size(), 0., 1e-8, 1000, w,
+                        &result, &error);
+   gsl_integration_workspace_free(w);
+   const double expected =
+      result / (256. * 2. * std::pow(std::numbers::pi, 3) * std::pow(m[0], 3));
+
+   const auto width =
+      FFFF_width(bf.masses, bf.diagrams, {}, 1e-8, 0., false).value;
+   BOOST_CHECK_CLOSE_FRACTION(width, expected, 1e-6);
+}
+
+BOOST_AUTO_TEST_CASE(test_can_calculate)
+{
+   const std::array<double, 4> masses{500., 120., 30., 7.};
+   const auto Z = make_diagram(1, Propagator::vector, 1., 1., 1., 1., 91.2);
+   const auto Z_width =
+      make_diagram(1, Propagator::vector, 1., 1., 1., 1., 91.2, 2.5);
+   const auto heavy = make_diagram(1, Propagator::vector, 1., 1., 1., 1., 600.);
+   const auto Z_no_coupling =
+      make_diagram(1, Propagator::vector, 0., 0., 1., 1., 91.2);
+   BOOST_CHECK(!can_calculate(masses, std::vector<Diagram>{heavy, Z}));
+   BOOST_CHECK(can_calculate(masses, std::vector<Diagram>{heavy, Z_width}));
+   BOOST_CHECK(can_calculate(masses, std::vector<Diagram>{heavy}));
+   BOOST_CHECK(can_calculate(masses, std::vector<Diagram>{Z_no_coupling}));
+   BOOST_CHECK(has_resonance(masses, std::vector<Diagram>{heavy, Z_width}));
+   BOOST_CHECK(!has_resonance(masses, std::vector<Diagram>{heavy}));
+   BOOST_CHECK(!has_resonance(masses, std::vector<Diagram>{Z_no_coupling}));
+   // the width is then calculated without the diagram
+   BOOST_CHECK_EQUAL(
+      FFFF_width(masses, std::vector<Diagram>{heavy, Z_no_coupling}).value,
+      FFFF_width(masses, std::vector<Diagram>{heavy}).value);
+}
+
 BOOST_AUTO_TEST_CASE(test_width_estimate)
 {
    const double g = 0.65;

@@ -126,6 +126,9 @@ private:
    /// absolute integration tolerance of the three-body widths, relative to
    /// the two-body width of the decaying state (0: relative tolerance only)
    static constexpr double three_body_negligible_width {1e-6};
+   /// warn (DCINFO) when the negative three-body widths that aren't listed
+   /// as channels exceed this fraction of the total width
+   static constexpr double three_body_unlisted_warning {1e-2};
    unsigned number_of_three_body_threads(unsigned) const;
    /// guards neutral_higgs_effc in the decays of the neutral Higgs bosons,
    /// which run in parallel threads (static: the class stays copyable)

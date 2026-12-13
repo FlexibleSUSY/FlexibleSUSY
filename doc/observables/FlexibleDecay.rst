@@ -14,8 +14,8 @@ at one loop with all particles of the model in the loop (e.g.
 :math:`h \to \gamma\gamma, gg, Z\gamma`). Known higher-order SM QED, QCD and
 electroweak corrections are added where possible. Decays of fermions and
 vectors are calculated at tree level only.  Optionally, tree-level
-three-body decays of fermions and scalars are calculated, for the final
-states in which no intermediate particle can be on shell (see
+three-body decays of fermions and scalars are calculated, without the
+parts already contained in two-body decays followed by decays (see
 `Three-body decays`_).
 
 The decays are calculated in a modified :math:`\overline{\text{MS}}` scheme in
@@ -177,21 +177,51 @@ Gauss-Kronrod rule per integration); otherwise channels that vanish up to
 rounding, such as flavour-violating ones in a model without flavour mixing,
 would be integrated to the iteration limit (seconds each).
 
-A three-body final state is calculated if none of its propagators can be on
-shell, i.e. if for no propagator both the two-body decay into it and its decay
-into the two other final-state particles are open, independently of the other
-decays of the particle.  If a propagator can be on shell, the final state is
-the two-body decay followed by the decay of that particle, in the
-narrow-width approximation, and is left out: the contributions of its other,
-off-shell diagrams and their interference with the resonant one are then
-missing.  This matters when the on-shell channel is suppressed: e.g. for a
-bino-like :math:`\tilde\chi^0_1` and a wino-like :math:`\tilde\chi^0_2`
-about 100 GeV apart with a heavy higgsino (:math:`\mu = 3` TeV), the
-:math:`\tilde\chi^0_2\tilde\chi^0_1 Z` coupling is small, and with
-:math:`m_{\tilde e_L} = 240` (600) GeV
+A propagator can be on shell (it is resonant) if both the two-body decay
+into it and its decay into the two other final-state particles are open.
+Such a final state contains the two-body decay followed by the decay of the
+propagator particle, which is already in the two-body decays.  Its on-shell
+part is therefore subtracted at each point of the Dalitz plot (diagram
+subtraction, as for :math:`tW` production in arXiv:0805.3067): the square
+of the resonant diagram with its numerator at :math:`q^2 = M^2` (at the
+same decay angle of the propagator particle) times the Breit-Wigner factor,
+divided by the fraction of the Breit-Wigner inside the Dalitz region.
+Integrated, the subtracted term is exactly
+:math:`\Gamma(0 \to X l)\, \Gamma(X \to j k) / \Gamma_X` (narrow-width
+approximation, with the tree-level widths), so that the two-body decay
+followed by the decay of :math:`X` plus the remainder is exactly the width
+with all diagrams.  The remainder keeps the other, non-resonant diagrams, their
+interference with the resonant one and its off-shell part, and the width of
+a final state is continuous where a propagator goes on shell.  The
+remainder can be negative: by :math:`O(\Gamma/M)` of the on-shell part
+from the off-shell tails, or by much more when resonances overlap and
+interfere destructively (e.g. two nearly degenerate higgsino-like
+neutralinos, which act together like a Dirac fermion: at an MSSM point with
+:math:`m_{\tilde\chi^0_{3,4}} = 1017, 1025` GeV and
+:math:`\Gamma \approx 25` GeV, the remainder of
+:math:`\tilde t_6 \to \tilde t_1 t \bar t` is -7 GeV and that of
+:math:`\tilde t_6 \to \tilde t_1^* t t` +7 GeV, which CalcHEP confirms).
+A negative remainder can't be written as a branching ratio: it is added to
+the total width without a DECAY entry (a remainder within the absolute
+integration tolerance, :math:`10^{-6}` of the two-body width of the
+decaying particle, is rounding noise and written as 0), so the listed branching ratios add
+up to more than 1, and a warning in DCINFO reports it when it exceeds 1% of
+the total width.  Setting it to zero would add a width that doesn't
+exist.  The resonant final states can be left out with
+``FlexibleDecay[11] = 0``.  This matters when the on-shell channel is
+suppressed: e.g. for a bino-like :math:`\tilde\chi^0_1` and a wino-like
+:math:`\tilde\chi^0_2` about 100 GeV apart with a heavy higgsino
+(:math:`\mu = 3` TeV), the :math:`\tilde\chi^0_2\tilde\chi^0_1 Z`
+coupling is small, and with :math:`m_{\tilde e_L} = 240` (600) GeV
 :math:`\tilde\chi^0_2 \to \tilde\chi^0_1 e^+e^-` through selectrons is
-1800 (16) times what the :math:`Z` chain gives, so the width of
-:math:`\tilde\chi^0_2` is underestimated accordingly.  Final states with
+1800 (16) times what the :math:`Z` chain gives; leaving out final states
+with an on-shell propagator would underestimate the width of
+:math:`\tilde\chi^0_2` accordingly.  A resonant propagator without a width
+(a particle not in the decay table) leaves its final state out.  Resonant
+propagators are integrated with :math:`q^2 = M^2 + M\Gamma \sinh u` around
+their poles; widths below :math:`10^{-6} M` are raised to it, which changes
+the remainder at :math:`O(10^{-6})` and avoids the loss of precision in the
+subtraction near a narrow pole.  Final states with
 :math:`m_0 - m_1 - m_2 - m_3 < 10^{-6} m_0` are treated as closed.  The three-body decays are calculated after the two-body
 decays of all particles.  The propagators have the total two-body widths of
 the decay table, or for the Z boson, W boson and top quark, which aren't in
@@ -207,10 +237,11 @@ because an integrand with kinks converges much more slowly, so the two
 differ only for a diagram that is partly near its pole.  SPheno
 uses no widths in these propagators, and for a final state with an on-shell
 propagator it drops only the terms with that propagator (its square and its
-interference with the other diagrams) and keeps the other diagrams; the
-constant
+interference with the other diagrams, diagram removal) and keeps the other
+diagrams; the constant
 ``use_propagator_widths`` in the generated ``<model>_decays.hpp``
-switches them off for such comparisons.  Where all two-body decays of a
+switches the widths off for such comparisons (final states with an on-shell
+propagator are then left out).  Where all two-body decays of a
 particle are closed, this is the same as in CalcHEP/micrOMEGAs, and in the
 MSSM the three-body widths agree with CalcHEP at the same parameters to
 :math:`2\cdot 10^{-4}`.
@@ -238,13 +269,9 @@ heavy neutrinos) count as BSM particles.  With :math:`Z \to \nu\bar\nu`,
 BR(:math:`Z \to \nu\bar\nu`) = 0.2 is added to the invisible width of the
 Higgs boson passed to HiggsTools and Lilith.
 
-Known limitations: the width of a final state changes discontinuously at
-the threshold where a propagator can go on shell, from the three-body width
-below it to the two-body width times the branching ratio above it, which
-vanishes at the threshold; the narrow-width result reaches the full width
-only a few GeV above the threshold (set by the kinematics, not by the width
-of the propagator); off-shell diagrams of final states with an on-shell
-propagator are missing (see above); loop-induced two-body decays of
+Known limitations: the subtracted on-shell part is a tree-level product,
+while the two-body decays that replace it can contain higher-order
+corrections (which are then applied to the on-shell part only); loop-induced two-body decays of
 fermions (e.g. :math:`\tilde\chi^0_2 \to \tilde\chi^0_1\gamma`) are not
 calculated; for small mass differences (:math:`\lesssim 1` GeV) the decays
 into quarks should be replaced by hadronic final states
@@ -290,6 +317,7 @@ The runtime options are set in the ``FlexibleDecay`` block of the SLHA_ input fi
      8   0       # call Lilith
      9   1       # use pole Higgs mixings in decays
     10   0       # number of threads for three-body decays (0 = automatic)
+    11   1       # three-body final states with an on-shell propagator (0 = leave out, 1 = subtract the on-shell part)
 
 The entries are:
 
@@ -365,6 +393,16 @@ The entries are:
    with the most work (open channels times the squared number of diagrams)
    start first.  A value > 0 is used as given (at most one thread per
    decaying state).  The results don't depend on the number of threads.
+#. Three-body final states with a propagator that can be on shell
+   (default 1): 0 leaves them out (only the two-body decay into the
+   on-shell particle, followed by its decay, is counted), 1 subtracts the
+   on-shell part (see `Three-body decays`_), which keeps the non-resonant
+   diagrams, the interference and the off-shell part.  0 is faster
+   (spectrum and decays with three-body decays of all sparticles, 16
+   cores: 0.3-0.7 s instead of 0.1 s at MSSM points, 1.1 s instead of
+   0.3 s in the MRSSM2), but misses these parts,
+   which can be large when the on-shell channel is suppressed or
+   resonances overlap.
 
 Entries 2 to 4 and 9 influence only the calculation of Higgs decays.
 
@@ -412,7 +450,8 @@ __ https://github.com/FlexibleSUSY/FlexibleSUSY#mathematica-interface
         callHiggsTools -> 0,                (* FlexibleDecay[7] *)
         callLilith -> 0,                    (* FlexibleDecay[8] *)
         usePoleHiggsMixings -> 1,           (* FlexibleDecay[9] *)
-        threeBodyThreads -> 0               (* FlexibleDecay[10] *)
+        threeBodyThreads -> 0,              (* FlexibleDecay[10] *)
+        threeBodyResonances -> 1            (* FlexibleDecay[11] *)
       }
     ];
 

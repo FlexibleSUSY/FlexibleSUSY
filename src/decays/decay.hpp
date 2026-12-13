@@ -234,6 +234,22 @@ public:
    double get_total_width() const { return total_width; }
 
    /**
+    * Adds a width to the total width that belongs to no channel: a
+    * negative three-body width after the subtraction of the two-body
+    * decays followed by decays (e.g. destructive interference of
+    * overlapping resonances, which the two-body decays overcount).  It
+    * can't be written as a branching ratio, but the total width is then
+    * the sum of the full three-body width and the other channels.
+    */
+   void add_unlisted_width(double width)
+   {
+      unlisted_width += width;
+      total_width += width;
+   }
+   /// sum of the widths added with add_unlisted_width()
+   [[nodiscard]] double get_unlisted_width() const { return unlisted_width; }
+
+   /**
     * Sets the partial widths of all channels with an unphysical
     * negative width (see has_unphysical_negative_width()) to zero and
     * removes them from the total width.
@@ -254,7 +270,8 @@ public:
 private:
    int initial_pdg{0};
    List_type decays{};
-   double total_width{0.};
+   double total_width{0.};    ///< sum of |partial widths| + unlisted_width
+   double unlisted_width{0.}; ///< width of no channel (add_unlisted_width)
 };
 
 /// sort decays w.r.t. their width

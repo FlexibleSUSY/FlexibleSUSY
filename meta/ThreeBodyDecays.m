@@ -463,11 +463,11 @@ CreateThreeBodyWidthFunction[decay:FSThreeBodyDecay[initial_, finalState_List, d
                                              Join[{initial}, finalState]], ",\n"]] <> "\n};\n\n" <>
                   "std::vector<three_body::Diagram> diagrams;\n\n" <>
                   StringJoin[MapIndexed[CreateDiagramCode[#1, First[#2], TreeMasses`IsScalar[initial]]&, diagrams]] <> "\n" <>
-                  "// provisional: no 3-body width if a propagator can be on shell\n" <>
-                  "for (const auto& d : diagrams) {\n" <>
-                  TextFormatting`IndentText["if (three_body::is_resonant(masses, d)) {\n" <>
-                                            TextFormatting`IndentText["return std::nullopt;\n"] <> "}\n"] <>
-                  "}\n\n" <>
+                  "// on-shell propagators need a width\n" <>
+                  "if (!three_body::can_calculate(masses, diagrams) ||\n" <>
+                  "    (flexibledecay_settings.get(FlexibleDecay_settings::three_body_resonances) == 0. &&\n" <>
+                  "     three_body::has_resonance(masses, diagrams))) {\n" <>
+                  TextFormatting`IndentText["return std::nullopt;\n"] <> "}\n\n" <>
                   ColourMatrixCode[colour] <> "\n" <>
                   "if (estimate) {\n" <>
                   TextFormatting`IndentText["return three_body::" <> DecayClass[initial, finalState] <>
@@ -569,9 +569,14 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, diagrams_Li
                      "const double partial_width = " <> symmetry <> "*(*width);\n" <>
                      "if (estimate) {\n" <>
                      TextFormatting`IndentText["estimated_width += partial_width;\n"] <>
+                     "} else if (partial_width < -abs_tolerance) {\n" <>
+                     TextFormatting`IndentText[
+                        "// negative remainder: total width only\n" <>
+                        "decays.add_unlisted_width(partial_width);\n"] <>
                      "} else {\n" <>
                      TextFormatting`IndentText[
-                        "decays.set_decay(partial_width, {" <>
+                        "// below the tolerance: rounding noise\n" <>
+                        "decays.set_decay(std::max(0., partial_width), {" <>
                         StringRiffle[Table[PDGCode[finalState[[n]], idx[[n]]], {n, 3}], ", "] <> "}, " <>
                         "create_process_string<" <> StringRiffle[CXXField /@ Join[{initial}, finalState], ", "] <>
                         ">(in_idx, out_idx_1, out_idx_2, out_idx_3));\n" <>
@@ -597,10 +602,12 @@ CallThreeBodyDecay[decay:FSThreeBodyDecay[initial_, finalState_List, diagrams_Li
            "// " <> ToString[initial] <> " -> " <> ToString[finalState] <> "\n" <> body
           ];
 
-(* A three-body final state is calculated if none of its propagators can be
-   on shell (three_body::is_resonant); otherwise it is part of a two-body
-   decay followed by the decay of the propagator particle (narrow-width
-   approximation).  h -> V f f' are calculated only with a BSM fermion. *)
+(* A propagator that can be on shell (three_body::is_resonant) is integrated
+   with its width, and its on-shell part, the two-body decay into it followed
+   by its decay, is subtracted (diagram subtraction), as that is already in
+   the two-body decays.  Without a width, the final state is left out
+   (three_body::can_calculate).  h -> V f f' are calculated only with a BSM
+   fermion. *)
 CallThreeBodyDecays[decays_List, mode_String:"width"] :=
     If[decays === {}, "",
        StringJoin[CallThreeBodyDecay[#, If[IsHiggsVVDecay[#], BSMFermionCondition[#[[2]]], "true"], mode]& /@ decays]];

@@ -123,8 +123,15 @@ New features
   decays in compressed spectra), S -> S' f f' (e.g. stop -> b sneutrino
   l) and S -> f f' V with a massive vector (e.g. stop -> b W neutralino),
   with all diagrams with one propagator and their interference.  A
-  three-body final state is calculated if none of its propagators can be
-  on shell; otherwise it is a two-body decay followed by a decay.  As in
+  three-body final state with a propagator that can be on shell contains
+  a two-body decay followed by a decay, which is already in the two-body
+  decays; its on-shell part is subtracted (diagram subtraction), so the
+  non-resonant diagrams, the interference and the off-shell part are kept
+  and the widths are continuous where a propagator goes on shell.  A
+  negative remainder (e.g. from overlapping, interfering resonances) is
+  added to the total width without a channel and reported in DCINFO when
+  it exceeds 1% of it; ``FlexibleDecay[11] = 0`` leaves such final states
+  out instead, which is faster.  As in
   CalcHEP, the propagators have the total two-body widths near the pole
   only.  Where all two-body decays
   are closed, the widths agree with CalcHEP in the MSSM within 2e-4.
