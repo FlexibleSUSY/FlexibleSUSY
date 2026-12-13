@@ -280,6 +280,11 @@ CallPseudoscalarHiggsMassGetterFunction::usage="";
 
 GetCorrespondingVectorBosons::usage="returns list of vector bosons
 corresponding to a given goldstone boson";
+CheckGoldstoneCharges::usage="CheckGoldstoneCharges[] warns about each Goldstone boson whose
+electric charge (SARAH`getElectricCharge) differs from the charge of its vector boson, and
+returns True if there is none.  The charges decide which vertices and unitarity scattering
+channels exist, so a wrong one (e.g. a charged Goldstone without ElectricCharge in particles.m)
+drops physical channels.";
 
 (* exported for the use in LoopMasses.m *)
 CallSVDFunction::usage="";
@@ -716,6 +721,25 @@ GetCorrespondingVectorBosons[goldstone_] :=
 
 GetGoldstoneBosons[] :=
     Transpose[SARAH`GoldstoneGhost][[2]];
+
+(* SARAH guesses the electric charge of a field that has no
+   ElectricCharge in particles.m, and can get the sign wrong: e.g. -1
+   for the charged Goldstone Hp, the upper component of a doublet with
+   Y = 1/2, in models without ElectricCharge -> 1 for it (bug 270).  A
+   Goldstone boson has the charge of its vector boson. *)
+CheckGoldstoneCharges[] :=
+    Module[{charge, wrong},
+           charge[field_] := SARAH`getElectricCharge[field /. f_[{__}] :> f];
+           wrong = Select[SARAH`GoldstoneGhost,
+                          NumericQ[charge[#[[1]]]] && NumericQ[charge[#[[2]]]] &&
+                          charge[#[[1]]] != charge[#[[2]]]&];
+           Utils`FSFancyWarning["The Goldstone boson ", #[[2]], " has the electric charge ",
+                                charge[#[[2]]], ", but its vector boson ", #[[1]], " has ",
+                                charge[#[[1]]], ". Set ElectricCharge -> ", charge[#[[1]]],
+                                " for it in the EWSB particles of particles.m;",
+                                " otherwise unitarity scattering channels with it are wrong."]& /@ wrong;
+           wrong === {}
+          ];
 
 GetSMGoldstoneBosons[] :=
     Cases[SARAH`GoldstoneGhost, {vector_?IsSMParticle, goldstone_} :> goldstone];
