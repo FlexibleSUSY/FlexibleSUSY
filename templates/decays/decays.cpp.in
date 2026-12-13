@@ -72,6 +72,7 @@ void CLASSNAME::clear()
 {
    clear_problems();
    decay_table.clear();
+   qedqcd_at_scale.clear();
    neutral_higgs_effc = {};
    propagator_widths.clear();
 @clearThreeBodyModels@

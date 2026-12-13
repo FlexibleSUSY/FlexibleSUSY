@@ -271,6 +271,13 @@ New features
   expressions can look different, but the results don't change (the
   scattering matrices agree to 1e-16).
 
+* Faster decays of Higgs bosons into quarks and gluons: the SM
+  parameters at the decay scale (alpha_s, running quark masses) were
+  calculated by running the SM inputs from MZ separately for every
+  channel (d, s, b, u, c, gg), and are now run to each scale once.  A
+  point with decays is calculated about 15% faster in the SM and 10%
+  faster in the THDMII.  The results don't change.
+
 * Faster calculation of the pole masses: the 1-loop self-energy matrices
   now calculate each loop function and each coupling once per matrix
   instead of once per matrix element.  A spectrum point (without decays)
