@@ -119,13 +119,13 @@ run_sg() {
 
 error=0
 
-MhNUHMSSMalt=$(run_sg "$MODELDIR/NUHMSSMalt/run_NUHMSSMalt.x" "$input")
-MhNUHMSSMaltEFTHiggs=$(run_sg "$MODELDIR/NUHMSSMaltEFTHiggs/run_NUHMSSMaltEFTHiggs.x" "$input")
+MhNUHMSSM=$(run_sg "$MODELDIR/NUHMSSM/run_NUHMSSM.x" "$input")
+MhNUHMSSMEFTHiggs=$(run_sg "$MODELDIR/NUHMSSMEFTHiggs/run_NUHMSSMEFTHiggs.x" "$input")
 
-echo "Mh in the NUHMSSMalt     : $MhNUHMSSMalt"
-echo "Mh in the NUHMSSMaltEFTHiggs: $MhNUHMSSMaltEFTHiggs"
+echo "Mh in the NUHMSSM     : $MhNUHMSSM"
+echo "Mh in the NUHMSSMEFTHiggs: $MhNUHMSSMEFTHiggs"
 
-CHECK_EQUAL_FRACTION "$MhNUHMSSMalt" "$MhNUHMSSMaltEFTHiggs" "0.008" || error=$(expr $error + 1)
+CHECK_EQUAL_FRACTION "$MhNUHMSSM" "$MhNUHMSSMEFTHiggs" "0.008" || error=$(expr $error + 1)
 
 if [ "x$error" != "x0" ] ; then
     echo "Test FAILED: There were $error errors."
