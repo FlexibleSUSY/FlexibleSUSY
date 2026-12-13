@@ -3,6 +3,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <cmath>
+
 #include "test_CE6SSM.hpp"
 #include "CE6SSM_semi_analytic_ewsb_solver.hpp"
 #include "CE6SSM_semi_analytic_solutions.hpp"
@@ -41,9 +43,17 @@ BOOST_AUTO_TEST_CASE( test_CE6SSM_ewsb_tree_level_solution )
    const int error = model.solve_ewsb_tree_level();
    BOOST_CHECK_EQUAL(error, 0);
 
-   BOOST_CHECK_SMALL(model.get_ewsb_eq_hh_1(), precision);
-   BOOST_CHECK_SMALL(model.get_ewsb_eq_hh_2(), precision);
-   BOOST_CHECK_SMALL(model.get_ewsb_eq_hh_3(), precision);
+   // the terms of the EWSB equations are of the order m^2 v ~ 1e10 GeV^3
+   // (vs = 6 TeV), so compare relative to them
+   BOOST_CHECK_SMALL(model.get_ewsb_eq_hh_1() /
+                        std::abs(model.get_mHd2() * model.get_vd()),
+                     precision);
+   BOOST_CHECK_SMALL(model.get_ewsb_eq_hh_2() /
+                        std::abs(model.get_mHu2() * model.get_vu()),
+                     precision);
+   BOOST_CHECK_SMALL(model.get_ewsb_eq_hh_3() /
+                        std::abs(model.get_ms2() * model.get_vs()),
+                     precision);
 }
 
 BOOST_AUTO_TEST_CASE( test_CE6SSM_ewsb_one_loop_solution )
