@@ -509,6 +509,7 @@ parameters.alpha_s = calculate_alpha_s_SM5_at(qedqcd, qedqcd.displayPoleMt());
 parameters.alpha_s_mz = qedqcd.displayAlphaSInput();
 parameters.dalpha_s_5_had = Electroweak_constants::delta_alpha_s_5_had;
 parameters.higgs_index = higgs_idx;
+parameters.self_energy_Z_mz_pole = self_energy_Z_mz_pole;
 
 const int number_of_iterations =
     std::max(20, static_cast<int>(std::abs(-log10(MODEL->get_precision()) * 10)));
