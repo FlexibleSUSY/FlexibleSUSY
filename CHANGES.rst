@@ -462,6 +462,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Models SplitMSSM, SplitMSSMEFTHiggs, SMnoGUT,
+  LeptoSplitMSSM, MDM and NSM (and the test model SMSU3): the charged
+  Goldstone boson had electric charge -1 instead of +1.  In
+  LeptoSplitMSSM the tree-level unitarity constraint therefore missed
+  the scattering channels of the charged Goldstone with a slepton (e.g.
+  h + sneutrino -> Goldstone + selectron); in the other models the
+  results don't change.  The code generation now warns when a Goldstone
+  boson's electric charge differs from that of its gauge boson.
+
 * [commit XXXXXXXXX]: After an update of FlexibleSUSY, the code
   generation could fail for models whose SARAH output had been cached
   in ``Output/`` by an older version (e.g. ``Part::partd`` at "Creating
