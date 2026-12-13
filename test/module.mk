@@ -920,9 +920,9 @@ TEST_META += \
 		$(DIR)/test_HSSUSY_uncertainty.m
 endif
 
-ifeq ($(WITH_NUHMSSMaltEFTHiggs) $(WITH_NUHMSSMalt),yes yes)
+ifeq ($(WITH_NUHMSSMEFTHiggs) $(WITH_NUHMSSM),yes yes)
 TEST_SH += \
-		$(DIR)/test_NUHMSSMaltEFTHiggs.sh
+		$(DIR)/test_NUHMSSMEFTHiggs.sh
 endif
 
 ifeq ($(WITH_HSSUSY) $(WITH_MSSMEFTHiggs) $(WITH_MSSMMuBMu),yes yes yes)
