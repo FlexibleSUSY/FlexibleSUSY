@@ -35,7 +35,7 @@ these topics from elsewhere:
 | `test/` | Tests: Boost.Test `.cpp`, Mathematica `.m`, shell `.sh`; registered in `test/module.mk` |
 | `test/model_files/<M>/` | Model files used only by tests (e.g. `CMSSMMassWInput`, `CMSSMLowPrecision`); `createmodel --name=<M>` finds them too. CI builds only the models listed in `.github/workflows/tests.yml`, so tests of other models can rot unnoticed |
 | `utils/` | Reusable scripts for developers and users (SLHA processing, scans, static analysis, ...); new reusable scripts go here |
-| `utils/loop_decays/` | FeynArts/FormCalc scripts that produced the generic 1-loop decay diagrams (`make` regenerates `meta/generic_loop_decay_diagram_classes.m` and `src/decays/one_loop_decay_diagrams.*`; it needs FormCalc <= 9.6, because it relies on FormCalc's internal representation of the amplitudes, which changed after 9.6) |
+| `utils/loop_decays/` | FeynArts/FormCalc scripts that produced the generic 1-loop decay diagrams (`make` regenerates `meta/generic_loop_decay_diagram_classes.m` and `src/decays/one_loop_decay_diagrams.*`; tested with FormCalc 9.5, 9.6 and 9.10; 9.10 gives equivalent but differently written expressions, so check a regeneration numerically by calling every `calculate_diagram_*` of the old and the new file with the same inputs) |
 | `doc/` | Documentation (see "Further documentation" below) |
 
 **Never edit the generated C++ files in `models/<M>/` to fix a bug.** They are
