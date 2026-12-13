@@ -35,6 +35,9 @@ using namespace flexiblesusy;
 
 BOOST_AUTO_TEST_CASE( test_amu )
 {
+   // vR = 1 TeV gives mu_eff = lambda vR/sqrt(2) ~ 140 GeV; with vR = 10 GeV
+   // a nearly massless higgsino mixed with the leptons and made a_l
+   // depend strongly on the generation and on numerical details
    char const * const slha_input = R"(
 Block MODSEL
 Block FlexibleSUSY
@@ -96,7 +99,7 @@ Block MINPAR
 Block EXTPAR
    61   0.2
    62   0.1
-   65   10
+   65   1000
    200  10
    201  10
    202  10
@@ -136,23 +139,23 @@ Block YVIN
    settings.set(Spectrum_generator_settings::calculate_amm, 1.5);
 
    double ae = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 0);
-   BOOST_CHECK_CLOSE_FRACTION(ae, 2.0179698127301365e-14, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(ae, 2.7657966705169635e-14, 1e-6);
 
    double amu = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 1);
-   BOOST_CHECK_CLOSE_FRACTION(amu, 5.4452782728586411e-09, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(amu, 1.2094831540730986e-09, 1e-6);
 
    double atau = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 2);
-   BOOST_CHECK_CLOSE_FRACTION(atau, 2.1096376964977021e-05, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(atau, 3.4526165720902003e-07, 1e-6);
 
    // 1L + 2L QED + Barr-Zee
    settings.set(Spectrum_generator_settings::calculate_amm, 2.0);
 
    ae = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 0);
-   BOOST_CHECK_CLOSE_FRACTION(ae, 2.5218691792737217e-11, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(ae, 2.9315918554104165e-14, 1e-6);
 
    amu = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 1);
-   BOOST_CHECK_CLOSE_FRACTION(amu, 7.9670657692902487e-09, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(amu, 1.2805649445814824e-09, 1e-6);
 
    atau = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 2);
-   BOOST_CHECK_CLOSE_FRACTION(atau, 2.0286513240989139e-05, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(atau, 3.6541370775377773e-07, 1e-6);
 }
