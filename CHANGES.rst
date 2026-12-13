@@ -428,6 +428,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The SLHA input file ``LesHouches.in.MDM`` shipped
+  with the MDM model didn't set the mass parameter of the fermion
+  quintuplet (``MINPAR`` entry 2, ``YcIN``), so the example point had
+  a massless quintuplet; it contained an unused block ``YchiIN``
+  instead.  The example now sets ``YcIN = 250`` (quintuplet pole mass
+  about 450 GeV) and the unused block is removed.
+
 * [commit XXXXXXXXX]: Mathematica crashed when it quit after the
   LibraryLink interfaces of two different models had been loaded into
   one kernel (``free(): double free detected``).  The LibraryLink
