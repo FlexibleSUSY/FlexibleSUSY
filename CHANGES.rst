@@ -467,6 +467,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: A model file with ``ShootingSolver`` in
+  ``FSBVPSolvers`` but without ``FlexibleEFTHiggs = True`` and
+  ``OnlyLowEnergyFlexibleSUSY = True`` led to C++ code that doesn't
+  compile ("use of undeclared identifier '$Failed'"), as the shooting
+  solver is only implemented for such models.  The code generation now
+  stops at the start with an error message saying so.
+
 * [commit XXXXXXXXX]: The 2-loop beta functions of the soft-breaking scalar
   masses of SUSY models with complex parameters and flavour violation were
   not invariant under flavour rotations and rephasings of the quark and
