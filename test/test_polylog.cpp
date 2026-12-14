@@ -377,16 +377,12 @@ BOOST_AUTO_TEST_CASE(test_Li_reference_values)
          BOOST_CHECK_LE(rel_diff(PolyLog(static_cast<int>(r.n), z), expected),
                         eps);
 
-         // real overload: Li_n(x) where it is real, NaN where it is complex
+         // real overload: Re Li_n(x)
          if (r.z[1] == 0.) {
             const double x = r.z[0];
             const double li = PolyLog(static_cast<int>(r.n), x);
-            if (r.n >= 1 && x > 1.) {
-               BOOST_CHECK(std::isnan(li));
-            } else {
-               BOOST_CHECK_LE(std::abs(li - r.li[0]),
-                              eps * std::max(1., std::abs(r.li[0])));
-            }
+            BOOST_CHECK_LE(std::abs(li - r.li[0]),
+                           eps * std::max(1., std::abs(r.li[0])));
             if (r.n == 2) {
                BOOST_CHECK_LE(std::abs(Li2(x) - r.li[0]),
                               eps * std::abs(r.li[0]));
@@ -471,7 +467,7 @@ BOOST_AUTO_TEST_CASE(test_Li_special_points)
    BOOST_CHECK(std::isnan(std::real(Li(3, std::complex<double>(NAN, 0.)))));
 }
 
-// the real PolyLog(n, x) is defined where Li_n(x) is real, NaN elsewhere
+// the real PolyLog(n, x) returns Re Li_n(x), also for n >= 1 and x > 1
 BOOST_AUTO_TEST_CASE(test_PolyLog_real_domain)
 {
    using std::numbers::pi;
@@ -482,12 +478,22 @@ BOOST_AUTO_TEST_CASE(test_PolyLog_real_domain)
       BOOST_TEST_CONTEXT("n = " << n)
       {
          BOOST_CHECK_CLOSE_FRACTION(PolyLog(n, 1.), zeta(n), 1e-15);
-         BOOST_CHECK(std::isnan(PolyLog(n, 1. + 1e-15)));
-         BOOST_CHECK(std::isnan(PolyLog(n, 2.)));
+         // continuous at x = 1 from above
+         BOOST_CHECK_CLOSE_FRACTION(PolyLog(n, 1. + 1e-15), zeta(n), 1e-13);
+         BOOST_CHECK_CLOSE_FRACTION(
+            PolyLog(n, 2.), std::real(PolyLog(n, std::complex<double>(2.))),
+            1e-15);
       }
    }
-   BOOST_CHECK(std::isnan(PolyLog(1, 2.)));
-   BOOST_CHECK(std::isnan(PolyLog(1, 1. + 1e-15)));
+
+   // Re Li_1(x) = -log(x - 1) for x > 1
+   BOOST_CHECK_CLOSE_FRACTION(PolyLog(1, 3.), -std::log(2.), 1e-15);
+   BOOST_CHECK_EQUAL(PolyLog(1, 2.), 0.);
+   BOOST_CHECK_CLOSE_FRACTION(PolyLog(1, 1. + 1e-10), -std::log(1e-10), 1e-6);
+   // Re Li_2(2) = pi^2/4, Re Li_3(2) = pi^2 log(2)/4 + 7 zeta(3)/8
+   BOOST_CHECK_CLOSE_FRACTION(PolyLog(2, 2.), pi * pi / 4, 1e-15);
+   BOOST_CHECK_CLOSE_FRACTION(
+      PolyLog(3, 2.), pi * pi * std::log(2.) / 4 + 7 * zeta(3) / 8, 1e-15);
 
    // non-positive orders are real for all x != 1
    BOOST_CHECK_CLOSE_FRACTION(PolyLog(0, 2.), -2., 1e-15);

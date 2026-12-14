@@ -26,7 +26,6 @@
 
 #include <cmath>
 #include <complex>
-#include <limits>
 
 namespace flexiblesusy {
 
@@ -110,14 +109,10 @@ double MaxRelDiff(const std::complex<double>& a, const std::complex<double>& b) 
 
 double PolyLog(int n, double z) noexcept
 {
-   // Li_n(z) is complex for n >= 1 and z > 1
-   if (n >= 1 && z > 1.0) {
-      return std::numeric_limits<double>::quiet_NaN();
-   }
-
    switch (n) {
    case 1:
-      return -std::log1p(-z);
+      // Re Li_1(z) = -log|1 - z|
+      return z <= 1.0 ? -std::log1p(-z) : -std::log(z - 1.0);
    case 2: return Li2(z);
    case 3: return Li3(z);
    case 4: return Li4(z);
