@@ -802,6 +802,7 @@ TEST_SRC += \
 ifeq ($(ENABLE_COLLIER),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSM_lfv_decoupling.cpp \
+		$(DIR)/test_MSSM_observable_selection.cpp \
 		$(DIR)/test_MSSM_lfv_reference.cpp
 endif
 endif
@@ -1464,6 +1465,7 @@ $(DIR)/test_MSSM_matching_selfenergy_Fd.o $(DIR)/test_MSSM_matching_selfenergy_F
 $(DIR)/test_MSSM_matching_selfenergy_Fd.x: $(LIBMSSM) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS))
 
 $(DIR)/test_MSSM_lfv_decoupling.x: $(LIBMSSM)
+$(DIR)/test_MSSM_observable_selection.x: $(LIBMSSM)
 $(DIR)/test_MSSM_lfv_reference.x: $(LIBMSSM)
 $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp : $(DIR)/test_MSSM_matching_selfenergy_Fd.meta $(DIR)/test_MSSM_matching_selfenergy_Fd.cpp.in $(META_SRC) $(METACODE_STAMP_MSSM)
 	@$(MSG_GENERATE)
