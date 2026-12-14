@@ -76,14 +76,14 @@ VVFA1R[x_,VFinleft_,VFinright_,VFoutleft_,VFoutright_] := -((((-1 + x) (41 - 166
 VVFA2L[x_,VFinleft_,VFinright_,VFoutleft_,VFoutright_,mF_,mi_,mj_] := (mi (7 - 33 x + 57 x^2 - 31 x^3 + 
     6 x^2 (-1 + 3 x) Log[x]) VFinleft[] VFoutleft[])/(
  6 mj (-1 + x)^4) + (
- 3 mF (-1 + 4 x - 3 x^2 + 2 x^2 Log[x]) VFinleft[] VFoutright[])/(
+ -3 mF (-1 + 4 x - 3 x^2 + 2 x^2 Log[x]) VFinleft[] VFoutright[])/(
  mj (-1 + x)^3) + ((7 - 33 x + 57 x^2 - 31 x^3 + 
     6 x^2 (-1 + 3 x) Log[x]) VFinright[] VFoutright[])/(6 (-1 + x)^4)
 
 VVFA2R[x_,VFinleft_,VFinright_,VFoutleft_,VFoutright_,mF_,mi_,mj_] := ((7 - 33 x + 57 x^2 - 31 x^3 + 
     6 x^2 (-1 + 3 x) Log[x]) VFinleft[] VFoutleft[])/(
  6 (-1 + x)^4) + (
- 3 mF (-1 + 4 x - 3 x^2 + 2 x^2 Log[x]) VFinright[] VFoutleft[])/(
+ -3 mF (-1 + 4 x - 3 x^2 + 2 x^2 Log[x]) VFinright[] VFoutleft[])/(
  mj (-1 + x)^3) + (
  mi (7 - 33 x + 57 x^2 - 31 x^3 + 
     6 x^2 (-1 + 3 x) Log[x]) VFinright[] VFoutright[])/(

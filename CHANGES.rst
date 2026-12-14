@@ -467,6 +467,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
+  photon emitted from a charged vector boson (e.g. the W) to the dipole
+  form factors had the wrong sign in its part proportional to the mass of
+  the fermion in the loop.  This part is only non-zero when the fermion in
+  the loop couples to the vector boson with both chiralities, for example
+  a heavy neutral lepton mixed with vector-like leptons or neutralinos
+  mixed with neutrinos.  It affects a_l, the EDMs, BR(l -> l' gamma)
+  and, through the dipole, mu -> e conversion and l -> 3l' in such
+  models: in munuSSM (a_l) and in models with vector-like leptons, where
+  BR(mu -> e gamma) was up to about 1.8 times too large.  Models in which
+  the W couples to left-handed fermions only (SM, THDM, MSSM, NMSSM,
+  leptoquark models, ...) are not affected.
+
 * [commit XXXXXXXXX]: A model file with ``ShootingSolver`` in
   ``FSBVPSolvers`` but without ``FlexibleEFTHiggs = True`` and
   ``OnlyLowEnergyFlexibleSUSY = True`` led to C++ code that doesn't
