@@ -703,7 +703,7 @@ Block MSOFT Q= 8.64566212E+02
                               3.926795985114403e-05, 2e-12);
    // Ah -> Z Z
    BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_Ah_to_VZVZ(&m, 1),
-                              1.0274815333495026e-05, 2e-12);
+                              1.0274359391961702e-05, 2e-12);
 
    // ------------ loop-induces decays ------------
 
@@ -809,7 +809,7 @@ Block MSOFT Q= 8.64566212E+02
    // Chi(2) -> Z Chi(1)
    BOOST_CHECK_CLOSE_FRACTION(
       decays_without_HO.partial_width_Chi_to_ChiVZ(&m, 1, 0),
-      0.0012599782589675554, 1e-12);
+      0.0012585906618068818, 1e-12);
    // Chi(3) -> W- Cha(1)+ and its charge conjugate
    BOOST_CHECK_CLOSE_FRACTION(
       decays_without_HO.partial_width_Chi_to_barChaVWm(&m, 2, 0),
@@ -820,7 +820,7 @@ Block MSOFT Q= 8.64566212E+02
    // Chi(3) -> Z Chi(2)
    BOOST_CHECK_CLOSE_FRACTION(
       decays_without_HO.partial_width_Chi_to_ChiVZ(&m, 2, 1),
-      0.86826935652836634, 1e-12);
+      0.8669173005462556, 1e-12);
    // Chi(4) -> h Chi(2)
    BOOST_CHECK_CLOSE_FRACTION(
       decays_without_HO.partial_width_Chi_to_Chihh(&m, 3, 1, 0),
@@ -841,8 +841,8 @@ Block MSOFT Q= 8.64566212E+02
       0.01836988640311818, 1e-12);
    // Cha(2) -> Z Cha(1)
    BOOST_CHECK_CLOSE_FRACTION(
-      decays_without_HO.partial_width_Cha_to_ChaVZ(&m, 1, 0),
-      1.0457497420856385, 1e-12);
+      decays_without_HO.partial_width_Cha_to_ChaVZ(&m, 1, 0), 1.04418022167835,
+      1e-12);
    // Cha(2) -> h Cha(1)
    BOOST_CHECK_CLOSE_FRACTION(
       decays_without_HO.partial_width_Cha_to_Chahh(&m, 1, 0, 0),

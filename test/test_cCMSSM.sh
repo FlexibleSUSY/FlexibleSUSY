@@ -11,6 +11,8 @@ cmssm_input=$(
     cat <<EOF
 Block FlexibleSUSY
     6   2                    # beta-functions loop order
+Block FlexibleDecay
+    0   0                    # calculate decays (they would switch on the SM pole masses in the CMSSM only)
 EOF
     )
 cmssm_output="$BASEDIR/test_cCMSSM_CMSSM.out.spc"

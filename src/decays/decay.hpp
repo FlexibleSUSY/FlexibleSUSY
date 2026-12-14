@@ -37,6 +37,10 @@
 
 namespace flexiblesusy {
 
+/// branching ratio of the Z boson into neutrinos, Gamma(invisible)/Gamma(Z)
+/// (PDG: 20.000 +- 0.055 %); used for the invisible width of h -> Z LSP LSP
+constexpr double BR_Z_to_invisible = 0.2;
+
 class Decay {
 public:
 
@@ -145,19 +149,28 @@ public:
    /// adds the effective coupling and the partial width of a decay of
    /// particle p into the final state fs (PDG codes); for the lepton
    /// flavour violating final states (e mu, e tau, mu tau) only the
-   /// partial width is used, as HiggsTools takes widths for them
+   /// partial width is used, as HiggsTools takes widths for them; an
+   /// unknown final state only gives a warning
    void add_coupling(std::string const& p, std::array<int, 2> const& fs,
                      std::pair<std::string, double> const&, double partialW);
    void add_coupling(std::string const& p, std::array<int, 2> const& fs,
                      std::pair<std::string, std::complex<double>> const&,
                      double partialW);
    void set_invisible_width(std::string const& p, double);
-   void push_back(NeutralHiggsEffectiveCouplings&& el) { effective_coupling_list.push_back(el); };
+   /// adds to the invisible width of p (e.g. of a three-body decay)
+   void add_invisible_width(std::string const& p, double);
+   void push_back(NeutralHiggsEffectiveCouplings el)
+   {
+      effective_coupling_list.push_back(std::move(el));
+   }
 
    std::size_t size() const noexcept { return effective_coupling_list.size(); }
 
 private:
    std::vector<NeutralHiggsEffectiveCouplings> effective_coupling_list {};
+
+   /// the entry of particle p, added if there is none
+   NeutralHiggsEffectiveCouplings& find_or_create(std::string const& p);
 };
 
 /**
@@ -281,6 +294,20 @@ std::string create_process_string(
    return process_string;
 }
 
+template <typename FieldIn, typename FieldOut1, typename FieldOut2,
+          typename FieldOut3>
+std::string create_process_string(
+   std::array<int, FieldIn::numberOfFieldIndices> const in,
+   std::array<int, FieldOut1::numberOfFieldIndices> const out1,
+   std::array<int, FieldOut2::numberOfFieldIndices> const out2,
+   std::array<int, FieldOut3::numberOfFieldIndices> const out3)
+{
+   return field_as_string<FieldIn>(in) + " -> " +
+          field_as_string<FieldOut1>(out1) + " " +
+          field_as_string<FieldOut2>(out2) + " " +
+          field_as_string<FieldOut3>(out3);
+}
+
 /**
  * Mass of a vector boson in the final state of a decay amplitude: 0 for a
  * massless vector, the input pole mass of the Z boson (PDG code 23) for the
@@ -311,6 +338,26 @@ double final_state_vector_mass(
          return mz_pole;
       }
       return context.template physical_mass<Vector>(indices);
+   }
+}
+
+/**
+ * Mass of a particle in the final state of a decay: for a vector boson
+ * final_state_vector_mass(), otherwise the physical mass.
+ *
+ * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
+ * @param indices field indices of the particle
+ */
+template <class Field, class Context>
+double final_state_mass(
+   const Context& context, double mz_pole,
+   const typename cxx_diagrams::field_indices<Field>::type& indices)
+{
+   if constexpr (cxx_diagrams::fields::is_vector<Field>::value) {
+      return final_state_vector_mass<Field>(context, mz_pole, indices);
+   } else {
+      return context.template physical_mass<Field>(indices);
    }
 }
 
@@ -515,27 +562,6 @@ HVV_4body_result hVV_width(double x, int offshell_VV_decays,
    }
    return {single_off_shell, 0.};
 }
-
-enum PDG_id_pairs: int {
-   dd = 0,
-   uu = 1,
-   ss = 2,
-   cc = 3,
-   bb = 4,
-   tt = 5,
-   ee = 6,
-   mumu = 7,
-   tautau = 8,
-   WW = 9,
-   ZZ = 10,
-   gamgam = 11,
-   Zgam = 12,
-   gg = 13,
-   emu = 14,
-   etau = 15,
-   mutau = 16,
-   NUMBER_OF_PDG_IDS
-};
 
 } // namespace flexiblesusy
 

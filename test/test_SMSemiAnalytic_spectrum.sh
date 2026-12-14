@@ -11,7 +11,7 @@ remove_block="$UTILSDIR/remove_slha_block.awk"
 semi_analytic_model="SMSemiAnalytic"
 two_scale_model="SM"
 
-semi_analytic_slha="$BASEDIR/../model_files/${semi_analytic_model}/LesHouches.in.${semi_analytic_model}"
+semi_analytic_slha="$BASEDIR/model_files/${semi_analytic_model}/LesHouches.in.${semi_analytic_model}"
 semi_analytic_input="$BASEDIR/test_${semi_analytic_model}_spectrum.in.spc"
 semi_analytic_output="$BASEDIR/test_${semi_analytic_model}_spectrum.out.spc"
 two_scale_slha="$BASEDIR/../model_files/${two_scale_model}/LesHouches.in.${two_scale_model}"
@@ -57,7 +57,11 @@ remove_mixing_and_input_blocks() {
         | $awk_cmd -f "$remove_block" -v block=EXTPAR \
         | $awk_cmd -f "$remove_block" -v block=SPINFO \
         | $awk_cmd -f "$remove_block" -v block=MODSEL \
-        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY
+        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY \
+        | $awk_cmd -f "$remove_block" -v block=FlexibleDecay \
+        | $awk_cmd -f "$remove_block" -v block=EFFHIGGSCOUPLINGS \
+        | $awk_cmd -f "$remove_block" -v block=DCINFO \
+        | $awk_cmd -f "$remove_block" -v block=DECAY
 }
 
 remove_extra_blocks() {

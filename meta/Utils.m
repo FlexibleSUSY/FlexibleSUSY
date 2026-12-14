@@ -145,6 +145,19 @@ parallel subkernels for the code generation step `step` and returns True
 if at least one could be started.  Otherwise it prints one warning that
 `step` runs sequentially and returns False.";
 
+ParallelOrSequentialMap::usage = "ParallelOrSequentialMap[f, list, step, opts] maps f over
+list on the parallel subkernels if FlexibleSUSY`FSEnableParallelism is True and
+LaunchSubkernels[step] could start at least one, and sequentially otherwise.  Returns
+{time in seconds, result} of the map, as AbsoluteTiming.  Afterwards the distributed
+definitions are cleared and the subkernels closed (CloseSubkernels[]).  Options:
+\"Setup\" :> expr is evaluated on the main kernel after the subkernels are launched and
+before ParallelMap (e.g. ParallelEvaluate, DistributeDefinitions);
+\"SequentialFunction\" -> g is mapped instead of f in the sequential case (Automatic: f);
+\"ParallelMapOptions\" -> {...} are passed to ParallelMap.";
+
+CloseSubkernels::usage = "CloseSubkernels[] clears the definitions distributed to the
+parallel subkernels and closes them.";
+
 PrintAndReturn::usage = "Print result and return it";
 
 AssertWithMessage::usage = "AssertWithMessage[assertion_, message_String]:
@@ -462,6 +475,37 @@ LaunchSubkernels[step_String] :=
     );
 
 LaunchSubkernels // MakeUnknownInputDefinition;
+
+CloseSubkernels[] :=
+    (
+       Needs["Parallel`Developer`"];
+       Parallel`Developer`ClearDistributedDefinitions[];
+       Parallel`Developer`ClearKernels[];
+       CloseKernels[];
+    );
+
+CloseSubkernels // MakeUnknownInputDefinition;
+
+ParallelOrSequentialMap::errFlag = "FlexibleSUSY`FSEnableParallelism must be True or False, not `1`.";
+
+Options[ParallelOrSequentialMap] = {"Setup" :> Null, "SequentialFunction" -> Automatic, "ParallelMapOptions" -> {}};
+
+ParallelOrSequentialMap[f_, list_List, step_String, opts:OptionsPattern[]] :=
+    Module[{result, sequentialFunction = OptionValue["SequentialFunction"]},
+       AssertOrQuit[BooleanQ[FlexibleSUSY`FSEnableParallelism],
+                    ParallelOrSequentialMap::errFlag, FlexibleSUSY`FSEnableParallelism];
+       If[FlexibleSUSY`FSEnableParallelism && LaunchSubkernels[step],
+          OptionValue["Setup"];
+          result = AbsoluteTiming[ParallelMap[f, list, Sequence @@ OptionValue["ParallelMapOptions"]]];
+          CloseSubkernels[];
+          result
+          ,
+          If[sequentialFunction === Automatic, sequentialFunction = f];
+          AbsoluteTiming[Map[sequentialFunction, list]]
+       ]
+    ];
+
+ParallelOrSequentialMap // MakeUnknownInputDefinition;
 
 DynamicInclude[path_String] :=
 Module[{separatedQ, wildQ, files},

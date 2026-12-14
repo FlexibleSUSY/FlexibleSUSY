@@ -37,16 +37,25 @@ The code:
     factor and sign of momentum structures can differ), and SPheno's `DecayFunctions.f90`.
   - `one_loop_decay_diagrams.cpp`: generated generic diagrams.
   - `decay.cpp`: decay tables and effective couplings.
+  - `specializations/`: hand-written channels such as H -> qq, gg, gamma gamma.
+- **HiggsTools and Lilith interface (`model_specific/SM/decays/`):** in the SM library, not in
+  `libflexisusy`, because it needs the SM decays, HiggsTools and Python; programs that don't
+  compute decays (SOFTSUSY test programs, most tests) therefore link neither of them, also with
+  shared libraries. Every model links the SM library (`configure` always adds `SM` to its
+  model-specific modules), and so does every test (`MODtest_LIB`).
   - `experimental_constraints.cpp`: HiggsTools and Lilith.
   - `lilith_interface.cpp`: calls Lilith's Python class `lilith.Lilith` directly (functions
     named as in Lilith's C API `lilith/c-api/lilith.c`, which isn't used: it calls `exit(1)`
     and leaks). Errors throw; one `Lilith` object per database is cached and never released.
     Lilith's root comes from `-DFLEXIBLESUSY_LILITH_DIR`, derived from `LILITHFLAGS` in
-    `src/module.mk`. Test: `test_lilith_interface` (default database, no environment needed).
-  - `specializations/`: hand-written channels such as H -> qq, gg, gamma gamma.
+    `model_specific/SM/module.mk`. Test: `test_lilith_interface` (default database, no environment needed).
 - **Couplings and masses:** decays use the `*_mass_eigenstates_decoupling_scheme` class
   (`flag = 1`). It solves EWSB at tree level and, with FlexibleDecay[9] = 1, replaces
-  the Higgs mixing matrices by pole mixing matrices.
+  the Higgs mixing matrices by pole mixing matrices. It is filled from the SM run to the decay
+  scale (`fill_from(Standard_model)` in `templates/mass_eigenstates_decoupling_scheme.cpp.in`): the
+  running quark and lepton masses (`context.mass<UpTypeQuark>(...)`, ...) are the SM MS-bar masses and
+  alpha_s is the 6-flavour SM MS-bar coupling, also in SUSY models (no DR-bar conversion). So SM QCD
+  corrections written with MS-bar m_t(mu) can use these masses directly.
 - **Width form factors:** the width of S -> V V with massless vectors uses
   `form_factor_21` (and `form_factor_eps`). `form_factor_g` only enters through the
   Ward check.
@@ -86,7 +95,24 @@ The code:
   it are dropped. `CreateParticleDecay` warns ("The 1-loop decay ... is incomplete") when a
   decay without a tree-level amplitude loses such a diagram, unless it's a massless tadpole
   (A0(0) = 0). Test: `test/test_MSSM_unsupported_vertices.m`.
-- **Decays of fermions and vectors** are tree level only (`GetMaxLoopOrderForDecay`).
+- **Loop-induced decays of fermions:** fermion decays without a tree-level amplitude get the 1-loop
+  amplitude from the generic F -> F S and F -> F V diagrams (e.g. Chi(2) -> Chi(1) gamma,
+  Glu -> Chi g). With a massless vector, `Decay_amplitude_FFV::square()` uses only the dipole form
+  factors `form_factor_p_1/2` (the gamma form factors follow from the Ward identity, checked by
+  `test_MSSM_FlexibleDecay_ward`), as `form_factor_21` for S -> V V.
+- **Generic diagrams with external fermions (`utils/loop_decays`):** they are calculated with SM classes on
+  the external lines (to get on-shell spinors), whose masses and fields are then replaced by generic ones;
+  the replacement must also cover the fields inside `Mom[...]` of the couplings, otherwise a momentum refers
+  to a field that isn't in the vertex (`First::nofirst` in the decay code generation, wrong triple-vector
+  vertices). FormCalc writes the projector of a chiral chain first: `DiracChain[s1, 6, mu, s2]` is
+  ubar gamma^mu PL u (6 = omega_+ = PR stands left of gamma^mu). The Ward identity of F -> F gamma
+  (`test_MSSM_FlexibleDecay_ward`) checks each diagram class together with its partners, but not the
+  relative sign of the two fermion-flow orientations of a Majorana decay; compare with SARAH's SPheno for that.
+- **Comparing loop-induced decays with SARAH's SPheno:** for loop-induced decays SARAH's SPheno uses on-shell
+  masses inside the loops (`MFuOS`, `MSuOS`, ... in `Wrapper_LoopDecay_*.f90`, whatever the DECAYOPTIONS),
+  FlexibleSUSY running masses at the decay scale. Channels where m_t enters (higgsino couplings) differ by
+  factors up to 3 for that reason alone.
+- **Decays of vectors** are tree level only (`GetMaxLoopOrderForDecay`).
   Vector decays use `Decay_amplitude_{VSS,VFF,VVS,VVV}`; their `square()` matches
   SPheno's `VectorBosonTo*` routines in `DecayFunctions.f90`. They aren't advertised yet,
   but can be enabled for testing (e.g. `VZp`, `Fv` in `FSDecayParticles`): in BLSM,

@@ -141,17 +141,45 @@ Pole mass loop order (``FlexibleSUSY[4]``)
 ``````````````````````````````````````````
 
 Maximum pole mass loop order.  0 = tree-level, 1 = 1-loop, 2 = 2-loop
-(if available), 3 = 3-loop (if available).
+(if available), 3 = 3-loop (if available), 4 = 4-loop (if available).
+A higher value than the model has is allowed and gives the highest
+available order, without a message (see the table below).
 
 EWSB loop order (``FlexibleSUSY[5]``)
 `````````````````````````````````````
 
 Maximum loop order of the electroweak symmetry breaking (EWSB)
 equations.  0 = tree-level, 1 = 1-loop, 2 = 2-loop (if available), 3 =
-3-loop (if available).
+3-loop (if available), 4 = 4-loop (if available).
 
 .. important:: The EWSB loop order should always be set to the same
                value as the pole mass loop order!
+
+The Higgs pole masses are calculated at the loop-corrected minimum of
+the potential, so at each loop order the Higgs self-energy needs the
+tadpoles of the same order.  The tadpoles of the EWSB conditions are
+available only up to 1 loop, or up to 2 loops with the MSSM and NMSSM
+2-loop corrections.  The higher-order Higgs mass corrections contain
+their own tadpoles, so they need no tadpoles in the EWSB conditions:
+
+============================================= ======================== ===============================
+Model file flags                              Higgs self-energies      Tadpoles in the EWSB conditions
+============================================= ======================== ===============================
+none                                          1-loop                   1-loop
+``UseHiggs2LoopMSSM``, ``UseHiggs2LoopNMSSM`` 1-, 2-loop               1-, 2-loop
+``UseHiggs3LoopMSSM``, ``UseHiggs3LoopNMSSM`` + 3-loop (with tadpoles) (unchanged)
+``UseHiggs2LoopSM``                           + 2-loop (with tadpoles) 1-loop
+``UseHiggs3LoopSM``, ``UseHiggs3LoopSplit``   + 3-loop (with tadpoles) 1-loop
+``UseHiggs4LoopSM``                           + 4-loop (with tadpoles) 1-loop
+============================================= ======================== ===============================
+
+The spectrum generator warns (once per run) if the two settings select
+a self-energy without the tadpoles of its order, or tadpoles without
+the self-energy, e.g. ``FlexibleSUSY[4] = 2`` with ``FlexibleSUSY[5] =
+1`` in the MSSM with 2-loop corrections, or ``FlexibleSUSY[5] = 0``
+with a non-zero pole mass loop order.  Settings that differ only above
+the available orders, e.g. ``FlexibleSUSY[4] = 3`` and
+``FlexibleSUSY[5] = 2`` in the SM, are consistent and give no warning.
 
 beta-function loop order (``FlexibleSUSY[6]``)
 ``````````````````````````````````````````````
