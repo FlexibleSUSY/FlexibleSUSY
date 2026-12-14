@@ -467,6 +467,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The 2-loop beta functions of the soft-breaking scalar
+  masses of SUSY models with complex parameters and flavour violation were
+  not invariant under flavour rotations and rephasings of the quark and
+  lepton fields, because one of the traces taken from SARAH contained the
+  complex conjugates of the sfermion soft masses.  This affected the RG
+  running at points with complex flavour-violating soft masses (e.g. in
+  the MSSM, MSSMCPV or MRSSM2); at a generic such point the 2-loop beta
+  functions of the soft masses changed by up to a few per cent.  Real
+  parameters and flavour-diagonal Yukawa couplings are not affected.
+  The correction is applied with SARAH up to version 4.15.5; with a newer
+  SARAH that still writes these conjugates, the code generation warns and
+  uses SARAH's traces as they are.
+
 * [commit XXXXXXXXX]: In models with real parameters that set the
   Yukawa couplings from the CKM matrix of the input (``CKM`` in the
   model file, e.g. ``{Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / v}`` in
