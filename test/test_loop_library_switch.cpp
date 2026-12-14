@@ -17,14 +17,16 @@
 // ====================================================================
 
 #define BOOST_TEST_DYN_LINK
-#define BOOST_TEST_MODULE test_loop_library_change_warning
+#define BOOST_TEST_MODULE test_loop_library_switch
 
 #include <boost/test/unit_test.hpp>
 
 #include "config.h"
 #include "loop_libraries/loop_library.hpp"
+#include "loop_libraries/loop_library_interface.hpp"
 
-#include <cstdlib>
+#include <complex>
+#include <stdlib.h> // setenv, unsetenv (POSIX)
 #include <functional>
 #include <iostream>
 #include <sstream>
@@ -45,51 +47,80 @@ std::string capture_cerr(const std::function<void()>& f)
    return captured.str();
 }
 
+std::complex<double> b0(looplibrary::Loop_library_interface& lib)
+{
+   return lib.B0(10., 100., 200., 300.);
+}
+
 } // anonymous namespace
 
-BOOST_AUTO_TEST_CASE(test_warning_when_other_library_requested)
+// The loop library can be changed at any time; each library is
+// created once and kept, so references to it stay valid.
+BOOST_AUTO_TEST_CASE(test_switch)
 {
    unsetenv("FLEXIBLESUSY_LOOP_LIBRARY");
 
    Loop_library::set(0);
    BOOST_REQUIRE(Loop_library::get_type() == Loop_library::Library::Softsusy);
+   auto& softsusy = Loop_library::get();
+   const auto b0_softsusy = b0(softsusy);
 
-   // same library or no request: no warning
-   BOOST_CHECK(capture_cerr([] { Loop_library::set(0); }).empty());
+   // no request: the current library is kept, without a message
    BOOST_CHECK(capture_cerr([] { Loop_library::set(-1); }).empty());
-
-   const auto warning = capture_cerr([] { Loop_library::set(2); });
    BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Softsusy);
 
-#ifndef ENABLE_SILENT
-   BOOST_TEST_MESSAGE("warning: " << warning);
-   BOOST_CHECK(warning.find("loop library 2 requested") != std::string::npos);
-   BOOST_CHECK(warning.find("0 (softsusy) is already in use") !=
-               std::string::npos);
-#endif
+#ifdef ENABLE_COLLIER
+   BOOST_CHECK(capture_cerr([] { Loop_library::set(1); }).empty());
+   BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Collier);
+   auto& collier = Loop_library::get();
+   BOOST_CHECK(&collier != &softsusy);
+   BOOST_CHECK_CLOSE(std::real(b0(collier)), std::real(b0_softsusy), 1e-8);
 
-   // only one warning per requested library
-   BOOST_CHECK(capture_cerr([] { Loop_library::set(2); }).empty());
+   // the earlier library is still usable
+   BOOST_CHECK_EQUAL(b0(softsusy), b0_softsusy);
 
-   // a request through the environment variable is checked as well
+   // -1 keeps the current library
+   Loop_library::set(-1);
+   BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Collier);
+
+   // switching back gives the same object
+   Loop_library::set(0);
+   BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Softsusy);
+   BOOST_CHECK_EQUAL(&Loop_library::get(), &softsusy);
+
+   // -1 with the environment variable switches to its library
    setenv("FLEXIBLESUSY_LOOP_LIBRARY", "1", 1);
-   const auto warning_env = capture_cerr([] { Loop_library::set(-1); });
+   Loop_library::set(-1);
    unsetenv("FLEXIBLESUSY_LOOP_LIBRARY");
-   BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Softsusy);
-
-#ifndef ENABLE_SILENT
-   BOOST_CHECK(warning_env.find("loop library 1 requested") !=
-               std::string::npos);
+   BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Collier);
+   BOOST_CHECK_EQUAL(&Loop_library::get(), &collier);
+   Loop_library::set(0);
 #endif
 
-   // a value that isn't an integer isn't read as 0 (softsusy)
+#ifdef ENABLE_LOOPTOOLS
+   Loop_library::set(2);
+   BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Looptools);
+   BOOST_CHECK_CLOSE(std::real(b0(Loop_library::get())), std::real(b0_softsusy),
+                     1e-8);
+   Loop_library::set(0);
+#endif
+
+   // an invalid request keeps the current library, with an error
+   const auto error = capture_cerr([] { Loop_library::set(7); });
+   BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Softsusy);
+   BOOST_CHECK_EQUAL(&Loop_library::get(), &softsusy);
+
+   // a value of the environment variable that isn't an integer isn't
+   // read as 0 (softsusy)
    setenv("FLEXIBLESUSY_LOOP_LIBRARY", "collier", 1);
-   const auto warning_invalid = capture_cerr([] { Loop_library::set(-1); });
+   const auto error_env = capture_cerr([] { Loop_library::set(-1); });
    unsetenv("FLEXIBLESUSY_LOOP_LIBRARY");
    BOOST_CHECK(Loop_library::get_type() == Loop_library::Library::Softsusy);
 
 #ifndef ENABLE_SILENT
-   BOOST_CHECK(warning_invalid.find("loop library (invalid value) requested") !=
+   BOOST_TEST_MESSAGE("error: " << error);
+   BOOST_CHECK(error.find("Keeping the current library") != std::string::npos);
+   BOOST_CHECK(error_env.find("Keeping the current library") !=
                std::string::npos);
 #endif
 }

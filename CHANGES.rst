@@ -946,12 +946,17 @@ Fixed bugs
   FlexibleEFTHiggs models (e.g. MSSMEFTHiggs), which had no such
   warning.  ``doc/slha_input.rst`` lists the available orders.
 
-* [commit XXXXXXXXX]: The loop library can be chosen only once per
+* [commit XXXXXXXXX]: The loop library could be chosen only once per
   process.  A later request for another one (``FlexibleSUSY[31]`` in
   the next SLHA input or Mathematica handle, or
   ``FLEXIBLESUSY_LOOP_LIBRARY``) was ignored silently, so e.g. a second
   handle in the Mathematica interface kept the loop library of the
-  first.  It is still ignored, but now with a warning.  A value of
+  first.  The loop library can now be changed at any time: each
+  spectrum calculation (an SLHA input, a Mathematica handle) sets the
+  one of its settings, which is then used until another one is set, and
+  a program can, for example, calculate a spectrum with softsusy and its
+  decays with COLLIER.  ``FlexibleSUSY[31] = -1`` without
+  ``FLEXIBLESUSY_LOOP_LIBRARY`` keeps the library in use.  A value of
   ``FLEXIBLESUSY_LOOP_LIBRARY`` that isn't an integer (e.g.
   ``collier``) is now reported as invalid; before, it selected softsusy
   silently.

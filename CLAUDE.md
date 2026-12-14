@@ -218,8 +218,11 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   2 LoopTools, 3 fflite). The environment variable `FLEXIBLESUSY_LOOP_LIBRARY` is only
   read when this entry is -1, which is the default when it's missing
   (`src/loop_libraries/loop_library.cpp`). An explicit `31 0`, as in the generated
-  inputs, wins over the environment variable. `Loop_library::set()` takes effect only once
-  per process (later calls are ignored), so one program can't compare two libraries.
+  inputs, wins over the environment variable. `Loop_library::set(n)` switches the library
+  for all later calculations of the process (each library object is created once and kept, so
+  references from `Loop_library::get()` stay valid); `set(-1)` without the environment variable
+  keeps the current one. Switch between calculations, not during one: threads of a running
+  calculation would continue with the new library.
   The spectrum (self-energies, tadpoles, `weinberg_angle`) uses the same library as the
   observables and decays, so a library-level change (e.g. of the UV constant Delta)
   also moves the DR-bar/pole-mass point.
