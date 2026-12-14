@@ -409,6 +409,16 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
 
    // loop over the generations of the fields in the loop
    for (const auto& vectorFieldIndicesIn: index_range<VA>()) {
+      // triple gauge boson vertex and vector mass depend only on the vector boson;
+      // the overall sign of the diagram was checked against Lavoura's general formulas
+      // (hep-ph/0302221) and SARAH's SPheno with vector-like leptons
+      const auto indexEmit = concatenate(vectorFieldIndicesIn, vectorFieldIndicesIn);
+      const auto vertexEmit = VertexVBarVPBar::evaluate(indexEmit, context);
+      const std::complex<double> vector_boson_coupling {-vertexEmit.value(cxx_diagrams::TripleVectorVertex::even_permutation{})};
+
+      const auto mV = context.mass<VA>(vectorFieldIndicesIn);
+      const std::complex<double> prefactor = oneOver32PiSqr * vector_boson_coupling * Power2(1.0/mV);
+
       for (const auto& fermionFieldIndicesIn: index_range<F>()) {
 
          // ignore contribution if both vector and fermion are SM particles
@@ -425,19 +435,11 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
          const auto vertexIn = VertexFBarFjVBar::evaluate(indexIn, context);
          const auto vertexOut = VertexFiBarFV::evaluate(indexOut, context);
 
-         const auto indexEmit = concatenate(vectorFieldIndicesIn, vectorFieldIndicesIn);
-         const auto vertexEmit = VertexVBarVPBar::evaluate(indexEmit, context);
-
-         const auto mV = context.mass<VA>(vectorFieldIndicesIn);
          const auto mF = context.mass<F>(fermionFieldIndicesIn);
          const auto x = Power2(mF/mV);
          const auto LoopFunctionH = lf::FH(x);
          const auto LoopFunctionJ = lf::FJ(x);
          const auto LoopFunctionK = lf::FK(x);
-
-         // triple gauge boson vertex
-         // need to check that the sign and function call are correct
-         const std::complex<double> vector_boson_coupling {-vertexEmit.value(cxx_diagrams::TripleVectorVertex::even_permutation{})};
 
          const std::complex<double> A1L =
             vertexIn.left() * vertexOut.left() * LoopFunctionH / 18.;
@@ -452,9 +454,7 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
             + mi/mj * vertexIn.right() * vertexOut.right() * LoopFunctionJ / 6.
             + vertexIn.left() * vertexOut.left() * LoopFunctionJ / 6.;
 
-         const std::complex<double> massFactor = Power2(1.0/mV);
-
-         res += oneOver32PiSqr * vector_boson_coupling * massFactor * std::valarray<std::complex<double>> {A1L,A1R,A2L,A2R};
+         res += prefactor * std::valarray<std::complex<double>> {A1L,A1R,A2L,A2R};
       }
    }
 
