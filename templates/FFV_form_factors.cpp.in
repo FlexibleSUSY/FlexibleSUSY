@@ -442,13 +442,13 @@ std::valarray<std::complex<double>> FFV_VVF<Fj, Fi, P, VA, VB, F>::value(
          const std::complex<double> A1L =
             vertexIn.left() * vertexOut.left() * LoopFunctionH / 18.;
          const std::complex<double> A2L =
-            3. * mF/mj * vertexIn.left() * vertexOut.right() * LoopFunctionK
+            -3. * mF/mj * vertexIn.left() * vertexOut.right() * LoopFunctionK
             + mi/mj * vertexIn.left() * vertexOut.left() * LoopFunctionJ / 6.
             + vertexIn.right() * vertexOut.right() * LoopFunctionJ / 6.;
          const std::complex<double> A1R =
             vertexIn.right() * vertexOut.right() * LoopFunctionH / 18.;
          const std::complex<double> A2R =
-            3. * mF/mj * vertexIn.right() * vertexOut.left() * LoopFunctionK
+            -3. * mF/mj * vertexIn.right() * vertexOut.left() * LoopFunctionK
             + mi/mj * vertexIn.right() * vertexOut.right() * LoopFunctionJ / 6.
             + vertexIn.left() * vertexOut.left() * LoopFunctionJ / 6.;
 
