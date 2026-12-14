@@ -22,6 +22,7 @@
 
 #include "observable_problems.hpp"
 #include "spectrum_generator_settings.hpp"
+#include <bitset>
 #include <string>
 #include <vector>
 #include <Eigen/Core>
@@ -39,12 +40,21 @@ class Physical_input;
 struct @ModelName@_observables {
    static constexpr int NUMBER_OF_OBSERVABLES = @numberOfObservables@;
 
+   /// observables to calculate, one bit per entry of get() and
+   /// get_names(); an observable with several entries (complex, or an
+   /// array) is calculated if any of its entries is selected
+   using Selection = std::bitset<NUMBER_OF_OBSERVABLES>;
+   /// selection of all observables
+   static Selection all() { return Selection().set(); }
+
    @ModelName@_observables();
    Eigen::ArrayXd get() const; ///< returns vector of all observables
    static std::vector<std::string> get_names(); ///< returns vector of all observable names
    void clear(); ///< sets all observables to zero
    void set(const Eigen::ArrayXd&); ///< sets all observables from given vector
 
+   /// entries that were calculated (not selected, or failed: not set)
+   Selection calculated;
    Observable_problems problems;
 @observablesDef@
 };
@@ -54,7 +64,8 @@ struct @ModelName@_observables {
    const softsusy::QedQcd&,
    @LToLConversion_named_argument@
    const Physical_input&,
-   const Spectrum_generator_settings&);
+   const Spectrum_generator_settings&,
+   const @ModelName@_observables::Selection& = @ModelName@_observables::all());
 
 @ModelName@_observables calculate_observables(
    const @ModelName@_mass_eigenstates&,
@@ -62,7 +73,8 @@ struct @ModelName@_observables {
    @LToLConversion_named_argument@
    const Physical_input&,
    const Spectrum_generator_settings&,
-   double scale);
+   double scale,
+   const @ModelName@_observables::Selection& = @ModelName@_observables::all());
 
 } // namespace flexiblesusy
 

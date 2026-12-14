@@ -117,9 +117,9 @@ New features
   conditions were solved wrongly or not at all.
 
 * FlexibleDecay can calculate tree-level three-body decays of fermions
-  and scalars (``FSEnableThreeBodyDecays = True`` in the model file, or
-  a list of particles such as ``{Chi, Cha, Glu}``; off by default, in
-  development): F -> F f f' (e.g. neutralino, chargino and gluino
+  and scalars (on by default; ``FSEnableThreeBodyDecays = False`` in
+  the model file switches them off, and a list of particles such as
+  ``{Chi, Cha, Glu}`` restricts them to these particles): F -> F f f' (e.g. neutralino, chargino and gluino
   decays in compressed spectra), S -> S' f f' (e.g. stop -> b sneutrino
   l) and S -> f f' V with a massive vector (e.g. stop -> b W neutralino),
   with all diagrams with one propagator and their interference.  A
@@ -520,6 +520,17 @@ New features
   Own programs that call this interface must link
   ``libmodel_specific_SM`` before ``libflexisusy`` and compile with
   ``-Imodel_specific/SM``.
+
+* The function ``calculate_observables()`` of each model takes a
+  selection of the observables to calculate (``<M>_observables::Selection``,
+  one bit per entry of ``get_names()``; default: all), so that a program
+  can calculate e.g. only a_mu or only the LFV observables of a point.
+  The shared run to the scale of a_l and the LFV observables is done only
+  if one of them is selected.  ``<M>_observables::calculated`` says which
+  entries were calculated.  Each observable is now calculated
+  separately: an error in one (e.g. a failed RG running) is reported as
+  before, but no longer stops the calculation of the observables after
+  it, which were zero before.
 
 Fixed bugs
 ----------
