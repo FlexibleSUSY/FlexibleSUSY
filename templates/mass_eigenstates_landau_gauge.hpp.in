@@ -57,6 +57,13 @@ class @ModelName@_mass_eigenstates_landau_gauge : public @ModelName@_mass_eigens
 {
 public:
    explicit @ModelName@_mass_eigenstates_landau_gauge(const @ModelName@_mass_eigenstates&);
+   /**
+    * As above, but if solve_ewsb_tree_level is false, the tree-level
+    * EWSB eqs. are not solved before the gaugeless limit is taken, so
+    * the EWSB output parameters of the given model are kept.  Used for
+    * the shifts of the consistent solution of the EWSB eqs.
+    */
+   @ModelName@_mass_eigenstates_landau_gauge(const @ModelName@_mass_eigenstates&, bool solve_ewsb_tree_level);
    @ModelName@_mass_eigenstates_landau_gauge(const @ModelName@_mass_eigenstates_landau_gauge&) = default;
    @ModelName@_mass_eigenstates_landau_gauge(@ModelName@_mass_eigenstates_landau_gauge&&) = default;
    virtual ~@ModelName@_mass_eigenstates_landau_gauge() = default;
@@ -66,6 +73,55 @@ public:
    // gauge dependent tree-level masses and mixings, and scalar masses
    // with the sign of the mass squared
 @massCalculationPrototypes@
+
+   // 1-loop tadpoles and self-energies of the Higgs bosons in the
+   // effective potential approximation (zero external momentum), with
+   // the signed squared masses of the scalars (the real part of the
+   // loop functions is taken for negative squared masses, as in
+   // SARAH/SPheno).  Used for the 2-loop shifts of the consistent
+   // solution of the EWSB eqs.
+@effPotPrototypes@
+   /// 1-loop tadpoles in the effective potential approximation, ordered as the EWSB eqs.
+   Eigen::Array<double,number_of_ewsb_equations,1> tadpoles_1loop_effpot() const;
+   /// 1-loop CP-even Higgs self-energy in the effective potential approximation (gauge eigenstates)
+   Eigen::MatrixXd self_energy_hh_1loop_effpot_matrix() const;
+   /// 1-loop CP-odd Higgs self-energy in the effective potential approximation (gauge eigenstates)
+   Eigen::MatrixXd self_energy_Ah_1loop_effpot_matrix() const;
+   /// keeps the masses of the Goldstone bosons, which are massless in the given model
+   void freeze_goldstone_masses(const @ModelName@_mass_eigenstates_landau_gauge&);
+
+   // symbolic 2-loop shifts of the 1-loop tadpoles and Higgs
+   // self-energies of the consistent solution of the EWSB eqs.: the
+   // derivatives of the functions above along the change dx of the EWSB
+   // output parameters (explicit dependence of the couplings at fixed
+   // mixing plus mass insertions on the internal lines)
+
+   /// true if the shifts are available symbolically (otherwise they are calculated numerically)
+   static constexpr bool consistent_shifts_symbolic = @consistentShiftsSymbolic@;
+   /// sets the direction dx (ordered as the EWSB output parameters; entries beyond their number are not used) and the shift matrices
+   void set_consistent_shift_direction(const Eigen::Array<double,number_of_ewsb_equations,1>& dx);
+   /// shifts of the 1-loop tadpoles, ordered as the EWSB eqs.
+   Eigen::Array<double,number_of_ewsb_equations,1> tadpoles_1loop_shift() const;
+   /// shift of the 1-loop CP-even Higgs self-energy (gauge eigenstates)
+   Eigen::MatrixXd self_energy_hh_1loop_shift_matrix() const;
+   /// shift of the 1-loop CP-odd Higgs self-energy (gauge eigenstates)
+   Eigen::MatrixXd self_energy_Ah_1loop_shift_matrix() const;
+@consistentShiftPrototypes@
+
+private:
+   // direction dx of the shift and shift matrices of the internal
+   // fields in the mass basis (bar/field orientation for fermions)
+@consistentShiftMembers@
+   double C0EffPot(double, double, double) const noexcept;
+   // 1-loop functions at zero momentum for signed squared masses
+   double A0EffPot(double) const noexcept;
+   double B0EffPot(double, double) const noexcept;
+   double B1EffPot(double, double) const noexcept;
+   double B00EffPot(double, double) const noexcept;
+   double B22EffPot(double, double) const noexcept;
+   double F0EffPot(double, double) const noexcept;
+   double G0EffPot(double, double) const noexcept;
+   double H0EffPot(double, double) const noexcept;
 };
 
 } // namespace flexiblesusy

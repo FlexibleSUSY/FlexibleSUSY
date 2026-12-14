@@ -66,6 +66,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/threshold_corrections.cpp \
 		$(DIR)/threshold_loop_functions.cpp \
 		$(DIR)/two_loop_functions.cpp \
+		$(DIR)/zero_momentum_loop_functions.cpp \
 		$(DIR)/wrappers.cpp \
 		$(DIR)/unitarity.cpp \
 		$(DIR)/wrappers.cpp \
@@ -177,6 +178,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/threshold_corrections.hpp \
 		$(DIR)/threshold_loop_functions.hpp \
 		$(DIR)/two_loop_functions.hpp \
+		$(DIR)/zero_momentum_loop_functions.hpp \
 		$(DIR)/unitarity.hpp \
 		$(DIR)/which.hpp \
 		$(DIR)/wrappers.hpp \

@@ -104,6 +104,44 @@ public:
    int solve_ewsb();            ///< solve EWSB at ewsb_loop_order level
    int solve_ewsb_tree_level_custom();
 
+   /**
+    * @brief 2-loop shifts of the 1-loop tadpoles and self-energies of
+    * the consistent solution of the EWSB eqs. [1609.06977, 1706.05372]
+    *
+    * The shifts are the 2-loop terms of the 1-loop tadpoles and Higgs
+    * self-energies, which arise when the 1-loop solution of the EWSB
+    * eqs. is used for the EWSB output parameters in the 1-loop
+    * quantities, delta X = dX/dmu dmu/dt t_1l.  As the 2-loop
+    * corrections, they are calculated in the gaugeless limit at zero
+    * momentum (see the Landau gauge model class).  All entries are in
+    * the gauge eigenstate basis.
+    */
+   struct Consistent_EWSB_shifts {
+      /// shifts of the tadpoles, ordered as the EWSB eqs.
+      Eigen::Array<double,@numberOfEWSBEquations@,1> tadpoles{Eigen::Array<double,@numberOfEWSBEquations@,1>::Zero()};
+      Eigen::MatrixXd self_energy_hh{}; ///< shift of the CP-even Higgs self-energy
+      Eigen::MatrixXd self_energy_Ah{}; ///< shift of the CP-odd Higgs self-energy
+      double step{0.};          ///< step size of the numerical derivative
+      double error_estimate{0.};///< estimated relative error of the numerical derivative
+      bool symbolic{false};     ///< true if the shifts were calculated symbolically
+   };
+
+   /// switches the consistent solution of the EWSB eqs. on/off
+   void set_ewsb_solve_consistently(bool);
+   bool get_ewsb_solve_consistently() const;
+   /// sets the EWSB output parameters to the tree-level solution including the given loop tadpoles
+   int solve_ewsb_tree_level_with_tadpoles(const Eigen::Array<double,@numberOfEWSBEquations@,1>&);
+   /// calculates the 2-loop shifts (the EWSB output parameters must be at their tree-level solution)
+   Consistent_EWSB_shifts calculate_consistent_ewsb_shifts() const;
+   /// 2-loop shifts from the symbolic derivatives (if available, see calculate_consistent_ewsb_shifts())
+   Consistent_EWSB_shifts calculate_consistent_ewsb_shifts_symbolically() const;
+   /// 2-loop shifts from a numerical derivative (reference and fallback)
+   Consistent_EWSB_shifts calculate_consistent_ewsb_shifts_numerically() const;
+   /// Jacobian of the tree-level EWSB eqs. w.r.t. the EWSB output parameters (rows of linearly dependent eqs. padded, see SelfEnergies`CreateEWSBJacobian)
+   Eigen::Matrix<double,@numberOfEWSBEquations@,@numberOfEWSBEquations@> ewsb_jacobian() const;
+   /// shifts used in the last pole mass calculation (nullptr if not solved consistently)
+   const Consistent_EWSB_shifts* get_consistent_ewsb_shifts() const;
+
    virtual void calculate_spectrum();
    std::string name() const;
    void run_to(double scale, double eps = -1.0) override;
@@ -179,6 +217,13 @@ protected:
    Loop_corrections loop_corrections{}; ///< used pole mass corrections
    std::shared_ptr<@ModelName@_ewsb_solver_interface> ewsb_solver{};
    Threshold_corrections threshold_corrections{}; ///< used threshold corrections
+
+   /// data for the pole mass calculation with the consistent EWSB solution
+   struct Consistent_EWSB_data;
+   bool ewsb_solve_consistently{false}; ///< solve EWSB eqs. consistently
+   std::shared_ptr<const Consistent_EWSB_data> consistent_ewsb_data{}; ///< only set during calculate_pole_masses()
+   std::shared_ptr<const Consistent_EWSB_shifts> consistent_ewsb_shifts{}; ///< shifts of the last pole mass calculation
+   std::shared_ptr<const Consistent_EWSB_data> calculate_consistent_ewsb_data() const;
 
    int get_number_of_ewsb_iterations() const;
    int get_number_of_mass_iterations() const;

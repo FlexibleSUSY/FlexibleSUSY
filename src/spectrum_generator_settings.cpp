@@ -60,7 +60,8 @@ const std::array<std::string, Spectrum_generator_settings::NUMBER_OF_OPTIONS> de
    "Higgs 3-loop corrections O(alpha_t^3)",
    "Higgs 4-loop corrections O(alpha_t alpha_s^3)",
    "loop library type (0 = Softsusy)",
-   "calculate amm (0 = no, 1 = 1L, 1.5 = 1L+2L(QED), 2 = 1L+2L(QED) + 2L(Barr-Zee))"
+   "calculate amm (0 = no, 1 = 1L, 1.5 = 1L+2L(QED), 2 = 1L+2L(QED) + 2L(Barr-Zee))",
+   "EWSB solution method (0 = iterative, 1 = consistent)"
 };
 
 bool is_integer(double value)
@@ -265,6 +266,11 @@ void Spectrum_generator_settings::set(Settings o, double value)
       assert_ge(value, 0, descriptions.at(o).c_str());
       assert_lt(value, 3,  descriptions.at(o).c_str());
       break;
+   case ewsb_solution_method: // 33 [int >= 0 and <= 1]
+      assert_integer(value, descriptions.at(o).c_str());
+      assert_ge(value, 0, descriptions.at(o).c_str());
+      assert_le(value, 1, descriptions.at(o).c_str());
+      break;
    default:
       break;
    }
@@ -315,6 +321,7 @@ void Spectrum_generator_settings::set(const Spectrum_generator_settings::Setting
  * | higgs_4loop_correction_at_as3    | 0, 1                                            | 1 (= enabled)                    |
  * | loop_library                     | 0(Softsusy),1(Collier),2(Looptools),3(fflite)   | 0 (= Softsusy)                   |
  * | calculate_amm                    | 0(no),1(1L),1.5(1L+2LQED),2(1L+2LQED+Barr-Zee)  | 2 (= 1L+2LQED+Barr-Zee)          |
+ * | ewsb_solution_method             | 0 (iterative), 1 (consistent)                   | 0 (= iterative)                  |
  */
 void Spectrum_generator_settings::reset()
 {
@@ -352,6 +359,7 @@ void Spectrum_generator_settings::reset()
    values[higgs_4loop_correction_at_as3]    = 1.;
    values[loop_library]                     = -1.; // -1 = (set via environment FLEXIBLESUSY_LOOP_LIBRARY)
    values[calculate_amm]                    = 2.0;
+   values[ewsb_solution_method]             = 0.; // 0 = iterative
 }
 
 Loop_corrections Spectrum_generator_settings::get_loop_corrections() const

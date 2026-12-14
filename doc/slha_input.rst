@@ -90,6 +90,7 @@ or the loop order of the pole mass calculation can be selected.
  30      higgs 4-loop correction O(at as^3)       0, 1                                                  1 (= enabled)
  31      Loop library to use                      0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite)  0 (= softsusy)
  32      anomalous magnetic moments               0 (no), 1 (1L), 1.5 (+ 2L QED), 2 (+ 2L Barr-Zee)     2 (= 1L + 2L QED + 2L Barr-Zee)
+ 33      EWSB solution method                     0 (iterative), 1 (consistent)                         0 (= iterative)
 ======= ======================================== ===================================================== ======================================
 
 Precision goal (``FlexibleSUSY[0]``)
@@ -641,6 +642,49 @@ calculated if the model file requests them as observables:
 The contributions that are not included enter the estimate of the
 theory uncertainty.
 
+
+EWSB solution method (``FlexibleSUSY[33]``)
+```````````````````````````````````````````
+
+Selects how the EWSB equations and the Higgs pole masses are calculated
+at the 2-loop level in models with the auto-generated 2-loop Higgs mass
+corrections (``UseHiggs2Loop = True``):
+
+* ``0`` (iterative, default): the EWSB equations are solved
+  iteratively, with the loop tadpoles evaluated with the running masses
+  of each iteration step.
+
+* ``1`` (consistent): the EWSB equations are solved consistently at the
+  2-loop level [1609.06977]_, [1706.05372]_.  The 1- and 2-loop tadpoles
+  and self-energies are evaluated with the tree-level solution of the
+  EWSB equations, and the 2-loop shifts of the 1-loop tadpoles and
+  self-energies, which arise from the 1-loop corrections to the EWSB
+  output parameters, are added explicitly:
+
+  .. math::
+
+     0 &= t_0(\mu) - t_{1\ell}(\mu^{\text{tree}}) - \delta t_{1\ell} - t_{2\ell}(\mu^{\text{tree}}), \\
+     \Sigma &= \Sigma_{1\ell}(\mu^{\text{tree}}) + \delta\Sigma_{1\ell} + \Sigma_{2\ell}(\mu^{\text{tree}}).
+
+  The shifts are calculated in the gaugeless limit at zero momentum, as
+  the 2-loop corrections, as the derivatives of the 1-loop tadpoles and
+  self-energies along the 1-loop shift of the EWSB output parameters.
+  The derivatives are generated symbolically: the explicit dependence of
+  the couplings plus mass insertions on the internal lines, which
+  account for the change of the masses and mixing matrices.  The EWSB
+  output parameters can be real parameters, single entries of vectors
+  or matrices, real or imaginary parts of complex parameters, or
+  complex parameters with a fixed phase.  If the symbolic derivatives
+  cannot be generated (the code generation reports why, e.g. for EWSB
+  substitutions), a numerical derivative is used.  Thus, the shifts
+  include the dependence of all masses and couplings on the EWSB output
+  parameters, also for output parameters which appear in couplings or
+  fermion masses (e.g. :math:`\mu` in the MSSM).  The EWSB equations
+  are not iterated.  This option needs an analytic solution of the EWSB
+  equations and is implemented for the two-scale solver only.
+
+.. [1609.06977] J. Braathen, M. D. Goodsell, `JHEP 12 (2016) 056 <https://doi.org/10.1007/JHEP12(2016)056>`_ [`arXiv:1609.06977 <https://arxiv.org/abs/1609.06977>`_]
+.. [1706.05372] J. Braathen, M. D. Goodsell, F. Staub, `Eur. Phys. J. C 77 (2017) 757 <https://doi.org/10.1140/epjc/s10052-017-5303-x>`_ [`arXiv:1706.05372 <https://arxiv.org/abs/1706.05372>`_]
 
 Additional physical input parameters (FlexibleSUSYInput)
 --------------------------------------------------------

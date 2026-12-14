@@ -101,6 +101,7 @@ TEST_SRC := \
 		$(DIR)/test_threshold_corrections.cpp \
 		$(DIR)/test_threshold_loop_functions.cpp \
 		$(DIR)/test_two_loop_functions.cpp \
+		$(DIR)/test_zero_momentum_loop_functions.cpp \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_hh_deriv.cpp \
@@ -147,6 +148,7 @@ TEST_META := \
 		$(DIR)/test_ReadSLHA.m \
 		$(DIR)/test_RGIntegrator.m \
 		$(DIR)/test_SelfEnergies.m \
+		$(DIR)/test_SelfEnergies_consistent_shifts.m \
 		$(DIR)/test_SemiAnalytic.m \
 		$(DIR)/test_SM_4loop_as.m \
 		$(DIR)/test_SM_higgs_loop_corrections.m \
@@ -221,6 +223,46 @@ endif
 ifeq ($(WITH_NUHNMSSMHimalaya),yes)
 TEST_SRC += \
 		$(DIR)/test_NUHNMSSMHimalaya.cpp
+endif
+
+ifeq ($(WITH_MSSM2L),yes)
+TEST_SRC += \
+		$(DIR)/test_MSSM2L_consistent_ewsb.cpp
+endif
+
+ifeq ($(WITH_MSSM2LMuBMu),yes)
+TEST_SRC += \
+		$(DIR)/test_MSSM2LMuBMu_consistent_ewsb.cpp
+endif
+
+ifeq ($(WITH_CMSSMCPV),yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMCPV_consistent_ewsb.cpp
+endif
+
+ifeq ($(WITH_munuSSM),yes)
+TEST_SRC += \
+		$(DIR)/test_munuSSM_consistent_ewsb.cpp
+endif
+
+ifeq ($(WITH_NMSSM2L),yes)
+TEST_SRC += \
+		$(DIR)/test_NMSSM2L_consistent_ewsb.cpp
+endif
+
+ifeq ($(WITH_NMSSMCPV),yes)
+TEST_SRC += \
+		$(DIR)/test_NMSSMCPV_consistent_ewsb.cpp
+endif
+
+ifeq ($(WITH_SM2L),yes)
+TEST_SRC += \
+		$(DIR)/test_SM2L_consistent_ewsb.cpp
+endif
+
+ifeq ($(WITH_THDMII),yes)
+TEST_SRC += \
+		$(DIR)/test_THDMII_consistent_ewsb.cpp
 endif
 
 ifeq ($(WITH_NUHNMSSMHimalaya) $(WITH_NUHMSSMNoFVHimalaya),yes yes)
@@ -1313,6 +1355,22 @@ $(DIR)/test_NMSSMEFTHiggs.x: $(LIBNMSSMEFTHiggs)
 $(DIR)/test_NMSSMEFTHiggs_NUHNMSSMHimalaya_HSSUSY.x: $(LIBHSSUSY) $(LIBNMSSMEFTHiggs) $(LIBNUHNMSSMHimalaya)
 
 $(DIR)/test_NUHMSSMNoFVHimalaya.x: $(LIBNUHMSSMNoFVHimalaya)
+
+$(DIR)/test_MSSM2L_consistent_ewsb.x: $(LIBMSSM2L)
+
+$(DIR)/test_MSSM2LMuBMu_consistent_ewsb.x: $(LIBMSSM2LMuBMu)
+
+$(DIR)/test_CMSSMCPV_consistent_ewsb.x: $(LIBCMSSMCPV)
+
+$(DIR)/test_NMSSMCPV_consistent_ewsb.x: $(LIBNMSSMCPV)
+
+$(DIR)/test_munuSSM_consistent_ewsb.x: $(LIBmunuSSM)
+
+$(DIR)/test_NMSSM2L_consistent_ewsb.x: $(LIBNMSSM2L)
+
+$(DIR)/test_SM2L_consistent_ewsb.x: $(LIBSM2L)
+
+$(DIR)/test_THDMII_consistent_ewsb.x: $(LIBTHDMII)
 
 $(DIR)/test_NUHMSSMNoFVHimalayaEFTHiggs.x: $(LIBNUHMSSMNoFVHimalayaEFTHiggs)
 

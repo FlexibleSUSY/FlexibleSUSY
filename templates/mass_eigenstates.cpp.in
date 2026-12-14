@@ -54,6 +54,8 @@
 @fourLoopHiggsHeaders@
 @twoLoopThresholdHeaders@
 
+#include <Eigen/LU>
+
 #include <array>
 #include <cmath>
 #include <functional>
@@ -282,6 +284,339 @@ Eigen::Matrix<double,CLASSNAME::number_of_ewsb_equations,1> CLASSNAME::tadpole_e
 @divideTadpoleByVEV@
 
    return tadpole;
+}
+
+namespace {
+/// true if the Jacobian of the tree-level EWSB eqs. was generated
+constexpr bool ewsb_jacobian_available = @ewsbJacobianAvailable@;
+} // anonymous namespace
+
+void CLASSNAME::set_ewsb_solve_consistently(bool flag)
+{
+   constexpr bool available = @consistentEWSBSolutionAvailable@;
+
+   if (flag && !available) {
+      throw SetupError("The consistent solution of the EWSB equations "
+                       "(FlexibleSUSY[33] = 1) is only available with the "
+                       "auto-generated 2-loop Higgs mass corrections "
+                       "(UseHiggs2Loop = True) and an analytic solution of "
+                       "the tree-level EWSB equations (two-scale solver).");
+   }
+
+   ewsb_solve_consistently = flag;
+}
+
+bool CLASSNAME::get_ewsb_solve_consistently() const
+{
+   return ewsb_solve_consistently;
+}
+
+/**
+ * Sets the EWSB output parameters to the (analytic) solution of the
+ * tree-level EWSB eqs. including the given loop tadpoles.
+ *
+ * @param tadpoles loop tadpoles, ordered as the EWSB eqs.
+ *
+ * @return EWSB_solver::SUCCESS or EWSB_solver::FAIL
+ */
+int CLASSNAME::solve_ewsb_tree_level_with_tadpoles(
+   const Eigen::Array<double,number_of_ewsb_equations,1>& tadpoles)
+{
+   if (!ewsb_solver) {
+      throw SetupError(STRINGIFY(CLASSNAME) "::solve_ewsb_tree_level_with_tadpoles: "
+                       "no EWSB solver set");
+   }
+
+   return ewsb_solver->solve_tree_level_with_tadpoles(*this, Eigen::ArrayXd(tadpoles));
+}
+
+/**
+ * @brief data for the pole masses with the consistent EWSB solution
+ *
+ * Contains a copy of the model, where the EWSB output parameters are
+ * fixed by the tree-level EWSB eqs., which is used for the 1-loop
+ * self-energies of the Higgs bosons and (via its Landau gauge copy)
+ * for their 2-loop self-energies, and the 2-loop shifts of the 1-loop
+ * self-energies.
+ */
+struct CLASSNAME::Consistent_EWSB_data {
+   std::unique_ptr<const @ModelName@_mass_eigenstates> tree_level_model{};
+   Consistent_EWSB_shifts shifts{};
+};
+
+std::shared_ptr<const CLASSNAME::Consistent_EWSB_data> CLASSNAME::calculate_consistent_ewsb_data() const
+{
+   auto data = std::make_shared<Consistent_EWSB_data>();
+
+   auto tree_level_model = std::make_unique<@ModelName@_mass_eigenstates>(*this);
+   tree_level_model->consistent_ewsb_data.reset();
+
+   const int error = tree_level_model->solve_ewsb_tree_level_with_tadpoles(
+      Eigen::Array<double,number_of_ewsb_equations,1>::Zero());
+
+   if (error != EWSB_solver::SUCCESS) {
+      problems.flag_no_ewsb_tree_level();
+      VERBOSE_MSG("\t\tconsistent EWSB solution: no tree-level EWSB solution found");
+   }
+
+   tree_level_model->calculate_DRbar_masses();
+
+   if (pole_mass_loop_order > 1) {
+      data->shifts = tree_level_model->calculate_consistent_ewsb_shifts();
+   }
+
+   data->tree_level_model = std::move(tree_level_model);
+
+   return data;
+}
+
+const CLASSNAME::Consistent_EWSB_shifts* CLASSNAME::get_consistent_ewsb_shifts() const
+{
+   return consistent_ewsb_shifts.get();
+}
+
+/**
+ * Calculates the 2-loop shifts of the 1-loop tadpoles and Higgs
+ * self-energies of the consistent solution of the EWSB eqs.
+ * [1609.06977, 1706.05372], symbolically if available (exact
+ * derivatives), otherwise numerically, see
+ * calculate_consistent_ewsb_shifts_symbolically() and
+ * calculate_consistent_ewsb_shifts_numerically().
+ */
+CLASSNAME::Consistent_EWSB_shifts CLASSNAME::calculate_consistent_ewsb_shifts() const
+{
+   constexpr bool symbolic = ewsb_jacobian_available &&
+      @ModelName@_mass_eigenstates_landau_gauge::consistent_shifts_symbolic;
+
+   if (symbolic) {
+      return calculate_consistent_ewsb_shifts_symbolically();
+   }
+
+   return calculate_consistent_ewsb_shifts_numerically();
+}
+
+@ewsbJacobian@
+
+/**
+ * Calculates the 2-loop shifts symbolically: the direction of the
+ * change of the EWSB output parameters is dx = J^-1 t_1l, with J the
+ * Jacobian of the tree-level EWSB eqs. (full gauge couplings; with
+ * fewer outputs than eqs., of the linearly independent ones, which the
+ * tree-level solution solves) and t_1l the 1-loop tadpoles in the
+ * gaugeless limit, and the shifts are the
+ * generated derivatives of the 1-loop functions along dx (explicit
+ * dependence of the couplings plus mass insertions on the internal
+ * lines, see SelfEnergies`CreateConsistentShiftFunctions).  They equal
+ * the numerical derivative of calculate_consistent_ewsb_shifts_numerically()
+ * up to its truncation and roundoff errors.
+ *
+ * The EWSB output parameters of this model must be at their tree-level
+ * solution.
+ */
+CLASSNAME::Consistent_EWSB_shifts CLASSNAME::calculate_consistent_ewsb_shifts_symbolically() const
+{
+   using Landau_model = @ModelName@_mass_eigenstates_landau_gauge;
+   using Tadpoles_t = Eigen::Array<double,number_of_ewsb_equations,1>;
+
+   Landau_model model(*this, false);
+
+   // massless Goldstone bosons exactly massless, as in the numerical shifts
+   model.freeze_goldstone_masses(model);
+
+   // direction of the shift: 1-loop tadpoles in the gaugeless limit
+   const Tadpoles_t tadpoles_1l = model.tadpoles_1loop_effpot();
+
+   if (!tadpoles_1l.allFinite()) {
+      Consistent_EWSB_shifts shifts;
+      shifts.symbolic = true;
+      problems.flag_no_ewsb();
+      VERBOSE_MSG("\t\tconsistent EWSB solution: 1-loop tadpoles are not finite");
+      model.set_consistent_shift_direction(Tadpoles_t::Zero());
+      shifts.self_energy_hh = model.self_energy_hh_1loop_shift_matrix();
+      shifts.self_energy_Ah = model.self_energy_Ah_1loop_shift_matrix();
+      return shifts;
+   }
+
+   const Eigen::FullPivLU<Eigen::Matrix<double,number_of_ewsb_equations,number_of_ewsb_equations> > lu(ewsb_jacobian());
+
+   if (!lu.isInvertible()) {
+      VERBOSE_MSG("\t\tconsistent EWSB solution: Jacobian of the EWSB eqs. is singular,"
+                  " calculating the shifts numerically");
+      return calculate_consistent_ewsb_shifts_numerically();
+   }
+
+   const Tadpoles_t dx = lu.solve(tadpoles_1l.matrix()).array();
+
+   model.set_consistent_shift_direction(dx);
+
+   Consistent_EWSB_shifts shifts;
+   shifts.symbolic = true;
+   shifts.tadpoles = model.tadpoles_1loop_shift();
+   shifts.self_energy_hh = model.self_energy_hh_1loop_shift_matrix();
+   shifts.self_energy_Ah = model.self_energy_Ah_1loop_shift_matrix();
+
+   if (!dx.allFinite() || !shifts.tadpoles.allFinite() ||
+       !shifts.self_energy_hh.allFinite() || !shifts.self_energy_Ah.allFinite()) {
+      problems.flag_no_ewsb();
+      VERBOSE_MSG("\t\tconsistent EWSB solution: the 2-loop shifts are not finite");
+      shifts.tadpoles.setZero();
+      shifts.self_energy_hh.setZero();
+      shifts.self_energy_Ah.setZero();
+   }
+
+   return shifts;
+}
+
+/**
+ * Calculates the 2-loop shifts of the 1-loop tadpoles and Higgs
+ * self-energies of the consistent solution of the EWSB eqs.
+ * [1609.06977, 1706.05372] by a numerical derivative (reference for
+ * and fallback of the symbolic shifts).
+ *
+ * The EWSB output parameters mu of this model must be at their
+ * tree-level solution.  With t_1l the 1-loop tadpoles, the 1-loop
+ * solution of the EWSB eqs. is mu(t_1l) = mu + dmu/dt t_1l + ...  The
+ * shift of a 1-loop quantity X (tadpoles and self-energies) is the
+ * 2-loop term of X(mu(t_1l)),
+ *
+ *   delta X = dX/dmu dmu/dt t_1l = d/de X(mu(e t_1l)) |_{e=0} .
+ *
+ * As the 2-loop corrections, the shifts are calculated in the
+ * gaugeless limit and at zero momentum (effective potential
+ * approximation), with the tree-level masses of the Landau gauge copy
+ * of the model (see @ModelName@_mass_eigenstates_landau_gauge).  As in
+ * SARAH/SPheno, the direction t_1l are the 1-loop tadpoles in the
+ * gaugeless limit.  The derivative w.r.t. e is calculated
+ * numerically (4-point central difference): the EWSB output
+ * parameters are set to the analytic solution of the tree-level EWSB
+ * eqs. with the tadpoles e t_1l, and the masses and couplings of the
+ * Landau gauge copy are recalculated.  Hence, the shifts include the
+ * dependence of all masses and mixings (also of fermions) and of all
+ * couplings on the EWSB output parameters.
+ *
+ * Goldstone bosons which are massless in the gaugeless limit keep their
+ * vanishing mass, i.e. the shifts of their masses are excluded, as in
+ * SARAH (BB, CCtilde in 2LPoleFunctions.f90), because they are taken
+ * into account by the treatment of the Goldstone boson catastrophe in
+ * the 2-loop functions [1609.06977].  Their masses are set to exactly
+ * zero: with rounding-level masses above the zero threshold of the
+ * loop functions, several Goldstone bosons of one field would not be
+ * equivalent, and the derivative would depend on the arbitrary
+ * rotation within their degenerate block.
+ */
+CLASSNAME::Consistent_EWSB_shifts CLASSNAME::calculate_consistent_ewsb_shifts_numerically() const
+{
+   using Landau_model = @ModelName@_mass_eigenstates_landau_gauge;
+   using Tadpoles_t = Eigen::Array<double,number_of_ewsb_equations,1>;
+
+   Consistent_EWSB_shifts shifts;
+
+   // gaugeless limit at the tree-level EWSB solution, with the massless
+   // Goldstone bosons exactly massless
+   Landau_model reference(*this, false);
+   reference.freeze_goldstone_masses(reference);
+
+   // direction of the shift: 1-loop tadpoles in the gaugeless limit
+   const Tadpoles_t tadpoles_1l = reference.tadpoles_1loop_effpot();
+
+   const Eigen::MatrixXd se_hh_0 = reference.self_energy_hh_1loop_effpot_matrix();
+   const Eigen::MatrixXd se_Ah_0 = reference.self_energy_Ah_1loop_effpot_matrix();
+   const Eigen::Index n_t = number_of_ewsb_equations;
+   const Eigen::Index n_hh = se_hh_0.size();
+   const Eigen::Index n_Ah = se_Ah_0.size();
+
+   shifts.self_energy_hh = Eigen::MatrixXd::Zero(se_hh_0.rows(), se_hh_0.cols());
+   shifts.self_energy_Ah = Eigen::MatrixXd::Zero(se_Ah_0.rows(), se_Ah_0.cols());
+
+   if (!tadpoles_1l.allFinite()) {
+      problems.flag_no_ewsb();
+      VERBOSE_MSG("\t\tconsistent EWSB solution: 1-loop tadpoles are not finite");
+      return shifts;
+   }
+
+   if ((tadpoles_1l == 0.).all()) {
+      return shifts;
+   }
+
+   // Landau gauge copy in the gaugeless limit, where the EWSB output
+   // parameters are fixed by the tree-level EWSB eqs. with the tadpoles
+   // e * tadpoles_1l
+   const auto shifted_model = [this, &tadpoles_1l, &reference](double e) {
+      auto model = *this;
+      model.consistent_ewsb_data.reset();
+      if (model.solve_ewsb_tree_level_with_tadpoles(e * tadpoles_1l) != EWSB_solver::SUCCESS) {
+         throw Error("no solution of the tree-level EWSB eqs. with shifted tadpoles");
+      }
+      Landau_model landau(model, false);
+      landau.freeze_goldstone_masses(reference);
+      return landau;
+   };
+
+   // all 1-loop quantities as one vector
+   const auto npoint_functions = [n_t, n_hh, n_Ah](const Landau_model& model) {
+      Eigen::VectorXd v(n_t + n_hh + n_Ah);
+      v.head(n_t) = model.tadpoles_1loop_effpot().matrix();
+      const Eigen::MatrixXd se_hh = model.self_energy_hh_1loop_effpot_matrix();
+      const Eigen::MatrixXd se_Ah = model.self_energy_Ah_1loop_effpot_matrix();
+      v.segment(n_t, n_hh) = Eigen::Map<const Eigen::VectorXd>(se_hh.data(), n_hh);
+      v.segment(n_t + n_hh, n_Ah) = Eigen::Map<const Eigen::VectorXd>(se_Ah.data(), n_Ah);
+      return v;
+   };
+
+   try {
+      // step size: the squared tree-level masses change relatively
+      // by at most max_rel_change per step
+      constexpr double max_rel_change = 1e-4;
+      const double q2 = Sqr(get_scale());
+      const Eigen::ArrayXd masses_0 = reference.get_tree_level_masses();
+      double h = 1e-3;
+      {
+         const Eigen::ArrayXd masses_h = shifted_model(h).get_tree_level_masses();
+         double rel_change = 0.;
+         for (Eigen::Index i = 0; i < masses_0.size(); i++) {
+            const double m2_0 = SignedSqr(masses_0(i));
+            const double m2_h = SignedSqr(masses_h(i));
+            const double denom = std::max(std::abs(m2_0), 1e-12 * q2);
+            rel_change = std::max(rel_change, std::abs(m2_h - m2_0) / denom);
+         }
+         if (rel_change > 0.) {
+            h *= max_rel_change / rel_change;
+         }
+         h = std::min(h, 1.);
+      }
+
+      const Eigen::VectorXd f_p1 = npoint_functions(shifted_model(h));
+      const Eigen::VectorXd f_m1 = npoint_functions(shifted_model(-h));
+      const Eigen::VectorXd f_p2 = npoint_functions(shifted_model(2*h));
+      const Eigen::VectorXd f_m2 = npoint_functions(shifted_model(-2*h));
+
+      // 4-point and 2-point central differences
+      const Eigen::VectorXd d4 = (8.*(f_p1 - f_m1) - (f_p2 - f_m2)) / (12.*h);
+      const Eigen::VectorXd d2 = (f_p1 - f_m1) / (2.*h);
+
+      const double norm = d4.cwiseAbs().maxCoeff();
+
+      shifts.step = h;
+      shifts.error_estimate = norm > 0. ? (d4 - d2).cwiseAbs().maxCoeff() / norm : 0.;
+      shifts.tadpoles = d4.head(n_t).array();
+      shifts.self_energy_hh = Eigen::Map<const Eigen::MatrixXd>(d4.data() + n_t, se_hh_0.rows(), se_hh_0.cols());
+      shifts.self_energy_Ah = Eigen::Map<const Eigen::MatrixXd>(d4.data() + n_t + n_hh, se_Ah_0.rows(), se_Ah_0.cols());
+
+      if (!d4.allFinite()) {
+         throw Error("shifts are not finite");
+      }
+   } catch (const Error& e) {
+      problems.flag_no_ewsb();
+      VERBOSE_MSG("\t\tconsistent EWSB solution: could not calculate the 2-loop shifts: " << e.what());
+      shifts.tadpoles.setZero();
+      shifts.self_energy_hh.setZero();
+      shifts.self_energy_Ah.setZero();
+   }
+
+   VERBOSE_MSG("\t\tconsistent EWSB solution: shifts calculated with step " << shifts.step
+               << ", estimated relative error " << shifts.error_estimate);
+
+   return shifts;
 }
 
 int CLASSNAME::solve_ewsb_tree_level_custom()
@@ -797,6 +1132,17 @@ void CLASSNAME::calculate_DRbar_masses()
  */
 void CLASSNAME::calculate_pole_masses()
 {
+   // tree-level EWSB solution and 2-loop shifts for the consistent
+   // EWSB solution, used by the pole mass functions of the Higgs bosons
+   consistent_ewsb_data.reset();
+   consistent_ewsb_shifts.reset();
+   if (ewsb_solve_consistently && pole_mass_loop_order > 0) {
+      consistent_ewsb_data = calculate_consistent_ewsb_data();
+      consistent_ewsb_shifts = std::make_shared<const Consistent_EWSB_shifts>(consistent_ewsb_data->shifts);
+   }
+   // the data are only valid for the current parameters
+   const auto reset_consistent_ewsb_data = make_raii_guard([this] () { this->consistent_ewsb_data.reset(); });
+
 #ifdef ENABLE_THREADS
 @callAllLoopMassFunctionsInThreads@
 #else

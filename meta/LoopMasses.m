@@ -256,15 +256,19 @@ Get4LQCDmtOverMt[particle_, scale_] := Get4LQCDMtRelations[particle, scale][[2]]
 Do1DimScalar[particle_, particleName_String, massName_String, massMatrixName_String,
              selfEnergyFunction_String, momentum_String, tadpole_String:""] :=
     "const double p = " <> momentum <> ";\n" <>
-    "double self_energy = Re(" <> selfEnergyFunction <> "(p));\n" <>
+    "double self_energy = Re(" <> OneLoopSelfEnergyCall[particle, selfEnergyFunction, "p"] <> ");\n" <>
     If[(FlexibleSUSY`UseHiggs2Loop === True || FlexibleSUSY`UseHiggs2LoopSM === True) && particle === SARAH`HiggsBoson,
        "if (pole_mass_loop_order > 1) {\n" <>
        IndentText["// hardcoded 2-loop self energies are real\n"] <>
        IndentText["// but auto-generated ones are complex\n"] <>
        If[FlexibleSUSY`UseHiggs2Loop === True,
           (* auto-generated 2-loop self-energy is calculated in the Landau gauge *)
-          IndentText[SelfEnergies`CreateLandauGaugeModel[] <>
-                     "const double self_energy_2l = Re(" <> SelfEnergies`LandauGaugeModelName <> ".self_energy_" <> particleName <> "_2loop(p));\n"],
+          IndentText[SelfEnergies`CreateLandauGaugeModel[TwoLoopModel[]] <>
+                     "double self_energy_2l = Re(" <> SelfEnergies`LandauGaugeModelName <> ".self_energy_" <> particleName <> "_2loop(p));\n" <>
+                     "// 2-loop shift of the 1-loop self-energy (consistent EWSB solution)\n" <>
+                     "if (consistent_ewsb_data) {\n" <>
+                     IndentText["self_energy_2l += consistent_ewsb_data->shifts.self_energy_hh(0,0);\n"] <>
+                     "}\n"],
           IndentText["const double self_energy_2l = Re(self_energy_" <> particleName <> "_2loop(p));\n"]
          ] <>
        (* as in CalcEffPot2L: a non-finite 2-loop self-energy is dropped and flagged *)
@@ -375,6 +379,49 @@ twoLoopRegulatorMomentum = 125;
    gaugeless limit (the SARAH diagrams are derived in the Landau gauge
    and in the gaugeless limit) and is rotated to the gauge eigenstate
    basis with the mixing matrix of that copy. *)
+(* The consistent solution of the EWSB eqs. (FlexibleSUSY[33] = 1,
+   [1609.06977, 1706.05372]) is used for the Higgs bosons, which get
+   the auto-generated 2-loop self-energies.  Their 1- and 2-loop
+   self-energies are then evaluated with the EWSB output parameters
+   at their tree-level solution (consistent_ewsb_data->tree_level_model
+   and its Landau gauge copy), and the 2-loop shift of the 1-loop
+   self-energy is added to the 2-loop self-energy, see
+   calculate_consistent_ewsb_data() in mass_eigenstates.cpp.in. *)
+UsesConsistentEWSBSolution[particle_] :=
+    FlexibleSUSY`UseHiggs2Loop === True &&
+    MemberQ[{SARAH`HiggsBoson, SARAH`PseudoScalar}, particle];
+
+(* name of the member of Consistent_EWSB_shifts with the shift of the
+   self-energy of the given particle *)
+ConsistentEWSBShiftName[particle_ /; particle === SARAH`HiggsBoson] := "self_energy_hh";
+ConsistentEWSBShiftName[particle_ /; particle === SARAH`PseudoScalar] := "self_energy_Ah";
+Utils`MakeUnknownInputDefinition[ConsistentEWSBShiftName];
+
+(* call of the 1-loop self-energy function, with the tree-level EWSB
+   solution in the consistent solution of the EWSB eqs. *)
+OneLoopSelfEnergyCall[particle_, function_String, args_String] :=
+    If[UsesConsistentEWSBSolution[particle],
+       "(consistent_ewsb_data ? consistent_ewsb_data->tree_level_model->" <>
+       function <> "(" <> args <> ") : " <> function <> "(" <> args <> "))",
+       function <> "(" <> args <> ")"
+      ];
+
+(* the model used for the 2-loop self-energies and tadpoles *)
+TwoLoopModel[] :=
+    "consistent_ewsb_data ? *consistent_ewsb_data->tree_level_model : *this";
+
+(* adds the 2-loop shift of the consistent EWSB solution to the 2-loop
+   self-energy matrix `sym' of the given type *)
+AddConsistentEWSBShift[particle_, sym_String, matrixType_] :=
+    Module[{shift = "consistent_ewsb_data->shifts." <> ConsistentEWSBShiftName[particle]},
+           If[CConversion`GetScalarElementType[matrixType] =!= CConversion`ScalarType[CConversion`realScalarCType],
+              shift = shift <> ".cast<std::complex<double>>()"];
+           "// 2-loop shift of the 1-loop self-energy (consistent EWSB solution)\n" <>
+           "if (consistent_ewsb_data) {\n" <>
+           IndentText[sym <> " += " <> shift <> ";\n"] <>
+           "}\n"
+          ];
+
 Calc2LoopMassEigenstateSelfEnergy[particle_, selfEnergyMatrixType_] :=
     Module[{model = SelfEnergies`LandauGaugeModelName,
             type = FlexibleSUSY`FSModelName <> "_mass_eigenstates_landau_gauge",
@@ -384,7 +431,7 @@ Calc2LoopMassEigenstateSelfEnergy[particle_, selfEnergyMatrixType_] :=
            selfEnergyMatrixCType <> " self_energy_2l(" <> selfEnergyMatrixCType <> "::Zero());\n" <>
            "if (pole_mass_loop_order > 1) {\n" <>
            IndentText[
-               "const " <> type <> " " <> model <> "(*this);\n" <>
+               "const " <> type <> " " <> model <> "(" <> TwoLoopModel[] <> ");\n" <>
                "// momentum regularizing the Goldstone boson catastrophe\n" <>
                "const double p_2l = " <> ToString[twoLoopRegulatorMomentum] <> ".;\n" <>
                "// rotate from the mass to the gauge eigenstate basis\n" <>
@@ -396,7 +443,8 @@ Calc2LoopMassEigenstateSelfEnergy[particle_, selfEnergyMatrixType_] :=
                IndentText["self_energy_2l.setZero();\n" <>
                           "problems.flag_bad_mass(" <> FlexibleSUSY`FSModelName <> "_info::" <>
                           ToValidCSymbolString[particle] <> ");\n"] <>
-               "}\n"] <>
+               "}\n" <>
+               AddConsistentEWSBShift[particle, "self_energy_2l", selfEnergyMatrixType]] <>
            "}\n"
           ];
 
@@ -433,7 +481,7 @@ DoFastDiagonalization[particle_Symbol /; IsScalar[particle], tadpoles_List] :=
                                   IndentText["const double p = AbsSqrt(" <> massNameReordered <> "(i1) * " <>
                                              massNameReordered <> "(i2));\n" <>
                                              "self_energy(i1,i2) = " <> CastIfReal[
-                                             selfEnergyFunction <> "(p,i1,i2)", selfEnergyMatrixType] <> ";\n" <>
+                                             OneLoopSelfEnergyCall[particle, selfEnergyFunction, "p,i1,i2"], selfEnergyMatrixType] <> ";\n" <>
                                              If[Use2LoopMassEigenstateSelfEnergy[particle],
                                                 "self_energy(i1,i2) += self_energy_2l(i1,i2);\n",
                                                 ""]] <>
@@ -685,7 +733,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
                        calcHigherLoopHiggsContributions <> "\n" <>
                        "for (int es = 0; es < " <> dimStr <> "; ++es) {\n" <>
                        IndentText["const double p = Abs(" <> momentum <> "(es));\n" <>
-                                  selfEnergyMatrixCType <> " self_energy = " <> CastIfReal[selfEnergyFunction <> "(p)", selfEnergyMatrixType] <> ";\n" <>
+                                  selfEnergyMatrixCType <> " self_energy = " <> CastIfReal[OneLoopSelfEnergyCall[particle, selfEnergyFunction, "p"], selfEnergyMatrixType] <> ";\n" <>
                                   addHigherLoopHiggsContributions <>
                                   "const " <> selfEnergyMatrixCType <> " M_loop(M_tree - self_energy" <>
                                   If[tadpoleMatrix == "", "", " + tadpoles"] <> ");\n" <>

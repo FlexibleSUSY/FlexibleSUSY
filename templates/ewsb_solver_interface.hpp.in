@@ -28,6 +28,9 @@
 #ifndef @ModelName@_EWSB_SOLVER_INTERFACE_H
 #define @ModelName@_EWSB_SOLVER_INTERFACE_H
 
+#include "error.hpp"
+
+#include <Eigen/Core>
 #include <memory>
 
 namespace flexiblesusy {
@@ -51,6 +54,20 @@ public:
    virtual double get_precision() const = 0;
 
    virtual int solve(@ModelName@_mass_eigenstates&) = 0;
+
+   /**
+    * Sets the EWSB output parameters of the given model to the
+    * (analytic) solution of the tree-level EWSB eqs. including the
+    * given loop tadpoles (in the same convention as the loop tadpoles
+    * used in the EWSB eqs.).  Used by the consistent solution of the
+    * EWSB eqs. [1609.06977].
+    *
+    * @return EWSB_solver::SUCCESS or EWSB_solver::FAIL
+    */
+   virtual int solve_tree_level_with_tadpoles(@ModelName@_mass_eigenstates&, const Eigen::ArrayXd&) const {
+      throw SetupError("The consistent solution of the EWSB equations is not "
+                       "implemented for this EWSB solver.");
+   }
 
    /// returns an independent copy of the solver (with the same settings)
    virtual std::unique_ptr<@ModelName@_ewsb_solver_interface> clone() const = 0;

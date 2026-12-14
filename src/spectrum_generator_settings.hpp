@@ -72,6 +72,7 @@ public:
       higgs_4loop_correction_at_as3, ///< [30] Higgs 4-loop correction O(alpha_t alpha_s^3)
       loop_library, ///< [31] Loop library (0 = Softsusy)
       calculate_amm, ///< [32] Calculate AMM
+      ewsb_solution_method, ///< [33] solution of the EWSB eqs. with 2-loop tadpoles (0 = iterative, 1 = consistent)
       NUMBER_OF_OPTIONS      ///< number of possible options
    };
 

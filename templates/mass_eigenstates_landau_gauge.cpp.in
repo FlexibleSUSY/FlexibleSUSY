@@ -31,12 +31,24 @@
 #include "eigen_utils.hpp"
 #include "linalg2.hpp"
 #include "wrappers.hpp"
+#include "zero_momentum_loop_functions.hpp"
+#include "sum.hpp"
+
+#include <array>
+#include <cmath>
 
 namespace flexiblesusy {
 
 #define CLASSNAME @ModelName@_mass_eigenstates_landau_gauge
+// input parameters in the mass matrices, e.g. U(1)' charges
+#define LOCALINPUT(parameter) get_input().parameter
 
 CLASSNAME::CLASSNAME(const @ModelName@_mass_eigenstates& model)
+   : CLASSNAME(model, true)
+{
+}
+
+CLASSNAME::CLASSNAME(const @ModelName@_mass_eigenstates& model, bool solve_ewsb_tree_level)
    : @ModelName@_mass_eigenstates(model.get_input())
 {
    // copy the running parameters only: the pole masses and problems of
@@ -54,7 +66,9 @@ CLASSNAME::CLASSNAME(const @ModelName@_mass_eigenstates& model)
    // corrections use the same parameters as the rest of the
    // calculation (see CreateLandauGaugeTreeLevelEWSBSolution in
    // meta/FlexibleSUSY.m for the reasons) ...
+   if (solve_ewsb_tree_level) {
 @solveEWSBTreeLevel@
+   }
 
    // ... and only then the gaugeless limit is taken, in which the
    // SARAH 2-loop diagrams are derived.  The EWSB eqs. are not solved
@@ -69,5 +83,103 @@ CLASSNAME::CLASSNAME(const @ModelName@_mass_eigenstates& model)
 }
 
 @massCalculationFunctions@
+
+@effPotFunctions@
+
+Eigen::Array<double,CLASSNAME::number_of_ewsb_equations,1> CLASSNAME::tadpoles_1loop_effpot() const
+{
+   std::array<double, number_of_ewsb_equations> tadpole{};
+
+@fillEffPotTadpoles@
+
+   Eigen::Array<double,number_of_ewsb_equations,1> result;
+   for (int i = 0; i < number_of_ewsb_equations; i++) {
+      result(i) = tadpole[i];
+   }
+
+   return result;
+}
+
+void CLASSNAME::freeze_goldstone_masses(const @ModelName@_mass_eigenstates_landau_gauge& reference)
+{
+   // Goldstone bosons, which are massless in the reference model (which
+   // may be the model itself), are kept exactly massless; with D-terms
+   // (SUSY models) the Goldstone masses do not vanish in the gaugeless
+   // limit and are not frozen, as in SARAH
+   const double threshold = 1e-12 * Sqr(get_scale());
+
+@freezeGoldstoneMasses@
+}
+
+void CLASSNAME::set_consistent_shift_direction(const Eigen::Array<double,number_of_ewsb_equations,1>& dx)
+{
+   // threshold for the Goldstone bosons which are massless (frozen),
+   // as in freeze_goldstone_masses()
+   const double threshold = 1e-12 * Sqr(get_scale());
+   (void)threshold;
+
+@setConsistentShiftDirection@
+}
+
+Eigen::Array<double,CLASSNAME::number_of_ewsb_equations,1> CLASSNAME::tadpoles_1loop_shift() const
+{
+   std::array<double, number_of_ewsb_equations> tadpole{};
+
+@fillShiftTadpoles@
+
+   Eigen::Array<double,number_of_ewsb_equations,1> result;
+   for (int i = 0; i < number_of_ewsb_equations; i++) {
+      result(i) = tadpole[i];
+   }
+
+   return result;
+}
+
+@consistentShiftFunctions@
+
+double CLASSNAME::C0EffPot(double x, double y, double z) const noexcept
+{
+   return zero_momentum_loop_functions::C0(x, y, z, Sqr(get_scale()));
+}
+
+double CLASSNAME::A0EffPot(double x) const noexcept
+{
+   return zero_momentum_loop_functions::A0(x, Sqr(get_scale()));
+}
+
+double CLASSNAME::B0EffPot(double x, double y) const noexcept
+{
+   return zero_momentum_loop_functions::B0(x, y, Sqr(get_scale()));
+}
+
+double CLASSNAME::B1EffPot(double x, double y) const noexcept
+{
+   return zero_momentum_loop_functions::B1(x, y, Sqr(get_scale()));
+}
+
+double CLASSNAME::B00EffPot(double x, double y) const noexcept
+{
+   return zero_momentum_loop_functions::B00(x, y, Sqr(get_scale()));
+}
+
+double CLASSNAME::B22EffPot(double x, double y) const noexcept
+{
+   return zero_momentum_loop_functions::B22(x, y, Sqr(get_scale()));
+}
+
+double CLASSNAME::F0EffPot(double x, double y) const noexcept
+{
+   return zero_momentum_loop_functions::F0(x, y, Sqr(get_scale()));
+}
+
+double CLASSNAME::G0EffPot(double x, double y) const noexcept
+{
+   return zero_momentum_loop_functions::G0(x, y, Sqr(get_scale()));
+}
+
+double CLASSNAME::H0EffPot(double x, double y) const noexcept
+{
+   return zero_momentum_loop_functions::H0(x, y, Sqr(get_scale()));
+}
 
 } // namespace flexiblesusy

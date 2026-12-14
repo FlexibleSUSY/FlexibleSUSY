@@ -75,6 +75,7 @@ fsDefaultSettings = {
       higgs4loopCorrectionAtAsAsAs -> 1, (* FlexibleSUSY[30] *)
       loopLibrary -> 0,                  (* FlexibleSUSY[31] *)
       calculateAMM -> 2.0,               (* FlexibleSUSY[32] *)
+      ewsbSolutionMethod -> 0,           (* FlexibleSUSY[33] *)
       parameterOutputScale -> 0          (* MODSEL[12] *)
 };
 
@@ -160,6 +161,7 @@ FS@ModelName@OpenHandle[OptionsPattern[]] :=
             OptionValue[higgs4loopCorrectionAtAsAsAs],
             OptionValue[loopLibrary],
             OptionValue[calculateAMM],
+            OptionValue[ewsbSolutionMethod],
             OptionValue[parameterOutputScale],
 
             (* Standard Model input parameters *)
@@ -241,6 +243,7 @@ FS@ModelName@Set[handle_Integer, p:OptionsPattern[]] :=
             OptionValue[higgs4loopCorrectionAtAsAsAs],
             OptionValue[loopLibrary],
             OptionValue[calculateAMM],
+            OptionValue[ewsbSolutionMethod],
             OptionValue[parameterOutputScale],
 
             (* Standard Model input parameters *)

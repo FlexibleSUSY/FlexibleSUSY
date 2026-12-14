@@ -192,7 +192,103 @@ int CLASSNAME::solve(@ModelName@_mass_eigenstates& model_to_solve)
    if (loop_order == 0) {
       return solve_tree_level(model_to_solve);
    }
+   if (model_to_solve.get_ewsb_solve_consistently()) {
+      return solve_consistently(model_to_solve);
+   }
    return solve_iteratively_at(model_to_solve, loop_order);
+}
+
+/**
+ * Solves the EWSB eqs. consistently at the given loop order (up to
+ * 2-loop) [1609.06977, 1706.05372]: all loop tadpoles are evaluated
+ * with the tree-level solution of the EWSB eqs., and the 2-loop
+ * shifts of the 1-loop tadpoles, which arise from the 1-loop
+ * corrections to the EWSB output parameters in the 1-loop tadpoles,
+ * are added explicitly,
+ *
+ *   0 = t_0(mu) - t_1l(mu_tree) - delta t_1l - t_2l(mu_tree).
+ *
+ * This equation is solved analytically for the EWSB output
+ * parameters mu, without iteration.
+ */
+int CLASSNAME::solve_consistently(@ModelName@_mass_eigenstates& model_to_solve)
+{
+   VERBOSE_MSG("\t\tSolving EWSB equations consistently at "
+               << loop_order << "-loop order ...");
+
+   // copy of the model with the EWSB output parameters fixed by the
+   // tree-level EWSB eqs.
+   auto model = model_to_solve;
+   model.set_ewsb_loop_order(loop_order);
+
+   {
+      const std::array<double, number_of_ewsb_equations> no_tadpoles{};
+      const int error = solve_tree_level_with_tadpoles(model, Eigen::Map<const Eigen::ArrayXd>(no_tadpoles.data(), number_of_ewsb_equations));
+      if (error != EWSB_solver::SUCCESS) {
+         model_to_solve.get_problems().flag_no_ewsb();
+         VERBOSE_MSG("\t\tCould not solve the tree-level EWSB equations.");
+         return error;
+      }
+   }
+
+   model.calculate_DRbar_masses();
+
+   std::array<double, number_of_ewsb_equations> tadpole{};
+
+   if (loop_order > 0) {
+@calculateOneLoopTadpolesNoStruct@
+      if (loop_order > 1) {
+@calculateTwoLoopTadpolesNoStruct@
+         // 2-loop shifts of the 1-loop tadpoles
+         const auto shifts = model.calculate_consistent_ewsb_shifts();
+         for (int i = 0; i < number_of_ewsb_equations; i++) {
+            tadpole[i] += shifts.tadpoles(i);
+         }
+      }
+   }
+
+   const int error = solve_tree_level_with_tadpoles(
+      model_to_solve, Eigen::Map<const Eigen::ArrayXd>(tadpole.data(), number_of_ewsb_equations));
+
+   if (error == EWSB_solver::SUCCESS) {
+      model_to_solve.calculate_DRbar_masses();
+      model_to_solve.get_problems().unflag_no_ewsb();
+   } else {
+      model_to_solve.get_problems().flag_no_ewsb();
+      VERBOSE_MSG("\t\tCould not solve the EWSB equations consistently.");
+   }
+
+   return error;
+}
+
+/**
+ * Sets the EWSB output parameters of the given model to the solution
+ * of the tree-level EWSB eqs. including the given loop tadpoles.
+ *
+ * @param model model to set the EWSB output parameters in
+ * @param tadpoles loop tadpoles, ordered as the EWSB eqs.
+ *
+ * @return EWSB_solver::SUCCESS or EWSB_solver::FAIL
+ */
+int CLASSNAME::solve_tree_level_with_tadpoles(
+   @ModelName@_mass_eigenstates& model, const Eigen::ArrayXd& tadpoles) const
+{
+   if (tadpoles.size() != number_of_ewsb_equations) {
+      throw SetupError("solve_tree_level_with_tadpoles: wrong number of tadpoles");
+   }
+
+   std::array<double, number_of_ewsb_equations> tadpole{};
+   for (int i = 0; i < number_of_ewsb_equations; i++) {
+      tadpole[i] = tadpoles(i);
+   }
+
+   try {
+      set_ewsb_parameters(model, ewsb_parameters_from_tadpoles(model, tadpole));
+   } catch (const EEWSBStepFailed&) {
+      return EWSB_solver::FAIL;
+   }
+
+   return EWSB_solver::SUCCESS;
 }
 
 int CLASSNAME::solve_tree_level(@ModelName@_mass_eigenstates& model)
@@ -231,7 +327,6 @@ CLASSNAME::EWSB_vector_t CLASSNAME::tadpole_equations(const @ModelName@_mass_eig
 CLASSNAME::EWSB_vector_t CLASSNAME::ewsb_step(const @ModelName@_mass_eigenstates& model) const
 {
    std::array<double, number_of_ewsb_equations> tadpole{};
-   EWSB_vector_t ewsb_parameters(EWSB_vector_t::Zero());
 
    if (loop_order > 0) {
 @calculateOneLoopTadpolesNoStruct@
@@ -239,6 +334,27 @@ CLASSNAME::EWSB_vector_t CLASSNAME::ewsb_step(const @ModelName@_mass_eigenstates
 @calculateTwoLoopTadpolesNoStruct@
       }
    }
+
+   return ewsb_parameters_from_tadpoles(model, tadpole);
+}
+
+/**
+ * Calculates the EWSB output parameters from the analytic solution of
+ * the tree-level EWSB eqs. including the given loop tadpoles.
+ *
+ * Throws exception of type EEWSBStepFailed if new EWSB parameters are
+ * inf or nan.
+ *
+ * @param model model to use for calculating the EWSB output parameters
+ * @param tadpole loop tadpoles, ordered as the EWSB eqs.
+ *
+ * @return new set of EWSB output parameters
+ */
+CLASSNAME::EWSB_vector_t CLASSNAME::ewsb_parameters_from_tadpoles(
+   const @ModelName@_mass_eigenstates& model,
+   const std::array<double, number_of_ewsb_equations>& tadpole) const
+{
+   EWSB_vector_t ewsb_parameters(EWSB_vector_t::Zero());
 
 @solveEwsbWithTadpoles@
 
@@ -248,6 +364,20 @@ CLASSNAME::EWSB_vector_t CLASSNAME::ewsb_step(const @ModelName@_mass_eigenstates
 @fillArrayWithEWSBParameters@
 
    return ewsb_parameters;
+}
+
+/**
+ * Sets the EWSB output parameters in the given model.
+ *
+ * @param model model to set the EWSB output parameters in
+ * @param ewsb_pars EWSB output parameters
+ */
+void CLASSNAME::set_ewsb_parameters(
+   @ModelName@_mass_eigenstates& model, const EWSB_vector_t& ewsb_pars) const
+{
+@getEWSBParametersFromVector@
+@setEWSBParametersFromLocalCopies@
+@applyEWSBSubstitutions@
 }
 
 } // namespace flexiblesusy
