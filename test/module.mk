@@ -715,6 +715,7 @@ TEST_SH += \
 		$(DIR)/test_CMSSM_slha_doubled_blocks.sh \
 		$(DIR)/test_CMSSM_memory_leaks.sh \
 		$(DIR)/test_CMSSM_profile.sh \
+		$(DIR)/test_CMSSM_scan.sh \
 		$(DIR)/test_CMSSM_QedQcd_exception.sh \
 		$(DIR)/test_CMSSM_QedQcd_no_convergence.sh \
 		$(DIR)/test_CMSSM_sm_input_error.sh \
@@ -1277,6 +1278,7 @@ $(DIR)/test_CMSSM_QedQcd_no_convergence.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_slha_doubled_blocks.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_slha_output.x.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_sm_input_error.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_scan.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_streams.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSMCKM_spectrum.sh.xml: $(EXECMSSMCKM_EXE)
 $(DIR)/test_CMSSMCPV_librarylink.m.xml: $(EXECMSSMCPV_EXE)
