@@ -90,6 +90,7 @@ TEST_SRC := \
 		$(DIR)/test_numerics.cpp \
 		$(DIR)/test_observable_problems.cpp \
 		$(DIR)/test_pmns.cpp \
+		$(DIR)/test_polylog.cpp \
 		$(DIR)/test_problems.cpp \
 		$(DIR)/test_raii.cpp \
 		$(DIR)/test_root_finder.cpp \
