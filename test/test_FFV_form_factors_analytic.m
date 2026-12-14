@@ -60,17 +60,12 @@ args[c_, mi_, mj_, mF_, mB_, mG_] :=
 cleanSymbols[e_] :=
    e /. {s_Symbol /; StringMatchQ[SymbolName[s], "dim$" ~~ __] :> Dim} /. {iL[] -> iL, oL[] -> oL, iR[] -> iR, oR[] -> oR};
 
-(* With symbolic masses the functions return the unevaluated If of their special cases: take the general branch. *)
-generalBranch[e_] :=
-   cleanSymbols[e /. If[_, _, y_] :> RuleCondition[ReleaseHold[Hold[y] /. Hold[CompoundExpression[x_, Null]] :> Hold[x]]] /.
-      Return[x_] :> x];
-
 Print["Testing the PV forms against Package-X ..."];
 
 Do[
    With[{f = c /. classes, ref = packageX[c]},
       Do[
-         Module[{pv = generalBranch[f[[k]] @@ args[c, mi, mj, mF, mB, mG]], diff},
+         Module[{pv = cleanSymbols[f[[k]] @@ args[c, mi, mj, mF, mB, mG]], diff},
             diff = Collect[Expand[ref[[k]] - f[[6]] I mj/(2 mB^2) pv], _PVC, Simplify];
             If[!TestEquality[diff, 0], Print["   in ", c, If[k == 1, " A2L", " A2R"]]]
          ],
