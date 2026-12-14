@@ -293,6 +293,11 @@ New features
   iteration.  This makes a spectrum point about 30% faster in the MSSM
   and MRSSM2 and 20% faster in the MSSMCPV.  The results don't change.
 
+* The determination of the weak mixing angle no longer calculates the
+  Z self-energy at M_Z and the W self-energy at zero momentum twice.
+  This makes a point about 3-5% faster in the SM, THDMII and MSSM.  The
+  results don't change.
+
 * HiggsTools: the HiggsBounds and HiggsSignals datasets are now loaded
   once per process and path, and reused by later calls.  In the
   Mathematica interface (``FS<Model>CallHiggsTools``) a call now takes
