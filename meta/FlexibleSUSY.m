@@ -226,7 +226,7 @@ FSCalculateDecays = False;
 FSDecayParticles = Automatic;
 (* tree-level 3-body decays of fermions and scalars (in development): False, True (all fermions and
    scalars in FSDecayParticles) or a list of particles from FSDecayParticles *)
-FSEnableThreeBodyDecays = False;
+FSEnableThreeBodyDecays = True;
 FSEnableParallelism = True;
 FSUnitarityConstraints = True;
 FSEnableCompile;
@@ -623,6 +623,9 @@ CheckDecaysOptions[] :=
 (* FSEnableThreeBodyDecays: False, True or a list of particles from FSDecayParticles *)
 CheckThreeBodyDecaysOption[] :=
    Which[
+      (* True is the default, so it is switched off silently with the decays *)
+      FlexibleSUSY`FSEnableThreeBodyDecays === True && FlexibleSUSY`FSCalculateDecays =!= True,
+      FlexibleSUSY`FSEnableThreeBodyDecays = False,
       FlexibleSUSY`FSEnableThreeBodyDecays =!= False && FlexibleSUSY`FSCalculateDecays =!= True,
       Utils`FSFancyWarning[
          "FSEnableThreeBodyDecays is set, but FSCalculateDecays is not True:",

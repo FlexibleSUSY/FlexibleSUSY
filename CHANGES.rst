@@ -117,9 +117,9 @@ New features
   conditions were solved wrongly or not at all.
 
 * FlexibleDecay can calculate tree-level three-body decays of fermions
-  and scalars (``FSEnableThreeBodyDecays = True`` in the model file, or
-  a list of particles such as ``{Chi, Cha, Glu}``; off by default, in
-  development): F -> F f f' (e.g. neutralino, chargino and gluino
+  and scalars (on by default; ``FSEnableThreeBodyDecays = False`` in
+  the model file switches them off, and a list of particles such as
+  ``{Chi, Cha, Glu}`` restricts them to these particles): F -> F f f' (e.g. neutralino, chargino and gluino
   decays in compressed spectra), S -> S' f f' (e.g. stop -> b sneutrino
   l) and S -> f f' V with a massive vector (e.g. stop -> b W neutralino),
   with all diagrams with one propagator and their interference.  A
