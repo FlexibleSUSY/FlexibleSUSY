@@ -22,6 +22,12 @@
 
 *)
 
+(* The dipole form factors A2L, A2R of the one-loop FFV diagrams (photon emitted from the internal scalar, fermion or
+   vector, or from the vector-Goldstone line) in two forms: with Passarino-Veltman functions and full external masses
+   (XA2LPV, XA2RPV; PVC as in Package-X), and for massless external fermions (XA2L, XA2R), which are the formulas of
+   templates/FFV_form_factors.cpp.in (loop functions in src/ffv_loop_functions.cpp). Not used by the code generation;
+   tested by test/test_FFV_dipole_analytic.m against Package-X. Change the formulas here and in the template together. *)
+
 (*One Loop Functions*)
 OneLoopFunctionA[0]  = 2
 OneLoopFunctionA[1]  = 3/2
@@ -87,7 +93,7 @@ OneLoopFunctionN[0,0] = 1/2
 OneLoopFunctionN[1,1] = 1/3
 OneLoopFunctionN[x_, y_] :=
  If[x == y,
-   (1 - 4 x + 3 x^2 - 2 x^2 Log[x])/ ((1 - x)^3),
+   (1 - 4 x + 3 x^2 - 2 x^2 Log[x])/(2 (1 - x)^3),
    y/(y - 1) (x (x - y)^2 Log[x] + (x - 1) ((x - y) (y - 1) - x (x - 1) Log[x/y]))/((1 - x)^2 (x - y)^2)]
 
 (*SSF Diagram
@@ -128,7 +134,7 @@ SSFA2RPV[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r
   mS2=Power[mS,2];
   If[mi==mj&&mi==mS&&mF==0,
     Return[-0.5*mS2*(SFinright*SFoutleft+SFinleft*SFoutright)/Power[mi,2]],
-    Return[mS^2/mj (-mi (PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,2,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutleft-mj (PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,2,0,mj^2,0,mi^2,mF,mS,mS]) SFinleft SFoutright+mF (PVC[0,0,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutright)]
+    Return[2 mS^2/mj (-mi (PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,2,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutleft-mj (PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,2,0,mj^2,0,mi^2,mF,mS,mS]) SFinleft SFoutright+mF (PVC[0,0,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutright)]
   ]
 ]
 
@@ -144,7 +150,7 @@ SSFA2RPV[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r
   - r ratio of loop masses which we expand over in the simplified case
   *)
 
-FSA2L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
+FFSA2L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
   r=Power[mF/mS,2];
   (*eq.19 of hep-ph/9510309 (possibly with different sign)*)
   Return[-SFoutleft*SFinright*OneLoopFunctionE[r]/12-SFoutleft*SFinleft*mF/mj*OneLoopFunctionF[r]*2/3-mi/mj*SFoutright*SFinleft*OneLoopFunctionE[r]/12]
