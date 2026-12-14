@@ -20,29 +20,33 @@
 
 *)
 
-(* Tests the dipole form factors A2L, A2R of the six FFV diagram classes in test/FFV_dipole_analytic.m, whose
-   simplified forms (massless external fermions) are the formulas of templates/FFV_form_factors.cpp.in:
+(* Tests the dipole (A2L, A2R) and monopole (A1L, A1R) form factors of the six FFV diagram classes in
+   test/FFV_form_factors_analytic.m, whose forms for massless external fermions are the formulas of
+   templates/FFV_form_factors.cpp.in:
 
    1. the Passarino-Veltman forms XA2LPV, XA2RPV (full external masses) against the diagrams calculated with Package-X
-      (test/FFV_dipole_PackageX.m, written by test/make_FFV_dipole_PackageX.m): exactly proportional, with the same
+      (test/FFV_form_factors_PackageX.m, written by test/make_FFV_form_factors_PackageX.m): exactly proportional, with the same
       factor for every coupling structure of a class;
    2. the simplified forms XA2L, XA2R against the PV forms with massless external fermions in the loop functions, where
       the C functions are calculated from their Feynman parameter integrals (no Package-X needed);
-   3. the special values of the loop functions OneLoopFunctionA ... N at 0, 1 and infinity against the limits. *)
+   3. the monopoles XA1L, XA1R against the slope dF1/dq^2 at q^2 = 0 calculated with Package-X, with the ratio that
+      follows from the dipole's (the template multiplies A1 and A2 by the same prefactor);
+   4. the special values of the loop functions OneLoopFunctionA ... N at 0, 1 and infinity against the limits. *)
 
 Needs["TestSuite`", "TestSuite.m"];
 
-Get[FileNameJoin[{"test", "FFV_dipole_analytic.m"}]];
-packageX = Get[FileNameJoin[{"test", "FFV_dipole_PackageX.m"}]];
+Get[FileNameJoin[{"test", "FFV_form_factors_analytic.m"}]];
+packageX = Get[FileNameJoin[{"test", "FFV_form_factors_PackageX.m"}]];
 
-(* class -> {PV P_L, PV P_R, simplified P_L, simplified P_R, has a Goldstone boson, sign of the ratio to Package-X} *)
+(* class -> {PV A2L, PV A2R, simplified A2L, simplified A2R, has a Goldstone boson, sign of the ratio to Package-X,
+   A1L, A1R} *)
 classes = {
-   "SSF" -> {SSFA2LPV, SSFA2RPV, SSFA2L, SSFA2R, False, -1},
-   "FFS" -> {FFSA2LPV, FFSA2RPV, FFSA2L, FFSA2R, False, 1},
-   "VVF" -> {VVFA2LPV, VVFA2RPV, VVFA2L, VVFA2R, False, 1},
-   "FFV" -> {FFVA2LPV, FFVA2RPV, FFVA2L, FFVA2R, False, -1},
-   "VSF" -> {VSFA2LPV, VSFA2RPV, VSFA2L, VSFA2R, True, 1},
-   "SVF" -> {SVFA2LPV, SVFA2RPV, SVFA2L, SVFA2R, True, 1}
+   "SSF" -> {SSFA2LPV, SSFA2RPV, SSFA2L, SSFA2R, False, -1, SSFA1L, SSFA1R},
+   "FFS" -> {FFSA2LPV, FFSA2RPV, FFSA2L, FFSA2R, False, 1, FFSA1L, FFSA1R},
+   "VVF" -> {VVFA2LPV, VVFA2RPV, VVFA2L, VVFA2R, False, 1, VVFA1L, VVFA1R},
+   "FFV" -> {FFVA2LPV, FFVA2RPV, FFVA2L, FFVA2R, False, -1, FFVA1L, FFVA1R},
+   "VSF" -> {VSFA2LPV, VSFA2RPV, VSFA2L, VSFA2R, True, 1, VSFA1L, VSFA1R},
+   "SVF" -> {SVFA2LPV, SVFA2RPV, SVFA2L, SVFA2R, True, 1, SVFA1L, SVFA1R}
 };
 
 couplings = {iL oL, iL oR, iR oL, iR oR};
@@ -106,6 +110,37 @@ Do[
          {k, 1, 2}, {pt, If[f[[5]], Delete[massPoints, 3], massPoints]}]
    ],
    {c, Keys[classes]}];
+
+Print["Testing the monopoles against Package-X ..."];
+
+(* Package-X's sigma^{mu nu} (p2 - p1)_nu coefficient is c i mj/(2 mB^2) A2 (c = sign in classes); with the same
+   prefactor for A1 and A2 in the template, its gamma^mu slope must be -c/(2 mB^2) A1 for every class. Numerically, as
+   the closed forms differ by logarithm identities; generic masses, as OneLoopFunctionO is 0/0 at mF = mB or mB = mG. *)
+monopolePoints = {
+   {mF -> 3/10, mB -> 11/10, mG -> 7/10},
+   {mF -> 5/2, mB -> 9/10, mG -> 8/5},
+   {mF -> 1/20, mB -> 2, mG -> 3}
+};
+
+Do[
+   With[{f = c /. classes},
+      Do[
+         Module[{masses = {0, 0, mF, mB, mG} /. pt, monopole, reference},
+            monopole = f[[k + 6]] @@ args[c, Sequence @@ masses];
+            reference = -2 mB^2/f[[6]] packageX[c][[k + 2]] /. pt;
+            If[!And @@ TestCloseRel[N[Coefficient[Expand[monopole], #] & /@ couplings, 20],
+                                    N[Coefficient[Expand[reference], #] & /@ couplings, 20], 10^-12],
+               Print["   in ", c, If[k == 1, " A1L", " A1R"], " at ", pt, ", couplings ", couplings]]
+         ],
+         {k, 1, 2}, {pt, monopolePoints}]
+   ],
+   {c, Keys[classes]}];
+
+(* the template's limit x -> 0 of FO, and FO(x, 1) *)
+TestEquality[Simplify[Limit[OneLoopFunctionO[x, w], x -> 0], w > 0],
+             Simplify[6 ((1 + w) Log[w] - 2 (w - 1))/(w - 1)^3, w > 0]];
+TestEquality[Simplify[Limit[OneLoopFunctionO[x, w], w -> 1], x > 0],
+             Simplify[(1 - 6 x + 3 x^2 + 2 x^3 - 6 x^2 Log[x])/(1 - x)^4, x > 0]];
 
 Print["Testing the special values of the loop functions ..."];
 

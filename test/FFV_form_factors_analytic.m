@@ -22,11 +22,15 @@
 
 *)
 
-(* The dipole form factors A2L, A2R of the one-loop FFV diagrams (photon emitted from the internal scalar, fermion or
-   vector, or from the vector-Goldstone line) in two forms: with Passarino-Veltman functions and full external masses
-   (XA2LPV, XA2RPV; PVC as in Package-X), and for massless external fermions (XA2L, XA2R), which are the formulas of
-   templates/FFV_form_factors.cpp.in (loop functions in src/ffv_loop_functions.cpp). Not used by the code generation;
-   tested by test/test_FFV_dipole_analytic.m against Package-X. Change the formulas here and in the template together. *)
+(* The form factors of the one-loop FFV diagrams (photon emitted from the internal scalar, fermion or vector, or from
+   the vector-Goldstone line), in the notation of templates/FFV_form_factors.cpp.in:
+   - the dipoles A2L, A2R in two forms: with Passarino-Veltman functions and full external masses (XA2LPV, XA2RPV; PVC
+     as in Package-X), and for massless external fermions (XA2L, XA2R);
+   - the monopoles A1L, A1R (slope dF1/dq^2 at q^2 = 0, the photon penguins) for massless external fermions (XA1L, XA1R).
+   The forms for massless external fermions are the formulas of the template (loop functions in
+   src/ffv_loop_functions.cpp), with the same prefactor for A1 and A2 (mass factor 1/mB^2 of the boson that emits the
+   photon). Not used by the code generation; tested by test/test_FFV_form_factors_analytic.m against Package-X. Change the
+   formulas here and in the template together. *)
 
 (*One Loop Functions*)
 OneLoopFunctionA[0]  = 2
@@ -95,6 +99,32 @@ OneLoopFunctionN[x_, y_] :=
  If[x == y,
    (1 - 4 x + 3 x^2 - 2 x^2 Log[x])/(2 (1 - x)^3),
    y/(y - 1) (x (x - y)^2 Log[x] + (x - 1) ((x - y) (y - 1) - x (x - 1) Log[x/y]))/((1 - x)^2 (x - y)^2)]
+
+(* Monopole of VSF and SVF, x = mF^2/mV^2, w = mG^2/mV^2: 12 Int_simplex a b/(a + b w + c x)^2 = -6 (u^2 log u)[1, 1, w, w, x]
+   (FO in src/ffv_loop_functions.cpp). The closed form is 0/0 (removable) at w = 1, x = w and x = 1. *)
+OneLoopFunctionO[x_, w_] :=
+ (-6 (-(w (w + w^2 - 2 x) (-1 + x)^2 Log[w]) + (-1 + w) (-((-1 + x) (-(w^2 (-2 + x)) + w (-3 + x) x + x^2)) +
+     (-1 + w)^2 x^2 Log[x])))/((-1 + w)^3 (w - x)^2 (-1 + x)^2)
+
+(* Monopoles A1L, A1R for massless external fermions, in units of 1/mB^2 like the A2 forms (mB = mS or mV; arguments as
+   in the A2 functions of each class below; mi and mj are not used). *)
+SSFA1L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_] := -SFoutright*SFinleft*OneLoopFunctionA[(mF/mS)^2]/18
+SSFA1R[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_] := -SFoutleft*SFinright*OneLoopFunctionA[(mF/mS)^2]/18
+FFSA1L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_] := -SFoutright*SFinleft*OneLoopFunctionD[(mF/mS)^2]/18
+FFSA1R[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_] := -SFoutleft*SFinright*OneLoopFunctionD[(mF/mS)^2]/18
+(* FH of src/ffv_loop_functions.cpp is 4 OneLoopFunctionH *)
+VVFA1L[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_] := VFinleft*VFoutleft*4*OneLoopFunctionH[(mF/mV)^2]/18
+VVFA1R[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_] := VFinright*VFoutright*4*OneLoopFunctionH[(mF/mV)^2]/18
+FFVA1L[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_] := VFinleft*VFoutleft*OneLoopFunctionL[(mF/mV)^2]/9
+FFVA1R[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_] := VFinright*VFoutright*OneLoopFunctionL[(mF/mV)^2]/9
+VSFA1L[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_] :=
+  mF/mV^2*VFinleft*SFoutright*OneLoopFunctionO[(mF/mV)^2, (mG/mV)^2]/6
+VSFA1R[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_] :=
+  mF/mV^2*VFinright*SFoutleft*OneLoopFunctionO[(mF/mV)^2, (mG/mV)^2]/6
+SVFA1L[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_] :=
+  mF/mV^2*SFinleft*VFoutleft*OneLoopFunctionO[(mF/mV)^2, (mG/mV)^2]/6
+SVFA1R[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_] :=
+  mF/mV^2*SFinright*VFoutright*OneLoopFunctionO[(mF/mV)^2, (mG/mV)^2]/6
 
 (*SSF Diagram
   - mi mass of the outgoing fermion
