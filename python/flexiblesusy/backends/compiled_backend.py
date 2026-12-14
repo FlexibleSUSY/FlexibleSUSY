@@ -29,13 +29,13 @@ import dataclasses
 import importlib.machinery
 import importlib.util
 import sys
-import warnings
 from pathlib import Path
 from typing import Optional
 
 from .. import result as result_module
 from .. import slha
 from ..errors import BackendError, InputError
+from ..loop_library import loop_library
 from ..settings import LoopLibrary
 from . import Backend
 
@@ -104,21 +104,27 @@ class CompiledBackend(Backend):
             changes["calculate_bsm_masses"] = True
         return dataclasses.replace(settings, **changes) if changes else settings
 
-    def _check_loop_library(self, point):
-        requested = point.settings.loop_library
-        current = self.module.Session.loop_library()
-        if requested is not None and requested >= 0 and current >= 0 and int(requested) != current:
-            warnings.warn(
-                f"loop library {LoopLibrary(int(requested)).name} requested, but this process "
-                f"already uses {LoopLibrary(current).name}: the loop library is fixed by the "
-                "first calculation in a process", RuntimeWarning, stacklevel=3)
+    def _use_loop_library(self):
+        """Sets the loop library of the next calculation (loop_library()) in
+        the module, which has its own copy of FlexibleSUSY's library."""
+        library = loop_library()
+        if not self.module.Session.has_loop_library(int(library)):
+            raise BackendError(f"FlexibleSUSY was configured without the loop library "
+                               f"{library.name} (--with-loop-libraries)")
+        self.module.Session.set_loop_library(int(library))
+        return library
+
+    @staticmethod
+    def _library_of(value):
+        return LoopLibrary(value) if value >= 0 else None
 
     def calculate(self, point, timeout=None):
         if timeout is not None:
             raise InputError("timeout is not supported by the compiled backend "
                              "(the calculation runs in this process)")
         point = dataclasses.replace(point, settings=self._settings_for_session(point))
-        self._check_loop_library(point)
+        # (also in FlexibleSUSY[31] of the input, which the spectrum sets)
+        self._use_loop_library()
         text = slha.write(self.model.to_slha_blocks(point))
         session = self.module.Session()
         try:
@@ -130,8 +136,10 @@ class CompiledBackend(Backend):
             spectrum = session.spectrum()
         except RuntimeError as e:
             raise BackendError(f"spectrum calculation failed: {e}") from None
-        result = result_module.from_values(spectrum, session.problems(), session.warnings(),
-                                           self.model.metadata, backend=self, state=session)
+        result = result_module.from_values(
+            spectrum, session.problems(), session.warnings(), self.model.metadata,
+            backend=self, state=session,
+            loop_library=self._library_of(session.spectrum_loop_library()))
         # as with run_<M>.x: observables and decays requested in the
         # settings are calculated right away
         if point.settings.calculate_observables and result.ok:
@@ -149,22 +157,27 @@ class CompiledBackend(Backend):
 
     def calculate_observables(self, result):
         session = self._session(result)
+        self._use_loop_library()
         try:
             session.calculate_observables()
         except RuntimeError as e:
             raise BackendError(f"calculation of observables failed: {e}") from None
-        return result_module.Observables(session.observable_names(), session.observable_values(),
-                                         session.observable_problems())
+        return result_module.Observables(
+            session.observable_names(), session.observable_values(),
+            session.observable_problems(),
+            loop_library=self._library_of(session.observables_loop_library()))
 
     def calculate_decays(self, result):
         session = self._session(result)
+        self._use_loop_library()
         try:
             session.calculate_decays()
             particle_decays = session.decays()
         except RuntimeError as e:
             raise BackendError(f"calculation of decays failed: {e}") from None
-        return result_module.decays_from_values(particle_decays, session.decay_problems(),
-                                                session.decay_warnings())
+        return result_module.decays_from_values(
+            particle_decays, session.decay_problems(), session.decay_warnings(),
+            loop_library=self._library_of(session.decays_loop_library()))
 
     def slha_output(self, result):
         """SLHA output of everything calculated so far for this result."""

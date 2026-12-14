@@ -120,5 +120,15 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
       .def("slha_output", &@ModelName@_session::get_slha_output,
            "SLHA output of everything calculated so far")
       .def_static("loop_library", &@ModelName@_session::get_loop_library,
-                  "Loop library of this process as in FlexibleSUSY[31] (-1: not set yet)");
+                  "Current loop library of this process as in FlexibleSUSY[31] "
+                  "(-1: not set yet)")
+      .def_static("has_loop_library", &@ModelName@_session::has_loop_library,
+                  py::arg("library"),
+                  "Whether FlexibleSUSY was configured with the loop library")
+      .def_static("set_loop_library", &@ModelName@_session::set_loop_library,
+                  py::arg("library"),
+                  "Choose the loop library of all later calculations of this module")
+      .def("spectrum_loop_library", &@ModelName@_session::get_spectrum_loop_library)
+      .def("observables_loop_library", &@ModelName@_session::get_observables_loop_library)
+      .def("decays_loop_library", &@ModelName@_session::get_decays_loop_library);
 }

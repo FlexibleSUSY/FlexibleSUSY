@@ -144,15 +144,31 @@ public:
    /// SLHA output of everything calculated so far
    std::string get_slha_output() const;
 
-   /// loop library of this process as in FlexibleSUSY[31] (-1: not set yet);
-   /// it is fixed by the first calculation
+   /// current loop library of this process as in FlexibleSUSY[31]
+   /// (-1: not set yet)
    static int get_loop_library();
+   /// whether FlexibleSUSY was configured with the loop library
+   /// (FlexibleSUSY[31] = 0, ..., 3)
+   static bool has_loop_library(int);
+   /// chooses the loop library of all later calculations of this
+   /// process (all sessions): 0 (softsusy), 1 (COLLIER), 2 (LoopTools),
+   /// 3 (fflite); throws if it wasn't configured.  The spectrum sets
+   /// the one of its settings (FlexibleSUSY[31]).
+   static void set_loop_library(int);
+   /// loop library used by the spectrum, observables and decays of this
+   /// session (-1: not calculated)
+   int get_spectrum_loop_library() const { return spectrum_loop_library; }
+   int get_observables_loop_library() const { return observables_loop_library; }
+   int get_decays_loop_library() const { return decays_loop_library; }
 
 private:
    std::unique_ptr<@ModelName@_session_impl::Model_data> data;
    bool spectrum_calculated{false};
    bool observables_calculated{false};
    bool decays_calculated{false};
+   int spectrum_loop_library{-1};
+   int observables_loop_library{-1};
+   int decays_loop_library{-1};
 
    void check_spectrum() const;
    void check_normalized_effc() const;

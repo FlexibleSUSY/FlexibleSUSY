@@ -44,12 +44,16 @@ def have_module():
 class CMSSMCPVTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        fs.set_loop_library(fs.LoopLibrary.COLLIER)
         cls.compiled = fs.Model("CMSSMCPV", root=ROOT, backend="compiled")
         cls.slha_model = fs.Model("CMSSMCPV", root=ROOT, backend="slha")
-        p = cls.compiled.default_point()
         cls.point = cls.compiled.updated(
-            p, settings=dataclasses.replace(p.settings, loop_library=fs.LoopLibrary.COLLIER),
+            cls.compiled.default_point(),
             decay_settings=fs.DecaySettings(calculate_decays=True, print_effc_block=True))
+
+    @classmethod
+    def tearDownClass(cls):
+        fs.set_loop_library(None)
 
     def test_inputs(self):
         names = [p.name for p in self.compiled.input_parameters]

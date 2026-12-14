@@ -29,11 +29,11 @@ Quick start
     import dataclasses
     import flexiblesusy as fs
 
+    fs.set_loop_library(fs.LoopLibrary.COLLIER)  # for all calculations
     mssm = fs.Model("MSSM")                # finds models/MSSM
     point = mssm.default_point()           # models/MSSM/LesHouches.in.MSSM
     point = mssm.updated(point, TanBeta=20,
                          settings=dataclasses.replace(point.settings,
-                             loop_library=fs.LoopLibrary.COLLIER,
                              calculate_sm_masses=True),
                          # decays on demand only (on by default)
                          decay_settings=fs.DecaySettings(calculate_decays=False))
@@ -120,8 +120,7 @@ immutable; ``updated()`` returns a changed copy.
     # from scratch: all input parameters are required
     point = cmssm.point(
         inputs={"m0": 125, "m12": 500, "TanBeta": 10, "SignMu": 1, "Azero": 0},
-        settings=fs.Settings(precision=1e-4, loop_library=fs.LoopLibrary.COLLIER,
-                             calculate_sm_masses=True),
+        settings=fs.Settings(precision=1e-4, calculate_sm_masses=True),
         sm_inputs=fs.SMInputs(mt_pole=173.3),
         decay_settings=fs.DecaySettings(calculate_decays=True))
 
@@ -148,8 +147,8 @@ optional: a field left at ``None`` isn't passed on, so FlexibleSUSY uses
 its own default.  The meaning of the entries is documented in
 `slha_input.rst <slha_input.rst>`_ and, for ``FlexibleDecay``, in
 `observables/FlexibleDecay.rst <observables/FlexibleDecay.rst>`_.
-``settings.loop_library`` takes the values of ``fs.LoopLibrary``
-(``SOFTSUSY``, ``COLLIER``, ``LOOPTOOLS``, ``FFLITE``).
+The loop library (``FlexibleSUSY[31]``) isn't a setting of a point; see
+`Loop library`_.
 
 The settings are dataclasses, so a single field is changed with
 ``dataclasses.replace(point.settings, ...)``; a new ``fs.Settings(...)``
@@ -191,7 +190,6 @@ field                                 entry
 ``higgs_3loop_correction_at2_as``     28
 ``higgs_3loop_correction_at3``        29
 ``higgs_4loop_correction_at_as3``     30
-``loop_library``                      31
 ``calculate_amm``                     32
 ====================================  =====
 
@@ -340,12 +338,52 @@ out; set it to 0 to get all.  Decays need SM and BSM pole masses
 enabled in the point).
 
 The loop-induced decays (h → γγ, h → gg, h → Zγ) need Collier or
-LoopTools as loop library.  With softsusy or fflite, as in the shipped
-SLHA inputs (``FlexibleSUSY[31] = 0``), they are skipped, as with
-``run_<model>.x``: the other decays are calculated, ``dec.warnings``
-says that the loop-induced ones are missing, and the total widths lack
-them.  HiggsTools and Lilith, which need them, raise ``fs.BackendError``
-then.
+LoopTools as loop library.  With softsusy or fflite, the default, they
+are skipped, as with ``run_<model>.x``: the other decays are calculated,
+``dec.warnings`` says that the loop-induced ones are missing, and the
+total widths lack them.  HiggsTools and Lilith, which need them, raise
+``fs.BackendError`` then.  ``dec.loop_library`` is the library the decays
+were calculated with.
+
+Loop library
+````````````
+
+The loop library (the Passarino-Veltman functions; ``FlexibleSUSY[31]``
+of the SLHA input) is a global choice, not a setting of a point:
+
+.. code-block:: python
+
+    fs.set_loop_library(fs.LoopLibrary.COLLIER)  # or 1, or "collier"
+    fs.loop_library()                            # the current one
+    fs.set_loop_library(None)                    # back to the default
+
+    with fs.using_loop_library("softsusy"):      # only within the block
+        res = mssm.calculate(point)
+
+The default is the library of the environment variable
+``FLEXIBLESUSY_LOOP_LIBRARY``, otherwise softsusy, as with
+``run_<model>.x``.  Each calculation uses the library chosen at its
+start, also the observables and decays of an earlier result.  With the
+``compiled`` backend, a spectrum can therefore be calculated with
+softsusy, the fastest (MSSM: 16 ms, with Collier 30 ms, the same masses
+to 9 digits), and only the decays of the interesting points with
+Collier:
+
+.. code-block:: python
+
+    with fs.using_loop_library("softsusy"):
+        res = mssm.calculate(point)              # spectrum only
+    if res.ok and 124 < res.pole_masses["hh"][0] < 126:
+        with fs.using_loop_library("collier"):
+            dec = res.decays()                   # with h -> gamma gamma, g g
+
+``res.loop_library``, ``obs.loop_library`` and ``dec.loop_library`` say
+which library was used; ``FlexibleSUSY[31]`` in ``res.slha`` is that of
+the spectrum.  The ``slha`` backend calculates everything in one run of
+``run_<model>.x``, with the library chosen at ``calculate()``.  A library
+FlexibleSUSY wasn't configured with raises ``fs.BackendError``.
+``point_from_slha`` ignores ``FlexibleSUSY[31]`` of the file, with a
+warning if it differs from the current library.
 
 HiggsTools and Lilith
 `````````````````````
@@ -419,10 +457,8 @@ processes, with one model in each:
             for tan_beta, mh in pool.map(higgs_mass, [5, 10, 20, 40]):
                 print(tan_beta, mh)
 
-With the ``compiled`` backend, the loop library is fixed by the first
-calculation in a process; a later point that asks for another one gets a
-warning and uses the first.  Set ``Settings.loop_library`` in all points
-of a scan.  ``res.release()``
+The loop library is chosen in each process: call ``fs.set_loop_library``
+in the initializer.  ``res.release()``
 frees the memory of results that are kept.
 
 With the ``compiled`` backend, a scan needs no files and no processes

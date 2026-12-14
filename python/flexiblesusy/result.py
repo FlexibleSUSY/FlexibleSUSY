@@ -27,6 +27,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from . import arrays, slha
 from .model import Metadata, ParameterInfo
+from .settings import LoopLibrary
 
 
 @dataclass
@@ -52,13 +53,17 @@ class Decay:
 
 
 class Decays:
-    """Decays by (particle name, 0-based index) or by PDG code."""
+    """Decays by (particle name, 0-based index) or by PDG code.
+
+    loop_library is the loop library they were calculated with."""
 
     def __init__(self, decays: List[Decay], problems: Optional[List[str]] = None,
-                 warnings: Optional[List[str]] = None):
+                 warnings: Optional[List[str]] = None,
+                 loop_library: Optional[LoopLibrary] = None):
         self._list = decays
         self.problems = list(problems or [])
         self.warnings = list(warnings or [])
+        self.loop_library = loop_library
         self._by_name = {(d.particle, d.index): d for d in decays}
         self._by_pdg = {d.pdg: d for d in decays}
 
@@ -130,10 +135,13 @@ class Observables:
 
     Complex observables, which the C++ code lists as Re(name(i)) and
     Im(name(i)), are combined into complex numbers or arrays.
+    loop_library is the loop library they were calculated with.
     """
 
-    def __init__(self, names: List[str], values: List[float], problems: List[str]):
+    def __init__(self, names: List[str], values: List[float], problems: List[str],
+                 loop_library: Optional[LoopLibrary] = None):
         self.problems = list(problems)
+        self.loop_library = loop_library
         self.values: Dict[str, Any] = {}
         parts: Dict[str, Dict[Tuple[int, ...], complex]] = {}
         for name, value in zip(names, values):
@@ -190,6 +198,11 @@ class Result:
     backend, from the spectrum kept in memory.  The SLHA backend returns
     decays only if they were calculated in the same run (DecaySettings
     calculate_decays) and has no observables.
+
+    loop_library is the loop library of the spectrum.  Observables and
+    decays calculated later use the one chosen at that time
+    (set_loop_library()); theirs is in Observables.loop_library and
+    Decays.loop_library.
     """
 
     model: str
@@ -198,6 +211,7 @@ class Result:
     pole_masses: Dict[str, Any]
     mixings: Dict[str, Any]
     parameters: RunningParameters
+    loop_library: Optional[LoopLibrary] = None
     _slha: Optional[str] = field(default=None, repr=False)
     _blocks: Optional[slha.SLHA] = field(default=None, repr=False)
     _decays: Optional[Decays] = field(default=None, repr=False)
@@ -353,7 +367,8 @@ _DECAY_COMMENT = re.compile(r"BR\((.+?)\s*->\s*(.+)\)\s*$")
 _PARTICLE_COMMENT = re.compile(r"^(\w+)(?:\((\d+)\))?\s+decays$")
 
 
-def decays_from_slha(data: slha.SLHA, metadata: Metadata) -> Decays:
+def decays_from_slha(data: slha.SLHA, metadata: Metadata,
+                     loop_library: Optional[LoopLibrary] = None) -> Decays:
     # PDG code -> (particle, 0-based index), from the metadata
     by_pdg = {}
     for p in metadata.particles:
@@ -382,7 +397,7 @@ def decays_from_slha(data: slha.SLHA, metadata: Metadata) -> Decays:
         result.append(Decay(particle=particle, index=index, pdg=code, width=d.width,
                             channels=channels))
     return Decays(result, problems=_info_block(data, "DCINFO", 4),
-                  warnings=_info_block(data, "DCINFO", 3))
+                  warnings=_info_block(data, "DCINFO", 3), loop_library=loop_library)
 
 
 # ---------------------------------------------------------------------------
@@ -400,7 +415,7 @@ def _from_value(value: Any, shape: Tuple[int, ...]) -> Any:
 
 
 def from_values(spectrum: Any, problems: List[str], warnings: List[str], metadata: Metadata,
-                backend=None, state=None) -> Result:
+                backend=None, state=None, loop_library: Optional[LoopLibrary] = None) -> Result:
     """Result from the spectrum of the compiled backend (Session.spectrum())."""
     pole_masses: Dict[str, Any] = {}
     mixings: Dict[str, Any] = {}
@@ -432,6 +447,7 @@ def from_values(spectrum: Any, problems: List[str], warnings: List[str], metadat
         mixings=mixings,
         parameters=RunningParameters(scale=spectrum.scale if spectrum.valid else None,
                                      values=values),
+        loop_library=loop_library,
         _backend=backend,
         _state=state,
     )
@@ -440,8 +456,8 @@ def from_values(spectrum: Any, problems: List[str], warnings: List[str], metadat
 _PARTICLE_NAME = re.compile(r"^(\w+)(?:\((\d+)\))?$")
 
 
-def decays_from_values(particle_decays: Any, problems: List[str],
-                       warnings: List[str]) -> Decays:
+def decays_from_values(particle_decays: Any, problems: List[str], warnings: List[str],
+                       loop_library: Optional[LoopLibrary] = None) -> Decays:
     """Decays from the compiled backend (Session.decays())."""
     result = []
     for d in particle_decays:
@@ -452,7 +468,7 @@ def decays_from_values(particle_decays: Any, problems: List[str],
                     for c in d.channels]
         result.append(Decay(particle=particle, index=index, pdg=d.pdg, width=d.width,
                             channels=channels))
-    return Decays(result, problems=problems, warnings=warnings)
+    return Decays(result, problems=problems, warnings=warnings, loop_library=loop_library)
 
 
 _MH_REF = re.compile(r"mh\s*=\s*([0-9.eE+-]+)")
@@ -492,7 +508,8 @@ def higgsbounds_from_slha(data: slha.SLHA) -> List[HiggsBoundsResult]:
                               analysis=analysis[pdg]) for pdg in obs]
 
 
-def from_slha(text: str, metadata: Metadata, backend=None, state=None) -> Result:
+def from_slha(text: str, metadata: Metadata, backend=None, state=None,
+              loop_library: Optional[LoopLibrary] = None) -> Result:
     data = slha.read(text)
     mixings = {}
     for info in metadata.mixing_matrices:
@@ -515,9 +532,10 @@ def from_slha(text: str, metadata: Metadata, backend=None, state=None) -> Result
         pole_masses=_pole_masses(data, metadata),
         mixings=mixings,
         parameters=RunningParameters(scale=scale, values=values),
+        loop_library=loop_library,
         _slha=text,
         _blocks=data,
-        _decays=decays_from_slha(data, metadata) if data.decays else None,
+        _decays=decays_from_slha(data, metadata, loop_library) if data.decays else None,
         _backend=backend,
         _state=state,
     )

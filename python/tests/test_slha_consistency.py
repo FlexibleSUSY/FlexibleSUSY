@@ -39,7 +39,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import warnings
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -154,20 +153,12 @@ class ConsistencyTests(unittest.TestCase):
         model = fs.Model(name, root=ROOT, backend="compiled")
         backend = model.backend
         point = model.default_point()
-        # the loop library is fixed by the first calculation in a process:
-        # if this module already uses one, give run_<M>.x the same;
-        # otherwise both use the one of the input
-        current = backend.module.Session.loop_library()
-        if current >= 0:
-            point = model.updated(point, settings=dataclasses.replace(
-                point.settings, loop_library=fs.LoopLibrary(current)))
-        # the input as the module reads it (calculate() adjusts settings)
+        # the input as the module reads it (calculate() adjusts settings;
+        # both use the current loop library, in FlexibleSUSY[31])
         session_point = dataclasses.replace(point,
                                             settings=backend._settings_for_session(point))
         output = self.run_executable(name, slha.write(model.to_slha_blocks(session_point)))
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", RuntimeWarning)
-            res = model.calculate(point)
+        res = model.calculate(point)
 
         errors = []
         spinfo = output.block("SPINFO")

@@ -60,9 +60,7 @@ def run_directly(input_file: Path) -> slha.SLHA:
 
 def with_decays(model, point):
     return model.updated(
-        point,
-        settings=dataclasses.replace(point.settings, loop_library=fs.LoopLibrary.COLLIER),
-        decay_settings=fs.DecaySettings(calculate_decays=True, min_br_to_print=0))
+        point, decay_settings=fs.DecaySettings(calculate_decays=True, min_br_to_print=0))
 
 
 class MSSMBackendTests:
@@ -72,8 +70,14 @@ class MSSMBackendTests:
 
     @classmethod
     def setUpClass(cls):
+        # decays with the loop-induced ones need Collier
+        fs.set_loop_library(fs.LoopLibrary.COLLIER)
         cls.model = fs.Model("MSSM", root=ROOT, backend=cls.BACKEND)
         cls.point = cls.model.default_point()
+
+    @classmethod
+    def tearDownClass(cls):
+        fs.set_loop_library(None)
 
     def test_backend(self):
         self.assertEqual(self.model.backend.name, self.BACKEND)
@@ -148,11 +152,6 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.slha_model = fs.Model("MSSM", root=ROOT, backend="slha")
-        # decays need Collier, and the loop library is fixed per process: set
-        # it in the first calculation
-        cls.point = cls.model.updated(
-            cls.point,
-            settings=dataclasses.replace(cls.point.settings, loop_library=fs.LoopLibrary.COLLIER))
 
     def test_auto_selects_compiled(self):
         self.assertEqual(fs.Model("MSSM", root=ROOT).backend.name, "compiled")
@@ -236,33 +235,59 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
     def test_decays_without_loop_library(self):
         # as run_MSSM.x since #937: without Collier or LoopTools only the
         # loop-induced decays are skipped (and HiggsTools and Lilith, which
-        # need them).  In a subprocess: the loop library is fixed per process.
-        code = ("import dataclasses, os, sys, tempfile; sys.path.insert(0, %r)\n"
-                "import flexiblesusy as fs\n"
-                "m = fs.Model('MSSM', root=%r, backend='compiled')\n"
-                "p = m.default_point()\n"
-                "p = m.updated(p, settings=dataclasses.replace(p.settings, loop_library=0),\n"
-                "              decay_settings=fs.DecaySettings(calculate_decays=True))\n"
-                "r = m.calculate(p)\n"
-                "assert r.ok and r._decays is not None\n"
-                "h = r.decays().by_pdg(25)\n"
-                "final = {tuple(sorted(c.pdg)) for c in h.channels}\n"
-                "assert (-5, 5) in final and (-24, 24) in final, final\n"
-                "assert not final & {(21, 21), (22, 22), (22, 23)}, final\n"
-                "assert any('loop-induced' in w for w in r.decays().warnings)\n"
-                "assert 'loop-induced' in r.slha\n"
-                "if m.backend.module.Session.has_higgstools():\n"
-                "    d = tempfile.mkdtemp()\n"
-                "    try:\n"
-                "        r.higgstools(d, d)\n"
-                "    except fs.BackendError as e:\n"
-                "        assert 'loop-induced' in str(e), e\n"
-                "    else:\n"
-                "        raise AssertionError('no error')\n"
-                "print('ok')\n") % (str(ROOT / "python"), str(ROOT))
-        proc = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
-        self.assertIn("ok", proc.stdout)
+        # need them)
+        p = self.model.updated(self.point, decay_settings=fs.DecaySettings(calculate_decays=True))
+        with fs.using_loop_library(fs.LoopLibrary.SOFTSUSY):
+            r = self.model.calculate(p)
+        self.assertTrue(r.ok, r.problems)
+        self.assertIsNotNone(r._decays)
+        self.assertEqual(r.loop_library, fs.LoopLibrary.SOFTSUSY)
+        self.assertEqual(r.decays().loop_library, fs.LoopLibrary.SOFTSUSY)
+        final = {tuple(sorted(c.pdg)) for c in r.decays().by_pdg(25).channels}
+        self.assertIn((-5, 5), final)
+        self.assertIn((-24, 24), final)
+        self.assertFalse(final & {(21, 21), (22, 22), (22, 23)}, final)
+        self.assertTrue(any("loop-induced" in w for w in r.decays().warnings))
+        self.assertIn("loop-induced", r.slha)
+        if self.model.backend.module.Session.has_higgstools():
+            # the decays were calculated with softsusy, whatever the
+            # current library is
+            d = tempfile.mkdtemp()
+            with self.assertRaisesRegex(fs.BackendError, "loop-induced"):
+                r.higgstools(d, d)
+
+    def test_spectrum_and_decays_with_other_libraries(self):
+        # spectrum with softsusy, its decays later with Collier (they need
+        # the SM pole masses, which the spectrum calculates only on request)
+        p = self.model.updated(
+            self.point, settings=dataclasses.replace(self.point.settings, calculate_sm_masses=True),
+            decay_settings=fs.DecaySettings(calculate_decays=False))
+        with fs.using_loop_library(fs.LoopLibrary.SOFTSUSY):
+            r = self.model.calculate(p)
+        self.assertEqual(r.loop_library, fs.LoopLibrary.SOFTSUSY)
+        self.assertEqual(self.model.backend.module.Session.loop_library(), 0)
+        dec = r.decays()       # the class sets Collier
+        self.assertEqual(dec.loop_library, fs.LoopLibrary.COLLIER)
+        self.assertEqual(self.model.backend.module.Session.loop_library(), 1)
+        self.assertFalse(any("loop-induced" in w for w in dec.warnings))
+        # the same as with Collier throughout, up to the spectrum's
+        # dependence on the library
+        ref = self.model.calculate(p).decays()
+        for key in (("hh", 0), ("Ah", 1), ("Hpm", 1)):
+            self.assertAlmostEqual(dec[key].width, ref[key].width, delta=1e-6 * ref[key].width)
+        final = {tuple(sorted(c.pdg)) for c in dec.by_pdg(25).channels}
+        self.assertIn((22, 22), final)
+        self.assertIn((21, 21), final)
+        # FlexibleSUSY[31] in the SLHA output: the library of the spectrum
+        self.assertEqual(r.blocks.block("FlexibleSUSY").get(31), 0.0)
+
+    def test_unconfigured_loop_library(self):
+        if self.model.backend.module.Session.has_loop_library(3):
+            self.skipTest("FlexibleSUSY was configured with fflite")
+        with fs.using_loop_library(fs.LoopLibrary.FFLITE):
+            with self.assertRaisesRegex(fs.BackendError, "without the loop library FFLITE"):
+                self.model.calculate(self.point)
+        self.assertEqual(self.model.backend.module.Session.loop_library(), 1)
 
     def test_release(self):
         res = self.model.calculate(self.point)
@@ -286,8 +311,7 @@ def point_125(model):
         p, TanBeta=20, mHd2IN=ms**2, mHu2IN=ms**2, mq2Input=m2, mu2Input=m2, md2Input=m2,
         ml2Input=m2, me2Input=m2, Auij=np.zeros((3, 3)),
         MassBInput=1000, MassWBInput=1000, MassGInput=3000,
-        settings=dataclasses.replace(p.settings, loop_library=fs.LoopLibrary.COLLIER,
-                                     calculate_sm_masses=True),
+        settings=dataclasses.replace(p.settings, calculate_sm_masses=True),
         decay_settings=fs.DecaySettings(calculate_decays=True, call_higgstools=True,
                                         call_lilith=True))
 
@@ -298,6 +322,8 @@ def point_125(model):
 class MSSMHiggsToolsLilithTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        fs.set_loop_library(fs.LoopLibrary.COLLIER)
+        cls.addClassCleanup(fs.set_loop_library, None)
         paths = dict(higgsbounds_dataset=HB, higgssignals_dataset=HS, lilith_database=LILITH)
         cls.model = fs.Model("MSSM", root=ROOT, backend="compiled", **paths)
         cls.slha_model = fs.Model("MSSM", root=ROOT, backend="slha", **paths)
@@ -343,8 +369,7 @@ class MSSMHiggsToolsLilithTest(unittest.TestCase):
 
     def test_lilith_without_higgs_near_125(self):
         res = self.model.calculate(dataclasses.replace(self.model.default_point(), settings=dataclasses.replace(
-            self.model.default_point().settings, loop_library=fs.LoopLibrary.COLLIER,
-            calculate_sm_masses=True)))
+            self.model.default_point().settings, calculate_sm_masses=True)))
         self.assertIsNone(res.lilith())
 
     def test_bad_lilith_database(self):

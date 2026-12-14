@@ -24,12 +24,14 @@ import dataclasses
 import difflib
 import json
 import os
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from . import arrays, slha
 from .errors import BackendError, InputError
+from .loop_library import loop_library
 from .settings import DecaySettings, PhysicalInputs, Settings, SMInputs
 
 SUPPORTED_METADATA_FORMAT = 1
@@ -324,13 +326,21 @@ class Model:
         path = self.directory / f"LesHouches.in.{self.name}"
         if not path.is_file():
             raise BackendError(f"{path} not found")
-        return self.point_from_slha(path.read_text())
+        # (its FlexibleSUSY[31], 0 in all shipped files, isn't a choice of
+        # the user: no warning if another loop library is set)
+        return self._point_from_slha(path.read_text(), warn_loop_library=False)
 
     def point_from_slha(self, text: str) -> Point:
         """Create a point from an SLHA input file (text).
 
         Input parameters that are not in the file get the FlexibleSUSY
-        default, zero, as with run_<M>.x."""
+        default, zero, as with run_<M>.x.  The loop library
+        (FlexibleSUSY[31]) isn't part of a point: it is chosen with
+        set_loop_library() for all calculations, with a warning if the
+        file asks for another one."""
+        return self._point_from_slha(text, warn_loop_library=True)
+
+    def _point_from_slha(self, text: str, warn_loop_library: bool) -> Point:
         data = slha.read(text)
         used = set()
         inputs = {}
@@ -361,6 +371,8 @@ class Model:
             return cls(**values)
 
         settings = settings_from(Settings)
+        if warn_loop_library:
+            self._check_loop_library_entry(data)
         sm_inputs = settings_from(SMInputs)
         physical_inputs = settings_from(PhysicalInputs)
         decay_settings = settings_from(DecaySettings)
@@ -369,6 +381,19 @@ class Model:
         return self.point(inputs, settings=settings, sm_inputs=sm_inputs,
                           physical_inputs=physical_inputs, decay_settings=decay_settings,
                           extra_blocks=extra)
+
+    @staticmethod
+    def _check_loop_library_entry(data: slha.SLHA) -> None:
+        block = data.block(Settings._block)
+        requested = block.get(31) if block is not None else None
+        if requested is None or int(requested) == -1:
+            return
+        current = loop_library()
+        if int(requested) != current:
+            warnings.warn(
+                f"the input asks for loop library {int(requested)} (FlexibleSUSY[31]), but "
+                f"the calculations use {current.name} (choose it with "
+                "flexiblesusy.set_loop_library())", RuntimeWarning, stacklevel=5)
 
     @staticmethod
     def _read_input(data: slha.SLHA, info: ParameterInfo) -> Any:
@@ -387,7 +412,8 @@ class Model:
         return arrays.from_entries(info.shape, entries)
 
     def to_slha_blocks(self, point: Point) -> Dict[str, Dict[slha.Key, slha.Value]]:
-        """SLHA input blocks for a point."""
+        """SLHA input blocks for a point, with the current loop library
+        (loop_library()) in FlexibleSUSY[31]."""
         if point.model != self.name:
             raise InputError(f"point of model {point.model!r} used with model {self.name!r}")
         blocks: Dict[str, Dict[slha.Key, slha.Value]] = {}
@@ -395,6 +421,7 @@ class Model:
             entries = obj.to_slha_entries()
             if entries:
                 blocks[obj._block] = entries
+        blocks.setdefault(Settings._block, {})[31] = float(loop_library())
         for name, value in point.inputs.items():
             info = self._inputs.real[name]
             entries = _check_value(info, value)

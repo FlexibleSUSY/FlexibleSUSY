@@ -35,6 +35,7 @@ from .errors import BackendError, CalculationError, FlexibleSUSYError, InputErro
 from .model import Metadata, Model, Point, find_root
 from .result import (Channel, Decay, Decays, HiggsBoundsResult, HiggsToolsResult, Observables,
                      Result, RunningParameters, SignalResult)
+from .loop_library import loop_library, set_loop_library, using_loop_library
 from .settings import DecaySettings, LoopLibrary, PhysicalInputs, Settings, SMInputs
 
 __all__ = [
@@ -43,4 +44,5 @@ __all__ = [
     "Channel", "Decay", "Decays", "HiggsBoundsResult", "HiggsToolsResult", "Observables",
     "Result", "RunningParameters", "SignalResult",
     "DecaySettings", "LoopLibrary", "PhysicalInputs", "Settings", "SMInputs",
+    "loop_library", "set_loop_library", "using_loop_library",
 ]

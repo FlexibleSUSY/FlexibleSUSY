@@ -26,6 +26,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import warnings
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -174,8 +175,10 @@ class ToyModelTest(unittest.TestCase):
             self.model.point(self.inputs(Internal=1.0))
 
     def test_settings_default_to_flexiblesusy(self):
-        blocks = self.model.to_slha_blocks(self.model.point(self.inputs()))
-        self.assertNotIn("FlexibleSUSY", blocks)
+        with fs.using_loop_library(0):
+            blocks = self.model.to_slha_blocks(self.model.point(self.inputs()))
+        # only the loop library, which is global
+        self.assertEqual(blocks["FlexibleSUSY"], {31: 0.0})
         self.assertNotIn("SMINPUTS", blocks)
 
     def test_decays_enabled_by_default(self):
@@ -188,21 +191,33 @@ class ToyModelTest(unittest.TestCase):
     def test_slha_blocks(self):
         point = self.model.point(
             self.inputs(MuInput=500 + 5j),
-            settings=fs.Settings(loop_library=fs.LoopLibrary.COLLIER, pole_mass_loop_order=2),
+            settings=fs.Settings(pole_mass_loop_order=2),
             sm_inputs=fs.SMInputs(alpha_s_mz=0.118))
-        blocks = self.model.to_slha_blocks(point)
-        self.assertEqual(blocks["FlexibleSUSY"], {31: 1.0, 4: 2.0})
+        with fs.using_loop_library("collier"):
+            blocks = self.model.to_slha_blocks(point)
+        self.assertEqual(blocks["FlexibleSUSY"], {4: 2.0, 31: 1.0})
         self.assertEqual(blocks["SMINPUTS"], {3: 0.118})
         self.assertEqual(blocks["MINPAR"], {3: 10.0, 4: 1.0, 100: 1.0})
         self.assertEqual(blocks["EXTPAR"], {23: 500.0})
         self.assertEqual(blocks["IMEXTPAR"], {23: 5.0})
         self.assertEqual(blocks["MSQ2IN"], {(1, 1): 1e6, (1, 2): 0.0, (2, 1): 0.0, (2, 2): 2e6})
 
+    def test_loop_library_entry_ignored(self):
+        point = self.model.point(self.inputs())
+        with fs.using_loop_library("collier"):
+            text = slha.write(self.model.to_slha_blocks(point))
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                self.model.point_from_slha(text)      # the same library: no warning
+        with self.assertWarnsRegex(RuntimeWarning, "loop library 1 .* SOFTSUSY"):
+            read = self.model.point_from_slha(text)
+        self.assertEqual(read.settings, point.settings)
+
     def test_default_point_roundtrip(self):
         point = self.model.default_point()
         self.assertEqual(point.inputs["TanBeta"], 10.0)
         self.assertEqual(point.inputs["MuInput"], 500 + 5j)
-        self.assertEqual(point.settings.loop_library, 0.0)
+        self.assertFalse(hasattr(point.settings, "loop_library"))
         self.assertEqual(point.sm_inputs.alpha_s_mz, 0.1181)
         self.assertEqual(point.extra_blocks, {"MODSEL": {6: 0.0}})
         blocks = self.model.to_slha_blocks(point)
@@ -304,6 +319,47 @@ class ToyModelTest(unittest.TestCase):
     def test_missing_model(self):
         with self.assertRaisesRegex(fs.BackendError, "available: Toy"):
             fs.Model("NoSuchModel", root=self.root)
+
+
+class LoopLibraryTest(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(fs.set_loop_library, None)
+        env = os.environ.pop("FLEXIBLESUSY_LOOP_LIBRARY", None)
+        if env is not None:
+            self.addCleanup(os.environ.__setitem__, "FLEXIBLESUSY_LOOP_LIBRARY", env)
+
+    def test_default_and_environment(self):
+        self.assertEqual(fs.loop_library(), fs.LoopLibrary.SOFTSUSY)
+        os.environ["FLEXIBLESUSY_LOOP_LIBRARY"] = "2"
+        self.addCleanup(os.environ.pop, "FLEXIBLESUSY_LOOP_LIBRARY", None)
+        self.assertEqual(fs.loop_library(), fs.LoopLibrary.LOOPTOOLS)
+        # an explicit choice wins over the environment variable
+        fs.set_loop_library(fs.LoopLibrary.COLLIER)
+        self.assertEqual(fs.loop_library(), fs.LoopLibrary.COLLIER)
+        fs.set_loop_library(None)
+        os.environ["FLEXIBLESUSY_LOOP_LIBRARY"] = "collier"
+        with self.assertRaisesRegex(fs.InputError, "FLEXIBLESUSY_LOOP_LIBRARY"):
+            fs.loop_library()
+
+    def test_values_and_names(self):
+        for value in (1, "collier", "COLLIER", fs.LoopLibrary.COLLIER, 1.0):
+            fs.set_loop_library(value)
+            self.assertIs(fs.loop_library(), fs.LoopLibrary.COLLIER)
+        for value in (4, -1, "cuba", 1.5j):
+            with self.assertRaisesRegex(fs.InputError, "invalid loop library"):
+                fs.set_loop_library(value)
+        self.assertIs(fs.loop_library(), fs.LoopLibrary.COLLIER)
+
+    def test_context_manager_restores(self):
+        fs.set_loop_library("looptools")
+        with fs.using_loop_library("collier") as lib:
+            self.assertIs(lib, fs.LoopLibrary.COLLIER)
+            self.assertIs(fs.loop_library(), fs.LoopLibrary.COLLIER)
+        self.assertIs(fs.loop_library(), fs.LoopLibrary.LOOPTOOLS)
+        with self.assertRaises(RuntimeError):
+            with fs.using_loop_library(0):
+                raise RuntimeError
+        self.assertIs(fs.loop_library(), fs.LoopLibrary.LOOPTOOLS)
 
 
 class SLHATest(unittest.TestCase):

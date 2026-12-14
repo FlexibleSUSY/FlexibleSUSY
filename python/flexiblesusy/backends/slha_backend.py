@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -28,6 +29,8 @@ from pathlib import Path
 from .. import result as result_module
 from .. import slha
 from ..errors import BackendError, InputError
+from ..loop_library import loop_library
+from ..settings import LoopLibrary
 from . import Backend
 
 
@@ -96,9 +99,26 @@ class SLHABackend(Backend):
                                f"(exit code {proc.returncode})", proc.stderr)
         return text
 
+    def _check_loop_library(self, library):
+        """run_<M>.x would fall back to softsusy with an error message if
+        FlexibleSUSY was configured without the library."""
+        config = self.model.root / "config" / "config.h"
+        macro = {LoopLibrary.COLLIER: "ENABLE_COLLIER", LoopLibrary.LOOPTOOLS: "ENABLE_LOOPTOOLS",
+                 LoopLibrary.FFLITE: "ENABLE_FFLITE"}.get(library)
+        if macro is None or not config.is_file():
+            return
+        if not re.search(rf"^#define {macro}\b", config.read_text(), re.MULTILINE):
+            raise BackendError(f"FlexibleSUSY was configured without the loop library "
+                               f"{library.name} (--with-loop-libraries)")
+
     def calculate(self, point, timeout=None):
+        # all of it is calculated in one run, with the current library
+        # (written to FlexibleSUSY[31] of the input)
+        library = loop_library()
+        self._check_loop_library(library)
         output = self.run(self.input_text(point), timeout=timeout)
-        return result_module.from_slha(output, self.model.metadata, backend=self, state=point)
+        return result_module.from_slha(output, self.model.metadata, backend=self, state=point,
+                                       loop_library=library)
 
     def calculate_decays(self, result):
         """Decays calculated in the same run; this backend can't add them later."""
@@ -106,7 +126,8 @@ class SLHABackend(Backend):
         if point is not None and point.decay_settings.decays_enabled():
             data = result.blocks
             return result_module.Decays([], problems=result_module._info_block(data, "DCINFO", 4),
-                                        warnings=result_module._info_block(data, "DCINFO", 3))
+                                        warnings=result_module._info_block(data, "DCINFO", 3),
+                                        loop_library=result.loop_library)
         raise BackendError(
             "decays were not calculated: with the SLHA backend, enable them before the "
             "calculation (decay_settings=DecaySettings(calculate_decays=True)), or use the "

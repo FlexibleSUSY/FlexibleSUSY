@@ -36,9 +36,10 @@ from typing import Dict, Optional
 
 
 class LoopLibrary(enum.IntEnum):
-    """Loop library, FlexibleSUSY[31].  The loop-induced decays (h -> gamma
-    gamma, g g, Z gamma), and so HiggsTools and Lilith, need COLLIER or
-    LOOPTOOLS; with the others they are skipped."""
+    """Loop library, FlexibleSUSY[31], chosen with set_loop_library() for
+    all calculations.  The loop-induced decays (h -> gamma gamma, g g,
+    Z gamma), and so HiggsTools and Lilith, need COLLIER or LOOPTOOLS;
+    with the others they are skipped."""
 
     SOFTSUSY = 0
     COLLIER = 1
@@ -101,7 +102,7 @@ class Settings(_SLHABlockSettings):
     higgs_3loop_correction_at2_as: Optional[bool] = _entry(28)
     higgs_3loop_correction_at3: Optional[bool] = _entry(29)
     higgs_4loop_correction_at_as3: Optional[bool] = _entry(30)
-    loop_library: Optional[int] = _entry(31)
+    # FlexibleSUSY[31], the loop library, is global: set_loop_library()
     calculate_amm: Optional[float] = _entry(32)
 
 
