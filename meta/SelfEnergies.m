@@ -144,7 +144,8 @@ then).";
 
 CreateEWSBJacobian::usage="Creates the C++ definition of the Jacobian
 of the tree-level EWSB eqs. w.r.t. the EWSB output parameters,
-ewsb_jacobian().  Returns {available, definition}.";
+ewsb_jacobian().  Arguments: all EWSB eqs., the linearly independent
+ones and the EWSB output parameters.  Returns {available, definition}.";
 
 C0EffPot::usage="C0 at zero external momenta for signed squared masses,
 the divided difference of B0 at zero momentum in one argument";
@@ -1093,9 +1094,6 @@ CreateFreezeGoldstoneMasses[] :=
    ShiftDx<parameter>, see set_consistent_shift_direction().
    =================================================================== *)
 
-ConsistentShiftDxSymbol[par_] :=
-    Symbol["SelfEnergies`ShiftDx" <> CConversion`ToValidCSymbolString[par]];
-
 ConsistentShiftMatrixName[field_] :=
     "ShiftM" <> CConversion`ToValidCSymbolString[field];
 
@@ -1105,32 +1103,192 @@ ConsistentShiftMatrixSymbol[field_] :=
 ConsistentShiftMatrixElement[field_, Null, Null] := ConsistentShiftMatrixSymbol[field];
 ConsistentShiftMatrixElement[field_, i_, j_] := ConsistentShiftMatrixSymbol[field][i, j];
 
-(* EWSB output parameters supported by the symbolic shifts: real
-   parameters without explicit indices *)
-ConsistentShiftOutputSupportedQ[par:(_Symbol | _[_Symbol])] :=
-    !MatchQ[par, (Re | Im)[_]] && Parameters`IsRealParameter[par];
-ConsistentShiftOutputSupportedQ[_] := False;
+(* EWSB output parameters
 
-(* derivative of expr along the direction dx of the (real) EWSB output
-   parameters, with the mixing matrices held fixed *)
-ConsistentShiftAlongDirection[expr_, outputs_List] :=
-    Module[{eps, rules, protected, result},
-           (* composite parameters which contain an output but are none,
-              e.g. T[Kappa] for the output Kappa, are kept as they are:
-              the identity rules come first and stop the replacement
-              from descending into them *)
-           protected = Select[Join[Parameters`GetModelParameters[], Parameters`GetExtraParameters[]],
-                              !AtomQ[#] && !MemberQ[outputs, #] && !FreeQ[#, Alternatives @@ outputs]&];
-           rules = Join @@ ({Susyno`LieGroups`conj[#] -> # + eps ConsistentShiftDxSymbol[#],
-                             SARAH`Conj[#] -> # + eps ConsistentShiftDxSymbol[#],
-                             Conjugate[#] -> # + eps ConsistentShiftDxSymbol[#],
-                             Re[#] -> # + eps ConsistentShiftDxSymbol[#],
-                             Im[#] -> 0,
-                             # -> # + eps ConsistentShiftDxSymbol[#]}& /@ outputs);
-           rules = Join[(# -> #)& /@ protected, rules];
-           result = D[expr /. rules, eps] /. eps -> 0;
-           If[!FreeQ[result, Derivative | eps], $Failed, result]
+   Each EWSB output parameter x_i is one real direction dx_i.  It
+   changes a model parameter or a single entry of one (with explicit
+   indices, as in the EWSB eqs. and the mass matrices of FlexibleSUSY,
+   which count from 0), called the base q of the output:
+
+   - q (real q): dq = dx,
+   - Re[q], Im[q] (complex q): dq = dx_Re + I dx_Im,
+   - q (complex q): the EWSB solution fixes the modulus at fixed phase,
+     q = phase |q| (free phase), so dq = q/|q| dx.
+
+   The direction is stored in the members ShiftDx<output> of the Landau
+   gauge class. *)
+
+ConsistentShiftOutputBase[(Re | Im)[q_]] := q;
+ConsistentShiftOutputBase[q_] := q;
+
+(* parameter of a base: the parameter itself or the head of an entry *)
+ConsistentShiftBaseParameter[(p:(_Symbol | _[_Symbol]))[__Integer]] := p;
+ConsistentShiftBaseParameter[p_] := p;
+
+ConsistentShiftEntryQ[(_Symbol | _[_Symbol])[__Integer]] := True;
+ConsistentShiftEntryQ[_] := False;
+
+ConsistentShiftBaseQ[q_] :=
+    MatchQ[q, (_Symbol | _[_Symbol]) | (_Symbol | _[_Symbol])[__Integer]] &&
+    Parameters`IsModelParameter[ConsistentShiftBaseParameter[q]];
+
+ConsistentShiftRealBaseQ[q_] := Parameters`IsRealParameter[ConsistentShiftBaseParameter[q]];
+
+ConsistentShiftOutputType[Re[q_]] := If[ConsistentShiftRealBaseQ[q], "Real", "Re"];
+ConsistentShiftOutputType[Im[q_]] := If[ConsistentShiftRealBaseQ[q], $Failed, "Im"];
+ConsistentShiftOutputType[q_]     := If[ConsistentShiftRealBaseQ[q], "Real", "Modulus"];
+
+ConsistentShiftOutputSupportedQ[o_] :=
+    ConsistentShiftBaseQ[ConsistentShiftOutputBase[o]] && ConsistentShiftOutputType[o] =!= $Failed;
+
+ConsistentShiftDxName[(h:(Re | Im))[q_]] := ToString[h] <> ConsistentShiftDxName[q];
+ConsistentShiftDxName[q:(_Symbol | _[_Symbol])[idx__Integer]] :=
+    CConversion`ToValidCSymbolString[ConsistentShiftBaseParameter[q]] <> StringJoin[("Idx" <> ToString[#])& /@ {idx}];
+ConsistentShiftDxName[q_] := CConversion`ToValidCSymbolString[q];
+
+ConsistentShiftDxSymbol[o_] := Symbol["SelfEnergies`ShiftDx" <> ConsistentShiftDxName[o]];
+
+(* entry q of an indexed parameter with its literal indices counted
+   from indexOffset (the indices of the outputs count from 0) *)
+ConsistentShiftEntry[q_, indexOffset_Integer] :=
+    If[ConsistentShiftEntryQ[q] && indexOffset =!= 0,
+       ConsistentShiftBaseParameter[q] @@ (List @@ q + indexOffset), q];
+
+(* change of each base along the direction: association with the base
+   (indices from 0), the base with indices from indexOffset ("Entry"),
+   whether it is real, and the changes of q, conj[q], Re[q] and Im[q] *)
+ConsistentShiftBaseDirections[outputs_List, indexOffset_Integer] :=
+    Module[{bases = DeleteDuplicates[ConsistentShiftOutputBase /@ outputs]},
+           Function[q,
+               Module[{os = Select[outputs, ConsistentShiftOutputBase[#] === q&], dRe = 0, dIm = 0, dMod = 0,
+                       e = ConsistentShiftEntry[q, indexOffset]},
+                      Do[Switch[ConsistentShiftOutputType[o],
+                                "Real" | "Re", dRe += ConsistentShiftDxSymbol[o],
+                                "Im",          dIm += ConsistentShiftDxSymbol[o],
+                                "Modulus",     dMod += ConsistentShiftDxSymbol[o]], {o, os}];
+                      If[ConsistentShiftRealBaseQ[q],
+                         <|"Base" -> q, "Entry" -> e, "Real" -> True, "D" -> dRe, "DConj" -> dRe, "DRe" -> dRe, "DIm" -> 0|>,
+                         <|"Base" -> q, "Entry" -> e, "Real" -> False,
+                           "D"     -> dRe + I dIm + e/Abs[e] dMod,
+                           "DConj" -> dRe - I dIm + Susyno`LieGroups`conj[e]/Abs[e] dMod,
+                           "DRe"   -> dRe + Re[e]/Abs[e] dMod,
+                           "DIm"   -> dIm + Im[e]/Abs[e] dMod|>]
+                     ]
+           ] /@ bases
           ];
+
+(* replacement rules q -> q + eps dq for the base q of one direction;
+   the conjugate, real and imaginary parts are replaced as a whole *)
+ConsistentShiftBaseRules[q_, dir_Association, eps_] :=
+    If[dir["Real"],
+       {Susyno`LieGroups`conj[q] -> q + eps dir["D"],
+        SARAH`Conj[q] -> q + eps dir["D"],
+        Conjugate[q] -> q + eps dir["D"],
+        Re[q] -> q + eps dir["D"],
+        Im[q] -> 0,
+        q -> q + eps dir["D"]},
+       {Susyno`LieGroups`conj[q] -> Susyno`LieGroups`conj[q] + eps dir["DConj"],
+        SARAH`Conj[q] -> Susyno`LieGroups`conj[q] + eps dir["DConj"],
+        Conjugate[q] -> Susyno`LieGroups`conj[q] + eps dir["DConj"],
+        Re[q] -> Re[q] + eps dir["DRe"],
+        Im[q] -> Im[q] + eps dir["DIm"],
+        q -> q + eps dir["D"]}
+      ];
+
+(* rules for the entries p[i,...] of the indexed parameter p with a
+   symbolic index (vertices, whose literal indices count from 1): the
+   change is sum_k Delta[i, k] dq_k over the entries k of the outputs
+   (indices from 1) *)
+ConsistentShiftSymbolicIndexRules[p_, dirs_List, eps_] :=
+    Module[{entries = Select[dirs, ConsistentShiftBaseParameter[#["Base"]] === p&], delta, sym},
+           delta[idx_List, dir_] := Times @@ MapThread[SARAH`Delta, {idx, List @@ dir["Entry"]}];
+           sym[key_, idx_List] := Plus @@ (delta[idx, #] #[key]& /@ entries);
+           {Susyno`LieGroups`conj[p[i__]] /; !VectorQ[{i}, IntegerQ] :>
+                Susyno`LieGroups`conj[p[i]] + eps sym["DConj", {i}],
+            SARAH`Conj[p[i__]] /; !VectorQ[{i}, IntegerQ] :>
+                Susyno`LieGroups`conj[p[i]] + eps sym["DConj", {i}],
+            Conjugate[p[i__]] /; !VectorQ[{i}, IntegerQ] :>
+                Susyno`LieGroups`conj[p[i]] + eps sym["DConj", {i}],
+            Re[p[i__]] /; !VectorQ[{i}, IntegerQ] :> Re[p[i]] + eps sym["DRe", {i}],
+            Im[p[i__]] /; !VectorQ[{i}, IntegerQ] :> Im[p[i]] + eps sym["DIm", {i}],
+            p[i__] /; !VectorQ[{i}, IntegerQ] :> p[i] + eps sym["D", {i}]}
+          ];
+
+(* derivative d/deps of expr at eps = 0 for real eps; conj, Re and Im
+   are real-linear, the modulus and argument are differentiated
+   explicitly, and the sign is piecewise constant.  Unsupported
+   dependencies give ConsistentShiftUnsupported[...]. *)
+ConsistentShiftD[expr_, eps_Symbol] :=
+    Module[{d, at0},
+           at0[x_] := x /. eps -> 0;
+           (* the rules are tried in this order *)
+           d[x_] := Replace[x, {
+               y_List :> d /@ y,
+               y_ /; FreeQ[y, eps] :> 0,
+               y_ /; y === eps :> 1,
+               y_Plus :> d /@ y,
+               y_Times :> With[{f = List @@ y},
+                               Sum[d[f[[k]]] (Times @@ at0[Delete[f, k]]), {k, Length[f]}]],
+               Power[b_, n_ /; FreeQ[n, eps]] :> n at0[b]^(n - 1) d[b],
+               Power[b_, n_] :> at0[b]^at0[n] (d[n] Log[at0[b]] + at0[n] d[b]/at0[b]),
+               (h:(Susyno`LieGroups`conj | SARAH`Conj | Re | Im))[z_] :> h[d[z]],
+               Conjugate[z_] :> Susyno`LieGroups`conj[d[z]],
+               Abs[z_] :> Re[Susyno`LieGroups`conj[at0[z]] d[z]]/Abs[at0[z]],
+               Arg[z_] :> Im[Susyno`LieGroups`conj[at0[z]] d[z]]/Abs[at0[z]]^2,
+               Sign[_] :> 0,
+               SARAH`sum[j_, a_, b_, z_] :> SARAH`sum[j, a, b, d[z]],
+               (* holomorphic functions of one argument (Log, Sin, ...) *)
+               (f_Symbol)[z_] :> Derivative[1][f][at0[z]] d[z],
+               y_ :> ConsistentShiftUnsupported[y]
+           }];
+           d[expr]
+          ];
+
+(* Derivative of expr along the direction dx of the EWSB output
+   parameters, with the mixing matrices held fixed.  The explicit
+   indices of expr count from indexOffset: 0 in the EWSB eqs. and mass
+   matrices, 1 in the vertices (SARAH convention, also with symbolic
+   indices in SARAH sums or of external fields).  Returns $Failed if the
+   derivative cannot be taken. *)
+ConsistentShiftAlongDirection[expr_, outputs_List, indexOffset_Integer:0] :=
+    Module[{eps, dirs, rules, protected, result, bases, indexed, prepared = expr},
+           dirs = ConsistentShiftBaseDirections[outputs, indexOffset];
+           bases = #["Base"]& /@ dirs;
+           indexed = DeleteDuplicates[ConsistentShiftBaseParameter /@ Select[bases, ConsistentShiftEntryQ]];
+           (* composite parameters which contain a base but are none,
+              e.g. T[Kappa] for the output Kappa or B[Mu] for Mu, are
+              kept as they are: the identity rules come first and stop
+              the replacement from descending into them *)
+           protected = Select[Join[Parameters`GetModelParameters[], Parameters`GetExtraParameters[]],
+                              !AtomQ[#] && !MemberQ[bases, #] && !MemberQ[indexed, #] &&
+                              !FreeQ[#, Alternatives @@ Join[Select[bases, !ConsistentShiftEntryQ[#]&], indexed]]&];
+           If[indexed =!= {},
+              (* SARAH sums over the indexed parameters are expanded, so
+                 that their entries carry literal indices *)
+              prepared = prepared //. SARAH`sum[j_, a_Integer, b_Integer, x_] /; !FreeQ[x, Alternatives @@ indexed] :>
+                                       Sum[x, {j, a, b}];
+              (* an indexed parameter used as a whole (without indices)
+                 or, in the EWSB eqs. and mass matrices, with symbolic
+                 indices is not supported *)
+              If[!FreeQ[prepared /. (Alternatives @@ protected) -> 0 /. (Alternatives @@ indexed)[__] -> 0,
+                        Alternatives @@ indexed] ||
+                 (indexOffset === 0 && !FreeQ[prepared, (Alternatives @@ indexed)[i__] /; !VectorQ[{i}, IntegerQ]]),
+                 Return[$Failed]];
+             ];
+           rules = Join @@ (ConsistentShiftBaseRules[#["Entry"], #, eps]& /@ dirs);
+           If[indexOffset =!= 0,
+              rules = Join[rules, Join @@ (ConsistentShiftSymbolicIndexRules[#, dirs, eps]& /@ indexed)]];
+           rules = Join[(# -> #)& /@ protected, rules];
+           result = ConsistentShiftD[prepared /. rules, eps];
+           If[!FreeQ[result, Derivative | eps | ConsistentShiftUnsupported], $Failed, result]
+          ];
+
+(* pattern of the parameters on which an expression depends through
+   the EWSB output parameters *)
+ConsistentShiftDependencePattern[outputs_List] :=
+    Alternatives @@ DeleteDuplicates[
+        (If[ConsistentShiftEntryQ[#], ConsistentShiftBaseParameter[#], #]&) /@
+        (ConsistentShiftOutputBase /@ outputs)];
 
 ConsistentShiftDerivativeCp[SARAH`Cp[args__][l_]] := SARAH`Cp[SelfEnergies`ConsistentShiftDerivative, args][l];
 ConsistentShiftDerivativeCp[SARAH`Cp[args__]] := SARAH`Cp[SelfEnergies`ConsistentShiftDerivative, args];
@@ -1588,12 +1746,16 @@ CreateConsistentShiftFunctions[nPointFunctions_List, vertexRules_List, higgsAndI
             relevant, relevantVertexRules, dependentRules, dependentCps, derivVertexFunctions,
             vertexFunctionNames, shiftedMatrices = {}, shifted, nPF, shiftNPFs = {}, mm, field, mixing, dim,
             dmm, prototypes = "", definitions = "", members = "", setDirection = "", proto, def, code,
-            goldstones, fillTadpoles, seHiggs, sePseudo, i},
+            goldstones, fillTadpoles, seHiggs, sePseudo, i, dependence},
            If[FlexibleSUSY`UseHiggs2Loop =!= True,
               Return[ConsistentShiftsUnavailable["no auto-generated 2-loop Higgs mass corrections"]]];
            If[!(And @@ (ConsistentShiftOutputSupportedQ /@ outputs)),
               Return[ConsistentShiftsUnavailable["EWSB output parameters " <> ToString[InputForm[outputs]] <>
-                                                 " (only real parameters are supported)"]]];
+                                                 " (model parameters, their entries, or their real or imaginary parts are supported)"]]];
+           (* with EWSB substitutions, the outputs change other parameters *)
+           If[FlexibleSUSY`EWSBSubstitutions =!= {},
+              Return[ConsistentShiftsUnavailable["EWSB substitutions"]]];
+           dependence = ConsistentShiftDependencePattern[outputs];
            relevant = Select[nPointFunctions,
                              (Head[#] === SelfEnergies`Tadpole && EffPotFieldMatchQ[GetField[#], higgs]) ||
                              (Head[#] === SelfEnergies`FSSelfEnergy && EffPotFieldMatchQ[GetField[#], higgs]) ||
@@ -1601,8 +1763,9 @@ CreateConsistentShiftFunctions[nPointFunctions_List, vertexRules_List, higgsAndI
            relevant = ToEffPotNPointFunction /@ relevant;
            relevantVertexRules = Cases[vertexRules, r:(Rule[a_,b_] /; !FreeQ[relevant,a]) :> r];
            (* explicit derivatives of the couplings which depend on the EWSB output parameters *)
-           dependentRules = Select[relevantVertexRules, !FreeQ[#[[2]], Alternatives @@ outputs]&];
-           dependentRules = (ConsistentShiftDerivativeCp[#[[1]]] -> ConsistentShiftAlongDirection[#[[2]], outputs])& /@ dependentRules;
+           dependentRules = Select[relevantVertexRules, !FreeQ[#[[2]], dependence]&];
+           (* the vertices have SARAH's indices, counted from 1 *)
+           dependentRules = (ConsistentShiftDerivativeCp[#[[1]]] -> ConsistentShiftAlongDirection[#[[2]], outputs, 1])& /@ dependentRules;
            If[MemberQ[dependentRules[[All,2]], $Failed],
               Return[ConsistentShiftsUnavailable["derivative of a coupling"]]];
            dependentRules = Select[dependentRules, #[[2]] =!= 0&];
@@ -1612,9 +1775,10 @@ CreateConsistentShiftFunctions[nPointFunctions_List, vertexRules_List, higgsAndI
                mm = TreeMasses`GetMassMatrix[massMatrices[[i]]];
                field = TreeMasses`GetMassEigenstate[massMatrices[[i]]];
                mixing = TreeMasses`GetMixingMatrixSymbol[massMatrices[[i]]];
-               If[!(TreeMasses`IsScalar[field] || TreeMasses`IsFermion[field]) || FreeQ[mm, Alternatives @@ outputs],
+               If[!(TreeMasses`IsScalar[field] || TreeMasses`IsFermion[field]) || FreeQ[mm, dependence],
                   Continue[]];
-               dmm = ConsistentShiftAlongDirection[mm, outputs];
+               (* the mass matrices have indices counted from 0 *)
+               dmm = ConsistentShiftAlongDirection[mm, outputs, 0];
                If[dmm === $Failed, Return[ConsistentShiftsUnavailable["derivative of the mass matrix of " <> ToString[field]], Module]];
                If[Union[Flatten[{dmm}] /. 0. -> 0] === {0}, Continue[]];
                dim = TreeMasses`GetDimension[field];
@@ -1683,28 +1847,54 @@ RenameToShift[str_String] :=
 (* Jacobian of the tree-level EWSB eqs. w.r.t. the EWSB output
    parameters, J(i,j) = d eq_i / d x_j, which gives the direction of
    the 2-loop shifts, dx = J^-1 t (the tree-level EWSB eqs. with loop
-   tadpoles t read eq(x) = t) *)
-CreateEWSBJacobian[ewsbEquations_List, outputs_List] :=
-    Module[{n = Length[ewsbEquations], eqs, body = "", i, j, d, type, dxs},
-           If[n =!= Length[outputs] || n == 0 ||
-              !(And @@ (ConsistentShiftOutputSupportedQ /@ outputs)),
-              Return[{False, "Eigen::Matrix<double," <> ToString[n] <> "," <> ToString[n] <>
-                             "> CLASSNAME::ewsb_jacobian() const\n{\n   return Eigen::Matrix<double," <>
-                             ToString[n] <> "," <> ToString[n] <> ">::Zero();\n}\n"}]];
-           eqs = ewsbEquations /. FlexibleSUSY`tadpole[_] -> 0;
+   tadpoles t read eq(x) = t).
+
+   If there are fewer outputs than EWSB eqs. (e.g. the CP-odd eqs. of
+   CP-violating models, of which one is linearly dependent), the rows
+   of the linearly independent eqs., which the tree-level EWSB solution
+   solves, contain the derivatives w.r.t. the outputs (columns 0 to
+   number of outputs - 1), and each row of a linearly dependent eq. a 1
+   in one of the remaining columns.  Then dx = J^-1 t contains the
+   change of the outputs from the independent eqs. and in the remaining
+   entries the tadpoles of the dependent ones (not used).
+
+   ewsbEquations: all EWSB eqs. (with tadpole[i], i counted from 1),
+   independentEquations: the linearly independent ones, outputs: the
+   EWSB output parameters (indices counted from 0) *)
+CreateEWSBJacobian[ewsbEquations_List, independentEquations_List, outputs_List] :=
+    Module[{n = Length[ewsbEquations], nOut = Length[outputs], eqs, body = "", i, j, d, type,
+            dxs, rows, dependentRows, unavailable, entry},
            type = "Eigen::Matrix<double," <> ToString[n] <> "," <> ToString[n] <> ">";
+           unavailable = {False, type <> " CLASSNAME::ewsb_jacobian() const\n{\n   return " <> type <> "::Zero();\n}\n"};
+           (* row of each independent eq.: index of its tadpole *)
+           rows = Cases[#, FlexibleSUSY`tadpole[k_Integer] :> k - 1, {0, Infinity}]& /@ independentEquations;
+           If[n == 0 || nOut =!= Length[independentEquations] || !MatchQ[rows, {{_Integer}..}] ||
+              FlexibleSUSY`EWSBSubstitutions =!= {} ||
+              !(And @@ (ConsistentShiftOutputSupportedQ /@ outputs)),
+              Return[unavailable]];
+           rows = Flatten[rows];
+           dependentRows = Complement[Range[0, n - 1], rows];
+           If[!DuplicateFreeQ[rows] || Length[dependentRows] =!= n - nOut || Max[rows] >= n,
+              Return[unavailable]];
+           eqs = independentEquations /. FlexibleSUSY`tadpole[_] -> 0;
            dxs = ConsistentShiftDxSymbol /@ outputs;
-           For[i = 1, i <= n, i++,
-               d = ConsistentShiftAlongDirection[eqs[[i]], outputs];
-               If[d === $Failed,
-                  Return[{False, type <> " CLASSNAME::ewsb_jacobian() const\n{\n   return " <> type <> "::Zero();\n}\n"}, Module]];
-               For[j = 1, j <= n, j++,
-                   body = body <> "jac(" <> ToString[i-1] <> "," <> ToString[j-1] <> ") = " <>
-                          CConversion`CastTo[CConversion`RValueToCFormString[
-                              D[d, dxs[[j]]] /. Thread[dxs -> 0]],
-                              CConversion`ScalarType[CConversion`realScalarCType]] <> ";\n";
+           For[i = 1, i <= nOut, i++,
+               (* the EWSB eqs. have indices counted from 0 *)
+               d = ConsistentShiftAlongDirection[eqs[[i]], outputs, 0];
+               If[d === $Failed, Return[unavailable, Module]];
+               For[j = 1, j <= nOut, j++,
+                   (* the derivative is real-linear in the directions *)
+                   entry = d /. Thread[dxs -> UnitVector[nOut, j]];
+                   If[entry =!= 0,
+                      body = body <> "jac(" <> ToString[rows[[i]]] <> "," <> ToString[j-1] <> ") = " <>
+                             CConversion`CastTo[CConversion`RValueToCFormString[entry],
+                                 CConversion`ScalarType[CConversion`realScalarCType]] <> ";\n"];
                   ];
               ];
+           If[dependentRows =!= {},
+              body = body <> "\n// linearly dependent EWSB eqs.\n" <>
+                     StringJoin[MapIndexed[("jac(" <> ToString[#1] <> "," <> ToString[nOut + First[#2] - 1] <> ") = 1.;\n")&,
+                                           dependentRows]]];
            {True,
             type <> " CLASSNAME::ewsb_jacobian() const\n{\n" <>
             IndentText[WrapLines[

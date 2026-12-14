@@ -400,8 +400,10 @@ CLASSNAME::Consistent_EWSB_shifts CLASSNAME::calculate_consistent_ewsb_shifts() 
 /**
  * Calculates the 2-loop shifts symbolically: the direction of the
  * change of the EWSB output parameters is dx = J^-1 t_1l, with J the
- * Jacobian of the tree-level EWSB eqs. (full gauge couplings) and t_1l
- * the 1-loop tadpoles in the gaugeless limit, and the shifts are the
+ * Jacobian of the tree-level EWSB eqs. (full gauge couplings; with
+ * fewer outputs than eqs., of the linearly independent ones, which the
+ * tree-level solution solves) and t_1l the 1-loop tadpoles in the
+ * gaugeless limit, and the shifts are the
  * generated derivatives of the 1-loop functions along dx (explicit
  * dependence of the couplings plus mass insertions on the internal
  * lines, see SelfEnergies`CreateConsistentShiftFunctions).  They equal

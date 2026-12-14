@@ -45,8 +45,12 @@ New features
   lines, with a new zero-momentum function ``C0``), with a numerical
   derivative as fallback.  They include the dependence of all masses,
   mixings and couplings on the EWSB output parameters, so that any set
-  of real EWSB output parameters is supported (e.g.
-  :math:`\{\mu, B\mu\}` in the MSSM).
+  of EWSB output parameters with an analytic tree-level solution is
+  supported: real parameters (e.g. :math:`\{\mu, B\mu\}` in the MSSM),
+  single entries of vectors or matrices (e.g. ``mlHd2[i]`` in the
+  munuSSM), real or imaginary parts of complex parameters (e.g.
+  ``Im[B[\[Mu]]]`` in the CP-violating MSSM), and complex parameters
+  with a fixed phase (e.g. :math:`\mu` in the CMSSMCPV).
 
 * ``configure`` stops each Mathematica kernel it starts (to check
   Mathematica, SARAH, FeynArts, FormCalc and the model files) after

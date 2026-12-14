@@ -137,7 +137,7 @@ public:
    Consistent_EWSB_shifts calculate_consistent_ewsb_shifts_symbolically() const;
    /// 2-loop shifts from a numerical derivative (reference and fallback)
    Consistent_EWSB_shifts calculate_consistent_ewsb_shifts_numerically() const;
-   /// Jacobian of the tree-level EWSB eqs. w.r.t. the EWSB output parameters
+   /// Jacobian of the tree-level EWSB eqs. w.r.t. the EWSB output parameters (rows of linearly dependent eqs. padded, see SelfEnergies`CreateEWSBJacobian)
    Eigen::Matrix<double,@numberOfEWSBEquations@,@numberOfEWSBEquations@> ewsb_jacobian() const;
    /// shifts used in the last pole mass calculation (nullptr if not solved consistently)
    const Consistent_EWSB_shifts* get_consistent_ewsb_shifts() const;

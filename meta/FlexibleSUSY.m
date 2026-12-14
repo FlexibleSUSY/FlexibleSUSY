@@ -2006,7 +2006,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
            tadpoleEqFunctions  = EWSB`CreateEWSBEqFunction[SARAH`HiggsBoson, ewsbEquationsTreeLevel];
            (* Jacobian of the tree-level EWSB eqs. for the direction of the
               symbolic 2-loop shifts of the consistent EWSB solution *)
-           ewsbJacobian = SelfEnergies`CreateEWSBJacobian[ewsbEquations, parametersFixedByEWSB];
+           ewsbJacobian = SelfEnergies`CreateEWSBJacobian[ewsbEquations, independentEwsbEquations, parametersFixedByEWSB];
            higgsToEWSBEqAssociation     = CreateHiggsToEWSBEqAssociation[];
            calculateTreeLevelTadpoles   = EWSB`FillArrayWithEWSBEqs[SARAH`HiggsBoson, "tadpole"];
            calculateOneLoopTadpoles     = SelfEnergies`FillArrayWithLoopTadpoles[1, higgsToEWSBEqAssociation, "tadpole", "-"];

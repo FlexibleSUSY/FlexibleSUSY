@@ -671,9 +671,12 @@ corrections (``UseHiggs2Loop = True``):
   self-energies along the 1-loop shift of the EWSB output parameters.
   The derivatives are generated symbolically: the explicit dependence of
   the couplings plus mass insertions on the internal lines, which
-  account for the change of the masses and mixing matrices.  If the
-  symbolic derivatives cannot be generated (e.g. for complex EWSB
-  output parameters), a numerical derivative is used.  Thus, the shifts
+  account for the change of the masses and mixing matrices.  The EWSB
+  output parameters can be real parameters, single entries of vectors
+  or matrices, real or imaginary parts of complex parameters, or
+  complex parameters with a fixed phase.  If the symbolic derivatives
+  cannot be generated (the code generation reports why, e.g. for EWSB
+  substitutions), a numerical derivative is used.  Thus, the shifts
   include the dependence of all masses and couplings on the EWSB output
   parameters, also for output parameters which appear in couplings or
   fermion masses (e.g. :math:`\mu` in the MSSM).  The EWSB equations

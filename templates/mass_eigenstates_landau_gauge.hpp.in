@@ -98,7 +98,7 @@ public:
 
    /// true if the shifts are available symbolically (otherwise they are calculated numerically)
    static constexpr bool consistent_shifts_symbolic = @consistentShiftsSymbolic@;
-   /// sets the direction dx (ordered as the EWSB output parameters) and the shift matrices
+   /// sets the direction dx (ordered as the EWSB output parameters; entries beyond their number are not used) and the shift matrices
    void set_consistent_shift_direction(const Eigen::Array<double,number_of_ewsb_equations,1>& dx);
    /// shifts of the 1-loop tadpoles, ordered as the EWSB eqs.
    Eigen::Array<double,number_of_ewsb_equations,1> tadpoles_1loop_shift() const;
