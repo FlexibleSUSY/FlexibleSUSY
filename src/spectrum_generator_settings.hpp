@@ -98,12 +98,36 @@ private:
 
 std::ostream& operator<<(std::ostream&, const Spectrum_generator_settings&);
 
+/**
+ * @brief Loop orders of the Higgs self-energies and tadpoles of a model
+ *
+ * Index L of the arrays is the loop order (index 0 is unused).  The
+ * default describes a model with all orders up to max_loop_order and
+ * separate tadpoles.
+ */
+struct Higgs_loop_orders {
+   static constexpr int max_loop_order = 4;
+   using Orders = std::array<bool, max_loop_order + 1>;
+
+   /// highest loop order of the tadpoles in the EWSB conditions
+   int max_tadpole_order{max_loop_order};
+   /// self_energy[L]: the L-loop Higgs self-energy is available
+   Orders self_energy{{true, true, true, true, true}};
+   /// contains_tadpoles[L]: the L-loop Higgs mass correction contains the
+   /// L-loop tadpoles (e.g. the SM 2-, 3- and 4-loop corrections), so it
+   /// needs no tadpoles in the EWSB conditions
+   Orders contains_tadpoles{};
+};
+
 /// returns warnings about inconsistent combinations of settings
 std::vector<std::string>
-get_inconsistency_warnings(const Spectrum_generator_settings&);
+get_inconsistency_warnings(const Spectrum_generator_settings&,
+                           const Higgs_loop_orders& = Higgs_loop_orders{});
 
 /// prints each warning of get_inconsistency_warnings() once per process
-void warn_about_inconsistent_settings(const Spectrum_generator_settings&);
+void warn_about_inconsistent_settings(
+   const Spectrum_generator_settings&,
+   const Higgs_loop_orders& = Higgs_loop_orders{});
 
 } // namespace flexiblesusy
 

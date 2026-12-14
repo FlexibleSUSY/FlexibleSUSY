@@ -66,7 +66,23 @@ remove_mixing_and_input_blocks() {
         | $awk_cmd -f "$remove_block" -v block=EXTPAR \
         | $awk_cmd -f "$remove_block" -v block=SPINFO \
         | $awk_cmd -f "$remove_block" -v block=MODSEL \
-        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY
+        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY \
+        | $awk_cmd -f "$remove_block" -v block=UULMIX \
+        | $awk_cmd -f "$remove_block" -v block=UDLMIX \
+        | $awk_cmd -f "$remove_block" -v block=UURMIX \
+        | $awk_cmd -f "$remove_block" -v block=UDRMIX \
+        | $awk_cmd -f "$remove_block" -v block=UELMIX \
+        | $awk_cmd -f "$remove_block" -v block=UERMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUULMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUDLMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUURMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUDRMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUELMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUERMIX \
+        | $awk_cmd -f "$remove_block" -v block=FlexibleDecay \
+        | $awk_cmd -f "$remove_block" -v block=EFFHIGGSCOUPLINGS \
+        | $awk_cmd -f "$remove_block" -v block=DCINFO \
+        | $awk_cmd -f "$remove_block" -v block=DECAY
 }
 
 remove_extra_blocks() {

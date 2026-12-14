@@ -39,6 +39,7 @@ Create `sarah/<SARAHModel>/` with the three files. The model name must not clash
 - `<SARAHModel>.m`: gauge groups, `FermionFields`/`ScalarFields` (non-SUSY) or `SuperFields` (SUSY), `RealScalars`, the Lagrangian (`LagNoHC`, `LagHC`) or `SuperPotential`, `NameOfStates = {GaugeES, EWSB}`, `DEFINITION[EWSB][GaugeSector]`, `[VEVs]`, `[MatterSector]`, `[DiracSpinors]`, and `Global` for discrete and global symmetries.
 - `parameters.m`: a description for each new parameter, `LesHouches` block names, `Real -> True` where appropriate, and `DependenceSPheno`/`DependenceNum` for derived quantities. A derived mixing angle needs a **signed** expression (see `CLAUDE.md`, "Mixing angles derived from mixing matrices lose their sign").
 - `particles.m`: a description and `PDG` codes for each new mass eigenstate. Physical fields need **unique** PDG codes; Goldstone bosons and ghosts get 0. Use the codes of the closest existing model where the particles are the same.
+- `particles.m`: give charged mass eigenstates `ElectricCharge -> q` in `ParticleDefinitions[EWSB]` when SARAH can't be trusted to guess it, at least for the charged Goldstone of a doublet with Y = 1/2 (`Hp`, as in SARAH's `Models/SM/particles.m`): without it SARAH assigns -1, and the charges decide which vertices count as charge violating and which unitarity channels exist. The code generation warns when a Goldstone's charge differs from its vector boson's (`TreeMasses`CheckGoldstoneCharges`).
 
 Conventions to keep, so that FlexibleSUSY recognizes the SM parts:
 
