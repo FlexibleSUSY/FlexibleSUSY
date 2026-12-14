@@ -258,8 +258,7 @@ they are enabled in the point (``Settings.calculate_observables``,
 ``DecaySettings.calculate_decays``), as ``run_<model>.x`` does.  The
 decays are enabled by default (``FlexibleDecay[0] = 1``): to calculate
 them only on demand with the ``compiled`` backend, set
-``DecaySettings(calculate_decays=False)``.  Without Collier or LoopTools
-they are skipped with a warning.  Problems
+``DecaySettings(calculate_decays=False)``.  Problems
 of the calculation (no convergence, tachyons, ...) don't raise an
 exception: ``res.ok`` is ``False`` and ``res.problems`` lists them.  With
 ``raise_on_problems=True``, ``calculate`` raises ``fs.CalculationError``
@@ -337,8 +336,16 @@ found by name and 0-based index, or by PDG code:
 The channels are those of the SLHA output: channels with a branching
 ratio below ``DecaySettings.min_br_to_print`` (default 1e-5) are left
 out; set it to 0 to get all.  Decays need SM and BSM pole masses
-(``Settings.calculate_sm_masses``) and Collier or LoopTools as loop
-library.
+(``Settings.calculate_sm_masses``; set automatically when the decays are
+enabled in the point).
+
+The loop-induced decays (h → γγ, h → gg, h → Zγ) need Collier or
+LoopTools as loop library.  With softsusy or fflite, as in the shipped
+SLHA inputs (``FlexibleSUSY[31] = 0``), they are skipped, as with
+``run_<model>.x``: the other decays are calculated, ``dec.warnings``
+says that the loop-induced ones are missing, and the total widths lack
+them.  HiggsTools and Lilith, which need them, raise ``fs.BackendError``
+then.
 
 HiggsTools and Lilith
 `````````````````````

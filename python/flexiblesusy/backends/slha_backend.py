@@ -103,7 +103,7 @@ class SLHABackend(Backend):
     def calculate_decays(self, result):
         """Decays calculated in the same run; this backend can't add them later."""
         point = result._state
-        if point is not None and point.decay_settings.calculate_decays:
+        if point is not None and point.decay_settings.decays_enabled():
             data = result.blocks
             return result_module.Decays([], problems=result_module._info_block(data, "DCINFO", 4),
                                         warnings=result_module._info_block(data, "DCINFO", 3))

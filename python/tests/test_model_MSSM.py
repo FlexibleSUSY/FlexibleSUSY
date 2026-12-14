@@ -203,7 +203,7 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
     def test_slha_is_current_output(self):
         point = self.model.updated(
             self.point, settings=dataclasses.replace(self.point.settings, calculate_sm_masses=True),
-            decay_settings=fs.DecaySettings())
+            decay_settings=fs.DecaySettings(calculate_decays=False))
         res = self.model.calculate(point)
         # the output has empty decay blocks before the decays are calculated
         self.assertFalse(any(d.channels for d in res.blocks.decays.values()))
@@ -247,7 +247,7 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         point = self.model.updated(
             self.point,
             settings=dataclasses.replace(self.point.settings, calculate_sm_masses=True),
-            decay_settings=fs.DecaySettings(min_br_to_print=0))
+            decay_settings=fs.DecaySettings(calculate_decays=False, min_br_to_print=0))
         res = self.model.calculate(point)
         self.assertIsNone(res._decays)
         decays = res.decays()
@@ -266,32 +266,40 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         point = self.model.updated(
             self.point,
             settings=dataclasses.replace(self.point.settings, calculate_sm_masses=False),
-            decay_settings=fs.DecaySettings())
+            decay_settings=fs.DecaySettings(calculate_decays=False))
         with self.assertRaisesRegex(fs.BackendError, "SM and BSM pole masses"):
             self.model.calculate(point).decays()
 
-    def test_requested_decays_need_loop_library(self):
-        # run in a subprocess: the loop library is fixed per process
-        import subprocess
-        code = ("import warnings, sys; sys.path.insert(0, %r)\n"
+    def test_decays_without_loop_library(self):
+        # as run_MSSM.x since #937: without Collier or LoopTools only the
+        # loop-induced decays are skipped (and HiggsTools and Lilith, which
+        # need them).  In a subprocess: the loop library is fixed per process.
+        code = ("import dataclasses, os, sys, tempfile; sys.path.insert(0, %r)\n"
                 "import flexiblesusy as fs\n"
                 "m = fs.Model('MSSM', root=%r, backend='compiled')\n"
                 "p = m.default_point()\n"
-                "import dataclasses\n"
                 "p = m.updated(p, settings=dataclasses.replace(p.settings, loop_library=0),\n"
                 "              decay_settings=fs.DecaySettings(calculate_decays=True))\n"
-                "with warnings.catch_warnings(record=True) as w:\n"
-                "    warnings.simplefilter('always')\n"
-                "    r = m.calculate(p)\n"
-                "assert r.ok and any('decays not calculated' in str(x.message) for x in w)\n"
-                "try:\n"
-                "    r.decays()\n"
-                "except fs.BackendError as e:\n"
-                "    assert 'Collier or LoopTools' in str(e)\n"
-                "else:\n"
-                "    raise AssertionError('no error')\n") % (str(ROOT / "python"), str(ROOT))
+                "r = m.calculate(p)\n"
+                "assert r.ok and r._decays is not None\n"
+                "h = r.decays().by_pdg(25)\n"
+                "final = {tuple(sorted(c.pdg)) for c in h.channels}\n"
+                "assert (-5, 5) in final and (-24, 24) in final, final\n"
+                "assert not final & {(21, 21), (22, 22), (22, 23)}, final\n"
+                "assert any('loop-induced' in w for w in r.decays().warnings)\n"
+                "assert 'loop-induced' in r.slha\n"
+                "if m.backend.module.Session.has_higgstools():\n"
+                "    d = tempfile.mkdtemp()\n"
+                "    try:\n"
+                "        r.higgstools(d, d)\n"
+                "    except fs.BackendError as e:\n"
+                "        assert 'loop-induced' in str(e), e\n"
+                "    else:\n"
+                "        raise AssertionError('no error')\n"
+                "print('ok')\n") % (str(ROOT / "python"), str(ROOT))
         proc = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+        self.assertIn("ok", proc.stdout)
 
     def test_release(self):
         res = self.model.calculate(self.point)

@@ -335,13 +335,6 @@ void @ModelName@_session::calculate_decays()
       throw SetupError("The model @ModelName@ was generated without decays "
                        "(FSCalculateDecays = False).");
    }
-   const auto loop_library = Loop_library::get_type();
-   if (loop_library != Loop_library::Library::Collier &&
-       loop_library != Loop_library::Library::Looptools) {
-      throw SetupError("Decays need Collier or LoopTools as loop library "
-                       "(FlexibleSUSY[31] = 1 or 2).  The loop library is fixed "
-                       "by the first calculation in a process.");
-   }
    const auto& settings = data->get_settings();
    if (!settings.get(Spectrum_generator_settings::calculate_sm_masses) ||
        !settings.get(Spectrum_generator_settings::calculate_bsm_masses)) {
@@ -350,10 +343,14 @@ void @ModelName@_session::calculate_decays()
    }
    auto flexibledecay_settings = data->get_fd_settings();
    flexibledecay_settings.set(FlexibleDecay_settings::calculate_decays, 1.0);
-   // the decays fill the effective couplings of the neutral Higgs bosons (mass,
-   // width, CP, quartic coupling) only with this flag, and HiggsTools and
-   // Lilith, which may be called later, need them
-   flexibledecay_settings.set(FlexibleDecay_settings::calculate_normalized_effc, 1.0);
+   // as run_@ModelName@.x: without COLLIER or LoopTools the loop-induced
+   // decays are skipped (warning in DCINFO), and so are the effective
+   // couplings built from them.  Otherwise the decays fill the effective
+   // couplings of the neutral Higgs bosons (mass, width, CP, quartic
+   // coupling) only with this flag, and HiggsTools and Lilith, which may
+   // be called later, need them.
+   flexibledecay_settings.set(FlexibleDecay_settings::calculate_normalized_effc,
+                              loop_library_for_loop_decays() ? 1.0 : 0.0);
    data->set_fd_settings(flexibledecay_settings);
    @sessionCalculateDecays@
    decays_calculated = true;
@@ -412,6 +409,11 @@ void @ModelName@_session::check_normalized_effc() const
    @sessionCheckEffC@
    if (!decays_calculated) {
       throw SetupError("HiggsTools and Lilith need the decays: calculate them first.");
+   }
+   if (!loop_library_for_loop_decays()) {
+      throw SetupError("HiggsTools and Lilith need the loop-induced decays, which need "
+                       "COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2).  The loop "
+                       "library is fixed by the first calculation in a process.");
    }
 }
 

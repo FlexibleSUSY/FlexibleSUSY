@@ -178,6 +178,13 @@ class ToyModelTest(unittest.TestCase):
         self.assertNotIn("FlexibleSUSY", blocks)
         self.assertNotIn("SMINPUTS", blocks)
 
+    def test_decays_enabled_by_default(self):
+        # as FlexibleSUSY: FlexibleDecay[0] = 1 unless the input says otherwise
+        self.assertTrue(fs.DecaySettings().decays_enabled())
+        self.assertTrue(fs.DecaySettings(calculate_decays=True).decays_enabled())
+        self.assertFalse(fs.DecaySettings(calculate_decays=False).decays_enabled())
+        self.assertFalse(fs.DecaySettings(calculate_decays=0.0).decays_enabled())
+
     def test_slha_blocks(self):
         point = self.model.point(
             self.inputs(MuInput=500 + 5j),
@@ -256,7 +263,8 @@ class ToyModelTest(unittest.TestCase):
 
     def test_slha_backend_on_demand(self):
         (self.model_dir / "output.slha").write_text(OUTPUT.split("DECAY")[0])
-        res = self.model.calculate(self.model.point(self.inputs()))
+        no_decays = fs.DecaySettings(calculate_decays=False)
+        res = self.model.calculate(self.model.point(self.inputs(), decay_settings=no_decays))
         with self.assertRaisesRegex(fs.BackendError, "decays were not calculated"):
             res.decays()
         with self.assertRaisesRegex(fs.BackendError, "only available with the compiled backend"):

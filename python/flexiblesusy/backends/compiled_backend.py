@@ -87,8 +87,11 @@ class CompiledBackend(Backend):
         super().__init__(model)
         self.module = _load_module(model)
 
-    @staticmethod
-    def _settings_for_session(point):
+    def _decays_enabled(self, point):
+        """Whether run_<M>.x would calculate the decays of this point."""
+        return self.module.Session.has_decays() and point.decay_settings.decays_enabled()
+
+    def _settings_for_session(self, point):
         """The settings run_<M>.x would use (cf. templates/run.cpp.in), so
         that both backends give the same result: observables need BSM pole
         masses, decays SM and BSM pole masses."""
@@ -96,7 +99,7 @@ class CompiledBackend(Backend):
         changes = {}
         if settings.calculate_observables:
             changes["calculate_bsm_masses"] = True
-        if point.decay_settings.calculate_decays:
+        if self._decays_enabled(point):
             changes["calculate_sm_masses"] = True
             changes["calculate_bsm_masses"] = True
         return dataclasses.replace(settings, **changes) if changes else settings
@@ -133,13 +136,10 @@ class CompiledBackend(Backend):
         # settings are calculated right away
         if point.settings.calculate_observables and result.ok:
             result.observables()
-        if point.decay_settings.calculate_decays and result.ok:
-            if self.module.Session.loop_library() in (LoopLibrary.COLLIER, LoopLibrary.LOOPTOOLS):
-                result.decays()
-            else:
-                # as run_<M>.x: no decays without Collier or LoopTools, only a warning
-                warnings.warn("decays not calculated: they need Collier or LoopTools as loop "
-                              "library (Settings(loop_library=...))", RuntimeWarning, stacklevel=3)
+        # (without Collier or LoopTools the loop-induced decays are skipped,
+        # with a warning in Decays.warnings, as with run_<M>.x)
+        if self._decays_enabled(point) and result.ok:
+            result.decays()
         return result
 
     def _session(self, result):

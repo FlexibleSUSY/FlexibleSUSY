@@ -36,7 +36,9 @@ from typing import Dict, Optional
 
 
 class LoopLibrary(enum.IntEnum):
-    """Loop library, FlexibleSUSY[31].  Decays need COLLIER or LOOPTOOLS."""
+    """Loop library, FlexibleSUSY[31].  The loop-induced decays (h -> gamma
+    gamma, g g, Z gamma), and so HiggsTools and Lilith, need COLLIER or
+    LOOPTOOLS; with the others they are skipped."""
 
     SOFTSUSY = 0
     COLLIER = 1
@@ -120,6 +122,13 @@ class DecaySettings(_SLHABlockSettings):
     call_lilith: Optional[bool] = _entry(8)
     use_pole_higgs_mixings: Optional[bool] = _entry(9)
     three_body_threads: Optional[int] = _entry(10)
+
+    def decays_enabled(self) -> bool:
+        """FlexibleDecay[0], or FlexibleSUSY's default if it isn't set:
+        the decays are calculated by default (FlexibleDecay_settings in
+        src/decays/flexibledecay_settings.cpp; tests/test_slha_consistency.py
+        checks this against run_<M>.x)."""
+        return True if self.calculate_decays is None else bool(self.calculate_decays)
 
 
 @dataclass
