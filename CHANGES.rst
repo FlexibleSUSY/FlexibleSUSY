@@ -500,6 +500,12 @@ Fixed bugs
   results don't change.  The code generation now warns when a Goldstone
   boson's electric charge differs from that of its gauge boson.
 
+* [commit XXXXXXXXX]: The example scan program ``scan_<model>.x``
+  wrote the second and further problems of a parameter point on
+  separate lines that weren't commented, so that the output table
+  couldn't be read by plotting programs.  All problems and warnings of
+  a point are now written in one comment at the end of its line.
+
 * [commit XXXXXXXXX]: After an update of FlexibleSUSY, the code
   generation could fail for models whose SARAH output had been cached
   in ``Output/`` by an older version (e.g. ``Part::partd`` at "Creating
