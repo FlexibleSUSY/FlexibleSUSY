@@ -121,7 +121,7 @@ private:
    bool decays_calculated{false};
 
    void check_spectrum() const;
-   void calculate_normalized_effc();
+   void check_normalized_effc() const;
 };
 
 } // namespace flexiblesusy

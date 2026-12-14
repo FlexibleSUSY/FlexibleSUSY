@@ -399,12 +399,16 @@ bool @ModelName@_session::has_lilith()
 #endif
 }
 
-void @ModelName@_session::calculate_normalized_effc()
+/// The normalized effective couplings are calculated with the decays.
+/// They aren't recalculated here, as that would discard the stored
+/// result of an earlier call of HiggsTools or Lilith, which goes to the
+/// SLHA output.
+void @ModelName@_session::check_normalized_effc() const
 {
+   @sessionCheckEffC@
    if (!decays_calculated) {
       throw SetupError("HiggsTools and Lilith need the decays: calculate them first.");
    }
-   @sessionCalculateEffC@
 }
 
 @ModelName@_session::HiggsTools_result @ModelName@_session::call_higgstools(
@@ -417,7 +421,7 @@ void @ModelName@_session::calculate_normalized_effc()
       throw SetupError("HiggsBounds dataset " + higgsbounds_dataset + " or HiggsSignals "
                        "dataset " + higgssignals_dataset + " is not a directory.");
    }
-   calculate_normalized_effc();
+   check_normalized_effc();
    const auto [hs, hb] = flexiblesusy::call_higgstools(
       data->get_normalized_higgs_effc(), data->get_physical_input(),
       higgsbounds_dataset, higgssignals_dataset);
@@ -446,7 +450,7 @@ std::pair<bool, @ModelName@_session::Signal_result> @ModelName@_session::call_li
    if (!std::filesystem::is_regular_file(database)) {
       throw SetupError("Lilith database " + database + " is not a file.");
    }
-   calculate_normalized_effc();
+   check_normalized_effc();
    const auto result = flexiblesusy::call_lilith(
       data->get_normalized_higgs_effc(), data->get_physical_input(), database);
    // written to the SLHA output, as in FS@ModelName@CallLilith

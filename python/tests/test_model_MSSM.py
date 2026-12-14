@@ -297,6 +297,15 @@ class MSSMHiggsToolsLilithTest(unittest.TestCase):
         self.assertEqual(ll.ndof, ref_ll.ndof)
         self.assertAlmostEqual(ll.chi2, ref_ll.chi2, places=4)
 
+    def test_slha_output_has_all_results(self):
+        # calling Lilith after HiggsTools must keep the HiggsTools blocks
+        res = self.model.calculate(self.model.updated(self.point, decay_settings=fs.DecaySettings()))
+        res.higgstools()
+        res.lilith()
+        blocks = fs.slha.read(res._state.slha_output())
+        for name in ("HIGGSSIGNALS", "HIGGSBOUNDS", "LILITH"):
+            self.assertTrue(name in blocks, f"no block {name}")
+
     def test_lilith_leaves_the_interpreter_alone(self):
         import __main__
         flags = sys.getdlopenflags()
