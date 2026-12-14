@@ -124,13 +124,11 @@ class CompiledBackend(Backend):
             raise InputError(f"invalid input: {e}") from None
         try:
             session.calculate_spectrum()
-            output = session.slha_output()
+            spectrum = session.spectrum()
         except RuntimeError as e:
             raise BackendError(f"spectrum calculation failed: {e}") from None
-        # the output contains (empty) decay blocks even if no decays were
-        # calculated: they are read by calculate_decays() instead
-        result = result_module.from_slha(output, self.model.metadata, backend=self, state=session,
-                                         read_decays=False)
+        result = result_module.from_values(spectrum, session.problems(), session.warnings(),
+                                           self.model.metadata, backend=self, state=session)
         # as with run_<M>.x: observables and decays requested in the
         # settings are calculated right away
         if point.settings.calculate_observables and result.ok:
@@ -162,13 +160,15 @@ class CompiledBackend(Backend):
         session = self._session(result)
         try:
             session.calculate_decays()
-            output = session.slha_output()
+            particle_decays = session.decays()
         except RuntimeError as e:
             raise BackendError(f"calculation of decays failed: {e}") from None
-        decays = result_module.decays_from_slha(slha.read(output), self.model.metadata)
-        decays.problems = list(session.decay_problems())
-        decays.warnings = list(session.decay_warnings())
-        return decays
+        return result_module.decays_from_values(particle_decays, session.decay_problems(),
+                                                session.decay_warnings())
+
+    def slha_output(self, result):
+        """SLHA output of everything calculated so far for this result."""
+        return self._session(result).slha_output()
 
     def call_higgstools(self, result, higgsbounds_dataset, higgssignals_dataset):
         if not self.module.Session.has_higgstools():

@@ -110,8 +110,16 @@ found.  Otherwise pass `root=` to `fs.Model` or set `FLEXIBLESUSY_DIR`.
 - `auto` (default): `compiled` if the module is built for the running
   interpreter, `slha` otherwise.
 
-Both return the same `Result`: masses, mixings and parameters come from the
-SLHA output in both cases (9 significant digits).
+Both return the same `Result`, with the masses, mixings and parameters of the
+SLHA output, in its conventions (super-CKM/PMNS basis, signed Majorana
+masses).  The `compiled` backend takes them directly from the C++ objects, in
+double precision; the `slha` backend reads them from the SLHA output (9
+significant digits).  With `compiled`, `Result.slha` is written when it is
+accessed and contains everything calculated so far (decays, HiggsTools,
+Lilith).
+
+The Mathematica interface (`FS<M>GetSpectrum`) returns FlexibleSUSY's internal
+conventions instead (issue #1064).
 
 The model-specific information (input parameters and their SLHA blocks,
 particles, output blocks) comes from `models/<M>/<M>_metadata.json`, which the

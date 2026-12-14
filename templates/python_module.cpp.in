@@ -63,6 +63,33 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
       .def_readonly("higgssignals", &HiggsTools_result::higgssignals)
       .def_readonly("higgsbounds", &HiggsTools_result::higgsbounds);
 
+   using Value = @ModelName@_session::Value;
+   using Spectrum = @ModelName@_session::Spectrum;
+   using Decay_channel = @ModelName@_session::Decay_channel;
+   using Particle_decays = @ModelName@_session::Particle_decays;
+
+   py::class_<Value>(m, "Value")
+      .def_readonly("re", &Value::re)
+      .def_readonly("im", &Value::im);
+
+   py::class_<Spectrum>(m, "Spectrum")
+      .def_readonly("valid", &Spectrum::valid)
+      .def_readonly("scale", &Spectrum::scale)
+      .def_readonly("pole_masses", &Spectrum::pole_masses)
+      .def_readonly("mixings", &Spectrum::mixings)
+      .def_readonly("parameters", &Spectrum::parameters);
+
+   py::class_<Decay_channel>(m, "DecayChannel")
+      .def_readonly("pdg", &Decay_channel::pdg)
+      .def_readonly("names", &Decay_channel::names)
+      .def_readonly("br", &Decay_channel::br);
+
+   py::class_<Particle_decays>(m, "ParticleDecays")
+      .def_readonly("pdg", &Particle_decays::pdg)
+      .def_readonly("name", &Particle_decays::name)
+      .def_readonly("width", &Particle_decays::width)
+      .def_readonly("channels", &Particle_decays::channels);
+
    py::class_<@ModelName@_session>(m, "Session")
       .def(py::init<>())
       .def("read_slha_input", &@ModelName@_session::read_slha_input,
@@ -86,6 +113,10 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
       .def("call_higgstools", &@ModelName@_session::call_higgstools,
            py::arg("higgsbounds_dataset"), py::arg("higgssignals_dataset"))
       .def("call_lilith", &@ModelName@_session::call_lilith, py::arg("database"))
+      .def("spectrum", &@ModelName@_session::get_spectrum,
+           "Pole masses, mixing matrices and running parameters as in the SLHA output")
+      .def("decays", &@ModelName@_session::get_decays,
+           "Decays as in the SLHA output (empty if not calculated or failed)")
       .def("slha_output", &@ModelName@_session::get_slha_output,
            "SLHA output of everything calculated so far")
       .def_static("loop_library", &@ModelName@_session::get_loop_library,

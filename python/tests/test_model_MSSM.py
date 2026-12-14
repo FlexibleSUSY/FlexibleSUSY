@@ -58,6 +58,26 @@ def run_directly(input_file: Path) -> slha.SLHA:
         return slha.read(out.read_text())
 
 
+def _flatten(x):
+    if hasattr(x, "tolist"):
+        x = x.tolist()
+    if isinstance(x, list):
+        return [v for item in x for v in _flatten(item)]
+    return [x]
+
+
+def assert_close(test, value, ref, msg, rel=1e-8):
+    """Equal to the precision of the SLHA output: 9 significant digits for
+    each element."""
+    values, refs = _flatten(value), _flatten(ref)
+    test.assertEqual(len(values), len(refs), msg)
+    for v, r in zip(values, refs):
+        if math.isnan(abs(r)):
+            test.assertTrue(math.isnan(abs(v)), msg)
+        else:
+            test.assertLessEqual(abs(v - r), rel * abs(r) + 1e-300, (msg, v, r))
+
+
 def with_decays(model, point):
     return model.updated(
         point,
@@ -98,8 +118,10 @@ class MSSMBackendTests:
         self.assertEqual(sorted(mass.keys()), sorted(res.blocks.block("MASS").keys()))
         for key, value in mass:
             self.assertEqual(res.blocks.block("MASS")[key], value, key)
-        self.assertAlmostEqual(res.pole_masses["hh"][0], mass[25])
-        self.assertAlmostEqual(res.mixings["ZH"][0][1], direct.block("SCALARMIX")[(1, 2)])
+        # 9 significant digits in the SLHA output
+        self.assertAlmostEqual(res.pole_masses["hh"][0], mass[25], delta=1e-8 * mass[25])
+        zh = direct.block("SCALARMIX")[(1, 2)]
+        self.assertAlmostEqual(res.mixings["ZH"][0][1], zh, delta=1e-8 * abs(zh))
 
     def test_gauge_couplings_not_gut_normalized(self):
         res = self.model.calculate(self.point)
@@ -161,6 +183,36 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         self.assertEqual(res.blocks.block("MASS").entries, ref.blocks.block("MASS").entries)
         self.assertEqual(res.problems, ref.problems)
 
+    def test_values_same_as_slha_output(self):
+        """The values taken from C++ equal those of the SLHA output (9 digits)."""
+        point = self.model.updated(
+            self.point, settings=dataclasses.replace(self.point.settings, calculate_sm_masses=True))
+        res = self.model.calculate(point)
+        ref = fs.result.from_slha(res.slha, self.model.metadata)
+        for name in ("pole_masses", "mixings"):
+            mine, theirs = getattr(res, name), getattr(ref, name)
+            self.assertEqual(sorted(mine), sorted(theirs), name)
+            for key in theirs:
+                assert_close(self, mine[key], theirs[key], f"{name}[{key}]")
+        self.assertEqual(sorted(res.parameters.values), sorted(ref.parameters.values))
+        for key in ref.parameters.values:
+            assert_close(self, res.parameters[key], ref.parameters[key], key)
+        self.assertAlmostEqual(res.parameters.scale, ref.parameters.scale,
+                               delta=1e-8 * ref.parameters.scale)
+
+    def test_slha_is_current_output(self):
+        point = self.model.updated(
+            self.point, settings=dataclasses.replace(self.point.settings, calculate_sm_masses=True),
+            decay_settings=fs.DecaySettings())
+        res = self.model.calculate(point)
+        # the output has empty decay blocks before the decays are calculated
+        self.assertFalse(any(d.channels for d in res.blocks.decays.values()))
+        res.decays()
+        self.assertTrue(res.blocks.decays[25].channels)
+        res.release()
+        with self.assertRaisesRegex(fs.BackendError, "released"):
+            res.slha
+
     def test_observables_on_demand(self):
         res = self.model.calculate(self.point)
         self.assertIsNone(res._observables)
@@ -203,9 +255,12 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         self.assertEqual(len(decays), len(ref))
         for d in ref:
             mine = decays.by_pdg(d.pdg)
-            self.assertEqual(mine.width, d.width, d.particle)
-            self.assertEqual(sorted((c.pdg, c.br) for c in mine.channels),
-                             sorted((c.pdg, c.br) for c in d.channels))
+            # the SLHA output has 9 significant digits
+            self.assertAlmostEqual(mine.width, d.width, delta=1e-8 * d.width, msg=d.particle)
+            self.assertEqual([(c.pdg, c.final_state) for c in mine.channels],
+                             [(c.pdg, c.final_state) for c in d.channels])
+            for c, c_ref in zip(mine.channels, d.channels):
+                self.assertAlmostEqual(c.br, c_ref.br, delta=1e-8 * c_ref.br, msg=(d.particle, c.pdg))
 
     def test_decays_need_sm_masses(self):
         point = self.model.updated(

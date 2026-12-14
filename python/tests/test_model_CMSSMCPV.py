@@ -65,7 +65,9 @@ class CMSSMCPVTest(unittest.TestCase):
         self.assertTrue(res.ok, res.problems)
         self.assertEqual(res.blocks.block("MASS").entries, ref.blocks.block("MASS").entries)
         # hh(1) is the neutral Goldstone boson (index 0)
-        self.assertEqual(res.decays()["hh", 1].width, ref.decays()["hh", 1].width)
+        # the SLHA backend has 9 significant digits
+        width = ref.decays()["hh", 1].width
+        self.assertAlmostEqual(res.decays()["hh", 1].width, width, delta=1e-8 * width)
         # as run_CMSSMCPV.x: no EFFHIGGSCOUPLINGS for a CP-violating Higgs sector
         self.assertNotIn("EFFHIGGSCOUPLINGS", ref.blocks)
         output = slha.read(self.compiled.backend._session(res).slha_output())

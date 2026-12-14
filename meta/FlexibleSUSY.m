@@ -3190,7 +3190,7 @@ RunEnabledModelType[solver_] :=
            EnableForBVPSolver[solver, IndentText[result]] <> "\n"
           ];
 
-WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
+WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, massMatrices_List, files_List] :=
     Module[{numberOfInputParameters, numberOfInputParameterRules,
             putInputParameters,
             setInputParameterDefaultArguments,
@@ -3412,6 +3412,11 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                                "      data->calculate_normalized_effc();\n" <>
                                "   }",
                                ""],
+                            "@sessionSpectrumValues@" -> IndentText[
+                               WriteOut`CreateSessionSpectrumValues[massMatrices, FlexibleSUSY`FSLesHouchesList]],
+                            "@sessionDecays@" -> If[FlexibleSUSY`FSCalculateDecays,
+                               "return to_particle_decays(data->get_spectrum().get_decays(), data->get_fd_settings());",
+                               "return {};"],
                             "@sessionCheckEffC@" -> If[FlexibleSUSY`FSCalculateDecays,
                                "",
                                "throw SetupError(\"The model was generated without decays.\");"],
@@ -6010,7 +6015,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            Utils`PrintHeadline["Creating Mathematica interface"];
            Print["Creating LibraryLink ", FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> ".mx"}], " ..."];
-           WriteMathLink[inputParameters, extraSLHAOutputBlocks,
+           WriteMathLink[inputParameters, extraSLHAOutputBlocks, massMatrices,
                          {{FileNameJoin[{$flexiblesusyTemplateDir, "librarylink.cpp.in"}],
                            FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_librarylink.cpp"}]},
                           {FileNameJoin[{$flexiblesusyTemplateDir, "librarylink.m.in"}],

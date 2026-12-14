@@ -59,6 +59,40 @@ public:
    std::vector<std::string> get_problem_strings() const;
    std::vector<std::string> get_warning_strings() const;
 
+   /// a number, vector or matrix, with the elements in row-major order
+   struct Value {
+      std::vector<double> re; ///< real parts
+      std::vector<double> im; ///< imaginary parts, empty if the type is real
+   };
+   using Named_values = std::vector<std::pair<std::string, Value>>;
+   /// pole masses, mixing matrices and running parameters with the
+   /// selection and in the conventions of the SLHA output
+   struct Spectrum {
+      bool valid{false};       ///< false if there is no spectrum (problem without force output)
+      double scale{};          ///< scale of the running parameters
+      Named_values pole_masses; ///< by particle, all members of a multiplet
+      Named_values mixings;    ///< pole mixing matrices
+      Named_values parameters; ///< running model parameters
+   };
+   Spectrum get_spectrum() const;
+
+   /// one decay channel, as in the SLHA output
+   struct Decay_channel {
+      std::vector<int> pdg;           ///< PDG codes of the final state
+      std::vector<std::string> names; ///< names of the final state particles
+      double br{};                    ///< branching ratio
+   };
+   /// decays of one particle
+   struct Particle_decays {
+      int pdg{};            ///< PDG code
+      std::string name;     ///< name, e.g. hh(1)
+      double width{};       ///< total width
+      std::vector<Decay_channel> channels; ///< sorted by width, without the
+                                           ///< channels below FlexibleDecay[1]
+   };
+   /// decays as in the SLHA output; empty if the decay calculation failed
+   std::vector<Particle_decays> get_decays() const;
+
    /// calculates the observables from the calculated spectrum
    void calculate_observables();
    bool have_observables() const;

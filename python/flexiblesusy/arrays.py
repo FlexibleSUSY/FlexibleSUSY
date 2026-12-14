@@ -56,6 +56,18 @@ def from_entries(shape: Sequence[int], entries: Dict[Tuple[int, ...], Any],
     return result
 
 
+def from_flat(shape: Sequence[int], values: Sequence[Any]) -> Any:
+    """Build an array of the given shape from its elements in row-major order."""
+    shape = tuple(shape)
+    if HAVE_NUMPY:
+        return _np.array(values, dtype=complex if values and isinstance(values[0], complex)
+                         else float).reshape(shape)
+    values = list(values)
+    for n in reversed(shape[1:]):
+        values = [values[i:i + n] for i in range(0, len(values), n)]
+    return values
+
+
 def to_entries(value: Any, shape: Sequence[int], name: str) -> Dict[Tuple[int, ...], Any]:
     """Check that value has the given shape; return 0-based index -> number.
 

@@ -174,9 +174,17 @@ class Observables:
 class Result:
     """Result of Model.calculate().
 
-    Masses and mixing matrices are those of the SLHA output: masses of
-    Majorana fermions can be negative (with real mixing matrices), and
-    indices are 0-based.
+    Masses, mixing matrices and running parameters are those of the SLHA
+    output (selection and conventions): masses of Majorana fermions can be
+    negative (with real mixing matrices), flavour matrices are in the
+    super-CKM/PMNS basis, and indices are 0-based.  The compiled backend
+    takes them from the C++ objects in double precision; matrices of a
+    complex type are complex even if their imaginary parts vanish.  The
+    SLHA backend reads them from the SLHA output (9 significant digits).
+
+    slha and blocks are the SLHA output.  The compiled backend writes it
+    when they are accessed, so it contains everything calculated so far
+    (decays, HiggsTools, Lilith); it is no longer available after release().
 
     observables() and decays() are calculated on demand by the compiled
     backend, from the spectrum kept in memory.  The SLHA backend returns
@@ -190,8 +198,8 @@ class Result:
     pole_masses: Dict[str, Any]
     mixings: Dict[str, Any]
     parameters: RunningParameters
-    slha: str
-    blocks: slha.SLHA
+    _slha: Optional[str] = field(default=None, repr=False)
+    _blocks: Optional[slha.SLHA] = field(default=None, repr=False)
     _decays: Optional[Decays] = field(default=None, repr=False)
     _observables: Optional[Observables] = field(default=None, repr=False)
     _higgstools: Dict[Tuple[str, str], HiggsToolsResult] = field(default_factory=dict, repr=False)
@@ -203,6 +211,20 @@ class Result:
     def ok(self) -> bool:
         """True if FlexibleSUSY reported no problems."""
         return not self.problems
+
+    @property
+    def slha(self) -> str:
+        """SLHA output (see the class documentation)."""
+        if self._slha is not None:
+            return self._slha
+        return self._backend.slha_output(self)
+
+    @property
+    def blocks(self) -> slha.SLHA:
+        """SLHA output, parsed."""
+        if self._blocks is not None:
+            return self._blocks
+        return slha.read(self.slha)
 
     def decays(self) -> Decays:
         """Decays, calculated on first call if the backend supports it."""
@@ -363,6 +385,76 @@ def decays_from_slha(data: slha.SLHA, metadata: Metadata) -> Decays:
                   warnings=_info_block(data, "DCINFO", 3))
 
 
+# ---------------------------------------------------------------------------
+# building a result from the values of the compiled backend
+
+def _from_value(value: Any, shape: Tuple[int, ...]) -> Any:
+    """Number or array from the elements (row-major) of a C++ value."""
+    re_parts, im_parts = list(value.re), list(value.im)
+    numbers = [complex(r, i) for r, i in zip(re_parts, im_parts)] if im_parts else re_parts
+    if not shape:
+        return numbers[0]
+    if len(numbers) != math.prod(shape):
+        raise ValueError(f"{len(numbers)} elements for shape {shape}")
+    return arrays.from_flat(shape, numbers)
+
+
+def from_values(spectrum: Any, problems: List[str], warnings: List[str], metadata: Metadata,
+                backend=None, state=None) -> Result:
+    """Result from the spectrum of the compiled backend (Session.spectrum())."""
+    pole_masses: Dict[str, Any] = {}
+    mixings: Dict[str, Any] = {}
+    values: Dict[str, Any] = {}
+    if spectrum.valid:
+        particles = {p.name: p for p in metadata.particles}
+        for name, value in spectrum.pole_masses:
+            p = particles[name]
+            if not any(p.pdg):
+                continue
+            masses = _from_value(value, (p.multiplicity,))
+            # as in the SLHA output: no masses of states without PDG code
+            # (Goldstone bosons)
+            for i, code in enumerate(p.pdg):
+                if code == 0:
+                    masses[i] = math.nan
+            pole_masses[name] = masses
+        infos = {i.name: i for i in metadata.mixing_matrices}
+        for name, value in spectrum.mixings:
+            mixings[name] = _from_value(value, tuple(infos[name].shape))
+        infos = {i.name: i for i in metadata.model_parameters}
+        for name, value in spectrum.parameters:
+            values[name] = _from_value(value, tuple(infos[name].shape))
+    return Result(
+        model=metadata.model,
+        problems=list(problems),
+        warnings=list(warnings),
+        pole_masses=pole_masses,
+        mixings=mixings,
+        parameters=RunningParameters(scale=spectrum.scale if spectrum.valid else None,
+                                     values=values),
+        _backend=backend,
+        _state=state,
+    )
+
+
+_PARTICLE_NAME = re.compile(r"^(\w+)(?:\((\d+)\))?$")
+
+
+def decays_from_values(particle_decays: Any, problems: List[str],
+                       warnings: List[str]) -> Decays:
+    """Decays from the compiled backend (Session.decays())."""
+    result = []
+    for d in particle_decays:
+        m = _PARTICLE_NAME.match(d.name)
+        particle, index = (m.group(1), int(m.group(2)) - 1 if m.group(2) else 0) if m else (d.name, 0)
+        channels = [Channel(pdg=tuple(c.pdg), width=c.br * d.width, br=c.br,
+                            final_state=tuple(c.names))
+                    for c in d.channels]
+        result.append(Decay(particle=particle, index=index, pdg=d.pdg, width=d.width,
+                            channels=channels))
+    return Decays(result, problems=problems, warnings=warnings)
+
+
 _MH_REF = re.compile(r"mh\s*=\s*([0-9.eE+-]+)")
 
 
@@ -400,8 +492,7 @@ def higgsbounds_from_slha(data: slha.SLHA) -> List[HiggsBoundsResult]:
                               analysis=analysis[pdg]) for pdg in obs]
 
 
-def from_slha(text: str, metadata: Metadata, backend=None, state=None,
-              read_decays: bool = True) -> Result:
+def from_slha(text: str, metadata: Metadata, backend=None, state=None) -> Result:
     data = slha.read(text)
     mixings = {}
     for info in metadata.mixing_matrices:
@@ -424,9 +515,9 @@ def from_slha(text: str, metadata: Metadata, backend=None, state=None,
         pole_masses=_pole_masses(data, metadata),
         mixings=mixings,
         parameters=RunningParameters(scale=scale, values=values),
-        slha=text,
-        blocks=data,
-        _decays=decays_from_slha(data, metadata) if read_decays and data.decays else None,
+        _slha=text,
+        _blocks=data,
+        _decays=decays_from_slha(data, metadata) if data.decays else None,
         _backend=backend,
         _state=state,
     )
