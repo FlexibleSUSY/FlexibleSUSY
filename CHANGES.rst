@@ -293,6 +293,11 @@ New features
   iteration.  This makes a spectrum point about 30% faster in the MSSM
   and MRSSM2 and 20% faster in the MSSMCPV.  The results don't change.
 
+* The determination of the weak mixing angle no longer calculates the
+  Z self-energy at M_Z and the W self-energy at zero momentum twice.
+  This makes a point about 3-5% faster in the SM, THDMII and MSSM.  The
+  results don't change.
+
 * HiggsTools: the HiggsBounds and HiggsSignals datasets are now loaded
   once per process and path, and reused by later calls.  In the
   Mathematica interface (``FS<Model>CallHiggsTools``) a call now takes
@@ -469,6 +474,19 @@ Fixed bugs
   solver is only implemented for such models.  The code generation now
   stops at the start with an error message saying so.
 
+* [commit XXXXXXXXX]: The 2-loop beta functions of the soft-breaking scalar
+  masses of SUSY models with complex parameters and flavour violation were
+  not invariant under flavour rotations and rephasings of the quark and
+  lepton fields, because one of the traces taken from SARAH contained the
+  complex conjugates of the sfermion soft masses.  This affected the RG
+  running at points with complex flavour-violating soft masses (e.g. in
+  the MSSM, MSSMCPV or MRSSM2); at a generic such point the 2-loop beta
+  functions of the soft masses changed by up to a few per cent.  Real
+  parameters and flavour-diagonal Yukawa couplings are not affected.
+  The correction is applied with SARAH up to version 4.15.5; with a newer
+  SARAH that still writes these conjugates, the code generation warns and
+  uses SARAH's traces as they are.
+
 * [commit XXXXXXXXX]: In models with real parameters that set the
   Yukawa couplings from the CKM matrix of the input (``CKM`` in the
   model file, e.g. ``{Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / v}`` in
@@ -488,6 +506,12 @@ Fixed bugs
   h + sneutrino -> Goldstone + selectron); in the other models the
   results don't change.  The code generation now warns when a Goldstone
   boson's electric charge differs from that of its gauge boson.
+
+* [commit XXXXXXXXX]: The example scan program ``scan_<model>.x``
+  wrote the second and further problems of a parameter point on
+  separate lines that weren't commented, so that the output table
+  couldn't be read by plotting programs.  All problems and warnings of
+  a point are now written in one comment at the end of its line.
 
 * [commit XXXXXXXXX]: After an update of FlexibleSUSY, the code
   generation could fail for models whose SARAH output had been cached
@@ -853,6 +877,24 @@ Fixed bugs
   semi-analytic solver).  Points that converged before give the same
   result; points that still do not converge take about 2.5 times
   longer.
+
+* [commit XXXXXXXXX]: Close to the boundary of electroweak symmetry
+  breaking the two-scale solver often reported "no ewsb" (or "no
+  convergence"), although a valid solution exists there.  In a scan of
+  720 CMSSM points with a known solution at mu = 100 - 400 GeV
+  (m12 = 300 - 3000 GeV, tan(beta) = 5 - 50), 449 were reported as
+  invalid, most of them with "no ewsb" and mu of about 1 GeV.  The
+  iteration overshot to parameters without a solution of the EWSB
+  equations and stayed there.  If the iteration ends without a solution
+  of the EWSB equations or does not converge, the two-scale solver now
+  keeps the EWSB output parameters (e.g. mu and B mu) fixed in the
+  iteration and solves the EWSB equations for them with a Newton search
+  around the whole iteration.  This finds the solution at 305 of the 449
+  points (mu agrees with the semi-analytic solver within 1 GeV at 179 of
+  them and within 10 GeV at 279; at 9 points it finds a second solution
+  with a smaller mu).  Points that converged before give exactly the
+  same result, and so do points at which also the Newton search fails;
+  these take about 3 times longer.
 
 * [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
   the static libraries the executables need (e.g. ``libc.a``,

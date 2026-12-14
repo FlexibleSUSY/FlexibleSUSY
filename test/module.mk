@@ -49,6 +49,7 @@ endif
 ################################################################################
 
 TEST_SRC := \
+		$(DIR)/test_newton_fd.cpp \
 		$(DIR)/test_amm_loop_functions.cpp \
 		$(DIR)/test_ffv_loop_functions.cpp \
 		$(DIR)/test_command_line_options.cpp \
@@ -90,6 +91,7 @@ TEST_SRC := \
 		$(DIR)/test_numerics.cpp \
 		$(DIR)/test_observable_problems.cpp \
 		$(DIR)/test_pmns.cpp \
+		$(DIR)/test_polylog.cpp \
 		$(DIR)/test_problems.cpp \
 		$(DIR)/test_raii.cpp \
 		$(DIR)/test_root_finder.cpp \
@@ -172,6 +174,7 @@ TEST_META := \
 		$(DIR)/test_THDM_threshold_corrections_gauge.m \
 		$(DIR)/test_ThreeLoopQCD.m \
 		$(DIR)/test_ThresholdCorrections.m \
+		$(DIR)/test_Traces.m \
 		$(DIR)/test_TreeMasses.m \
 		$(DIR)/test_TwoLoopNonQCD.m \
 		$(DIR)/test_Utils.m \
@@ -347,6 +350,11 @@ TEST_SRC += \
 		$(DIR)/test_CMSSMCKM_tree_level_spectrum.cpp
 TEST_SH += \
 		$(DIR)/test_CMSSMCKM_spectrum.sh
+endif
+
+ifeq ($(WITH_CMSSMCKM),yes)
+TEST_SRC += \
+		$(DIR)/test_CMSSMCKM_beta_covariance.cpp
 endif
 
 ifeq ($(WITH_SOFTSUSY) $(WITH_NMSSM),yes yes)
@@ -709,6 +717,7 @@ TEST_SH += \
 		$(DIR)/test_CMSSM_slha_doubled_blocks.sh \
 		$(DIR)/test_CMSSM_memory_leaks.sh \
 		$(DIR)/test_CMSSM_profile.sh \
+		$(DIR)/test_CMSSM_scan.sh \
 		$(DIR)/test_CMSSM_QedQcd_exception.sh \
 		$(DIR)/test_CMSSM_QedQcd_no_convergence.sh \
 		$(DIR)/test_CMSSM_sm_input_error.sh \
@@ -720,7 +729,8 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_two_loop_spectrum.cpp \
 		$(DIR)/test_CMSSM_info.cpp \
 		$(DIR)/test_CMSSM_mw_calculation.cpp \
-		$(DIR)/test_CMSSM_symmetric_beta.cpp
+		$(DIR)/test_CMSSM_symmetric_beta.cpp \
+		$(DIR)/test_CMSSM_ewsb_fallback.cpp
 endif
 
 ifeq ($(WITH_NMSSM),yes)
@@ -1271,6 +1281,7 @@ $(DIR)/test_CMSSM_QedQcd_no_convergence.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_slha_doubled_blocks.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_slha_output.x.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_sm_input_error.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_scan.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_streams.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSMCKM_spectrum.sh.xml: $(EXECMSSMCKM_EXE)
 $(DIR)/test_CMSSMCPV_librarylink.m.xml: $(EXECMSSMCPV_EXE)
@@ -1533,6 +1544,8 @@ $(DIR)/test_CMSSM_symmetric_beta.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_info.x: $(LIBCMSSM)
 
+$(DIR)/test_CMSSM_ewsb_fallback.x: $(LIBCMSSM)
+
 $(DIR)/test_CMSSM_two_loop_spectrum.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_mw_calculation.x: $(LIBCMSSM)
@@ -1558,6 +1571,7 @@ $(DIR)/test_CMSSM_slha.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_spectrum.x: $(LIBCMSSM)
 
+$(DIR)/test_CMSSMCKM_beta_covariance.x \
 $(DIR)/test_CMSSMCKM_high_scale_constraint.x \
 $(DIR)/test_CMSSMCKM_low_scale_constraint.x \
 $(DIR)/test_CMSSMCKM_tree_level_spectrum.x: \

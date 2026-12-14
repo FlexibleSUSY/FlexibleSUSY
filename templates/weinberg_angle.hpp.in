@@ -23,6 +23,7 @@
 #include "@ModelName@_mass_eigenstates.hpp"
 #include "ew_input.hpp"
 #include <complex>
+#include <optional>
 #include <utility>
 
 namespace flexiblesusy {
@@ -47,6 +48,10 @@ public:
       double alpha_s_mz{0.};     ///< strong coupling at Q = mz_pole
       double dalpha_s_5_had{Electroweak_constants::delta_alpha_s_5_had}; ///< 5-flavour hadronic contributions
       int higgs_index{0};        ///< index of SM-like Higgs
+      /// real part of the model's 1-loop transverse Z self-energy at
+      /// p = mz_pole (without the top pole mass correction), if the
+      /// caller has calculated it already; calculated otherwise
+      std::optional<double> self_energy_Z_mz_pole{};
    };
 
    @ModelName@_weinberg_angle(const @ModelName@_mass_eigenstates*, const Parameters&);
@@ -91,7 +96,7 @@ private:
    int get_neutrino_index(int) const;
    Delta_vb_bsm_terms calculate_delta_vb_bsm_terms() const;
    double calculate_delta_vb_bsm(double, const Delta_vb_bsm_terms&) const;
-   double calculate_mw_pole(double, const Delta_vb_bsm_terms&) const;
+   double calculate_mw_pole(double, const Delta_vb_bsm_terms&, double) const;
    double calculate_delta_alpha_hat_bsm(double) const;
 
 @DeltaVBprototypes@
@@ -104,8 +109,12 @@ private:
 
    static double rho_2(double);
 
+   double model_self_energy_@VectorZ@(double) const;
+   double model_self_energy_@VectorW@(double) const;
    double calculate_self_energy_@VectorZ@(double) const;
    double calculate_self_energy_@VectorW@(double) const;
+   double calculate_self_energy_@VectorZ@(double, double) const;
+   double calculate_self_energy_@VectorW@(double, double) const;
    double calculate_self_energy_@VectorZ@_top(double, double) const;
    double calculate_self_energy_@VectorW@_top(double, double) const;
 };

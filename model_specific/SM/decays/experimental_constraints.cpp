@@ -565,7 +565,7 @@ call_higgstools(EffectiveCoupling_list const& bsm_input,
    } else if (higgssignals_dataset.empty()) {
       WARNING("Warning: no HiggsSignals database provided");
    } else {
-      WARNING("Warning: no HiggsSinglas database at " + higgssignals_dataset);
+      WARNING("Warning: no HiggsSignals database at " + higgssignals_dataset);
    }
 
    return {hs_return, hb_return};

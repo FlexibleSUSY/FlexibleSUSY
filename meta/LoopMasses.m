@@ -1127,7 +1127,9 @@ CreateRunningDRbarMassPrototype[particle_ /; IsFermion[particle]] :=
 
 CreateRunningDRbarMassPrototype[particle_] :=
     "double calculate_" <> ToValidCSymbolString[FlexibleSUSY`M[particle]] <>
-    "_DRbar(double) const;\n";
+    "_DRbar(double) const;\n" <>
+    "double calculate_" <> ToValidCSymbolString[FlexibleSUSY`M[particle]] <>
+    "_DRbar(double, double) const;\n";
 
 CreateRunningDRbarMassPrototypes[] :=
     Module[{result = "", particles},
@@ -1404,24 +1406,30 @@ CreateRunningDRbarMassFunction[particle_ /; IsFermion[particle], _] :=
           ];
 
 CreateRunningDRbarMassFunction[particle_, _] :=
-    Module[{result, body, selfEnergyFunction, name, particleName},
+    Module[{selfEnergyFunction, name, particleName},
            selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1];
            particleName = ToValidCSymbolString[particle];
            name = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[IsMassless[particle],
-              result = "double CLASSNAME::calculate_" <> name <> "_DRbar(double) const\n{\n";
-              body = "return 0.0;\n";
+              "double CLASSNAME::calculate_" <> name <> "_DRbar(double) const\n{\n" <>
+              IndentText["return 0.0;\n"] <> "}\n\n" <>
+              "double CLASSNAME::calculate_" <> name <> "_DRbar(double, double) const\n{\n" <>
+              IndentText["return 0.0;\n"] <> "}\n\n"
               ,
-              result = "double CLASSNAME::calculate_" <> name <> "_DRbar(double m_pole) const\n{\n";
-              body = "const double p = m_pole;\n" <>
-              "const double self_energy = Re(" <> selfEnergyFunction <> "(p));\n" <>
-              "const double mass_sqr = Sqr(m_pole) + self_energy;\n\n" <>
-              "if (mass_sqr < 0.) {\n" <>
-              IndentText[TreeMasses`FlagPoleTachyon[particleName] <>
-                         "\nreturn m_pole;"] <> "\n}\n\n" <>
-              "return AbsSqrt(mass_sqr);\n";
-             ];
-           Return[result <> IndentText[body] <> "}\n\n"];
+              "double CLASSNAME::calculate_" <> name <> "_DRbar(double m_pole) const\n{\n" <>
+              IndentText["return calculate_" <> name <> "_DRbar(m_pole, Re(" <>
+                         selfEnergyFunction <> "(m_pole)));\n"] <> "}\n\n" <>
+              "/**\n" <>
+              " * Returns the running mass from the pole mass m_pole and the real\n" <>
+              " * part of the 1-loop self-energy at p = m_pole.\n" <>
+              " */\n" <>
+              "double CLASSNAME::calculate_" <> name <> "_DRbar(double m_pole, double self_energy) const\n{\n" <>
+              IndentText["const double mass_sqr = Sqr(m_pole) + self_energy;\n\n" <>
+                         "if (mass_sqr < 0.) {\n" <>
+                         IndentText[TreeMasses`FlagPoleTachyon[particleName] <>
+                                    "\nreturn m_pole;"] <> "\n}\n\n" <>
+                         "return AbsSqrt(mass_sqr);\n"] <> "}\n\n"
+             ]
           ];
 
 CreateRunningDRbarMassFunctions[renormalizationScheme_:FlexibleSUSY`DRbar] :=

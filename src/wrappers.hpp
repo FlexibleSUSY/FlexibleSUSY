@@ -503,8 +503,13 @@ constexpr int Sign(int x) noexcept { return (x >= 0 ? 1 : -1); }
 
 // PolyLog /////////////////////////////////////////////////////////////
 
-/// real polylogarithm
-double PolyLog(int, double) noexcept;
+/**
+ * Real part of the polylogarithm Li_n(x).  Li_n(x) is real except for
+ * n >= 1 and x > 1, where the imaginary part is dropped (as by Li2, Li3
+ * and Li4); use the complex overload to get it.  Poles: x = 1 for
+ * n <= 1 (Li_1(1) = inf).
+ */
+double PolyLog(int n, double x) noexcept;
 
 /// complex polylogarithm
 std::complex<double> PolyLog(int, const std::complex<double>&) noexcept;
