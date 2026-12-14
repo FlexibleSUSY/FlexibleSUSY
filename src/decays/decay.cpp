@@ -21,51 +21,25 @@
 #include "logger.hpp"
 #include "wrappers.hpp"
 
-#include <boost/functional/hash.hpp>
-
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_integration.h>
+#include <gsl/gsl_math.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
+#include <cstddef>
 #include <ios>
 #include <memory>
 #include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "string_utils.hpp"
 
 namespace flexiblesusy {
-
-namespace {
-
-template <class Container>
-std::size_t hash_pid_list(int pid_in, Container pids_out)
-{
-   Container sorted(pids_out);
-   std::sort(sorted.begin(), sorted.end());
-
-   boost::hash<int> hash_pid;
-   auto seed = hash_pid(pid_in);
-   boost::hash_range(seed, sorted.begin(), sorted.end());
-
-   return seed;
-}
-
-} // anonymous namespace
-
-constexpr std::array<int, 2> pdg_id_pairs[PDG_id_pairs::NUMBER_OF_PDG_IDS] = {
-   {-1, 1},   {-2, 2},   {-3, 3},   {-4, 4},   {-5, 5},   {-6, 6},
-   {-11, 11}, {-13, 13}, {-15, 15}, {-24, 24}, {23, 23},  {22, 22},
-   {22, 23},  {21, 21},  {-11, 13}, {-11, 15}, {-13, 15},
-};
-
-std::size_t hash_decay(const Decay& decay)
-{
-   int pid_in = decay.get_initial_particle_id();
-   const auto& pids_out = decay.get_final_state_particle_ids();
-   return hash_pid_list(pid_in, pids_out);
-}
 
 Decays_list::Decays_list(int initial_pdg_)
    : initial_pdg(initial_pdg_)
@@ -81,10 +55,10 @@ void Decays_list::clear()
 const Decay& Decays_list::get_decay(
    std::initializer_list<int> product_pdgs) const
 {
-   const Decay decay(initial_pdg, product_pdgs, 0., std::string());
-   const auto decay_hash = hash_decay(decay);
+   std::vector<int> key(product_pdgs);
+   std::sort(key.begin(), key.end());
 
-   const auto pos = decays.find(decay_hash);
+   const auto pos = decays.find(key);
 
    if (pos == std::end(decays)) {
       std::ostringstream msg;
@@ -109,13 +83,11 @@ std::vector<Decay> sort_decays_list(const Decays_list& decays_list) {
       decays_list_as_vector.push_back(el.second);
    }
 
-   std::sort(
-      decays_list_as_vector.begin(),
-      decays_list_as_vector.end(),
-      [](const auto& d1, const auto& d2) {
-         return d1.get_width() > d2.get_width();
-      }
-   );
+   // stable: channels with equal widths keep the order of their PDG codes
+   std::stable_sort(decays_list_as_vector.begin(), decays_list_as_vector.end(),
+                    [](const auto& d1, const auto& d2) {
+                       return d1.get_width() > d2.get_width();
+                    });
 
    return decays_list_as_vector;
 }
@@ -199,10 +171,63 @@ namespace {
 constexpr double hVV_4body_rel_tolerance = 1e-3;
 constexpr std::size_t hVV_4body_max_intervals = 200;
 
+struct HVV_4body_integral {
+   double value{};
+   double error{};
+   int status{GSL_SUCCESS};
+};
+
+/// integrand f(t) on [a, b] after the substitution t = b - (b - a) u^2
+struct Sqrt_endpoint_integrand {
+   const gsl_function* f{nullptr};
+   double a{};
+   double b{};
+
+   static double eval(double u, void* params)
+   {
+      const auto* p = static_cast<const Sqrt_endpoint_integrand*>(params);
+      const double length = p->b - p->a;
+      const double t = p->b - length * u * u;
+      return GSL_FN_EVAL(p->f, t) * 2. * length * u;
+   }
+};
+
+/**
+ * Integrates f over [a, b] with adaptive Gauss-Kronrod (21 points).
+ *
+ * If f behaves like sqrt(b - t) at the upper limit, as at a kinematic
+ * boundary, the substitution t = b - (b - a) u^2 gives a smooth integrand,
+ * which needs far fewer subdivisions.
+ */
+HVV_4body_integral integrate(const gsl_function& f, double a, double b,
+                             bool sqrt_at_upper_limit, double rel_tolerance,
+                             gsl_integration_workspace* workspace)
+{
+   HVV_4body_integral result;
+
+   if (sqrt_at_upper_limit) {
+      Sqrt_endpoint_integrand substituted{.f = &f, .a = a, .b = b};
+      gsl_function g;
+      g.function = &Sqrt_endpoint_integrand::eval;
+      g.params = &substituted;
+      result.status = gsl_integration_qag(
+         &g, 0., 1., 0., rel_tolerance, hVV_4body_max_intervals,
+         GSL_INTEG_GAUSS21, workspace, &result.value, &result.error);
+   } else {
+      result.status = gsl_integration_qag(
+         &f, a, b, 0., rel_tolerance, hVV_4body_max_intervals,
+         GSL_INTEG_GAUSS21, workspace, &result.value, &result.error);
+   }
+
+   return result;
+}
+
 struct HVV_4body_parameters {
    double mH{};
+   double mH_sq{};
    double mV_sq{};
    double mV_GammaV{};
+   double t_min{}; ///< t at q^2 = 0
    gsl_integration_workspace* inner_workspace{nullptr};
    double q1_sq{};
 
@@ -213,34 +238,35 @@ struct HVV_4body_parameters {
 double hVV_4body_inner(double t2, void* params)
 {
    const auto* p = static_cast<const HVV_4body_parameters*>(params);
-   const double mH_sq = Sqr(p->mH);
-   const double q2_sq = p->q_sq_from_t(t2);
-   const double kl = KallenLambda(1., p->q1_sq/mH_sq, q2_sq/mH_sq);
+   const double x1 = p->q1_sq / p->mH_sq;
+   const double x2 = p->q_sq_from_t(t2) / p->mH_sq;
+   const double kl = KallenLambda(1., x1, x2);
 
-   return kl > 0. ? std::sqrt(kl)*(kl + 12.*p->q1_sq*q2_sq/Power4(p->mH)) : 0.;
+   return kl > 0. ? std::sqrt(kl) * (kl + 12. * x1 * x2) : 0.;
 }
 
+/// integral over q2 < min(q1, mH - q1) for given q1
 double hVV_4body_outer(double t1, void* params)
 {
    auto* p = static_cast<HVV_4body_parameters*>(params);
    p->q1_sq = p->q_sq_from_t(t1);
 
-   if (p->q1_sq <= 0. || p->q1_sq >= Sqr(p->mH)) {
+   if (p->q1_sq <= 0. || p->q1_sq >= p->mH_sq) {
       return 0.;
    }
+
+   const double q1 = std::sqrt(p->q1_sq);
+   // beyond q1 = mH/2 the upper limit is the kinematic boundary
+   const bool at_boundary = 2. * q1 > p->mH;
+   const double q2_max = at_boundary ? p->mH - q1 : q1;
 
    gsl_function inner;
    inner.function = &hVV_4body_inner;
    inner.params = params;
 
-   double result = 0.;
-   double error = 0.;
-   gsl_integration_qag(
-      &inner, p->t_from_q_sq(0.), p->t_from_q_sq(Sqr(p->mH - std::sqrt(p->q1_sq))),
-      0., hVV_4body_rel_tolerance/3., hVV_4body_max_intervals, GSL_INTEG_GAUSS21,
-      p->inner_workspace, &result, &error);
-
-   return result;
+   return integrate(inner, p->t_min, p->t_from_q_sq(Sqr(q2_max)), at_boundary,
+                    hVV_4body_rel_tolerance / 3., p->inner_workspace)
+      .value;
 }
 
 } // anonymous namespace
@@ -251,6 +277,12 @@ double hVV_4body_outer(double t1, void* params)
  * The substitution q^2 = mV^2 + mV GammaV tan(t) turns each Breit-Wigner
  * factor times dq^2 into dt, which removes the resonance peaks from the
  * integrand.
+ *
+ * The integrand is symmetric in q1 <-> q2, so only the region q2 < q1 is
+ * integrated.  The outer integral is split at q1 = mH/2, where the upper
+ * limit of q2 changes from q1 to the kinematic boundary q1 + q2 = mH.  The
+ * integrand vanishes like a square root at that boundary, which a
+ * substitution removes (see integrate()).
  *
  * @param mH mass of the decaying Higgs boson
  * @param mV mass of the vector boson
@@ -267,24 +299,39 @@ HVV_4body_result hVV_4body(double mH, double mV, double GammaV)
    const Workspace inner_workspace(
       gsl_integration_workspace_alloc(hVV_4body_max_intervals), &gsl_integration_workspace_free);
 
-   HVV_4body_parameters params{mH, Sqr(mV), mV*GammaV, inner_workspace.get()};
+   HVV_4body_parameters params{
+      .mH = mH,
+      .mH_sq = Sqr(mH),
+      .mV_sq = Sqr(mV),
+      .mV_GammaV = mV * GammaV,
+      .inner_workspace = inner_workspace.get(),
+   };
+   params.t_min = params.t_from_q_sq(0.);
+   const double t_half = params.t_from_q_sq(0.25 * params.mH_sq);
+   const double t_max = params.t_from_q_sq(params.mH_sq);
 
    gsl_function outer;
    outer.function = &hVV_4body_outer;
    outer.params = &params;
 
-   HVV_4body_result result;
-
    // By default, GSL aborts if the requested precision is not reached.
    // The caller checks the error estimate instead.
    gsl_error_handler_t* error_handler = gsl_set_error_handler_off();
-   const int status = gsl_integration_qag(
-      &outer, params.t_from_q_sq(0.), params.t_from_q_sq(Sqr(mH)),
-      0., hVV_4body_rel_tolerance, hVV_4body_max_intervals, GSL_INTEG_GAUSS21,
-      outer_workspace.get(), &result.value, &result.error);
+   const HVV_4body_integral below_half =
+      integrate(outer, params.t_min, t_half, false, hVV_4body_rel_tolerance,
+                outer_workspace.get());
+   const HVV_4body_integral above_half =
+      integrate(outer, t_half, t_max, true, hVV_4body_rel_tolerance,
+                outer_workspace.get());
    gsl_set_error_handler(error_handler);
 
-   if (status != GSL_SUCCESS) {
+   // factor 2 from the region q2 > q1
+   HVV_4body_result result{
+      .value = 2. * (below_half.value + above_half.value),
+      .error = 2. * (below_half.error + above_half.error),
+   };
+
+   if (below_half.status != GSL_SUCCESS || above_half.status != GSL_SUCCESS) {
       result.error = std::max(result.error, std::abs(result.value));
    }
 
@@ -309,200 +356,154 @@ void NeutralHiggsEffectiveCouplings::calculate_undetected_br()
    }
 }
 
-void EffectiveCoupling_list::set_invisible_width(std::string const& p, double c) {
-      auto found = std::find_if(
-         std::begin(effective_coupling_list), std::end(effective_coupling_list),
-         [&p](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == p;}
-      );
-      if (found == std::end(effective_coupling_list)) {
-         auto effC = NeutralHiggsEffectiveCouplings {};
-         effC.particle = p;
-         effC.invWidth = c;
-         effective_coupling_list.push_back(std::move(effC));
+void NeutralHiggsEffectiveCouplings::set_two_body_widths(
+   Decays_list const& decays)
+{
+   two_body_widths.clear();
+   for (auto const& d : decays) {
+      auto const& pids = d.second.get_final_state_particle_ids();
+      if (pids.size() == 2) {
+         two_body_widths.push_back(
+            {{pids[0], pids[1]}, std::max(d.second.get_width(), 0.)});
       }
-      else {
-         found->invWidth = c;
-      }
+   }
 }
 
-void EffectiveCoupling_list::add_coupling(std::string const& p, std::array<int, 2> const& fs, std::pair<std::string, double> const& c, double partialW) {
-      auto found = std::find_if(
-         std::begin(effective_coupling_list), std::end(effective_coupling_list),
-         [&p](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == p;}
-      );
-      auto are_the_same = [](std::array<int, 2> const& a1, std::array<int, 2> const& a2) {return std::is_permutation(a1.begin(), a1.end(), a2.begin(), a2.end());};
-      if (found == std::end(effective_coupling_list)) {
-         auto effC = NeutralHiggsEffectiveCouplings {};
-         effC.particle = p;
-         if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::gg])) {
-            effC.gg = c;
-            effC.undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::gamgam])) {
-            effC.gamgam = c;
-            effC.undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ZZ])) {
-            effC.ZZ = c;
-            effC.undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::WW])) {
-            effC.WW = c;
-            effC.undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::Zgam])) {
-            effC.Zgam = c;
-            effC.undetectedWidth -= partialW;
-         }
-         effective_coupling_list.push_back(std::move(effC));
-      }
-      else {
-         if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::gg])) {
-            found->gg = c;
-            found->undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::gamgam])) {
-            found->gamgam = c;
-            found->undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ZZ])) {
-            found->ZZ = c;
-            found->undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::WW])) {
-            found->WW = c;
-            found->undetectedWidth -= partialW;
-         }
-         else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::Zgam])) {
-            found->Zgam = c;
-            found->undetectedWidth -= partialW;
-         }
+namespace
+{
+
+using Real_coupling =
+   std::pair<std::string, double> NeutralHiggsEffectiveCouplings::*;
+using Complex_coupling = std::pair<std::string, std::complex<double>>
+   NeutralHiggsEffectiveCouplings::*;
+using Width = double NeutralHiggsEffectiveCouplings::*;
+
+template <typename Member>
+struct Channel {
+   std::array<int, 2> final_state; ///< PDG codes
+   Member member;
+};
+
+/// channels whose coupling is passed as a real number
+constexpr std::array<Channel<Real_coupling>, 5> real_couplings = {{
+   {{21, 21}, &NeutralHiggsEffectiveCouplings::gg},
+   {{22, 22}, &NeutralHiggsEffectiveCouplings::gamgam},
+   {{23, 23}, &NeutralHiggsEffectiveCouplings::ZZ},
+   {{-24, 24}, &NeutralHiggsEffectiveCouplings::WW},
+   {{22, 23}, &NeutralHiggsEffectiveCouplings::Zgam},
+}};
+
+/// channels whose coupling is passed as a complex number
+constexpr std::array<Channel<Complex_coupling>, 9> complex_couplings = {{
+   {{-1, 1}, &NeutralHiggsEffectiveCouplings::dd},
+   {{-2, 2}, &NeutralHiggsEffectiveCouplings::uu},
+   {{-3, 3}, &NeutralHiggsEffectiveCouplings::ss},
+   {{-4, 4}, &NeutralHiggsEffectiveCouplings::cc},
+   {{-5, 5}, &NeutralHiggsEffectiveCouplings::bb},
+   {{-6, 6}, &NeutralHiggsEffectiveCouplings::tt},
+   {{-11, 11}, &NeutralHiggsEffectiveCouplings::ee},
+   {{-13, 13}, &NeutralHiggsEffectiveCouplings::mumu},
+   {{-15, 15}, &NeutralHiggsEffectiveCouplings::tautau},
+}};
+
+/// lepton flavour violating channels, for which only the sum of the
+/// partial widths of both charge combinations is passed
+constexpr std::array<Channel<Width>, 3> lfv_widths = {{
+   {{-11, 13}, &NeutralHiggsEffectiveCouplings::emu_width},
+   {{-11, 15}, &NeutralHiggsEffectiveCouplings::etau_width},
+   {{-13, 15}, &NeutralHiggsEffectiveCouplings::mutau_width},
+}};
+
+/// whether the final states agree, in any order of the particles
+bool is_final_state(std::array<int, 2> const& fs, std::array<int, 2> const& ref)
+{
+   return std::is_permutation(fs.begin(), fs.end(), ref.begin(), ref.end());
+}
+
+/// whether the final states agree up to charge conjugation
+bool is_final_state_or_conjugate(std::array<int, 2> const& fs,
+                                 std::array<int, 2> const& ref)
+{
+   return is_final_state(fs, ref) || is_final_state({-fs[0], -fs[1]}, ref);
+}
+
+template <typename Member, std::size_t N>
+Member find_channel(std::array<Channel<Member>, N> const& channels,
+                    std::array<int, 2> const& fs,
+                    bool (*matches)(std::array<int, 2> const&,
+                                    std::array<int, 2> const&))
+{
+   for (auto const& ch : channels) {
+      if (matches(fs, ch.final_state)) {
+         return ch.member;
       }
    }
+   return nullptr;
+}
 
-void EffectiveCoupling_list::add_coupling(std::string const& p, std::array<int, 2> const& fs, std::pair<std::string, std::complex<double>> const& c, double partialW) {
+void warn_unknown_channel(std::array<int, 2> const& fs)
+{
+   WARNING(
+      "HiggsTools interface warning: trying to add an unknown decay channel {" +
+      std::to_string(fs[0]) + ", " + std::to_string(fs[1]) + "}");
+}
 
-   auto found = std::find_if(
+} // anonymous namespace
+
+NeutralHiggsEffectiveCouplings&
+EffectiveCoupling_list::find_or_create(std::string const& p)
+{
+   const auto found = std::find_if(
       std::begin(effective_coupling_list), std::end(effective_coupling_list),
-      [&p](NeutralHiggsEffectiveCouplings const& effC) {return effC.particle == p;}
-   );
-
-   auto are_the_same = [](std::array<int, 2> const& a1, std::array<int, 2> const& a2) {
-         return std::is_permutation(a1.begin(), a1.end(), a2.begin(), a2.end());
-   };
-   auto negate = [](std::array<int, 2> in) {
-      std::for_each(in.begin(), in.end(), [](int& el){el *= -1; });
-      return in;
-   };
-
-   if (found == std::end(effective_coupling_list)) {
-      auto effC = NeutralHiggsEffectiveCouplings {};
-      effC.particle = p;
-      if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::dd])) {
-         effC.dd = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::uu])) {
-         effC.uu = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ss])) {
-         effC.ss = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::cc])) {
-         effC.cc = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::bb])) {
-         effC.bb = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::tt])) {
-         effC.tt = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ee])) {
-         effC.ee = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mumu])) {
-         effC.mumu = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::tautau])) {
-         effC.tautau = c;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::emu]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::emu]))) {
-         effC.emu_width += partialW;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::etau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::etau]))) {
-         effC.etau_width += partialW;
-         effC.undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mutau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::mutau]))) {
-         effC.mutau_width += partialW;
-         effC.undetectedWidth -= partialW;
-      }
-      else {
-         WARNING("HiggsTools interface warning: trying to add an unknown decay channel {" + std::to_string(fs[0]) + ", " + std::to_string(fs[1]) + "}");
-      }
-      effective_coupling_list.push_back(std::move(effC));
+      [&p](NeutralHiggsEffectiveCouplings const& effC) {
+         return effC.particle == p;
+      });
+   if (found != std::end(effective_coupling_list)) {
+      return *found;
    }
-   else {
-      if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::dd])) {
-         found->dd = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::uu])) {
-         found->uu = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ss])) {
-         found->ss = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::cc])) {
-         found->cc = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::bb])) {
-         found->bb = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::tt])) {
-         found->tt = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::ee])) {
-         found->ee = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mumu])) {
-         found->mumu = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::tautau])) {
-         found->tautau = c;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::emu]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::emu]))) {
-         found->emu_width += partialW;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::etau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::etau]))) {
-         found->etau_width += partialW;
-         found->undetectedWidth -= partialW;
-      }
-      else if (are_the_same(fs, pdg_id_pairs[PDG_id_pairs::mutau]) || are_the_same(fs, negate(pdg_id_pairs[PDG_id_pairs::mutau]))) {
-         found->mutau_width += partialW;
-         found->undetectedWidth -= partialW;
-      }
-      else {
-         WARNING("HiggsTools interface warning: trying to add an unknown decay channel {" + std::to_string(fs[0]) + ", " + std::to_string(fs[1]) + "}");
-      }
+   auto& effC = effective_coupling_list.emplace_back();
+   effC.particle = p;
+   return effC;
+}
+
+void EffectiveCoupling_list::set_invisible_width(std::string const& p, double c)
+{
+   find_or_create(p).invWidth = c;
+}
+
+void EffectiveCoupling_list::add_invisible_width(std::string const& p, double c)
+{
+   find_or_create(p).invWidth += c;
+}
+
+void EffectiveCoupling_list::add_coupling(
+   std::string const& p, std::array<int, 2> const& fs,
+   std::pair<std::string, double> const& c, double partialW)
+{
+   auto& effC = find_or_create(p);
+   if (const auto member = find_channel(real_couplings, fs, is_final_state)) {
+      effC.*member = c;
+      effC.undetectedWidth -= partialW;
+   } else {
+      warn_unknown_channel(fs);
+   }
+}
+
+void EffectiveCoupling_list::add_coupling(
+   std::string const& p, std::array<int, 2> const& fs,
+   std::pair<std::string, std::complex<double>> const& c, double partialW)
+{
+   auto& effC = find_or_create(p);
+   if (const auto member =
+          find_channel(complex_couplings, fs, is_final_state)) {
+      effC.*member = c;
+      effC.undetectedWidth -= partialW;
+   } else if (const auto width =
+                 find_channel(lfv_widths, fs, is_final_state_or_conjugate)) {
+      effC.*width += partialW;
+      effC.undetectedWidth -= partialW;
+   } else {
+      warn_unknown_channel(fs);
    }
 }
 

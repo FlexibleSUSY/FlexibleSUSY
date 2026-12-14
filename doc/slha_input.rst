@@ -141,17 +141,45 @@ Pole mass loop order (``FlexibleSUSY[4]``)
 ``````````````````````````````````````````
 
 Maximum pole mass loop order.  0 = tree-level, 1 = 1-loop, 2 = 2-loop
-(if available), 3 = 3-loop (if available).
+(if available), 3 = 3-loop (if available), 4 = 4-loop (if available).
+A higher value than the model has is allowed and gives the highest
+available order, without a message (see the table below).
 
 EWSB loop order (``FlexibleSUSY[5]``)
 `````````````````````````````````````
 
 Maximum loop order of the electroweak symmetry breaking (EWSB)
 equations.  0 = tree-level, 1 = 1-loop, 2 = 2-loop (if available), 3 =
-3-loop (if available).
+3-loop (if available), 4 = 4-loop (if available).
 
 .. important:: The EWSB loop order should always be set to the same
                value as the pole mass loop order!
+
+The Higgs pole masses are calculated at the loop-corrected minimum of
+the potential, so at each loop order the Higgs self-energy needs the
+tadpoles of the same order.  The tadpoles of the EWSB conditions are
+available only up to 1 loop, or up to 2 loops with the MSSM and NMSSM
+2-loop corrections.  The higher-order Higgs mass corrections contain
+their own tadpoles, so they need no tadpoles in the EWSB conditions:
+
+============================================= ======================== ===============================
+Model file flags                              Higgs self-energies      Tadpoles in the EWSB conditions
+============================================= ======================== ===============================
+none                                          1-loop                   1-loop
+``UseHiggs2LoopMSSM``, ``UseHiggs2LoopNMSSM`` 1-, 2-loop               1-, 2-loop
+``UseHiggs3LoopMSSM``, ``UseHiggs3LoopNMSSM`` + 3-loop (with tadpoles) (unchanged)
+``UseHiggs2LoopSM``                           + 2-loop (with tadpoles) 1-loop
+``UseHiggs3LoopSM``, ``UseHiggs3LoopSplit``   + 3-loop (with tadpoles) 1-loop
+``UseHiggs4LoopSM``                           + 4-loop (with tadpoles) 1-loop
+============================================= ======================== ===============================
+
+The spectrum generator warns (once per run) if the two settings select
+a self-energy without the tadpoles of its order, or tadpoles without
+the self-energy, e.g. ``FlexibleSUSY[4] = 2`` with ``FlexibleSUSY[5] =
+1`` in the MSSM with 2-loop corrections, or ``FlexibleSUSY[5] = 0``
+with a non-zero pole mass loop order.  Settings that differ only above
+the available orders, e.g. ``FlexibleSUSY[4] = 3`` and
+``FlexibleSUSY[5] = 2`` in the SM, are consistent and give no warning.
 
 beta-function loop order (``FlexibleSUSY[6]``)
 ``````````````````````````````````````````````
@@ -257,7 +285,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +
@@ -267,19 +295,19 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
   where :math:`\Sigma_{t}^{S}(p)`, :math:`\Sigma_{t}^{L}(p)`,
   :math:`\Sigma_{t}^{R}(p)` denote the scalar, left- and right-handed
   parts of the top self-energy without the gluon contribution.  The
-  1-loop SM-QCD contribution :math:`m_t^{(1),\text{QCD}}` reads in the
+  1-loop SM-QCD contribution :math:`\Delta m_t^{(1),\text{QCD}}` reads in the
   :math:`\overline{\text{DR}}` scheme
 
   .. math::
 
-    \Delta m_t^{(1),\text{QCD}} &=
+    \Delta m_t^{(1),\text{QCD}} =
        -\frac{g_3^2}{12 \pi^2} \left[5-3 \log\left(\frac{m_t^2}{Q^2}\right)\right],
 
   and in the :math:`\overline{\text{MS}}` scheme
 
   .. math::
 
-    \Delta m_t^{(1),\text{QCD}} &=
+    \Delta m_t^{(1),\text{QCD}} =
        -\frac{g_3^2}{12 \pi^2} \left[4-3 \log\left(\frac{m_t^2}{Q^2}\right)\right].
 
   If the threshold correction loop order is set to ``2``,
@@ -287,7 +315,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +
@@ -299,7 +327,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    \Delta m_t^{(2),\text{QCD}} &= \left(\Delta
+    \Delta m_t^{(2),\text{QCD}} = \left(\Delta
       m_t^{(1),\text{QCD}}\right)^2
     - \frac{g_3^4}{4608 \pi^4} \Bigg[396
     \log^2\left(\frac{m_t^2}{Q^2}\right)-1476
@@ -310,7 +338,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    \Delta m_t^{(2),\text{QCD}} &= \left(\Delta
+    \Delta m_t^{(2),\text{QCD}} = \left(\Delta
       m_t^{(1),\text{QCD}}\right)^2 - \frac{g_3^4}{4608 \pi^4}
     \Bigg[396 \log^2\left(\frac{m_t^2}{Q^2}\right)
     - 2028 \log\left(\frac{m_t^2}{Q^2}\right)
@@ -322,7 +350,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +
@@ -697,6 +725,44 @@ Output blocks
 In FlexibleSUSY the user can define additional SLHA output blocks.
 Please refer to the section on output blocks in `FlexibleSUSY model
 file`_ section for more information.
+
+CKM and PMNS matrices (``VCKM``, ``UPMNS``)
+```````````````````````````````````````````
+
+If quark flavour violation is enabled (``MODSEL[6] = 1`` or ``3``),
+the CKM matrix of the running quark mixing at the output scale is
+written to the SLHA-2 blocks ``VCKM`` and ``IMVCKM`` (real and
+imaginary parts), in the PDG convention.  If lepton flavour violation
+is enabled (``MODSEL[6] = 2`` or ``3``), the PMNS matrix is written to
+``UPMNS`` and ``IMUPMNS``.
+
+The PMNS matrix is :math:`U = Z_{E_L} Z_{\nu}^\dagger`, calculated from
+the running mixing matrices of the charged leptons and the neutrinos at
+the output scale and brought to the PDG convention.  Its rows are the
+charged leptons :math:`e, \mu, \tau` and its columns the neutrino
+mass eigenstates:
+
+- **Order of the columns:** the columns are the neutrino mass
+  eigenstates in the order of their masses, as in ``Block MASS`` and
+  the neutrino mixing block of the model.  For normal ordering this is
+  the PDG labelling :math:`(\nu_1, \nu_2, \nu_3)`.  For inverted
+  ordering (:math:`m_3 < m_1 < m_2`) the columns are
+  :math:`(\nu_3, \nu_1, \nu_2)` in the PDG labelling, so the mixing
+  angles read off ``UPMNS`` with the PDG parametrization are not the
+  PDG angles.  The columns are not reordered, so that they stay
+  consistent with the rest of the output.
+- **Phases:** for Dirac neutrinos the Majorana phases are not physical
+  and are removed.  For Majorana neutrinos the signs of the neutrino
+  fields are chosen such that the Majorana phases lie in
+  :math:`(-\pi, \pi]`.
+- **More than three neutrinos:** SLHA-2 defines the PMNS matrix only
+  for three light neutrinos.  In models whose neutrino mixing matrix
+  is larger than :math:`3\times 3` (e.g. MSSMRHN, BLSM, BLSMlightZp,
+  U1xMSSM3G, GrimusNeufeld, or munuSSM, where the neutrinos mix with
+  the neutralinos), ``UPMNS`` is not calculated and is set to the
+  identity matrix.  The same holds for models without a neutrino
+  mixing matrix.  The full neutrino mixing is written to the neutrino
+  mixing block of the model.
 
 
 References

@@ -80,8 +80,7 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
          double Y_conversion = 1.;
          switch (Nf) {
             case 5: {
-               auto qedqcd_ = qedqcd;
-               qedqcd_.to(mHOS);
+               const auto& qedqcd_ = get_qedqcd_at(mHOS);
                alpha_s_red = qedqcd_.displayAlpha(softsusy::ALPHAS)/Pi;
                Y_conversion = Sqr(qedqcd_.displayDownQuarkRunningMass(indexOut1.at(0))/mdqDR);
                break;

@@ -26,7 +26,13 @@
 #define @ModelName@_@include_guard@_H
 #include "lowe.h"
 
+#include <Eigen/Core>
+
+#include <complex>
+
 namespace flexiblesusy {
+
+class @ModelName@_mass_eigenstates;
 namespace @namespace@ {
 
 @calculate_prototypes@

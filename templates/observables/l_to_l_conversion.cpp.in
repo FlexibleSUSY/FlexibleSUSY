@@ -86,6 +86,7 @@ void run_to_MSUSY(@ModelName@_mass_eigenstates& model)
 
       model.run_to(MSUSY_new);
       model.calculate_DRbar_masses();
+      model.reorder_DRbar_masses();
 
       precision = MaxRelDiff(MSUSY_old, MSUSY_new);
       MSUSY_old = MSUSY_new;
@@ -300,6 +301,8 @@ Eigen::Array<std::complex<double>,10,1> fix_tensors_sign(
  * @param[in] model  Mass eigenstates.
  * @param[in] parameters Parameters for the observable calculation.
  * @param[in] qedqcd Reference to low-energy data.
+ * @param[in] run_to_msusy Whether to run the model to the scale of the
+ *                         calculation first (false: model is already there).
  * @return Set of (l to l conversion) process and Wilson coefficients.
  */
 template<class Lepton, class Up, class Down, class Photon,
@@ -308,16 +311,18 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
    const @namespace@::Nucleus nucleus,
    const @ModelName@_mass_eigenstates& model_,
    const LToLConversion_settings& parameters,
-   const softsusy::QedQcd& qedqcd) {
+   const softsusy::QedQcd& qedqcd,
+   bool run_to_msusy) {
 
    @ModelName@_mass_eigenstates model(model_);
-   try {
-      run_to_MSUSY(model);
-      model.get_physical().clear();
-      model.solve_ewsb();
-   } catch (const Error& e) {
-      ERROR("@namespace@:" << e.what_detailed());
-      return std::numeric_limits<Eigen::Array<std::complex<double>,13,1>>::quiet_NaN();
+   if (run_to_msusy) {
+      try {
+         run_to_MSUSY(model);
+         model.get_physical().clear();
+      } catch (const Error& e) {
+         ERROR("@namespace@:" << e.what_detailed());
+         return std::numeric_limits<Eigen::Array<std::complex<double>,13,1>>::quiet_NaN();
+      }
    }
 
    context_base context {model};

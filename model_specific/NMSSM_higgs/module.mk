@@ -72,10 +72,12 @@ endif
 ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIB_model_specific_NMSSM_higgs): $(LIB_model_specific_NMSSM_higgs_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(FLIBS)
 else
 $(LIB_model_specific_NMSSM_higgs): $(LIB_model_specific_NMSSM_higgs_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 

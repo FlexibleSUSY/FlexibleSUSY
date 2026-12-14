@@ -22,7 +22,9 @@
 #include "loop_library_interface.hpp"
 
 #include <array>
+#include <complex>
 #include <cstddef>
+#include <initializer_list>
 #include <unordered_map>
 
 #define REDEFINE(R, ARGS, NAME)                                                \
@@ -52,6 +54,8 @@ public:
    const Coeff* find(const Key&) const noexcept;
    /// stores the coefficients; does nothing if memory can't be allocated
    void insert(const Key&, const Coeff&) noexcept;
+   /// removes all entries
+   void clear() noexcept { map.clear(); }
 
 private:
    static constexpr std::size_t max_size = 10000;
@@ -69,8 +73,12 @@ private:
    Tensor_cache<6, Bcoeff_t> b_cache{};
    Tensor_cache<10, Ccoeff_t> c_cache{};
    Tensor_cache<15, Dcoeff_t> d_cache{};
+   /// error flags of COLLIER (-1 to -10) that have been reported
+   std::array<bool, 11> error_reported{};
    void initialize() noexcept;
    void set_mu2_uv(double) noexcept;
+   void check_error(const char*,
+                    std::initializer_list<std::complex<double>>) noexcept;
 
 public:
    Collier() : current_mu2_uv(1.0) { initialize(); }
@@ -84,6 +92,7 @@ public:
    void DB(DBcoeff_t&, DB_ARGS) noexcept override;
    void C(Ccoeff_t&, C_ARGS) noexcept override;
    void D(Dcoeff_t&, D_ARGS) noexcept override;
+   bool set_delta_uv(double delta) noexcept override;
    ~Collier() noexcept override{};
 };
 } // namespace looplibrary

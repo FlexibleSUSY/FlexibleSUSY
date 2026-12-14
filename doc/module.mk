@@ -9,6 +9,8 @@ DOC_MK       := $(DIR)/module.mk
 MODELS_DOC_DIR := $(DIR)/models
 
 DOC_TMPL     := \
+		$(DIR)/claude_code.rst \
+		$(DIR)/create_model_with_claude.rst \
 		$(DIR)/FlexibleEFTHiggs.rst \
 		$(DIR)/librarylink.rst \
 		$(DIR)/meta_code.rst \
@@ -16,6 +18,7 @@ DOC_TMPL     := \
 		$(DIR)/extra_u1_gauge_bosons.rst \
 		$(DIR)/model_file.rst \
 		$(DIR)/models.rst \
+		$(DIR)/performance.rst \
 		$(DIR)/slha_input.rst
 
 DOC_INSTALL_DIR := $(INSTALL_DIR)/$(DIR)

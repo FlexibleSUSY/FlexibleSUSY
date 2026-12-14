@@ -521,6 +521,28 @@ BOOST_AUTO_TEST_CASE(test_MaxRelDiff)
    BOOST_CHECK_CLOSE(MaxRelDiff(M1,M2), 2. , 1e-10);
 }
 
+BOOST_AUTO_TEST_CASE(test_RelDiffNorm)
+{
+   Eigen::Matrix<double, 2, 2> a, b;
+   a << 1., 0., 0., 0.;
+   b << 1., 1e-20, 0., 0.;
+
+   // tiny entries don't matter, unlike in MaxRelDiff
+   BOOST_CHECK_CLOSE(MaxRelDiff(a, b), 1., 1e-10);
+   BOOST_CHECK_SMALL(RelDiffNorm(a, b), 1e-19);
+
+   b << 1., 0.1, 0., 0.;
+   BOOST_CHECK_CLOSE(RelDiffNorm(a, b), 0.1 / std::sqrt(1.01), 1e-10);
+   BOOST_CHECK_CLOSE(RelDiffNorm(b, a), 0.1 / std::sqrt(1.01), 1e-10);
+
+   Eigen::Matrix<std::complex<double>, 2, 2> c, d;
+   c << 0., 0., 0., std::complex<double>(0., 2.);
+   d << 0., 0., 0., std::complex<double>(0., -2.);
+   BOOST_CHECK_CLOSE(RelDiffNorm(c, d), 2., 1e-10);
+
+   const Eigen::Matrix<double, 2, 2> z = Eigen::Matrix<double, 2, 2>::Zero();
+   BOOST_CHECK_EQUAL(RelDiffNorm(z, z), 0.);
+}
 
 BOOST_AUTO_TEST_CASE(test_MaxRelDiff_complex)
 {

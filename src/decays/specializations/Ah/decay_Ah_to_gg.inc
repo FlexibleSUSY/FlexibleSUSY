@@ -33,8 +33,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, Gluon, Gluon>(
    if (flexibledecay_settings.get_decay_corrections().sm > 0 && Nf >= 5 && tau < 0.7) {
       // number of active light flavours
       static constexpr int Nf = 5;
-      auto qedqcd_ = qedqcd;
-      qedqcd_.to(mAh);
+      const auto& qedqcd_ = get_qedqcd_at(mAh);
       // 5-flavour SM alpha_s
       const double alpha_s_5f = qedqcd_.displayAlpha(softsusy::ALPHAS);
 
