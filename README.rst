@@ -505,7 +505,9 @@ Example
     point = mssm.default_point()           # models/MSSM/LesHouches.in.MSSM
     point = mssm.updated(point, TanBeta=20,
                          settings=fs.Settings(loop_library=fs.LoopLibrary.COLLIER,
-                                              calculate_sm_masses=True))
+                                              calculate_sm_masses=True),
+                         # decays on demand only (on by default)
+                         decay_settings=fs.DecaySettings(calculate_decays=False))
     res = mssm.calculate(point)            # spectrum only
     if res.ok and res.pole_masses["hh"][0] > 110:   # 0-based indices
         obs = res.observables()            # calculated now, e.g. obs["amm_Fe_1"]
@@ -516,7 +518,7 @@ are not given keep the FlexibleSUSY defaults.  The package can also be
 installed into a virtual environment with ``pip install -e python/``.
 Further details can be found in the `Python interface documentation`_.
 
-.. _`Python interface documentation`: python/README.md
+.. _`Python interface documentation`: doc/python.rst
 
 Parameter scans
 ---------------

@@ -1,0 +1,450 @@
+Python interface
+================
+
+The spectrum generators created with FlexibleSUSY can be run from
+Python 3 (version 3.8 or higher) with the package ``flexiblesusy`` in
+``python/``.  It returns masses, mixing matrices, running parameters,
+observables, decays and the results of HiggsTools and Lilith as Python
+objects.  It needs only the standard library; with numpy installed,
+vectors and matrices are numpy arrays, otherwise nested lists.
+
+.. contents:: Table of Contents
+
+Quick start
+-----------
+
+.. code-block:: shell
+
+    ./createmodel --name=MSSM
+    ./configure --with-models=MSSM --with-python=python3 \
+       --with-loop-libraries=collier \
+       --with-collier-incdir=/path/to/COLLIER/include \
+       --with-collier-libdir=/path/to/COLLIER/lib
+    make
+
+    PYTHONPATH=$PWD/python python3
+
+.. code-block:: python
+
+    import dataclasses
+    import flexiblesusy as fs
+
+    mssm = fs.Model("MSSM")                # finds models/MSSM
+    point = mssm.default_point()           # models/MSSM/LesHouches.in.MSSM
+    point = mssm.updated(point, TanBeta=20,
+                         settings=dataclasses.replace(point.settings,
+                             loop_library=fs.LoopLibrary.COLLIER,
+                             calculate_sm_masses=True),
+                         # decays on demand only (on by default)
+                         decay_settings=fs.DecaySettings(calculate_decays=False))
+    res = mssm.calculate(point)            # spectrum only
+
+    res.ok, res.problems, res.warnings
+    res.pole_masses["hh"]                  # [m_h1, m_h2], 0-based indices
+    res.mixings["ZH"]
+    res.parameters.scale, res.parameters["Yu"]
+
+    if res.ok and res.pole_masses["hh"][0] > 110:
+        obs = res.observables()            # calculated now, e.g. obs["amm_Fe_1"]
+        dec = res.decays()                 # calculated now, e.g. dec["hh", 0].width
+
+The spectrum stays in memory, so the observables and the decays are
+calculated only when they are asked for, without calculating the
+spectrum again.
+
+Setup
+-----
+
+Python module of a model
+````````````````````````
+
+The ``compiled`` backend (see `Backends`_) uses a Python module for each
+model, ``models/<model>/flexiblesusy_<model><suffix>``, where the suffix
+names the Python version (e.g. ``.cpython-314-x86_64-linux-gnu.so``).  It
+is built when FlexibleSUSY is configured with
+
+.. code-block:: shell
+
+    ./configure --with-python=<interpreter> ...
+
+``configure`` takes the compiler flags and the module suffix from the
+given interpreter (e.g. ``python3`` or ``python3.14``) and checks that
+the pybind11 headers are found for it.  A module can only be loaded by
+the Python version it was built for.  Without the module, the package
+uses the ``slha`` backend, which runs ``models/<model>/run_<model>.x``.
+
+Each model also gets ``models/<model>/<model>_metadata.json``, written
+by the code generation: the input parameters with their SLHA blocks,
+the particles with their PDG codes and the output parameters.  The
+package reads all model-specific information from this file.
+
+Finding the models
+``````````````````
+
+``fs.Model(name)`` looks for ``models/<name>`` in the FlexibleSUSY
+directory, which is, in this order: the argument ``root=``, the
+environment variable ``FLEXIBLESUSY_DIR``, or the checkout that
+contains the package.  The package can be installed into a virtual
+environment with
+
+.. code-block:: shell
+
+    pip install -e <FlexibleSUSY>/python
+
+An editable install keeps pointing at the checkout, so the models are
+still found.  A model package exported with ``make install-src``
+contains the Python package and the sources of the Python modules.
+
+Models and parameter points
+---------------------------
+
+.. code-block:: python
+
+    cmssm = fs.Model("CMSSM", root=None, backend="auto",
+                     higgsbounds_dataset=None, higgssignals_dataset=None,
+                     lilith_database=None)
+
+``Model.input_parameters`` lists the input parameters of the model with
+their name, kind (``real``, ``complex``, ``integer``), shape and SLHA
+location.
+
+A parameter point (``fs.Point``) holds the input parameters, the
+settings, the SM inputs, the extra physical inputs and the FlexibleDecay
+settings.  Points are validated when they are created: unknown or
+missing input parameters and values of the wrong shape or type raise
+``fs.InputError`` (with suggestions for misspelled names).  Points are
+immutable; ``updated()`` returns a changed copy.
+
+.. code-block:: python
+
+    # from scratch: all input parameters are required
+    point = cmssm.point(
+        inputs={"m0": 125, "m12": 500, "TanBeta": 10, "SignMu": 1, "Azero": 0},
+        settings=fs.Settings(precision=1e-4, loop_library=fs.LoopLibrary.COLLIER,
+                             calculate_sm_masses=True),
+        sm_inputs=fs.SMInputs(mt_pole=173.3),
+        decay_settings=fs.DecaySettings(calculate_decays=True))
+
+    # from the shipped SLHA input file, or from any SLHA input
+    point = cmssm.default_point()
+    point = cmssm.point_from_slha(text)
+
+    # change input parameters and/or other fields
+    point = cmssm.updated(point, m0=200, sm_inputs=fs.SMInputs(alpha_s_mz=0.1181))
+
+Vector and matrix inputs are nested lists or numpy arrays (0-based),
+complex inputs Python complex numbers.  Input parameters that are
+missing from an SLHA input file get the FlexibleSUSY default, zero, as
+with ``run_<model>.x``.  SLHA blocks of the file that the package doesn't
+know are kept in ``Point.extra_blocks`` and passed on.
+
+Settings and SM inputs
+----------------------
+
+``fs.Settings``, ``fs.DecaySettings``, ``fs.PhysicalInputs`` and
+``fs.SMInputs`` correspond to the SLHA input blocks ``FlexibleSUSY``,
+``FlexibleDecay``, ``FlexibleSUSYInput`` and ``SMINPUTS``.  Every field is
+optional: a field left at ``None`` isn't passed on, so FlexibleSUSY uses
+its own default.  The meaning of the entries is documented in
+`slha_input.rst <slha_input.rst>`_ and, for ``FlexibleDecay``, in
+`observables/FlexibleDecay.rst <observables/FlexibleDecay.rst>`_.
+``settings.loop_library`` takes the values of ``fs.LoopLibrary``
+(``SOFTSUSY``, ``COLLIER``, ``LOOPTOOLS``, ``FFLITE``).
+
+The settings are dataclasses, so a single field is changed with
+``dataclasses.replace(point.settings, ...)``; a new ``fs.Settings(...)``
+resets all other fields to the FlexibleSUSY defaults.
+
+``Settings`` (block ``FlexibleSUSY``)
+
+====================================  =====
+field                                 entry
+====================================  =====
+``precision``                         0
+``max_iterations``                    1
+``solver``                            2
+``calculate_sm_masses``               3
+``pole_mass_loop_order``              4
+``ewsb_loop_order``                   5
+``beta_loop_order``                   6
+``threshold_corrections_loop_order``  7
+``higgs_2loop_correction_at_as``      8
+``higgs_2loop_correction_ab_as``      9
+``higgs_2loop_correction_at_at``      10
+``higgs_2loop_correction_atau_atau``  11
+``force_output``                      12
+``top_pole_qcd_corrections``          13
+``beta_zero_threshold``               14
+``calculate_observables``             15
+``force_positive_masses``             16
+``pole_mass_scale``                   17
+``eft_pole_mass_scale``               18
+``eft_matching_scale``                19
+``eft_matching_loop_order_up``        20
+``eft_matching_loop_order_down``      21
+``eft_higgs_index``                   22
+``calculate_bsm_masses``              23
+``threshold_corrections``             24
+``higgs_3loop_ren_scheme_atb_as2``    25
+``higgs_3loop_correction_at_as2``     26
+``higgs_3loop_correction_ab_as2``     27
+``higgs_3loop_correction_at2_as``     28
+``higgs_3loop_correction_at3``        29
+``higgs_4loop_correction_at_as3``     30
+``loop_library``                      31
+``calculate_amm``                     32
+====================================  =====
+
+``DecaySettings`` (block ``FlexibleDecay``)
+
+==============================================  =====
+field                                           entry
+==============================================  =====
+``calculate_decays``                            0
+``min_br_to_print``                             1
+``include_higher_order_corrections``            2
+``use_Thomson_alpha_in_Phigamgam_and_PhigamZ``  3
+``offshell_VV_decays``                          4
+``print_effc_block``                            5
+``calculate_normalized_effc``                   6
+``call_higgstools``                             7
+``call_lilith``                                 8
+``use_pole_higgs_mixings``                      9
+``three_body_threads``                          10
+==============================================  =====
+
+``PhysicalInputs`` (block ``FlexibleSUSYInput``)
+
+==============  =====
+field           entry
+==============  =====
+``alpha_em_0``  0
+``mh_pole``     1
+==============  =====
+
+``SMInputs`` (block ``SMINPUTS``)
+
+===================  =====
+field                entry
+===================  =====
+``alpha_em_inv_mz``  1
+``g_fermi``          2
+``alpha_s_mz``       3
+``mz_pole``          4
+``mb_mb``            5
+``mt_pole``          6
+``mtau_pole``        7
+``mnu3_pole``        8
+``mw_pole``          9
+``me_pole``          11
+``mnu1_pole``        12
+``mmu_pole``         13
+``mnu2_pole``        14
+``md_2gev``          21
+``mu_2gev``          22
+``ms_2gev``          23
+``mc_mc``            24
+===================  =====
+
+Calculation and results
+-----------------------
+
+.. code-block:: python
+
+    res = model.calculate(point, raise_on_problems=False, timeout=None)
+
+``calculate`` calculates the spectrum, and the observables and decays if
+they are enabled in the point (``Settings.calculate_observables``,
+``DecaySettings.calculate_decays``), as ``run_<model>.x`` does.  The
+decays are enabled by default (``FlexibleDecay[0] = 1``): to calculate
+them only on demand with the ``compiled`` backend, set
+``DecaySettings(calculate_decays=False)``.  Without Collier or LoopTools
+they are skipped with a warning.  Problems
+of the calculation (no convergence, tachyons, ...) don't raise an
+exception: ``res.ok`` is ``False`` and ``res.problems`` lists them.  With
+``raise_on_problems=True``, ``calculate`` raises ``fs.CalculationError``
+instead.  ``timeout`` (in seconds) is only supported by the ``slha``
+backend.
+
+``fs.Result`` contains
+
+* ``ok``, ``problems``, ``warnings``: problems and warnings of the
+  spectrum calculation (block ``SPINFO``).
+* ``pole_masses``: pole masses by particle name, as arrays over the
+  members of a multiplet, e.g. ``res.pole_masses["Chi"][0]``.  Members
+  without PDG code (Goldstone bosons) are NaN.  SM masses are only
+  included if ``Settings.calculate_sm_masses`` is set (except M_W).
+* ``mixings``: pole mixing matrices by name, e.g. ``res.mixings["ZN"]``.
+* ``parameters``: the running model parameters with their scale,
+  ``res.parameters.scale`` and ``res.parameters["g1"]``.
+* ``slha`` and ``blocks``: the SLHA output as text and parsed.
+* ``observables()``, ``decays()``, ``higgstools()``, ``lilith()``:
+  calculated on the first call and cached (see below).
+* ``to_dict()``: everything calculated so far as a JSON-serializable
+  dictionary (complex numbers as ``[re, im]``).
+* ``release()``: frees the model kept in memory by the ``compiled``
+  backend.  Results stay available; nothing further can be calculated.
+
+If there are problems and ``Settings.force_output`` isn't set, there is
+no spectrum, as in the SLHA output: ``pole_masses``, ``mixings`` and
+``parameters`` are empty.
+
+Conventions
+```````````
+
+Masses, mixing matrices and running parameters are those of the SLHA
+output of ``run_<model>.x``, with its selection and in its conventions:
+
+* flavour matrices (Yukawa couplings, trilinear couplings, soft masses)
+  and sfermion mixing matrices in the super-CKM/PMNS basis;
+* masses of Majorana fermions can be negative, with real mixing
+  matrices, unless ``Settings.force_positive_masses`` is set;
+* gauge couplings as in the model (``g1`` with its GUT normalization,
+  not the one of Block ``gauge``);
+* 0-based indices.
+
+The Mathematica interface (``FS<model>GetSpectrum``) returns the
+internal conventions of FlexibleSUSY instead (interaction basis, complex
+Majorana mixing matrices with positive masses), see issue #1064.
+
+Matrices of a complex type are complex arrays, even if their imaginary
+parts vanish.
+
+Observables
+```````````
+
+``res.observables()`` returns ``fs.Observables``: the values by name as
+in ``<model>_observables`` of the generated code, with 0-based indices
+(e.g. ``obs["amm_Fe_1"]`` is a_mu), and ``obs.problems``.  Complex
+observables are combined into complex numbers or arrays.  The
+observables are those of the model file (``ExtraSLHAOutputBlocks``).
+
+Decays
+``````
+
+``res.decays()`` returns ``fs.Decays``, with ``problems`` and
+``warnings`` of FlexibleDecay (block ``DCINFO``).  A particle's decays are
+found by name and 0-based index, or by PDG code:
+
+.. code-block:: python
+
+    dec = res.decays()
+    h = dec["hh", 0]                  # or dec.by_pdg(25)
+    h.width
+    for c in h.channels:              # sorted by width
+        c.pdg, c.final_state, c.width, c.br   # final_state e.g. ("barFd(3)", "Fd(3)")
+
+The channels are those of the SLHA output: channels with a branching
+ratio below ``DecaySettings.min_br_to_print`` (default 1e-5) are left
+out; set it to 0 to get all.  Decays need SM and BSM pole masses
+(``Settings.calculate_sm_masses``) and Collier or LoopTools as loop
+library.
+
+HiggsTools and Lilith
+`````````````````````
+
+If FlexibleSUSY is configured with HiggsTools (``--enable-higgstools``)
+or Lilith (``--with-lilith``), the paths to their data are given to the
+model:
+
+.. code-block:: python
+
+    mssm = fs.Model("MSSM", higgsbounds_dataset=".../HBDataSet",
+                    higgssignals_dataset=".../HSDataSet",
+                    lilith_database=".../Lilith/data/latest.list")
+    res = mssm.calculate(point)
+    ht = res.higgstools()   # ht.higgssignals.chi2, ht.higgsbounds[0].obs_ratio, ...
+    ll = res.lilith()       # ll.chi2, ll.ndof, ...; None without a Higgs boson
+                            # between 123 and 128 GeV
+
+Both use the normalized effective couplings of the Higgs bosons, so the
+``compiled`` backend calculates the decays first if needed.  The
+results are written to the SLHA output (blocks ``HIGGSSIGNALS``,
+``HIGGSBOUNDS``, ``LILITH``).
+
+Backends
+--------
+
+``fs.Model(name, backend=...)`` selects how the spectrum generator is
+run:
+
+* ``compiled``: the model's Python module.  The calculation runs in the
+  Python process and the model stays in memory, so observables, decays,
+  HiggsTools and Lilith are calculated on demand.  The results are taken
+  from the C++ objects in double precision.  ``res.slha`` is written when
+  it is accessed and contains everything calculated so far.
+* ``slha``: writes an SLHA input file, runs ``run_<model>.x`` and reads
+  its SLHA output (9 significant digits).  Decays, HiggsTools and Lilith
+  are only available if they are enabled in the point before the
+  calculation, observables not at all.
+* ``auto`` (default): ``compiled`` if the module is built for the running
+  interpreter, ``slha`` otherwise.
+
+Both backends give the same results, apart from the precision.
+
+Scans
+-----
+
+FlexibleSUSY, Collier and LoopTools keep global state, so calculations
+must not run in parallel threads of one process; the Python module keeps
+the interpreter lock during a calculation.  For parallel scans, use
+processes, with one model in each:
+
+.. code-block:: python
+
+    import multiprocessing
+    import flexiblesusy as fs
+
+    model = base = None
+
+    def init():
+        global model, base
+        model = fs.Model("MSSM")
+        base = model.updated(model.default_point(),
+                             decay_settings=fs.DecaySettings(calculate_decays=False))
+
+    def higgs_mass(tan_beta):
+        res = model.calculate(model.updated(base, TanBeta=tan_beta))
+        return tan_beta, res.pole_masses["hh"][0] if res.ok else None
+
+    if __name__ == "__main__":
+        with multiprocessing.Pool(4, initializer=init) as pool:
+            for tan_beta, mh in pool.map(higgs_mass, [5, 10, 20, 40]):
+                print(tan_beta, mh)
+
+With the ``compiled`` backend, the loop library is fixed by the first
+calculation in a process; a later point that asks for another one gets a
+warning and uses the first.  Set ``Settings.loop_library`` in all points
+of a scan.  ``res.release()``
+frees the memory of results that are kept.
+
+With the ``compiled`` backend, a scan needs no files and no processes
+per point.  Measured for the default point of the MSSM (clang++, -O2):
+spectrum 16 ms (60 ms with ``calculate_sm_masses``), observables 6 ms
+and decays 42 ms on demand; turning the C++ results into a
+``Result`` takes 0.1 ms.
+
+Errors
+------
+
+All exceptions derive from ``fs.FlexibleSUSYError``:
+
+* ``fs.InputError``: unknown or missing input parameter, wrong shape or
+  type, a point of another model.
+* ``fs.CalculationError``: problems of the calculation, only with
+  ``raise_on_problems=True``; ``e.problems`` and ``e.result``.
+* ``fs.BackendError``: the model or its Python module isn't built, the
+  metadata is missing, the spectrum generator crashed, or something isn't
+  available with the backend (e.g. observables with ``slha``).
+
+Tests
+-----
+
+.. code-block:: shell
+
+    make execute-shell-tests        # includes test/test_python_interface.sh
+    cd python && python3 -m unittest discover -s tests
+
+The tests of a model are skipped unless it is generated and built; the
+HiggsTools and Lilith tests also need ``HIGGSBOUNDS_DATASET``,
+``HIGGSSIGNALS_DATASET`` and ``LILITH_DATABASE`` in the environment.

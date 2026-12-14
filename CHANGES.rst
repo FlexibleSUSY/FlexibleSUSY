@@ -238,7 +238,9 @@ New features
       point = mssm.default_point()        # models/MSSM/LesHouches.in.MSSM
       point = mssm.updated(point, TanBeta=20,
                            settings=fs.Settings(loop_library=fs.LoopLibrary.COLLIER,
-                                                calculate_sm_masses=True))
+                                                calculate_sm_masses=True),
+                           # decays on demand only (on by default)
+                           decay_settings=fs.DecaySettings(calculate_decays=False))
       res = mssm.calculate(point)         # spectrum only
       if res.ok and res.pole_masses["hh"][0] > 110:   # 0-based indices
           obs = res.observables()         # e.g. obs["amm_Fe_1"]
@@ -247,7 +249,7 @@ New features
 
   All input parameters of the model are required (``mssm.input_parameters``
   lists them); settings and SM inputs that aren't given keep the FlexibleSUSY
-  defaults. See ``python/README.md``.
+  defaults. See ``doc/python.rst``.
 
 * The calculation part of the Mathematica interface is now shared with the
   Python interface (``<M>_session``). ``FS<M>ToSLHA`` writes the problems of
