@@ -20,6 +20,7 @@
 #define LOOP_LIBRARY_H
 
 #include "loop_library_interface.hpp"
+#include <array>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -36,13 +37,20 @@ public:
    static looplibrary::Loop_library_interface& get();
 
 private:
-   /// type of the library; set after lib_, so that a thread that
-   /// reads a type other than Undefined finds lib_ initialized
+   /// type of the current library; stored after current_, so that a
+   /// thread that reads a type other than Undefined finds current_ set
    static std::atomic<Library> type_;
-   static std::unique_ptr<looplibrary::Loop_library_interface> lib_;
-   static std::mutex mutex_; ///< serializes the initialization
-   static void set_default();
+   /// the current library, one of libs_
+   static std::atomic<looplibrary::Loop_library_interface*> current_;
+   /// one object per library (Softsusy, Collier, Looptools, Fflite),
+   /// created when it is chosen for the first time and never destroyed
+   /// before the end of the process, so that references returned by
+   /// get() stay valid when another library is chosen
+   static std::array<std::unique_ptr<looplibrary::Loop_library_interface>, 4>
+      libs_;
+   static std::mutex mutex_; ///< serializes the choice of the library
    static void set_unlocked(int);
+   static void use(Library);
 
    Loop_library() {}
    Loop_library(Loop_library const&);
