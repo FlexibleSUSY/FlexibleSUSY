@@ -49,6 +49,7 @@ endif
 ################################################################################
 
 TEST_SRC := \
+		$(DIR)/test_newton_fd.cpp \
 		$(DIR)/test_amm_loop_functions.cpp \
 		$(DIR)/test_ffv_loop_functions.cpp \
 		$(DIR)/test_command_line_options.cpp \
@@ -728,7 +729,8 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_two_loop_spectrum.cpp \
 		$(DIR)/test_CMSSM_info.cpp \
 		$(DIR)/test_CMSSM_mw_calculation.cpp \
-		$(DIR)/test_CMSSM_symmetric_beta.cpp
+		$(DIR)/test_CMSSM_symmetric_beta.cpp \
+		$(DIR)/test_CMSSM_ewsb_fallback.cpp
 endif
 
 ifeq ($(WITH_NMSSM),yes)
@@ -1541,6 +1543,8 @@ $(DIR)/test_CMSSMGSLBroyden_ewsb_failure.x: $(LIBCMSSMGSLBroyden)
 $(DIR)/test_CMSSM_symmetric_beta.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_info.x: $(LIBCMSSM)
+
+$(DIR)/test_CMSSM_ewsb_fallback.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_two_loop_spectrum.x: $(LIBCMSSM)
 
