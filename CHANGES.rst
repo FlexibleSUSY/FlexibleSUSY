@@ -648,13 +648,13 @@ Fixed bugs
   equations and stayed there.  If the iteration ends without a solution
   of the EWSB equations or does not converge, the two-scale solver now
   keeps the EWSB output parameters (e.g. mu and B mu) fixed in the
-  iteration and solves the EWSB equations for them from outside
-  (shooting).  This finds the solution at 305 of the 449 points (mu
-  agrees with the semi-analytic solver within 1 GeV at 179 of them and
-  within 10 GeV at 279; at 9 points it finds a second solution with a
-  smaller mu).  Points that converged before give exactly the same
-  result, and so do points at which also the shooting fails; these
-  take about 3 times longer.
+  iteration and solves the EWSB equations for them with a Newton search
+  around the whole iteration.  This finds the solution at 305 of the 449
+  points (mu agrees with the semi-analytic solver within 1 GeV at 179 of
+  them and within 10 GeV at 279; at 9 points it finds a second solution
+  with a smaller mu).  Points that converged before give exactly the
+  same result, and so do points at which also the Newton search fails;
+  these take about 3 times longer.
 
 * [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
   the static libraries the executables need (e.g. ``libc.a``,

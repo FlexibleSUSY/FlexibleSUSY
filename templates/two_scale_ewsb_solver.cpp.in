@@ -206,7 +206,7 @@ int CLASSNAME::solve(@ModelName@_mass_eigenstates& model_to_solve)
  * set_fixed_ewsb_outputs() instead of solving the EWSB equations, and
  * stores the tadpole equations at the loop order of the solver, so
  * that they can be solved for the EWSB output parameters from outside
- * (shooting).  Flags no problem.
+ * (Newton search on the EWSB output parameters).  Flags no problem.
  *
  * @param model model to set the EWSB output parameters in
  *

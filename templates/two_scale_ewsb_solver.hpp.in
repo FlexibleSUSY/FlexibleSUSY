@@ -61,7 +61,7 @@ public:
 
    virtual int solve(@ModelName@_mass_eigenstates&) override;
 
-   /// keeps the EWSB output parameters fixed (shooting on the EWSB outputs)
+   /// keeps the EWSB output parameters fixed (Newton search on the EWSB outputs)
    void set_fixed_ewsb_outputs(const Eigen::VectorXd&);
    /// solves the EWSB equations again
    void unset_fixed_ewsb_outputs();

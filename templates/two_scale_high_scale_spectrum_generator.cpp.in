@@ -53,9 +53,9 @@ double @ModelName@_spectrum_generator<Two_scale>::get_pole_mass_scale() const
 }
 
 /**
- * Solves the boundary value problem by shooting on the EWSB output
- * parameters, if the iteration doesn't converge or ends without a
- * solution of the EWSB equations.
+ * Solves the boundary value problem with a Newton search on the EWSB
+ * output parameters, if the iteration doesn't converge or ends without
+ * a solution of the EWSB equations.
  *
  * Near the boundary of electroweak symmetry breaking (e.g. at the
  * focus point of the MSSM) the solution of the iteration can be
@@ -71,12 +71,12 @@ double @ModelName@_spectrum_generator<Two_scale>::get_pole_mass_scale() const
  * @return true if a solution without problems was found; the model
  * then holds it
  */
-bool @ModelName@_spectrum_generator<Two_scale>::shoot_ewsb_outputs(
+bool @ModelName@_spectrum_generator<Two_scale>::search_ewsb_outputs(
    RGFlow<Two_scale>& solver, Convergence_tester& convergence_tester,
    Initial_guesser& initial_guesser,
    @ModelName@_ewsb_solver<Two_scale>& ewsb_solver)
 {
-   VERBOSE_MSG("Solving BVP by shooting on the EWSB output parameters");
+   VERBOSE_MSG("Solving BVP with a Newton search on the EWSB output parameters");
 
    // with fixed EWSB outputs the iteration converges without damping;
    // a failing evaluation should fail fast
@@ -113,7 +113,7 @@ bool @ModelName@_spectrum_generator<Two_scale>::shoot_ewsb_outputs(
       Newton_fd_settings newton_settings;
       newton_settings.precision =
          settings.get(Spectrum_generator_settings::precision);
-      newton_settings.max_evaluations = max_ewsb_shooting_evaluations;
+      newton_settings.max_evaluations = max_ewsb_search_evaluations;
       const auto result = newton_fd(residual, x0, newton_settings);
 
       if (result.converged) {
@@ -124,7 +124,7 @@ bool @ModelName@_spectrum_generator<Two_scale>::shoot_ewsb_outputs(
                    !this->model.get_problems().have_problem();
       }
 
-      VERBOSE_MSG("Shooting on the EWSB output parameters "
+      VERBOSE_MSG("Newton search on the EWSB output parameters "
                   << (success ? "succeeded" : "failed") << " after "
                   << result.evaluations << " evaluations");
 
@@ -234,13 +234,13 @@ void @ModelName@_spectrum_generator<Two_scale>::run_except(const softsusy::QedQc
    double accuracy = convergence_tester.get_current_accuracy();
 
    if (!solved) {
-      // result of the iteration, kept if shooting fails
+      // result of the iteration, kept if the Newton search fails
       const auto saved_model = model;
       const auto saved_high_scale_constraint = high_scale_constraint;
       const auto saved_susy_scale_constraint = susy_scale_constraint;
       const auto saved_low_scale_constraint = low_scale_constraint;
 
-      if (shoot_ewsb_outputs(solver, convergence_tester, initial_guesser,
+      if (search_ewsb_outputs(solver, convergence_tester, initial_guesser,
                              *ewsb_solver)) {
          accuracy = convergence_tester.get_current_accuracy();
       } else {

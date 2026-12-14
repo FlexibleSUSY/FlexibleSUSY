@@ -58,12 +58,12 @@ private:
    double susy_scale{0.};
    double low_scale{0.};
 
-   /// maximum number of BVP solutions per start of the shooting on
+   /// maximum number of BVP solutions per start of the Newton search on
    /// the EWSB output parameters
-   static constexpr int max_ewsb_shooting_evaluations = 30;
+   static constexpr int max_ewsb_search_evaluations = 30;
 
    void calculate_spectrum();
-   bool shoot_ewsb_outputs(RGFlow<Two_scale>&, Convergence_tester&,
+   bool search_ewsb_outputs(RGFlow<Two_scale>&, Convergence_tester&,
                            Initial_guesser&,
                            @ModelName@_ewsb_solver<Two_scale>&);
 };
