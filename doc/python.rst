@@ -452,6 +452,10 @@ Tests
     make execute-shell-tests        # includes test/test_python_interface.sh
     cd python && python3 -m unittest discover -s tests
 
-The tests of a model are skipped unless it is generated and built; the
+``tests/test_slha_consistency.py`` checks every model in ``models/``
+whose Python module is built: the masses, mixing matrices, running
+parameters and decays of the ``compiled`` backend must agree with the
+SLHA output of ``run_<model>.x`` for the shipped input.  The other tests
+of a model are skipped unless it is generated and built; the
 HiggsTools and Lilith tests also need ``HIGGSBOUNDS_DATASET``,
 ``HIGGSSIGNALS_DATASET`` and ``LILITH_DATABASE`` in the environment.

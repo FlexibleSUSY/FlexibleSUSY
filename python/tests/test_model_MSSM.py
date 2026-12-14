@@ -58,26 +58,6 @@ def run_directly(input_file: Path) -> slha.SLHA:
         return slha.read(out.read_text())
 
 
-def _flatten(x):
-    if hasattr(x, "tolist"):
-        x = x.tolist()
-    if isinstance(x, list):
-        return [v for item in x for v in _flatten(item)]
-    return [x]
-
-
-def assert_close(test, value, ref, msg, rel=1e-8):
-    """Equal to the precision of the SLHA output: 9 significant digits for
-    each element."""
-    values, refs = _flatten(value), _flatten(ref)
-    test.assertEqual(len(values), len(refs), msg)
-    for v, r in zip(values, refs):
-        if math.isnan(abs(r)):
-            test.assertTrue(math.isnan(abs(v)), msg)
-        else:
-            test.assertLessEqual(abs(v - r), rel * abs(r) + 1e-300, (msg, v, r))
-
-
 def with_decays(model, point):
     return model.updated(
         point,
@@ -182,23 +162,6 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         ref = self.slha_model.calculate(self.point)
         self.assertEqual(res.blocks.block("MASS").entries, ref.blocks.block("MASS").entries)
         self.assertEqual(res.problems, ref.problems)
-
-    def test_values_same_as_slha_output(self):
-        """The values taken from C++ equal those of the SLHA output (9 digits)."""
-        point = self.model.updated(
-            self.point, settings=dataclasses.replace(self.point.settings, calculate_sm_masses=True))
-        res = self.model.calculate(point)
-        ref = fs.result.from_slha(res.slha, self.model.metadata)
-        for name in ("pole_masses", "mixings"):
-            mine, theirs = getattr(res, name), getattr(ref, name)
-            self.assertEqual(sorted(mine), sorted(theirs), name)
-            for key in theirs:
-                assert_close(self, mine[key], theirs[key], f"{name}[{key}]")
-        self.assertEqual(sorted(res.parameters.values), sorted(ref.parameters.values))
-        for key in ref.parameters.values:
-            assert_close(self, res.parameters[key], ref.parameters[key], key)
-        self.assertAlmostEqual(res.parameters.scale, ref.parameters.scale,
-                               delta=1e-8 * ref.parameters.scale)
 
     def test_slha_is_current_output(self):
         point = self.model.updated(
