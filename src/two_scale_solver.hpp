@@ -31,6 +31,7 @@
 
 namespace flexiblesusy {
 
+class Beta_function;
 class Convergence_tester;
 class Initial_guesser;
 class Model;
@@ -85,6 +86,8 @@ public:
    void set_running_precision(Two_scale_running_precision*);
    /// set initial guesser
    void set_initial_guesser(Initial_guesser*);
+   /// enables or disables the damped second attempt (default: enabled)
+   void set_damped_fallback(bool);
    /// solves the boundary value problem
    void solve();
 
@@ -97,6 +100,7 @@ private:
       virtual double get_scale() = 0;
       virtual void slide() {}
       virtual void set_precision(double) {}
+      virtual void collect_models(std::vector<Model*>&) {}
    };
 
    struct Constraint_slider : public Slider {
@@ -109,6 +113,8 @@ private:
       virtual double get_scale() override;
       virtual void slide() override;
       virtual void set_precision(double) override;
+      virtual void collect_models(std::vector<Model*>&) override;
+
    private:
       Model* model;
       Single_scale_constraint* constraint;
@@ -124,6 +130,8 @@ private:
       virtual double get_scale() override;
       virtual void slide() override;
       virtual void set_precision(double) override;
+      virtual void collect_models(std::vector<Model*>&) override;
+
    private:
       Model *m1, *m2;
       Single_scale_matching* matching;
@@ -136,6 +144,14 @@ private:
    Two_scale_running_precision* running_precision_calculator{nullptr}; ///< RG running precision calculator
    double running_precision{1.0e-3};           ///< RG running precision
    double scale{0.};                           ///< current scale
+   bool damped_fallback{
+      true}; ///< retry with a damped iteration if no convergence
+
+   /// damping factor a of the second attempt: x <- x + a (g(x) - x)
+   static constexpr double damping_factor = 0.5;
+   /// maximum number of iterations of the damped attempt, relative to the
+   /// undamped one
+   static constexpr int damped_max_iterations_factor = 3;
 
    bool accuracy_goal_reached() const; ///< check if accuracy goal is reached
    void check_setup() const;           ///< check the setup
@@ -144,6 +160,12 @@ private:
    Model* get_model(double) const;     ///< returns model at given scale
    double get_precision() const;       ///< returns running precision
    void initial_guess();               ///< initial guess
+   bool iterate(int);                  ///< undamped iteration
+   bool
+   iterate_damped(int,
+                  const std::vector<Beta_function*>&); ///< damped iteration
+   std::vector<Beta_function*>
+   get_damped_models() const;          ///< models whose parameters are damped
    void run_sliders();                 ///< run all sliders
    std::vector<std::shared_ptr<Slider> > sort_sliders() const; ///< sort the sliders w.r.t. to scale
    void update_running_precision();    ///< update the RG running precision

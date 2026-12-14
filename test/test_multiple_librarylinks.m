@@ -47,7 +47,7 @@ TestEquality[LambdaIN              /. FSSMGetInputParameters[hSMEFTHiggs]  , 0.1
 TestEquality[Mt                    /. FSSMGetSMInputParameters[hSMEFTHiggs], 173.];
 TestEquality[betaFunctionLoopOrder /. FSSMGetSettings[hSMEFTHiggs]         , 2];
 
-FSSMCloseHandle[hSMEFTHiggs];
+FSSMEFTHiggsCloseHandle[hSMEFTHiggs];
 FSSMCloseHandle[hSM];
 
 PrintTestSummary[];

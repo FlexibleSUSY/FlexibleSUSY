@@ -36,6 +36,7 @@ double FK(double);
 double FL(double);
 double FM(double);
 double FN(double, double);
+double FO(double, double);
 
 } // namespace one_loop
 } // namespace ffv_loop_functions

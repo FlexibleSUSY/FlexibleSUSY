@@ -19,6 +19,8 @@
 #include "gsl_multimin_fminimizer.hpp"
 #include "logger.hpp"
 #include "error.hpp"
+#include <gsl/gsl_errno.h>
+#include <gsl/gsl_multimin.h>
 #include <string>
 
 namespace flexiblesusy {
@@ -32,11 +34,11 @@ GSL_multimin_fminimizer::GSL_multimin_fminimizer(
 
    if (!solver) {
       throw OutOfMemoryError(
-         std::string("Cannot allocate gsl_multimin_fminimizer ") +
-         gsl_multimin_fminimizer_name(solver));
+         std::string("Cannot allocate gsl_multimin_fminimizer ") + type->name);
    }
 
-   gsl_multimin_fminimizer_set(solver, f, start.raw(), step_size.raw());
+   set_status =
+      gsl_multimin_fminimizer_set(solver, f, start.raw(), step_size.raw());
 }
 
 GSL_multimin_fminimizer::~GSL_multimin_fminimizer() noexcept
@@ -54,8 +56,17 @@ double GSL_multimin_fminimizer::get_minimum_value() const
    return solver->fval;
 }
 
+/**
+ * Performs one iteration.  If the initialization of the solver
+ * failed (e.g. the function could not be evaluated at the starting
+ * point), its status is returned instead.
+ */
 int GSL_multimin_fminimizer::iterate()
 {
+   if (set_status != GSL_SUCCESS) {
+      return set_status;
+   }
+
    return gsl_multimin_fminimizer_iterate(solver);
 }
 

@@ -35,11 +35,7 @@ Block SMINPUTS               # Standard Model inputs
    24   1.270000000e+00      # mc(mc) MS-bar
 Block MINPAR                 # Input parameters
     1   8000                 # HiggsIN
+    2   250                  # YcIN
 Block EXTPAR                 # Input parameters
     0   1000                 # input scale Qin
     1   173.34               # scale QEWSB
-Block YchiIN
-    1   1   100
-    2   2   0
-    1   2   0
-    2   1   0

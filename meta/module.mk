@@ -31,7 +31,6 @@ META_MSSM_SRC:= \
 		$(DIR)/MSSM/gamma_SlL.m \
 		$(DIR)/MSSM/gamma_SqL.m \
 		$(DIR)/MSSM/gamma_SuR.m \
-		$(DIR)/MSSM/Mh2_3loop_DR_SQCD.m \
 		$(DIR)/MSSM/das2.m \
 		$(DIR)/MSSM/dmtauas2.m \
 		$(DIR)/MSSM/bquark_2loop_sqcd_decoupling.m \
@@ -69,6 +68,7 @@ META_SRC     := \
 		$(DIR)/ConvergenceTester.m \
 		$(DIR)/CXXDiagrams.m \
 		$(DIR)/Decays.m \
+		$(DIR)/generic_loop_decay_diagram_classes.m \
 		$(DIR)/GM2Calc.m \
 		$(DIR)/NPointFunctions.m \
 		$(wildcard $(DIR)/NPointFunctions/*.m) \
@@ -85,10 +85,10 @@ META_SRC     := \
 		$(DIR)/FSMathLink.m \
 		$(DIR)/FunctionModifiers.m \
 		$(DIR)/Himalaya.m \
-		$(DIR)/LatticeUtils.m \
 		$(DIR)/LoopFunctions.m \
 		$(DIR)/LoopFunctionsZeroMomentum.m \
 		$(DIR)/LoopMasses.m \
+		$(DIR)/ModelFileChecks.m \
 		$(DIR)/ModelMetadata.m \
 		$(DIR)/Observables.m \
 		$(DIR)/Parameters.m \

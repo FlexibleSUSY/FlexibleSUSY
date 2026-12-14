@@ -67,7 +67,7 @@ models/SplitMSSM/LesHouches.in.SplitMSSM \
 models/THDMII/LesHouches.in.THDMII \
 models/THDMIIMSSMBC/LesHouches.in.THDMIIMSSMBCFull \
 models/HTHDMIIMSSMBC/LesHouches.in.HTHDMIIMSSMBC \
-models/HGTHDMIIMSSMBC/LesHouches.in.HGTHDMIIMSSMBCFull \
+models/HGTHDMIIMSSMBC/LesHouches.in.HGTHDMIIMSSMBC \
 models/MSSMEFTHiggs/LesHouches.in.MSSMEFTHiggs \
 models/NMSSMEFTHiggs/LesHouches.in.NMSSMEFTHiggs \
 models/E6SSMEFTHiggs/LesHouches.in.E6SSMEFTHiggs \

@@ -119,6 +119,7 @@ class DecaySettings(_SLHABlockSettings):
     call_higgstools: Optional[bool] = _entry(7)
     call_lilith: Optional[bool] = _entry(8)
     use_pole_higgs_mixings: Optional[bool] = _entry(9)
+    three_body_threads: Optional[int] = _entry(10)
 
 
 @dataclass

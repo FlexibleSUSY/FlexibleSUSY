@@ -16,15 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 /**
  * @file @ModelName@_shooting_ewsb_solver.hpp
  *
  * @brief contains class for solving EWSB when shooting algorithm is used
  *
- * This file was generated at @DateAndTime@ with FlexibleSUSY
- * @FlexibleSUSYVersion@ (git commit: @FlexibleSUSYGitCommit@) and SARAH @SARAHVersion@ .
+ * This file was generated with FlexibleSUSY @FlexibleSUSYVersion@ (git commit: @FlexibleSUSYGitCommit@) and SARAH @SARAHVersion@ .
  */
 
 #ifndef @ModelName@_SHOOTING_EWSB_SOLVER_H
@@ -77,8 +74,8 @@ private:
    int loop_order{2};             ///< loop order to solve EWSB at
    double precision{1.e-5};       ///< precision goal
 
-   void set_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_solver*);
-   template <typename It> void set_best_ewsb_solution(@ModelName@_mass_eigenstates&, It, It);
+   void set_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_vector_t&);
+   template <typename It> void set_best_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_vector_t&, It, It);
 
    int solve_tree_level(@ModelName@_mass_eigenstates&);
    int solve_iteratively(@ModelName@_mass_eigenstates&);

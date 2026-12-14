@@ -21,6 +21,7 @@
 #include "threshold_loop_functions.hpp"
 #include "numerics2.hpp"
 #include <cmath>
+#include <numbers>
 
 #define ASSERT_NON_ZERO(p,fun)                  \
    do {                                         \
@@ -33,7 +34,7 @@ namespace splitmssm_thresholds {
 
 namespace {
 
-constexpr double Pi      = 3.141592653589793;
+constexpr double Pi      = std::numbers::pi;
 constexpr double oneLoop = 6.332573977646110963e-03; // 1/(4 Pi)^2
 
 double sqr(double x) noexcept { return x*x; }

@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
 
 namespace softsusy {
 
@@ -77,42 +78,17 @@ double sign(double x) noexcept
    return x >= 0.0 ? 1.0 : -1.0;
 }
 
-// can be made constexpr in C++20
-double fB(const std::complex<double>& x) noexcept
+/// x ln|1 - 1/x| for real x, given y = 1 - x calculated without
+/// cancellation
+double x_log_one_minus_inv(double x, double y) noexcept
 {
-   using flexiblesusy::fast_log;
-
-   const double re = std::real(x);
-   const double im = std::imag(x);
-
-   if ((std::abs(re) == 0.0 || std::abs(re) == 1.0) && im == 0.0) {
-      return -1.0;
+   if (x == 0) {
+      return 0;
    }
-
-   return std::real(-1.0 + fast_log(1.0 - x) - x*fast_log(1.0 - 1.0/x));
-}
-
-/// fB(xp) + fB(xm)
-double fB(const std::complex<double>& xp, const std::complex<double>& xm) noexcept
-{
-   using flexiblesusy::fast_log;
-
-   const double rep = std::real(xp);
-   const double imp = std::imag(xp);
-
-   if ((std::abs(rep) == 0.0 || std::abs(rep) == 1.0) && imp == 0.0) {
-      return -1.0 + fB(xm);
+   if (std::abs(x) > 2) {
+      return x * std::log1p(-1 / x);
    }
-
-   const double rem = std::real(xm);
-   const double imm = std::imag(xm);
-
-   if ((std::abs(rem) == 0.0 || std::abs(rem) == 1.0) && imm == 0.0) {
-      return -1.0 + fB(xp);
-   }
-
-   return std::real(-2.0 + fast_log((1.0 - xp)*(1.0 - xm))
-      - xp*fast_log(1.0 - 1.0/xp) - xm*fast_log(1.0 - 1.0/xm));
+   return x * std::log(std::abs(y / x));
 }
 
 } // anonymous namespace
@@ -209,16 +185,49 @@ double b0(double p, double m1, double m2, double q) noexcept
       return 0.0;
    }
 
-   // p is not 0
+   // p is not 0: B0 = 2 - 2 ln(m2/q) + x+ ln|1 - 1/x+| + x- ln|1 - 1/x-|,
+   // with the roots x+- of p^2 x^2 - s x + m1^2 - i eps = 0,
+   // s = p^2 - m2^2 + m1^2, using (1 - x+)(1 - x-) = m2^2/p^2.  The 1 - x+-
+   // are the roots of the same equation with m1 <-> m2.  Real roots (p <= m2 -
+   // m1 or p >= m1 + m2) need only real logarithms.
    if (p > 1.0e-5 * m2) {
-      const double m12 = sqr(m1), m22 = sqr(m2), p2 = sqr(p);
-      const double s = p2 - m22 + m12;
-      const std::complex<double> imin(m12, -EPSTOL);
-      const std::complex<double> x = std::sqrt(sqr(s) - 4.0 * p2 * imin);
-      const std::complex<double> xp  = (s + sign(s)*x) / (2*p2);
-      const std::complex<double> xm = imin / (xp*p2);
+      if (m2 == 0) {
+         return 2 - 2 * std::log(p / q);
+      }
 
-      return -2.0*std::log(p/q) - fB(xp, xm);
+      const double p2 = sqr(p), m12 = sqr(m1), m22 = sqr(m2);
+      const double s = p2 - m22 + m12;
+      double t = 0;
+
+      if (m1 == 0) {
+         t = x_log_one_minus_inv(s / p2, m22 / p2);
+      } else {
+         // Kallen function s^2 - 4 p^2 m1^2, factorized for accuracy near the
+         // thresholds
+         const double lambda =
+            (p - m1 - m2) * (p + m1 + m2) * (p - m2 + m1) * (p + m2 - m1);
+         if (lambda >= 0) {
+            const double sl = std::sqrt(lambda);
+            const double x1 = (s + sign(s) * sl) / (2 * p2);
+            const double x2 = m12 / (x1 * p2);
+            const double u = p2 + m22 - m12;
+            const double y1 = (u + sign(u) * sl) / (2 * p2);
+            const double y2 = m22 / (y1 * p2);
+            // pair each root x with its y = 1 - x
+            if (std::abs(x1 + y1 - 1) <= std::abs(x1 + y2 - 1)) {
+               t = x_log_one_minus_inv(x1, y1) + x_log_one_minus_inv(x2, y2);
+            } else {
+               t = x_log_one_minus_inv(x1, y2) + x_log_one_minus_inv(x2, y1);
+            }
+         } else {
+            // complex conjugate roots, |1 - x| >= 1/2
+            const std::complex<double> x(s / (2 * p2),
+                                         std::sqrt(-lambda) / (2 * p2));
+            t = 2 * std::real(x * flexiblesusy::fast_log(1.0 - 1.0 / x));
+         }
+      }
+
+      return 2 - 2 * std::log(m2 / q) + t;
    }
 
    // p = 0: B0 = 1 - g[y1, y2] with g(y) = y log y, y = m^2/q^2

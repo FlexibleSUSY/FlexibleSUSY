@@ -153,7 +153,7 @@ void Coupling_monitor::write_to_file(const std::string& file_name, bool overwrit
       filestr << std::left << std::setw(column_width) << c.first;
 
       // write all gauge couplings in order
-      for (int i = 0; i < c.second.size(); ++i) {
+      for (Eigen::Index i = 0; i < c.second.size(); ++i) {
          filestr << std::left << std::setw(column_width) << c.second(i);
       }
 

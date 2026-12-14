@@ -1,0 +1,161 @@
+// ====================================================================
+// This file is part of FlexibleSUSY.
+//
+// FlexibleSUSY is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published
+// by the Free Software Foundation, either version 3 of the License,
+// or (at your option) any later version.
+//
+// FlexibleSUSY is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with FlexibleSUSY.  If not, see
+// <http://www.gnu.org/licenses/>.
+// ====================================================================
+
+// UV finiteness of all observables of @ModelName@ (generated from
+// test/test_uv_finiteness.cpp.in).  The observables are evaluated with
+// the UV-divergent constant Delta of the loop library set to 0 and +-1:
+// UV-finite quantities don't depend on it.  A dependence means a wrong
+// relative sign, factor or colour factor between diagrams, or missing
+// diagrams.
+
+#define BOOST_TEST_DYN_LINK
+#define BOOST_TEST_MODULE test_@ModelName@_uv_finiteness
+
+#include <boost/test/unit_test.hpp>
+
+#include "@ModelName@_input_parameters.hpp"
+#include "@ModelName@_observables.hpp"
+#include "@ModelName@_slha_io.hpp"
+#include "@ModelName@_spectrum_generator.hpp"
+#include "@ModelName@_two_scale_spectrum_generator.hpp"
+
+#include "loop_libraries/loop_library.hpp"
+#include "lowe.h"
+#include "observables/l_to_l_conversion/settings.hpp"
+#include "physical_input.hpp"
+#include "spectrum_generator_settings.hpp"
+#include "two_scale_solver.hpp"
+
+#include <Eigen/Core>
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <string>
+#include <tuple>
+#include <vector>
+
+using namespace flexiblesusy;
+
+namespace {
+
+Eigen::ArrayXd calculate(const @ModelName@_mass_eigenstates& model,
+                         const softsusy::QedQcd& qedqcd,
+                         const LToLConversion_settings& lto,
+                         const Physical_input& physical_input,
+                         const Spectrum_generator_settings& settings,
+                         double delta)
+{
+   BOOST_REQUIRE(Loop_library::get().set_delta_uv(delta));
+   // models without mu-e conversion have no LToLConversion_settings
+   // argument (generic lambda: the discarded branch isn't instantiated)
+   auto obs = [&](const auto& l, const auto& m) {
+      if constexpr (requires { calculate_observables(m, qedqcd, l, physical_input, settings); }) {
+         return calculate_observables(m, qedqcd, l, physical_input, settings);
+      } else {
+         return calculate_observables(m, qedqcd, physical_input, settings);
+      }
+   };
+   return obs(lto, model).get();
+}
+
+/// name of the observable without the real/imaginary part and the index
+std::string family(const std::string& name)
+{
+   std::string f = name;
+   if (f.rfind("Re(", 0) == 0 || f.rfind("Im(", 0) == 0) {
+      f = f.substr(3, f.size() - 4);
+   }
+   const auto pos = f.rfind('(');
+   if (pos != std::string::npos && pos > 0) {
+      f = f.substr(0, pos);
+   }
+   return f;
+}
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE( test_uv_finiteness )
+{
+   @ModelName@_slha_io slha_io;
+   slha_io.read_from_file("test/data/uv_finiteness/@ModelName@.in.spc");
+
+   Spectrum_generator_settings settings;
+   Physical_input physical_input;
+   softsusy::QedQcd qedqcd;
+   @ModelName@_input_parameters input;
+   LToLConversion_settings lto;
+   slha_io.fill(settings);
+   slha_io.fill(qedqcd);
+   slha_io.fill(input);
+   slha_io.fill(physical_input);
+   slha_io.fill(lto);
+   settings.set(Spectrum_generator_settings::calculate_observables, 0);
+   settings.set(Spectrum_generator_settings::loop_library, 1);
+   Loop_library::set(1);
+
+   @ModelName@_spectrum_generator<Two_scale> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.run(qedqcd, input);
+   BOOST_REQUIRE(!spectrum_generator.get_problems().have_problem());
+
+   // Some observables (l -> l gamma, l -> 3l, conversion) call
+   // solve_ewsb(): with loop tadpoles (DR-bar, Delta-dependent) the
+   // parameter point itself would move with Delta.  With tree-level
+   // EWSB only the amplitudes see Delta.
+   auto model = std::get<0>(spectrum_generator.get_models_slha());
+   model.set_ewsb_loop_order(0);
+   model.solve_ewsb();
+   model.calculate_DRbar_masses();
+
+   const Eigen::ArrayXd o0 = calculate(model, qedqcd, lto, physical_input, settings, 0);
+   const Eigen::ArrayXd op = calculate(model, qedqcd, lto, physical_input, settings, 1);
+   const Eigen::ArrayXd om = calculate(model, qedqcd, lto, physical_input, settings, -1);
+   BOOST_REQUIRE(Loop_library::get().set_delta_uv(0));
+
+   const auto names = @ModelName@_observables::get_names();
+   BOOST_REQUIRE_EQUAL(names.size(), static_cast<std::size_t>(o0.size()));
+
+   // each entry is compared with the largest entry of its observable
+   // (e.g. all Wilson coefficients of one process), so that small
+   // entries don't count as divergent because of numerical noise
+   std::map<std::string, double> largest;
+   for (Eigen::Index i = 0; i < o0.size(); i++) {
+      auto& l = largest[family(names[i])];
+      l = std::max(l, std::abs(o0[i]));
+   }
+
+   // noise of finite observables: up to 5e-7 (relative to the largest entry)
+   const double tolerance = 1e-5;
+   int n_nonzero = 0;
+   for (Eigen::Index i = 0; i < o0.size(); i++) {
+      const double scale = largest[family(names[i])];
+      if (scale == 0) {
+         BOOST_CHECK_MESSAGE(op[i] == 0 && om[i] == 0, names[i] << " depends on Delta");
+         continue;
+      }
+      n_nonzero++;
+      const double derivative = (op[i] - om[i]) / 2; // d obs/d Delta
+      BOOST_CHECK_MESSAGE(std::abs(derivative) <= tolerance * scale,
+                          names[i] << " = " << o0[i] << " depends on Delta: d/dDelta = "
+                          << derivative << " (largest entry " << scale << ")");
+   }
+
+   BOOST_TEST_MESSAGE(n_nonzero << " of " << o0.size() << " observables are non-zero");
+   BOOST_CHECK_GT(n_nonzero, 0);
+}

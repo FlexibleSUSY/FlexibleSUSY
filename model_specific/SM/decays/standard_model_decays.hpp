@@ -33,6 +33,7 @@
 #include "error.hpp"
 #include "physical_input.hpp"
 #include "decays/flexibledecay_settings.hpp"
+#include "decays/qedqcd_at_scale_cache.hpp"
 #include "decays/flexibledecay_problems.hpp"
 
 #include "standard_model.hpp"
@@ -97,6 +98,12 @@ double partial_width_hh_to_barFeFe(standard_model::Standard_model const&, int, i
 private:
    standard_model::Standard_model model{};
    softsusy::QedQcd qedqcd{};
+   /// qedqcd run to the decay scales, shared by the decays of a
+   /// particle into quarks and gluons
+   Qedqcd_at_scale_cache qedqcd_at_scale{};
+
+   /// qedqcd run to the given scale (see Qedqcd_at_scale_cache)
+   const softsusy::QedQcd& get_qedqcd_at(double scale) { return qedqcd_at_scale.get(qedqcd, scale); }
    Physical_input physical_input;
    FlexibleDecay_settings flexibledecay_settings {};
    bool run_to_decay_particle_scale {true};

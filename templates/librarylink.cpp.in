@@ -203,7 +203,7 @@ public:
    void put_problems(MLINK link) const;
    void put_warnings(MLINK link) const;
    void put_model_spectra(MLINK link) const;
-   void put_higgstools_results(MLINK, std::optional<SignalResult> const&, std::vector<std::tuple<int, double, double, std::string>> const&) const;
+   void put_higgstools_results(MLINK, std::optional<SignalResult> const&, std::vector<HiggsBoundsLimit> const&) const;
    void put_lilith_results(MLINK, std::optional<SignalResult> const&) const;
    void put_unitarity(MLINK link) const;
    void check_spectrum(MLINK link) const;
@@ -432,6 +432,7 @@ void Model_data::put_fd_settings(MLINK link) const
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_higgstools)), "callHiggsTools");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_lilith)), "callLilith");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::use_pole_higgs_mixings)), "usePoleHiggsMixings");
+   MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::three_body_threads)), "threeBodyThreads");
 
    MLEndPacket(link);
 }
@@ -673,7 +674,7 @@ void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> cons
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    if (ll.has_value()) {
-      SignalResult ll_ = ll.value();
+      const SignalResult& ll_ = ll.value();
       MLPutFunction(link, "List", 5);
       MLPutRuleTo(link, static_cast<int>(ll_.ndof), "ndof");
       MLPutRuleTo(link, ll_.chi2BSM, "chi2");
@@ -689,13 +690,13 @@ void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> cons
 #endif
 
 #ifdef ENABLE_HIGGSTOOLS
-void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> const& hs, std::vector<std::tuple<int, double, double, std::string>> const& hb) const
+void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> const& hs, std::vector<HiggsBoundsLimit> const& hb) const
 {
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    MLPutFunction(link, "List", 2);
    if (hs.has_value()) {
-      SignalResult hs_ = hs.value();
+      const SignalResult& hs_ = hs.value();
       MLPutFunction(link, "List", 5);
       MLPutRuleTo(link, static_cast<int>(hs_.ndof), "ndof");
       MLPutRuleTo(link, hs_.chi2BSM, "chi2");
@@ -709,12 +710,12 @@ void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> 
    MLPutFunction(link, "List", hb.size());
    for (const auto& el : hb) {
       MLPutFunction(link, "List", 4);
-      MLPutRuleTo(link, std::get<0>(el), "pdgid");
-      MLPutRuleTo(link, std::get<1>(el), "obsRatio");
-      MLPutRuleTo(link, std::get<2>(el), "expRatio");
+      MLPutRuleTo(link, el.pdgid, "pdgid");
+      MLPutRuleTo(link, el.obsRatio, "obsRatio");
+      MLPutRuleTo(link, el.expRatio, "expRatio");
       MLPutFunction(link, "Rule", 2);
       MLPutString(link, "bestAnalysis");
-      MLPutString(link, std::get<3>(el).c_str());
+      MLPutString(link, el.analysis.c_str());
    }
    MLEndPacket(link);
 }
@@ -725,7 +726,11 @@ void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> 
 void Model_data::put_unitarity(MLINK link) const
 {
    check_spectrum_pointer();
-   const UnitarityInfiniteS unitarityData = spectrum->get_unitarity();
+   const auto& unitarity = spectrum->get_unitarity();
+   if (!unitarity) {
+      throw SetupError("unitarity constraints have not been calculated");
+   }
+   const UnitarityInfiniteS& unitarityData = *unitarity;
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    MLPutFunction(link, "List", 3);

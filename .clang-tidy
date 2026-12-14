@@ -1,10 +1,25 @@
+# Checks switched off because they conflict with the code base or the
+# minimum compilers (clang-tidy ignores names it doesn't know):
+# - unchecked container access: v[i] and Eigen m(i,j) are used everywhere
+# - identifier length, math parentheses: physics names (m, g2) and formulas
+# - internal linkage, anonymous namespaces, using namespace, do-while:
+#   Boost.Test and the test macros
+# - *-use-ranges: <ranges> doesn't compile with clang 10 and libstdc++ 10
+# - altera-*: advice for FPGAs (OpenCL)
+# - trailing comma: not used in the code base
+# CheckOptions is written as a list, which clang-tidy 10 can read.
 Checks: >
     *,
     -*-avoid-c-arrays,
     -*-braces-around-statements,
     -*-magic-numbers,
+    -altera-*,
+    -boost-use-ranges,
+    -cppcoreguidelines-avoid-do-while,
+    -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
     -cppcoreguidelines-pro-bounds-constant-array-index,
     -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+    -google-build-using-namespace,
     -google-explicit-constructor,
     -google-runtime-int,
     -google-runtime-references,
@@ -14,10 +29,21 @@ Checks: >
     -fuchsia-statically-constructed-objects,
     -hicpp-explicit-conversions,
     -hicpp-vararg,
+    -llvm-prefer-static-over-anonymous-namespace,
+    -llvm-use-ranges,
     -llvmlibc-*,
+    -misc-use-internal-linkage,
+    -modernize-use-ranges,
     -modernize-use-trailing-return-type,
     -modernize-pass-by-value,
     -readability-else-after-return,
+    -readability-identifier-length,
     -readability-implicit-bool-conversion,
     -readability-isolate-declaration,
+    -readability-math-missing-parentheses,
+    -readability-trailing-comma,
     -llvm-include-order
+# Boost.Test and Eigen are used through their umbrella headers
+CheckOptions:
+  - key: misc-include-cleaner.IgnoreHeaders
+    value: 'boost/test/.*;Eigen/.*;unsupported/Eigen/.*'

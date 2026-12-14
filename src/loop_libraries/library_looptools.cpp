@@ -181,6 +181,13 @@ Looptools::Looptools() : current_mu2_uv(1.0)
    futils::swap();
 }
 
+bool Looptools::set_delta_uv(double delta) noexcept
+{
+   setdelta(delta);
+   clearcache();
+   return true;
+}
+
 void Looptools::set_mu2_uv(double scl2_in) noexcept
 {
    if (std::abs(scl2_in - this->current_mu2_uv) >

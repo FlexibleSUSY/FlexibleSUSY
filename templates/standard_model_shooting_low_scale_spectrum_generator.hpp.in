@@ -16,8 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 #ifndef @ModelName@_STANDARD_MODEL_SHOOTING_SPECTRUM_GENERATOR_H
 #define @ModelName@_STANDARD_MODEL_SHOOTING_SPECTRUM_GENERATOR_H
 

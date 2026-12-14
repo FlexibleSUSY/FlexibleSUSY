@@ -86,6 +86,11 @@ LowScale = LowEnergyConstant[MZ];
 
 LowScaleFirstGuess = LowEnergyConstant[MZ];
 
+(* The weak mixing angle can't be calculated from G_F (Delta r):
+   FlexibleSUSY's Delta r supports only the 3 light neutrinos of the SM;
+   in this model they mix with the neutralinos (8 neutral fermions). *)
+FSWeakMixingAngleInput = FSMassW;
+
 LowScaleInput = {
    {Yu, Automatic},
    {Yd, Automatic},
