@@ -22,6 +22,12 @@
 
 *)
 
+(* The dipole form factors A2L, A2R of the one-loop FFV diagrams (photon emitted from the internal scalar, fermion or
+   vector, or from the vector-Goldstone line) in two forms: with Passarino-Veltman functions and full external masses
+   (XA2LPV, XA2RPV; PVC as in Package-X), and for massless external fermions (XA2L, XA2R), which are the formulas of
+   templates/FFV_form_factors.cpp.in (loop functions in src/ffv_loop_functions.cpp). Not used by the code generation;
+   tested by test/test_FFV_dipole_analytic.m against Package-X. Change the formulas here and in the template together. *)
+
 (*One Loop Functions*)
 OneLoopFunctionA[0]  = 2
 OneLoopFunctionA[1]  = 3/2
@@ -87,7 +93,7 @@ OneLoopFunctionN[0,0] = 1/2
 OneLoopFunctionN[1,1] = 1/3
 OneLoopFunctionN[x_, y_] :=
  If[x == y,
-   (1 - 4 x + 3 x^2 - 2 x^2 Log[x])/ ((1 - x)^3),
+   (1 - 4 x + 3 x^2 - 2 x^2 Log[x])/(2 (1 - x)^3),
    y/(y - 1) (x (x - y)^2 Log[x] + (x - 1) ((x - y) (y - 1) - x (x - 1) Log[x/y]))/((1 - x)^2 (x - y)^2)]
 
 (*SSF Diagram
