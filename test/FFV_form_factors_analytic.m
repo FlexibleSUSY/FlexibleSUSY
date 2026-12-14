@@ -22,6 +22,16 @@
 
 *)
 
+(* The form factors of the one-loop FFV diagrams (photon emitted from the internal scalar, fermion or vector, or from
+   the vector-Goldstone line), in the notation of templates/FFV_form_factors.cpp.in:
+   - the dipoles A2L, A2R in two forms: with Passarino-Veltman functions and full external masses (XA2LPV, XA2RPV; PVC
+     as in Package-X), and for massless external fermions (XA2L, XA2R);
+   - the monopoles A1L, A1R (slope dF1/dq^2 at q^2 = 0, the photon penguins) for massless external fermions (XA1L, XA1R).
+   The forms for massless external fermions are the formulas of the template (loop functions in
+   src/ffv_loop_functions.cpp), with the same prefactor for A1 and A2 (mass factor 1/mB^2 of the boson that emits the
+   photon). Not used by the code generation; tested by test/test_FFV_form_factors_analytic.m against Package-X. Change the
+   formulas here and in the template together. *)
+
 (*One Loop Functions*)
 OneLoopFunctionA[0]  = 2
 OneLoopFunctionA[1]  = 3/2
@@ -87,8 +97,34 @@ OneLoopFunctionN[0,0] = 1/2
 OneLoopFunctionN[1,1] = 1/3
 OneLoopFunctionN[x_, y_] :=
  If[x == y,
-   (1 - 4 x + 3 x^2 - 2 x^2 Log[x])/ ((1 - x)^3),
+   (1 - 4 x + 3 x^2 - 2 x^2 Log[x])/(2 (1 - x)^3),
    y/(y - 1) (x (x - y)^2 Log[x] + (x - 1) ((x - y) (y - 1) - x (x - 1) Log[x/y]))/((1 - x)^2 (x - y)^2)]
+
+(* Monopole of VSF and SVF, x = mF^2/mV^2, w = mG^2/mV^2: 12 Int_simplex a b/(a + b w + c x)^2 = -6 (u^2 log u)[1, 1, w, w, x]
+   (FO in src/ffv_loop_functions.cpp). The closed form is 0/0 (removable) at w = 1, x = w and x = 1. *)
+OneLoopFunctionO[x_, w_] :=
+ (-6 (-(w (w + w^2 - 2 x) (-1 + x)^2 Log[w]) + (-1 + w) (-((-1 + x) (-(w^2 (-2 + x)) + w (-3 + x) x + x^2)) +
+     (-1 + w)^2 x^2 Log[x])))/((-1 + w)^3 (w - x)^2 (-1 + x)^2)
+
+(* Monopoles A1L, A1R for massless external fermions, in units of 1/mB^2 like the A2 forms (mB = mS or mV; arguments as
+   in the A2 functions of each class below; mi and mj are not used). *)
+SSFA1L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_] := -SFoutright*SFinleft*OneLoopFunctionA[(mF/mS)^2]/18
+SSFA1R[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_] := -SFoutleft*SFinright*OneLoopFunctionA[(mF/mS)^2]/18
+FFSA1L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_] := -SFoutright*SFinleft*OneLoopFunctionD[(mF/mS)^2]/18
+FFSA1R[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_] := -SFoutleft*SFinright*OneLoopFunctionD[(mF/mS)^2]/18
+(* FH of src/ffv_loop_functions.cpp is 4 OneLoopFunctionH *)
+VVFA1L[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_] := VFinleft*VFoutleft*4*OneLoopFunctionH[(mF/mV)^2]/18
+VVFA1R[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_] := VFinright*VFoutright*4*OneLoopFunctionH[(mF/mV)^2]/18
+FFVA1L[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_] := VFinleft*VFoutleft*OneLoopFunctionL[(mF/mV)^2]/9
+FFVA1R[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_] := VFinright*VFoutright*OneLoopFunctionL[(mF/mV)^2]/9
+VSFA1L[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_] :=
+  mF/mV^2*VFinleft*SFoutright*OneLoopFunctionO[(mF/mV)^2, (mG/mV)^2]/6
+VSFA1R[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_] :=
+  mF/mV^2*VFinright*SFoutleft*OneLoopFunctionO[(mF/mV)^2, (mG/mV)^2]/6
+SVFA1L[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_] :=
+  mF/mV^2*SFinleft*VFoutleft*OneLoopFunctionO[(mF/mV)^2, (mG/mV)^2]/6
+SVFA1R[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_] :=
+  mF/mV^2*SFinright*VFoutright*OneLoopFunctionO[(mF/mV)^2, (mG/mV)^2]/6
 
 (*SSF Diagram
   - mi mass of the outgoing fermion
@@ -108,13 +144,8 @@ SSFA2L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
   Return[-SFoutleft*SFinright*OneLoopFunctionB[r]/12-SFoutleft*SFinleft*mF/mj*OneLoopFunctionC[r]/3-mi/mj*SFoutright*SFinleft*OneLoopFunctionB[r]/12]
 ]
 SSFA2LPV[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r,mS2},
-  (*Massless emitter (in this case mS==0,mi==mj==mF) will fail *)
-  (*Massless mediator (in this case mF==0) case can be calculated*)
   mS2=Power[mS,2];
-  If[mi==mj&&mi==mS&&mF==0,
-    Return[-0.5*mS2*(SFinright*SFoutleft+SFinleft*SFoutright)/Power[mi,2]],
-    Return[2 mS^2/mj (mF (PVC[0,0,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]) SFinleft SFoutleft-mj (PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,2,0,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutleft-mi (PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,2,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]) SFinleft SFoutright)]
-  ]
+  Return[2 mS^2/mj (mF (PVC[0,0,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]) SFinleft SFoutleft-mj (PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,2,0,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutleft-mi (PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,2,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]) SFinleft SFoutright)]
 ]
 
 SSFA2R[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
@@ -123,13 +154,8 @@ SSFA2R[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
   Return[-SFoutright*SFinleft*OneLoopFunctionB[r]/12-SFoutright*SFinright*mF/mj*OneLoopFunctionC[r]/3-mi/mj*SFoutleft*SFinright*OneLoopFunctionB[r]/12]
 ]
 SSFA2RPV[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r,mS2},
-  (*Massless emitter (in this case mS==0,mi==mj==mF) will fail *)
-  (*Massless mediator (in this case mF==0) case can be calculated*)
   mS2=Power[mS,2];
-  If[mi==mj&&mi==mS&&mF==0,
-    Return[-0.5*mS2*(SFinright*SFoutleft+SFinleft*SFoutright)/Power[mi,2]],
-    Return[mS^2/mj (-mi (PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,2,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutleft-mj (PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,2,0,mj^2,0,mi^2,mF,mS,mS]) SFinleft SFoutright+mF (PVC[0,0,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutright)]
-  ]
+  Return[2 mS^2/mj (-mi (PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,2,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutleft-mj (PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,2,0,mj^2,0,mi^2,mF,mS,mS]) SFinleft SFoutright+mF (PVC[0,0,0,mj^2,0,mi^2,mF,mS,mS]+PVC[0,0,1,mj^2,0,mi^2,mF,mS,mS]+PVC[0,1,0,mj^2,0,mi^2,mF,mS,mS]) SFinright SFoutright)]
 ]
 
 (*FFS Diagram
@@ -144,19 +170,14 @@ SSFA2RPV[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r
   - r ratio of loop masses which we expand over in the simplified case
   *)
 
-FSA2L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
+FFSA2L[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
   r=Power[mF/mS,2];
   (*eq.19 of hep-ph/9510309 (possibly with different sign)*)
   Return[-SFoutleft*SFinright*OneLoopFunctionE[r]/12-SFoutleft*SFinleft*mF/mj*OneLoopFunctionF[r]*2/3-mi/mj*SFoutright*SFinleft*OneLoopFunctionE[r]/12]
 ]
 FFSA2LPV[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r,mS2},
-  (*Massless emitter (in this case mF==0) will fail*)
-  (*Massless mediator (in this case mS==0) case can be calculated*)
   mS2=Power[mS,2];
-  If[mi==mj&&mi==mF&&mS==0,
-    Return[-0.5*mS2*(SFinright*SFoutleft+SFinleft*(4*SFoutleft+SFoutright))/Power[mi,2]],
-    Return[2 mS2/mj (mF (-PVC[0,0,1,mj^2,0,mi^2,mS,mF,mF]-PVC[0,1,0,mj^2,0,mi^2,mS,mF,mF]) SFinleft[] SFoutleft[]-mj (PVC[0,1,0,mj^2,0,mi^2,mS,mF,mF]+PVC[0,1,1,mj^2,0,mi^2,mS,mF,mF]+PVC[0,2,0,mj^2,0,mi^2,mS,mF,mF]) SFinright[] SFoutleft[]-mi (PVC[0,0,1,mj^2,0,mi^2,mS,mF,mF]+PVC[0,0,2,mj^2,0,mi^2,mS,mF,mF]+PVC[0,1,1,mj^2,0,mi^2,mS,mF,mF]) SFinleft[] SFoutright[])];
-  ]
+  Return[2 mS2/mj (mF (-PVC[0,0,1,mj^2,0,mi^2,mS,mF,mF]-PVC[0,1,0,mj^2,0,mi^2,mS,mF,mF]) SFinleft[] SFoutleft[]-mj (PVC[0,1,0,mj^2,0,mi^2,mS,mF,mF]+PVC[0,1,1,mj^2,0,mi^2,mS,mF,mF]+PVC[0,2,0,mj^2,0,mi^2,mS,mF,mF]) SFinright[] SFoutleft[]-mi (PVC[0,0,1,mj^2,0,mi^2,mS,mF,mF]+PVC[0,0,2,mj^2,0,mi^2,mS,mF,mF]+PVC[0,1,1,mj^2,0,mi^2,mS,mF,mF]) SFinleft[] SFoutright[])]
 ]
 
 FFSA2R[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
@@ -165,13 +186,8 @@ FFSA2R[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r},
   Return[-SFoutright*SFinleft*OneLoopFunctionE[r]/12-SFoutright*SFinright*mF/mj*OneLoopFunctionF[r]*2/3-mi/mj*SFoutleft*SFinright*OneLoopFunctionE[r]/12]
 ]
 FFSA2RPV[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r,mS2},
-  (*Massless emitter (in this case mF==0) will fail*)
-  (*Massless mediator (in this case mS==0) case can be calculated*)
   mS2=Power[mS,2];
-  If[mi==mj&&mi==mF&&mS==0,
-    Return[-0.5*mS2*(SFinleft*SFoutright+SFinright*(SFoutleft+4*SFoutright))/Power[mi,2]],
-    Return[2 mS2/mj(-mi (PVC[0,0,1,mj^2,0,mi^2,mS,mF,mF]+PVC[0,0,2,mj^2,0,mi^2,mS,mF,mF]+PVC[0,1,1,mj^2,0,mi^2,mS,mF,mF]) SFinright SFoutleft-mj (PVC[0,1,0,mj^2,0,mi^2,mS,mF,mF]+PVC[0,1,1,mj^2,0,mi^2,mS,mF,mF]+PVC[0,2,0,mj^2,0,mi^2,mS,mF,mF]) SFinleft SFoutright+mF (-PVC[0,0,1,mj^2,0,mi^2,mS,mF,mF]-PVC[0,1,0,mj^2,0,mi^2,mS,mF,mF]) SFinright SFoutright)]
-  ]
+  Return[2 mS2/mj(-mi (PVC[0,0,1,mj^2,0,mi^2,mS,mF,mF]+PVC[0,0,2,mj^2,0,mi^2,mS,mF,mF]+PVC[0,1,1,mj^2,0,mi^2,mS,mF,mF]) SFinright SFoutleft-mj (PVC[0,1,0,mj^2,0,mi^2,mS,mF,mF]+PVC[0,1,1,mj^2,0,mi^2,mS,mF,mF]+PVC[0,2,0,mj^2,0,mi^2,mS,mF,mF]) SFinleft SFoutright+mF (-PVC[0,0,1,mj^2,0,mi^2,mS,mF,mF]-PVC[0,1,0,mj^2,0,mi^2,mS,mF,mF]) SFinright SFoutright)]
 ]
 
 (*VVF Diagram
@@ -189,30 +205,20 @@ FFSA2RPV[mi_,mj_,mF_,mS_,SFinleft_,SFoutleft_,SFinright_,SFoutright_]:=Module[{r
 
 VVFA2L[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_]:=Module[{r},
   r=Power[mF/mV,2];
-  Return[3*mF/mj*VFinleft*VFoutright*OneLoopFunctionK[r]+mi/mj*VFinleft*VFoutleft*OneLoopFunctionJ[r]/6+VFinright*VFoutright*OneLoopFunctionJ[r]/6]
+  Return[-3*mF/mj*VFinleft*VFoutright*OneLoopFunctionK[r]+mi/mj*VFinleft*VFoutleft*OneLoopFunctionJ[r]/6+VFinright*VFoutright*OneLoopFunctionJ[r]/6]
 ]
 VVFA2LPV[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_]:=Module[{r,mV2,dim},
-  (*Massless emitter (in this case mV==0,mi==mj==mF) will fail*)
-  (*Massless mediator (in this case mF==0) case can be calculated*)
   mV2=Power[mV,2];
-  If[mi==mj&&mi==mV&&mF==0,
-    2*mV2*(VFinleft*VFoutleft+VFinright*VFoutright)/Power[mi,2],
-  Return[2 mV2/mj (mi (-(-4+dim) PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]-(-2+dim) PVC[0,0,2,mj^2,0,mi^2,mF,mV,mV]+PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV]+2 PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]-dim PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]) VFinleft[] VFoutleft[]+mF ((-4+dim) PVC[0,0,0,mj^2,0,mi^2,mF,mV,mV]+(-1+dim) (PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]+PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV])) VFinleft[] VFoutright[]+mj (PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]-(-4+dim) PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV]-(-2+dim) (PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]+PVC[0,2,0,mj^2,0,mi^2,mF,mV,mV])) VFinright[] VFoutright[])]
-  ]
+  Return[2 mV2/mj (mi (-(-4+dim) PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]-(-2+dim) PVC[0,0,2,mj^2,0,mi^2,mF,mV,mV]+PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV]+2 PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]-dim PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]) VFinleft[] VFoutleft[]-mF ((-4+dim) PVC[0,0,0,mj^2,0,mi^2,mF,mV,mV]+(-1+dim) (PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]+PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV])) VFinleft[] VFoutright[]+mj (PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]-(-4+dim) PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV]-(-2+dim) (PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]+PVC[0,2,0,mj^2,0,mi^2,mF,mV,mV])) VFinright[] VFoutright[])]
 ]
 
 VVFA2R[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_]:=Module[{r},
   r=Power[mF/mV,2];
-  Return[3*mF/mj*VFinright*VFoutleft*OneLoopFunctionK[r]+mi/mj*VFinright*VFoutright*OneLoopFunctionJ[r]/6+VFinleft*VFoutleft*OneLoopFunctionJ[r]/6]
+  Return[-3*mF/mj*VFinright*VFoutleft*OneLoopFunctionK[r]+mi/mj*VFinright*VFoutright*OneLoopFunctionJ[r]/6+VFinleft*VFoutleft*OneLoopFunctionJ[r]/6]
 ]
 VVFA2RPV[mi_,mj_,mF_,mV_,VFinleft_,VFoutleft_,VFinright_,VFoutright_]:=Module[{r,mV2,dim},
-  (*Massless emitter (in this case mV==0,mi==mj==mF) will fail*)
-  (*Massless mediator (in this case mF==0) case can be calculated*)
   mV2=Power[mV,2];
-  If[mi==mj&&mi==mV&&mF==0,
-    2*mV2*(VFinleft*VFoutleft+VFinright*VFoutright)/Power[mi,2],
-    Return[2 mV2/mj (mj (PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]-(-4+dim) PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV]-(-2+dim) (PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]+PVC[0,2,0,mj^2,0,mi^2,mF,mV,mV])) VFinleft VFoutleft+mF ((-4+dim) PVC[0,0,0,mj^2,0,mi^2,mF,mV,mV]+(-1+dim) (PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]+PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV])) VFinright VFoutleft+mi (-(-4+dim) PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]-(-2+dim) PVC[0,0,2,mj^2,0,mi^2,mF,mV,mV]+PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV]+2 PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]- dim PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]) VFinright VFoutright)]
-  ]
+  Return[2 mV2/mj (mj (PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]-(-4+dim) PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV]-(-2+dim) (PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]+PVC[0,2,0,mj^2,0,mi^2,mF,mV,mV])) VFinleft VFoutleft-mF ((-4+dim) PVC[0,0,0,mj^2,0,mi^2,mF,mV,mV]+(-1+dim) (PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]+PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV])) VFinright VFoutleft+mi (-(-4+dim) PVC[0,0,1,mj^2,0,mi^2,mF,mV,mV]-(-2+dim) PVC[0,0,2,mj^2,0,mi^2,mF,mV,mV]+PVC[0,1,0,mj^2,0,mi^2,mF,mV,mV]+2 PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]- dim PVC[0,1,1,mj^2,0,mi^2,mF,mV,mV]) VFinright VFoutright)]
 ]
 
 (*FFV Diagram
@@ -267,10 +273,7 @@ VSFA2L[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_]:=Module[
 ]
 VSFA2LPV[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_]:=Module[{r,mV2},
   mV2=Power[mV,2];
-  If[mi==mj&&mi==mF&&mV==0&&mG==0,
-    mV2,
-    Return[(2 mV2 PVC[0,1,0,mj^2,0,mi^2,mF,mV,mG] SFoutleft VFinleft)/mj]
-  ]
+  Return[(2 mV2 PVC[0,1,0,mj^2,0,mi^2,mF,mV,mG] SFoutleft VFinleft)/mj]
 ]
 
 VSFA2R[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_]:=Module[{r,s},
@@ -280,10 +283,7 @@ VSFA2R[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_]:=Module[
 ]
 VSFA2RPV[mi_,mj_,mF_,mV_,mG_,VFinleft_,SFoutleft_,VFinright_,SFoutright_]:=Module[{r,mV2},
   mV2=Power[mV,2];
-  If[mi==mj&&mi==mF&&mV==0&&mG==0,
-    mV2,
-    Return[(2 mV2 PVC[0,1,0,mj^2,0,mi^2,mF,mV,mG] SFoutright VFinright)/mj]
-  ]
+  Return[(2 mV2 PVC[0,1,0,mj^2,0,mi^2,mF,mV,mG] SFoutright VFinright)/mj]
 ]
 
 (*SVF Diagram
@@ -306,13 +306,8 @@ SVFA2L[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_]:=Module[
   Return[1/mj*SFinleft*VFoutright*OneLoopFunctionN[r,s]]
 ]
 SVFA2LPV[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_]:=Module[{r,mV2},
-  (*Massless emitter (in this case mV==0,mi==mj==mF) will fail*)
-  (*Massless mediator (in this case mF==0) case can be calculated*)
   mV2=Power[mV,2];
-  If[mi==mj&&mi==mV&&mF==0,
-    mV2,
-    Return[(2 mV2 PVC[0,0,1,mj^2,0,mi^2,mF,mG,mV] SFinleft VFoutright)/mj]
-  ]
+  Return[(2 mV2 PVC[0,0,1,mj^2,0,mi^2,mF,mG,mV] SFinleft VFoutright)/mj]
 ]
 
 SVFA2R[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_]:=Module[{r,s},
@@ -321,11 +316,6 @@ SVFA2R[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_]:=Module[
   Return[1/mj*SFinright*VFoutleft*OneLoopFunctionN[r,s]]
 ]
 SVFA2RPV[mi_,mj_,mF_,mV_,mG_,SFinleft_,VFoutleft_,SFinright_,VFoutright_]:=Module[{r,mV2},
-  (*Massless emitter (in this case mV==0,mi==mj==mF) will fail*)
-  (*Massless mediator (in this case mF==0) case can be calculated*)
   mV2=Power[mV,2];
-  If[mi==mj&&mi==mV&&mF==0,
-    mV2,
-    Return[(2 mV^2 PVC[0,0,1,mj^2,0,mi^2,mF,mG,mV] SFinright VFoutleft)/mj]
-  ]
+  Return[(2 mV^2 PVC[0,0,1,mj^2,0,mi^2,mF,mG,mV] SFinright VFoutleft)/mj]
 ]

@@ -816,6 +816,17 @@ CheckModelFileSettings[] :=
               Print["   model file."];
               Quit[1];
              ];
+           (* the shooting solver has templates only for FlexibleEFTHiggs
+              models without a high-scale constraint *)
+           If[HaveBVPSolver[FlexibleSUSY`ShootingSolver] &&
+              !(FlexibleSUSY`FlexibleEFTHiggs === True &&
+                FlexibleSUSY`OnlyLowEnergyFlexibleSUSY === True),
+              Print["Error: the shooting solver is only supported together with"];
+              Print["   FlexibleEFTHiggs = True and OnlyLowEnergyFlexibleSUSY = True."];
+              Print["   Please remove the entry ShootingSolver from FSBVPSolvers in"];
+              Print["   the model file or set both variables to True."];
+              Quit[1];
+             ];
            CheckEWSBSolvers[FlexibleSUSY`FSEWSBSolvers];
            CheckBVPSolvers[FlexibleSUSY`FSBVPSolvers];
            CheckDecaysOptions[];

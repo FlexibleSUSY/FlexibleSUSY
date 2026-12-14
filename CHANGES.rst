@@ -524,6 +524,26 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
+  photon emitted from a charged vector boson (e.g. the W) to the dipole
+  form factors had the wrong sign in its part proportional to the mass of
+  the fermion in the loop.  This part is only non-zero when the fermion in
+  the loop couples to the vector boson with both chiralities, for example
+  a heavy neutral lepton mixed with vector-like leptons or neutralinos
+  mixed with neutrinos.  It affects a_l, the EDMs, BR(l -> l' gamma)
+  and, through the dipole, mu -> e conversion and l -> 3l' in such
+  models: in munuSSM (a_l) and in models with vector-like leptons, where
+  BR(mu -> e gamma) was up to about 1.8 times too large.  Models in which
+  the W couples to left-handed fermions only (SM, THDM, MSSM, NMSSM,
+  leptoquark models, ...) are not affected.
+
+* [commit XXXXXXXXX]: A model file with ``ShootingSolver`` in
+  ``FSBVPSolvers`` but without ``FlexibleEFTHiggs = True`` and
+  ``OnlyLowEnergyFlexibleSUSY = True`` led to C++ code that doesn't
+  compile ("use of undeclared identifier '$Failed'"), as the shooting
+  solver is only implemented for such models.  The code generation now
+  stops at the start with an error message saying so.
+
 * [commit XXXXXXXXX]: The 2-loop beta functions of the soft-breaking scalar
   masses of SUSY models with complex parameters and flavour violation were
   not invariant under flavour rotations and rephasings of the quark and
@@ -928,6 +948,24 @@ Fixed bugs
   result; points that still do not converge take about 2.5 times
   longer.
 
+* [commit XXXXXXXXX]: Close to the boundary of electroweak symmetry
+  breaking the two-scale solver often reported "no ewsb" (or "no
+  convergence"), although a valid solution exists there.  In a scan of
+  720 CMSSM points with a known solution at mu = 100 - 400 GeV
+  (m12 = 300 - 3000 GeV, tan(beta) = 5 - 50), 449 were reported as
+  invalid, most of them with "no ewsb" and mu of about 1 GeV.  The
+  iteration overshot to parameters without a solution of the EWSB
+  equations and stayed there.  If the iteration ends without a solution
+  of the EWSB equations or does not converge, the two-scale solver now
+  keeps the EWSB output parameters (e.g. mu and B mu) fixed in the
+  iteration and solves the EWSB equations for them with a Newton search
+  around the whole iteration.  This finds the solution at 305 of the 449
+  points (mu agrees with the semi-analytic solver within 1 GeV at 179 of
+  them and within 10 GeV at 279; at 9 points it finds a second solution
+  with a smaller mu).  Points that converged before give exactly the
+  same result, and so do points at which also the Newton search fails;
+  these take about 3 times longer.
+
 * [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
   the static libraries the executables need (e.g. ``libc.a``,
   ``libgsl.a``) weren't installed, and the build then failed at the end
@@ -965,12 +1003,17 @@ Fixed bugs
   FlexibleEFTHiggs models (e.g. MSSMEFTHiggs), which had no such
   warning.  ``doc/slha_input.rst`` lists the available orders.
 
-* [commit XXXXXXXXX]: The loop library can be chosen only once per
+* [commit XXXXXXXXX]: The loop library could be chosen only once per
   process.  A later request for another one (``FlexibleSUSY[31]`` in
   the next SLHA input or Mathematica handle, or
   ``FLEXIBLESUSY_LOOP_LIBRARY``) was ignored silently, so e.g. a second
   handle in the Mathematica interface kept the loop library of the
-  first.  It is still ignored, but now with a warning.  A value of
+  first.  The loop library can now be changed at any time: each
+  spectrum calculation (an SLHA input, a Mathematica handle) sets the
+  one of its settings, which is then used until another one is set, and
+  a program can, for example, calculate a spectrum with softsusy and its
+  decays with COLLIER.  ``FlexibleSUSY[31] = -1`` without
+  ``FLEXIBLESUSY_LOOP_LIBRARY`` keeps the library in use.  A value of
   ``FLEXIBLESUSY_LOOP_LIBRARY`` that isn't an integer (e.g.
   ``collier``) is now reported as invalid; before, it selected softsusy
   silently.

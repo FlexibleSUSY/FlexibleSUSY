@@ -60,9 +60,13 @@ _____________________________________________________________________
 
 **Description**:
 
-A list of algorithms to use for solving the boundary value problem.
-One or both of ``TwoScaleSolver`` or ``SemiAnalyticSolver`` may be
-specified in the list.
+A list of algorithms to use for solving the boundary value problem:
+``TwoScaleSolver``, ``SemiAnalyticSolver`` and ``ShootingSolver``.
+The semi-analytic solver can't be used with ``FlexibleEFTHiggs = True``.
+The shooting solver can only be used with ``FlexibleEFTHiggs = True``
+and ``OnlyLowEnergyFlexibleSUSY = True`` (for example in
+``NMSSMEFTHiggs``); for other models the code generation stops with an
+error.
 
 Input parameters
 ----------------
