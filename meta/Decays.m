@@ -31,6 +31,12 @@ where the topology is encoded as the relevant adjacency matrix.
 ";
 
 IsSupportedDecayParticle::usage="returns True if decays for the given particle are supported.";
+GetFirstDecayingGeneration::usage="GetFirstDecayingGeneration[particle]: first
+(1-based) member of the particle that decays: the Goldstone bosons don't
+decay, nor do the SM members 1-3 of an SM fermion multiplet with BSM
+members (as first_decaying_generation in src/decays/decay_table_row.hpp).";
+GetNumberOfDecayingStates::usage="GetNumberOfDecayingStates[particle]: number
+of members of the particle that decay (see GetFirstDecayingGeneration).";
 GetMaxLoopOrderForDecay::usage="returns the maximum loop order of the amplitudes generated for decays
 of the given particle: 1 for scalars and fermions, 0 (tree level only) otherwise.";
 
@@ -237,6 +243,15 @@ IsSupportedDecayParticle[particle_] :=
      !TreeMasses`IsMassless[particle] &&
      TreeMasses`GetDimensionWithoutGoldstones[particle] > 0
     );
+
+GetFirstDecayingGeneration[particle_] :=
+    If[TreeMasses`IsFermion[particle] && TreeMasses`IsSMMultipletWithBSMStates[particle],
+       TreeMasses`GetFirstBSMGeneration[particle],
+       TreeMasses`GetDimensionStartSkippingGoldstones[particle]
+      ];
+
+GetNumberOfDecayingStates[particle_] :=
+    TreeMasses`GetDimension[particle] - GetFirstDecayingGeneration[particle] + 1;
 
 (* returns False if state consists only of Goldstones or ghosts, for any set of generation indices *)
 IsPhysicalFinalState[finalState_List] :=
@@ -1045,12 +1060,15 @@ CreateDecaysCalculationFunction[decaysList_, keepModel_:False] :=
                  ThreeBodyModelsName[particle] <> ".at(gI1) = std::move(dec_model);\n",
                  ""
                 ];
-           (* all generations except the Goldstone bosons; the alias and the
-              bounds keep the loop header within one line *)
+           (* the decaying generations (not the Goldstone bosons, nor the SM
+              members of SM fermion multiplets with BSM members); the alias
+              and the bounds keep the loop header within one line *)
            "void " <> CreateDecaysCalculationFunctionName[particle, "CLASSNAME"] <> "()\n{\n" <>
            TextFormatting`IndentText[
               "using Field = " <> field <> ";\n" <>
-              "constexpr int gI1_begin = Field::numberOfGoldstones;\n" <>
+              "constexpr int gI1_begin = first_decaying_generation<Field>();\n" <>
+              "static_assert(gI1_begin == " <> ToString[GetFirstDecayingGeneration[particle] - 1] <>
+                 ", \"the decay table and the code generation disagree on the decaying generations\");\n" <>
               "constexpr int gI1_end = Field::numberOfGenerations;\n\n" <>
               "for (int gI1 = gI1_begin; gI1 < gI1_end; ++gI1) {\n" <>
               TextFormatting`IndentText[body] <>
@@ -2376,8 +2394,8 @@ CreateDecayTableFields[decayParticles_List] :=
 CreateDecayTableInitialization[decayParticles_List] :=
     Module[{i, dims, dimsWithoutGoldstones, starts, pdgCodes, initializerList = ""},
            dims = TreeMasses`GetDimension /@ decayParticles;
-           dimsWithoutGoldstones = TreeMasses`GetDimensionWithoutGoldstones /@ decayParticles;
-           starts = TreeMasses`GetDimensionStartSkippingGoldstones /@ decayParticles;
+           dimsWithoutGoldstones = GetNumberOfDecayingStates /@ decayParticles;
+           starts = GetFirstDecayingGeneration /@ decayParticles;
            pdgCodes = Parameters`GetPDGCodesForParticle /@ decayParticles;
            For[i = 1, i <= Length[decayParticles], i++,
                If[dims[[i]] != Length[pdgCodes[[i]]],

@@ -29,18 +29,44 @@
 /**
  * @file decay_table_row.hpp
  * @brief Rows of the decay table of a model: the table has one row for
- * each generation of each decaying field that is not a Goldstone boson,
- * in the order of the fields.
+ * each decaying generation of each decaying field (not the Goldstone
+ * bosons, nor the SM members of fermion fields with BSM members), in
+ * the order of the fields.
  */
 
 namespace flexiblesusy
 {
 
+/**
+ * First generation of a field that has a row in the decay table.
+ *
+ * Goldstone bosons don't decay.  In a fermion field that contains SM
+ * fermions and BSM states (e.g. the charged leptons and vector-like
+ * leptons, see sm_flags), the first 3 members are the SM fermions,
+ * which are not decayed; a field of SM fermions only decays all its
+ * members.
+ */
+template <class Field>
+constexpr int first_decaying_generation()
+{
+   if constexpr (Field::particleType ==
+                 cxx_diagrams::fields::ParticleType::fermion) {
+      int n_sm = 0;
+      while (n_sm < Field::numberOfGenerations && Field::sm_flags[n_sm]) {
+         ++n_sm;
+      }
+      if (n_sm < Field::numberOfGenerations) {
+         return n_sm;
+      }
+   }
+   return Field::numberOfGoldstones;
+}
+
 /// number of rows of the decay table of a field
 template <class Field>
 constexpr int number_of_decay_table_rows()
 {
-   return Field::numberOfGenerations - Field::numberOfGoldstones;
+   return Field::numberOfGenerations - first_decaying_generation<Field>();
 }
 
 /// number of rows of the decay table of the given decaying fields
@@ -81,8 +107,9 @@ constexpr int first_decay_table_row()
  * the given decaying fields.
  *
  * @param indices field indices of the decaying particle
- * @throw OutOfBoundsError if the generation is out of range or a
- * Goldstone boson
+ * @throw OutOfBoundsError if the generation is out of range or doesn't
+ * decay (a Goldstone boson or an SM member of a fermion field with BSM
+ * members)
  */
 template <class Field, class Decay_fields>
 int decay_table_row(
@@ -90,14 +117,14 @@ int decay_table_row(
 {
    const int generation = Field::numberOfGenerations > 1 ? indices[0] : 0;
 
-   if (generation < Field::numberOfGoldstones ||
+   if (generation < first_decaying_generation<Field>() ||
        generation >= Field::numberOfGenerations) {
       throw OutOfBoundsError("invalid particle index " +
                              std::to_string(generation));
    }
 
    return first_decay_table_row<Field, Decay_fields>() + generation -
-          Field::numberOfGoldstones;
+          first_decaying_generation<Field>();
 }
 
 } // namespace flexiblesusy

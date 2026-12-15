@@ -414,7 +414,7 @@ DoFastDiagonalization[particle_Symbol /; IsScalar[particle], tadpoles_List] :=
    For real couplings the conjugations don't matter. *)
 DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
     Module[{result, dim, dimStr, massName, mixingMatrix, U, V,
-            massNameReordered, reorderMasses,
+            massNameReordered, reorderMasses, nSM,
             selfEnergyFunctionS, selfEnergyFunctionPL, selfEnergyFunctionPR,
             massMatrixStr, selfEnergyMatrixType, selfEnergyMatrixCType, particleName},
            dim = GetDimension[particle];
@@ -484,6 +484,21 @@ DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
                           TreeMasses`CallDiagonalizeSymmetricFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
                               "PHYSICAL(" <> U <> ")"];
+                ];
+              (* SM fermion multiplets with BSM members: keep the masses of
+                 the members whose pole masses are not to be calculated *)
+              If[TreeMasses`IsSMMultipletWithBSMStates[particle],
+                 nSM = ToString[TreeMasses`GetNumberOfSMGenerations[]];
+                 result = "const auto old_" <> massName <> " = PHYSICAL(" <> massName <> ");\n" <>
+                          result <>
+                          "if (!calculate_sm_pole_masses) {\n" <>
+                          IndentText["PHYSICAL(" <> massName <> ").head<" <> nSM <> ">() = old_" <>
+                                     massName <> ".head<" <> nSM <> ">();\n"] <>
+                          "}\n" <>
+                          "if (!calculate_bsm_pole_masses) {\n" <>
+                          IndentText["PHYSICAL(" <> massName <> ").tail<" <> ToString[dim - TreeMasses`GetNumberOfSMGenerations[]] <>
+                                     ">() = old_" <> massName <> ".tail<" <> ToString[dim - TreeMasses`GetNumberOfSMGenerations[]] <> ">();\n"] <>
+                          "}\n";
                 ];
               ,
               (* for a dimension 1 fermion it plays not role if it's a
@@ -637,7 +652,8 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
             eigenArrayType, mixingMatrixType, particleName,
             topSelfEnergyFunctionS, topSelfEnergyFunctionPL, topSelfEnergyFunctionPR,
             topTwoLoop = False, thirdGenMass, qcdCorrections = "",
-            qcdOneLoop, qcdTwoLoop, qcdThreeLoop, qcdFourLoop
+            qcdOneLoop, qcdTwoLoop, qcdThreeLoop, qcdFourLoop,
+            nSM, esLoop, esFirst
            },
            dim = GetDimension[particle];
            dimStr = ToString[dim];
@@ -683,10 +699,24 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
            selfEnergyFunctionS  = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[1], 1];
            selfEnergyFunctionPL = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[PL], 1];
            selfEnergyFunctionPR = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[PR], 1];
+           (* SM fermion multiplets with BSM members: the SM generations
+              1-3 are calculated with the SM pole masses, the others with
+              the BSM pole masses; the mixing matrices are taken at the
+              first calculated mass *)
+           If[TreeMasses`IsSMMultipletWithBSMStates[particle],
+              nSM = ToString[TreeMasses`GetNumberOfSMGenerations[]];
+              esLoop = "const int es_begin = calculate_sm_pole_masses ? 0 : " <> nSM <> ";\n" <>
+                       "const int es_end = calculate_bsm_pole_masses ? " <> dimStr <> " : " <> nSM <> ";\n" <>
+                       "for (int es = es_begin; es < es_end; ++es) {\n";
+              esFirst = "es_begin";
+              ,
+              esLoop = "for (int es = 0; es < " <> dimStr <> "; ++es) {\n";
+              esFirst = "0";
+             ];
            If[dim > 1,
               result = qcdCorrections <>
                        "const " <> selfEnergyMatrixCType <> " M_tree(" <> massMatrixStr <> "());\n" <>
-                       "for (int es = 0; es < " <> dimStr <> "; ++es) {\n" <>
+                       esLoop <>
                        IndentText["const double p = Abs(" <> momentum <> "(es));\n" <>
                                   If[topTwoLoop,
                                      selfEnergyMatrixCType <> " self_energy_1;\n" <>
@@ -743,7 +773,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                               particle, "M_loop", "eigen_values",
                               "mix_" <> U, "mix_" <> V];
                  result = result <>
-                          IndentText["if (es == 0) {\n" <>
+                          IndentText["if (es == " <> esFirst <> ") {\n" <>
                                      IndentText["PHYSICAL(" <> U <> ") = mix_" <> U <> ";\n" <>
                                                 "PHYSICAL(" <> V <> ") = mix_" <> V <> ";\n"] <>
                                      "}\n"
@@ -756,7 +786,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                                         TreeMasses`CallDiagonalizeSymmetricFunction[
                                             particle, "M_loop", "eigen_values",
                                             "mix_" <> U] <>
-                                        "if (es == 0)\n" <>
+                                        "if (es == " <> esFirst <> ")\n" <>
                                         IndentText["PHYSICAL(" <> U <> ") = mix_" <> U <> ";\n"]
                                        ];
                     ,
@@ -1041,15 +1071,24 @@ CallThreadedPoleMassFunction[particle_Symbol, ptr_:"this", pool_:"tp"] :=
     CreateLoopMassFunctionName[particle] <> "(); });\n";
 
 CallAllPoleMassFunctions[states_, enablePoleMassThreads_] :=
-    Module[{particles, susyParticles, smParticles, callSusy,
-            callSM, result},
+    Module[{particles, susyParticles, smParticles, mixedParticles, callSusy,
+            callSM, callMixed, result},
            particles = GetLoopCorrectedParticles[states];
-           smParticles = Select[particles, TreeMasses`IsSMParticle];
-           susyParticles = Complement[particles, smParticles];
+           (* SM fermion multiplets with BSM members (generations 4..) check
+              calculate_sm_pole_masses and calculate_bsm_pole_masses
+              themselves, member by member *)
+           mixedParticles = Select[particles, TreeMasses`IsSMMultipletWithBSMStates];
+           smParticles = Select[particles, (TreeMasses`IsSMParticle[#] && !MemberQ[mixedParticles, #])&];
+           susyParticles = Complement[particles, smParticles, mixedParticles];
            If[enablePoleMassThreads =!= True,
               callSusy = StringJoin[CallPoleMassFunction /@ susyParticles];
               callSM   = StringJoin[CallPoleMassFunction /@ Select[smParticles, #=!=GetWBoson[]&]];
-              result = "if (calculate_bsm_pole_masses) {\n" <>
+              callMixed = StringJoin[CallPoleMassFunction /@ mixedParticles];
+              result = If[mixedParticles === {}, "",
+                          "if (calculate_sm_pole_masses || calculate_bsm_pole_masses) {\n" <>
+                          IndentText[callMixed] <>
+                          "}\n\n"] <>
+                       "if (calculate_bsm_pole_masses) {\n" <>
                        IndentText[callSusy] <>
                        "}\n\n" <>
                        "if (calculate_sm_pole_masses) {\n" <>
@@ -1062,7 +1101,12 @@ CallAllPoleMassFunctions[states_, enablePoleMassThreads_] :=
               ,
               callSusy = StringJoin[CallThreadedPoleMassFunction /@ susyParticles];
               callSM   = StringJoin[CallThreadedPoleMassFunction /@ Select[smParticles, #=!=GetWBoson[]&]];
-              result = "Thread_pool tp(std::min(std::thread::hardware_concurrency(), " <> ToString[Length[susyParticles] + Length[smParticles]] <> "u));\n\n" <>
+              callMixed = StringJoin[CallThreadedPoleMassFunction /@ mixedParticles];
+              result = "Thread_pool tp(std::min(std::thread::hardware_concurrency(), " <> ToString[Length[particles]] <> "u));\n\n" <>
+                       If[mixedParticles === {}, "",
+                          "if (calculate_sm_pole_masses || calculate_bsm_pole_masses) {\n" <>
+                          IndentText[callMixed] <>
+                          "}\n\n"] <>
                        "if (calculate_bsm_pole_masses) {\n" <>
                        IndentText[callSusy] <>
                        "}\n\n" <>

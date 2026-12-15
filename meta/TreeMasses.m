@@ -216,6 +216,25 @@ IsSMParticleElementwise::usage=
 "For a given multiplet this function returns a list indicating whether
 the element is a SM-like field or not.  The function assumes that BSM
 fields are always heavier than the SM fields.";
+IsSMMultipletWithBSMStates::usage="IsSMMultipletWithBSMStates[p]
+returns True if p is an SM lepton or quark multiplet with more than 3
+members (e.g. with vector-like fermions, heavy neutrinos, or the
+charginos of the munuSSM in Fe).  Its members 1-3 (in the order of the
+masses) are taken to be the SM fermions, the members 4.. are BSM
+states.";
+GetSMMultipletsWithBSMStates::usage="returns the SM lepton and quark
+multiplets with more than 3 members (see IsSMMultipletWithBSMStates).";
+GetBSMParticles::usage="returns the particles with at least one BSM
+member: the BSM particles (GetSusyParticles[]) and the SM lepton and
+quark multiplets with more than 3 members, whose members 4.. are BSM
+states (see GetFirstBSMGeneration).";
+GetFirstBSMGeneration::usage="GetFirstBSMGeneration[p] returns the
+first (1-based) member of the multiplet p that is a BSM state: 4 for an
+SM lepton or quark multiplet with more than 3 members, 1 for a BSM
+particle (Goldstone bosons are not skipped).";
+GetNumberOfSMGenerations::usage="returns the number of SM fermion
+generations, 3.  In SM lepton and quark multiplets, the first 3
+members in the order of the masses are the SM fermions.";
 
 IsElectricallyCharged::usage="Returns whether or not a field has Electric Charge";
 ContainsGoldstone::usage="";
@@ -385,12 +404,33 @@ Options[IsSMParticleElementwise] :=
 
 IsSMParticleElementwise[sym_, OptionsPattern[]] :=
     Which[
-        IsSMLepton[sym], MakeTrueFalse[GetDimension[sym], 3],
-        IsSMQuark[sym], MakeTrueFalse[GetDimension[sym], 3],
+        IsSMLepton[sym], MakeTrueFalse[GetDimension[sym], GetNumberOfSMGenerations[]],
+        IsSMQuark[sym], MakeTrueFalse[GetDimension[sym], GetNumberOfSMGenerations[]],
         True, (IsSMParticle[#] || IsSMGoldstone[#] ||
                (OptionValue[IncludeHiggs] && IsSMHiggs[#]))& /@
               Table[sym[i], {i, GetDimension[sym]}]
     ];
+
+GetNumberOfSMGenerations[] := 3;
+
+(* The members of a multiplet are ordered by their masses, so in an SM
+   lepton or quark multiplet with extra members (vector-like fermions,
+   heavy neutrinos, munuSSM charginos in Fe) the first 3 are taken to be
+   the SM fermions and the others BSM states.  CreateSMGenerationChecks
+   warns at run time if one of the first 3 isn't SM-like. *)
+IsSMMultipletWithBSMStates[(SARAH`bar|Susyno`LieGroups`conj)[sym_]] := IsSMMultipletWithBSMStates[sym];
+IsSMMultipletWithBSMStates[sym_[__]] := IsSMMultipletWithBSMStates[sym];
+IsSMMultipletWithBSMStates[sym_] :=
+    (IsSMLepton[sym] || IsSMQuark[sym]) && GetDimension[sym] > GetNumberOfSMGenerations[];
+
+GetSMMultipletsWithBSMStates[states_:FlexibleSUSY`FSEigenstates] :=
+    Select[GetParticles[states], IsSMMultipletWithBSMStates];
+
+GetBSMParticles[states_:FlexibleSUSY`FSEigenstates] :=
+    Join[GetSusyParticles[states], GetSMMultipletsWithBSMStates[states]];
+
+GetFirstBSMGeneration[sym_] :=
+    If[IsSMMultipletWithBSMStates[sym], GetNumberOfSMGenerations[] + 1, 1];
 
 IsScalar[Susyno`LieGroups`conj[sym_]] := IsScalar[sym];
 IsScalar[SARAH`bar[sym_]] := IsScalar[sym];
@@ -2192,20 +2232,19 @@ CreateMixingAngleChecks[massMatrices_List] :=
    above 1/2. *)
 CreateSMGenerationCheck[massMatrix_TreeMasses`FSMassMatrix] :=
     Module[{eigenstate = GetMassEigenstate[massMatrix], mix = GetMixingMatrixSymbol[massMatrix],
-            mixes, name},
-           If[Head[eigenstate] =!= Symbol || !(IsSMLepton[eigenstate] || IsSMQuark[eigenstate]) ||
-              GetDimension[eigenstate] <= 3,
+            mixes, name, nSM = ToString[GetNumberOfSMGenerations[]]},
+           If[Head[eigenstate] =!= Symbol || !IsSMMultipletWithBSMStates[eigenstate],
               Return[""]];
            mixes = Flatten[{mix}];
            If[mixes === {} || !And @@ (Head[#] === Symbol& /@ mixes), Return[""]];
            name = CConversion`ToValidCSymbolString[eigenstate];
            "{\n" <> IndentText[
-               "// the first 3 " <> name <> " are taken to be the SM fermions\n" <>
+               "// the first " <> nSM <> " " <> name <> " are taken to be the SM fermions\n" <>
                "double min_sm_fraction = 1.;\n" <>
-               "for (int i = 0; i < 3; i++) {\n" <>
+               "for (int i = 0; i < " <> nSM <> "; i++) {\n" <>
                IndentText[StringJoin[
                    ("min_sm_fraction = std::min(min_sm_fraction, " <>
-                    CConversion`ToValidCSymbolString[#] <> ".row(i).head<3>().squaredNorm());\n")& /@ mixes]] <>
+                    CConversion`ToValidCSymbolString[#] <> ".row(i).head<" <> nSM <> ">().squaredNorm());\n")& /@ mixes]] <>
                "}\n" <>
                "if (min_sm_fraction < 0.5) {\n" <>
                IndentText["problems.flag_non_sm_like_light_states(\"" <> name <> "\", min_sm_fraction);\n"] <>

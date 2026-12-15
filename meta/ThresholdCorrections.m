@@ -88,14 +88,6 @@ GetCouplingThresholdPrefactor[particle_, coupling_, name_] :=
            If[NumericQ[prefactor], prefactor, 0]
           ];
 
-(* SM lepton and quark multiplets with more than 3 generations, e.g. with
-   vector-like fermions mixing with the SM ones.  As in
-   TreeMasses`IsSMParticleElementwise, the masses are ordered and the
-   first 3 generations are the SM ones, the others heavy. *)
-GetSMFermionsWithExtraGenerations[] :=
-    Select[TreeMasses`GetParticles[],
-           (TreeMasses`IsSMLepton[#] || TreeMasses`IsSMQuark[#]) && GetDimension[#] > 3 &];
-
 (* Calculate threshold correction for a gauge coupling from SM
    (MS-bar) to a given renormalization scheme in the given model. *)
 CalculateCoupling[{coupling_, name_, group_}, scheme_] :=
@@ -112,11 +104,11 @@ CalculateCoupling[{coupling_, name_, group_}, scheme_] :=
                                 {i,TreeMasses`GetDimensionStartSkippingSMGoldstones[particle],GetDimension[particle]}];
                  ];
               ];
-           (* heavy generations of SM fermion multiplets *)
+           (* BSM members of SM fermion multiplets (generations 4..) *)
            Do[prefactor = GetCouplingThresholdPrefactor[particle, coupling, name];
               result -= Sum[prefactor Global`FiniteLog[Abs[FlexibleSUSY`M[particle][i-1]/Global`currentScale]],
-                            {i, 4, GetDimension[particle]}],
-              {particle, GetSMFermionsWithExtraGenerations[]}];
+                            {i, TreeMasses`GetFirstBSMGeneration[particle], GetDimension[particle]}],
+              {particle, TreeMasses`GetSMMultipletsWithBSMStates[]}];
            conversion = Switch[scheme,
                                FlexibleSUSY`DRbar, DRbarConversion[group],
                                FlexibleSUSY`MSbar, 0,

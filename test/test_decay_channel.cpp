@@ -76,6 +76,19 @@ using Ft = Field<6, ParticleType::fermion, false, 1, 0, 6>; // top only
 using VZ = Field<7, ParticleType::vector, true, 1, 0, 23>;
 using VW = Field<8, ParticleType::vector, false, 1, 0, -24>;
 
+/// charged leptons with two vector-like leptons: the first 3 members are
+/// the SM leptons
+struct Fe5
+   : Field<9, ParticleType::fermion, false, 5, 0, 11, 13, 15, 17, 9000011> {
+   static constexpr std::array<bool, 5> sm_flags{true, true, true, false,
+                                                 false};
+};
+
+/// charged leptons of the SM
+struct Fe3 : Field<10, ParticleType::fermion, false, 3, 0, 11, 13, 15> {
+   static constexpr std::array<bool, 3> sm_flags{true, true, true};
+};
+
 /// input pole mass of the Z boson, as the physical mass of VZ
 constexpr double mz_pole = 91.;
 
@@ -251,5 +264,31 @@ BOOST_AUTO_TEST_CASE(test_decay_table_rows)
    BOOST_CHECK_THROW((decay_table_row<A, Decay_fields>({0})), OutOfBoundsError);
    BOOST_CHECK_THROW((decay_table_row<H, Decay_fields>({3})), OutOfBoundsError);
    BOOST_CHECK_THROW((decay_table_row<Chi, Decay_fields>({-1})),
+                     OutOfBoundsError);
+}
+
+/// SM members of a fermion field with BSM members (e, mu, tau in a field
+/// with vector-like leptons) have no row; a field of SM fermions only
+/// decays all its members
+BOOST_AUTO_TEST_CASE(test_decay_table_rows_sm_members)
+{
+   using Decay_fields = type_list<H, Fe5, Fe3>;
+
+   static_assert(first_decaying_generation<Fe5>() == 3);
+   static_assert(first_decaying_generation<Fe3>() == 0);
+   static_assert(first_decaying_generation<H>() == 1);
+   static_assert(first_decaying_generation<Chi>() == 0);
+   static_assert(number_of_decay_table_rows_of<Decay_fields>() == 7);
+   static_assert(first_decay_table_row<Fe5, Decay_fields>() == 2);
+   static_assert(first_decay_table_row<Fe3, Decay_fields>() == 4);
+
+   BOOST_CHECK_EQUAL((decay_table_row<Fe5, Decay_fields>({3})), 2);
+   BOOST_CHECK_EQUAL((decay_table_row<Fe5, Decay_fields>({4})), 3);
+   BOOST_CHECK_EQUAL((decay_table_row<Fe3, Decay_fields>({0})), 4);
+   BOOST_CHECK_EQUAL((decay_table_row<Fe3, Decay_fields>({2})), 6);
+
+   BOOST_CHECK_THROW((decay_table_row<Fe5, Decay_fields>({0})),
+                     OutOfBoundsError);
+   BOOST_CHECK_THROW((decay_table_row<Fe5, Decay_fields>({2})),
                      OutOfBoundsError);
 }

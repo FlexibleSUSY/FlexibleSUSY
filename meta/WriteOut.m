@@ -198,7 +198,8 @@ WriteSLHAMass[p:TreeMasses`FSMassMatrix[_,massESSymbols_List,_]] :=
            StringJoin[WriteSLHAMass /@ massMatrices]
           ];
 
-WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
+(* members: the 1-based members of the multiplet to write (All or a list) *)
+WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix, members_:All] :=
     Module[{result = "", eigenstateName, eigenstateNameStr, massNameStr,
             pdgList, pdg, dim, i},
            eigenstateName = TreeMasses`GetMassEigenstate[massMatrix];
@@ -223,7 +224,7 @@ WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
               ,
               For[i = 1, i <= dim, i++,
                   pdg = Abs[pdgList[[i]]];
-                  If[pdg != 0,
+                  If[pdg != 0 && (members === All || MemberQ[members, i]),
                      eigenstateNameStr = CConversion`RValueToCFormString[eigenstateName] <> "(" <> ToString[i] <> ")";
                      massNameStr = CConversion`RValueToCFormString[FlexibleSUSY`M[eigenstateName[i-1]]];
                      result = result <> "<< FORMAT_MASS(" <> ToString[pdg] <>
@@ -235,14 +236,26 @@ WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
           ];
 
 CreateSLHAMassBlockStream[massMatrices_List, blockName_String:"MASS", streamName_String:"mass"] :=
-    Module[{smMasses, susyMasses,
+    Module[{smMasses, susyMasses, mixedMasses,
             smMassesStr = "", susyMassesStr = ""},
+           (* SM fermion multiplets with BSM members: the members 1-3 are
+              written with the SM masses, the others with the BSM masses *)
+           mixedMasses = Select[massMatrices, (TreeMasses`IsSMMultipletWithBSMStates[TreeMasses`GetMassEigenstate[#]])&];
            smMasses = Select[massMatrices, (IsSMParticle[TreeMasses`GetMassEigenstate[#]])&];
            (* filter out MW, because MW should always appear in the output *)
            smMasses = Select[smMasses, (TreeMasses`GetMassEigenstate[#] =!= SARAH`VectorW)&];
            susyMasses = Complement[massMatrices, smMasses];
-           (smMassesStr = smMassesStr <> WriteSLHAMass[#])& /@ smMasses;
-           (susyMassesStr = susyMassesStr <> WriteSLHAMass[#])& /@ susyMasses;
+           (* SM members of the mixed multiplets at their position among the SM masses *)
+           (smMassesStr = smMassesStr <>
+               If[MemberQ[mixedMasses, #],
+                  WriteSLHAMass[#, Range[TreeMasses`GetFirstBSMGeneration[TreeMasses`GetMassEigenstate[#]] - 1]],
+                  WriteSLHAMass[#]
+                 ])& /@ smMasses;
+           (* BSM members of the mixed multiplets after the BSM masses *)
+           (susyMassesStr = susyMassesStr <> WriteSLHAMass[#])& /@ Complement[susyMasses, mixedMasses];
+           (susyMassesStr = susyMassesStr <>
+               WriteSLHAMass[#, Range[TreeMasses`GetFirstBSMGeneration[TreeMasses`GetMassEigenstate[#]],
+                                      TreeMasses`GetDimension[TreeMasses`GetMassEigenstate[#]]]])& /@ mixedMasses;
            susyMassesStr = streamName <> " << \"Block " <> blockName <> "\\n\"\n" <>
                            TextFormatting`IndentText[susyMassesStr] <> ";\n\n";
            smMassesStr = "if (write_sm_masses) {\n" <>
@@ -395,7 +408,10 @@ WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :
     Module[{result, mixingMatrices, smMix, susyMix, majoranaMix, complexMix,
             smMixStr = "", susyMixStr = "", majoranaMixStr = ""},
            mixingMatrices = GetSLHAMixingMatrices[lesHouchesParameters];
-           smMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@ SARAH`SMParticles];
+           (* the mixing matrices of SM fermion multiplets with BSM members
+              (generations 4..) are written with the BSM ones *)
+           smMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@
+                           Select[SARAH`SMParticles, (!TreeMasses`IsSMMultipletWithBSMStates[#])&]];
            smMix = Select[mixingMatrices, MemberQ[smMix,#[[1]]]&];
            majoranaMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@
                                  Select[TreeMasses`GetParticles[], TreeMasses`IsMajoranaFermion]];

@@ -1369,7 +1369,12 @@ BSM contributions to the electric dipole moment (EDM)
 
 FlexibleSUSY can calculate the BSM contributions to the electric
 dipole moments (EDM) of fermions at the 1-loop level in models with
-complex parameters.  For colourless fermions (leptons) the EDM includes
+complex parameters.  All 1-loop diagrams are included, also those
+with SM particles only, whose couplings can carry BSM phases (e.g. W
+and Z loops with leptons that mix with vector-like leptons); the SM
+itself doesn't contribute at this order (its EDMs start at 3 loops).
+This differs from :math:`a_f^{\text{BSM}}`, which leaves out the
+diagrams with SM particles only.  For colourless fermions (leptons) the EDM includes
 the leading-logarithmic QED correction
 :math:`1 - \frac{4\alpha Q_f^2}{\pi}\ln\frac{M}{m_f}`, with
 :math:`M` the mass of the lightest electrically charged BSM particle,

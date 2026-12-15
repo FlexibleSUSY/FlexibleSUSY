@@ -82,7 +82,13 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
             case 5: {
                const auto& qedqcd_ = get_qedqcd_at(mHOS);
                alpha_s_red = qedqcd_.displayAlpha(softsusy::ALPHAS)/Pi;
-               Y_conversion = Sqr(qedqcd_.displayDownQuarkRunningMass(indexOut1.at(0))/mdqDR);
+               // QedQcd has MS-bar masses of the SM quarks only (members 1-3);
+               // BSM members (e.g. vector-like quarks) keep the model's mass
+               if (cxx_diagrams::isSMField<DownTypeQuark>(indexOut1)) {
+                  Y_conversion =
+                     Sqr(qedqcd_.displayDownQuarkRunningMass(indexOut1.at(0)) /
+                         mdqDR);
+               }
                break;
             }
             case 6:

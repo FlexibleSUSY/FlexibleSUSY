@@ -480,6 +480,30 @@ Fixed bugs
   field is mostly a BSM state, because they are then still treated as
   the SM fermions.
 
+* [commit XXXXXXXXX]: In models where heavy fermions belong to the
+  same field as the SM leptons or quarks (vector-like leptons or quarks,
+  heavy neutrinos mixing with the SM neutrinos, the charginos and
+  neutralinos of the munuSSM), these heavy states were treated as SM
+  particles in several places.  Now the 3 lightest states of such a
+  field are the SM fermions and the others BSM particles everywhere:
+
+  - their pole masses are calculated, and written to the ``MASS`` block
+    together with the mixing matrices of the field, also when the SM
+    pole masses are not calculated (``FlexibleSUSY[3] = 0``, the
+    default without decays), where they were missing before;
+  - they are decayed by default (``FSDecayParticles = Automatic``); the
+    SM states of the field are not;
+  - the convergence test of SUSY models includes their masses;
+  - the anomalous magnetic moments, EDMs and lepton-flavour violating
+    observables are calculated at the mass of the lightest charged BSM
+    particle including these states.  In models where they are the only
+    charged BSM particles (e.g. SMVLL) the observables were calculated at
+    the scale of the spectrum without running, and the 2-loop QED
+    logarithm of the uncertainty estimate of a_l was dropped;
+  - the decays of a Higgs boson into a vector-like quark don't fail at
+    Higgs masses below the top mass, and models with FlexibleEFTHiggs and
+    such a field compile.
+
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
   form factors had the wrong sign in its part proportional to the mass of

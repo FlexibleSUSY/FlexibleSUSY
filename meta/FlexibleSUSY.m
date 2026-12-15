@@ -597,13 +597,15 @@ CheckDecaysOptions[] :=
       ];
       FlexibleSUSY`FSCalculateDecays = False,
       If[FlexibleSUSY`FSDecayParticles === Automatic,
-         (* the Higgs bosons and all BSM particles; particles without
-            physical decays (massless, ghosts, only Goldstone bosons)
-            are removed later by Decays`IsSupportedDecayParticle *)
+         (* the Higgs bosons and all BSM particles, including SM fermion
+            multiplets with BSM members (vector-like fermions, heavy
+            neutrinos), of which only the BSM members 4.. decay; particles
+            without physical decays (massless, ghosts, only Goldstone
+            bosons) are removed later by Decays`IsSupportedDecayParticle *)
          FlexibleSUSY`FSDecayParticles =
             DeleteDuplicates @ Join[
                DeleteCases[{TreeMasses`GetHiggsBoson[], TreeMasses`GetChargedHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, Null],
-               TreeMasses`GetSusyParticles[]
+               TreeMasses`GetBSMParticles[]
             ],
          If[FlexibleSUSY`FSDecayParticles === All,
             FlexibleSUSY`FSDecayParticles = TreeMasses`GetParticles[],
@@ -2343,7 +2345,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
 
            (solverIncludes = solverIncludes <> EnableSpectrumGenerator[#])& /@ FlexibleSUSY`FSBVPSolvers;
 
-           numberOfDecayParticles = Plus @@ (TreeMasses`GetDimensionWithoutGoldstones /@ decayParticles);
+           numberOfDecayParticles = Plus @@ (Decays`GetNumberOfDecayingStates /@ decayParticles);
 
            (* prints the exact global symmetries (used to skip final states)
               before the decays are created *)
@@ -2714,7 +2716,11 @@ WriteCXXDiagramClass[vertices_List, files_List,
 WriteEDMClass[fields_List, files_List] :=
   Module[{(* in models without flavour violation (no FV models) lepton does not have an index *)
           leptonIndex = If[Length[fields] > 0, If[TreeMasses`GetDimension[First@fields] =!= 1, "idx", ""], ""],
-          (* we want to calculate an offset of g-2 compared to the SM *)
+          (* the full 1-loop EDM: in the SM it vanishes at 1 loop (the SM
+             EDMs start at 3 loops), so it is the BSM contribution; diagrams
+             with SM fields only must be kept, as their couplings can carry
+             BSM phases (e.g. from the mixing of the SM leptons with
+             vector-like leptons or heavy neutrinos) *)
           discardSMcontributions = CConversion`CreateCBoolValue[False],
           calculation, calculateForwadDeclaration},
 
@@ -3492,7 +3498,10 @@ WriteUtilitiesClass[massMatrices_List, betaFun_List, inputParameters_List, extra
             unitarityIncludes = ""
            },
            particles = DeleteDuplicates @ Flatten[TreeMasses`GetMassEigenstate /@ massMatrices];
-           susyParticles = Select[particles, (!TreeMasses`IsSMParticle[#])&];
+           (* SM fermion multiplets with BSM members (generations 4..) go
+              to the BSM particles, so that the spectrum vector contains
+              them also when the SM pole masses are not calculated *)
+           susyParticles = Select[particles, (!TreeMasses`IsSMParticle[#] || TreeMasses`IsSMMultipletWithBSMStates[#])&];
            smParticles   = Complement[particles, susyParticles];
            minpar = Cases[inputParameters, {p_, {"MINPAR", idx_}, ___} :> {idx, p}];
            extpar = Cases[inputParameters, {p_, {"EXTPAR", idx_}, ___} :> {idx, p}];

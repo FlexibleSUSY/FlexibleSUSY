@@ -26,7 +26,13 @@ CreateCompareFunction::usage="";
 
 Begin["`Private`"];
 
+(* MassesFrom[particle, start]: the masses of the members start, start+1,
+   ... (1-based) of a multiplet; the diff array holds all members, those
+   before start stay 0 *)
 CountNumberOfParameters[FlexibleSUSY`M[particle_]] :=
+    TreeMasses`GetDimension[particle];
+
+CountNumberOfParameters[MassesFrom[particle_, _]] :=
     TreeMasses`GetDimension[particle];
 
 CountNumberOfParameters[parameters_List] :=
@@ -49,6 +55,9 @@ IndexMapping[d_List, i_List] :=
     " + " <> ToString[Times @@ Take[d,Length[d]-1]] <> "*" <> Last[i];
 
 CalcDifference[FlexibleSUSY`M[particle_], offset_Integer, diff_String] :=
+    CalcDifference[MassesFrom[particle, TreeMasses`GetDimensionStartSkippingGoldstones[particle]], offset, diff];
+
+CalcDifference[MassesFrom[particle_, start_Integer], offset_Integer, diff_String] :=
     Module[{result, body, dim, dimStart, esStr},
            dim = TreeMasses`GetDimension[particle];
            esStr = ToValidCSymbolString[FlexibleSUSY`M[particle]];
@@ -56,7 +65,7 @@ CalcDifference[FlexibleSUSY`M[particle_], offset_Integer, diff_String] :=
               result = diff <> "[" <> ToString[offset] <> "] = " <>
                        "MaxRelDiff(OLD(" <> esStr <> "),NEW(" <> esStr <> "));\n";
               ,
-              dimStart = TreeMasses`GetDimensionStartSkippingGoldstones[particle] - 1;
+              dimStart = start - 1;
               result = "for (int i = " <> ToString[dimStart] <>
                        "; i < " <> ToString[dim] <> "; ++i) {\n";
               body = diff <> "[i + " <> ToString[offset] <> "] = " <>
@@ -127,14 +136,21 @@ CalcDifference[parameter_, offset_Integer, diff_String] :=
           ];
 
 CreateCompareFunction[crit_ /; crit === Automatic] :=
-    Module[{particles},
+    Module[{particles, masses},
+           (* SUSY models: the BSM states, including the members 4.. of SM
+              fermion multiplets (vector-like fermions, heavy neutrinos,
+              munuSSM charginos); other models: all particles *)
            If[SARAH`SupersymmetricModel,
-              particles = TreeMasses`GetSusyParticles[];,
+              particles = TreeMasses`GetBSMParticles[];,
               particles = TreeMasses`GetParticles[];
              ];
            particles = Select[particles, (!TreeMasses`IsMassless[#] && !IsGhost[#] && !IsGoldstone[#])&];
-           particles = FlexibleSUSY`M /@ particles;
-           CreateCompareFunction[Join[particles, GetYukawaMatricesToCompare[]]]
+           masses = If[SARAH`SupersymmetricModel && TreeMasses`IsSMMultipletWithBSMStates[#],
+                       MassesFrom[#, Max[TreeMasses`GetDimensionStartSkippingGoldstones[#],
+                                         TreeMasses`GetFirstBSMGeneration[#]]],
+                       FlexibleSUSY`M[#]
+                      ]& /@ particles;
+           CreateCompareFunction[Join[masses, GetYukawaMatricesToCompare[]]]
           ];
 
 (* The Yukawa matrices are compared as well, because the masses don't

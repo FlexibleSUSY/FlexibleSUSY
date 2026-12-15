@@ -22,7 +22,8 @@
 
 BeginPackage["AMM`", {"SARAH`", "CXXDiagrams`", "TextFormatting`", "TreeMasses`", "LoopMasses`"}];
 
-AMMGetMLCP::usage="";
+AMMGetMLCP::usage="C++ body of get_MLCP(): the smallest mass of the electrically
+charged BSM states, including the members 4.. of SM fermion multiplets.";
 AMMContributingGraphs::usage="";
 AMMContributingDiagramsForGraph::usage="";
 CXXEvaluatorForDiagramFromGraph::usage="";
@@ -111,20 +112,24 @@ CXXEvaluatorBZVL[photonEmitter_,exchangeParticle_] :=
   CXXDiagrams`CXXNameOfField[photonEmitter] <> ", " <>
   CXXDiagrams`CXXNameOfField[exchangeParticle] <> ">";
 
+(* smallest mass of the BSM members of a multiplet: without the Goldstone
+   bosons and, in SM fermion multiplets, without the SM generations 1-3 *)
 GetMinMass[particle_] :=
     Module[{dim = TreeMasses`GetDimension[particle],
             mStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[particle]],
-            tail},
+            start, tail},
            If[dim == 1,
               "model.get_" <> mStr <> "()",
-              tail = ToString[GetDimension[particle] - GetDimensionStartSkippingGoldstones[particle] + 1];
+              start = Max[TreeMasses`GetDimensionStartSkippingGoldstones[particle],
+                          TreeMasses`GetFirstBSMGeneration[particle]];
+              tail = ToString[dim - start + 1];
               "model.get_" <> mStr <> "().tail<" <> tail <> ">().minCoeff()"
              ]
           ];
 
 AMMGetMLCP[] :=
     Module[{chargedBSMParticles},
-           chargedBSMParticles = Select[TreeMasses`GetSusyParticles[], IsElectricallyCharged];
+           chargedBSMParticles = Select[TreeMasses`GetBSMParticles[], IsElectricallyCharged];
            If[chargedBSMParticles === {},
               "return 0.;",
               "return Min(" <>
