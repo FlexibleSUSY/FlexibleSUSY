@@ -81,7 +81,14 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
                case 5: {
                   const auto& qedqcd_ = get_qedqcd_at(mAhOS);
                   alpha_s_red = qedqcd_.displayAlpha(softsusy::ALPHAS)/Pi;
-                  Y_conversion = Sqr(qedqcd_.displayUpQuarkRunningMass(indexOut1.at(0))/muqDR);
+                  // QedQcd has MS-bar masses of the SM quarks only (members
+                  // 1-3); BSM members (e.g. vector-like quarks) keep the
+                  // model's mass
+                  if (cxx_diagrams::isSMField<UpTypeQuark>(indexOut1)) {
+                     Y_conversion =
+                        Sqr(qedqcd_.displayUpQuarkRunningMass(indexOut1.at(0)) /
+                            muqDR);
+                  }
                   break;
                }
                case 6:

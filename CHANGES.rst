@@ -467,6 +467,43 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models where heavy fermions belong to the
+  same field as the SM leptons or quarks (e.g. vector-like leptons
+  mixing with the SM leptons, or the charginos of the munuSSM, which
+  mix with the charged leptons), these heavy states were left out of
+  the decoupling of the electromagnetic and strong couplings at the
+  low scale and of Delta alpha in the W mass prediction.  The gauge
+  couplings of such models were therefore off, e.g. g1 and g2 by about
+  0.4% for two vector-like leptons around 1 TeV.  The heavy states are
+  now included.  A new warning, "the 3 lightest ... aren't all
+  SM-like", is shown if one of the three lightest states of such a
+  field is mostly a BSM state, because they are then still treated as
+  the SM fermions.
+
+* [commit XXXXXXXXX]: In models where heavy fermions belong to the
+  same field as the SM leptons or quarks (vector-like leptons or quarks,
+  heavy neutrinos mixing with the SM neutrinos, the charginos and
+  neutralinos of the munuSSM), these heavy states were treated as SM
+  particles in several places.  Now the 3 lightest states of such a
+  field are the SM fermions and the others BSM particles everywhere:
+
+  - their pole masses are calculated, and written to the ``MASS`` block
+    together with the mixing matrices of the field, also when the SM
+    pole masses are not calculated (``FlexibleSUSY[3] = 0``, the
+    default without decays), where they were missing before;
+  - they are decayed by default (``FSDecayParticles = Automatic``); the
+    SM states of the field are not;
+  - the convergence test of SUSY models includes their masses;
+  - the anomalous magnetic moments, EDMs and lepton-flavour violating
+    observables are calculated at the mass of the lightest charged BSM
+    particle including these states.  In models where they are the only
+    charged BSM particles (e.g. SMVLL) the observables were calculated at
+    the scale of the spectrum without running, and the 2-loop QED
+    logarithm of the uncertainty estimate of a_l was dropped;
+  - the decays of a Higgs boson into a vector-like quark don't fail at
+    Higgs masses below the top mass, and models with FlexibleEFTHiggs and
+    such a field compile.
+
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
   form factors had the wrong sign in its part proportional to the mass of

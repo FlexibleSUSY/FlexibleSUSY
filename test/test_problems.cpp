@@ -118,3 +118,36 @@ BOOST_AUTO_TEST_CASE(test_inconsistent_mixing_angles)
    other.clear();
    BOOST_CHECK(!other.have_inconsistent_mixing_angles());
 }
+
+BOOST_AUTO_TEST_CASE(test_non_sm_like_light_states)
+{
+   const Dummy_names dummy_names(3);
+   Problems problems("DummyModel", &dummy_names, &dummy_names);
+
+   BOOST_CHECK(!problems.have_non_sm_like_light_states());
+
+   problems.flag_non_sm_like_light_states("Fe", 0.3);
+
+   // a warning, not a problem
+   BOOST_CHECK(problems.have_non_sm_like_light_states());
+   BOOST_CHECK(problems.have_warning());
+   BOOST_CHECK(!problems.have_problem());
+   BOOST_CHECK_EQUAL(problems.number_of_warnings(), 1);
+
+   const auto strings = problems.get_warning_strings();
+   BOOST_REQUIRE_EQUAL(strings.size(), 1);
+   BOOST_TEST_MESSAGE(strings.at(0));
+   BOOST_CHECK(strings.at(0).find("the 3 lightest Fe aren't all SM-like") !=
+               std::string::npos);
+
+   Problems other("DummyModel", &dummy_names, &dummy_names);
+   other.add(problems);
+   BOOST_CHECK(other.have_non_sm_like_light_states());
+
+   problems.unflag_non_sm_like_light_states("Fe");
+   BOOST_CHECK(!problems.have_non_sm_like_light_states());
+   BOOST_CHECK(!problems.have_warning());
+
+   other.clear();
+   BOOST_CHECK(!other.have_non_sm_like_light_states());
+}

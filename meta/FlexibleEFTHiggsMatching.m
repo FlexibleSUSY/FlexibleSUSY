@@ -503,9 +503,10 @@ const auto M_tree = model_0l.get_mass_matrix_" <> mq <> "();
 const auto M_loop = (M_tree - self_energy_PR * M_tree
                      - M_tree * self_energy_PL - self_energy_1).eval();
 
-" <> CConversion`CreateCType[CConversion`ArrayType[CConversion`realScalarCType,3]] <> " M_pole;
+" <> CConversion`CreateCType[CConversion`ArrayType[CConversion`realScalarCType,TreeMasses`GetDimension[GetParticleFromDescription[name]]]] <> " M_pole;
 fs_svd(M_loop, M_pole);
 
+// members 1-3 (ordered by mass) are the SM fermions, the others BSM states
 m_pole = M_pole(i);"
              ];
            result
