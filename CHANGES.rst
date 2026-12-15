@@ -521,17 +521,6 @@ New features
   ``libmodel_specific_SM`` before ``libflexisusy`` and compile with
   ``-Imodel_specific/SM``.
 
-* The function ``calculate_observables()`` of each model takes a
-  selection of the observables to calculate (``<M>_observables::Selection``,
-  one bit per entry of ``get_names()``; default: all), so that a program
-  can calculate e.g. only a_mu or only the LFV observables of a point.
-  The shared run to the scale of a_l and the LFV observables is done only
-  if one of them is selected.  ``<M>_observables::calculated`` says which
-  entries were calculated.  Each observable is now calculated
-  separately: an error in one (e.g. a failed RG running) is reported as
-  before, but no longer stops the calculation of the observables after
-  it, which were zero before.
-
 Fixed bugs
 ----------
 
