@@ -249,6 +249,15 @@ class CompiledBackend(Backend):
         return self._single_observable(result, self._key("edm", field, [idx]),
                                        lambda: session.calculate_edm(field, idx))
 
+    def calculate_amm_gm2calc(self, result, uncertainty=False):
+        session = self._session(result)
+        if not session.has_amu_gm2calc():
+            raise InputError("the model has no a_mu with GM2Calc "
+                             "(aMuonGM2Calc in the model file)")
+        return self._single_observable(
+            result, self._key("amm_gm2calc_uncertainty" if uncertainty else "amm_gm2calc", "Fe", [1]),
+            lambda: session.calculate_amu_gm2calc(uncertainty))
+
     def calculate_br_l_to_l_gamma(self, result, i, j, field=None):
         session = self._session(result)
         field = self._lepton_field(session.br_l_to_l_gamma_fields(), field,

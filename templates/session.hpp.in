@@ -118,6 +118,11 @@ public:
    /// EDM of the field of generation idx (0-based) in e cm, as EDM in
    /// the observables (stored there in the same way)
    double calculate_edm(const std::string& field, int idx);
+   /// whether the model file has a_mu with GM2Calc (aMuonGM2Calc)
+   static bool has_amu_gm2calc();
+   /// a_mu or its uncertainty calculated with GM2Calc, as aMuonGM2Calc
+   /// and aMuonGM2CalcUncertainty in the model file
+   double calculate_amu_gm2calc(bool uncertainty);
 
    /// lepton fields with BR(l -> l' gamma) (BrLToLGamma in the model file)
    static std::vector<std::string> get_br_l_to_l_gamma_fields();

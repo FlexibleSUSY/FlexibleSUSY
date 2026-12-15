@@ -2622,7 +2622,7 @@ WriteSemiAnalyticSpectrumGeneratorClass[files_List] :=
 WriteObservables[extraSLHAOutputBlocks_, files_List] :=
     Module[{requestedObservables, numberOfObservables, observablesDef,
             observablesInit, getObservables, getObservablesNames,
-            clearObservables, setObservables, calculateObservables},
+            clearObservables, setObservables, calculateObservables, gm2calcFunction},
            requestedObservables = Observables`GetRequestedObservables[extraSLHAOutputBlocks];
            numberOfObservables = Observables`CountNumberOfObservables[requestedObservables];
            observablesDef = Observables`CreateObservablesDefinitions[requestedObservables];
@@ -2631,6 +2631,7 @@ WriteObservables[extraSLHAOutputBlocks_, files_List] :=
                Observables`CreateSetAndDisplayObservablesFunctions[requestedObservables];
            clearObservables = Observables`CreateClearObservablesFunction[requestedObservables];
            calculateObservables = Observables`CalculateObservables[requestedObservables, "observables"];
+           gm2calcFunction = Observables`CreateGM2CalcFunction[requestedObservables];
 
 
            WriteOut`ReplaceInFiles[files,
@@ -2642,6 +2643,8 @@ WriteObservables[extraSLHAOutputBlocks_, files_List] :=
                                        "@clearObservables@" -> IndentText[clearObservables],
                                        "@setObservables@" -> IndentText[setObservables],
                                        "@calculateObservables@" -> IndentText @ IndentText[calculateObservables],
+                                       "@calculateAMuGM2CalcPrototype@" -> gm2calcFunction[[1]],
+                                       "@calculateAMuGM2Calc@" -> gm2calcFunction[[2]],
                                        "@observablesHeaders@" -> Observables`GetObservablesHeaders[],
                                        Sequence @@ GeneralReplacementRules[]
                                    } ];
@@ -3502,6 +3505,12 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@sessionCalculateEDM@" -> StringJoin[SessionCalculateEDMCase /@
                                SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`EDM]],
                             "@sessionObservablesHeaders@" -> Observables`GetObservablesHeaders[],
+                            "@sessionHasAMuGM2Calc@" -> If[Observables`HasGM2Calc[
+                               Observables`GetRequestedObservables[extraSLHAOutputBlocks]], "true", "false"],
+                            "@sessionCalculateAMuGM2Calc@" -> If[Observables`HasGM2Calc[
+                               Observables`GetRequestedObservables[extraSLHAOutputBlocks]],
+                               "   return ::flexiblesusy::calculate_amu_gm2calc(get_observables_model(), qedqcd,\n" <>
+                               "                                                physical_input, uncertainty);\n", ""],
                             "@sessionBrLToLGammaFields@" -> SessionQuotedList[
                                SessionName /@ First /@ SessionBrLToLGammaFields[extraSLHAOutputBlocks]],
                             "@sessionBrLTo3LVariants@" -> SessionQuotedList[

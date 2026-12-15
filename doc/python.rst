@@ -338,6 +338,14 @@ or EDMs of several fields.  An invalid index or field raises
 charged BSM particle, as in the observables; the model is run there once
 for all calls.
 
+In models whose model file has ``aMuonGM2Calc`` or
+``aMuonGM2CalcUncertainty`` (MSSM-like models without flavour violation,
+such as ``CMSSMNoFV``, and 2HDMs such as ``THDMII``), a_mu can also be
+calculated with GM2Calc: ``res.amm_gm2calc()``, and its uncertainty with
+``res.amm_gm2calc(uncertainty=True)``.  It needs FlexibleSUSY configured
+with GM2Calc (``--enable-gm2calc``); in other models it raises
+``fs.InputError``.
+
 The lepton flavour violating observables are calculated in the same way:
 
 .. code-block:: python

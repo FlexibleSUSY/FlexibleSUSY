@@ -190,7 +190,8 @@ class ConsistencyTests(unittest.TestCase):
                 if (block, key) not in exp.entries:
                     errors.append(f"{block} {key}: {data[key]} in the output, not in the Result")
 
-        if point.decay_settings.calculate_decays and res.ok:
+        # (not for models generated without decays, FSCalculateDecays = False)
+        if point.decay_settings.calculate_decays and res.ok and backend.module.Session.has_decays():
             errors += self.check_decays(res, output)
         return errors
 

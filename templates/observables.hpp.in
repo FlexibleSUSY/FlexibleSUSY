@@ -64,6 +64,7 @@ struct @ModelName@_observables {
    const Spectrum_generator_settings&,
    double scale);
 
+@calculateAMuGM2CalcPrototype@
 } // namespace flexiblesusy
 
 #endif

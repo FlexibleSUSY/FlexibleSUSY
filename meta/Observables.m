@@ -40,6 +40,12 @@ CreateObservablesInitialization::usage="";
 CreateSetAndDisplayObservablesFunctions::usage="";
 CreateClearObservablesFunction::usage="";
 CalculateObservables::usage="";
+HasGM2Calc::usage="HasGM2Calc[obs] is True if the list of observables obs
+contains aMuonGM2Calc or aMuonGM2CalcUncertainty.";
+CreateGM2CalcFunction::usage="CreateGM2CalcFunction[obs] returns {prototype,
+definition} of calculate_amu_gm2calc(), which fills the GM2Calc input from
+the model and returns a_mu or its uncertainty; empty strings if the
+observables obs don't contain a GM2Calc observable (see HasGM2Calc).";
 GetObservableName::usage="returns name of observable in Observables struct";
 GetObservableType::usage="returns type of observable";
 GetObservableDescription::usage="returns description of observable.";
@@ -303,12 +309,12 @@ CalculateObservable[FlexibleSUSYObservable`AMMUncertainty[p_[idx_]], structName_
 
 CalculateObservable[obs_ /; obs === FlexibleSUSYObservable`aMuonGM2Calc, structName_String] :=
     "#ifdef ENABLE_GM2CALC\n" <>
-    structName <> ".AMUGM2CALC = gm2calc_calculate_amu(gm2calc_data);\n" <>
+    structName <> ".AMUGM2CALC = calculate_amu_gm2calc(MODEL, qedqcd, physical_input, false);\n" <>
     "#endif";
 
 CalculateObservable[obs_ /; obs === FlexibleSUSYObservable`aMuonGM2CalcUncertainty, structName_String] :=
     "#ifdef ENABLE_GM2CALC\n" <>
-    structName <> ".AMUGM2CALCUNCERTAINTY = gm2calc_calculate_amu_uncertainty(gm2calc_data);\n" <>
+    structName <> ".AMUGM2CALCUNCERTAINTY = calculate_amu_gm2calc(MODEL, qedqcd, physical_input, true);\n" <>
     "#endif";
 
 CalculateObservable[FlexibleSUSYObservable`EDM[p_], structName_String] :=
@@ -328,15 +334,34 @@ CalculateObservable[FlexibleSUSYObservable`EDM[p_[idx_]], structName_String] :=
 CalculateObservable[obs_ /; obs === FlexibleSUSYObservable`bsgamma, structName_String] :=
     structName <> ".BSGAMMA = Re(" <> FlexibleSUSY`FSModelName <> "_b_to_s_gamma::calculate_b_to_s_gamma(MODEL, qedqcd)[0]);";
 
-FillInterfaceData[{}] := "";
+HasGM2Calc[obs_List] :=
+    MemberQ[obs, FlexibleSUSYObservable`aMuonGM2Calc | FlexibleSUSYObservable`aMuonGM2CalcUncertainty];
 
-FillInterfaceData[obs_List] :=
-    Module[{filled = ""},
-           If[MemberQ[obs,FlexibleSUSYObservable`aMuonGM2Calc] ||
-              MemberQ[obs,FlexibleSUSYObservable`aMuonGM2CalcUncertainty],
-              filled = filled <> GM2Calc`FillGM2CalcInterfaceData["gm2calc_data"];
-             ];
-           filled
+CreateGM2CalcFunction[obs_List] :=
+    Module[{model = FlexibleSUSY`FSModelName <> "_mass_eigenstates"},
+           If[!HasGM2Calc[obs], Return[{"", ""}]];
+           {
+            "/// a_mu (or its uncertainty) calculated with GM2Calc from the model\n" <>
+            "double calculate_amu_gm2calc(const " <> model <> "&, const softsusy::QedQcd&,\n" <>
+            "                             const Physical_input&, bool uncertainty);\n"
+            ,
+            "double calculate_amu_gm2calc(const " <> model <> "& model,\n" <>
+            "                             const softsusy::QedQcd& qedqcd,\n" <>
+            "                             const Physical_input& physical_input,\n" <>
+            "                             bool uncertainty)\n{\n" <>
+            TextFormatting`IndentText[
+                "#ifdef ENABLE_GM2CALC\n" <>
+                StringReplace[GM2Calc`FillGM2CalcInterfaceData["gm2calc_data"],
+                              {StartOfString ~~ "#ifdef ENABLE_GM2CALC\n" -> "",
+                               "#endif\n\n" ~~ EndOfString -> ""}] <>
+                "return uncertainty ? gm2calc_calculate_amu_uncertainty(gm2calc_data)\n" <>
+                "                   : gm2calc_calculate_amu(gm2calc_data);\n" <>
+                "#else\n" <>
+                "throw SetupError(\"a_mu with GM2Calc: FlexibleSUSY was configured without \"\n" <>
+                "                 \"GM2Calc (--enable-gm2calc)\");\n" <>
+                "#endif"] <>
+            "\n}\n"
+           }
           ];
 
 (* runs the model once to the mass of the lightest charged BSM particle,
@@ -368,7 +393,6 @@ RunToAMMScale[obs_List] :=
 CalculateObservables[something_, structName_String] :=
     Module[{observables},
            observables = Cases[something, a_?IsObservable :> a, {0, Infinity}];
-           FillInterfaceData[observables] <> "\n" <>
            RunToAMMScale[observables] <>
            Utils`StringJoinWithSeparator[CalculateObservable[#,structName]& /@ observables, "\n"]
           ];

@@ -79,6 +79,9 @@ public:
                                 const softsusy::QedQcd&, const Spectrum_generator_settings&) = 0;
    /// EDM of the field (as EDM in the model file) of generation idx (0-based)
    virtual double calculate_edm(const std::string& field, int idx, const softsusy::QedQcd&) = 0;
+   /// a_mu or its uncertainty with GM2Calc (aMuonGM2Calc in the model file)
+   virtual double calculate_amu_gm2calc(bool uncertainty, const softsusy::QedQcd&,
+                                        const Physical_input&) = 0;
    /// BR(l_i -> l_j gamma) of the lepton field (BrLToLGamma in the model file)
    virtual double calculate_br_l_to_l_gamma(const std::string& field, int i, int j,
                                             const softsusy::QedQcd&, const Physical_input&) = 0;
@@ -127,6 +130,8 @@ public:
    virtual double calculate_amm(const std::string& field, int idx, bool uncertainty,
                                 const softsusy::QedQcd&, const Spectrum_generator_settings&) override;
    virtual double calculate_edm(const std::string& field, int idx, const softsusy::QedQcd&) override;
+   virtual double calculate_amu_gm2calc(bool uncertainty, const softsusy::QedQcd&,
+                                        const Physical_input&) override;
    virtual double calculate_br_l_to_l_gamma(const std::string& field, int i, int j,
                                             const softsusy::QedQcd&, const Physical_input&) override;
    virtual std::vector<std::complex<double>> calculate_br_l_to_3l(
@@ -208,6 +213,10 @@ public:
    double calculate_edm(const std::string& field, int idx) {
       check_spectrum_pointer();
       return spectrum->calculate_edm(field, idx, qedqcd);
+   }
+   double calculate_amu_gm2calc(bool uncertainty) {
+      check_spectrum_pointer();
+      return spectrum->calculate_amu_gm2calc(uncertainty, qedqcd, physical_input);
    }
    double calculate_br_l_to_l_gamma(const std::string& field, int i, int j) {
       check_spectrum_pointer();

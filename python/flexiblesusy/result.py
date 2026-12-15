@@ -296,6 +296,15 @@ class Result:
         as amm()."""
         return self._backend.calculate_edm(self, idx, field)
 
+    def amm_gm2calc(self, uncertainty: bool = False) -> float:
+        """a_mu = (g-2)/2 of the muon calculated with GM2Calc, or its
+        uncertainty, as aMuonGM2Calc and aMuonGM2CalcUncertainty in the
+        model file (only in models that have one of them: MSSM-like models
+        without flavour violation and 2HDMs).  Calculated from the model at
+        the scale of the observables, on the first call, and cached; needs
+        FlexibleSUSY configured with GM2Calc.  Otherwise as amm()."""
+        return self._backend.calculate_amm_gm2calc(self, uncertainty)
+
     def br_l_to_l_gamma(self, i: int, j: int, field: Optional[str] = None) -> float:
         """BR(l_i -> l_j gamma), as BrLToLGamma in the model file; indices
         0-based as in amm() (br_l_to_l_gamma(1, 0) is BR(mu -> e gamma)),

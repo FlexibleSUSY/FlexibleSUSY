@@ -108,6 +108,9 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
            py::arg("field"), py::arg("idx"), py::arg("uncertainty"))
       .def("calculate_edm", &@ModelName@_session::calculate_edm,
            py::arg("field"), py::arg("idx"))
+      .def_static("has_amu_gm2calc", &@ModelName@_session::has_amu_gm2calc)
+      .def("calculate_amu_gm2calc", &@ModelName@_session::calculate_amu_gm2calc,
+           py::arg("uncertainty"))
       .def_static("br_l_to_l_gamma_fields", &@ModelName@_session::get_br_l_to_l_gamma_fields)
       .def_static("br_l_to_3l_variants", &@ModelName@_session::get_br_l_to_3l_variants)
       .def_static("l_to_l_conversion_variants", &@ModelName@_session::get_l_to_l_conversion_variants)

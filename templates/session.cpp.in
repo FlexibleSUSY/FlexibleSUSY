@@ -235,6 +235,16 @@ double @ModelName@_spectrum_impl<Solver_type>::calculate_edm(
    throw SetupError("The model @ModelName@ has no EDM of " + field + " (EDM in the model file).");
 }
 template <typename Solver_type>
+double @ModelName@_spectrum_impl<Solver_type>::calculate_amu_gm2calc(
+   [[maybe_unused]] bool uncertainty,
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd,
+   [[maybe_unused]] const Physical_input& physical_input)
+{
+@sessionCalculateAMuGM2Calc@
+   throw SetupError("The model @ModelName@ has no a_mu with GM2Calc (aMuonGM2Calc in the model file).");
+}
+
+template <typename Solver_type>
 double @ModelName@_spectrum_impl<Solver_type>::calculate_br_l_to_l_gamma(
    const std::string& field, [[maybe_unused]] int i, [[maybe_unused]] int j,
    [[maybe_unused]] const softsusy::QedQcd& qedqcd,
@@ -572,6 +582,17 @@ double @ModelName@_session::calculate_edm(const std::string& field, int idx)
    check_choice(field, get_edm_fields(), "EDM");
    check_generation(field, idx);
    return data->calculate_edm(field, idx);
+}
+
+bool @ModelName@_session::has_amu_gm2calc()
+{
+   return @sessionHasAMuGM2Calc@;
+}
+
+double @ModelName@_session::calculate_amu_gm2calc(bool uncertainty)
+{
+   check_spectrum();
+   return data->calculate_amu_gm2calc(uncertainty);
 }
 
 double @ModelName@_session::calculate_br_l_to_l_gamma(const std::string& field, int i, int j)
