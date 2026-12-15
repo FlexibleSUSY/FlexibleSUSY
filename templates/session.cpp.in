@@ -45,9 +45,12 @@
 @decaysIncludes@
 
 #include <complex>
+#include <cstddef>
 #include <filesystem>
 #include <iterator>
+#include <limits>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -58,6 +61,48 @@
 
 namespace flexiblesusy {
 namespace @ModelName@_session_impl {
+
+namespace {
+
+/// adds the problems of from to those of to
+void add_problems(Observable_problems& to, const Observable_problems& from)
+{
+   const auto& general = from.general;
+   if (general.have_thrown()) {
+      to.general.flag_thrown(general.get_thrown_message());
+   }
+   if (general.have_non_perturbative_running()) {
+      to.general.flag_non_perturbative_running(general.get_non_perturbative_running_scale());
+   }
+   if (general.have_failed_rg_integration()) {
+      to.general.flag_failed_rg_integration(general.get_failed_rg_integration_reason(),
+                                            general.get_failed_rg_integration_scale());
+   }
+   if (from.a_muon.have_non_perturbative_running()) {
+      to.a_muon.flag_non_perturbative_running(
+         from.a_muon.get_non_perturbative_running_scale());
+   }
+}
+
+/// the observables with NaN for those that weren't calculated (not
+/// requested, or failed), for the SLHA output
+@ModelName@_observables with_nan_if_not_calculated(const @ModelName@_observables& observables)
+{
+   if (observables.calculated.all()) {
+      return observables;
+   }
+   auto result = observables;
+   Eigen::ArrayXd values = observables.get();
+   for (int i = 0; i < @ModelName@_observables::NUMBER_OF_OBSERVABLES; i++) {
+      if (!observables.calculated.test(i)) {
+         values(i) = std::numeric_limits<double>::quiet_NaN();
+      }
+   }
+   result.set(values);
+   return result;
+}
+
+} // anonymous namespace
 
 /******************************************************************/
 
@@ -120,15 +165,35 @@ void @ModelName@_spectrum_impl<Solver_type>::calculate_model_observables(
    const softsusy::QedQcd& qedqcd,
    @LToLConversion_named_argument@
    const Physical_input& physical_input,
-   const Spectrum_generator_settings& settings)
+   const Spectrum_generator_settings& settings,
+   const @ModelName@_observables::Selection& selection)
 {
-   observables = calculate_observables(
+   auto result = calculate_observables(
       std::get<0>(models),
       qedqcd,
       @LToLConversion_class_name@
       physical_input,
       settings,
-      scales.pole_mass_scale);
+      scales.pole_mass_scale,
+      selection);
+
+   if (selection.all()) {
+      observables = std::move(result);
+      return;
+   }
+
+   // keep the observables calculated before
+   Eigen::ArrayXd values = observables.get();
+   const Eigen::ArrayXd new_values = result.get();
+   for (int i = 0; i < @ModelName@_observables::NUMBER_OF_OBSERVABLES; i++) {
+      if (result.calculated.test(i)) {
+         values(i) = new_values(i);
+      }
+   }
+   const auto calculated = observables.calculated | result.calculated;
+   observables.set(values);
+   observables.calculated = calculated;
+   add_problems(observables.problems, result.problems);
 }
 @calculateSpectrumDecaysFunction@
 @calculateSpectrumDecaysEffCFunction@
@@ -152,7 +217,8 @@ void @ModelName@_spectrum_impl<Solver_type>::fill_slha_io(@ModelName@_slha_io& s
    slha_io.set_spinfo(problems);
    if (!problems.have_problem() || force_output) {
       slha_io.set_spectrum(models);
-      slha_io.set_extra(std::get<0>(models), scales, observables, settings);
+      slha_io.set_extra(std::get<0>(models), scales, with_nan_if_not_calculated(observables),
+                        settings);
    }
 
    @setUnitarity@
@@ -177,13 +243,15 @@ void Model_data::calculate_spectrum()
 
 /******************************************************************/
 
-void Model_data::calculate_model_observables()
+void Model_data::calculate_model_observables(
+   const @ModelName@_observables::Selection& selection)
 {
    check_spectrum_pointer();
    spectrum->calculate_model_observables(qedqcd,
       @LToLConversion_class_name@
       physical_input,
-      settings);
+      settings,
+      selection);
 }
 @calculateModelDecaysFunction@
 @calculateModelDecaysEffCFunction@
@@ -295,10 +363,42 @@ std::vector<std::string> @ModelName@_session::get_warning_strings() const
 
 void @ModelName@_session::calculate_observables()
 {
+   std::vector<int> all(@ModelName@_observables::NUMBER_OF_OBSERVABLES);
+   std::iota(all.begin(), all.end(), 0);
+   calculate_observables(all);
+}
+
+void @ModelName@_session::calculate_observables(const std::vector<int>& entries)
+{
+   @ModelName@_observables::Selection selection;
+   for (const int i : entries) {
+      if (i < 0 || i >= @ModelName@_observables::NUMBER_OF_OBSERVABLES) {
+         throw SetupError("Invalid observable entry " + std::to_string(i) + " (there are " +
+                          std::to_string(@ModelName@_observables::NUMBER_OF_OBSERVABLES) +
+                          ").");
+      }
+      selection.set(i);
+   }
    check_spectrum();
-   data->calculate_model_observables();
+   data->calculate_model_observables(selection);
+   // the SLHA output contains the observables (block FlexibleSUSYLowEnergy
+   // etc.) only with this flag, as in FS@ModelName@CalculateObservables
+   auto settings = data->get_settings();
+   settings.set(Spectrum_generator_settings::calculate_observables, 1.0);
+   data->set_settings(settings);
    observables_calculated = true;
    observables_loop_library = get_loop_library();
+}
+
+std::vector<bool> @ModelName@_session::get_observables_calculated() const
+{
+   check_spectrum();
+   const auto& calculated = data->get_spectrum().get_observables().calculated;
+   std::vector<bool> result(calculated.size());
+   for (std::size_t i = 0; i < calculated.size(); i++) {
+      result[i] = calculated.test(i);
+   }
+   return result;
 }
 
 bool @ModelName@_session::have_observables() const

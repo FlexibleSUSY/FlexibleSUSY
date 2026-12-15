@@ -93,12 +93,10 @@ class CompiledBackend(Backend):
 
     def _settings_for_session(self, point):
         """The settings run_<M>.x would use (cf. templates/run.cpp.in), so
-        that both backends give the same result: observables need BSM pole
-        masses, decays SM and BSM pole masses."""
+        that both backends give the same result: decays need SM and BSM
+        pole masses."""
         settings = point.settings
         changes = {}
-        if settings.calculate_observables:
-            changes["calculate_bsm_masses"] = True
         if self._decays_enabled(point):
             changes["calculate_sm_masses"] = True
             changes["calculate_bsm_masses"] = True
@@ -140,10 +138,8 @@ class CompiledBackend(Backend):
             spectrum, session.problems(), session.warnings(), self.model.metadata,
             backend=self, state=session,
             loop_library=self._library_of(session.spectrum_loop_library()))
-        # as with run_<M>.x: observables and decays requested in the
-        # settings are calculated right away
-        if point.settings.calculate_observables and result.ok:
-            result.observables()
+        # as with run_<M>.x: decays requested in the settings are
+        # calculated right away (observables only on request)
         # (without Collier or LoopTools the loop-induced decays are skipped,
         # with a warning in Decays.warnings, as with run_<M>.x)
         if self._decays_enabled(point) and result.ok:
@@ -155,17 +151,32 @@ class CompiledBackend(Backend):
             raise BackendError("the model of this result was released (Result.release())")
         return result._state
 
-    def calculate_observables(self, result):
+    def calculate_observables(self, result, names=None):
         session = self._session(result)
-        self._use_loop_library()
-        try:
-            session.calculate_observables()
-        except RuntimeError as e:
-            raise BackendError(f"calculation of observables failed: {e}") from None
-        return result_module.Observables(
-            session.observable_names(), session.observable_values(),
-            session.observable_problems(),
-            loop_library=self._library_of(session.observables_loop_library()))
+        # one flag per entry of observable_names() (a model without
+        # observables has none, but the name "no observables defined")
+        calculated = session.observables_calculated()
+        entry_names = session.observable_names()[:len(calculated)]
+        entries = result_module.observable_entries(entry_names)
+        wanted = result_module.select_names(names, list(entries))
+        missing = [i for name in wanted for i in entries[name] if not calculated[i]]
+        if missing:
+            self._use_loop_library()
+            try:
+                session.calculate_observables(missing)
+            except RuntimeError as e:
+                raise BackendError(f"calculation of observables failed: {e}") from None
+            library = self._library_of(session.observables_loop_library())
+            for name in wanted:
+                if any(i in missing for i in entries[name]):
+                    result._observable_libraries[name] = library
+        everything = result_module.Observables(
+            entry_names, session.observable_values()[:len(calculated)],
+            session.observable_problems(), calculated=session.observables_calculated())
+        result._observables = everything
+        libraries = {result._observable_libraries.get(name) for name in wanted}
+        return everything.subset(wanted,
+                                 loop_library=libraries.pop() if len(libraries) == 1 else None)
 
     def calculate_decays(self, result):
         session = self._session(result)

@@ -20,12 +20,15 @@
 
 from __future__ import annotations
 
+import difflib
+import fnmatch
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Union
 
 from . import arrays, slha
+from .errors import InputError
 from .model import Metadata, ParameterInfo
 from .settings import LoopLibrary
 
@@ -130,20 +133,63 @@ class HiggsToolsResult:
 _COMPLEX_PART = re.compile(r"^(Re|Im)\((\w+)(?:\(([\d,]+)\))?\)$")
 
 
+def observable_name(entry: str) -> str:
+    """Name of the observable of an entry of <M>_observables::get_names():
+    the entries Re(name(i)) and Im(name(i)) belong to the observable name."""
+    m = _COMPLEX_PART.match(entry)
+    return m.group(2) if m else entry
+
+
+def observable_entries(entries: List[str]) -> Dict[str, List[int]]:
+    """Indices of the entries of each observable, in the order of the entries."""
+    result: Dict[str, List[int]] = {}
+    for i, entry in enumerate(entries):
+        result.setdefault(observable_name(entry), []).append(i)
+    return result
+
+
+def select_names(requested: Union[None, str, Iterable[str]], available: List[str]) -> List[str]:
+    """The observables requested by names or glob patterns ("amm_*"), in
+    the order of available; None: all."""
+    if requested is None:
+        return list(available)
+    if isinstance(requested, str):
+        requested = [requested]
+    chosen = set()
+    for pattern in requested:
+        if any(c in pattern for c in "*?["):
+            matches = fnmatch.filter(available, pattern)
+        else:
+            matches = [pattern] if pattern in available else []
+        if not matches:
+            close = difflib.get_close_matches(pattern, available, n=3)
+            hint = f"; did you mean {', '.join(close)}?" if close else \
+                f"; observables of this model: {', '.join(available) or 'none'}"
+            raise InputError(f"no observable {pattern!r}{hint}")
+        chosen.update(matches)
+    return [name for name in available if name in chosen]
+
+
 class Observables:
     """Observables by name, as in <M>_observables of the generated code.
 
     Complex observables, which the C++ code lists as Re(name(i)) and
-    Im(name(i)), are combined into complex numbers or arrays.
-    loop_library is the loop library they were calculated with.
+    Im(name(i)), are combined into complex numbers or arrays.  Only
+    calculated observables are included (calculated: one flag per entry).
+    loop_library is the loop library they were calculated with (None if
+    they were calculated in several calls with different libraries).
     """
 
     def __init__(self, names: List[str], values: List[float], problems: List[str],
-                 loop_library: Optional[LoopLibrary] = None):
+                 loop_library: Optional[LoopLibrary] = None,
+                 calculated: Optional[List[bool]] = None):
         self.problems = list(problems)
         self.loop_library = loop_library
         self.values: Dict[str, Any] = {}
         parts: Dict[str, Dict[Tuple[int, ...], complex]] = {}
+        if calculated is not None:
+            names = [n for n, c in zip(names, calculated) if c]
+            values = [v for v, c in zip(values, calculated) if c]
         for name, value in zip(names, values):
             m = _COMPLEX_PART.match(name)
             if not m:
@@ -164,6 +210,14 @@ class Observables:
     @property
     def ok(self) -> bool:
         return not self.problems
+
+    def subset(self, names: Iterable[str],
+               loop_library: Optional[LoopLibrary] = None) -> "Observables":
+        """The given observables (those that were calculated), with the
+        same problems."""
+        result = Observables([], [], self.problems, loop_library=loop_library)
+        result.values = {n: self.values[n] for n in names if n in self.values}
+        return result
 
     def __getitem__(self, name: str) -> Any:
         return self.values[name]
@@ -215,7 +269,9 @@ class Result:
     _slha: Optional[str] = field(default=None, repr=False)
     _blocks: Optional[slha.SLHA] = field(default=None, repr=False)
     _decays: Optional[Decays] = field(default=None, repr=False)
+    # all observables calculated so far, and the loop library of each
     _observables: Optional[Observables] = field(default=None, repr=False)
+    _observable_libraries: Dict[str, LoopLibrary] = field(default_factory=dict, repr=False)
     _higgstools: Dict[Tuple[str, str], HiggsToolsResult] = field(default_factory=dict, repr=False)
     _lilith: Dict[str, Optional[SignalResult]] = field(default_factory=dict, repr=False)
     _backend: Any = field(default=None, repr=False, compare=False)
@@ -246,11 +302,14 @@ class Result:
             self._decays = self._backend.calculate_decays(self)
         return self._decays
 
-    def observables(self) -> Observables:
-        """Observables, calculated on first call if the backend supports it."""
-        if self._observables is None:
-            self._observables = self._backend.calculate_observables(self)
-        return self._observables
+    def observables(self, names: Union[None, str, Iterable[str]] = None) -> Observables:
+        """Observables, calculated on demand if the backend supports it.
+
+        names selects observables by name (as in Observables, e.g.
+        "amm_Fe_1") or glob pattern ("amm_*", "*Fe2*"); None: all.  Only
+        those not calculated before are calculated, with the current loop
+        library; the result contains the selected ones."""
+        return self._backend.calculate_observables(self, names)
 
     def higgstools(self, higgsbounds_dataset: Optional[str] = None,
                    higgssignals_dataset: Optional[str] = None) -> HiggsToolsResult:

@@ -70,7 +70,8 @@ public:
       const softsusy::QedQcd&,
       @LToLConversion_named_argument@
       const Physical_input&,
-      const Spectrum_generator_settings&) = 0;
+      const Spectrum_generator_settings&,
+      const @ModelName@_observables::Selection&) = 0;
 @calculateDecaysVirtualFunc@
 @calculateDecaysEffCVirtualFunc@
    virtual void calculate_unitarity() = 0;
@@ -101,7 +102,8 @@ public:
       const softsusy::QedQcd&,
       @LToLConversion_named_argument@
       const Physical_input&,
-      const Spectrum_generator_settings&) override;
+      const Spectrum_generator_settings&,
+      const @ModelName@_observables::Selection&) override;
 @calculateSpectrumDecaysPrototype@
 @calculateSpectrumDecaysEffCPrototype@
    virtual void calculate_unitarity() override;
@@ -152,7 +154,10 @@ public:
    }
 
    void calculate_spectrum();
-   void calculate_model_observables();
+   /// calculates the selected observables and keeps the others that
+   /// were calculated before (all: replaces them)
+   void calculate_model_observables(
+      const @ModelName@_observables::Selection& = @ModelName@_observables::all());
 @calculateModelDecaysPrototype@
 @calculateModelDecaysEffCPrototype@
    void calculate_unitarity();

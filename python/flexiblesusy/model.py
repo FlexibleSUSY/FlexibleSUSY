@@ -337,7 +337,9 @@ class Model:
         default, zero, as with run_<M>.x.  The loop library
         (FlexibleSUSY[31]) isn't part of a point: it is chosen with
         set_loop_library() for all calculations, with a warning if the
-        file asks for another one."""
+        file asks for another one.  FlexibleSUSY[15] is ignored too (with
+        a warning if it asks for observables): they are calculated on
+        request, Result.observables()."""
         return self._point_from_slha(text, warn_loop_library=True)
 
     def _point_from_slha(self, text: str, warn_loop_library: bool) -> Point:
@@ -373,6 +375,7 @@ class Model:
         settings = settings_from(Settings)
         if warn_loop_library:
             self._check_loop_library_entry(data)
+            self._check_observables_entry(data)
         sm_inputs = settings_from(SMInputs)
         physical_inputs = settings_from(PhysicalInputs)
         decay_settings = settings_from(DecaySettings)
@@ -381,6 +384,14 @@ class Model:
         return self.point(inputs, settings=settings, sm_inputs=sm_inputs,
                           physical_inputs=physical_inputs, decay_settings=decay_settings,
                           extra_blocks=extra)
+
+    @staticmethod
+    def _check_observables_entry(data: slha.SLHA) -> None:
+        block = data.block(Settings._block)
+        if block is not None and block.get(15):
+            warnings.warn(
+                "FlexibleSUSY[15] (calculate observables) is ignored: they are calculated on "
+                "request, with Result.observables()", RuntimeWarning, stacklevel=5)
 
     @staticmethod
     def _check_loop_library_entry(data: slha.SLHA) -> None:

@@ -202,6 +202,14 @@ class ToyModelTest(unittest.TestCase):
         self.assertEqual(blocks["IMEXTPAR"], {23: 5.0})
         self.assertEqual(blocks["MSQ2IN"], {(1, 1): 1e6, (1, 2): 0.0, (2, 1): 0.0, (2, 2): 2e6})
 
+    def test_observables_entry_ignored(self):
+        blocks = self.model.to_slha_blocks(self.model.point(self.inputs()))
+        blocks["FlexibleSUSY"][15] = 1.0
+        text = slha.write(blocks)
+        with self.assertWarnsRegex(RuntimeWarning, "FlexibleSUSY\\[15\\].*ignored"):
+            point = self.model.point_from_slha(text)
+        self.assertFalse(hasattr(point.settings, "calculate_observables"))
+
     def test_loop_library_entry_ignored(self):
         point = self.model.point(self.inputs())
         with fs.using_loop_library("collier"):
@@ -429,6 +437,29 @@ class ObservablesTest(unittest.TestCase):
         self.assertEqual(list(obs["c"]), [1 + 2j, 3 + 4j])
         self.assertEqual(obs["z"], 5 + 6j)
         self.assertEqual(sorted(obs), ["amm_Fe_1", "c", "z"])
+
+    def test_only_calculated_entries(self):
+        obs = fs.Observables(["a", "Re(z)", "Im(z)", "b"], [1.0, 2.0, 3.0, 0.0], [],
+                             calculated=[True, True, True, False])
+        self.assertEqual(sorted(obs), ["a", "z"])
+        self.assertEqual(list(obs.subset(["z", "b"])), ["z"])
+
+    def test_entries_and_selection(self):
+        from flexiblesusy import result
+        entries = result.observable_entries(
+            ["amm_Fe_0", "amm_Fe_1", "Re(c(0))", "Im(c(0))", "Re(c(1))", "Im(c(1))", "edm_Fe_0"])
+        self.assertEqual(entries, {"amm_Fe_0": [0], "amm_Fe_1": [1], "c": [2, 3, 4, 5],
+                                   "edm_Fe_0": [6]})
+        names = list(entries)
+        self.assertEqual(result.select_names(None, names), names)
+        self.assertEqual(result.select_names("c", names), ["c"])
+        # in the order of the model, each once
+        self.assertEqual(result.select_names(["edm_*", "amm_*", "amm_Fe_1"], names),
+                         ["amm_Fe_0", "amm_Fe_1", "edm_Fe_0"])
+        with self.assertRaisesRegex(fs.InputError, "did you mean amm_Fe_1"):
+            result.select_names("amm_Fe1", names)
+        with self.assertRaisesRegex(fs.InputError, "no observable 'x_\\*'"):
+            result.select_names(["amm_Fe_0", "x_*"], names)
 
 
 class ArraysTest(unittest.TestCase):

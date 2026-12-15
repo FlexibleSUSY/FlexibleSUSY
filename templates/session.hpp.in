@@ -93,11 +93,20 @@ public:
    /// decays as in the SLHA output; empty if the decay calculation failed
    std::vector<Particle_decays> get_decays() const;
 
-   /// calculates the observables from the calculated spectrum
+   /// calculates all observables from the calculated spectrum
    void calculate_observables();
+   /// calculates the observables of the given entries of
+   /// get_observable_names() (an observable with several entries is
+   /// calculated whole), and keeps those calculated before
+   void calculate_observables(const std::vector<int>& entries);
+   /// whether observables were calculated
    bool have_observables() const;
    static std::vector<std::string> get_observable_names();
+   /// values of all entries (those not calculated are 0, see
+   /// get_observables_calculated())
    std::vector<double> get_observable_values() const;
+   /// which entries of get_observable_values() were calculated
+   std::vector<bool> get_observables_calculated() const;
    std::vector<std::string> get_observable_problem_strings() const;
 
    /// whether the model was generated with decays

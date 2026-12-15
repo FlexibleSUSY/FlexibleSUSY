@@ -46,6 +46,7 @@ Quick start
 
     if res.ok and res.pole_masses["hh"][0] > 110:
         obs = res.observables()            # calculated now, e.g. obs["amm_Fe_1"]
+        amu = res.observables("amm_Fe_1")  # or only some of them
         dec = res.decays()                 # calculated now, e.g. dec["hh", 0].width
 
 The spectrum stays in memory, so the observables and the decays are
@@ -174,7 +175,6 @@ field                                 entry
 ``force_output``                      12
 ``top_pole_qcd_corrections``          13
 ``beta_zero_threshold``               14
-``calculate_observables``             15
 ``force_positive_masses``             16
 ``pole_mass_scale``                   17
 ``eft_pole_mass_scale``               18
@@ -251,9 +251,10 @@ Calculation and results
 
     res = model.calculate(point, raise_on_problems=False, timeout=None)
 
-``calculate`` calculates the spectrum, and the observables and decays if
-they are enabled in the point (``Settings.calculate_observables``,
-``DecaySettings.calculate_decays``), as ``run_<model>.x`` does.  The
+``calculate`` calculates the spectrum, and the decays if they are
+enabled in the point (``DecaySettings.calculate_decays``), as
+``run_<model>.x`` does.  Observables are calculated only on request,
+``res.observables()`` (``FlexibleSUSY[15]`` isn't a setting of a point).  The
 decays are enabled by default (``FlexibleDecay[0] = 1``): to calculate
 them only on demand with the ``compiled`` backend, set
 ``DecaySettings(calculate_decays=False)``.  Problems
@@ -276,7 +277,8 @@ backend.
   ``res.parameters.scale`` and ``res.parameters["g1"]``.
 * ``slha`` and ``blocks``: the SLHA output as text and parsed.
 * ``observables()``, ``decays()``, ``higgstools()``, ``lilith()``:
-  calculated on the first call and cached (see below).
+  calculated on the first call and cached (see below; ``observables()``
+  only those requested).
 * ``to_dict()``: everything calculated so far as a JSON-serializable
   dictionary (complex numbers as ``[re, im]``).
 * ``release()``: frees the model kept in memory by the ``compiled``
@@ -316,6 +318,24 @@ in ``<model>_observables`` of the generated code, with 0-based indices
 observables are combined into complex numbers or arrays.  The
 observables are those of the model file (``ExtraSLHAOutputBlocks``).
 
+Only the observables that are needed can be calculated, by name or with
+glob patterns:
+
+.. code-block:: python
+
+    res.observables("amm_Fe_1")                   # a_mu only
+    res.observables(["amm_*", "Fe1_to_Fe0_VP"])   # a_l and mu -> e gamma
+    res.observables()                             # all
+
+Each call calculates only the observables that weren't calculated
+before for this result (with the current loop library,
+``obs.loop_library``; ``None`` if the selected ones were calculated with
+different libraries), and returns the selected ones.  A complex array
+such as an l -> 3l' observable is selected by its name.  A name that
+doesn't exist raises ``fs.InputError`` with suggestions.  In
+``res.slha``, the observables that weren't calculated are ``NaN``.  An
+observable whose calculation failed is missing from the result, and
+``obs.problems`` says why; the others are calculated anyway.
 Decays
 ``````
 

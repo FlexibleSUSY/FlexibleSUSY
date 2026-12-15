@@ -192,16 +192,62 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         self.assertTrue(obs.ok, obs.problems)
         self.assertIn("amm_Fe_1", obs)
         self.assertNotEqual(obs["amm_Fe_1"], 0.0)
-        self.assertIs(res.observables(), obs)                    # cached
+        # cached: the same values, not calculated again
+        again = res.observables()
+        self.assertEqual(list(again), list(obs))
+        self.assertEqual(again["amm_Fe_1"], obs["amm_Fe_1"])
         self.assertEqual(dict(res.blocks.block("MASS").entries), masses)
 
-    def test_observables_same_as_in_one_run(self):
-        later = self.model.calculate(self.point).observables()
-        point = self.model.updated(
-            self.point, settings=dataclasses.replace(self.point.settings, calculate_observables=True))
-        res = self.model.calculate(point)
-        self.assertIsNotNone(res._observables)                    # calculated right away
-        self.assertEqual(res.observables()["amm_Fe_1"], later["amm_Fe_1"])
+    def test_observables_same_as_run_x(self):
+        # FlexibleSUSYLowEnergy 21 is AMM[Fe[2]] in the MSSM's model file
+        obs = self.model.calculate(self.point).observables()
+        blocks = self.model.to_slha_blocks(self.point)
+        blocks["FlexibleSUSY"][15] = 1.0
+        with tempfile.TemporaryDirectory() as tmp:
+            input_file = Path(tmp) / "in.slha"
+            input_file.write_text(slha.write(blocks))
+            out = run_directly(input_file)
+        ref = out.block("FlexibleSUSYLowEnergy").get(21)
+        self.assertAlmostEqual(obs["amm_Fe_1"], ref, delta=1e-8 * abs(ref))
+
+    def test_observables_selection(self):
+        everything = self.model.calculate(self.point).observables()
+        res = self.model.calculate(self.point)
+        one = res.observables("amm_Fe_1")
+        self.assertEqual(list(one), ["amm_Fe_1"])
+        self.assertEqual(one["amm_Fe_1"], everything["amm_Fe_1"])
+        self.assertEqual(list(res._observables), ["amm_Fe_1"])        # nothing else
+        # not calculated: NaN in the SLHA output
+        low = res.blocks.block("FlexibleSUSYLowEnergy")
+        self.assertAlmostEqual(low.get(21), everything["amm_Fe_1"],
+                               delta=1e-8 * abs(everything["amm_Fe_1"]))     # 9 digits
+        self.assertTrue(math.isnan(low.get(23)))                       # edm_Fe_0
+
+        more = res.observables(["amm_*", "Fe1_to_Fe0_VP"])
+        self.assertEqual(list(more), ["amm_Fe_0", "amm_Fe_1", "amm_Fe_2", "Fe1_to_Fe0_VP"])
+        for name in more:
+            self.assertEqual(more[name], everything[name], name)
+        # complex arrays are selected by the name of the array
+        lfv = res.observables("Fe2to11bar1_All_1loop")
+        self.assertEqual(lfv["Fe2to11bar1_All_1loop"].shape,
+                         everything["Fe2to11bar1_All_1loop"].shape)
+        self.assertEqual(set(res.observables().values), set(everything.values))
+
+        with self.assertRaisesRegex(fs.InputError, "did you mean amm_Fe_1"):
+            res.observables("amm_Fe1")
+        with self.assertRaisesRegex(fs.InputError, "no observable 'gm2_\\*'"):
+            res.observables("gm2_*")
+
+    def test_observables_loop_library(self):
+        res = self.model.calculate(self.point)
+        with fs.using_loop_library("softsusy"):
+            amm = res.observables("amm_Fe_1")
+        edm = res.observables("edm_*")                 # the class sets Collier
+        self.assertEqual(amm.loop_library, fs.LoopLibrary.SOFTSUSY)
+        self.assertEqual(edm.loop_library, fs.LoopLibrary.COLLIER)
+        # not calculated again: still the softsusy value
+        self.assertEqual(res.observables("amm_Fe_1").loop_library, fs.LoopLibrary.SOFTSUSY)
+        self.assertIsNone(res.observables(["amm_Fe_1", "edm_Fe_0"]).loop_library)
 
     def test_decays_on_demand(self):
         # same channels printed as with with_decays(), but not calculated right

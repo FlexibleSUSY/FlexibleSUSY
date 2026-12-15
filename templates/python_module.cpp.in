@@ -98,7 +98,14 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
       .def("have_spectrum", &@ModelName@_session::have_spectrum)
       .def("problems", &@ModelName@_session::get_problem_strings)
       .def("warnings", &@ModelName@_session::get_warning_strings)
-      .def("calculate_observables", &@ModelName@_session::calculate_observables)
+      .def("calculate_observables",
+           py::overload_cast<>(&@ModelName@_session::calculate_observables),
+           "Calculate all observables")
+      .def("calculate_observables",
+           py::overload_cast<const std::vector<int>&>(&@ModelName@_session::calculate_observables),
+           py::arg("entries"),
+           "Calculate the observables of the given entries of observable_names()")
+      .def("observables_calculated", &@ModelName@_session::get_observables_calculated)
       .def("have_observables", &@ModelName@_session::have_observables)
       .def_static("observable_names", &@ModelName@_session::get_observable_names)
       .def("observable_values", &@ModelName@_session::get_observable_values)

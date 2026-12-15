@@ -86,7 +86,8 @@ class Settings(_SLHABlockSettings):
     force_output: Optional[bool] = _entry(12)
     top_pole_qcd_corrections: Optional[int] = _entry(13)
     beta_zero_threshold: Optional[float] = _entry(14)
-    calculate_observables: Optional[bool] = _entry(15)
+    # FlexibleSUSY[15]: observables are calculated on request,
+    # Result.observables()
     force_positive_masses: Optional[bool] = _entry(16)
     pole_mass_scale: Optional[float] = _entry(17)
     eft_pole_mass_scale: Optional[float] = _entry(18)
