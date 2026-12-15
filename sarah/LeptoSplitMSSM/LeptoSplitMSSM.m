@@ -130,10 +130,10 @@ LagReSlep = (
     + gllhha[[1,2]] Delta[lef1,lef2] Delta[lef3,lef4] conj[H].H.SEL1.conj[SEL2]
     + gllhha[[2,1]] Delta[lef1,lef2] Delta[lef3,lef4] conj[H].H.SEL2.conj[SEL1]
     + gllhha[[2,2]] Delta[lef1,lef2] Delta[lef3,lef4] conj[H].H.SEL2.conj[SEL2]
-    + gllhhb[[1,1]] Delta[lef1,lef4] Delta[lef2,lef3] conj[H].H.SEL1.conj[SEL1]
-    + gllhhb[[1,2]] Delta[lef1,lef4] Delta[lef2,lef3] conj[H].H.SEL1.conj[SEL2]
-    + gllhhb[[2,1]] Delta[lef1,lef4] Delta[lef2,lef3] conj[H].H.SEL2.conj[SEL1]
-    + gllhhb[[2,2]] Delta[lef1,lef4] Delta[lef2,lef3] conj[H].H.SEL2.conj[SEL2]
+    + gllhhb[[1,1]] Delta[lef1,lef3] Delta[lef2,lef4] conj[H].H.SEL1.conj[SEL1]
+    + gllhhb[[1,2]] Delta[lef1,lef3] Delta[lef2,lef4] conj[H].H.SEL1.conj[SEL2]
+    + gllhhb[[2,1]] Delta[lef1,lef3] Delta[lef2,lef4] conj[H].H.SEL2.conj[SEL1]
+    + gllhhb[[2,2]] Delta[lef1,lef3] Delta[lef2,lef4] conj[H].H.SEL2.conj[SEL2]
     + geeee[[1,1]] conj[SER1].SER1.SER1.conj[SER1]
     + 2 geeee[[1,2]] conj[SER1].SER1.SER2.conj[SER2]
     + geeee[[2,2]] conj[SER2].SER2.SER2.conj[SER2]
@@ -143,7 +143,7 @@ LagReSlep = (
     + geehh[[2,2]] conj[H].H.conj[SER2].SER2
     + glleea[[1,1]] conj[SEL1].SEL1.SER1.conj[SER1]
     + glleea[[1,2]] conj[SEL1].SEL1.SER2.conj[SER2]
-    + glleea[[2,1]] conj[SEL2].SEL2.SER1.conj[SER2]
+    + glleea[[2,1]] conj[SEL2].SEL2.SER1.conj[SER1]
     + glleea[[2,2]] conj[SEL2].SEL2.SER2.conj[SER2]
 
 );

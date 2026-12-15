@@ -467,6 +467,24 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: LeptoSplitMSSM: two quartic terms of the slepton
+  potential were wrong.  The D-term coupling ``glleea(2,1)`` multiplied
+  a non-hermitian term instead of :math:`|\tilde{L}_2|^2
+  |\tilde{e}_{R,1}|^2`, and the couplings ``gllhhb`` contracted the
+  SU(2) indices of the Higgs and slepton doublets in a way that is not
+  gauge invariant, which gave charge-violating couplings of the charged
+  Goldstone boson to sneutrinos and charged sleptons.  The
+  non-hermitian term also violated lepton flavour, so the RG running
+  generated flavour-violating couplings and a slepton flavour mixing of
+  up to about 10%, which affected the slepton decays and the decays into
+  sleptons.  The fix also adds the missing D-term contribution of a
+  heavy second-generation left-handed slepton to the running of the
+  first-generation right-handed slepton mass: for
+  ``ml2(2,2)`` = (1500 GeV)^2 and ``me2(1,1)`` = (250 GeV)^2 at
+  ``MSUSY`` = 2 TeV, the lightest slepton is 7% lighter (233 GeV instead
+  of 250 GeV).  At the shipped example point the slepton masses change
+  by less than 0.5 GeV.
+
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
   form factors had the wrong sign in its part proportional to the mass of
