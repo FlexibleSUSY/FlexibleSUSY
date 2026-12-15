@@ -154,29 +154,17 @@ class CompiledBackend(Backend):
         return result._state
 
     def calculate_observables(self, result):
-        session = self._session(result)
-        # one flag per entry of observable_names() (a model without
-        # observables has none, but the name "no observables defined")
-        calculated = session.observables_calculated()
-        entry_names = session.observable_names()[:len(calculated)]
-        entries = result_module.observable_entries(entry_names)
-        missing = [i for i, done in enumerate(calculated) if not done]
-        if missing:
+        if result._observables is None:
+            session = self._session(result)
             self._use_loop_library()
             try:
-                session.calculate_observables(missing)
+                session.calculate_observables()
             except RuntimeError as e:
                 raise BackendError(f"calculation of observables failed: {e}") from None
-            library = self._library_of(session.observables_loop_library())
-            for name, indices in entries.items():
-                if any(i in missing for i in indices):
-                    result._observable_libraries[name] = library
-        libraries = {result._observable_libraries.get(name) for name in entries}
-        result._observables = result_module.Observables(
-            entry_names, session.observable_values()[:len(calculated)],
-            session.observable_problems(),
-            loop_library=libraries.pop() if len(libraries) == 1 else None,
-            calculated=session.observables_calculated())
+            result._observables = result_module.Observables(
+                session.observable_names(), session.observable_values(),
+                session.observable_problems(),
+                loop_library=self._library_of(session.observables_loop_library()))
         return result._observables
 
     def _lepton_field(self, fields, field, what):
@@ -226,38 +214,19 @@ class CompiledBackend(Backend):
                              f"in the final state (generation indices below {i})")
 
     def _single_observable(self, result, key, calculate):
-        """The value of amm(), edm(), br_l_to_l_gamma(), ...: the one of
-        the observables of the model file if it has an entry there (the
-        key "amm Fe 1" is AMM[Fe[2]]) that was calculated, otherwise
-        calculated (and stored in that entry, if any)."""
-        if key in result._single_observables:
-            return result._single_observables[key]
-        session = self._session(result)
-        name = session.observable_name_of(key)
-        calculated = None
-        if name:
-            flags = session.observables_calculated()
-            calculated = result_module.Observables(
-                session.observable_names()[:len(flags)], session.observable_values()[:len(flags)],
-                [], calculated=flags)
-        if calculated is not None and name in calculated:
-            value = calculated[name]
-            if not isinstance(value, (int, float, complex)):
-                value = list(arrays.to_list(value))
-        else:
+        """The value of amm(), edm(), br_l_to_l_gamma(), ...: calculated
+        on the first call with the current loop library, then cached."""
+        if key not in result._single_observables:
             self._use_loop_library()
             try:
-                value = calculate()
+                result._single_observables[key] = calculate()
             except RuntimeError as e:
                 raise BackendError(f"calculation of {key.split()[0]} failed: {e}") from None
-            if name:
-                result._observable_libraries[name] = loop_library()
-        result._single_observables[key] = value
-        return value
+        return result._single_observables[key]
 
     @staticmethod
     def _key(kind, variant, indices, extra=None):
-        """Key of an observable, as observable_key() in the session."""
+        """Key of a value of amm(), edm(), ... in Result._single_observables."""
         return " ".join([kind, variant, *map(str, indices)] + ([extra] if extra else []))
 
     def calculate_amm(self, result, idx, field=None, uncertainty=False):

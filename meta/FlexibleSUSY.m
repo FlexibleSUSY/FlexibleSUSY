@@ -3245,34 +3245,6 @@ SessionQuotedList[names_List] := Utils`StringJoinWithSeparator[("\"" <> # <> "\"
 SessionLFVVariant[lep_, contr_, loopN_] :=
     SessionName[lep] <> "," <> CConversion`ToValidCSymbolString[contr] <> "," <> ToString[loopN];
 
-SessionKey[kind_String, variant_String, indices_List] :=
-    StringRiffle[Join[{kind, variant}, ToString /@ indices], " "];
-
-(* key of an observable of the model file for <M>_session::get_observable_name_of():
-   kind, field or variant and 0-based indices, as observable_key() in
-   session.cpp.in builds it (the indices of AMM, EDM and BrLToLGamma are
-   0-based here already, those of BrLTo3L and LToLConversion not); None for
-   observables without a function of their own *)
-SessionObservableKey[FlexibleSUSYObservable`AMM[p_[i_Integer]]] := SessionKey["amm", SessionName[p], {i}];
-SessionObservableKey[FlexibleSUSYObservable`AMM[p_Symbol]] := SessionKey["amm", SessionName[p], {0}];
-SessionObservableKey[FlexibleSUSYObservable`AMMUncertainty[p_[i_Integer]]] := SessionKey["amm_uncertainty", SessionName[p], {i}];
-SessionObservableKey[FlexibleSUSYObservable`AMMUncertainty[p_Symbol]] := SessionKey["amm_uncertainty", SessionName[p], {0}];
-SessionObservableKey[FlexibleSUSYObservable`EDM[p_[i_Integer]]] := SessionKey["edm", SessionName[p], {i}];
-SessionObservableKey[FlexibleSUSYObservable`EDM[p_Symbol]] := SessionKey["edm", SessionName[p], {0}];
-SessionObservableKey[FlexibleSUSYObservable`BrLToLGamma[p_[i_Integer] -> {p_[j_Integer], _}]] :=
-    SessionKey["br_l_to_l_gamma", SessionName[p], {i, j}];
-SessionObservableKey[FlexibleSUSYObservable`BrLTo3L[lep_, i_Integer -> {j_Integer, k_Integer, k_Integer}, contr_, loopN_]] :=
-    SessionKey["br_l_to_3l", SessionLFVVariant[lep, contr, loopN], {i, j, k} - 1];
-SessionObservableKey[FlexibleSUSYObservable`LToLConversion[lep_, i_Integer -> j_Integer, nucl_Symbol, contr_, loopN_]] :=
-    SessionKey["l_to_l_conversion", SessionLFVVariant[lep, contr, loopN], {i, j} - 1] <> " " <> SymbolName[nucl];
-SessionObservableKey[_] := None;
-
-SessionObservableKeys[blocks_List] :=
-    StringJoin[
-       ("   {\"" <> SessionObservableKey[#] <> "\", \"" <> Observables`GetObservableName[#] <> "\"},\n")& /@
-          Select[Observables`GetRequestedObservables[blocks], SessionObservableKey[#] =!= None &]
-    ];
-
 (* fields (and photon) of BrLToLGamma within one lepton field *)
 SessionBrLToLGammaFields[blocks_List] :=
     DeleteDuplicates @ Cases[Observables`GetRequestedObservables[blocks],
@@ -3530,7 +3502,6 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@sessionCalculateEDM@" -> StringJoin[SessionCalculateEDMCase /@
                                SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`EDM]],
                             "@sessionObservablesHeaders@" -> Observables`GetObservablesHeaders[],
-                            "@sessionObservableKeys@" -> SessionObservableKeys[extraSLHAOutputBlocks],
                             "@sessionBrLToLGammaFields@" -> SessionQuotedList[
                                SessionName /@ First /@ SessionBrLToLGammaFields[extraSLHAOutputBlocks]],
                             "@sessionBrLTo3LVariants@" -> SessionQuotedList[

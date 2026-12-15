@@ -438,19 +438,6 @@ class ObservablesTest(unittest.TestCase):
         self.assertEqual(obs["z"], 5 + 6j)
         self.assertEqual(sorted(obs), ["amm_Fe_1", "c", "z"])
 
-    def test_only_calculated_entries(self):
-        obs = fs.Observables(["a", "Re(z)", "Im(z)", "b"], [1.0, 2.0, 3.0, 0.0], [],
-                             calculated=[True, True, True, False])
-        self.assertEqual(sorted(obs), ["a", "z"])
-
-    def test_entries(self):
-        from flexiblesusy import result
-        entries = result.observable_entries(
-            ["amm_Fe_0", "amm_Fe_1", "Re(c(0))", "Im(c(0))", "Re(c(1))", "Im(c(1))", "edm_Fe_0"])
-        self.assertEqual(entries, {"amm_Fe_0": [0], "amm_Fe_1": [1], "c": [2, 3, 4, 5],
-                                   "edm_Fe_0": [6]})
-
-
 class ArraysTest(unittest.TestCase):
     def test_to_entries(self):
         self.assertEqual(arrays.to_entries(2.0, (), "x"), {(): 2.0})

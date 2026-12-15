@@ -72,8 +72,7 @@ public:
       const softsusy::QedQcd&,
       @LToLConversion_named_argument@
       const Physical_input&,
-      const Spectrum_generator_settings&,
-      const @ModelName@_observables::Selection&) = 0;
+      const Spectrum_generator_settings&) = 0;
    /// a_l = (g-2)/2 or its uncertainty of the lepton field (as AMM in the
    /// model file) of generation idx (0-based)
    virtual double calculate_amm(const std::string& field, int idx, bool uncertainty,
@@ -124,8 +123,7 @@ public:
       const softsusy::QedQcd&,
       @LToLConversion_named_argument@
       const Physical_input&,
-      const Spectrum_generator_settings&,
-      const @ModelName@_observables::Selection&) override;
+      const Spectrum_generator_settings&) override;
    virtual double calculate_amm(const std::string& field, int idx, bool uncertainty,
                                 const softsusy::QedQcd&, const Spectrum_generator_settings&) override;
    virtual double calculate_edm(const std::string& field, int idx, const softsusy::QedQcd&) override;
@@ -202,10 +200,7 @@ public:
    /// the observables calculated before, for spectra with the same
    /// running parameters
    void recalculate_spectrum_keeping_observables();
-   /// calculates the selected observables and keeps the others that
-   /// were calculated before (all: replaces them)
-   void calculate_model_observables(
-      const @ModelName@_observables::Selection& = @ModelName@_observables::all());
+   void calculate_model_observables();
    double calculate_amm(const std::string& field, int idx, bool uncertainty) {
       check_spectrum_pointer();
       return spectrum->calculate_amm(field, idx, uncertainty, qedqcd, settings);
@@ -229,8 +224,6 @@ public:
                                                    @LToLConversion_class_name@
                                                    qedqcd);
    }
-   /// sets one entry of the observables and marks it as calculated
-   void set_observable(int entry, double value);
 @calculateModelDecaysPrototype@
 @calculateModelDecaysEffCPrototype@
    void calculate_unitarity();

@@ -137,14 +137,6 @@ def observable_name(entry: str) -> str:
     return m.group(2) if m else entry
 
 
-def observable_entries(entries: List[str]) -> Dict[str, List[int]]:
-    """Indices of the entries of each observable, in the order of the entries."""
-    result: Dict[str, List[int]] = {}
-    for i, entry in enumerate(entries):
-        result.setdefault(observable_name(entry), []).append(i)
-    return result
-
-
 LFV_COEFFICIENTS = ("D_L", "D_R", "S_LL", "S_LR", "S_RL", "S_RR",
                     "V_LL", "V_LR", "V_RL", "V_RR", "T_LL", "T_RR")
 
@@ -161,22 +153,17 @@ class Observables:
     """Observables by name, as in <M>_observables of the generated code.
 
     Complex observables, which the C++ code lists as Re(name(i)) and
-    Im(name(i)), are combined into complex numbers or arrays.  Only
-    calculated observables are included (calculated: one flag per entry).
-    loop_library is the loop library they were calculated with (None if
-    they were calculated in several calls with different libraries).
+    Im(name(i)), are combined into complex numbers or arrays.  problems
+    lists the problems of their calculation.  loop_library is the loop
+    library they were calculated with.
     """
 
     def __init__(self, names: List[str], values: List[float], problems: List[str],
-                 loop_library: Optional[LoopLibrary] = None,
-                 calculated: Optional[List[bool]] = None):
+                 loop_library: Optional[LoopLibrary] = None):
         self.problems = list(problems)
         self.loop_library = loop_library
         self.values: Dict[str, Any] = {}
         parts: Dict[str, Dict[Tuple[int, ...], complex]] = {}
-        if calculated is not None:
-            names = [n for n, c in zip(names, calculated) if c]
-            values = [v for v, c in zip(values, calculated) if c]
         for name, value in zip(names, values):
             m = _COMPLEX_PART.match(name)
             if not m:
@@ -248,9 +235,8 @@ class Result:
     _slha: Optional[str] = field(default=None, repr=False)
     _blocks: Optional[slha.SLHA] = field(default=None, repr=False)
     _decays: Optional[Decays] = field(default=None, repr=False)
-    # all observables calculated so far, and the loop library of each
+    # the observables of the model file, once calculated
     _observables: Optional[Observables] = field(default=None, repr=False)
-    _observable_libraries: Dict[str, LoopLibrary] = field(default_factory=dict, repr=False)
     # values of amm(), edm(), br_l_to_l_gamma(), ... by key ("amm Fe 1")
     _single_observables: Dict[str, Any] = field(default_factory=dict, repr=False)
     _higgstools: Dict[Tuple[str, str], HiggsToolsResult] = field(default_factory=dict, repr=False)
@@ -284,10 +270,11 @@ class Result:
         return self._decays
 
     def observables(self) -> Observables:
-        """All observables of the model file (FlexibleSUSYLowEnergy), as
-        run_<M>.x calculates them, on demand if the backend supports it.
-        Those calculated before (also by amm() and edm()) are kept; the
-        others are calculated with the current loop library."""
+        """All observables of the model file (ExtraSLHAOutputBlocks), as
+        run_<M>.x calculates them with FlexibleSUSY[15] = 1, on the first
+        call with the current loop library (compiled backend).  They are
+        written to the SLHA output (slha, blocks).  amm(), edm(), ... are
+        independent of them: they calculate their values separately."""
         return self._backend.calculate_observables(self)
 
     def amm(self, idx: int, field: Optional[str] = None, uncertainty: bool = False) -> float:
@@ -299,8 +286,8 @@ class Result:
         model file; field is needed only if the model file has a_l of
         several fields.  Calculated on first call with the current loop
         library (compiled backend), at the mass of the lightest charged
-        BSM particle; a value with an entry in the model file (AMM[Fe[2]]
-        for amm(1)) also goes to the SLHA output and observables()."""
+        BSM particle, and cached.  Independent of observables(): the value
+        isn't written to the SLHA output."""
         return self._backend.calculate_amm(self, idx, field, uncertainty)
 
     def edm(self, idx: Optional[int] = None, field: Optional[str] = None) -> Any:

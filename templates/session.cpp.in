@@ -50,13 +50,10 @@
 
 #include <algorithm>
 #include <complex>
-#include <cstddef>
 #include <filesystem>
 #include <initializer_list>
 #include <iterator>
-#include <limits>
 #include <memory>
-#include <numeric>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -68,48 +65,6 @@
 
 namespace flexiblesusy {
 namespace @ModelName@_session_impl {
-
-namespace {
-
-/// adds the problems of from to those of to
-void add_problems(Observable_problems& to, const Observable_problems& from)
-{
-   const auto& general = from.general;
-   if (general.have_thrown()) {
-      to.general.flag_thrown(general.get_thrown_message());
-   }
-   if (general.have_non_perturbative_running()) {
-      to.general.flag_non_perturbative_running(general.get_non_perturbative_running_scale());
-   }
-   if (general.have_failed_rg_integration()) {
-      to.general.flag_failed_rg_integration(general.get_failed_rg_integration_reason(),
-                                            general.get_failed_rg_integration_scale());
-   }
-   if (from.a_muon.have_non_perturbative_running()) {
-      to.a_muon.flag_non_perturbative_running(
-         from.a_muon.get_non_perturbative_running_scale());
-   }
-}
-
-/// the observables with NaN for those that weren't calculated (not
-/// requested, or failed), for the SLHA output
-@ModelName@_observables with_nan_if_not_calculated(const @ModelName@_observables& observables)
-{
-   if (observables.calculated.all()) {
-      return observables;
-   }
-   auto result = observables;
-   Eigen::ArrayXd values = observables.get();
-   for (int i = 0; i < @ModelName@_observables::NUMBER_OF_OBSERVABLES; i++) {
-      if (!observables.calculated.test(i)) {
-         values(i) = std::numeric_limits<double>::quiet_NaN();
-      }
-   }
-   result.set(values);
-   return result;
-}
-
-} // anonymous namespace
 
 /******************************************************************/
 
@@ -172,35 +127,15 @@ void @ModelName@_spectrum_impl<Solver_type>::calculate_model_observables(
    const softsusy::QedQcd& qedqcd,
    @LToLConversion_named_argument@
    const Physical_input& physical_input,
-   const Spectrum_generator_settings& settings,
-   const @ModelName@_observables::Selection& selection)
+   const Spectrum_generator_settings& settings)
 {
-   auto result = calculate_observables(
+   observables = calculate_observables(
       std::get<0>(models),
       qedqcd,
       @LToLConversion_class_name@
       physical_input,
       settings,
-      scales.pole_mass_scale,
-      selection);
-
-   if (selection.all()) {
-      observables = std::move(result);
-      return;
-   }
-
-   // keep the observables calculated before
-   Eigen::ArrayXd values = observables.get();
-   const Eigen::ArrayXd new_values = result.get();
-   for (int i = 0; i < @ModelName@_observables::NUMBER_OF_OBSERVABLES; i++) {
-      if (result.calculated.test(i)) {
-         values(i) = new_values(i);
-      }
-   }
-   const auto calculated = observables.calculated | result.calculated;
-   observables.set(values);
-   observables.calculated = calculated;
-   add_problems(observables.problems, result.problems);
+      scales.pole_mass_scale);
 }
 namespace {
 
@@ -350,7 +285,7 @@ void @ModelName@_spectrum_impl<Solver_type>::fill_slha_io(@ModelName@_slha_io& s
    slha_io.set_spinfo(problems);
    if (!problems.have_problem() || force_output) {
       slha_io.set_spectrum(models);
-      slha_io.set_extra(std::get<0>(models), scales, with_nan_if_not_calculated(observables),
+      slha_io.set_extra(std::get<0>(models), scales, observables,
                         settings);
    }
 
@@ -376,21 +311,6 @@ void Model_data::calculate_spectrum()
 
 /******************************************************************/
 
-void Model_data::set_observable(int entry, double value)
-{
-   check_spectrum_pointer();
-   auto observables = spectrum->get_observables();
-   Eigen::ArrayXd values = observables.get();
-   values(entry) = value;
-   const auto calculated = observables.calculated;
-   observables.set(values);
-   observables.calculated = calculated;
-   observables.calculated.set(entry);
-   spectrum->set_observables(observables);
-}
-
-/******************************************************************/
-
 void Model_data::recalculate_spectrum_keeping_observables()
 {
    check_spectrum_pointer();
@@ -401,15 +321,13 @@ void Model_data::recalculate_spectrum_keeping_observables()
 
 /******************************************************************/
 
-void Model_data::calculate_model_observables(
-   const @ModelName@_observables::Selection& selection)
+void Model_data::calculate_model_observables()
 {
    check_spectrum_pointer();
    spectrum->calculate_model_observables(qedqcd,
       @LToLConversion_class_name@
       physical_input,
-      settings,
-      selection);
+      settings);
 }
 @calculateModelDecaysFunction@
 @calculateModelDecaysEffCFunction@
@@ -521,24 +439,8 @@ std::vector<std::string> @ModelName@_session::get_warning_strings() const
 
 void @ModelName@_session::calculate_observables()
 {
-   std::vector<int> all(@ModelName@_observables::NUMBER_OF_OBSERVABLES);
-   std::iota(all.begin(), all.end(), 0);
-   calculate_observables(all);
-}
-
-void @ModelName@_session::calculate_observables(const std::vector<int>& entries)
-{
-   @ModelName@_observables::Selection selection;
-   for (const int i : entries) {
-      if (i < 0 || i >= @ModelName@_observables::NUMBER_OF_OBSERVABLES) {
-         throw SetupError("Invalid observable entry " + std::to_string(i) + " (there are " +
-                          std::to_string(@ModelName@_observables::NUMBER_OF_OBSERVABLES) +
-                          ").");
-      }
-      selection.set(i);
-   }
    check_spectrum();
-   data->calculate_model_observables(selection);
+   data->calculate_model_observables();
    // the SLHA output contains the observables (block FlexibleSUSYLowEnergy
    // etc.) only with this flag, as in FS@ModelName@CalculateObservables
    auto settings = data->get_settings();
@@ -546,17 +448,6 @@ void @ModelName@_session::calculate_observables(const std::vector<int>& entries)
    data->set_settings(settings);
    observables_calculated = true;
    observables_loop_library = get_loop_library();
-}
-
-std::vector<bool> @ModelName@_session::get_observables_calculated() const
-{
-   check_spectrum();
-   const auto& calculated = data->get_spectrum().get_observables().calculated;
-   std::vector<bool> result(calculated.size());
-   for (std::size_t i = 0; i < calculated.size(); i++) {
-      result[i] = calculated.test(i);
-   }
-   return result;
 }
 
 bool @ModelName@_session::have_observables() const
@@ -622,24 +513,6 @@ std::vector<std::string> @ModelName@_session::get_l_to_l_conversion_variants()
 
 namespace {
 
-/// observables of the model file by key (see observable_key()) and
-/// their names in get_observable_names() (without Re(...)/Im(...))
-const std::vector<std::pair<std::string, std::string>> observable_keys = {
-@sessionObservableKeys@};
-
-/// key of an observable: its kind, field or variant, and 0-based
-/// indices, separated by spaces (e.g. "amm Fe 1",
-/// "br_l_to_3l Fe,All,1 1 0 0", "l_to_l_conversion Fe,All,1 1 0 Al")
-std::string observable_key(const std::string& kind, const std::string& variant,
-                           std::initializer_list<int> indices, const std::string& extra = "")
-{
-   std::string key = kind + " " + variant;
-   for (const int i : indices) {
-      key += " " + std::to_string(i);
-   }
-   return extra.empty() ? key : key + " " + extra;
-}
-
 void check_choice(const std::string& choice, const std::vector<std::string>& choices,
                   const std::string& what)
 {
@@ -685,64 +558,12 @@ void check_lfv_generations(const std::string& field, int i, std::initializer_lis
 
 } // anonymous namespace
 
-std::string @ModelName@_session::get_observable_name_of(const std::string& key)
-{
-   for (const auto& [k, name] : observable_keys) {
-      if (k == key) {
-         return name;
-      }
-   }
-   return {};
-}
-
-/// stores a value in the entry of the observables with the given name
-/// (as in get_observable_names()), if there is one, for the SLHA output
-void @ModelName@_session::store_observable_entry(const std::string& entry, double value)
-{
-   const auto names = get_observable_names();
-   const auto it = std::find(names.cbegin(), names.cend(), entry);
-   if (it == names.cend()) {
-      return;
-   }
-   data->set_observable(static_cast<int>(std::distance(names.cbegin(), it)), value);
-   auto settings = data->get_settings();
-   settings.set(Spectrum_generator_settings::calculate_observables, 1.0);
-   data->set_settings(settings);
-   observables_calculated = true;
-}
-
-/// stores a value in the observable with the key, if there is one
-void @ModelName@_session::store_observable(const std::string& key, double value)
-{
-   const auto name = get_observable_name_of(key);
-   if (!name.empty()) {
-      store_observable_entry(name, value);
-   }
-}
-
-/// stores the complex array in the observable with the key, if there is one
-void @ModelName@_session::store_observable(const std::string& key,
-                                           const std::vector<std::complex<double>>& values)
-{
-   const auto name = get_observable_name_of(key);
-   if (name.empty()) {
-      return;
-   }
-   for (std::size_t m = 0; m < values.size(); m++) {
-      const auto element = name + "(" + std::to_string(m) + ")";
-      store_observable_entry("Re(" + element + ")", values[m].real());
-      store_observable_entry("Im(" + element + ")", values[m].imag());
-   }
-}
-
 double @ModelName@_session::calculate_amm(const std::string& field, int idx, bool uncertainty)
 {
    check_spectrum();
    check_choice(field, get_amm_fields(), "a_l (AMM)");
    check_generation(field, idx);
-   const double value = data->calculate_amm(field, idx, uncertainty);
-   store_observable(observable_key(uncertainty ? "amm_uncertainty" : "amm", field, {idx}), value);
-   return value;
+   return data->calculate_amm(field, idx, uncertainty);
 }
 
 double @ModelName@_session::calculate_edm(const std::string& field, int idx)
@@ -750,9 +571,7 @@ double @ModelName@_session::calculate_edm(const std::string& field, int idx)
    check_spectrum();
    check_choice(field, get_edm_fields(), "EDM");
    check_generation(field, idx);
-   const double value = data->calculate_edm(field, idx);
-   store_observable(observable_key("edm", field, {idx}), value);
-   return value;
+   return data->calculate_edm(field, idx);
 }
 
 double @ModelName@_session::calculate_br_l_to_l_gamma(const std::string& field, int i, int j)
@@ -760,9 +579,7 @@ double @ModelName@_session::calculate_br_l_to_l_gamma(const std::string& field, 
    check_spectrum();
    check_choice(field, get_br_l_to_l_gamma_fields(), "BR(l -> l' gamma) (BrLToLGamma)");
    check_lfv_generations(field, i, {j});
-   const double value = data->calculate_br_l_to_l_gamma(field, i, j);
-   store_observable(observable_key("br_l_to_l_gamma", field, {i, j}), value);
-   return value;
+   return data->calculate_br_l_to_l_gamma(field, i, j);
 }
 
 std::vector<std::complex<double>> @ModelName@_session::calculate_br_l_to_3l(
@@ -771,9 +588,7 @@ std::vector<std::complex<double>> @ModelName@_session::calculate_br_l_to_3l(
    check_spectrum();
    check_choice(variant, get_br_l_to_3l_variants(), "BR(l -> 3l') (BrLTo3L)");
    check_lfv_generations(field_of_variant(variant), i, {j, k});
-   auto values = data->calculate_br_l_to_3l(variant, i, j, k);
-   store_observable(observable_key("br_l_to_3l", variant, {i, j, k}), values);
-   return values;
+   return data->calculate_br_l_to_3l(variant, i, j, k);
 }
 
 std::vector<std::complex<double>> @ModelName@_session::calculate_l_to_l_conversion(
@@ -790,9 +605,7 @@ std::vector<std::complex<double>> @ModelName@_session::calculate_l_to_l_conversi
       throw SetupError("The l -> l' conversion is calculated for mu -> e only "
                        "(generation indices 1 and 0).");
    }
-   auto values = data->calculate_l_to_l_conversion(variant, i, j, nucleus);
-   store_observable(observable_key("l_to_l_conversion", variant, {i, j}, nucleus), values);
-   return values;
+   return data->calculate_l_to_l_conversion(variant, i, j, nucleus);
 }
 
 bool @ModelName@_session::has_decays()

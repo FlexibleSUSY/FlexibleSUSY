@@ -220,22 +220,20 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         self.assertAlmostEqual(amu, everything["amm_Fe_1"],
                                delta=1e-12 * abs(everything["amm_Fe_1"]))
         self.assertEqual(res.amm(1), amu)                              # cached
-        # stored in its entry, the others not calculated (NaN)
+        # independent of the observables: not in the SLHA output
+        self.assertNotIn("FlexibleSUSYLowEnergy", res.blocks)
+        obs = res.observables()
+        self.assertClose(obs["amm_Fe_1"], amu)
+        self.assertEqual(set(obs.values), set(everything.values))
         low = res.blocks.block("FlexibleSUSYLowEnergy")
         self.assertAlmostEqual(low.get(21), amu, delta=1e-8 * abs(amu))  # 9 digits
-        self.assertTrue(math.isnan(low.get(20)))                       # amm_Fe_0
-        self.assertTrue(math.isnan(low.get(23)))                       # edm_Fe_0
-        # observables() keeps it and calculates the others
-        obs = res.observables()
-        self.assertEqual(obs["amm_Fe_1"], amu)
-        self.assertEqual(set(obs.values), set(everything.values))
 
-        # once observables() calculated them, amm() and edm() return their values
-        self.assertEqual(res.amm(0), obs["amm_Fe_0"])
-        self.assertEqual(res.amm(2), obs["amm_Fe_2"])
+        self.assertClose(res.amm(0), obs["amm_Fe_0"])
+        self.assertClose(res.amm(2), obs["amm_Fe_2"])
         edm = res.edm()
-        self.assertEqual(list(edm), [obs[f"edm_Fe_{i}"] for i in range(3)])
-        self.assertEqual(res.edm(1), obs["edm_Fe_1"])
+        for i in range(3):
+            self.assertLessEqual(abs(edm[i] - obs[f"edm_Fe_{i}"]), 1e-12 * abs(obs[f"edm_Fe_{i}"]))
+        self.assertEqual(res.edm(1), edm[1])
         # the uncertainty (no entry in the MSSM's model file)
         self.assertGreater(res.amm(1, uncertainty=True), 0)
         self.assertEqual(res.amm(1, field="Fe"), amu)
@@ -286,15 +284,12 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         self.assertTrue(0.0015 < cr / br < 0.005, cr / br)
         self.assertIn("V_LL", res.l_to_l_conversion(1, 0, "Au", coefficients=True))
 
-        # the entries of the model file are in the SLHA output, the rest NaN
+        # not in the SLHA output; observables() calculates them again
+        self.assertNotIn("FlexibleSUSYLowEnergy", res.blocks)
+        res.observables()
         low = res.blocks.block("FlexibleSUSYLowEnergy")
         for entry, value in ((26, br), (31, mu3e["BR"]), (41, cr)):
             self.assertLessEqual(abs(low.get(entry) - value), 1e-8 * abs(value), entry)
-        self.assertTrue(math.isnan(low.get(21)))                       # amm_Fe_1
-        # observables() keeps them
-        obs = res.observables()
-        self.assertEqual(obs["Fe1_to_Fe0_VP"], br)
-        self.assertEqual(obs["Fe2to11bar1_All_1loop"][0].real, mu3e["BR"])
 
         with self.assertRaisesRegex(fs.InputError, "must be heavier"):
             res.br_l_to_l_gamma(0, 1)
@@ -311,12 +306,12 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         res = self.model.calculate(self.point)
         with fs.using_loop_library("softsusy"):
             amu = res.amm(1)
-        # the others with Collier (set by the class); amm_Fe_1 is kept
-        obs = res.observables()
-        self.assertEqual(obs["amm_Fe_1"], amu)
-        self.assertIsNone(obs.loop_library)                            # two libraries
-        self.assertEqual(res._observable_libraries["amm_Fe_1"], fs.LoopLibrary.SOFTSUSY)
-        self.assertEqual(res._observable_libraries["edm_Fe_0"], fs.LoopLibrary.COLLIER)
+        self.assertEqual(res.amm(1), amu)               # cached, not again with Collier
+        obs = res.observables()                         # with Collier (set by the class)
+        self.assertEqual(obs.loop_library, fs.LoopLibrary.COLLIER)
+        # a separate calculation; the same value, as the FFV dipoles are
+        # analytic (no loop library)
+        self.assertClose(obs["amm_Fe_1"], amu)
 
     def test_decays_on_demand(self):
         # same channels printed as with with_decays(), but not calculated right
@@ -344,10 +339,11 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
             self.point,
             settings=dataclasses.replace(self.point.settings, calculate_sm_masses=False),
             decay_settings=fs.DecaySettings(calculate_decays=False))
-        # spectrum without SM pole masses, with softsusy; an observable
+        # spectrum without SM pole masses, with softsusy; observables
         with fs.using_loop_library("softsusy"):
             res = self.model.calculate(point)
             amu = res.amm(1)
+            obs = res.observables()
         self.assertTrue(res.ok, res.problems)
         self.assertNotIn("Fu", res.pole_masses)                      # no SM pole masses
         chi = np.array(res.pole_masses["Chi"])
@@ -363,11 +359,12 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         # the same running parameters and BSM masses
         np.testing.assert_array_equal(np.array(res.parameters["Yu"]), yu)
         np.testing.assert_allclose(np.array(res.pole_masses["Chi"]), chi, rtol=1e-14)
-        # the observable is kept (also in the SLHA output)
+        # the values and observables are kept (also in the SLHA output)
         self.assertEqual(res.amm(1), amu)
-        self.assertEqual(res.observables()["amm_Fe_1"], amu)
+        self.assertIs(res.observables(), obs)
         low = res.blocks.block("FlexibleSUSYLowEnergy")
-        self.assertAlmostEqual(low.get(21), amu, delta=1e-8 * abs(amu))
+        ref = obs["amm_Fe_1"]
+        self.assertAlmostEqual(low.get(21), ref, delta=1e-8 * abs(ref))
         # the loop-induced decays are there (Collier)
         final = {tuple(sorted(c.pdg)) for c in dec.by_pdg(25).channels}
         self.assertIn((22, 22), final)

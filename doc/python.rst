@@ -357,17 +357,18 @@ field, but not for these indices.  The contributions and loop order of
 conversion is calculated with the nuclear data of muonic atoms, so only
 for mu -> e.  With ``coefficients=True`` they return the coefficients
 D_L, D_R, S_LL, ..., T_RR of the effective Lagrangian too (complex; for
-the conversion, those with up quarks), as written to the SLHA output.
+the conversion, those with up quarks), as in the SLHA output.
 
-``res.observables()`` calculates the observables that weren't calculated
-before for this result, with the current loop library, and returns all
-(``obs.loop_library``; ``None`` if they were calculated with different
-libraries).  Values from ``amm()`` and ``edm()`` with an entry in the
-model file are kept, and ``amm()`` and ``edm()`` return those of
-``observables()`` if it was called first.  In ``res.slha``, the
-observables that weren't calculated are ``NaN``.  An observable whose
-calculation failed is missing from the result, and ``obs.problems`` says
-why; the others are calculated anyway.
+Each of these values is calculated on the first call with the current
+loop library and cached.  They are independent of ``res.observables()``,
+which calculates all observables of the model file at once (on the first
+call, with the current loop library, ``obs.loop_library``), as
+``run_<model>.x`` does with ``FlexibleSUSY[15] = 1``; only these are
+written to ``res.slha``.  A value needed by itself and in the SLHA output
+is therefore calculated twice, and the two can differ slightly if the
+loop library was changed in between.  ``obs.problems`` lists the
+problems of the calculation (e.g. a failed RG running).
+
 Decays
 ``````
 
