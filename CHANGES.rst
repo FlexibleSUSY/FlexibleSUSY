@@ -467,6 +467,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: LeptoSplitMSSM: the SLHA output block
+  ``SplitMSSM`` wrote several couplings under the same entry number
+  (e.g. ``glllla11``, ``glllla12``, ``glllla22`` and ``gllllb`` all
+  under entry 5), so that only one of them could be read back, and the
+  soft slepton masses ``ml2`` and ``me2`` at the output scale were not
+  written at all.  The soft slepton masses are now written in entries
+  5-12, and each coupling has its own entry (13-40).
+
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
   form factors had the wrong sign in its part proportional to the mass of
