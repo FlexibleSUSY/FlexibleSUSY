@@ -1400,12 +1400,13 @@ BOOST_AUTO_TEST_CASE( test_top_down_EFTHiggs_2loop )
       Output_2loop expected_output{};
       double eps{0.0};
    } data[] = {
-      {slha_input_case_5, Output_2loop{ .Mh_2L_at_as = 128.16151975160173, .Mh_2L_at_at = 127.9817088038441  }, 5e-4},
-      {slha_input_case_6, Output_2loop{ .Mh_2L_at_as = 130.42485668023875, .Mh_2L_at_at = 130.15819922320634 }, 5e-4},
-      {slha_input_case_7, Output_2loop{ .Mh_2L_at_as = 130.86500014892152, .Mh_2L_at_at = 130.66749808261707 }, 5e-4},
-      {slha_input_case_8, Output_2loop{ .Mh_2L_at_as = 128.87146686565686, .Mh_2L_at_at = 128.53192456935258 }, 5e-4},
-      {slha_input_case_9, Output_2loop{ .Mh_2L_at_as = 111.23853624381184, .Mh_2L_at_at = 111.1889587705834  }, 5e-4}, // MS = 2000 GeV, xt = 0, tb = 5
-      {slha_input_case_10, Output_2loop{.Mh_2L_at_as = 120.14855965385   , .Mh_2L_at_at = 119.79027306949817 }, 5e-4}, // MS = 2000 GeV, xt = -2.2, tb = 5
+      // Mh_2L_at_at includes the O(lambda yt^4) terms of the SM 2-loop Higgs mass correction
+      {slha_input_case_5, Output_2loop{ .Mh_2L_at_as = 128.16151975160173, .Mh_2L_at_at = 128.12806668279441 }, 5e-4},
+      {slha_input_case_6, Output_2loop{ .Mh_2L_at_as = 130.42485668023875, .Mh_2L_at_at = 130.30598088034969 }, 5e-4},
+      {slha_input_case_7, Output_2loop{ .Mh_2L_at_as = 130.86500014892152, .Mh_2L_at_at = 130.82109286443594 }, 5e-4},
+      {slha_input_case_8, Output_2loop{ .Mh_2L_at_as = 128.87146686565686, .Mh_2L_at_at = 128.6874460675096  }, 5e-4},
+      {slha_input_case_9, Output_2loop{ .Mh_2L_at_as = 111.23853624381184, .Mh_2L_at_at = 111.28239426617023 }, 5e-4}, // MS = 2000 GeV, xt = 0, tb = 5
+      {slha_input_case_10, Output_2loop{.Mh_2L_at_as = 120.14855965385   , .Mh_2L_at_at = 119.88663365130449 }, 5e-4}, // MS = 2000 GeV, xt = -2.2, tb = 5
    };
 
    for (const auto& d: data) {
@@ -1423,8 +1424,9 @@ BOOST_AUTO_TEST_CASE( test_top_down_EFTHiggs_3loop )
       Output_3loop expected_output{};
       double eps{0.0};
    } data[] = {
-      {slha_input_case_5, Output_3loop{ .lambda_3L = 0.11685905941993063, .Mh_3L_at_as_as = 128.06462745792598 }, 7e-5},
-      {slha_input_case_8, Output_3loop{ .lambda_3L = 0.12118666568388101, .Mh_3L_at_as_as = 128.80847592134268 }, 5e-5},
+      // Mh_3L_at_as_as includes the O(lambda yt^4) terms of the SM 2-loop Higgs mass correction
+      {slha_input_case_5, Output_3loop{ .lambda_3L = 0.11685905941993063, .Mh_3L_at_as_as = 128.166650400599   }, 7e-5},
+      {slha_input_case_8, Output_3loop{ .lambda_3L = 0.12118666568388101, .Mh_3L_at_as_as = 128.91107761894276 }, 5e-5},
    };
 
    for (const auto& d: data) {

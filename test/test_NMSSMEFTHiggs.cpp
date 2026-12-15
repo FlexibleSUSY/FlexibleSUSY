@@ -648,9 +648,12 @@ BOOST_AUTO_TEST_CASE( test_top_down_EFTHiggs_2loop )
       Output_2loop expected_output{};
       double eps{0.0};
    } data[] = {
-      {slha_input_case_1, { .Mh_2L_at_as = 108.71399186416657, .Mh_2L_at_at = 108.54840607805137 }, 2e-5}, // obtained from NMSSMEFTHiggsTwoScale in EFT parametrization
-      {slha_input_case_2, { .Mh_2L_at_as = 111.23847635109462, .Mh_2L_at_at = 111.18889782272626 }, 2e-5}, // MS = 2000 GeV, tb = 5, xt = 0, MSSM-limit
-      {slha_input_case_3, { .Mh_2L_at_as = 120.14850196112329, .Mh_2L_at_at = 119.79021153724737 }, 2e-5}, // MS = 2000 GeV, tb = 5, xt = 0, MSSM-limit, obtained from MSSMEFTHiggs2loop in full-model parametrization w/ only 2-loop contributions of O((at+ab)*as + (at+ab)^2), i.e. no 2-loop O(atau^2) contributions and not 3- or 4-loop contributions
+      // Mh_2L_at_at includes the O(lambda yt^4) terms of the SM 2-loop Higgs
+      // mass correction, which shift it by +0.09 GeV w.r.t. the original
+      // references (no changes in the matching, only in the low-scale SM)
+      {slha_input_case_1, { .Mh_2L_at_as = 108.71399186416657, .Mh_2L_at_at = 108.64089170345092 }, 2e-5}, // obtained from NMSSMEFTHiggsTwoScale in EFT parametrization
+      {slha_input_case_2, { .Mh_2L_at_as = 111.23847635109462, .Mh_2L_at_at = 111.28233323676341 }, 2e-5}, // MS = 2000 GeV, tb = 5, xt = 0, MSSM-limit
+      {slha_input_case_3, { .Mh_2L_at_as = 120.14850196112329, .Mh_2L_at_at = 119.88657483193758 }, 2e-5}, // MS = 2000 GeV, tb = 5, xt = 0, MSSM-limit, obtained from MSSMEFTHiggs2loop in full-model parametrization w/ only 2-loop contributions of O((at+ab)*as + (at+ab)^2), i.e. no 2-loop O(atau^2) contributions and not 3- or 4-loop contributions
    };
 
    for (const auto& d: data) {
