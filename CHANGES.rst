@@ -467,6 +467,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: When the calculation of one observable of the
+  model file (``ExtraSLHAOutputBlocks``, e.g. ``FlexibleSUSYLowEnergy``)
+  failed (e.g. a failed RG running to its scale, or an error in a loop
+  function), the observables after it weren't calculated and were written
+  as 0, which looks like a valid result.  Each observable is now calculated separately: the failed
+  one is written as NaN and flagged in the problems as before, and the
+  others are calculated.
+
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
   form factors had the wrong sign in its part proportional to the mass of

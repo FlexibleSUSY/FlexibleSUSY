@@ -365,12 +365,30 @@ RunToAMMScale[obs_List] :=
            code
           ];
 
+(* {offset, count} of each observable in the entries of get() and
+   get_names() (same order as CreateSetAndDisplayObservablesFunctions) *)
+ObservableRanges[observables_List] :=
+    Module[{counts},
+           counts = BetaFunction`CountNumberOfParameters[GetObservableType[#]]& /@ observables;
+           Transpose[{Most[FoldList[Plus, 0, counts]], counts}]
+          ];
+
+(* each observable is calculated with its own exception handling
+   (calculate_observable in observables.cpp.in), which sets its entries
+   to NaN if it fails *)
 CalculateObservables[something_, structName_String] :=
-    Module[{observables},
+    Module[{observables, ranges},
            observables = Cases[something, a_?IsObservable :> a, {0, Infinity}];
+           ranges = ObservableRanges[observables];
            FillInterfaceData[observables] <> "\n" <>
            RunToAMMScale[observables] <>
-           Utils`StringJoinWithSeparator[CalculateObservable[#,structName]& /@ observables, "\n"]
+           Utils`StringJoinWithSeparator[
+               MapThread[
+                   "calculate_observable(" <> structName <> ", " <>
+                   ToString[#2[[1]]] <> ", " <> ToString[#2[[2]]] <> ", [&] {\n" <>
+                   TextFormatting`IndentText[CalculateObservable[#1, structName]] <> "\n});"&,
+                   {observables, ranges}],
+               "\n"]
           ];
 
 Options@DefineObservable = {
