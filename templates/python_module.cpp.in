@@ -27,6 +27,7 @@
 #include "config.h"
 #include "@ModelName@_session.hpp"
 
+#include <pybind11/complex.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
@@ -113,6 +114,16 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
            py::arg("field"), py::arg("idx"), py::arg("uncertainty"))
       .def("calculate_edm", &@ModelName@_session::calculate_edm,
            py::arg("field"), py::arg("idx"))
+      .def_static("br_l_to_l_gamma_fields", &@ModelName@_session::get_br_l_to_l_gamma_fields)
+      .def_static("br_l_to_3l_variants", &@ModelName@_session::get_br_l_to_3l_variants)
+      .def_static("l_to_l_conversion_variants", &@ModelName@_session::get_l_to_l_conversion_variants)
+      .def_static("observable_name_of", &@ModelName@_session::get_observable_name_of)
+      .def("calculate_br_l_to_l_gamma", &@ModelName@_session::calculate_br_l_to_l_gamma,
+           py::arg("field"), py::arg("i"), py::arg("j"))
+      .def("calculate_br_l_to_3l", &@ModelName@_session::calculate_br_l_to_3l,
+           py::arg("variant"), py::arg("i"), py::arg("j"), py::arg("k"))
+      .def("calculate_l_to_l_conversion", &@ModelName@_session::calculate_l_to_l_conversion,
+           py::arg("variant"), py::arg("i"), py::arg("j"), py::arg("nucleus"))
       .def("have_observables", &@ModelName@_session::have_observables)
       .def_static("observable_names", &@ModelName@_session::get_observable_names)
       .def("observable_values", &@ModelName@_session::get_observable_values)

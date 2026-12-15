@@ -179,7 +179,7 @@ class CompiledBackend(Backend):
             calculated=session.observables_calculated())
         return result._observables
 
-    def _lepton_field(self, session, fields, field, what):
+    def _lepton_field(self, fields, field, what):
         if field is None:
             if len(fields) == 1:
                 return fields[0]
@@ -193,56 +193,127 @@ class CompiledBackend(Backend):
                              f"{', '.join(fields) or 'none'})")
         return field
 
-    def _check_generation(self, session, field, idx):
+    def _variant(self, variants, field, contributions, loops, what):
+        """The variant "field,contributions,loops" of BrLTo3L or
+        LToLConversion in the model file that matches the given ones."""
+        if not variants:
+            raise BackendError(f"the model {self.model.name} was generated without {what} "
+                               f"(no entry in its model file)")
+        matching = [v for v in variants
+                    if (field is None or v.split(",")[0] == field)
+                    and (contributions is None or v.split(",")[1] == contributions)
+                    and (loops is None or v.split(",")[2] == str(loops))]
+        if len(matching) == 1:
+            return matching[0]
+        listed = "; ".join(
+            "field={!r}, contributions={!r}, loops={}".format(*v.split(",")) for v in variants)
+        if not matching:
+            raise InputError(f"the model has no {what} with these arguments; it has: {listed}")
+        raise InputError(f"the model has several {what}: choose one with field=, "
+                         f"contributions= or loops= ({listed})")
+
+    @staticmethod
+    def _check_generation(session, field, idx):
         n = session.number_of_generations(field)
-        if not isinstance(idx, int) or not 0 <= idx < n:
+        if not isinstance(idx, int) or isinstance(idx, bool) or not 0 <= idx < n:
             raise InputError(f"invalid generation index {idx!r} of {field} (0, ..., {n - 1})")
 
-    def _lepton_moment(self, result, kind, field, idx, calculate):
-        """The value of amm() or edm(): the one of the observables if it
-        has an entry there (AMM[Fe[2]]: amm_Fe_1) that was calculated,
-        otherwise calculated (and stored in that entry, if any)."""
-        key = (kind, field, idx)
-        if key in result._lepton_moments:
-            return result._lepton_moments[key]
+    def _check_lfv_generations(self, session, field, i, out):
+        for idx in (i, *out):
+            self._check_generation(session, field, idx)
+        if any(j >= i for j in out):
+            raise InputError(f"the decaying lepton {field}({i}) must be heavier than those "
+                             f"in the final state (generation indices below {i})")
+
+    def _single_observable(self, result, key, calculate):
+        """The value of amm(), edm(), br_l_to_l_gamma(), ...: the one of
+        the observables of the model file if it has an entry there (the
+        key "amm Fe 1" is AMM[Fe[2]]) that was calculated, otherwise
+        calculated (and stored in that entry, if any)."""
+        if key in result._single_observables:
+            return result._single_observables[key]
         session = self._session(result)
-        n = session.number_of_generations(field)
-        name = f"{kind}_{field}_{idx}" if n > 1 else f"{kind}_{field}"
-        names = session.observable_names()
-        calculated = session.observables_calculated()
-        entry = names.index(name) if name in names[:len(calculated)] else None
-        if entry is not None and calculated[entry]:
-            value = session.observable_values()[entry]
+        name = session.observable_name_of(key)
+        calculated = None
+        if name:
+            flags = session.observables_calculated()
+            calculated = result_module.Observables(
+                session.observable_names()[:len(flags)], session.observable_values()[:len(flags)],
+                [], calculated=flags)
+        if calculated is not None and name in calculated:
+            value = calculated[name]
+            if not isinstance(value, (int, float, complex)):
+                value = list(arrays.to_list(value))
         else:
             self._use_loop_library()
             try:
                 value = calculate()
             except RuntimeError as e:
-                raise BackendError(f"calculation of {kind} failed: {e}") from None
-            if entry is not None:
+                raise BackendError(f"calculation of {key.split()[0]} failed: {e}") from None
+            if name:
                 result._observable_libraries[name] = loop_library()
-        result._lepton_moments[key] = value
+        result._single_observables[key] = value
         return value
+
+    @staticmethod
+    def _key(kind, variant, indices, extra=None):
+        """Key of an observable, as observable_key() in the session."""
+        return " ".join([kind, variant, *map(str, indices)] + ([extra] if extra else []))
 
     def calculate_amm(self, result, idx, field=None, uncertainty=False):
         session = self._session(result)
-        field = self._lepton_field(session, session.amm_fields(), field, "a_l (AMM)")
+        field = self._lepton_field(session.amm_fields(), field, "a_l (AMM)")
         self._check_generation(session, field, idx)
         kind = "amm_uncertainty" if uncertainty else "amm"
-        return self._lepton_moment(
-            result, kind, field, idx,
+        return self._single_observable(
+            result, self._key(kind, field, [idx]),
             lambda: session.calculate_amm(field, idx, bool(uncertainty)))
 
     def calculate_edm(self, result, idx=None, field=None):
         session = self._session(result)
-        field = self._lepton_field(session, session.edm_fields(), field, "EDMs")
+        field = self._lepton_field(session.edm_fields(), field, "EDMs")
         if idx is None:
             n = session.number_of_generations(field)
             return arrays.from_flat(
                 (n,), [self.calculate_edm(result, i, field) for i in range(n)])
         self._check_generation(session, field, idx)
-        return self._lepton_moment(result, "edm", field, idx,
-                                   lambda: session.calculate_edm(field, idx))
+        return self._single_observable(result, self._key("edm", field, [idx]),
+                                       lambda: session.calculate_edm(field, idx))
+
+    def calculate_br_l_to_l_gamma(self, result, i, j, field=None):
+        session = self._session(result)
+        field = self._lepton_field(session.br_l_to_l_gamma_fields(), field,
+                                   "BR(l -> l' gamma) (BrLToLGamma)")
+        self._check_lfv_generations(session, field, i, [j])
+        return self._single_observable(
+            result, self._key("br_l_to_l_gamma", field, [i, j]),
+            lambda: session.calculate_br_l_to_l_gamma(field, i, j))
+
+    def calculate_br_l_to_3l(self, result, i, j, k, field=None, contributions=None, loops=None):
+        session = self._session(result)
+        variant = self._variant(session.br_l_to_3l_variants(), field, contributions, loops,
+                                "BR(l -> 3l') (BrLTo3L)")
+        self._check_lfv_generations(session, variant.split(",")[0], i, [j, k])
+        return self._single_observable(
+            result, self._key("br_l_to_3l", variant, [i, j, k]),
+            lambda: session.calculate_br_l_to_3l(variant, i, j, k))
+
+    def calculate_l_to_l_conversion(self, result, i, j, nucleus, field=None, contributions=None,
+                                    loops=None):
+        session = self._session(result)
+        variant = self._variant(session.l_to_l_conversion_variants(), field, contributions,
+                                loops, "l -> l' conversion (LToLConversion)")
+        field = variant.split(",")[0]
+        self._check_generation(session, field, i)
+        self._check_generation(session, field, j)
+        if (i, j) != (1, 0):
+            raise InputError("the conversion is calculated for mu -> e only (i = 1, j = 0): "
+                             "the nuclear data are those of muonic atoms")
+        if nucleus not in ("Al", "Au", "Ti"):
+            raise InputError(f"unknown nucleus {nucleus!r} (Al, Au, Ti)")
+        return self._single_observable(
+            result, self._key("l_to_l_conversion", variant, [i, j], nucleus),
+            lambda: session.calculate_l_to_l_conversion(variant, i, j, nucleus))
 
     def calculate_decays(self, result):
         session = self._session(result)

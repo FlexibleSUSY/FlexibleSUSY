@@ -247,6 +247,66 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         with self.assertRaisesRegex(fs.InputError, "no a_l \\(AMM\\) of 'Fv'"):
             res.amm(0, field="Fv")
 
+    def assertClose(self, a, b, rel=1e-12):
+        self.assertLessEqual(abs(a - b), rel * abs(b), (a, b))
+
+    def test_lfv(self):
+        # the MSSM's model file has BR(mu -> e gamma), BR(mu -> 3e) and
+        # mu -> e conversion in Al (entries 26, 31, 41); slepton flavour
+        # mixing for non-zero values
+        ml2 = np.array(self.point.inputs["ml2Input"])
+        ml2[0, 1] = ml2[1, 0] = 300.0
+        ml2[1, 2] = ml2[2, 1] = 500.0
+        ml2[0, 2] = ml2[2, 0] = 200.0
+        point = self.model.updated(self.point, ml2Input=ml2)
+        everything = self.model.calculate(point).observables()
+        res = self.model.calculate(point)
+
+        br = res.br_l_to_l_gamma(1, 0)
+        self.assertClose(br, everything["Fe1_to_Fe0_VP"])
+        self.assertEqual(res.br_l_to_l_gamma(1, 0), br)                 # cached
+        tau = res.br_l_to_l_gamma(2, 1)                                # no entry
+        self.assertGreater(tau, 0)
+
+        mu3e = res.br_l_to_3l(1, 0, 0, coefficients=True)
+        ref = everything["Fe2to11bar1_All_1loop"]
+        self.assertEqual(list(mu3e), ["BR", *fs.result.LFV_COEFFICIENTS])
+        self.assertClose(mu3e["BR"], ref[0].real)
+        for m, name in enumerate(fs.result.LFV_COEFFICIENTS, 1):
+            self.assertClose(mu3e[name], ref[m])
+        self.assertEqual(res.br_l_to_3l(1, 0, 0), mu3e["BR"])
+        self.assertGreater(res.br_l_to_3l(2, 1, 0), 0)                # tau -> mu e e-bar
+
+        cr = res.l_to_l_conversion(1, 0, "Al")
+        self.assertClose(cr, everything["Fe2Fe1inAl_All_1loop"][0].real)
+        # photon dipole dominance: BR(mu -> 3e)/BR(mu -> e gamma) ~ 0.006,
+        # CR(mu -> e, Al)/BR(mu -> e gamma) ~ 0.0026
+        self.assertTrue(1e-12 < br < 1e-8, br)
+        self.assertTrue(0.003 < mu3e["BR"] / br < 0.015, mu3e["BR"] / br)
+        self.assertTrue(0.0015 < cr / br < 0.005, cr / br)
+        self.assertIn("V_LL", res.l_to_l_conversion(1, 0, "Au", coefficients=True))
+
+        # the entries of the model file are in the SLHA output, the rest NaN
+        low = res.blocks.block("FlexibleSUSYLowEnergy")
+        for entry, value in ((26, br), (31, mu3e["BR"]), (41, cr)):
+            self.assertLessEqual(abs(low.get(entry) - value), 1e-8 * abs(value), entry)
+        self.assertTrue(math.isnan(low.get(21)))                       # amm_Fe_1
+        # observables() keeps them
+        obs = res.observables()
+        self.assertEqual(obs["Fe1_to_Fe0_VP"], br)
+        self.assertEqual(obs["Fe2to11bar1_All_1loop"][0].real, mu3e["BR"])
+
+        with self.assertRaisesRegex(fs.InputError, "must be heavier"):
+            res.br_l_to_l_gamma(0, 1)
+        with self.assertRaisesRegex(fs.InputError, "must be heavier"):
+            res.br_l_to_3l(1, 1, 0)
+        with self.assertRaisesRegex(fs.InputError, "no BR\\(l -> 3l'\\).*field='Fe', contributions='All', loops=1"):
+            res.br_l_to_3l(1, 0, 0, loops=0)
+        with self.assertRaisesRegex(fs.InputError, "mu -> e only"):
+            res.l_to_l_conversion(2, 1, "Al")
+        with self.assertRaisesRegex(fs.InputError, "unknown nucleus 'Pb'"):
+            res.l_to_l_conversion(1, 0, "Pb")
+
     def test_amm_loop_library(self):
         res = self.model.calculate(self.point)
         with fs.using_loop_library("softsusy"):

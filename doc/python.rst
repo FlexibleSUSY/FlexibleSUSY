@@ -276,8 +276,10 @@ backend.
 * ``parameters``: the running model parameters with their scale,
   ``res.parameters.scale`` and ``res.parameters["g1"]``.
 * ``slha`` and ``blocks``: the SLHA output as text and parsed.
-* ``amm()``, ``edm()``, ``observables()``, ``decays()``, ``higgstools()``,
-  ``lilith()``: calculated on the first call and cached (see below).
+* ``amm()``, ``edm()``, ``br_l_to_l_gamma()``, ``br_l_to_3l()``,
+  ``l_to_l_conversion()``, ``observables()``, ``decays()``,
+  ``higgstools()``, ``lilith()``: calculated on the first call and cached
+  (see below).
 * ``to_dict()``: everything calculated so far as a JSON-serializable
   dictionary (complex numbers as ``[re, im]``).
 * ``release()``: frees the model kept in memory by the ``compiled``
@@ -335,6 +337,27 @@ or EDMs of several fields.  An invalid index or field raises
 ``fs.InputError``.  a_l is calculated at the mass of the lightest
 charged BSM particle, as in the observables; the model is run there once
 for all calls.
+
+The lepton flavour violating observables are calculated in the same way:
+
+.. code-block:: python
+
+    res.br_l_to_l_gamma(1, 0)             # BR(mu -> e gamma), as BrLToLGamma
+    res.br_l_to_l_gamma(2, 1)             # BR(tau -> mu gamma)
+    res.br_l_to_3l(1, 0, 0)               # BR(mu -> e e e-bar), as BrLTo3L
+    res.br_l_to_3l(2, 1, 0)               # BR(tau -> mu e e-bar)
+    res.l_to_l_conversion(1, 0, "Al")     # mu -> e conversion in Al (Au, Ti), as LToLConversion
+    res.br_l_to_3l(1, 0, 0, coefficients=True)   # {"BR": ..., "D_L": ..., "S_LL": ..., ...}
+
+The decaying lepton must be heavier than those in the final state (a
+smaller index).  The model file needs the observable for the lepton
+field, but not for these indices.  The contributions and loop order of
+``br_l_to_3l()`` and ``l_to_l_conversion()`` are those of the model file
+(``contributions=`` and ``loops=`` choose one if it has several).  The
+conversion is calculated with the nuclear data of muonic atoms, so only
+for mu -> e.  With ``coefficients=True`` they return the coefficients
+D_L, D_R, S_LL, ..., T_RR of the effective Lagrangian too (complex; for
+the conversion, those with up quarks), as written to the SLHA output.
 
 ``res.observables()`` calculates the observables that weren't calculated
 before for this result, with the current loop library, and returns all

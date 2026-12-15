@@ -23,6 +23,7 @@
 
 #include "@ModelName@_amm.hpp"
 #include "cxx_qft/@ModelName@_fields.hpp"
+@sessionObservablesHeaders@
 #include "@ModelName@_edm.hpp"
 #include "@ModelName@_info.hpp"
 #include "@ModelName@_input_parameters.hpp"
@@ -51,6 +52,7 @@
 #include <complex>
 #include <cstddef>
 #include <filesystem>
+#include <initializer_list>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -200,6 +202,31 @@ void @ModelName@_spectrum_impl<Solver_type>::calculate_model_observables(
    observables.calculated = calculated;
    add_problems(observables.problems, result.problems);
 }
+namespace {
+
+template <typename Array>
+std::vector<std::complex<double>> to_vector(const Array& a)
+{
+   return std::vector<std::complex<double>>(a.data(), a.data() + a.size());
+}
+
+template <typename Nucleus>
+Nucleus to_nucleus(const std::string& name)
+{
+   if (name == "Al") {
+      return Nucleus::Al;
+   }
+   if (name == "Au") {
+      return Nucleus::Au;
+   }
+   if (name == "Ti") {
+      return Nucleus::Ti;
+   }
+   throw SetupError("Unknown nucleus " + name + " (Al, Au, Ti).");
+}
+
+} // anonymous namespace
+
 /// the BSM model at the scale of the observables (the pole mass scale),
 /// as in calculate_observables()
 template <typename Solver_type>
@@ -215,18 +242,43 @@ const @ModelName@_mass_eigenstates& @ModelName@_spectrum_impl<Solver_type>::get_
    return *observables_model;
 }
 
-/// the BSM model at the a_l scale, as in calculate_observables()
+/// the BSM model at the a_l scale, as in calculate_observables();
+/// nullptr if the running there failed
+template <typename Solver_type>
+const @ModelName@_mass_eigenstates* @ModelName@_spectrum_impl<Solver_type>::find_amm_model()
+{
+   if (!amm_model && !amm_model_failed) {
+      auto model = get_observables_model();
+      if (@ModelName@_amm::run_to_amm_scale(model)) {
+         amm_model = std::move(model);
+      } else {
+         amm_model_failed = true;
+      }
+   }
+   return amm_model ? &*amm_model : nullptr;
+}
+
 template <typename Solver_type>
 const @ModelName@_mass_eigenstates& @ModelName@_spectrum_impl<Solver_type>::get_amm_model()
 {
-   if (!amm_model) {
-      auto model = get_observables_model();
-      if (!@ModelName@_amm::run_to_amm_scale(model)) {
-         throw std::runtime_error("The running to the scale of a_l failed.");
-      }
-      amm_model = std::move(model);
+   if (const auto* model = find_amm_model()) {
+      return *model;
    }
-   return *amm_model;
+   throw std::runtime_error("The running to the scale of a_l failed.");
+}
+
+/// the model of the lepton flavour violating observables and whether
+/// they must run it to M_SUSY themselves, as in calculate_observables():
+/// the model at the a_l scale, or if the running there failed, the one
+/// at the scale of the observables
+template <typename Solver_type>
+std::pair<const @ModelName@_mass_eigenstates*, bool>
+@ModelName@_spectrum_impl<Solver_type>::get_lfv_model()
+{
+   if (const auto* model = find_amm_model()) {
+      return {model, false};
+   }
+   return {&get_observables_model(), true};
 }
 
 template <typename Solver_type>
@@ -246,6 +298,35 @@ double @ModelName@_spectrum_impl<Solver_type>::calculate_edm(
 {
 @sessionCalculateEDM@
    throw SetupError("The model @ModelName@ has no EDM of " + field + " (EDM in the model file).");
+}
+template <typename Solver_type>
+double @ModelName@_spectrum_impl<Solver_type>::calculate_br_l_to_l_gamma(
+   const std::string& field, [[maybe_unused]] int i, [[maybe_unused]] int j,
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd,
+   [[maybe_unused]] const Physical_input& physical_input)
+{
+@sessionCalculateBrLToLGamma@
+   throw SetupError("The model @ModelName@ has no BR(l -> l' gamma) of " + field + ".");
+}
+
+template <typename Solver_type>
+std::vector<std::complex<double>> @ModelName@_spectrum_impl<Solver_type>::calculate_br_l_to_3l(
+   const std::string& variant, [[maybe_unused]] int i, [[maybe_unused]] int j,
+   [[maybe_unused]] int k, [[maybe_unused]] const softsusy::QedQcd& qedqcd)
+{
+@sessionCalculateBrLTo3L@
+   throw SetupError("The model @ModelName@ has no BR(l -> 3l') of " + variant + ".");
+}
+
+template <typename Solver_type>
+std::vector<std::complex<double>> @ModelName@_spectrum_impl<Solver_type>::calculate_l_to_l_conversion(
+   const std::string& variant, [[maybe_unused]] int i, [[maybe_unused]] int j,
+   [[maybe_unused]] const std::string& nucleus,
+   @LToLConversion_named_argument@
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd)
+{
+@sessionCalculateLToLConversion@
+   throw SetupError("The model @ModelName@ has no l -> l' conversion of " + variant + ".");
 }
 @calculateSpectrumDecaysFunction@
 @calculateSpectrumDecaysEffCFunction@
@@ -524,34 +605,102 @@ int @ModelName@_session::get_number_of_generations(const std::string& field)
    return @ModelName@_info::particle_multiplicities.at(std::distance(names.cbegin(), it));
 }
 
+std::vector<std::string> @ModelName@_session::get_br_l_to_l_gamma_fields()
+{
+   return {@sessionBrLToLGammaFields@};
+}
+
+std::vector<std::string> @ModelName@_session::get_br_l_to_3l_variants()
+{
+   return {@sessionBrLTo3LVariants@};
+}
+
+std::vector<std::string> @ModelName@_session::get_l_to_l_conversion_variants()
+{
+   return {@sessionLToLConversionVariants@};
+}
+
 namespace {
 
-/// checks the field and generation index of a_l or an EDM; returns
-/// the suffix of its entry in the observables (e.g. "Fe_1", or "Fe" for
-/// a field with one generation)
-std::string observable_suffix(const std::string& field, int idx,
-                              const std::vector<std::string>& fields, const char* what)
+/// observables of the model file by key (see observable_key()) and
+/// their names in get_observable_names() (without Re(...)/Im(...))
+const std::vector<std::pair<std::string, std::string>> observable_keys = {
+@sessionObservableKeys@};
+
+/// key of an observable: its kind, field or variant, and 0-based
+/// indices, separated by spaces (e.g. "amm Fe 1",
+/// "br_l_to_3l Fe,All,1 1 0 0", "l_to_l_conversion Fe,All,1 1 0 Al")
+std::string observable_key(const std::string& kind, const std::string& variant,
+                           std::initializer_list<int> indices, const std::string& extra = "")
 {
-   if (std::find(fields.cbegin(), fields.cend(), field) == fields.cend()) {
-      throw SetupError("The model @ModelName@ has no " + std::string(what) + " of " + field +
-                       " in its model file.");
+   std::string key = kind + " " + variant;
+   for (const int i : indices) {
+      key += " " + std::to_string(i);
    }
+   return extra.empty() ? key : key + " " + extra;
+}
+
+void check_choice(const std::string& choice, const std::vector<std::string>& choices,
+                  const std::string& what)
+{
+   if (std::find(choices.cbegin(), choices.cend(), choice) == choices.cend()) {
+      std::string available;
+      for (const auto& c : choices) {
+         available += (available.empty() ? "" : ", ") + c;
+      }
+      throw SetupError("The model @ModelName@ has no " + what + " of " + choice +
+                       " in its model file (" + (available.empty() ? "none" : available) + ").");
+   }
+}
+
+void check_generation(const std::string& field, int idx)
+{
    const int n = @ModelName@_session::get_number_of_generations(field);
    if (idx < 0 || idx >= n) {
       throw SetupError("Invalid generation index " + std::to_string(idx) + " of " + field +
                        " (0, ..., " + std::to_string(n - 1) + ").");
    }
-   return n == 1 ? field : field + "_" + std::to_string(idx);
+}
+
+/// lepton field of a variant "field,contributions,loops"
+std::string field_of_variant(const std::string& variant)
+{
+   return variant.substr(0, variant.find(','));
+}
+
+/// checks the generations of a lepton flavour violating decay l_i -> l_j ...:
+/// the decaying lepton must be heavier (mass eigenstates are ordered by mass)
+void check_lfv_generations(const std::string& field, int i, std::initializer_list<int> out)
+{
+   check_generation(field, i);
+   for (const int j : out) {
+      check_generation(field, j);
+      if (j >= i) {
+         throw SetupError("The decaying lepton " + field + "(" + std::to_string(i) +
+                          ") must be heavier than the leptons in the final state (generation "
+                          "indices below " + std::to_string(i) + ").");
+      }
+   }
 }
 
 } // anonymous namespace
 
-/// stores a value in the entry of the observables with the given name,
-/// if there is one, for the SLHA output
-void @ModelName@_session::store_observable(const std::string& name, double value)
+std::string @ModelName@_session::get_observable_name_of(const std::string& key)
+{
+   for (const auto& [k, name] : observable_keys) {
+      if (k == key) {
+         return name;
+      }
+   }
+   return {};
+}
+
+/// stores a value in the entry of the observables with the given name
+/// (as in get_observable_names()), if there is one, for the SLHA output
+void @ModelName@_session::store_observable_entry(const std::string& entry, double value)
 {
    const auto names = get_observable_names();
-   const auto it = std::find(names.cbegin(), names.cend(), name);
+   const auto it = std::find(names.cbegin(), names.cend(), entry);
    if (it == names.cend()) {
       return;
    }
@@ -562,22 +711,88 @@ void @ModelName@_session::store_observable(const std::string& name, double value
    observables_calculated = true;
 }
 
+/// stores a value in the observable with the key, if there is one
+void @ModelName@_session::store_observable(const std::string& key, double value)
+{
+   const auto name = get_observable_name_of(key);
+   if (!name.empty()) {
+      store_observable_entry(name, value);
+   }
+}
+
+/// stores the complex array in the observable with the key, if there is one
+void @ModelName@_session::store_observable(const std::string& key,
+                                           const std::vector<std::complex<double>>& values)
+{
+   const auto name = get_observable_name_of(key);
+   if (name.empty()) {
+      return;
+   }
+   for (std::size_t m = 0; m < values.size(); m++) {
+      const auto element = name + "(" + std::to_string(m) + ")";
+      store_observable_entry("Re(" + element + ")", values[m].real());
+      store_observable_entry("Im(" + element + ")", values[m].imag());
+   }
+}
+
 double @ModelName@_session::calculate_amm(const std::string& field, int idx, bool uncertainty)
 {
    check_spectrum();
-   const auto suffix = observable_suffix(field, idx, get_amm_fields(), "a_l (AMM)");
+   check_choice(field, get_amm_fields(), "a_l (AMM)");
+   check_generation(field, idx);
    const double value = data->calculate_amm(field, idx, uncertainty);
-   store_observable((uncertainty ? "amm_uncertainty_" : "amm_") + suffix, value);
+   store_observable(observable_key(uncertainty ? "amm_uncertainty" : "amm", field, {idx}), value);
    return value;
 }
 
 double @ModelName@_session::calculate_edm(const std::string& field, int idx)
 {
    check_spectrum();
-   const auto suffix = observable_suffix(field, idx, get_edm_fields(), "EDM");
+   check_choice(field, get_edm_fields(), "EDM");
+   check_generation(field, idx);
    const double value = data->calculate_edm(field, idx);
-   store_observable("edm_" + suffix, value);
+   store_observable(observable_key("edm", field, {idx}), value);
    return value;
+}
+
+double @ModelName@_session::calculate_br_l_to_l_gamma(const std::string& field, int i, int j)
+{
+   check_spectrum();
+   check_choice(field, get_br_l_to_l_gamma_fields(), "BR(l -> l' gamma) (BrLToLGamma)");
+   check_lfv_generations(field, i, {j});
+   const double value = data->calculate_br_l_to_l_gamma(field, i, j);
+   store_observable(observable_key("br_l_to_l_gamma", field, {i, j}), value);
+   return value;
+}
+
+std::vector<std::complex<double>> @ModelName@_session::calculate_br_l_to_3l(
+   const std::string& variant, int i, int j, int k)
+{
+   check_spectrum();
+   check_choice(variant, get_br_l_to_3l_variants(), "BR(l -> 3l') (BrLTo3L)");
+   check_lfv_generations(field_of_variant(variant), i, {j, k});
+   auto values = data->calculate_br_l_to_3l(variant, i, j, k);
+   store_observable(observable_key("br_l_to_3l", variant, {i, j, k}), values);
+   return values;
+}
+
+std::vector<std::complex<double>> @ModelName@_session::calculate_l_to_l_conversion(
+   const std::string& variant, int i, int j, const std::string& nucleus)
+{
+   check_spectrum();
+   check_choice(variant, get_l_to_l_conversion_variants(), "l -> l' conversion (LToLConversion)");
+   check_choice(nucleus, {"Al", "Au", "Ti"}, "nucleus");
+   const auto field = field_of_variant(variant);
+   check_generation(field, i);
+   check_generation(field, j);
+   // the overlap integrals and capture rates are those of muonic atoms
+   if (i != 1 || j != 0) {
+      throw SetupError("The l -> l' conversion is calculated for mu -> e only "
+                       "(generation indices 1 and 0).");
+   }
+   auto values = data->calculate_l_to_l_conversion(variant, i, j, nucleus);
+   store_observable(observable_key("l_to_l_conversion", variant, {i, j}, nucleus), values);
+   return values;
 }
 
 bool @ModelName@_session::has_decays()

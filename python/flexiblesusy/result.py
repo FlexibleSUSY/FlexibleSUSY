@@ -145,6 +145,18 @@ def observable_entries(entries: List[str]) -> Dict[str, List[int]]:
     return result
 
 
+LFV_COEFFICIENTS = ("D_L", "D_R", "S_LL", "S_LR", "S_RL", "S_RR",
+                    "V_LL", "V_LR", "V_RL", "V_RR", "T_LL", "T_RR")
+
+
+def _lfv_result(values: List[complex], rate: str, coefficients: bool) -> Any:
+    """The rate (element 0) of BrLTo3L or LToLConversion, or a dict with it
+    and the coefficients (elements 1, ..., 12)."""
+    if not coefficients:
+        return complex(values[0]).real
+    return {rate: complex(values[0]).real, **dict(zip(LFV_COEFFICIENTS, values[1:]))}
+
+
 class Observables:
     """Observables by name, as in <M>_observables of the generated code.
 
@@ -239,8 +251,8 @@ class Result:
     # all observables calculated so far, and the loop library of each
     _observables: Optional[Observables] = field(default=None, repr=False)
     _observable_libraries: Dict[str, LoopLibrary] = field(default_factory=dict, repr=False)
-    # values of amm() and edm(), by (kind, field, idx)
-    _lepton_moments: Dict[Tuple[str, str, int], float] = field(default_factory=dict, repr=False)
+    # values of amm(), edm(), br_l_to_l_gamma(), ... by key ("amm Fe 1")
+    _single_observables: Dict[str, Any] = field(default_factory=dict, repr=False)
     _higgstools: Dict[Tuple[str, str], HiggsToolsResult] = field(default_factory=dict, repr=False)
     _lilith: Dict[str, Optional[SignalResult]] = field(default_factory=dict, repr=False)
     _backend: Any = field(default=None, repr=False, compare=False)
@@ -296,6 +308,42 @@ class Result:
         the model file; idx = None: all generations, as an array.  Otherwise
         as amm()."""
         return self._backend.calculate_edm(self, idx, field)
+
+    def br_l_to_l_gamma(self, i: int, j: int, field: Optional[str] = None) -> float:
+        """BR(l_i -> l_j gamma), as BrLToLGamma in the model file; indices
+        0-based as in amm() (br_l_to_l_gamma(1, 0) is BR(mu -> e gamma)),
+        i > j.  Works for every pair of generations of a lepton field with
+        BrLToLGamma in the model file; otherwise as amm()."""
+        return self._backend.calculate_br_l_to_l_gamma(self, i, j, field)
+
+    def br_l_to_3l(self, i: int, j: int, k: int, field: Optional[str] = None,
+                   contributions: Optional[str] = None, loops: Optional[int] = None,
+                   coefficients: bool = False) -> Any:
+        """BR(l_i -> l_j l_k bar l_k), as BrLTo3L in the model file:
+        br_l_to_3l(1, 0, 0) is BR(mu -> e e e-bar), br_l_to_3l(2, 1, 0)
+        BR(tau -> mu e e-bar); i > j, k.
+
+        The contributions ("All", "NoScalars", ...) and loop order (0, 1) are
+        those of the model file; field, contributions and loops are needed
+        only if it has several.  With coefficients=True: a dict with "BR"
+        and the complex coefficients D_L, D_R, S_LL, S_LR, S_RL, S_RR, V_LL,
+        V_LR, V_RL, V_RR, T_LL, T_RR (as in the SLHA output).  Otherwise as
+        amm()."""
+        values = self._backend.calculate_br_l_to_3l(self, i, j, k, field, contributions, loops)
+        return _lfv_result(values, "BR", coefficients)
+
+    def l_to_l_conversion(self, i: int, j: int, nucleus: str, field: Optional[str] = None,
+                          contributions: Optional[str] = None, loops: Optional[int] = None,
+                          coefficients: bool = False) -> Any:
+        """mu -> e conversion rate in the nucleus ("Al", "Au" or "Ti")
+        relative to the muon capture rate, as LToLConversion in the model
+        file: l_to_l_conversion(1, 0, "Al").  The nuclear data are those of
+        muonic atoms, so i = 1 and j = 0 only.  With coefficients=True: a
+        dict with "CR" and the coefficients with up quarks (as
+        br_l_to_3l()).  Otherwise as br_l_to_3l()."""
+        values = self._backend.calculate_l_to_l_conversion(self, i, j, nucleus, field,
+                                                           contributions, loops)
+        return _lfv_result(values, "CR", coefficients)
 
     def higgstools(self, higgsbounds_dataset: Optional[str] = None,
                    higgssignals_dataset: Optional[str] = None) -> HiggsToolsResult:

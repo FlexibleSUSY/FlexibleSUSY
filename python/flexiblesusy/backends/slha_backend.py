@@ -143,6 +143,15 @@ class SLHABackend(Backend):
     def calculate_edm(self, result, idx=None, field=None):
         return self.calculate_observables(result)
 
+    def calculate_br_l_to_l_gamma(self, result, *args, **kwargs):
+        return self.calculate_observables(result)
+
+    def calculate_br_l_to_3l(self, result, *args, **kwargs):
+        return self.calculate_observables(result)
+
+    def calculate_l_to_l_conversion(self, result, *args, **kwargs):
+        return self.calculate_observables(result)
+
     def _check_same_run(self, result, flag, what, given, used):
         point = result._state
         if point is None or not getattr(point.decay_settings, flag):

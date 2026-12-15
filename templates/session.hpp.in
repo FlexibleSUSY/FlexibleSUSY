@@ -19,6 +19,7 @@
 #ifndef @ModelName@_SESSION_H
 #define @ModelName@_SESSION_H
 
+#include <complex>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -125,6 +126,30 @@ public:
    /// the observables (stored there in the same way)
    double calculate_edm(const std::string& field, int idx);
 
+   /// lepton fields with BR(l -> l' gamma) (BrLToLGamma in the model file)
+   static std::vector<std::string> get_br_l_to_l_gamma_fields();
+   /// variants "field,contributions,loops" of BrLTo3L and LToLConversion
+   /// in the model file (e.g. "Fe,All,1")
+   static std::vector<std::string> get_br_l_to_3l_variants();
+   static std::vector<std::string> get_l_to_l_conversion_variants();
+   /// BR(l_i -> l_j gamma), generation indices 0-based as in
+   /// calculate_amm(), i > j; for every pair, also those without an entry
+   /// in the model file (an entry is set as in calculate_amm())
+   double calculate_br_l_to_l_gamma(const std::string& field, int i, int j);
+   /// BR(l_i -> l_j l_k bar l_k) (element 0) and the coefficients D_L,
+   /// D_R, S_LL, S_LR, S_RL, S_RR, V_LL, V_LR, V_RL, V_RR, T_LL, T_RR of
+   /// the variant; i > j, k
+   std::vector<std::complex<double>> calculate_br_l_to_3l(const std::string& variant, int i, int j, int k);
+   /// mu -> e conversion rate (i = 1, j = 0) in the nucleus ("Al", "Au",
+   /// "Ti") relative to the capture rate (element 0), and the
+   /// coefficients (as calculate_br_l_to_3l(), with up quarks)
+   std::vector<std::complex<double>> calculate_l_to_l_conversion(const std::string& variant, int i, int j,
+                                                                 const std::string& nucleus);
+   /// name of the observable of the model file with a key (as built by
+   /// calculate_amm() etc.: "amm Fe 1", "br_l_to_3l Fe,All,1 1 0 0", ...)
+   /// in get_observable_names(); empty if there is none
+   static std::string get_observable_name_of(const std::string& key);
+
    /// whether the model was generated with decays
    static bool has_decays();
    /// calculates the decays from the calculated spectrum; returns true
@@ -198,7 +223,9 @@ private:
    int decays_loop_library{-1};
 
    void check_spectrum() const;
-   void store_observable(const std::string& name, double value);
+   void store_observable_entry(const std::string& entry, double value);
+   void store_observable(const std::string& key, double value);
+   void store_observable(const std::string& key, const std::vector<std::complex<double>>& values);
    bool recalculate_spectrum_with_all_pole_masses();
    void check_normalized_effc() const;
 };

@@ -38,6 +38,7 @@
 #include "decays/flexibledecay_settings.hpp"
 #include "decays/experimental_constraints.hpp"
 
+#include <complex>
 #include <memory>
 #include <optional>
 #include <string>
@@ -79,6 +80,19 @@ public:
                                 const softsusy::QedQcd&, const Spectrum_generator_settings&) = 0;
    /// EDM of the field (as EDM in the model file) of generation idx (0-based)
    virtual double calculate_edm(const std::string& field, int idx, const softsusy::QedQcd&) = 0;
+   /// BR(l_i -> l_j gamma) of the lepton field (BrLToLGamma in the model file)
+   virtual double calculate_br_l_to_l_gamma(const std::string& field, int i, int j,
+                                            const softsusy::QedQcd&, const Physical_input&) = 0;
+   /// BR(l_i -> l_j l_k bar l_k) and its coefficients (13 entries, as
+   /// BrLTo3L) of a variant "field,contributions,loops" of the model file
+   virtual std::vector<std::complex<double>> calculate_br_l_to_3l(
+      const std::string& variant, int i, int j, int k, const softsusy::QedQcd&) = 0;
+   /// l_i -> l_j conversion rate in a nucleus and its coefficients (13
+   /// entries, as LToLConversion) of a variant of the model file
+   virtual std::vector<std::complex<double>> calculate_l_to_l_conversion(
+      const std::string& variant, int i, int j, const std::string& nucleus,
+      @LToLConversion_named_argument@
+      const softsusy::QedQcd&) = 0;
 @calculateDecaysVirtualFunc@
 @calculateDecaysEffCVirtualFunc@
    virtual void calculate_unitarity() = 0;
@@ -115,6 +129,14 @@ public:
    virtual double calculate_amm(const std::string& field, int idx, bool uncertainty,
                                 const softsusy::QedQcd&, const Spectrum_generator_settings&) override;
    virtual double calculate_edm(const std::string& field, int idx, const softsusy::QedQcd&) override;
+   virtual double calculate_br_l_to_l_gamma(const std::string& field, int i, int j,
+                                            const softsusy::QedQcd&, const Physical_input&) override;
+   virtual std::vector<std::complex<double>> calculate_br_l_to_3l(
+      const std::string& variant, int i, int j, int k, const softsusy::QedQcd&) override;
+   virtual std::vector<std::complex<double>> calculate_l_to_l_conversion(
+      const std::string& variant, int i, int j, const std::string& nucleus,
+      @LToLConversion_named_argument@
+      const softsusy::QedQcd&) override;
 @calculateSpectrumDecaysPrototype@
 @calculateSpectrumDecaysEffCPrototype@
    virtual void calculate_unitarity() override;
@@ -135,10 +157,13 @@ private:
    // and calculate_edm()
    std::optional<@ModelName@_mass_eigenstates> observables_model {};
    std::optional<@ModelName@_mass_eigenstates> amm_model {};
+   bool amm_model_failed {false};            ///< the running to the a_l scale failed
 @decaysData@
 
    const @ModelName@_mass_eigenstates& get_observables_model();
+   const @ModelName@_mass_eigenstates* find_amm_model();
    const @ModelName@_mass_eigenstates& get_amm_model();
+   std::pair<const @ModelName@_mass_eigenstates*, bool> get_lfv_model();
 };
 
 class Model_data {
@@ -188,6 +213,21 @@ public:
    double calculate_edm(const std::string& field, int idx) {
       check_spectrum_pointer();
       return spectrum->calculate_edm(field, idx, qedqcd);
+   }
+   double calculate_br_l_to_l_gamma(const std::string& field, int i, int j) {
+      check_spectrum_pointer();
+      return spectrum->calculate_br_l_to_l_gamma(field, i, j, qedqcd, physical_input);
+   }
+   std::vector<std::complex<double>> calculate_br_l_to_3l(const std::string& variant, int i, int j, int k) {
+      check_spectrum_pointer();
+      return spectrum->calculate_br_l_to_3l(variant, i, j, k, qedqcd);
+   }
+   std::vector<std::complex<double>> calculate_l_to_l_conversion(
+      const std::string& variant, int i, int j, const std::string& nucleus) {
+      check_spectrum_pointer();
+      return spectrum->calculate_l_to_l_conversion(variant, i, j, nucleus,
+                                                   @LToLConversion_class_name@
+                                                   qedqcd);
    }
    /// sets one entry of the observables and marks it as calculated
    void set_observable(int entry, double value);
