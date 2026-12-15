@@ -33,7 +33,6 @@
 #include "lowe.h"
 #include "physical_input.hpp"
 
-#include <cstddef>
 #include <exception>
 #include <limits>
 
@@ -84,38 +83,20 @@ namespace flexiblesusy {
 
 namespace {
 
-/// whether any of the entries [offset, offset + count) is selected
-[[maybe_unused]] bool is_selected(const @ModelName@_observables::Selection& selection,
-                 std::size_t offset, std::size_t count)
-{
-   for (std::size_t i = offset; i < offset + count; i++) {
-      if (selection.test(i)) {
-         return true;
-      }
-   }
-   return false;
-}
-
 /**
  * Calculates one observable, the entries [offset, offset + count) of
- * the observables, with calculate() if it is selected.  An exception
- * is flagged as a problem and leaves its entries uncalculated, without
- * stopping the calculation of the other observables.
+ * the observables, with calculate().  An exception is flagged as a
+ * problem and sets its entries to NaN, without stopping the calculation
+ * of the other observables.
  */
 template <typename Calculate>
 void calculate_observable(@ModelName@_observables& observables,
-                          const @ModelName@_observables::Selection& selection,
-                          std::size_t offset, std::size_t count,
+                          Eigen::Index offset, Eigen::Index count,
                           Calculate&& calculate)
 {
-   if (!is_selected(selection, offset, count)) {
-      return;
-   }
    try {
       calculate();
-      for (std::size_t i = offset; i < offset + count; i++) {
-         observables.calculated.set(i);
-      }
+      return;
    } catch (const RGIntegrationError& e) {
       observables.problems.general.flag_failed_rg_integration(
          e.get_reason_string(), e.get_scale());
@@ -126,6 +107,9 @@ void calculate_observable(@ModelName@_observables& observables,
    } catch (const std::exception& e) {
       observables.problems.general.flag_thrown(e.what());
    }
+   Eigen::ArrayXd values = observables.get();
+   values.segment(offset, count) = std::numeric_limits<double>::quiet_NaN();
+   observables.set(values);
 }
 
 } // anonymous namespace
@@ -152,7 +136,6 @@ std::vector<std::string> @ModelName@_observables::get_names()
 void @ModelName@_observables::clear()
 {
 @clearObservables@
-   calculated.reset();
 }
 
 void @ModelName@_observables::set(const Eigen::ArrayXd& vec)
@@ -165,8 +148,7 @@ void @ModelName@_observables::set(const Eigen::ArrayXd& vec)
                                               @LToLConversion_named_argument@
                                               const Physical_input& physical_input,
                                               const Spectrum_generator_settings& settings,
-                                              double scale,
-                                              const @ModelName@_observables::Selection& selection)
+                                              double scale)
 {
    auto model_at_scale = model;
 
@@ -197,16 +179,14 @@ void @ModelName@_observables::set(const Eigen::ArrayXd& vec)
                                 qedqcd,
                                 @LToLConversion_class_name@
                                 physical_input,
-                                settings,
-                                selection);
+                                settings);
 }
 
 @ModelName@_observables calculate_observables(const @ModelName@_mass_eigenstates& model,
                                               const softsusy::QedQcd& qedqcd,
                                               @LToLConversion_named_argument@
                                               const Physical_input& physical_input,
-                                              const Spectrum_generator_settings& settings,
-                                              const @ModelName@_observables::Selection& selection)
+                                              const Spectrum_generator_settings& settings)
 {
    @ModelName@_observables observables;
 

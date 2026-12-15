@@ -339,32 +339,21 @@ FillInterfaceData[obs_List] :=
            filled
           ];
 
-(* the C++ condition that one of the observables obs, the entries
-   ranges[[i]] = {offset, count} of the observables, is selected *)
-SelectedCondition[obs_List, ranges_List, pattern_] :=
-    Utils`StringJoinWithSeparator[
-        ("is_selected(selection, " <> ToString[#[[1]]] <> ", " <> ToString[#[[2]]] <> ")")& /@
-            Pick[ranges, MatchQ[#, pattern]& /@ obs],
-        " || "];
-
 (* runs the model once to the mass of the lightest charged BSM particle,
    the scale of the a_l and of the LFV observables, and shares it among
-   them; only if one of them is selected *)
-RunToAMMScale[obs_List, ranges_List] :=
-    Module[{amm, lfv, model = FlexibleSUSY`FSModelName <> "_mass_eigenstates", code = "",
-            ammPattern = FlexibleSUSYObservable`AMM[_] | FlexibleSUSYObservable`AMMUncertainty[_],
-            lfvPattern = FlexibleSUSYObservable`BrLToLGamma[__] |
-                         FlexibleSUSYObservable`BrLTo3L[__] |
-                         FlexibleSUSYObservable`LToLConversion[__]},
-           amm = MemberQ[obs, ammPattern];
-           lfv = MemberQ[obs, lfvPattern];
+   them *)
+RunToAMMScale[obs_List] :=
+    Module[{amm, lfv, model = FlexibleSUSY`FSModelName <> "_mass_eigenstates", code = ""},
+           amm = MemberQ[obs, FlexibleSUSYObservable`AMM[_] | FlexibleSUSYObservable`AMMUncertainty[_]];
+           lfv = MemberQ[obs, FlexibleSUSYObservable`BrLToLGamma[__] |
+                              FlexibleSUSYObservable`BrLTo3L[__] |
+                              FlexibleSUSYObservable`LToLConversion[__]];
            If[amm || lfv,
               code = "// model at the mass of the lightest charged BSM particle, shared by\n" <>
-                     "// the a_l and the LFV observables (if one of them is selected)\n" <>
+                     "// the a_l and the LFV observables\n" <>
                      model <> " amm_model(MODEL);\n" <>
-                     "const bool amm_model_is_valid = (" <>
-                     SelectedCondition[obs, ranges, ammPattern | lfvPattern] <> ") && " <>
-                     FlexibleSUSY`FSModelName <> "_amm::run_to_amm_scale(amm_model);\n";
+                     "const bool amm_model_is_valid = " <> FlexibleSUSY`FSModelName <>
+                     "_amm::run_to_amm_scale(amm_model);\n";
              ];
            If[lfv,
               code = code <>
@@ -384,17 +373,18 @@ ObservableRanges[observables_List] :=
            Transpose[{Most[FoldList[Plus, 0, counts]], counts}]
           ];
 
-(* each observable is calculated if it is selected, with its own
-   exception handling (calculate_observable in observables.cpp.in) *)
+(* each observable is calculated with its own exception handling
+   (calculate_observable in observables.cpp.in), which sets its entries
+   to NaN if it fails *)
 CalculateObservables[something_, structName_String] :=
     Module[{observables, ranges},
            observables = Cases[something, a_?IsObservable :> a, {0, Infinity}];
            ranges = ObservableRanges[observables];
            FillInterfaceData[observables] <> "\n" <>
-           RunToAMMScale[observables, ranges] <>
+           RunToAMMScale[observables] <>
            Utils`StringJoinWithSeparator[
                MapThread[
-                   "calculate_observable(" <> structName <> ", selection, " <>
+                   "calculate_observable(" <> structName <> ", " <>
                    ToString[#2[[1]]] <> ", " <> ToString[#2[[2]]] <> ", [&] {\n" <>
                    TextFormatting`IndentText[CalculateObservable[#1, structName]] <> "\n});"&,
                    {observables, ranges}],
