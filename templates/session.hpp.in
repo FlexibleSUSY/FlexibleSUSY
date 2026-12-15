@@ -111,8 +111,10 @@ public:
 
    /// whether the model was generated with decays
    static bool has_decays();
-   /// calculates the decays from the calculated spectrum
-   void calculate_decays();
+   /// calculates the decays from the calculated spectrum; returns true
+   /// if the spectrum had to be calculated again, with SM and BSM pole
+   /// masses (FlexibleSUSY[3] = [23] = 1), which the decays need
+   bool calculate_decays();
    bool have_decays() const;
    std::vector<std::string> get_decay_problem_strings() const;
    std::vector<std::string> get_decay_warning_strings() const;
@@ -180,6 +182,7 @@ private:
    int decays_loop_library{-1};
 
    void check_spectrum() const;
+   bool recalculate_spectrum_with_all_pole_masses();
    void check_normalized_effc() const;
 };
 

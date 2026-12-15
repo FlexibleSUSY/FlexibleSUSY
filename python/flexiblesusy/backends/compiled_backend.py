@@ -29,6 +29,7 @@ import dataclasses
 import importlib.machinery
 import importlib.util
 import sys
+import warnings
 from pathlib import Path
 from typing import Optional
 
@@ -182,13 +183,29 @@ class CompiledBackend(Backend):
         session = self._session(result)
         self._use_loop_library()
         try:
-            session.calculate_decays()
+            recalculated = session.calculate_decays()
             particle_decays = session.decays()
         except RuntimeError as e:
             raise BackendError(f"calculation of decays failed: {e}") from None
+        if recalculated:
+            warnings.warn(
+                "the decays need SM and BSM pole masses, which this spectrum was calculated "
+                "without (Settings.calculate_sm_masses/calculate_bsm_masses): the spectrum "
+                "was calculated again with them, and the result updated", RuntimeWarning,
+                stacklevel=3)
+            self._update_spectrum(result, session)
         return result_module.decays_from_values(
             particle_decays, session.decay_problems(), session.decay_warnings(),
             loop_library=self._library_of(session.decays_loop_library()))
+
+    def _update_spectrum(self, result, session):
+        """Replaces the spectrum of result by that of the session."""
+        new = result_module.from_values(
+            session.spectrum(), session.problems(), session.warnings(), self.model.metadata,
+            loop_library=self._library_of(session.spectrum_loop_library()))
+        for name in ("problems", "warnings", "pole_masses", "mixings", "parameters",
+                     "loop_library"):
+            setattr(result, name, getattr(new, name))
 
     def slha_output(self, result):
         """SLHA output of everything calculated so far for this result."""

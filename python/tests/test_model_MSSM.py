@@ -30,6 +30,8 @@ import sys
 import tempfile
 import time
 import unittest
+
+import numpy as np
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -270,13 +272,45 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
             for c, c_ref in zip(mine.channels, d.channels):
                 self.assertAlmostEqual(c.br, c_ref.br, delta=1e-8 * c_ref.br, msg=(d.particle, c.pdg))
 
-    def test_decays_need_sm_masses(self):
+    def test_decays_recalculate_spectrum_without_sm_masses(self):
         point = self.model.updated(
             self.point,
             settings=dataclasses.replace(self.point.settings, calculate_sm_masses=False),
             decay_settings=fs.DecaySettings(calculate_decays=False))
-        with self.assertRaisesRegex(fs.BackendError, "SM and BSM pole masses"):
-            self.model.calculate(point).decays()
+        # spectrum without SM pole masses, with softsusy; an observable
+        with fs.using_loop_library("softsusy"):
+            res = self.model.calculate(point)
+            amu = res.observables("amm_Fe_1")["amm_Fe_1"]
+        self.assertTrue(res.ok, res.problems)
+        self.assertNotIn("Fu", res.pole_masses)                      # no SM pole masses
+        chi = np.array(res.pole_masses["Chi"])
+        yu = np.array(res.parameters["Yu"])
+
+        # the decays (with Collier, set by the class) calculate the
+        # spectrum again with SM masses, with a warning
+        with self.assertWarnsRegex(RuntimeWarning, "calculated again"):
+            dec = res.decays()
+        self.assertEqual(dec.loop_library, fs.LoopLibrary.COLLIER)
+        self.assertEqual(res.loop_library, fs.LoopLibrary.SOFTSUSY)
+        self.assertGreater(res.pole_masses["Fu"][2], 170)
+        # the same running parameters and BSM masses
+        np.testing.assert_array_equal(np.array(res.parameters["Yu"]), yu)
+        np.testing.assert_allclose(np.array(res.pole_masses["Chi"]), chi, rtol=1e-14)
+        # the observable is kept (also in the SLHA output)
+        self.assertEqual(res.observables("amm_Fe_1")["amm_Fe_1"], amu)
+        low = res.blocks.block("FlexibleSUSYLowEnergy")
+        self.assertAlmostEqual(low.get(21), amu, delta=1e-8 * abs(amu))
+        # the loop-induced decays are there (Collier)
+        final = {tuple(sorted(c.pdg)) for c in dec.by_pdg(25).channels}
+        self.assertIn((22, 22), final)
+
+        # the same decays as with SM masses from the start (spectrum with softsusy)
+        with fs.using_loop_library("softsusy"):
+            ref_res = self.model.calculate(self.model.updated(
+                point, settings=dataclasses.replace(point.settings, calculate_sm_masses=True)))
+        ref = ref_res.decays()
+        for key in (("hh", 0), ("Ah", 1), ("Hpm", 1)):
+            self.assertAlmostEqual(dec[key].width, ref[key].width, delta=1e-12 * ref[key].width)
 
     def test_decays_without_loop_library(self):
         # as run_MSSM.x since #937: without Collier or LoopTools only the

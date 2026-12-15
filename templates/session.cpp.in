@@ -243,6 +243,16 @@ void Model_data::calculate_spectrum()
 
 /******************************************************************/
 
+void Model_data::recalculate_spectrum_keeping_observables()
+{
+   check_spectrum_pointer();
+   const auto observables = spectrum->get_observables();
+   calculate_spectrum();
+   spectrum->set_observables(observables);
+}
+
+/******************************************************************/
+
 void Model_data::calculate_model_observables(
    const @ModelName@_observables::Selection& selection)
 {
@@ -432,19 +442,14 @@ bool @ModelName@_session::has_decays()
    return @sessionHasDecays@;
 }
 
-void @ModelName@_session::calculate_decays()
+bool @ModelName@_session::calculate_decays()
 {
    check_spectrum();
    if (!has_decays()) {
       throw SetupError("The model @ModelName@ was generated without decays "
                        "(FSCalculateDecays = False).");
    }
-   const auto& settings = data->get_settings();
-   if (!settings.get(Spectrum_generator_settings::calculate_sm_masses) ||
-       !settings.get(Spectrum_generator_settings::calculate_bsm_masses)) {
-      throw SetupError("Decays need SM and BSM pole masses: set FlexibleSUSY[3] = "
-                       "FlexibleSUSY[23] = 1 before calculating the spectrum.");
-   }
+   const bool recalculate = recalculate_spectrum_with_all_pole_masses();
    auto flexibledecay_settings = data->get_fd_settings();
    flexibledecay_settings.set(FlexibleDecay_settings::calculate_decays, 1.0);
    // as run_@ModelName@.x: without COLLIER or LoopTools the loop-induced
@@ -459,6 +464,37 @@ void @ModelName@_session::calculate_decays()
    @sessionCalculateDecays@
    decays_calculated = true;
    decays_loop_library = get_loop_library();
+   return recalculate;
+}
+
+/**
+ * The decays need SM and BSM pole masses.  If the spectrum was
+ * calculated without them (FlexibleSUSY[3] or [23] = 0), it is
+ * calculated again with them, as FS@ModelName@CalculateDecays does.
+ * The running parameters don't depend on these flags (only the pole
+ * masses at the end of the calculation do), so the observables
+ * calculated before are kept.  The spectrum is calculated with its
+ * loop library (FlexibleSUSY[31] of the settings); the current one is
+ * restored afterwards for the decays.
+ *
+ * @return whether the spectrum was calculated again
+ */
+bool @ModelName@_session::recalculate_spectrum_with_all_pole_masses()
+{
+   auto settings = data->get_settings();
+   if (settings.get(Spectrum_generator_settings::calculate_sm_masses) &&
+       settings.get(Spectrum_generator_settings::calculate_bsm_masses)) {
+      return false;
+   }
+   settings.set(Spectrum_generator_settings::calculate_sm_masses, 1.0);
+   settings.set(Spectrum_generator_settings::calculate_bsm_masses, 1.0);
+   data->set_settings(settings);
+   const int library = get_loop_library();
+   data->recalculate_spectrum_keeping_observables();
+   if (library >= 0) {
+      Loop_library::set(library);
+   }
+   return true;
 }
 
 bool @ModelName@_session::have_decays() const

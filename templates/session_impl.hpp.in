@@ -58,6 +58,7 @@ public:
    virtual void fill_slha_io(@ModelName@_slha_io&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) const = 0;
    virtual double get_model_scale() const = 0;
    virtual const @ModelName@_observables& get_observables() const = 0;
+   virtual void set_observables(const @ModelName@_observables&) = 0;
 @getDecaysVirtualFunc@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
@@ -90,6 +91,7 @@ public:
    virtual void fill_slha_io(@ModelName@_slha_io&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) const override;
    virtual double get_model_scale() const override { return std::get<0>(models).get_scale(); }
    virtual const @ModelName@_observables& get_observables() const override { return observables; }
+   virtual void set_observables(const @ModelName@_observables& o) override { observables = o; }
 @getSpectrumDecays@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
@@ -154,6 +156,10 @@ public:
    }
 
    void calculate_spectrum();
+   /// calculates the spectrum again (e.g. with other settings) and keeps
+   /// the observables calculated before, for spectra with the same
+   /// running parameters
+   void recalculate_spectrum_keeping_observables();
    /// calculates the selected observables and keeps the others that
    /// were calculated before (all: replaces them)
    void calculate_model_observables(

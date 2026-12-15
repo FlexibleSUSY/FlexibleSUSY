@@ -355,7 +355,12 @@ The channels are those of the SLHA output: channels with a branching
 ratio below ``DecaySettings.min_br_to_print`` (default 1e-5) are left
 out; set it to 0 to get all.  Decays need SM and BSM pole masses
 (``Settings.calculate_sm_masses``; set automatically when the decays are
-enabled in the point).
+enabled in the point).  If the spectrum was calculated without them,
+``res.decays()`` calculates it again with them, with a
+``RuntimeWarning``, and updates ``res`` (``pole_masses``, ``problems``,
+...); the running parameters and BSM masses stay the same, and so do the
+observables calculated before.  To avoid the extra calculation, set
+``calculate_sm_masses=True`` in points whose decays may be needed.
 
 The loop-induced decays (h → γγ, h → gg, h → Zγ) need Collier or
 LoopTools as loop library.  With softsusy or fflite, the default, they
