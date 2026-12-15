@@ -45,8 +45,8 @@ Quick start
     res.parameters.scale, res.parameters["Yu"]
 
     if res.ok and res.pole_masses["hh"][0] > 110:
-        obs = res.observables()            # calculated now, e.g. obs["amm_Fe_1"]
-        amu = res.observables("amm_Fe_1")  # or only some of them
+        amu = res.amm(1)                   # a_mu, calculated now
+        obs = res.observables()            # all of the model file, e.g. obs["edm_Fe_0"]
         dec = res.decays()                 # calculated now, e.g. dec["hh", 0].width
 
 The spectrum stays in memory, so the observables and the decays are
@@ -276,9 +276,8 @@ backend.
 * ``parameters``: the running model parameters with their scale,
   ``res.parameters.scale`` and ``res.parameters["g1"]``.
 * ``slha`` and ``blocks``: the SLHA output as text and parsed.
-* ``observables()``, ``decays()``, ``higgstools()``, ``lilith()``:
-  calculated on the first call and cached (see below; ``observables()``
-  only those requested).
+* ``amm()``, ``edm()``, ``observables()``, ``decays()``, ``higgstools()``,
+  ``lilith()``: calculated on the first call and cached (see below).
 * ``to_dict()``: everything calculated so far as a JSON-serializable
   dictionary (complex numbers as ``[re, im]``).
 * ``release()``: frees the model kept in memory by the ``compiled``
@@ -318,24 +317,34 @@ in ``<model>_observables`` of the generated code, with 0-based indices
 observables are combined into complex numbers or arrays.  The
 observables are those of the model file (``ExtraSLHAOutputBlocks``).
 
-Only the observables that are needed can be calculated, by name or with
-glob patterns:
+The anomalous magnetic moments and EDMs of leptons can be calculated one
+at a time, for each generation, also those without an entry in the model
+file (the model file needs ``AMM`` or ``EDM`` for the lepton field):
 
 .. code-block:: python
 
-    res.observables("amm_Fe_1")                   # a_mu only
-    res.observables(["amm_*", "Fe1_to_Fe0_VP"])   # a_l and mu -> e gamma
-    res.observables()                             # all
+    res.amm(1)                    # a_mu = (g-2)/2, as AMM[Fe[2]]
+    res.amm(1, uncertainty=True)  # its uncertainty, as AMMUncertainty[Fe[2]]
+    res.edm(0)                    # d_e in e cm, as EDM[Fe[1]]
+    res.edm()                     # all generations, as an array
 
-Each call calculates only the observables that weren't calculated
-before for this result (with the current loop library,
-``obs.loop_library``; ``None`` if the selected ones were calculated with
-different libraries), and returns the selected ones.  A complex array
-such as an l -> 3l' observable is selected by its name.  A name that
-doesn't exist raises ``fs.InputError`` with suggestions.  In
-``res.slha``, the observables that weren't calculated are ``NaN``.  An
-observable whose calculation failed is missing from the result, and
-``obs.problems`` says why; the others are calculated anyway.
+The index is 0-based, in the order of the pole masses (``amm(1)`` is a_mu
+in the MSSM; in models with extra leptons, they come in the order of
+their masses).  ``field="Fe"`` is needed only if the model file has a_l
+or EDMs of several fields.  An invalid index or field raises
+``fs.InputError``.  a_l is calculated at the mass of the lightest
+charged BSM particle, as in the observables; the model is run there once
+for all calls.
+
+``res.observables()`` calculates the observables that weren't calculated
+before for this result, with the current loop library, and returns all
+(``obs.loop_library``; ``None`` if they were calculated with different
+libraries).  Values from ``amm()`` and ``edm()`` with an entry in the
+model file are kept, and ``amm()`` and ``edm()`` return those of
+``observables()`` if it was called first.  In ``res.slha``, the
+observables that weren't calculated are ``NaN``.  An observable whose
+calculation failed is missing from the result, and ``obs.problems`` says
+why; the others are calculated anyway.
 Decays
 ``````
 

@@ -106,6 +106,13 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
            py::arg("entries"),
            "Calculate the observables of the given entries of observable_names()")
       .def("observables_calculated", &@ModelName@_session::get_observables_calculated)
+      .def_static("amm_fields", &@ModelName@_session::get_amm_fields)
+      .def_static("edm_fields", &@ModelName@_session::get_edm_fields)
+      .def_static("number_of_generations", &@ModelName@_session::get_number_of_generations)
+      .def("calculate_amm", &@ModelName@_session::calculate_amm,
+           py::arg("field"), py::arg("idx"), py::arg("uncertainty"))
+      .def("calculate_edm", &@ModelName@_session::calculate_edm,
+           py::arg("field"), py::arg("idx"))
       .def("have_observables", &@ModelName@_session::have_observables)
       .def_static("observable_names", &@ModelName@_session::get_observable_names)
       .def("observable_values", &@ModelName@_session::get_observable_values)

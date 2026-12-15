@@ -21,6 +21,9 @@
 
 #include "config.h"
 
+#include "@ModelName@_amm.hpp"
+#include "cxx_qft/@ModelName@_fields.hpp"
+#include "@ModelName@_edm.hpp"
 #include "@ModelName@_info.hpp"
 #include "@ModelName@_input_parameters.hpp"
 #include "@ModelName@_observables.hpp"
@@ -44,6 +47,7 @@
 #include "loop_libraries/loop_library.hpp"
 @decaysIncludes@
 
+#include <algorithm>
 #include <complex>
 #include <cstddef>
 #include <filesystem>
@@ -53,6 +57,7 @@
 #include <numeric>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <type_traits>
@@ -195,6 +200,53 @@ void @ModelName@_spectrum_impl<Solver_type>::calculate_model_observables(
    observables.calculated = calculated;
    add_problems(observables.problems, result.problems);
 }
+/// the BSM model at the scale of the observables (the pole mass scale),
+/// as in calculate_observables()
+template <typename Solver_type>
+const @ModelName@_mass_eigenstates& @ModelName@_spectrum_impl<Solver_type>::get_observables_model()
+{
+   if (!observables_model) {
+      @ModelName@_mass_eigenstates model(std::get<0>(models));
+      if (scales.pole_mass_scale > 0.) {
+         model.run_to(scales.pole_mass_scale);
+      }
+      observables_model = std::move(model);
+   }
+   return *observables_model;
+}
+
+/// the BSM model at the a_l scale, as in calculate_observables()
+template <typename Solver_type>
+const @ModelName@_mass_eigenstates& @ModelName@_spectrum_impl<Solver_type>::get_amm_model()
+{
+   if (!amm_model) {
+      auto model = get_observables_model();
+      if (!@ModelName@_amm::run_to_amm_scale(model)) {
+         throw std::runtime_error("The running to the scale of a_l failed.");
+      }
+      amm_model = std::move(model);
+   }
+   return *amm_model;
+}
+
+template <typename Solver_type>
+double @ModelName@_spectrum_impl<Solver_type>::calculate_amm(
+   const std::string& field, [[maybe_unused]] int idx, [[maybe_unused]] bool uncertainty,
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd,
+   [[maybe_unused]] const Spectrum_generator_settings& settings)
+{
+@sessionCalculateAMM@
+   throw SetupError("The model @ModelName@ has no a_l of " + field + " (AMM in the model file).");
+}
+
+template <typename Solver_type>
+double @ModelName@_spectrum_impl<Solver_type>::calculate_edm(
+   const std::string& field, [[maybe_unused]] int idx,
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd)
+{
+@sessionCalculateEDM@
+   throw SetupError("The model @ModelName@ has no EDM of " + field + " (EDM in the model file).");
+}
 @calculateSpectrumDecaysFunction@
 @calculateSpectrumDecaysEffCFunction@
 /******************************************************************/
@@ -239,6 +291,21 @@ void Model_data::calculate_spectrum()
          throw SetupError("invalid solver type");
       }
    }
+}
+
+/******************************************************************/
+
+void Model_data::set_observable(int entry, double value)
+{
+   check_spectrum_pointer();
+   auto observables = spectrum->get_observables();
+   Eigen::ArrayXd values = observables.get();
+   values(entry) = value;
+   const auto calculated = observables.calculated;
+   observables.set(values);
+   observables.calculated = calculated;
+   observables.calculated.set(entry);
+   spectrum->set_observables(observables);
 }
 
 /******************************************************************/
@@ -435,6 +502,82 @@ std::vector<std::string> @ModelName@_session::get_observable_problem_strings() c
    slha_format_problems_and_warnings(data->get_spectrum().get_observables().problems,
                                      std::back_inserter(result));
    return result;
+}
+
+std::vector<std::string> @ModelName@_session::get_amm_fields()
+{
+   return {@sessionAMMFields@};
+}
+
+std::vector<std::string> @ModelName@_session::get_edm_fields()
+{
+   return {@sessionEDMFields@};
+}
+
+int @ModelName@_session::get_number_of_generations(const std::string& field)
+{
+   const auto& names = @ModelName@_info::particle_names;
+   const auto it = std::find(names.cbegin(), names.cend(), field);
+   if (it == names.cend()) {
+      throw SetupError("The model @ModelName@ has no field " + field + ".");
+   }
+   return @ModelName@_info::particle_multiplicities.at(std::distance(names.cbegin(), it));
+}
+
+namespace {
+
+/// checks the field and generation index of a_l or an EDM; returns
+/// the suffix of its entry in the observables (e.g. "Fe_1", or "Fe" for
+/// a field with one generation)
+std::string observable_suffix(const std::string& field, int idx,
+                              const std::vector<std::string>& fields, const char* what)
+{
+   if (std::find(fields.cbegin(), fields.cend(), field) == fields.cend()) {
+      throw SetupError("The model @ModelName@ has no " + std::string(what) + " of " + field +
+                       " in its model file.");
+   }
+   const int n = @ModelName@_session::get_number_of_generations(field);
+   if (idx < 0 || idx >= n) {
+      throw SetupError("Invalid generation index " + std::to_string(idx) + " of " + field +
+                       " (0, ..., " + std::to_string(n - 1) + ").");
+   }
+   return n == 1 ? field : field + "_" + std::to_string(idx);
+}
+
+} // anonymous namespace
+
+/// stores a value in the entry of the observables with the given name,
+/// if there is one, for the SLHA output
+void @ModelName@_session::store_observable(const std::string& name, double value)
+{
+   const auto names = get_observable_names();
+   const auto it = std::find(names.cbegin(), names.cend(), name);
+   if (it == names.cend()) {
+      return;
+   }
+   data->set_observable(static_cast<int>(std::distance(names.cbegin(), it)), value);
+   auto settings = data->get_settings();
+   settings.set(Spectrum_generator_settings::calculate_observables, 1.0);
+   data->set_settings(settings);
+   observables_calculated = true;
+}
+
+double @ModelName@_session::calculate_amm(const std::string& field, int idx, bool uncertainty)
+{
+   check_spectrum();
+   const auto suffix = observable_suffix(field, idx, get_amm_fields(), "a_l (AMM)");
+   const double value = data->calculate_amm(field, idx, uncertainty);
+   store_observable((uncertainty ? "amm_uncertainty_" : "amm_") + suffix, value);
+   return value;
+}
+
+double @ModelName@_session::calculate_edm(const std::string& field, int idx)
+{
+   check_spectrum();
+   const auto suffix = observable_suffix(field, idx, get_edm_fields(), "EDM");
+   const double value = data->calculate_edm(field, idx);
+   store_observable("edm_" + suffix, value);
+   return value;
 }
 
 bool @ModelName@_session::has_decays()

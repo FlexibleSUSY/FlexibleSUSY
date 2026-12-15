@@ -73,6 +73,12 @@ public:
       const Physical_input&,
       const Spectrum_generator_settings&,
       const @ModelName@_observables::Selection&) = 0;
+   /// a_l = (g-2)/2 or its uncertainty of the lepton field (as AMM in the
+   /// model file) of generation idx (0-based)
+   virtual double calculate_amm(const std::string& field, int idx, bool uncertainty,
+                                const softsusy::QedQcd&, const Spectrum_generator_settings&) = 0;
+   /// EDM of the field (as EDM in the model file) of generation idx (0-based)
+   virtual double calculate_edm(const std::string& field, int idx, const softsusy::QedQcd&) = 0;
 @calculateDecaysVirtualFunc@
 @calculateDecaysEffCVirtualFunc@
    virtual void calculate_unitarity() = 0;
@@ -106,6 +112,9 @@ public:
       const Physical_input&,
       const Spectrum_generator_settings&,
       const @ModelName@_observables::Selection&) override;
+   virtual double calculate_amm(const std::string& field, int idx, bool uncertainty,
+                                const softsusy::QedQcd&, const Spectrum_generator_settings&) override;
+   virtual double calculate_edm(const std::string& field, int idx, const softsusy::QedQcd&) override;
 @calculateSpectrumDecaysPrototype@
 @calculateSpectrumDecaysEffCPrototype@
    virtual void calculate_unitarity() override;
@@ -121,7 +130,15 @@ private:
    std::optional<SignalResult> higgssignals {};
    std::vector<HiggsBoundsLimit> higgsbounds {};
    std::optional<SignalResult> lilith {};
+   // the BSM model at the scale of the observables and at the a_l scale,
+   // as in calculate_observables(), calculated once for calculate_amm()
+   // and calculate_edm()
+   std::optional<@ModelName@_mass_eigenstates> observables_model {};
+   std::optional<@ModelName@_mass_eigenstates> amm_model {};
 @decaysData@
+
+   const @ModelName@_mass_eigenstates& get_observables_model();
+   const @ModelName@_mass_eigenstates& get_amm_model();
 };
 
 class Model_data {
@@ -164,6 +181,16 @@ public:
    /// were calculated before (all: replaces them)
    void calculate_model_observables(
       const @ModelName@_observables::Selection& = @ModelName@_observables::all());
+   double calculate_amm(const std::string& field, int idx, bool uncertainty) {
+      check_spectrum_pointer();
+      return spectrum->calculate_amm(field, idx, uncertainty, qedqcd, settings);
+   }
+   double calculate_edm(const std::string& field, int idx) {
+      check_spectrum_pointer();
+      return spectrum->calculate_edm(field, idx, qedqcd);
+   }
+   /// sets one entry of the observables and marks it as calculated
+   void set_observable(int entry, double value);
 @calculateModelDecaysPrototype@
 @calculateModelDecaysEffCPrototype@
    void calculate_unitarity();

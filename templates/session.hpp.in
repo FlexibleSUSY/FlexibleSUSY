@@ -109,6 +109,22 @@ public:
    std::vector<bool> get_observables_calculated() const;
    std::vector<std::string> get_observable_problem_strings() const;
 
+   /// lepton fields with a_l and with EDMs (AMM and EDM in the model file)
+   static std::vector<std::string> get_amm_fields();
+   static std::vector<std::string> get_edm_fields();
+   /// number of generations of a field (e.g. 3 for "Fe" in the MSSM)
+   static int get_number_of_generations(const std::string& field);
+   /// a_l = (g-2)/2 of the field of generation idx (0-based, in the
+   /// order of the mass eigenstates), or its uncertainty, at the scale of
+   /// the lightest charged BSM particle as AMM in the observables.  Works
+   /// for every generation, also those without an entry in the model
+   /// file; a value with an entry there (e.g. AMM[Fe[2]] for idx = 1) is
+   /// also stored in the observables (SLHA output).
+   double calculate_amm(const std::string& field, int idx, bool uncertainty);
+   /// EDM of the field of generation idx (0-based) in e cm, as EDM in
+   /// the observables (stored there in the same way)
+   double calculate_edm(const std::string& field, int idx);
+
    /// whether the model was generated with decays
    static bool has_decays();
    /// calculates the decays from the calculated spectrum; returns true
@@ -182,6 +198,7 @@ private:
    int decays_loop_library{-1};
 
    void check_spectrum() const;
+   void store_observable(const std::string& name, double value);
    bool recalculate_spectrum_with_all_pole_masses();
    void check_normalized_effc() const;
 };

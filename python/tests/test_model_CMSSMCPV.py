@@ -77,6 +77,23 @@ class CMSSMCPVTest(unittest.TestCase):
         output = slha.read(self.compiled.backend._session(res).slha_output())
         self.assertNotIn("EFFHIGGSCOUPLINGS", output)
 
+    def test_amm_and_edm_without_entry(self):
+        # the model file has AMM[Fe[2]] and EDM[Fe[1..3]], not AMM[Fe[1]]
+        res = self.compiled.calculate(self.point)
+        obs = self.compiled.calculate(self.point).observables()
+        self.assertNotIn("amm_Fe_0", obs)
+        a_e = res.amm(0)
+        self.assertTrue(0 < abs(a_e) < 1e-10, a_e)
+        a_mu = res.amm(1)
+        self.assertAlmostEqual(a_mu, obs["amm_Fe_1"], delta=1e-12 * abs(obs["amm_Fe_1"]))
+        # a_l scales roughly with the lepton mass squared
+        self.assertAlmostEqual(a_mu / a_e, (105.66 / 0.511)**2, delta=0.2 * (105.66 / 0.511)**2)
+        edm = res.edm()
+        for i in range(3):
+            self.assertAlmostEqual(edm[i], obs[f"edm_Fe_{i}"],
+                                   delta=1e-12 * abs(obs[f"edm_Fe_{i}"]))
+        self.assertNotEqual(edm[0], 0.0)                               # CP phases
+
 
 if __name__ == "__main__":
     unittest.main()

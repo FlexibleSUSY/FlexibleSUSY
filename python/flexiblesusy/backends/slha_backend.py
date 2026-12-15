@@ -133,9 +133,15 @@ class SLHABackend(Backend):
             "calculation (decay_settings=DecaySettings(calculate_decays=True)), or use the "
             "compiled backend, which calculates them on demand")
 
-    def calculate_observables(self, result, names=None):
+    def calculate_observables(self, result):
         raise BackendError("observables are only available with the compiled backend "
                            "(configure FlexibleSUSY with --with-python=<interpreter>)")
+
+    def calculate_amm(self, result, idx, field=None, uncertainty=False):
+        return self.calculate_observables(result)
+
+    def calculate_edm(self, result, idx=None, field=None):
+        return self.calculate_observables(result)
 
     def _check_same_run(self, result, flag, what, given, used):
         point = result._state

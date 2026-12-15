@@ -3204,6 +3204,40 @@ RunEnabledModelType[solver_] :=
            EnableForBVPSolver[solver, IndentText[result]] <> "\n"
           ];
 
+(* lepton fields of an observable (AMM or EDM) requested in the model file *)
+SessionObservableFields[extraSLHAOutputBlocks_List, obs_] :=
+    DeleteDuplicates @ Cases[Observables`GetRequestedObservables[extraSLHAOutputBlocks],
+                             obs[p_[__]|p_] :> p];
+
+SessionFieldNames[fields_List] :=
+    Utils`StringJoinWithSeparator[("\"" <> CXXDiagrams`CXXNameOfField[#] <> "\"")& /@ fields, ", "];
+
+SessionFieldType[field_] :=
+    CXXDiagrams`CXXNameOfField[field, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"];
+
+(* functions of fields with one generation have no index argument *)
+SessionIndexArgument[field_] := If[TreeMasses`GetDimension[field] =!= 1, ", idx", ""];
+
+(* dispatch of <M>_spectrum_impl::calculate_amm() to the a_l functions of each field *)
+SessionCalculateAMMCase[field_] :=
+    With[{type = SessionFieldType[field],
+          args = "model, qedqcd, settings" <> SessionIndexArgument[field],
+          ns = FlexibleSUSY`FSModelName <> "_amm::"},
+         "   if (field == \"" <> CXXDiagrams`CXXNameOfField[field] <> "\") {\n" <>
+         "      const auto& model = get_amm_model();\n" <>
+         "      return uncertainty\n" <>
+         "         ? " <> ns <> "calculate_amm_uncertainty_at_amm_scale<" <> type <> ">(" <> args <> ")\n" <>
+         "         : " <> ns <> "calculate_amm_at_amm_scale<" <> type <> ">(" <> args <> ");\n" <>
+         "   }\n"
+        ];
+
+(* dispatch of <M>_spectrum_impl::calculate_edm() to the EDM functions of each field *)
+SessionCalculateEDMCase[field_] :=
+    "   if (field == \"" <> CXXDiagrams`CXXNameOfField[field] <> "\") {\n" <>
+    "      return " <> FlexibleSUSY`FSModelName <> "_edm::calculate_edm<" <> SessionFieldType[field] <>
+    ">(get_observables_model(), qedqcd" <> SessionIndexArgument[field] <> ");\n" <>
+    "   }\n";
+
 WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, massMatrices_List, files_List] :=
     Module[{numberOfInputParameters, numberOfInputParameterRules,
             putInputParameters,
@@ -3413,6 +3447,14 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@setUnitarity@" -> setUnitarity,
                             (* used by the language-neutral session (templates/session.cpp.in) *)
                             "@sessionHasDecays@" -> If[FlexibleSUSY`FSCalculateDecays, "true", "false"],
+                            "@sessionAMMFields@" -> SessionFieldNames[
+                               SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`AMM]],
+                            "@sessionEDMFields@" -> SessionFieldNames[
+                               SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`EDM]],
+                            "@sessionCalculateAMM@" -> StringJoin[SessionCalculateAMMCase /@
+                               SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`AMM]],
+                            "@sessionCalculateEDM@" -> StringJoin[SessionCalculateEDMCase /@
+                               SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`EDM]],
                             (* solver-independent base types of @ModelTypes@ (cf. FlexibleTower`GetModelTypes[]) *)
                             "@sessionModelRefTypes@" -> Utils`StringJoinWithSeparator[
                                If[FlexibleSUSY`FlexibleEFTHiggs === True,

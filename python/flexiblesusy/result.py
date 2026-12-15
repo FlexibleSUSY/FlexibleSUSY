@@ -20,15 +20,12 @@
 
 from __future__ import annotations
 
-import difflib
-import fnmatch
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Union
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from . import arrays, slha
-from .errors import InputError
 from .model import Metadata, ParameterInfo
 from .settings import LoopLibrary
 
@@ -148,28 +145,6 @@ def observable_entries(entries: List[str]) -> Dict[str, List[int]]:
     return result
 
 
-def select_names(requested: Union[None, str, Iterable[str]], available: List[str]) -> List[str]:
-    """The observables requested by names or glob patterns ("amm_*"), in
-    the order of available; None: all."""
-    if requested is None:
-        return list(available)
-    if isinstance(requested, str):
-        requested = [requested]
-    chosen = set()
-    for pattern in requested:
-        if any(c in pattern for c in "*?["):
-            matches = fnmatch.filter(available, pattern)
-        else:
-            matches = [pattern] if pattern in available else []
-        if not matches:
-            close = difflib.get_close_matches(pattern, available, n=3)
-            hint = f"; did you mean {', '.join(close)}?" if close else \
-                f"; observables of this model: {', '.join(available) or 'none'}"
-            raise InputError(f"no observable {pattern!r}{hint}")
-        chosen.update(matches)
-    return [name for name in available if name in chosen]
-
-
 class Observables:
     """Observables by name, as in <M>_observables of the generated code.
 
@@ -210,14 +185,6 @@ class Observables:
     @property
     def ok(self) -> bool:
         return not self.problems
-
-    def subset(self, names: Iterable[str],
-               loop_library: Optional[LoopLibrary] = None) -> "Observables":
-        """The given observables (those that were calculated), with the
-        same problems."""
-        result = Observables([], [], self.problems, loop_library=loop_library)
-        result.values = {n: self.values[n] for n in names if n in self.values}
-        return result
 
     def __getitem__(self, name: str) -> Any:
         return self.values[name]
@@ -272,6 +239,8 @@ class Result:
     # all observables calculated so far, and the loop library of each
     _observables: Optional[Observables] = field(default=None, repr=False)
     _observable_libraries: Dict[str, LoopLibrary] = field(default_factory=dict, repr=False)
+    # values of amm() and edm(), by (kind, field, idx)
+    _lepton_moments: Dict[Tuple[str, str, int], float] = field(default_factory=dict, repr=False)
     _higgstools: Dict[Tuple[str, str], HiggsToolsResult] = field(default_factory=dict, repr=False)
     _lilith: Dict[str, Optional[SignalResult]] = field(default_factory=dict, repr=False)
     _backend: Any = field(default=None, repr=False, compare=False)
@@ -302,14 +271,31 @@ class Result:
             self._decays = self._backend.calculate_decays(self)
         return self._decays
 
-    def observables(self, names: Union[None, str, Iterable[str]] = None) -> Observables:
-        """Observables, calculated on demand if the backend supports it.
+    def observables(self) -> Observables:
+        """All observables of the model file (FlexibleSUSYLowEnergy), as
+        run_<M>.x calculates them, on demand if the backend supports it.
+        Those calculated before (also by amm() and edm()) are kept; the
+        others are calculated with the current loop library."""
+        return self._backend.calculate_observables(self)
 
-        names selects observables by name (as in Observables, e.g.
-        "amm_Fe_1") or glob pattern ("amm_*", "*Fe2*"); None: all.  Only
-        those not calculated before are calculated, with the current loop
-        library; the result contains the selected ones."""
-        return self._backend.calculate_observables(self, names)
+    def amm(self, idx: int, field: Optional[str] = None, uncertainty: bool = False) -> float:
+        """a_l = (g-2)/2 of the lepton of generation idx (0-based, in the
+        order of the pole masses: amm(1) is a_mu in the MSSM), or its
+        uncertainty, as AMM in the model file.
+
+        Works for every generation, also those without an entry in the
+        model file; field is needed only if the model file has a_l of
+        several fields.  Calculated on first call with the current loop
+        library (compiled backend), at the mass of the lightest charged
+        BSM particle; a value with an entry in the model file (AMM[Fe[2]]
+        for amm(1)) also goes to the SLHA output and observables()."""
+        return self._backend.calculate_amm(self, idx, field, uncertainty)
+
+    def edm(self, idx: Optional[int] = None, field: Optional[str] = None) -> Any:
+        """EDM of the lepton of generation idx (0-based) in e cm, as EDM in
+        the model file; idx = None: all generations, as an array.  Otherwise
+        as amm()."""
+        return self._backend.calculate_edm(self, idx, field)
 
     def higgstools(self, higgsbounds_dataset: Optional[str] = None,
                    higgssignals_dataset: Optional[str] = None) -> HiggsToolsResult:

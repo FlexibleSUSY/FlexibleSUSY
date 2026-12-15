@@ -33,6 +33,7 @@ import warnings
 from pathlib import Path
 from typing import Optional
 
+from .. import arrays
 from .. import result as result_module
 from .. import slha
 from ..errors import BackendError, InputError
@@ -152,15 +153,14 @@ class CompiledBackend(Backend):
             raise BackendError("the model of this result was released (Result.release())")
         return result._state
 
-    def calculate_observables(self, result, names=None):
+    def calculate_observables(self, result):
         session = self._session(result)
         # one flag per entry of observable_names() (a model without
         # observables has none, but the name "no observables defined")
         calculated = session.observables_calculated()
         entry_names = session.observable_names()[:len(calculated)]
         entries = result_module.observable_entries(entry_names)
-        wanted = result_module.select_names(names, list(entries))
-        missing = [i for name in wanted for i in entries[name] if not calculated[i]]
+        missing = [i for i, done in enumerate(calculated) if not done]
         if missing:
             self._use_loop_library()
             try:
@@ -168,16 +168,81 @@ class CompiledBackend(Backend):
             except RuntimeError as e:
                 raise BackendError(f"calculation of observables failed: {e}") from None
             library = self._library_of(session.observables_loop_library())
-            for name in wanted:
-                if any(i in missing for i in entries[name]):
+            for name, indices in entries.items():
+                if any(i in missing for i in indices):
                     result._observable_libraries[name] = library
-        everything = result_module.Observables(
+        libraries = {result._observable_libraries.get(name) for name in entries}
+        result._observables = result_module.Observables(
             entry_names, session.observable_values()[:len(calculated)],
-            session.observable_problems(), calculated=session.observables_calculated())
-        result._observables = everything
-        libraries = {result._observable_libraries.get(name) for name in wanted}
-        return everything.subset(wanted,
-                                 loop_library=libraries.pop() if len(libraries) == 1 else None)
+            session.observable_problems(),
+            loop_library=libraries.pop() if len(libraries) == 1 else None,
+            calculated=session.observables_calculated())
+        return result._observables
+
+    def _lepton_field(self, session, fields, field, what):
+        if field is None:
+            if len(fields) == 1:
+                return fields[0]
+            if not fields:
+                raise BackendError(f"the model {self.model.name} was generated without {what} "
+                                   f"(no entry in its model file)")
+            raise InputError(f"the model has {what} of the fields {', '.join(fields)}: "
+                             f"choose one with field=")
+        if field not in fields:
+            raise InputError(f"the model has no {what} of {field!r} (fields: "
+                             f"{', '.join(fields) or 'none'})")
+        return field
+
+    def _check_generation(self, session, field, idx):
+        n = session.number_of_generations(field)
+        if not isinstance(idx, int) or not 0 <= idx < n:
+            raise InputError(f"invalid generation index {idx!r} of {field} (0, ..., {n - 1})")
+
+    def _lepton_moment(self, result, kind, field, idx, calculate):
+        """The value of amm() or edm(): the one of the observables if it
+        has an entry there (AMM[Fe[2]]: amm_Fe_1) that was calculated,
+        otherwise calculated (and stored in that entry, if any)."""
+        key = (kind, field, idx)
+        if key in result._lepton_moments:
+            return result._lepton_moments[key]
+        session = self._session(result)
+        n = session.number_of_generations(field)
+        name = f"{kind}_{field}_{idx}" if n > 1 else f"{kind}_{field}"
+        names = session.observable_names()
+        calculated = session.observables_calculated()
+        entry = names.index(name) if name in names[:len(calculated)] else None
+        if entry is not None and calculated[entry]:
+            value = session.observable_values()[entry]
+        else:
+            self._use_loop_library()
+            try:
+                value = calculate()
+            except RuntimeError as e:
+                raise BackendError(f"calculation of {kind} failed: {e}") from None
+            if entry is not None:
+                result._observable_libraries[name] = loop_library()
+        result._lepton_moments[key] = value
+        return value
+
+    def calculate_amm(self, result, idx, field=None, uncertainty=False):
+        session = self._session(result)
+        field = self._lepton_field(session, session.amm_fields(), field, "a_l (AMM)")
+        self._check_generation(session, field, idx)
+        kind = "amm_uncertainty" if uncertainty else "amm"
+        return self._lepton_moment(
+            result, kind, field, idx,
+            lambda: session.calculate_amm(field, idx, bool(uncertainty)))
+
+    def calculate_edm(self, result, idx=None, field=None):
+        session = self._session(result)
+        field = self._lepton_field(session, session.edm_fields(), field, "EDMs")
+        if idx is None:
+            n = session.number_of_generations(field)
+            return arrays.from_flat(
+                (n,), [self.calculate_edm(result, i, field) for i in range(n)])
+        self._check_generation(session, field, idx)
+        return self._lepton_moment(result, "edm", field, idx,
+                                   lambda: session.calculate_edm(field, idx))
 
     def calculate_decays(self, result):
         session = self._session(result)
