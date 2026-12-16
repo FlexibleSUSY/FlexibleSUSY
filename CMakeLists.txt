@@ -32,15 +32,23 @@
 # through its BoostConfig.cmake, which needs Boost >= 1.70)
 cmake_minimum_required(VERSION 3.21...4.5)
 
-file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/config/flexiblesusy-version" _fs_version LIMIT_COUNT 1)
-string(REGEX MATCH "^([0-9]+)\\.([0-9]+)\\.([0-9]+)(.*)$" _ "${_fs_version}")
+# The version is defined in configure (lines FLEXIBLESUSY_MAJOR=... at
+# its top), which writes config/flexiblesusy-version; a fresh checkout
+# has only configure.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/configure" _fs_version_lines
+  REGEX "^FLEXIBLESUSY_(MAJOR|MINOR|PATCH|EXTRA)=" LIMIT_COUNT 4)
+foreach(_line IN LISTS _fs_version_lines)
+  if(_line MATCHES "^FLEXIBLESUSY_([A-Z]+)=\"?([^\"]*)\"?$")
+    set(_fs_version_${CMAKE_MATCH_1} "${CMAKE_MATCH_2}")
+  endif()
+endforeach()
 
 project(FlexibleSUSY
-  VERSION ${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}
+  VERSION ${_fs_version_MAJOR}.${_fs_version_MINOR}.${_fs_version_PATCH}
   DESCRIPTION "Spectrum generator generator for BSM models"
   HOMEPAGE_URL "https://flexiblesusy.hepforge.org"
   LANGUAGES CXX)
-set(FLEXIBLESUSY_VERSION_EXTRA "${CMAKE_MATCH_4}")
+set(FLEXIBLESUSY_VERSION_EXTRA "${_fs_version_EXTRA}")
 set(FLEXIBLESUSY_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
@@ -70,6 +78,16 @@ set(FLEXIBLESUSY_SARAH_VERSION "unknown" CACHE STRING
 set(FLEXIBLESUSY_MATHEMATICA_VERSION "0" CACHE STRING
   "Mathematica version the code was generated with (written to config.h)")
 option(BUILD_TESTING "Build the tests" ON)
+find_program(FLEXIBLESUSY_MATHEMATICA_KERNEL NAMES math WolframKernel MathKernel
+  DOC "Mathematica kernel for the code generation")
+if(FLEXIBLESUSY_MATHEMATICA_KERNEL AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/meta/FlexibleSUSY.m")
+  set(_fs_meta_default ON)
+else()
+  set(_fs_meta_default OFF)
+endif()
+option(FLEXIBLESUSY_ENABLE_META
+  "Generate the models' code with Mathematica (into the build directory); OFF: compile the code in models/ generated before (exported packages)"
+  ${_fs_meta_default})
 
 # no in-source builds: they would mix the object files with the
 # makefile build
@@ -160,24 +178,41 @@ if(FLEXIBLESUSY_ENABLE_THREADS AND (FLEXIBLESUSY_ENABLE_COLLIER OR FLEXIBLESUSY_
 endif()
 
 #_____________________________________________________________________
+# libraries and executables
+
+include(FlexibleSUSYModel)
+
+#_____________________________________________________________________
+# code generation (asks Mathematica for the SARAH version, which
+# config.h records)
+
+if(FLEXIBLESUSY_ENABLE_META)
+  include(FlexibleSUSYCodegen)
+  fs_setup_codegen()
+endif()
+
+#_____________________________________________________________________
 # config.h
 
 include(FlexibleSUSYConfigHeader)
 fs_write_config_header("${CMAKE_CURRENT_BINARY_DIR}/config/config.h")
 
-#_____________________________________________________________________
-# libraries and executables
-
-include(FlexibleSUSYModel)
-
 add_subdirectory(src)
 
 foreach(_model IN LISTS FLEXIBLESUSY_MODELS)
-  if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/models/${_model}/CMakeLists.txt")
-    message(FATAL_ERROR "models/${_model}/CMakeLists.txt not found: "
-      "generate the code of ${_model} first (the meta code writes this file)")
+  if(FLEXIBLESUSY_ENABLE_META)
+    # generated code in the build directory, once generate-<model> ran
+    fs_add_codegen(${_model} _gendir)
+    if(EXISTS "${_gendir}/CMakeLists.txt")
+      add_subdirectory("${_gendir}" "${CMAKE_CURRENT_BINARY_DIR}/models/${_model}")
+    endif()
+  else()
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/models/${_model}/CMakeLists.txt")
+      message(FATAL_ERROR "models/${_model}/CMakeLists.txt not found: "
+        "generate the code of ${_model} first (the meta code writes this file)")
+    endif()
+    add_subdirectory(models/${_model})
   endif()
-  add_subdirectory(models/${_model})
 endforeach()
 
 # model-specific modules the models need (fs_add_model() and, for
