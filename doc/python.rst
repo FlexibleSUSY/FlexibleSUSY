@@ -346,6 +346,18 @@ calculated with GM2Calc: ``res.amm_gm2calc()``, and its uncertainty with
 with GM2Calc (``--enable-gm2calc``); in other models it raises
 ``fs.InputError``.
 
+The tree-level unitarity constraints for :math:`s \to \infty`, as
+``run_<M>.x`` writes them to ``FlexibleSUSYUnitarity``, are calculated
+with ``u = res.unitarity()`` (``res.unitarity(finite_s=True)`` is
+reserved for the constraints at finite :math:`s`, which aren't
+implemented yet and raise ``NotImplementedError``): ``u.allowed`` (all eigenvalues of the
+scattering matrix :math:`a_0` have :math:`|\mathrm{Re}| < 1/2`),
+``u.max_abs_re_eigenvalue``, ``u.scale`` (the renormalization scale) and
+``u.scattering_matrix`` (:math:`a_0` itself).  Afterwards they are also in
+``res.slha``.  Models generated with ``FSUnitarityConstraints = False``
+raise ``fs.InputError``; the SLHA backend raises ``fs.BackendError``, as
+for the observables.
+
 The lepton flavour violating observables are calculated in the same way:
 
 .. code-block:: python

@@ -629,6 +629,39 @@ std::vector<std::complex<double>> @ModelName@_session::calculate_l_to_l_conversi
    return data->calculate_l_to_l_conversion(variant, i, j, nucleus);
 }
 
+bool @ModelName@_session::has_unitarity()
+{
+   return @sessionHasUnitarity@;
+}
+
+@ModelName@_session::Unitarity_result @ModelName@_session::calculate_unitarity(bool finite_s)
+{
+   check_spectrum();
+   if (!has_unitarity()) {
+      throw SetupError("The model @ModelName@ was generated without unitarity "
+                       "constraints (FSUnitarityConstraints = False).");
+   }
+   if (finite_s) {
+      throw SetupError("Unitarity constraints at finite s are not implemented yet.");
+   }
+   data->calculate_unitarity();
+   const auto& u = data->get_spectrum().get_unitarity();
+   Unitarity_result result;
+   if (u) {
+      result.allowed = u->allowed;
+      result.scale = u->renScale;
+      result.max_abs_re_eigenvalue = u->maxAbsReEigenval;
+      const auto& m = u->scatteringMatrix;
+      result.scattering_matrix.assign(m.rows(), std::vector<std::complex<double>>(m.cols()));
+      for (Eigen::Index i = 0; i < m.rows(); i++) {
+         for (Eigen::Index k = 0; k < m.cols(); k++) {
+            result.scattering_matrix[i][k] = m(i, k);
+         }
+      }
+   }
+   return result;
+}
+
 bool @ModelName@_session::has_decays()
 {
    return @sessionHasDecays@;

@@ -122,6 +122,20 @@ class HiggsBoundsResult:
 
 
 @dataclass
+class UnitarityResult:
+    """Tree-level unitarity constraints (for s -> infinity as the block
+    FlexibleSUSYUnitarity): whether |Re(a0)| < 1/2 for all eigenvalues of
+    the scattering matrix a0, the renormalization scale (GeV), max
+    |Re(eigenvalues(a0))| and a0 itself (numpy array if numpy is
+    installed, else nested lists)."""
+
+    allowed: bool
+    scale: float
+    max_abs_re_eigenvalue: float
+    scattering_matrix: Any
+
+
+@dataclass
 class HiggsToolsResult:
     higgssignals: Optional[SignalResult]
     higgsbounds: List[HiggsBoundsResult]
@@ -360,6 +374,17 @@ class Result:
         if db not in self._lilith:
             self._lilith[db] = self._backend.call_lilith(self, db)
         return self._lilith[db]
+
+    def unitarity(self, finite_s: bool = False) -> UnitarityResult:
+        """Tree-level unitarity constraints (only in models generated with
+        FSUnitarityConstraints = True).  finite_s=False: for s -> infinity,
+        as run_<M>.x writes them to FlexibleSUSYUnitarity, calculated from
+        the model at the scale of the spectrum, then also in the SLHA output
+        (Result.slha).  finite_s=True: at finite s (maximum over sqrt(s));
+        not implemented yet, raises NotImplementedError.  Calculated on the
+        first call and cached.  Only with the compiled backend, as the
+        observables."""
+        return self._backend.calculate_unitarity(self, finite_s)
 
     def release(self) -> None:
         """Free the model kept in memory for on-demand calculations."""

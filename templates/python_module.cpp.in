@@ -42,6 +42,7 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
    m.attr("flexiblesusy_version") = FLEXIBLESUSY_VERSION;
 
    using Signal_result = @ModelName@_session::Signal_result;
+   using Unitarity_result = @ModelName@_session::Unitarity_result;
    using HiggsBounds_result = @ModelName@_session::HiggsBounds_result;
    using HiggsTools_result = @ModelName@_session::HiggsTools_result;
 
@@ -52,6 +53,12 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
       .def_readonly("mh_ref", &Signal_result::mh_ref)
       .def_readonly("pval_1d", &Signal_result::pval_1d)
       .def_readonly("pval_2d", &Signal_result::pval_2d);
+
+   py::class_<Unitarity_result>(m, "UnitarityResult")
+      .def_readonly("allowed", &Unitarity_result::allowed)
+      .def_readonly("scale", &Unitarity_result::scale)
+      .def_readonly("max_abs_re_eigenvalue", &Unitarity_result::max_abs_re_eigenvalue)
+      .def_readonly("scattering_matrix", &Unitarity_result::scattering_matrix);
 
    py::class_<HiggsBounds_result>(m, "HiggsBoundsResult")
       .def_readonly("pdg", &HiggsBounds_result::pdg)
@@ -124,6 +131,9 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
       .def_static("observable_names", &@ModelName@_session::get_observable_names)
       .def("observable_values", &@ModelName@_session::get_observable_values)
       .def("observable_problems", &@ModelName@_session::get_observable_problem_strings)
+      .def_static("has_unitarity", &@ModelName@_session::has_unitarity)
+      .def("calculate_unitarity", &@ModelName@_session::calculate_unitarity,
+           py::arg("finite_s") = false)
       .def_static("has_decays", &@ModelName@_session::has_decays)
       .def("calculate_decays", &@ModelName@_session::calculate_decays)
       .def("have_decays", &@ModelName@_session::have_decays)

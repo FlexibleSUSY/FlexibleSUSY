@@ -64,9 +64,9 @@ ABS = 1e-12
 
 # blocks of the output not compared as a whole: besides the echo of the
 # input, the settings (written by the module also when they aren't in the
-# input), and the unitarity constraints (not calculated in Python yet)
+# input)
 NOT_COMPARED = {"FLEXIBLESUSY", "FLEXIBLESUSYINPUT", "FLEXIBLEDECAY",
-                "LTOLCONVERSION", "FLEXIBLESUSYUNITARITY"}
+                "LTOLCONVERSION"}
 
 
 def built_models():
@@ -280,8 +280,25 @@ class ConsistencyTests(unittest.TestCase):
             res.observables()
             if with_decays:
                 res.decays()
+            if backend.module.Session.has_unitarity():
+                errors += self.check_unitarity(res, output)
             skip = NOT_COMPARED | {b.upper() for b in blocks}
             errors += compare_whole_output(output_text, res.slha, skip)
+        return errors
+
+    @staticmethod
+    def check_unitarity(res, output):
+        u = res.unitarity()
+        block = output.block("FLEXIBLESUSYUNITARITY")
+        if block is None:
+            return [f"unitarity {u}, but no block FlexibleSUSYUnitarity"]
+        errors = []
+        if u.allowed != (block[0] != 0):
+            errors.append(f"unitarity allowed = {u.allowed} != {block[0]}")
+        if abs(u.max_abs_re_eigenvalue - block[1]) > REL * abs(block[1]):
+            errors.append(f"unitarity max |Re a0| = {u.max_abs_re_eigenvalue} != {block[1]}")
+        if abs(u.scale - block.scale) > REL * block.scale:
+            errors.append(f"unitarity scale {u.scale} != {block.scale}")
         return errors
 
     @staticmethod

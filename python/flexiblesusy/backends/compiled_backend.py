@@ -258,6 +258,25 @@ class CompiledBackend(Backend):
             result, self._key("amm_gm2calc_uncertainty" if uncertainty else "amm_gm2calc", "Fe", [1]),
             lambda: session.calculate_amu_gm2calc(uncertainty))
 
+    def calculate_unitarity(self, result, finite_s=False):
+        session = self._session(result)
+        if not session.has_unitarity():
+            raise InputError("the model was generated without unitarity constraints "
+                             "(FSUnitarityConstraints = False)")
+        if finite_s:
+            raise NotImplementedError("unitarity constraints at finite s are not implemented yet")
+
+        def calculate():
+            u = session.calculate_unitarity(finite_s)
+            n = len(u.scattering_matrix)
+            matrix = arrays.from_flat((n, n), [x for row in u.scattering_matrix for x in row])
+            return result_module.UnitarityResult(
+                allowed=bool(u.allowed), scale=u.scale,
+                max_abs_re_eigenvalue=u.max_abs_re_eigenvalue,
+                scattering_matrix=matrix)
+        return self._single_observable(
+            result, "unitarity finite_s" if finite_s else "unitarity infinite_s", calculate)
+
     def calculate_br_l_to_l_gamma(self, result, i, j, field=None):
         session = self._session(result)
         field = self._lepton_field(session.br_l_to_l_gamma_fields(), field,

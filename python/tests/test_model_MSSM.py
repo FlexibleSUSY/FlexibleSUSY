@@ -313,6 +313,27 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         # analytic (no loop library)
         self.assertClose(obs["amm_Fe_1"], amu)
 
+    def test_unitarity(self):
+        res = self.model.calculate(self.point)
+        self.assertNotIn("FlexibleSUSYUnitarity", res.slha)
+        u = res.unitarity()
+        self.assertIsInstance(u, fs.UnitarityResult)
+        self.assertIs(res.unitarity(), u)                # cached
+        self.assertTrue(u.allowed)
+        self.assertGreater(u.scale, 0)
+        a0 = np.asarray(u.scattering_matrix)
+        self.assertEqual(a0.shape[0], a0.shape[1])
+        self.assertGreater(a0.shape[0], 1)
+        self.assertClose(u.max_abs_re_eigenvalue, max(abs(np.linalg.eigvals(a0).real)))
+        self.assertEqual(u.allowed, u.max_abs_re_eigenvalue < 0.5)
+        # then also in the SLHA output, as run_MSSM.x writes it
+        block = fs.slha.read(res.slha).block("FLEXIBLESUSYUNITARITY")
+        self.assertEqual(block[0], 1.0)
+        self.assertClose(block[1], u.max_abs_re_eigenvalue, rel=1e-8)
+        self.assertIs(res.unitarity(finite_s=False), u)
+        with self.assertRaises(NotImplementedError):
+            res.unitarity(finite_s=True)
+
     def test_decays_on_demand(self):
         # same channels printed as with with_decays(), but not calculated right
         # away; decays need SM pole masses in the spectrum

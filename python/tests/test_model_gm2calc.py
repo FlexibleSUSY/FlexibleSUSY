@@ -89,6 +89,14 @@ class CMSSMNoFVTest(GM2CalcTestBase, unittest.TestCase):
 class THDMIITest(GM2CalcTestBase, unittest.TestCase):
     MODEL = "THDMII"
 
+    def test_without_unitarity(self):
+        # generated here with FSUnitarityConstraints = False
+        res = self.model.calculate(self.model.default_point())
+        if self.model.backend.module.Session.has_unitarity():
+            self.skipTest("THDMII generated with unitarity constraints")
+        with self.assertRaisesRegex(fs.InputError, "without unitarity constraints"):
+            res.unitarity()
+
 
 @unittest.skipUnless(have_module("MSSM"), "MSSM or its Python module not built")
 class WithoutGM2CalcTest(unittest.TestCase):

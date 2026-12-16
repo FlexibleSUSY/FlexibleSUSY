@@ -34,7 +34,7 @@ Example::
 from .errors import BackendError, CalculationError, FlexibleSUSYError, InputError
 from .model import Metadata, Model, Point, find_root
 from .result import (Channel, Decay, Decays, HiggsBoundsResult, HiggsToolsResult, Observables,
-                     Result, RunningParameters, SignalResult)
+                     Result, RunningParameters, SignalResult, UnitarityResult)
 from .loop_library import loop_library, set_loop_library, using_loop_library
 from .settings import DecaySettings, LoopLibrary, PhysicalInputs, Settings, SMInputs
 
@@ -42,7 +42,7 @@ __all__ = [
     "BackendError", "CalculationError", "FlexibleSUSYError", "InputError",
     "Metadata", "Model", "Point", "find_root",
     "Channel", "Decay", "Decays", "HiggsBoundsResult", "HiggsToolsResult", "Observables",
-    "Result", "RunningParameters", "SignalResult",
+    "Result", "RunningParameters", "SignalResult", "UnitarityResult",
     "DecaySettings", "LoopLibrary", "PhysicalInputs", "Settings", "SMInputs",
     "loop_library", "set_loop_library", "using_loop_library",
 ]

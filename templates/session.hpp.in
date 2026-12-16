@@ -144,6 +144,23 @@ public:
    std::vector<std::complex<double>> calculate_l_to_l_conversion(const std::string& variant, int i, int j,
                                                                  const std::string& nucleus);
 
+   /// tree-level unitarity constraints: whether they are fulfilled, the
+   /// renormalization scale, max |Re(eigenvalues(a0))| and the scattering
+   /// matrix a0
+   struct Unitarity_result {
+      bool allowed{};
+      double scale{};
+      double max_abs_re_eigenvalue{};
+      std::vector<std::vector<std::complex<double>>> scattering_matrix;
+   };
+   /// whether the model was generated with unitarity constraints
+   /// (FSUnitarityConstraints)
+   static bool has_unitarity();
+   /// unitarity constraints of the calculated spectrum, as run_@ModelName@.x
+   /// writes them to FlexibleSUSYUnitarity (then also in the SLHA output):
+   /// for s -> infinity, or at finite s (not implemented yet: throws)
+   Unitarity_result calculate_unitarity(bool finite_s = false);
+
    /// whether the model was generated with decays
    static bool has_decays();
    /// calculates the decays from the calculated spectrum; returns true

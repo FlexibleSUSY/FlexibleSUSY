@@ -3336,9 +3336,13 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, massMatrices_Lis
                                             "CalculateUnitarity\", LinkObject, LinkObject];\n";
               calculateUnitarityMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::warning = \"`1`\";\n";
-              setUnitarity = "// written only if calculated with FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity\n" <>
+              setUnitarity = "// written only if calculated (FS" <> FlexibleSUSY`FSModelName <>
+                             "CalculateUnitarity, Python unitarity()),\n" <>
+                             "   // whatever FlexibleSUSY[15] is, as it was requested\n" <>
                              "   if (unitarityData) {\n" <>
-                             "      slha_io.set_unitarity_infinite_s(settings, *unitarityData);\n" <>
+                             "      auto unitarity_settings = settings;\n" <>
+                             "      unitarity_settings.set(Spectrum_generator_settings::calculate_observables, 1.0);\n" <>
+                             "      slha_io.set_unitarity_infinite_s(unitarity_settings, *unitarityData);\n" <>
                              "   }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,
@@ -3496,6 +3500,7 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@setUnitarity@" -> setUnitarity,
                             (* used by the language-neutral session (templates/session.cpp.in) *)
                             "@sessionHasDecays@" -> If[FlexibleSUSY`FSCalculateDecays, "true", "false"],
+                            "@sessionHasUnitarity@" -> If[FSUnitarityConstraints, "true", "false"],
                             "@sessionAMMFields@" -> SessionFieldNames[
                                SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`AMM]],
                             "@sessionEDMFields@" -> SessionFieldNames[

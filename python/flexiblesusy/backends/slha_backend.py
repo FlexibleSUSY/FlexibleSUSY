@@ -143,6 +143,9 @@ class SLHABackend(Backend):
     def calculate_edm(self, result, idx=None, field=None):
         return self.calculate_observables(result)
 
+    def calculate_unitarity(self, result, finite_s=False):
+        return self.calculate_observables(result)
+
     def calculate_amm_gm2calc(self, result, uncertainty=False):
         return self.calculate_observables(result)
 
