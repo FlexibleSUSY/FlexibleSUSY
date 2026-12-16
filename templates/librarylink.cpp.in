@@ -45,6 +45,7 @@
 
 #include <mathlink.h>
 #include "mathlink_utils.hpp"
+#include "wcxf.hpp"
 #include <WolframLibrary.h>
 
 #include <cmath>
@@ -846,6 +847,8 @@ void @ModelName@_spectrum_impl<Solver_type>::calculate_model_observables(
       physical_input,
       settings,
       scales.pole_mass_scale);
+   // Wilson coefficients for flavio, as run_@ModelName@.x writes them
+   wcxf::write_json_flavio("WC_@ModelName@.json", observables.wet);
 }
 @calculateSpectrumDecaysFunction@
 @calculateSpectrumDecaysEffCFunction@

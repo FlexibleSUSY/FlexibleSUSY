@@ -33,6 +33,10 @@
 namespace flexiblesusy {
 
 class @ModelName@_mass_eigenstates;
+
+namespace wcxf {
+class Coefficients;
+} // namespace wcxf
 namespace @namespace@ {
 
 @calculate_prototypes@

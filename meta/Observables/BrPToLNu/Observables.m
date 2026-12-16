@@ -7,6 +7,6 @@ FlexibleSUSYObservable`BrPToLNu[{qu_[iu_], qd_[id_]}, lep_[il_], contr_],
    GetObservableType        -> {17},
    GetObservableName        -> "qdidquiu_to_lepil_nu_contr",
    GetObservableDescription -> "BR($(If[iu < 2 && id < 3, {{\"pi-\", \"K-\", \"B-\"}, {\"D-\", \"Ds-\", \"Bc-\"}}[[iu+1, id+1]], \"P\"]) -> lep$(il+1) nu)",
-   CalculateObservable      -> "calculate_qdqu_to_lep_nu_contr(id, iu, il, model, qedqcd, physical_input)",
-   GetObservablePrototype   -> "calculate_qdqu_to_lep_nu_contr(int id, int iu, int il, auto model, auto qedqcd, const Physical_input& physical_input = Physical_input())"
+   CalculateObservable      -> "calculate_qdqu_to_lep_nu_contr(id, iu, il, model, qedqcd, physical_input, wet)",
+   GetObservablePrototype   -> "calculate_qdqu_to_lep_nu_contr(int id, int iu, int il, auto model, auto qedqcd, const Physical_input& physical_input = Physical_input(), wcxf::Coefficients* wet = nullptr)"
 ];

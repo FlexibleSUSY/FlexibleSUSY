@@ -28,6 +28,7 @@
 
 #include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
+#include "physical_input.hpp"
 #include "spectrum_generator_settings.hpp"
 #include "wcxf.hpp"
 
@@ -117,16 +118,16 @@ BOOST_AUTO_TEST_CASE(test_tree_level_leptoquark)
 
    const auto& model = spectrum_generator.get_model();
 
-   wcxf::reset_json_flavio("WC_S3.json");
+   wcxf::Coefficients wet;
 
    // b -> s tau tau and b -> s nu_tau nu_tau at tree level (S3 exchange)
    // plus one loop
-   const auto tautau =
-      S3_d_l_to_d_l_coefficients::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
-         2, 1, 2, 2, model, qedqcd);
-   const auto nunu =
-      S3_d_l_to_d_l_coefficients::calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
-         2, 1, 2, 2, model, qedqcd);
+   const auto tautau = S3_d_l_to_d_l_coefficients::
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 1, 2, 2, model, qedqcd, Physical_input(), &wet);
+   const auto nunu = S3_d_l_to_d_l_coefficients::
+      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
+         2, 1, 2, 2, model, qedqcd, Physical_input(), &wet);
 
    const auto C9 = tautau[5];
    const auto C10 = tautau[7];
@@ -147,19 +148,17 @@ BOOST_AUTO_TEST_CASE(test_tree_level_leptoquark)
 
    // b -> s mu tau at tree level: y(b mu) y(s tau) is non-zero, y(b tau)
    // y(s mu) is zero, so one of the two lepton orderings vanishes
-   const auto taumu =
-      S3_d_l_to_d_l_coefficients::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
-         2, 1, 2, 1, model, qedqcd);
-   const auto mutau =
-      S3_d_l_to_d_l_coefficients::calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
-         2, 1, 1, 2, model, qedqcd);
+   const auto taumu = S3_d_l_to_d_l_coefficients::
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 1, 2, 1, model, qedqcd, Physical_input(), &wet);
+   const auto mutau = S3_d_l_to_d_l_coefficients::
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 1, 1, 2, model, qedqcd, Physical_input(), &wet);
    const auto& lfv = std::abs(taumu[5]) > std::abs(mutau[5]) ? taumu : mutau;
    const auto& other = std::abs(taumu[5]) > std::abs(mutau[5]) ? mutau : taumu;
    BOOST_CHECK_GT(std::abs(lfv[5]), 1e-3);
    BOOST_CHECK_CLOSE(lfv[7].real(), -lfv[5].real(), 1.);
    BOOST_CHECK_SMALL(std::abs(other[5]), 1e-2 * std::abs(lfv[5]));
-
-   wcxf::reset_json_flavio("WC_S3.json");
 }
 
 BOOST_AUTO_TEST_CASE(test_leptoquark_boxes_meson_mixing)
@@ -188,7 +187,7 @@ BOOST_AUTO_TEST_CASE(test_leptoquark_boxes_meson_mixing)
 
    const auto& model = spectrum_generator.get_model();
 
-   wcxf::reset_json_flavio("WC_S3.json");
+   wcxf::Coefficients wet;
 
    // B_s mixing (b -> s) from the boxes with two leptoquarks and two
    // leptons, whose Dirac chains contain charge-conjugation matrices (the
@@ -198,7 +197,7 @@ BOOST_AUTO_TEST_CASE(test_leptoquark_boxes_meson_mixing)
    // the neutrinos with phi13; 5/(128 Pi^2 m^2) for degenerate masses)
    const auto res =
       S3_delta_f2::calculate_Fd_DeltaF2_ListVectorsScalarsBoxes_List01(
-         2, 1, model, qedqcd);
+         2, 1, model, qedqcd, Physical_input(), &wet);
 
    std::complex<double> lambda = 0.;
    for (int j = 0; j < 3; j++) {
@@ -215,6 +214,4 @@ BOOST_AUTO_TEST_CASE(test_leptoquark_boxes_meson_mixing)
    for (int i = 1; i < 8; i++) {
       BOOST_CHECK_SMALL(std::abs(res[i]), 1e-3 * std::abs(res[0]));
    }
-
-   wcxf::reset_json_flavio("WC_S3.json");
 }

@@ -42,13 +42,20 @@ nlohmann::json read(const std::string& name)
 
 } // anonymous namespace
 
-BOOST_AUTO_TEST_CASE(test_write_new_file)
+BOOST_AUTO_TEST_CASE(test_empty)
 {
-   wcxf::reset_json_flavio(file_name);
+   const wcxf::Coefficients c;
+   BOOST_CHECK(c.empty());
+   BOOST_CHECK_EQUAL(c.get_scale(), 0.);
+   BOOST_CHECK(c.get_values().empty());
+}
 
-   wcxf::update_json_flavio(file_name, 100., {{"C9_bsmumu", {1., -2.}}});
+BOOST_AUTO_TEST_CASE(test_to_json)
+{
+   wcxf::Coefficients c;
+   c.add(100., {{"C9_bsmumu", {1., -2.}}});
 
-   const auto j = read(file_name);
+   const auto j = nlohmann::json::parse(c.to_json());
    BOOST_CHECK_EQUAL(j["eft"], "WET");
    BOOST_CHECK_EQUAL(j["basis"], "flavio");
    BOOST_CHECK_EQUAL(j["scale"].get<double>(), 100.);
@@ -59,67 +66,76 @@ BOOST_AUTO_TEST_CASE(test_write_new_file)
 
 BOOST_AUTO_TEST_CASE(test_merge_same_scale)
 {
-   wcxf::reset_json_flavio(file_name);
+   wcxf::Coefficients c;
+   c.add(100., {{"C7_bs", {1., 0.}}, {"C9_bsmumu", {2., 0.}}});
+   c.add(100., {{"C9_bsmumu", {3., 0.}}, {"C10_bsmumu", {4., 0.}}});
 
-   wcxf::update_json_flavio(file_name, 100.,
-                            {{"C7_bs", {1., 0.}}, {"C9_bsmumu", {2., 0.}}});
-   wcxf::update_json_flavio(
-      file_name, 100., {{"C9_bsmumu", {3., 0.}}, {"C10_bsmumu", {4., 0.}}});
-
-   const auto j = read(file_name);
-   BOOST_CHECK_EQUAL(j["values"].size(), 3);
-   BOOST_CHECK_EQUAL(j["values"]["C7_bs"]["Re"].get<double>(), 1.);
-   BOOST_CHECK_EQUAL(j["values"]["C9_bsmumu"]["Re"].get<double>(), 3.);
-   BOOST_CHECK_EQUAL(j["values"]["C10_bsmumu"]["Re"].get<double>(), 4.);
+   const auto& v = c.get_values();
+   BOOST_CHECK_EQUAL(v.size(), 3);
+   BOOST_CHECK_EQUAL(v.at("C7_bs").real(), 1.);
+   BOOST_CHECK_EQUAL(v.at("C9_bsmumu").real(), 3.);
+   BOOST_CHECK_EQUAL(v.at("C10_bsmumu").real(), 4.);
 }
 
-BOOST_AUTO_TEST_CASE(test_overwrite_other_scale)
+BOOST_AUTO_TEST_CASE(test_replace_other_scale)
 {
-   wcxf::reset_json_flavio(file_name);
+   wcxf::Coefficients c;
+   c.add(100., {{"C7_bs", {1., 0.}}});
+   c.add(200., {{"C9_bsmumu", {2., 0.}}});
 
-   wcxf::update_json_flavio(file_name, 100., {{"C7_bs", {1., 0.}}});
-   wcxf::update_json_flavio(file_name, 200., {{"C9_bsmumu", {2., 0.}}});
-
-   const auto j = read(file_name);
-   BOOST_CHECK_EQUAL(j["scale"].get<double>(), 200.);
-   BOOST_CHECK_EQUAL(j["values"].size(), 1);
-   BOOST_CHECK(!j["values"].contains("C7_bs"));
+   BOOST_CHECK_EQUAL(c.get_scale(), 200.);
+   BOOST_CHECK_EQUAL(c.get_values().size(), 1);
+   BOOST_CHECK(!c.get_values().contains("C7_bs"));
 }
 
-BOOST_AUTO_TEST_CASE(test_reset)
+BOOST_AUTO_TEST_CASE(test_clear)
 {
-   wcxf::reset_json_flavio(file_name);
+   wcxf::Coefficients c;
+   c.add(100., {{"C7_bs", {1., 0.}}});
+   c.clear();
 
-   wcxf::update_json_flavio(file_name, 100., {{"C7_bs", {1., 0.}}});
-   wcxf::reset_json_flavio(file_name);
-
-   // the file is removed
-   BOOST_CHECK(!std::ifstream(file_name).good());
+   BOOST_CHECK(c.empty());
+   BOOST_CHECK_EQUAL(c.get_scale(), 0.);
 
    // the next parameter point at the same scale starts anew
-   wcxf::update_json_flavio(file_name, 100., {{"C9_bsmumu", {2., 0.}}});
-
-   const auto j = read(file_name);
-   BOOST_CHECK_EQUAL(j["values"].size(), 1);
-   BOOST_CHECK(!j["values"].contains("C7_bs"));
+   c.add(100., {{"C9_bsmumu", {2., 0.}}});
+   BOOST_CHECK_EQUAL(c.get_values().size(), 1);
+   BOOST_CHECK(!c.get_values().contains("C7_bs"));
 }
 
-BOOST_AUTO_TEST_CASE(test_ignore_existing_file)
+BOOST_AUTO_TEST_CASE(test_independent_objects)
 {
-   wcxf::reset_json_flavio(file_name);
+   // two results (e.g. two parameter points) don't share coefficients
+   wcxf::Coefficients a;
+   wcxf::Coefficients b;
+   a.add(100., {{"C7_bs", {1., 0.}}});
+   b.add(100., {{"C9_bsmumu", {2., 0.}}});
 
-   // a file from an earlier run at the same scale isn't merged
+   BOOST_CHECK_EQUAL(a.get_values().size(), 1);
+   BOOST_CHECK(a.get_values().contains("C7_bs"));
+   BOOST_CHECK_EQUAL(b.get_values().size(), 1);
+   BOOST_CHECK(b.get_values().contains("C9_bsmumu"));
+}
+
+BOOST_AUTO_TEST_CASE(test_write_and_remove_file)
+{
+   // a file of an earlier run is replaced, not merged
    {
       std::ofstream ofs(file_name);
       ofs << R"({"eft": "WET", "basis": "flavio", "scale": 100.0,
                  "values": {"C10_bsmumu": {"Re": 5.0, "Im": 0.0}}})";
    }
 
-   wcxf::update_json_flavio(file_name, 100., {{"C7_bs", {1., 0.}}});
+   wcxf::Coefficients c;
+   c.add(100., {{"C7_bs", {1., 0.}}});
+   wcxf::write_json_flavio(file_name, c);
 
    const auto j = read(file_name);
    BOOST_CHECK_EQUAL(j["values"].size(), 1);
    BOOST_CHECK_EQUAL(j["values"]["C7_bs"]["Re"].get<double>(), 1.);
+   BOOST_CHECK_EQUAL(j, nlohmann::json::parse(c.to_json()));
 
-   wcxf::reset_json_flavio(file_name);
+   // without coefficients the file is removed
+   wcxf::write_json_flavio(file_name, wcxf::Coefficients());
+   BOOST_CHECK(!std::ifstream(file_name).good());
 }

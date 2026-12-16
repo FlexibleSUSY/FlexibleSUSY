@@ -162,12 +162,12 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
                go to the json file: an observable with a part of the diagrams
                (e.g. {Boxes}) or one loop level would overwrite them with an
                incomplete result. *)
-            "@write_json@" -> If[levels === {0, 1} &&
-               SubsetQ[SymbolName /@ keep, contributionsAt[1]], "true", "false"]
+            "@wet@" -> If[levels === {0, 1} &&
+               SubsetQ[SymbolName /@ keep, contributionsAt[1]], "wet", "nullptr"]
          }
       ]&,
       {
-         StringReplace[prototype, " = Physical_input()" -> ""] <> " {
+         StringReplace[prototype, {" = Physical_input()" -> "", " = nullptr" -> ""}] <> " {
          return forge<
             fields::@Qd@, fields::@Lep@, fields::@Ph@,
             @photon_penguin@,
@@ -175,7 +175,7 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
             " <> treeName <> ",
             " <> loopName <> ",
             @levels@
-         >(qi, qo, li, lo, model, qedqcd, physical_input, @write_json@);\n}",
+         >(qi, qo, li, lo, model, qedqcd, physical_input, @wet@);\n}",
          npfDefinition
       }
    ];

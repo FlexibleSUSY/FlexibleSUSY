@@ -131,9 +131,10 @@ double br_l_to_l_pi0(const Operators& cu, const Operators& cd, double ml, double
 }
 
 /**
- * @brief Writes the lepton-quark coefficients of l_i -> l_o q qbar to the
- *        json file WC_@ModelName@.json in the WCxf format [1712.05298] for
- *        flavio (sectors mutau, taue, mue; dimension GeV^-2, L = sum C O).
+ * @brief Adds the lepton-quark coefficients of l_i -> l_o q qbar to those
+ *        for flavio (written to WC_@ModelName@.json in the WCxf format
+ *        [1712.05298]; sectors mutau, taue, mue; dimension GeV^-2,
+ *        L = sum C O).
  *
  * flavio's names, e.g. for tau -> mu: CVLL_taumuuu = (mubar_L gamma tau_L)
  * (ubar_L gamma u_L), CVLR_uutaumu = (ubar_L gamma u_L)(mubar_R gamma tau_R),
@@ -142,8 +143,9 @@ double br_l_to_l_pi0(const Operators& cu, const Operators& cd, double ml, double
  * CSRL_mutauuu = (taubar_L mu_R)(ubar_R u_L), i.e. the complex conjugates of
  * the coefficients of their hermitian conjugates.
  *
- * The dipole coefficients (sectors' Cgamma) are written too.
+ * The dipole coefficients (sectors' Cgamma) are added too.
  *
+ * @param wet Wilson coefficients for flavio, to which they are added
  * @param c coefficients for u, d, s (entries 1-30 of the result)
  * @param li generation index of the incoming lepton
  * @param lo generation index of the outgoing lepton
@@ -151,8 +153,9 @@ double br_l_to_l_pi0(const Operators& cu, const Operators& cd, double ml, double
  * @param dipole_R coefficient of (lbar_o sigma^munu P_R l_i) F_munu in L
  * @param dipole_L coefficient of (lbar_o sigma^munu P_L l_i) F_munu in L
  */
-void write_flavio_json(const Result& c, int li, int lo, double scale,
-                       std::complex<double> dipole_R, std::complex<double> dipole_L)
+void add_flavio_coefficients(wcxf::Coefficients& wet, const Result& c, int li,
+                             int lo, double scale, std::complex<double> dipole_R,
+                             std::complex<double> dipole_L)
 {
    static const std::array<std::string, 3> leptons = {"e", "mu", "tau"};
    static const std::array<std::string, 3> quarks = {"uu", "dd", "ss"};
@@ -186,7 +189,7 @@ void write_flavio_json(const Result& c, int li, int lo, double scale,
       values.push_back({"CTRR_" + oi + qq, std::conj(C(T_LL))});
    }
 
-   wcxf::update_json_flavio("WC_@ModelName@.json", scale, values);
+   wet.add(scale, values);
 }
 
 } // anonymous namespace
@@ -303,7 +306,8 @@ Operators coefficients(const @ModelName@_mass_eigenstates& model, int li, int lo
  * @param lo generation index of the outgoing lepton
  * @param model mass eigenstates
  * @param qedqcd low-energy data (lepton masses)
- * @param write_json write the coefficients to WC_@ModelName@.json
+ * @param wet if not null, the coefficients are added to it (for flavio,
+ *            WC_@ModelName@.json)
  *
  * @return BR(l -> l' pi0) and the coefficients C_XY for u, d, s (see
  *         WriteOut.m) at the scale of the model
@@ -314,7 +318,7 @@ template <class Lepton, class Up, class Down, class Photon, ffv_function photon,
 Result forge(int li, int lo,
              const @ModelName@_mass_eigenstates& model,
              const softsusy::QedQcd& qedqcd,
-             bool write_json)
+             wcxf::Coefficients* wet)
 {
    Result res = Result::Zero();
 
@@ -346,13 +350,13 @@ Result forge(int li, int lo,
       res[0] = br_l_to_l_pi0(cu, cd, ml, mlp, context.mass<Up>({0}), context.mass<Down>({0}), width_tau);
    }
 
-   if (write_json) {
+   if (wet != nullptr) {
       // L contains -A2_X/2 m_l (lbar' sigma^munu P_X l) F_munu with the
       // form factors A2_L, A2_R (see DLToDLCoefficients) and the mass of the incoming
       // lepton
       const double ml = context.mass<Lepton>({li});
-      write_flavio_json(res, li, lo, model.get_scale(),
-                        -0.5 * form_factors[3] * ml, -0.5 * form_factors[2] * ml);
+      add_flavio_coefficients(*wet, res, li, lo, model.get_scale(),
+                              -0.5 * form_factors[3] * ml, -0.5 * form_factors[2] * ml);
    }
 
    return res;

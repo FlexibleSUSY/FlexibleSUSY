@@ -41,7 +41,6 @@
 #include <array>
 #include <cmath>
 #include <complex>
-#include <fstream>
 #include <sstream>
 #include <string>
 
@@ -221,12 +220,12 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
 
    const CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
 
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+   wcxf::Coefficients wet;
 
    // b -> s mu mu: indices of b, s, mu
    const auto res = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
-                                                         qedqcd);
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 1, 1, 1, model, qedqcd, Physical_input(), &wet);
 
    // regression test of the Wilson coefficients in the flavio basis
    // (C7, C7', C8, C8', C9, C9', C10, C10', CS, CS', CP, CP'),
@@ -255,8 +254,7 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
    }
 
    // the json file contains the same semi-leptonic coefficients
-   std::ifstream ifs("WC_CMSSMCKM.json");
-   const auto j = nlohmann::json::parse(ifs);
+   const auto j = nlohmann::json::parse(wet.to_json());
    BOOST_CHECK_EQUAL(j.at("eft"), "WET");
    BOOST_CHECK_EQUAL(j.at("basis"), "flavio");
    BOOST_CHECK_CLOSE(j.at("scale").get<double>(), model.get_scale(), 1e-10);
@@ -292,7 +290,7 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
    const Physical_input pi_h;
    const auto res_h = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
-                                                         qedqcd, pi_h);
+                                                         qedqcd, pi_h, &wet);
    BOOST_CHECK_EQUAL(res_h[9], res[9]);
    BOOST_CHECK_EQUAL(res_h[11], res[11]);
 
@@ -300,11 +298,9 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_mu_mu)
    pi_H.set(Physical_input::mh_pole, model.get_physical().Mhh(1));
    const auto res_H = CMSSMCKM_d_l_to_d_l_coefficients::
       calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
-                                                         qedqcd, pi_H);
+                                                         qedqcd, pi_H, &wet);
    BOOST_CHECK_GT(std::abs(res_H[9] - res[9]), 1e-2 * std::abs(res[9]));
    BOOST_CHECK_CLOSE(res_H[11].real(), res[11].real(), 1e-10);
-
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }
 
 BOOST_AUTO_TEST_CASE(test_b_to_s_nu_nu)
@@ -327,15 +323,15 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_nu_nu)
 
    const CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
 
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+   wcxf::Coefficients wet;
 
    const auto mumu = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
-                                                         qedqcd);
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 1, 1, 1, model, qedqcd, Physical_input(), &wet);
    // b -> s nu_mu nu_mu: C_L and C_R in the last two entries
    const auto nunu = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
-                                                         qedqcd);
+      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
+         2, 1, 1, 1, model, qedqcd, Physical_input(), &wet);
 
    // The Z penguin contributes equally to C_L and C10 (and to C_R and C10'),
    // as the Z couples to nu_L and to the axial current of the charged
@@ -351,14 +347,11 @@ BOOST_AUTO_TEST_CASE(test_b_to_s_nu_nu)
    }
 
    // the json file contains C_L and C_R of b -> s nu_mu nu_mu
-   std::ifstream ifs("WC_CMSSMCKM.json");
-   const auto j = nlohmann::json::parse(ifs);
+   const auto j = nlohmann::json::parse(wet.to_json());
    const auto CL = read_wc(j, "CL_bsnumunumu");
    const auto CR = read_wc(j, "CR_bsnumunumu");
    BOOST_CHECK_CLOSE(CL.real(), nunu[11].real(), 1e-10);
    BOOST_CHECK_CLOSE(CR.real(), nunu[12].real(), 1e-10);
-
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }
 
 BOOST_AUTO_TEST_CASE(test_s_to_d_nu_nu)
@@ -381,12 +374,12 @@ BOOST_AUTO_TEST_CASE(test_s_to_d_nu_nu)
 
    const CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
 
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+   wcxf::Coefficients wet;
 
    // s -> d nu_mu nu_mu (K -> pi nu nu)
    const auto sd = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(1, 0, 1, 1, model,
-                                                         qedqcd);
+      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
+         1, 0, 1, 1, model, qedqcd, Physical_input(), &wet);
 
    BOOST_CHECK_GT(std::abs(sd[11]), 0.);
 
@@ -394,8 +387,7 @@ BOOST_AUTO_TEST_CASE(test_s_to_d_nu_nu)
    // with V_td V_ts^*, the hermitian conjugates of the operators and
    // normalization of s -> d: the json file contains the complex conjugates
    {
-      std::ifstream ifs("WC_CMSSMCKM.json");
-      const auto j = nlohmann::json::parse(ifs);
+      const auto j = nlohmann::json::parse(wet.to_json());
       const auto CL = read_wc(j, "CL_sdnumunumu");
       const auto CR = read_wc(j, "CR_sdnumunumu");
       BOOST_CHECK_CLOSE(CL.real(), sd[11].real(), 1e-10);
@@ -408,8 +400,8 @@ BOOST_AUTO_TEST_CASE(test_s_to_d_nu_nu)
    // opposite transition (with its own quark phase convention), are the
    // complex conjugates, and the json file gets the same values.
    const auto ds = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(0, 1, 1, 1, model,
-                                                         qedqcd);
+      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
+         0, 1, 1, 1, model, qedqcd, Physical_input(), &wet);
 
    // (up to the precision of the loop functions, ~1e-8)
    BOOST_CHECK_CLOSE(ds[11].real(), sd[11].real(), 1e-5);
@@ -420,14 +412,11 @@ BOOST_AUTO_TEST_CASE(test_s_to_d_nu_nu)
    BOOST_CHECK_CLOSE(ds[12].imag(), -sd[12].imag(), 1e-5);
 
    {
-      std::ifstream ifs("WC_CMSSMCKM.json");
-      const auto j = nlohmann::json::parse(ifs);
+      const auto j = nlohmann::json::parse(wet.to_json());
       const auto CL = read_wc(j, "CL_sdnumunumu");
       BOOST_CHECK_CLOSE(CL.real(), ds[11].real(), 1e-10);
       BOOST_CHECK_CLOSE(CL.imag(), ds[11].imag(), 1e-10);
    }
-
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }
 
 BOOST_AUTO_TEST_CASE(test_lepton_flavour_violation)
@@ -460,27 +449,25 @@ BOOST_AUTO_TEST_CASE(test_lepton_flavour_violation)
    const CMSSMCKM_slha model =
       setup_CMSSMCKM(input_parameters, qedqcd, settings);
 
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+   wcxf::Coefficients wet;
 
    // b -> s e+ mu-: (sbar ... b)(mubar ... e), only from boxes
    const auto emu = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 0, 1, model,
-                                                         qedqcd);
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 1, 0, 1, model, qedqcd, Physical_input(), &wet);
    const auto mumu = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
-                                                         qedqcd);
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 1, 1, 1, model, qedqcd, Physical_input(), &wet);
    BOOST_CHECK_GT(std::abs(emu[5]), 1e-6 * std::abs(mumu[5]));
 
    // s -> d nu_e -> nu_mu and the opposite transitions of quarks and
    // neutrinos (hermitian conjugate operator)
    const auto sd = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(1, 0, 0, 1, model,
-                                                         qedqcd);
+      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
+         1, 0, 0, 1, model, qedqcd, Physical_input(), &wet);
    BOOST_CHECK_GT(std::abs(sd[11]), 0.);
 
-   std::ifstream ifs("WC_CMSSMCKM.json");
-   const auto j = nlohmann::json::parse(ifs);
-   ifs.close();
+   const auto j = nlohmann::json::parse(wet.to_json());
 
    // flavio's names: unbarred lepton first
    const auto C9 = read_wc(j, "C9_bsemu");
@@ -494,12 +481,10 @@ BOOST_AUTO_TEST_CASE(test_lepton_flavour_violation)
    BOOST_CHECK(!j.at("values").contains("CL_sdnuenumu"));
 
    const auto ds = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(0, 1, 1, 0, model,
-                                                         qedqcd);
+      calculate_FdFv_FdFv_ListVectorsScalarsBoxes_List01(
+         0, 1, 1, 0, model, qedqcd, Physical_input(), &wet);
    BOOST_CHECK_CLOSE(ds[11].real(), sd[11].real(), 1e-6);
    BOOST_CHECK_CLOSE(ds[11].imag(), -sd[11].imag(), 1e-6);
-
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }
 
 BOOST_AUTO_TEST_CASE(test_dipoles_b_to_d)
@@ -522,28 +507,25 @@ BOOST_AUTO_TEST_CASE(test_dipoles_b_to_d)
 
    const CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
 
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+   wcxf::Coefficients wet;
 
    const auto bs = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 1, 1, 1, model,
-                                                         qedqcd);
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 1, 1, 1, model, qedqcd, Physical_input(), &wet);
    const auto bd = CMSSMCKM_d_l_to_d_l_coefficients::
-      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(2, 0, 1, 1, model,
-                                                         qedqcd);
+      calculate_FdFe_FdFe_ListVectorsScalarsBoxes_List01(
+         2, 0, 1, 1, model, qedqcd, Physical_input(), &wet);
 
    // minimal flavour violation: the same C7 for b -> d as for b -> s
    BOOST_CHECK_CLOSE(bd[1].real(), bs[1].real(), 2.);
 
-   std::ifstream ifs("WC_CMSSMCKM.json");
-   const auto j = nlohmann::json::parse(ifs);
+   const auto j = nlohmann::json::parse(wet.to_json());
    const auto C7 = read_wc(j, "C7_bd");
    BOOST_CHECK_CLOSE(C7.real(), bd[1].real(), 1e-10);
    BOOST_CHECK_CLOSE(C7.imag(), bd[1].imag(), 1e-10);
    const auto C7bs = read_wc(j, "C7_bs");
    BOOST_CHECK_CLOSE(C7bs.real(), bs[1].real(), 1e-10);
    BOOST_CHECK_CLOSE(C7bs.imag(), bs[1].imag(), 1e-10);
-
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }
 
 BOOST_AUTO_TEST_CASE(test_B_to_tau_nu)
@@ -566,12 +548,12 @@ BOOST_AUTO_TEST_CASE(test_B_to_tau_nu)
 
    const CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
 
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+   wcxf::Coefficients wet;
 
    // B -> tau nu: indices of b, u, tau
    const auto res =
       CMSSMCKM_br_p_to_l_nu::calculate_FdFu_to_Fe_nu_ListVectorsScalars(
-         2, 0, 2, model, qedqcd);
+         2, 0, 2, model, qedqcd, Physical_input(), &wet);
 
    // charged Higgs exchange in the type-II two-Higgs doublet sector at tree
    // level: C_SR = -m_b m_tau tan^2(beta)/M_H+^2 times 2/v^2 V_ub of the model
@@ -606,12 +588,9 @@ BOOST_AUTO_TEST_CASE(test_B_to_tau_nu)
    BOOST_CHECK_CLOSE(res[0].real() / res[1].real(), 9.8e-5, 10.);
 
    // the json file contains the coefficients
-   std::ifstream ifs("WC_CMSSMCKM.json");
-   const auto j = nlohmann::json::parse(ifs);
+   const auto j = nlohmann::json::parse(wet.to_json());
    const auto CSR = read_wc(j, "CSR_butaunutau");
    BOOST_CHECK_CLOSE(CSR.real(), res[nutau + 3].real(), 1e-10);
-
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }
 
 BOOST_AUTO_TEST_CASE(test_meson_mixing)
@@ -634,7 +613,7 @@ BOOST_AUTO_TEST_CASE(test_meson_mixing)
 
    const CMSSMCKM_slha model = setup_CMSSMCKM(input, qedqcd, settings);
 
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+   wcxf::Coefficients wet;
 
    const auto ckm = qedqcd.get_complex_ckm();
 
@@ -642,7 +621,7 @@ BOOST_AUTO_TEST_CASE(test_meson_mixing)
    for (const int qo : {1, 0}) {
       const auto res =
          CMSSMCKM_delta_f2::calculate_Fd_DeltaF2_ListVectorsScalarsBoxes_List01(
-            2, qo, model, qedqcd);
+            2, qo, model, qedqcd, Physical_input(), &wet);
       const auto CVLL = res[0];
 
       // In the CMSSM the flavour violation comes from the CKM matrix only
@@ -661,14 +640,11 @@ BOOST_AUTO_TEST_CASE(test_meson_mixing)
       BOOST_CHECK_SMALL(std::abs(res[2]), 1e-2 * std::abs(CVLL)); // C_VLR
 
       // the json file contains the coefficients
-      std::ifstream ifs("WC_CMSSMCKM.json");
-      const auto j = nlohmann::json::parse(ifs);
+      const auto j = nlohmann::json::parse(wet.to_json());
       const auto CVLL_json = read_wc(j, qo == 1 ? "CVLL_bsbs" : "CVLL_bdbd");
       BOOST_CHECK_CLOSE(CVLL_json.real(), CVLL.real(), 1e-10);
       BOOST_CHECK_CLOSE(CVLL_json.imag(), CVLL.imag(), 1e-10);
    }
-
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }
 
 BOOST_AUTO_TEST_CASE(test_tau_to_mu_pi0)
@@ -704,14 +680,14 @@ BOOST_AUTO_TEST_CASE(test_tau_to_mu_pi0)
    const CMSSMCKM_slha model =
       setup_CMSSMCKM(input_parameters, qedqcd, settings);
 
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
+   wcxf::Coefficients wet;
 
    const auto mu =
       CMSSMCKM_br_l_to_l_p::calculate_Fe_to_Fe_P_ListVectorsScalarsBoxes_List01(
-         2, 1, model, qedqcd);
+         2, 1, model, qedqcd, &wet);
    const auto e =
       CMSSMCKM_br_l_to_l_p::calculate_Fe_to_Fe_P_ListVectorsScalarsBoxes_List01(
-         2, 0, model, qedqcd);
+         2, 0, model, qedqcd, &wet);
 
    // entries: 0 BR, then S_LL, S_LR, S_RL, S_RR, V_LL, V_LR, V_RL, V_RR,
    // T_LL, T_RR for u (1-10), d (11-20), s (21-30)
@@ -731,8 +707,7 @@ BOOST_AUTO_TEST_CASE(test_tau_to_mu_pi0)
    BOOST_CHECK_CLOSE(mu[s + SRL].real() / mu[d + SRL].real(), ratio, 5.);
 
    // the json file contains the coefficients in flavio's names
-   std::ifstream ifs("WC_CMSSMCKM.json");
-   const auto j = nlohmann::json::parse(ifs);
+   const auto j = nlohmann::json::parse(wet.to_json());
    const auto CVLL = read_wc(j, "CVLL_taumuuu");
    BOOST_CHECK_CLOSE(CVLL.real(), mu[u + VLL].real(), 1e-10);
    BOOST_CHECK_CLOSE(CVLL.imag(), mu[u + VLL].imag(), 1e-10);
@@ -754,6 +729,4 @@ BOOST_AUTO_TEST_CASE(test_tau_to_mu_pi0)
    const auto CSRL = read_wc(j, "CSRL_mutaudd");
    BOOST_CHECK_CLOSE(CSRL.real(), mu[d + SLR].real(), 1e-10);
    BOOST_CHECK_CLOSE(CSRL.imag(), -mu[d + SLR].imag(), 1e-10);
-
-   wcxf::reset_json_flavio("WC_CMSSMCKM.json");
 }

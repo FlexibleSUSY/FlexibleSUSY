@@ -31,6 +31,7 @@
 #include "lowe.h"
 #include "logger.hpp"
 #include "physical_input.hpp"
+#include "wcxf.hpp"
 
 #include <cstddef>
 #include <iostream>
@@ -109,6 +110,7 @@ int run_solver(int loop_library, const @ModelName@_input_parameters& input)
       std::get<0>(models), qedqcd,
       @LToLConversion_class_name@
       physical_input, settings, scales.pole_mass_scale);
+   wcxf::write_json_flavio("WC_@ModelName@.json", observables.wet);
 
    FlexibleDecay_settings flexibledecay_settings;
 @calculateCmdLineDecays@

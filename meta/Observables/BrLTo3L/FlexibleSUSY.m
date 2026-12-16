@@ -76,15 +76,15 @@ Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors,
          (model_json), while the branching ratio is calculated with model,
          which can be at another scale *)
       If[loopN === 1 && (con === All || SubsetQ[Flatten@{con}, {Scalars, Vectors, Boxes}]),
-         "   if (model_json != nullptr) {
+         "   if (model_json != nullptr && wet != nullptr) {
       if (model_json == &model && !run_to_msusy) {
-         return @forge@(nI, nO, nA, model, qedqcd, false, true);
+         return @forge@(nI, nO, nA, model, qedqcd, false, wet);
       }
-      @forge@(nI, nO, nA, *model_json, qedqcd, false, true);
+      @forge@(nI, nO, nA, *model_json, qedqcd, false, wet);
    }\n",
-         "   (void)model_json;\n"
+         "   (void)model_json;\n   (void)wet;\n"
       ] <>
-      "   return @forge@(nI, nO, nA, model, qedqcd, run_to_msusy, false);\n}"
+      "   return @forge@(nI, nO, nA, model, qedqcd, run_to_msusy, nullptr);\n}"
    ];
 
    {npfVertices, npfCode, prototype <> ";", definition}

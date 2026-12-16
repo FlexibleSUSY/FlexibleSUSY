@@ -121,15 +121,16 @@ const Meson* get_meson(int iu, int id)
 }
 
 /**
- * @brief Writes the Wilson coefficients of d -> u l nu to the json file
- *        WC_@ModelName@.json in the WCxf format [1712.05298] for flavio.
+ * @brief Adds the Wilson coefficients of d -> u l nu to those for flavio
+ *        (written to WC_@ModelName@.json in the WCxf format [1712.05298]).
  *
  * The names of flavio's sectors (e.g. ubtaunu) contain the down-type
  * quark, the up-type quark, the charged lepton and the neutrino, e.g.
  * CVL_butaunumu for (ubar_L gamma^mu b_L)(taubar_L gamma_mu nu_mu), the
  * operators of the transition d -> u l nu.
  */
-void write_flavio_json(const Result& c, int id, int iu, int il, double scale)
+void add_flavio_coefficients(wcxf::Coefficients& wet, const Result& c, int id,
+                             int iu, int il, double scale)
 {
    static const std::array<std::string, 3> down = {"d", "s", "b"};
    static const std::array<std::string, 3> up = {"u", "c", "t"};
@@ -148,7 +149,7 @@ void write_flavio_json(const Result& c, int id, int iu, int il, double scale)
       }
    }
 
-   wcxf::update_json_flavio("WC_@ModelName@.json", scale, values);
+   wet.add(scale, values);
 }
 
 } // anonymous namespace
@@ -285,7 +286,8 @@ Result forge(
    int id, int iu, int il,
    const @ModelName@_mass_eigenstates& model,
    const softsusy::QedQcd& qedqcd,
-   const Physical_input& physical_input) {
+   const Physical_input& physical_input,
+   wcxf::Coefficients* wet) {
 
    Result res = Result::Zero();
 
@@ -352,7 +354,9 @@ Result forge(
    res[BR] = br_sm * sum;
    res[BR_ratio] = sum;
 
-   write_flavio_json(res, id, iu, il, model.get_scale());
+   if (wet != nullptr) {
+      add_flavio_coefficients(*wet, res, id, iu, il, model.get_scale());
+   }
 
    return res;
 }
