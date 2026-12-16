@@ -39,6 +39,16 @@
 set(FLEXIBLESUSY_CODEGEN_JOBS 1 CACHE STRING
   "Code generations that may run at once (Ninja)")
 set_property(GLOBAL APPEND PROPERTY JOB_POOLS fs_codegen=${FLEXIBLESUSY_CODEGEN_JOBS})
+# Ninja shows a command's output only when it has finished, except in
+# its console pool (USES_TERMINAL), which runs one command at a time:
+# with one code generation at a time it runs there, so that the kernel's
+# output appears while it runs, as with make.  With more, the outputs
+# come at the end of each generation.
+if(FLEXIBLESUSY_CODEGEN_JOBS EQUAL 1)
+  set(_fs_codegen_pool USES_TERMINAL)
+else()
+  set(_fs_codegen_pool JOB_POOL fs_codegen)
+endif()
 
 # SARAH's cache of the model calculations (Output/ with make)
 set(FLEXIBLESUSY_SARAH_OUTPUT_DIR "${CMAKE_BINARY_DIR}/sarah-output" CACHE PATH
@@ -279,7 +289,7 @@ FSEnableColors = ${COLORS};
     DEPENDS ${deps}
     WORKING_DIRECTORY "${FLEXIBLESUSY_SOURCE_DIR}"
     COMMENT "Generating the code of ${model} (Mathematica)"
-    JOB_POOL fs_codegen
+    ${_fs_codegen_pool}
     VERBATIM)
   add_custom_target(generate-${model} DEPENDS "${stamp}")
   add_dependencies(generate generate-${model})
