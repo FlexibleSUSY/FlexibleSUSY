@@ -4952,6 +4952,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            Needs@"Observables`";
            Observables`CheckObservables[FlexibleSUSY`ExtraSLHAOutputBlocks];
+           FlexibleSUSY`ExtraSLHAOutputBlocks = Observables`ResolveObservableAliases[FlexibleSUSY`ExtraSLHAOutputBlocks];
            FlexibleSUSY`ExtraSLHAOutputBlocks = CheckObsDependencies[FlexibleSUSY`ExtraSLHAOutputBlocks];
 
            Print["Converting SARAH beta functions ..."];

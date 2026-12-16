@@ -52,9 +52,9 @@ ExtraSLHAOutputBlocks = {
    {FlexibleSUSYLowEnergy, {
          {26, FlexibleSUSYObservable`BrLToLGamma[Fe[2] -> {Fe[1], VP}]},
          {31, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 1]},
-         {40, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 0]},
-         {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]},
-         {42, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Au, All, 0]}
+         {40, FlexibleSUSYObservable`MuToEConversion[Al, All, 0]},
+         {41, FlexibleSUSYObservable`MuToEConversion[Al, All, 1]},
+         {42, FlexibleSUSYObservable`MuToEConversion[Au, All, 0]}
       }
    }
 };

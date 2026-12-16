@@ -62,9 +62,9 @@ ExtraSLHAOutputBlocks = {
          {32, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Scalars, 1]},
          {33, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Boxes, 1]},
          {34, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 0]},
-         {40, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]},
-         {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, Vectors, 1]},
-         {42, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 0]}
+         {40, FlexibleSUSYObservable`MuToEConversion[Al, All, 1]},
+         {41, FlexibleSUSYObservable`MuToEConversion[Al, Vectors, 1]},
+         {42, FlexibleSUSYObservable`MuToEConversion[Al, All, 0]}
       }
    }
 };

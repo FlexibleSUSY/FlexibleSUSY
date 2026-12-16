@@ -108,6 +108,12 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   generations, with 1-based indices before `DecreaseIndexLiterals`). An observable with arguments should define
   `CheckObservableArguments[obs]` (list of problems) next to its `DefineObservable`; test:
   `test/test_MSSM_check_observables.m`.
+  A front end or deprecated form of an observable (`MuToEConversion` for `LToLConversion`, issue #1076) is
+  checked in this form, then `Observables`ResolveObservableAliases` replaces it in `ExtraSLHAOutputBlocks` by the
+  observable that implements it (patterns in `$observableAliasPatterns`, `ResolveObservableAlias[obs]` next to the
+  `DefineObservable`); everything after that sees only the implementing observable, and `ObservableAsWritten` gives
+  the written form back (used for the keys of the LibraryLink). So the C++ names and the SLHA output of
+  `MuToEConversion` are still those of `LToLConversion`.
 - **Soft scalar masses aren't all hermitian:** `SARAH`ListSoftBreakingScalarMasses` also contains the
   soft masses that mix two different fields with the same quantum numbers (SARAH's `SA`ListM2ijOFF`,
   e.g. `mlHd2` in the RPV MSSM, the square 3x3 `meEX2` and `muUX2` in U1xMSSM3G). Only the others,

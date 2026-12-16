@@ -232,10 +232,11 @@ Utils`MakeUnknownInputDefinition[PutExpression];
 
 (* rule key -> Re(observable(0)), the key as written in the model file;
    for observables whose first entry is the real observable and the
-   others are Wilson coefficients (BrLTo3L, LToLConversion) *)
+   others are Wilson coefficients (BrLTo3L, LToLConversion);
+   ObservableAsWritten gives e.g. MuToEConversion[...] back *)
 PutFirstEntryOfObservable[obs_, link_String] :=
     "MLPutFunction(" <> link <> ", \"Rule\", 2);\n" <>
-    PutExpression[obs, link] <>
+    PutExpression[Observables`ObservableAsWritten[obs], link] <>
     "MLPutReal(" <> link <> ", Re(OBSERVABLE(" <>
     Observables`GetObservableName[obs] <> ")(0)));\n";
 

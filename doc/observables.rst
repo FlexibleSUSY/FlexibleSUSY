@@ -12,7 +12,7 @@ List of observables computed by ``FlexibleSUSY``
 - `lepton flavour violation <observables/LFV.rst>`_:
 
   - LFV decays of leptons: :math:`$l \to l' \gamma$` and :math:`$l \to 3l'$`
-  - :math:`$l \to l'$` conversion in nucleus
+  - :math:`$\mu \to e$` conversion in nuclei (``MuToEConversion``)
 
 - `b-physics <observables/b_physics.rst>`_:
 
