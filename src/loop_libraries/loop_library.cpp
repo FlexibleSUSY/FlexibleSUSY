@@ -233,6 +233,13 @@ void Loop_library::set_unlocked(int new_type)
 
 Loop_library::Library Loop_library::get_type() { return type_.load(); }
 
+bool Loop_library::has_tensor_coefficients()
+{
+   get(); // chooses the default library if none was set yet
+   const auto type = get_type();
+   return type == Library::Collier || type == Library::Looptools;
+}
+
 looplibrary::Loop_library_interface& Loop_library::get()
 {
    if (Loop_library::type_ == Loop_library::Library::Undefined) {

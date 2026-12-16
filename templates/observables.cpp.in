@@ -27,6 +27,7 @@
 #include "cxx_qft/@ModelName@_qft.hpp"
 #include "config.h"
 #include "eigen_utils.hpp"
+#include "loop_libraries/loop_library.hpp"
 #include "numerics2.hpp"
 #include "wcxf.hpp"
 #include "wrappers.hpp"

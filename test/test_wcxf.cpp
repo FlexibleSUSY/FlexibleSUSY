@@ -25,6 +25,7 @@
 #include "wcxf.hpp"
 
 #include <fstream>
+#include <limits>
 #include <string>
 
 using namespace flexiblesusy;
@@ -75,6 +76,19 @@ BOOST_AUTO_TEST_CASE(test_merge_same_scale)
    BOOST_CHECK_EQUAL(v.at("C7_bs").real(), 1.);
    BOOST_CHECK_EQUAL(v.at("C9_bsmumu").real(), 3.);
    BOOST_CHECK_EQUAL(v.at("C10_bsmumu").real(), 4.);
+}
+
+BOOST_AUTO_TEST_CASE(test_skip_not_finite)
+{
+   constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+   wcxf::Coefficients c;
+   c.add(100., {{"C7_bs", {1., 0.}},
+                {"C9_bsmumu", {nan, nan}},
+                {"C10_bsmumu", {1., nan}}});
+
+   BOOST_CHECK_EQUAL(c.get_values().size(), 1);
+   BOOST_CHECK(c.get_values().contains("C7_bs"));
+   BOOST_CHECK_EQUAL(nlohmann::json::parse(c.to_json())["values"].size(), 1);
 }
 
 BOOST_AUTO_TEST_CASE(test_replace_other_scale)

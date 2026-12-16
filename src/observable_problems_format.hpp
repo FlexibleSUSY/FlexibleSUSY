@@ -53,6 +53,12 @@ void copy_problem_strings(const Problem_general& p, OutputIterator oi)
            (msg.empty() ? std::string("unknown exception thrown") : msg);
       oi++;
    }
+   if (p.have_missing_tensor_coefficients()) {
+      oi = p.get_missing_tensor_coefficients_observables() +
+           ": not calculated (NaN), the loop library has no tensor "
+           "coefficients; use FlexibleSUSY[31] = 1 (COLLIER) or 2 (LoopTools)";
+      oi++;
+   }
 }
 
 

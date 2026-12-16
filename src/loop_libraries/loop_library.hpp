@@ -34,6 +34,10 @@ public:
    static void set(int);
    static Library get_type();
    static looplibrary::Loop_library_interface& get();
+   /// true if the library calculates all Passarino-Veltman
+   /// coefficients (C_i, C_ij, D_i, D_ij); softsusy and fflite have
+   /// only some of them and return NaN for the others
+   static bool has_tensor_coefficients();
 
 private:
    /// type of the library; set after lib_, so that a thread that

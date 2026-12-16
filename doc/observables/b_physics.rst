@@ -341,6 +341,14 @@ writes the file.  The observable functions themselves don't write any file,
 so a program can calculate several parameter points at the same time, e.g.
 in threads.  Several ``run_<model>.x`` started in the same directory still
 write the same file: run them in separate directories.
+The one-loop four-fermion coefficients of ``DLToDLCoefficients`` and
+``BrLToLP`` need all Passarino-Veltman coefficients
+(:math:`C_i, C_{ij}, D_i, D_{ij}`), which only COLLIER and LoopTools
+calculate. With another loop library (``FlexibleSUSY[31]`` = 0 or 3) they
+aren't calculated: ``OBSINFO`` gives a warning, the entries are left out of
+``FWCOEF`` and ``IMFWCOEF`` and of ``WC_<model>.json``, and
+BR(:math:`\ell \to \ell' \pi^0`) is NaN in ``FlexibleSUSYLowEnergy``.
+The dipole coefficients :math:`C_7, C_7', C_8, C_8'` are still calculated.
 This is an input to the flavio_ package by D. Straub.
 To use it, first, install ``flavio`` as expained here_.
 In the ``utils`` directory of ``FlexibleSUSY`` there's a script

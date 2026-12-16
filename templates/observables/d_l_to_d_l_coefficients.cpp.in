@@ -38,6 +38,7 @@
 #include "@ModelName@_FFV_form_factors.hpp"
 #include "ckm.hpp"
 #include "logger.hpp"
+#include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
 #include "numerics2.hpp"
 #include "physical_input.hpp"
@@ -486,6 +487,16 @@ Result forge(
    const Physical_input& physical_input,
    wcxf::Coefficients* wet) {
 
+   // The one-loop four-fermion coefficients (boxes, Z and Higgs penguins)
+   // need all Passarino-Veltman coefficients (C_i, C_ij, D_i, D_ij), which
+   // only COLLIER and LoopTools provide: with another library they are not
+   // calculated (NaN; see the warning of calculate_observables()), the
+   // dipoles are.
+   bool four_fermion = true;
+   if constexpr ((levels & one_loop) != 0) {
+      four_fermion = Loop_library::has_tensor_coefficients();
+   }
+
    context_base context {model};
 
    constexpr bool discard_SM_contributions = true;
@@ -503,8 +514,10 @@ Result forge(
    const int sm_like_higgs = sm_like_higgs_index(model, physical_input);
    const Operators tree =
       - fix_tensors_sign<npf_tree>(model, dIn, dOut, lIn, lOut, sm_like_higgs);
-   const Operators loop = - photon_l
-      - fix_tensors_sign<npf_loop>(model, dIn, dOut, lIn, lOut, sm_like_higgs);
+   const Operators loop = four_fermion
+      ? Operators(- photon_l
+                  - fix_tensors_sign<npf_loop>(model, dIn, dOut, lIn, lOut, sm_like_higgs))
+      : Operators(Operators::Zero());
 
    // A tree-level coefficient counts as present if it isn't rounding noise
    // compared with the one-loop amplitude (e.g. in the MSSM the tree-level
@@ -540,6 +553,11 @@ Result forge(
       for (int i = 0; i < number_of_operators; i++) {
          CXY[i] = at_tree_level(i) ? tree[i] - photon_l[i] : loop[i];
       }
+   }
+
+   if (!four_fermion) {
+      constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+      CXY = Operators::Constant(std::complex<double>(nan, nan));
    }
 
    // The quark field phases of the model's mass eigenstates are arbitrary:

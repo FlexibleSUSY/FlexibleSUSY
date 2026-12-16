@@ -38,7 +38,9 @@ handle = FSCMSSMCKMOpenHandle[
         ewsbLoopOrder -> 2,
         betaFunctionLoopOrder -> 2,
         thresholdCorrectionsLoopOrder -> 1,
-        loopLibrary -> 0
+        (* COLLIER: the one-loop four-fermion coefficients need the
+           tensor coefficients C_i, D_i, ..., which softsusy doesn't have *)
+        loopLibrary -> 1
     },
     fsSMParameters -> {
         (* CKM matrix with a CP phase, so that the coefficients are complex *)

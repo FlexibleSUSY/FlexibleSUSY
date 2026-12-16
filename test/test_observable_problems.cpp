@@ -85,6 +85,15 @@ void test_messages()
    flexiblesusy::Observable_problems op2;
    op2.general.flag_thrown("");
    CHECK(contains_line(op2, "all observables: unknown exception thrown"));
+
+   flexiblesusy::Observable_problems op3;
+   op3.general.flag_missing_tensor_coefficients("BrLToLP at one loop");
+   CHECK(op3.have_problem());
+   CHECK(op3.number_of_problems() == 1);
+   CHECK(contains_line(
+      op3, "BrLToLP at one loop: not calculated (NaN), the loop library has "
+           "no tensor coefficients; use FlexibleSUSY[31] = 1 (COLLIER) or 2 "
+           "(LoopTools)"));
 }
 
 void test_print()

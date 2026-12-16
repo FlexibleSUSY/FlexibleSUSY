@@ -48,9 +48,17 @@ public:
    bool have_thrown() const;
    const std::string& get_thrown_message() const;
 
+   /// observables not calculated, because the loop library has no
+   /// tensor coefficients (see Loop_library::has_tensor_coefficients())
+   void flag_missing_tensor_coefficients(const std::string& observables);
+   bool have_missing_tensor_coefficients() const;
+   const std::string& get_missing_tensor_coefficients_observables() const;
+
 private:
    bool thrown{false};
    std::string thrown_msg;
+   bool missing_tensor_coefficients{false};
+   std::string missing_tensor_coefficients_observables;
    bool non_perturbative_running{false};
    double non_perturbative_running_to_scale{0.0};
    bool failed_rg_integration{false};
