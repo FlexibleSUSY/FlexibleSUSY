@@ -74,7 +74,7 @@ all-$(MODNAME): $(LIB_model_specific_SM)
 
 ifneq ($(INSTALL_DIR),)
 install-src::
-		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(LIB_model_specific_SM_SRC) $(LIB_model_specific_SM_HDR) $(LIB_model_specific_SM_CXXQFT_HDR) $(LIB_model_specific_SM_MK) $(model_specific_SM_CXXQFT_VERTICES_MK)
+		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(LIB_model_specific_SM_SRC) $(LIB_model_specific_SM_HDR) $(LIB_model_specific_SM_CXXQFT_HDR) $(LIB_model_specific_SM_MK) $(model_specific_SM_CXXQFT_VERTICES_MK) model_specific/SM/CMakeLists.txt
 endif
 
 clean-$(MODNAME)-dep:

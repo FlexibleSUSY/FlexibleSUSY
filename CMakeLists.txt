@@ -1,0 +1,228 @@
+#  ====================================================================
+#  This file is part of FlexibleSUSY.
+#
+#  FlexibleSUSY is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published
+#  by the Free Software Foundation, either version 3 of the License,
+#  or (at your option) any later version.
+#
+#  FlexibleSUSY is distributed in the hope that it will be useful, but
+#  WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+#  General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with FlexibleSUSY.  If not, see
+#  <http://www.gnu.org/licenses/>.
+#  ====================================================================
+
+
+# CMake build of FlexibleSUSY's C++ code (prototype, TODO 56 stage 1).
+#
+# It compiles code that the meta code has generated before: run the
+# code generation first (./configure --disable-compile && make), or
+# use a package exported with `make install-src`.  CMake doesn't run
+# Mathematica.
+#
+#   cmake -S . -B build -G Ninja -DFLEXIBLESUSY_MODELS="SM;MSSM"
+#   cmake --build build
+#   ctest --test-dir build
+
+# 3.21: presets; policies up to 4.5 are NEW (CMP0167: Boost is found
+# through its BoostConfig.cmake, which needs Boost >= 1.70)
+cmake_minimum_required(VERSION 3.21...4.5)
+
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/config/flexiblesusy-version" _fs_version LIMIT_COUNT 1)
+string(REGEX MATCH "^([0-9]+)\\.([0-9]+)\\.([0-9]+)(.*)$" _ "${_fs_version}")
+
+project(FlexibleSUSY
+  VERSION ${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}
+  DESCRIPTION "Spectrum generator generator for BSM models"
+  HOMEPAGE_URL "https://flexiblesusy.hepforge.org"
+  LANGUAGES CXX)
+set(FLEXIBLESUSY_VERSION_EXTRA "${CMAKE_MATCH_4}")
+set(FLEXIBLESUSY_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+
+include(GNUInstallDirs)
+include(CMakeDependentOption)
+
+#_____________________________________________________________________
+# options
+
+set(FLEXIBLESUSY_MODELS "" CACHE STRING
+  "Models to build (list of directories in models/ with generated code)")
+set(FLEXIBLESUSY_SOLVERS "two_scale;semi_analytic;shooting" CACHE STRING
+  "BVP solvers to build")
+set(FLEXIBLESUSY_LOOP_LIBRARIES "" CACHE STRING
+  "Loop libraries besides softsusy: collier, looptools")
+
+option(FLEXIBLESUSY_ENABLE_SQLITE "Enable the SQLite output" ON)
+option(FLEXIBLESUSY_ENABLE_THREADS "Enable multi-threading" ON)
+option(FLEXIBLESUSY_ENABLE_COLORS "Colored terminal output" OFF)
+option(FLEXIBLESUSY_ENABLE_DEBUG "Debug output" OFF)
+option(FLEXIBLESUSY_ENABLE_VERBOSE "Verbose output" OFF)
+option(FLEXIBLESUSY_ENABLE_SILENT "Silent mode" OFF)
+option(FLEXIBLESUSY_CHECK_EIGENVALUE_ERROR "Check eigenvalue errors" OFF)
+set(FLEXIBLESUSY_SARAH_VERSION "unknown" CACHE STRING
+  "SARAH version the code was generated with (written to config.h)")
+set(FLEXIBLESUSY_MATHEMATICA_VERSION "0" CACHE STRING
+  "Mathematica version the code was generated with (written to config.h)")
+option(BUILD_TESTING "Build the tests" ON)
+
+# no in-source builds: they would mix the object files with the
+# makefile build
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
+  message(FATAL_ERROR "Build out of the source tree: cmake -S . -B build")
+endif()
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# no C++20 modules: skip the dependency scan of every source file
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+#_____________________________________________________________________
+# compiler and standard library (configure: check_cxx_std_library)
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 10.1)
+  message(FATAL_ERROR "FlexibleSUSY needs g++ >= 10.1")
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang"
+       AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 10)
+  message(FATAL_ERROR "FlexibleSUSY needs clang++ >= 10")
+endif()
+
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_FLAGS "-std=c++20")
+check_cxx_source_compiles([=[
+#include <concepts>
+#include <numbers>
+#include <span>
+int main() { std::span<const double> s; return static_cast<int>(s.size() + std::numbers::pi > 0); }
+]=] FLEXIBLESUSY_HAVE_CXX20_LIBRARY)
+unset(CMAKE_REQUIRED_FLAGS)
+if(NOT FLEXIBLESUSY_HAVE_CXX20_LIBRARY)
+  message(FATAL_ERROR "The C++ standard library lacks <concepts>, <span> or <numbers> (libstdc++ >= 10 needed)")
+endif()
+
+#_____________________________________________________________________
+# dependencies
+
+# no version in the request: Eigen's package file accepts only the
+# same major version (Eigen 5 rejects a request for 3.3)
+find_package(Eigen3 REQUIRED NO_MODULE)
+if(Eigen3_VERSION VERSION_LESS 3.3)
+  message(FATAL_ERROR "FlexibleSUSY needs Eigen >= 3.3, found ${Eigen3_VERSION}")
+endif()
+find_package(Boost 1.62 REQUIRED)
+if(Boost_VERSION VERSION_GREATER_EQUAL 1.64 AND Boost_VERSION VERSION_LESS 1.65)
+  message(FATAL_ERROR "Boost 1.64 is not supported (its odeint doesn't compile)")
+endif()
+find_package(GSL 2.0 REQUIRED)
+find_package(Threads REQUIRED)
+if(FLEXIBLESUSY_ENABLE_SQLITE)
+  find_package(SQLite3 REQUIRED)
+endif()
+
+set(FLEXIBLESUSY_ENABLE_COLLIER OFF)
+set(FLEXIBLESUSY_ENABLE_LOOPTOOLS OFF)
+foreach(_lib IN LISTS FLEXIBLESUSY_LOOP_LIBRARIES)
+  string(TOLOWER "${_lib}" _lib)
+  if(_lib STREQUAL "collier")
+    set(FLEXIBLESUSY_ENABLE_COLLIER ON)
+  elseif(_lib STREQUAL "looptools")
+    set(FLEXIBLESUSY_ENABLE_LOOPTOOLS ON)
+  else()
+    message(FATAL_ERROR "Unknown loop library \"${_lib}\" (fflite is not in the prototype)")
+  endif()
+endforeach()
+
+if(FLEXIBLESUSY_ENABLE_COLLIER OR FLEXIBLESUSY_ENABLE_LOOPTOOLS)
+  enable_language(Fortran)
+endif()
+if(FLEXIBLESUSY_ENABLE_COLLIER)
+  find_package(COLLIER REQUIRED)
+endif()
+if(FLEXIBLESUSY_ENABLE_LOOPTOOLS)
+  find_package(LoopTools REQUIRED)
+endif()
+
+# COLLIER and LoopTools are not thread-safe (as in configure)
+if(FLEXIBLESUSY_ENABLE_THREADS AND (FLEXIBLESUSY_ENABLE_COLLIER OR FLEXIBLESUSY_ENABLE_LOOPTOOLS))
+  message(STATUS "COLLIER and LoopTools are not thread-safe: multi-threading is disabled")
+  set(FLEXIBLESUSY_ENABLE_THREADS OFF CACHE BOOL "Enable multi-threading" FORCE)
+endif()
+
+#_____________________________________________________________________
+# config.h
+
+include(FlexibleSUSYConfigHeader)
+fs_write_config_header("${CMAKE_CURRENT_BINARY_DIR}/config/config.h")
+
+#_____________________________________________________________________
+# libraries and executables
+
+include(FlexibleSUSYModel)
+
+add_subdirectory(src)
+
+foreach(_model IN LISTS FLEXIBLESUSY_MODELS)
+  if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/models/${_model}/CMakeLists.txt")
+    message(FATAL_ERROR "models/${_model}/CMakeLists.txt not found: "
+      "generate the code of ${_model} first (the meta code writes this file)")
+  endif()
+  add_subdirectory(models/${_model})
+endforeach()
+
+# model-specific modules the models need (fs_add_model() collects them;
+# targets may be linked before they are defined)
+get_property(_fs_model_specific GLOBAL PROPERTY FLEXIBLESUSY_MODEL_SPECIFIC_MODULES)
+list(REMOVE_DUPLICATES _fs_model_specific)
+foreach(_mod IN LISTS _fs_model_specific)
+  add_subdirectory(model_specific/${_mod})
+endforeach()
+
+#_____________________________________________________________________
+# tests
+
+include(CTest)
+if(BUILD_TESTING)
+  add_subdirectory(test/cmake)
+endif()
+
+#_____________________________________________________________________
+# package for find_package(FlexibleSUSY)
+
+include(CMakePackageConfigHelpers)
+set(FLEXIBLESUSY_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/FlexibleSUSY")
+
+install(EXPORT FlexibleSUSYTargets
+  NAMESPACE FlexibleSUSY::
+  DESTINATION "${FLEXIBLESUSY_INSTALL_CMAKEDIR}")
+
+configure_package_config_file(cmake/FlexibleSUSYConfig.cmake.in
+  "${CMAKE_CURRENT_BINARY_DIR}/FlexibleSUSYConfig.cmake"
+  INSTALL_DESTINATION "${FLEXIBLESUSY_INSTALL_CMAKEDIR}")
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/FlexibleSUSYConfigVersion.cmake"
+  COMPATIBILITY SameMinorVersion)
+install(FILES
+  "${CMAKE_CURRENT_BINARY_DIR}/FlexibleSUSYConfig.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/FlexibleSUSYConfigVersion.cmake"
+  cmake/FindCOLLIER.cmake
+  cmake/FindLoopTools.cmake
+  DESTINATION "${FLEXIBLESUSY_INSTALL_CMAKEDIR}")
+
+message(STATUS "FlexibleSUSY ${PROJECT_VERSION}${FLEXIBLESUSY_VERSION_EXTRA}")
+message(STATUS "  models:          ${FLEXIBLESUSY_MODELS}")
+message(STATUS "  model-specific:  ${_fs_model_specific}")
+message(STATUS "  solvers:         ${FLEXIBLESUSY_SOLVERS}")
+message(STATUS "  loop libraries:  softsusy;${FLEXIBLESUSY_LOOP_LIBRARIES}")
+message(STATUS "  threads:         ${FLEXIBLESUSY_ENABLE_THREADS}")
+message(STATUS "  SQLite:          ${FLEXIBLESUSY_ENABLE_SQLITE}")
