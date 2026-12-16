@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import flexiblesusy as fs  # noqa: E402
 from flexiblesusy import slha  # noqa: E402
 from flexiblesusy.backends import compiled_backend  # noqa: E402
+from _environment import setUpModule  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = ROOT / "models" / "MSSM"

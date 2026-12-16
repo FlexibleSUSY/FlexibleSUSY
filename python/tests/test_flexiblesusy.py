@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import flexiblesusy as fs  # noqa: E402
 from flexiblesusy import arrays, slha  # noqa: E402
+from _environment import setUpModule  # noqa: E402,F401
 
 METADATA = {
     "format_version": 1,
