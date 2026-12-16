@@ -46,7 +46,8 @@ CMAKE_BUILD_FILES := \
 		CMakeLists.txt \
 		CMakePresets.json \
 		$(wildcard cmake/*.cmake cmake/*.cmake.in) \
-		$(wildcard test/cmake/*.txt test/cmake/*.cmake)
+		$(wildcard test/cmake/*.txt test/cmake/*.cmake) \
+		utils/numdiff.sh
 
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) clean-$(MODNAME)-dep \
 		clean-$(MODNAME)-lib clean-$(MODNAME)-obj distclean-$(MODNAME)

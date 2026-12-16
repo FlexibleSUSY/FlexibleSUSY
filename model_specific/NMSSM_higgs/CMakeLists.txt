@@ -23,4 +23,6 @@ fs_add_model_specific(NMSSM_higgs
     nmssm2loop.f
   HEADERS
     nmssm_twoloophiggs.hpp
-    nmssm2loop.h)
+    nmssm2loop.h
+  DEPENDS
+    MSSM_higgs)

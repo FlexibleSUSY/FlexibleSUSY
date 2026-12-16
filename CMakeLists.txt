@@ -180,13 +180,24 @@ foreach(_model IN LISTS FLEXIBLESUSY_MODELS)
   add_subdirectory(models/${_model})
 endforeach()
 
-# model-specific modules the models need (fs_add_model() collects them;
+# model-specific modules the models need (fs_add_model() and, for
+# modules that use other modules, fs_add_model_specific() collect them;
 # targets may be linked before they are defined)
-get_property(_fs_model_specific GLOBAL PROPERTY FLEXIBLESUSY_MODEL_SPECIFIC_MODULES)
-list(REMOVE_DUPLICATES _fs_model_specific)
-foreach(_mod IN LISTS _fs_model_specific)
-  add_subdirectory(model_specific/${_mod})
-endforeach()
+set(_fs_model_specific "")
+while(TRUE)
+  get_property(_mods GLOBAL PROPERTY FLEXIBLESUSY_MODEL_SPECIFIC_MODULES)
+  list(REMOVE_DUPLICATES _mods)
+  if(_fs_model_specific)
+    list(REMOVE_ITEM _mods ${_fs_model_specific})
+  endif()
+  if(NOT _mods)
+    break()
+  endif()
+  foreach(_mod IN LISTS _mods)
+    add_subdirectory(model_specific/${_mod})
+    list(APPEND _fs_model_specific ${_mod})
+  endforeach()
+endwhile()
 
 #_____________________________________________________________________
 # tests

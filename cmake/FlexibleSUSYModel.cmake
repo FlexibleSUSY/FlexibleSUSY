@@ -56,12 +56,13 @@ function(fs_install_headers dir destination)
     PATTERN "CMakeFiles" EXCLUDE)
 endfunction()
 
-# fs_add_model_specific(<name> SOURCES ... HEADERS ...)
+# fs_add_model_specific(<name> SOURCES ... HEADERS ... [DEPENDS <module>...])
 #
 # Defines the library FlexibleSUSY::model_specific_<name> of a
-# directory in model_specific/.
+# directory in model_specific/.  DEPENDS names the other modules of
+# model_specific/ it uses (MODmodel_specific_<name>_MOD in module.mk).
 function(fs_add_model_specific name)
-  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "SOURCES;HEADERS")
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "SOURCES;HEADERS;DEPENDS")
   set(target model_specific_${name})
   add_library(${target} ${ARG_SOURCES})
   add_library(FlexibleSUSY::${target} ALIAS ${target})
@@ -69,6 +70,10 @@ function(fs_add_model_specific name)
   target_include_directories(${target} PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>"
     "$<INSTALL_INTERFACE:${incdir}>")
+  foreach(mod IN LISTS ARG_DEPENDS)
+    target_link_libraries(${target} PUBLIC FlexibleSUSY::model_specific_${mod})
+    set_property(GLOBAL APPEND PROPERTY FLEXIBLESUSY_MODEL_SPECIFIC_MODULES ${mod})
+  endforeach()
   target_link_libraries(${target} PUBLIC FlexibleSUSY::flexisusy)
   install(TARGETS ${target} EXPORT FlexibleSUSYTargets)
   fs_install_headers("${CMAKE_CURRENT_SOURCE_DIR}" "${incdir}")

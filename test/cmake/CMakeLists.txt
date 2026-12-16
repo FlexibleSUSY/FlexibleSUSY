@@ -35,7 +35,7 @@ foreach(model IN LISTS _models)
     COMMAND run_${model} --slha-input-file=${input}
             --slha-output-file=${CMAKE_CURRENT_BINARY_DIR}/${model}.spc)
   set_tests_properties(run_${model} PROPERTIES LABELS "run")
-  if(FLEXIBLESUSY_REFERENCE_DIR)
+  if(FLEXIBLESUSY_REFERENCE_DIR AND EXISTS "${FLEXIBLESUSY_SOURCE_DIR}/utils/numdiff.sh")
     add_test(NAME compare_${model}_with_make
       COMMAND "${CMAKE_COMMAND}"
               -DREFERENCE_EXE=${FLEXIBLESUSY_REFERENCE_DIR}/models/${model}/run_${model}.x
