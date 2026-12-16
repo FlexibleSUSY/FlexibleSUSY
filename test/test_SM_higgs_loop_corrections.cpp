@@ -172,6 +172,33 @@ BOOST_AUTO_TEST_CASE( test_SM_nloop_literature )
    compare_Mh(4);
 }
 
+BOOST_AUTO_TEST_CASE( test_SM_2loop_higgs_mass_input )
+{
+   // Arrange
+   const auto m = make_point(2).second;
+   const double p = 125.;
+   const double p2 = Sqr(p);
+   const double scale = m.get_scale();
+   const double mt = m.get_MFu(2), yt = m.get_Yu(2,2);
+   const double mb = m.get_MFd(2), yb = m.get_Yd(2,2);
+   const double mtau = m.get_MFe(2), ytau = m.get_Ye(2,2);
+   const double g3 = m.get_g3();
+   // tree-level Higgs mass in the gaugeless limit
+   const double mh = Sqrt(m.get_Lambdax())*m.get_v();
+
+   // Act
+   const double se = m.self_energy_hh_2loop(p);
+
+   // Assert
+   BOOST_CHECK_CLOSE_FRACTION(
+      se,
+      -(delta_mh_2loop_at_at_sm(p2, scale, mt, yt, mb, mh)
+        + delta_mh_2loop_at_as_sm(p2, scale, mt, yt, g3)
+        + delta_mh_2loop_ab_as_sm(p2, scale, mb, yb, g3)
+        + delta_mh_2loop_atau_atau_sm(p2, scale, mtau, ytau, mh)),
+      1e-12);
+}
+
 namespace {
 
 template <class T>
