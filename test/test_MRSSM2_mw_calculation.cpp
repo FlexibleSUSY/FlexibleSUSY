@@ -21,6 +21,8 @@ MRSSM2<Two_scale> run_MRSSM2(double MS)
 
    Spectrum_generator_settings settings;
    settings.set(Spectrum_generator_settings::precision, 1.0e-5);
+   settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+   settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
 
    MRSSM2_input_parameters input;
    input.TanBeta    = 10.;

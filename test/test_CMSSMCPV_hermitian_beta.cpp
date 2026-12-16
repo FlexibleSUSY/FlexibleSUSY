@@ -136,6 +136,8 @@ BOOST_AUTO_TEST_CASE(test_CMSSMCPV_running_with_vev_phase)
 
    Spectrum_generator_settings settings;
    settings.set(Spectrum_generator_settings::calculate_sm_masses, 0.);
+   settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+   settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
 
    CMSSMCPV_spectrum_generator<Two_scale> spectrum_generator;
    spectrum_generator.set_settings(settings);
