@@ -464,6 +464,19 @@ New features
   ``libmodel_specific_SM`` before ``libflexisusy`` and compile with
   ``-Imodel_specific/SM``.
 
+* The models CMSSMNoFV, CMSSMNoFVHimalaya, MSSMNoFV, MSSMNoFVatMGUT and
+  MSSMNoFVEFTHiggs write the standard SLHA-2 block ``MASS`` now (sfermion
+  masses ordered by mass), and their pole masses in the SLHA-1
+  convention (first two sfermion generations as left- and right-handed
+  states, without mixing) to a new block ``MASSSLHA1``.  Before, the
+  SLHA-1 masses replaced the block ``MASS``, so programs reading the
+  output got e.g. the mostly left-handed d-squark mass under PDG code
+  1000001 instead of the lighter d-squark mass, and the SM masses as 0
+  if they weren't calculated.  Programs that need the SLHA-1 masses must
+  read ``MASSSLHA1`` now.  GM2Calc run on the SLHA output of CMSSMNoFV
+  now agrees with the GM2Calc embedded in FlexibleSUSY to 1e-8 instead
+  of 1e-5.
+
 Fixed bugs
 ----------
 
