@@ -195,6 +195,7 @@ ifeq ($(WITH_MSSM), yes)
 TEST_META += \
 		$(DIR)/test_MSSM_check_observables.m \
 		$(DIR)/test_MSSM_colour_factors.m \
+		$(DIR)/test_MSSM_fwcoef_lepton_codes.m \
 		$(DIR)/test_MSSM_decay_symmetry_factors.m \
 		$(DIR)/test_MSSM_unsupported_vertices.m \
 		$(DIR)/test_MSSM_three_body_decays.m
@@ -616,6 +617,11 @@ TEST_SH += \
 
 TEST_SRC += \
 		$(DIR)/test_SSMSemiAnalytic_consistent_solutions.cpp
+endif
+
+ifeq ($(WITH_FlavorAligned2HDM) $(WITH_THDMII),yes yes)
+TEST_SH += \
+		$(DIR)/test_FlavorAligned2HDM_THDMII.sh
 endif
 
 ifeq ($(WITH_THDMII) $(WITH_THDMIIEWSBAtMZSemiAnalytic), yes yes)
@@ -1328,6 +1334,7 @@ $(DIR)/test_SMSemiAnalytic_spectrum.sh.xml: $(EXESMSemiAnalytic_EXE) $(EXESM_EXE
 $(DIR)/test_SplitMSSMEFTHiggs.sh.xml: $(EXESplitMSSMEFTHiggs_EXE)
 $(DIR)/test_SSMSemiAnalytic_spectrum.sh.xml: $(EXESSMSemiAnalytic_EXE) $(EXESSM_EXE)
 $(DIR)/test_THDMII_GM2Calc.sh.xml: $(EXETHDMII_EXE)
+$(DIR)/test_FlavorAligned2HDM_THDMII.sh.xml: $(EXEFlavorAligned2HDM_EXE) $(EXETHDMII_EXE)
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_spectrum.sh.xml: $(EXETHDMIIEWSBAtMZSemiAnalytic_EXE) $(EXETHDMII_EXE)
 $(DIR)/test_THDMIIMSSMBCFull_approximation.sh.xml: \
 	$(EXETHDMIIMSSMBC_EXE) $(EXETHDMIIMSSMBCApprox_EXE) \

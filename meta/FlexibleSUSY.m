@@ -4627,8 +4627,18 @@ FindFixedParameters[] :=
             Constraint`FindFixedParametersFromConstraint[FlexibleSUSY`HighScaleInput]]
       ];
 
+(* A parameter is fixed if it is set as a whole, or if its real part
+   and, unless the parameter is real, its imaginary part are set
+   (e.g. Re[M122] by an input and Im[M122] by the EWSB). *)
+IsFixedParameter[par_, fixed_List] :=
+    MemberQ[fixed, par] ||
+    (MemberQ[fixed, Re[par]] &&
+     (MemberQ[fixed, Im[par]] || Parameters`IsRealParameter[par]));
+
 FindUnfixedParameters[parameters_List, fixed_List] :=
-    Complement[parameters, DeleteDuplicates[Flatten[fixed]]];
+    With[{fixedPars = DeleteDuplicates[Flatten[fixed]]},
+         Select[Complement[parameters, fixedPars], !IsFixedParameter[#, fixedPars]&]
+        ];
 
 AddLesHouchesInputParameterInfo[par_, inputPar_, blockList_List] :=
     Module[{definedPars, outputBlock, inputBlock, info},

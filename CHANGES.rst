@@ -524,6 +524,25 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In the FlavorAligned2HDM model, the input
+  ``M122IN`` (``MINPAR`` entry 8) had no effect: m_{12}^2 was set to an
+  extra input ``M122Input`` (``HMIXIN`` entry 22, 0 by default) after
+  the EWSB conditions had been solved with the given ``M122IN``, so the
+  spectrum was calculated from parameters that don't satisfy the EWSB
+  conditions.  At the shipped point the charged Higgs mass was 189 GeV
+  instead of 214 GeV.  The same happens in any user model with
+  ``OnlyLowEnergyFlexibleSUSY = True`` that sets the real and imaginary
+  parts of a parameter in different constraints (e.g. ``Re[M122]`` as an
+  input and ``Im[M122]`` by the EWSB).
+
+* [commit XXXXXXXXX]: The Wilson coefficients of l -> 3l' (``BrLTo3L``)
+  and mu -> e conversion (``LToLConversion``),
+  requested in the blocks ``FWCOEF`` or ``IMFWCOEF`` of the model file,
+  were written with wrong lepton codes: mu -> e as ``1315`` (mu tau)
+  instead of ``1113``, the pair e e of mu -> 3e as ``1313`` instead of
+  ``1111``, and keys with tau leptons were malformed.  The values were
+  right; the block ``FlexibleSUSYLowEnergy`` wasn't affected.
+
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
   form factors had the wrong sign in its part proportional to the mass of
