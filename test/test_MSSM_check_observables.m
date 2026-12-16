@@ -21,7 +21,8 @@
 *)
 (* Tests Observables`CheckObservables, which checks the observables
    requested in ExtraSLHAOutputBlocks at the start of the code
-   generation (issue #71), in the MSSM. *)
+   generation (issue #71), in the MSSM, and
+   Observables`ResolveObservableAliases (MuToEConversion, issue #1076). *)
 
 Get["utils/load-FlexibleSUSY.m"];
 
@@ -65,7 +66,9 @@ TestEquality[check[{
        {3, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 1]},
        {4, FlexibleSUSYObservable`BrLTo3L[Fe, 3 -> {2, 1, 1}, NoScalars, 0]},
        {5, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]},
-       {6, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Au, Penguins, 1]}}},
+       {6, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Au, Penguins, 1]},
+       {7, FlexibleSUSYObservable`MuToEConversion[Al, All, 1]},
+       {8, FlexibleSUSYObservable`MuToEConversion[Fe, Ti, {Vectors, Boxes}, 0]}}},
    {ALPHA, NoScale, {{ArcSin[Pole[ZH[2,2]]]}}}
 }], "ok"];
 
@@ -99,6 +102,9 @@ TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All]
 (* the last two leptons must be a pair *)
 TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 2}, All, 1]]], "errForm"];
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All]]], "errForm"];
+TestEquality[check[block[FlexibleSUSYObservable`MuToEConversion]], "errForm"];
+TestEquality[check[block[FlexibleSUSYObservable`MuToEConversion[Al, All]]], "errForm"];
+TestEquality[check[block[FlexibleSUSYObservable`MuToEConversion[Fe, 2 -> 1, Al, All, 1]]], "errForm"];
 
 Print["testing invalid fields and generations ..."];
 
@@ -116,5 +122,48 @@ TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fd, 2 -> {1, 1, 1}, All,
 TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Tadpoles, 1]]], "errArguments"];
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Pb, All, 1]]], "errArguments"];
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[hh, 2 -> 1, Al, All, 1]]], "errArguments"];
+(* the conversion is only defined for mu -> e (issue #1076) *)
+TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 3 -> 1, Al, All, 1]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 1 -> 2, Al, All, 1]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 3 -> 2, Al, All, 1]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`MuToEConversion[Pb, All, 1]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`MuToEConversion[Al, All, 2]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`MuToEConversion[Fe, Al, Tadpoles, 1]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`MuToEConversion[Fx, Al, All, 1]]], "errArguments"];
+(* a field without muon and electron *)
+TestEquality[check[block[FlexibleSUSYObservable`MuToEConversion[Fd, Al, All, 1]]], "errArguments"];
+
+Print["testing the replacement of MuToEConversion and LToLConversion ..."];
+
+(* returns the replaced blocks and whether a deprecation warning was printed *)
+resolve[blocks_] :=
+   Module[{out, result},
+      Block[{$Output = {OpenWrite[]}},
+         result = Observables`ResolveObservableAliases[blocks];
+         out = ReadString[$Output[[1, 1]]];
+         Close[$Output[[1]]];
+      ];
+      {result, StringQ[out] && StringContainsQ[StringDelete[out, WhitespaceCharacter], "deprecated"]}
+   ];
+
+TestEquality[resolve[block[FlexibleSUSYObservable`MuToEConversion[Al, All, 1]]],
+   {block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]], False}];
+TestEquality[resolve[block[FlexibleSUSYObservable`MuToEConversion[Fe, Au, Penguins, 0]]],
+   {block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Au, Penguins, 0]], False}];
+TestEquality[resolve[block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Ti, NoScalars, 1]]],
+   {block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Ti, NoScalars, 1]], True}];
+(* other observables and held symbols stay as they are *)
+TestEquality[resolve[{{FlexibleSUSYOutput, NoScale, {{0, Hold[Global`heldScale]}}},
+                      {FWCOEF, {{1, FlexibleSUSYObservable`BrLToLGamma[Fe, 2 -> 1]}}}}],
+   {{{FlexibleSUSYOutput, NoScale, {{0, Hold[Global`heldScale]}}},
+     {FWCOEF, {{1, FlexibleSUSYObservable`BrLToLGamma[Fe, 2 -> 1]}}}}, False}];
+
+(* the LibraryLink returns the observable as written in the model file *)
+TestEquality[Observables`ObservableAsWritten[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]],
+   FlexibleSUSYObservable`MuToEConversion[Al, All, 1]];
+TestEquality[Observables`ObservableAsWritten[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Ti, NoScalars, 1]],
+   FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Ti, NoScalars, 1]];
+TestEquality[Observables`ObservableAsWritten[FlexibleSUSYObservable`BrLToLGamma[Fe, 2 -> 1]],
+   FlexibleSUSYObservable`BrLToLGamma[Fe, 2 -> 1]];
 
 PrintTestSummary[];

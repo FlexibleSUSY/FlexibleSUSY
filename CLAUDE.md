@@ -226,7 +226,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   The spectrum (self-energies, tadpoles, `weinberg_angle`) uses the same library as the
   observables and decays, so a library-level change (e.g. of the UV constant Delta)
   also moves the DR-bar/pole-mass point.
-- **Scale of a_l and the LFV observables:** `AMM`, `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
+- **Scale of a_l and the LFV observables:** `AMM`, `BrLToLGamma`, `BrLTo3L` and `MuToEConversion`
   are calculated at the mass of the lightest charged BSM particle (`AMM`AMMGetMLCP`), with one run
   model shared by all of them (`<M>_amm::run_to_amm_scale()`, `RunToAMMScale` in `meta/Observables.m`):
   RG running, then tree-level DR-bar masses. They don't re-solve the EWSB there: tree-level masses

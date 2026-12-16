@@ -50,6 +50,15 @@ error message if one of them is unknown, has an unsupported form, or refers to
 a field or generation that the model doesn't have.  Called once at the start of
 the code generation, because the functions that use the observables later are
 called many times.";
+ResolveObservableAliases::usage = "ResolveObservableAliases[blocks] replaces
+the observables in blocks that are front ends of another observable by the
+observable that implements them (e.g. MuToEConversion[Al, All, 1] by
+LToLConversion[Fe, 2 -> 1, Al, All, 1]), and warns about deprecated forms.
+Call it once, after CheckObservables[blocks].  ObservableAsWritten gives the
+form written in the model file back.";
+ObservableAsWritten::usage = "ObservableAsWritten[obs] returns the observable
+obs as it was written in the model file, before ResolveObservableAliases
+replaced it (obs itself if it wasn't replaced).";
 CheckObservableArguments::usage = "CheckObservableArguments[obs] returns a list
 of strings that say what is wrong with the arguments of the observable obs in
 the current model (empty if nothing is).  Observables with arguments define it
@@ -110,6 +119,27 @@ CheckObservables[blocks_List] :=
           ];
 
 Utils`MakeUnknownInputDefinition@CheckObservables;
+
+(* Front ends and deprecated forms of observables: their patterns are added to
+   $observableAliasPatterns, and ResolveObservableAlias[obs] defined, next to
+   the DefineObservable of the observable that implements them. *)
+$observableAliasPatterns = {};
+$writtenForms = <||>;
+
+ResolveObservableAliases[blocks_List] :=
+    Module[{record},
+           record[original_, resolved_] := (
+              If[!KeyExistsQ[$writtenForms, resolved],
+                 $writtenForms[resolved] = original];
+              resolved
+           );
+           blocks /. obs:(Alternatives @@ $observableAliasPatterns) :>
+              record[obs, ResolveObservableAlias[obs]]
+          ];
+
+Utils`MakeUnknownInputDefinition@ResolveObservableAliases;
+
+ObservableAsWritten[obs_] := Lookup[$writtenForms, Key[obs], obs];
 
 (* helpers for CheckObservableArguments *)
 

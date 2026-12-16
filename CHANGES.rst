@@ -464,6 +464,22 @@ New features
   ``libmodel_specific_SM`` before ``libflexisusy`` and compile with
   ``-Imodel_specific/SM``.
 
+* The mu -> e conversion rate in a nucleus is now requested in the model
+  file as ``FlexibleSUSYObservable`MuToEConversion[N, contr, n]`` (or
+  ``MuToEConversion[Fe, N, contr, n]`` in models with several
+  charged-lepton fields), without lepton generations: the muon and the
+  electron are found by their PDG codes, also in models with extra
+  charged leptons.  The old name ``LToLConversion[Fe, i -> j, N, contr, n]``
+  is deprecated.  It accepted any pair of lepton generations, but the
+  nuclear data (overlap integrals, capture rates) are those of muonic
+  atoms, so e.g. ``3 -> 1`` (tau) gave a meaningless number without a
+  warning.  It still works for muon -> electron (``2 -> 1``) with a
+  warning, and stops the code generation with an error for any other
+  pair.  The shipped model files use the new name; the SLHA output, the
+  input block ``LToLConversion`` and the C++ names are unchanged, and the
+  Mathematica interface returns the observable as written in the model
+  file.  See ``doc/observables/LFV.rst``.
+
 Fixed bugs
 ----------
 

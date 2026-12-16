@@ -1404,14 +1404,21 @@ Lepton flavour violation
  :math:`\text{BR}(l_i \to l_j \gamma)`                       ``FlexibleSUSYObservable`BrLToLGamma[Fe, i -> j]``, or
                                                              ``FlexibleSUSYObservable`BrLToLGamma[Fe[i] -> {Fe[j], VP}]``
  :math:`\text{BR}(l_i \to l_j l_k \bar{l}_k)`                ``FlexibleSUSYObservable`BrLTo3L[Fe, i -> {j, k, k}, contr, n]``
- :math:`l_i \to l_j` conversion rate in the nucleus ``N``    ``FlexibleSUSYObservable`LToLConversion[Fe, i -> j, N, contr, n]``
+ :math:`\mu \to e` conversion rate in the nucleus ``N``      ``FlexibleSUSYObservable`MuToEConversion[N, contr, n]``, or
+                                                             ``FlexibleSUSYObservable`MuToEConversion[Fe, N, contr, n]``
 =========================================================== ====================================================================
 
 ``Fe`` stands for the charged leptons of the model and ``VP`` for the
 photon.  ``n`` is the loop order (0 or 1), ``contr`` the contributions
 included: ``All``, ``NoScalars`` or ``Penguins``.  The supported nuclei
-``N`` are ``Al``, ``Au`` and ``Ti``.  ``BrLTo3L`` and
-``LToLConversion`` need FeynArts and FormCalc; without them they are
+``N`` are ``Al``, ``Au`` and ``Ti``.  ``MuToEConversion`` finds the muon
+and the electron in ``Fe`` (by default the SM charged leptons) by their PDG
+codes; the conversion in a nucleus is only defined for :math:`\mu \to e`
+(see `doc/observables/LFV.rst <observables/LFV.rst>`_).  The older form
+``LToLConversion[Fe, 2 -> 1, N, contr, n]`` is deprecated: it still works for
+the muon and the electron, with a warning, and stops the code generation for
+other generations.  ``BrLTo3L`` and
+``MuToEConversion`` need FeynArts and FormCalc; without them they are
 left out with a warning.  At one loop they include the photon and Z
 penguins and the boxes, also those with W and Z bosons in the loop
 (Feynman gauge), which dominate when the lepton flavour violation comes
@@ -1433,7 +1440,7 @@ multiplied by :math:`1 - \frac{4\alpha}{\pi}\ln\frac{M}{m_{l_i}}`,
 which lowers the branching ratio by about 8-18% for :math:`M` between
 200 GeV and 1 TeV.  In models without electrically charged BSM particles the
 factor is 1.  The QED running of the coefficients of ``BrLTo3L`` and
-``LToLConversion`` isn't included yet.
+``MuToEConversion`` isn't included yet.
 
 Example (MSSM)::
 
@@ -1441,7 +1448,7 @@ Example (MSSM)::
        {FlexibleSUSYLowEnergy,
                {{26, FlexibleSUSYObservable`BrLToLGamma[Fe, 2 -> 1]},
                 {31, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 1]},
-                {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]} } }
+                {41, FlexibleSUSYObservable`MuToEConversion[Al, All, 1]} } }
     };
 
 :math:`b \to s \gamma`
