@@ -467,6 +467,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The Wilson coefficients of l -> 3l' (``BrLTo3L``)
+  and mu -> e conversion (``LToLConversion``),
+  requested in the blocks ``FWCOEF`` or ``IMFWCOEF`` of the model file,
+  were written with wrong lepton codes: mu -> e as ``1315`` (mu tau)
+  instead of ``1113``, the pair e e of mu -> 3e as ``1313`` instead of
+  ``1111``, and keys with tau leptons were malformed.  The values were
+  right; the block ``FlexibleSUSYLowEnergy`` wasn't affected.
+
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
   form factors had the wrong sign in its part proportional to the mass of
