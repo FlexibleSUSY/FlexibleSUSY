@@ -122,6 +122,22 @@ function(fs_add_model)
 
   file(GLOB slha_inputs "${CMAKE_CURRENT_SOURCE_DIR}/LesHouches.in.*")
   install(FILES ${slha_inputs} DESTINATION "${CMAKE_INSTALL_DATADIR}/FlexibleSUSY/${model}")
+  # next to the executables, where the tests (and users of the make
+  # build) look for them
+  if(NOT CMAKE_CURRENT_SOURCE_DIR STREQUAL outdir)
+    # with generated code in the build directory, the inputs of
+    # createmodel are in models/<model> of the source tree
+    file(GLOB model_inputs "${FLEXIBLESUSY_SOURCE_DIR}/models/${model}/LesHouches.in.*")
+    file(MAKE_DIRECTORY "${outdir}")
+    foreach(input IN LISTS model_inputs slha_inputs)
+      get_filename_component(name "${input}" NAME)
+      file(CREATE_LINK "${input}" "${outdir}/${name}" SYMBOLIC)
+    endforeach()
+  endif()
+
+  if(FS_MODEL_HAS_DECAYS)
+    set_property(GLOBAL PROPERTY FLEXIBLESUSY_${model}_HAS_DECAYS ON)
+  endif()
 
   set_property(GLOBAL APPEND PROPERTY FLEXIBLESUSY_BUILT_MODELS ${model})
 endfunction()

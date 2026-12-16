@@ -78,6 +78,8 @@ set(FLEXIBLESUSY_SARAH_VERSION "unknown" CACHE STRING
 set(FLEXIBLESUSY_MATHEMATICA_VERSION "0" CACHE STRING
   "Mathematica version the code was generated with (written to config.h)")
 option(BUILD_TESTING "Build the tests" ON)
+option(FLEXIBLESUSY_ENABLE_TESTSUITE
+  "Build the test suite of test/ (part of the default target) and register it with CTest" OFF)
 find_program(FLEXIBLESUSY_MATHEMATICA_KERNEL NAMES math WolframKernel MathKernel
   DOC "Mathematica kernel for the code generation")
 if(FLEXIBLESUSY_MATHEMATICA_KERNEL AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/meta/FlexibleSUSY.m")
@@ -215,6 +217,12 @@ foreach(_model IN LISTS FLEXIBLESUSY_MODELS)
   endif()
 endforeach()
 
+# the test suite links all model-specific modules
+if(BUILD_TESTING AND FLEXIBLESUSY_ENABLE_TESTSUITE)
+  set_property(GLOBAL APPEND PROPERTY FLEXIBLESUSY_MODEL_SPECIFIC_MODULES
+    SM SM_thresholds SplitMSSM MSSM_higgs MSSM_thresholds NMSSM_higgs)
+endif()
+
 # model-specific modules the models need (fs_add_model() and, for
 # modules that use other modules, fs_add_model_specific() collect them;
 # targets may be linked before they are defined)
@@ -239,7 +247,11 @@ endwhile()
 
 include(CTest)
 if(BUILD_TESTING)
-  add_subdirectory(test/cmake)
+  if(FLEXIBLESUSY_ENABLE_TESTSUITE)
+    add_subdirectory(test)
+  else()
+    add_subdirectory(test/cmake)
+  endif()
 endif()
 
 #_____________________________________________________________________
