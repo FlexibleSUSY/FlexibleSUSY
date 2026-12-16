@@ -24,7 +24,7 @@
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
-#include <map>
+#include <sstream>
 #include <string>
 
 namespace flexiblesusy
@@ -38,40 +38,53 @@ namespace
 constexpr const char* EFT = "WET";
 constexpr const char* BASIS = "flavio";
 
-/// Wilson coefficients written to each file since its last reset
-std::map<std::string, nlohmann::json>& written_files()
-{
-   static std::map<std::string, nlohmann::json> files;
-   return files;
-}
-
 } // anonymous namespace
 
-void reset_json_flavio(const std::string& file_name)
+void Coefficients::add(double scale_, const Values& values_)
 {
-   written_files().erase(file_name);
-   (void)std::remove(file_name.c_str());
+   if (values.empty() || scale != scale_) {
+      values.clear();
+      scale = scale_;
+   }
+
+   for (const auto& [name, value] : values_) {
+      values[name] = value;
+   }
 }
 
-void update_json_flavio(const std::string& file_name, double scale,
-                        const Values& values)
+void Coefficients::clear()
 {
-   auto& j = written_files()[file_name];
+   scale = 0.;
+   values.clear();
+}
 
-   if (j.empty() || j["scale"].get<double>() != scale) {
-      j = nlohmann::json::object();
-      j["eft"] = EFT;
-      j["basis"] = BASIS;
-      j["scale"] = scale;
-      j["values"] = nlohmann::json::object();
-   }
+std::string Coefficients::to_json() const
+{
+   nlohmann::json j = nlohmann::json::object();
+   j["eft"] = EFT;
+   j["basis"] = BASIS;
+   j["scale"] = scale;
+   j["values"] = nlohmann::json::object();
 
    for (const auto& [name, value] : values) {
       j["values"][name] = {{"Re", value.real()}, {"Im", value.imag()}};
    }
 
+   std::ostringstream ostr;
+   ostr << std::setw(4) << j << '\n';
+   return ostr.str();
+}
+
+void write_json_flavio(const std::string& file_name,
+                       const Coefficients& coefficients)
+{
+   if (coefficients.empty()) {
+      (void)std::remove(file_name.c_str());
+      return;
+   }
+
    std::ofstream ofs(file_name);
-   ofs << std::setw(4) << j << '\n';
+   ofs << coefficients.to_json();
 
    if (!ofs.good()) {
       ERROR("Cannot write Wilson coefficients to file " << file_name);

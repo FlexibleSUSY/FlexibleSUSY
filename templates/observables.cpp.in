@@ -102,6 +102,7 @@ std::vector<std::string> @ModelName@_observables::get_names()
 void @ModelName@_observables::clear()
 {
 @clearObservables@
+   wet.clear();
 }
 
 void @ModelName@_observables::set(const Eigen::ArrayXd& vec)

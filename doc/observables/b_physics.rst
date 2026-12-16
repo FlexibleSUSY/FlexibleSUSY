@@ -245,7 +245,7 @@ give incomplete coefficients. They are written to the FLHA blocks only. If
 the same coefficient is requested there several times with different
 contributions or loop levels, only the first entry of the block is written
 (the FLHA can't distinguish them), and the code generation prints a
-warning. ``WC_<model>.json`` is started anew for each parameter point, so it
+warning. ``WC_<model>.json`` is written anew for each parameter point, so it
 only contains coefficients of the last calculation.
 
 ``bsgamma`` normalizes :math:`C_7, C_8` with :math:`g_2^2/(8 m_W^2)` of the
@@ -329,6 +329,18 @@ for :math:`b \to s \ell\ell`, :math:`b \to d \ell\ell` and
 :math:`s \to d \nu\bar{\nu}` (e.g. ``CL_bsnumunumu``).
 The file is written anew for each parameter point (the coefficients of all
 ``DLToDLCoefficients`` observables of the point are collected).
+``run_<model>.x``, ``run_cmd_line_<model>.x`` and the Mathematica interface
+write it to the current directory after the observables are calculated (if
+there are no coefficients, e.g. because the spectrum calculation failed, an
+existing file is removed).  In a C++ program that calls
+``calculate_observables()``, the coefficients are in the member ``wet`` of the
+returned ``<model>_observables`` (``wcxf::Coefficients``, ``src/wcxf.hpp``):
+``wet.get_scale()``, ``wet.get_values()`` (name -> complex value) and
+``wet.to_json()``; ``wcxf::write_json_flavio(file_name, observables.wet)``
+writes the file.  The observable functions themselves don't write any file,
+so a program can calculate several parameter points at the same time, e.g.
+in threads.  Several ``run_<model>.x`` started in the same directory still
+write the same file: run them in separate directories.
 This is an input to the flavio_ package by D. Straub.
 To use it, first, install ``flavio`` as expained here_.
 In the ``utils`` directory of ``FlexibleSUSY`` there's a script

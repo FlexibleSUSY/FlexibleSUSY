@@ -144,19 +144,19 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
             "@photon_penguin@" -> If[MemberQ[levels, 1], "calculate_@Lep@_@Lep@_@Ph@_form_factors", "zero"],
             "@levels@" -> Switch[levels, {0}, "tree_level", {1}, "one_loop", _, "leading_order"],
             (* only the complete leading order goes to the json file *)
-            "@write_json@" -> If[levels === {0, 1} &&
-               SubsetQ[SymbolName /@ keep, brLToLPContributionsAt[1]], "true", "false"]
+            "@wet@" -> If[levels === {0, 1} &&
+               SubsetQ[SymbolName /@ keep, brLToLPContributionsAt[1]], "wet", "nullptr"]
          }
       ]&,
       {
-         prototype <> " {
+         StringReplace[prototype, " = nullptr" -> ""] <> " {
          return forge<
             fields::@Lep@, fields::@Up@, fields::@Down@, fields::@Ph@,
             @photon_penguin@,
             " <> names["tree_u"] <> ", " <> names["tree_d"] <> ",
             " <> names["loop_u"] <> ", " <> names["loop_d"] <> ",
             @levels@
-         >(li, lo, model, qedqcd, @write_json@);\n}",
+         >(li, lo, model, qedqcd, @wet@);\n}",
          npfDefinition
       }
    ];

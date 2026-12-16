@@ -183,18 +183,18 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype,
             "@contr@" -> CConversion`ToValidCSymbolString@contr,
             "@levels@" -> Switch[levels, {0}, "tree_level", {1}, "one_loop", _, "leading_order"],
             (* only the complete leading order goes to the json file *)
-            "@write_json@" -> If[levels === {0, 1} &&
-               SubsetQ[SymbolName /@ keep, Join[deltaF2ContributionsAt[0], deltaF2ContributionsAt[1]]], "true", "false"]
+            "@wet@" -> If[levels === {0, 1} &&
+               SubsetQ[SymbolName /@ keep, Join[deltaF2ContributionsAt[0], deltaF2ContributionsAt[1]]], "wet", "nullptr"]
          }
       ]&,
       {
-         StringReplace[prototype, " = Physical_input()" -> ""] <> " {
+         StringReplace[prototype, {" = Physical_input()" -> "", " = nullptr" -> ""}] <> " {
          return forge<
             " <> If[treeName === "no_npf", "no_npf, no_npf", treeName <> "_direct, " <> treeName <> "_crossed"] <> ",
             " <> If[loopName === "no_npf", "no_npf, no_npf", loopName <> "_direct, " <> loopName <> "_crossed"] <> ",
             @levels@,
             " <> If[upType, "true", "false"] <> "
-         >(qi, qo, model, qedqcd, physical_input, @write_json@);\n}",
+         >(qi, qo, model, qedqcd, physical_input, @wet@);\n}",
          npfDefinition
       }
    ];

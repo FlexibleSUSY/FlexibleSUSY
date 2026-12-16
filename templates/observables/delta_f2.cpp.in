@@ -169,8 +169,8 @@ Result to_flavio_basis(const Amplitude& amp, const std::string& transition)
 }
 
 /**
- * @brief Writes the Wilson coefficients to the json file
- *        WC_@ModelName@.json in the WCxf format [1712.05298] for flavio.
+ * @brief Adds the Wilson coefficients to those for flavio (written to
+ *        WC_@ModelName@.json in the WCxf format [1712.05298]).
  *
  * flavio's sectors sbsb, dbdb, sdsd and cucu have the operators of the
  * transitions b -> s, b -> d, s -> d and u -> c, (qbar_j ... q_i)^2 with
@@ -178,13 +178,15 @@ Result to_flavio_basis(const Amplitude& amp, const std::string& transition)
  * transition the coefficients would be those of the hermitian conjugate
  * operators; they are not written.
  *
+ * @param wet Wilson coefficients for flavio, to which they are added
  * @param c Wilson coefficients in the flavio basis
  * @param qi generation index of the incoming quark
  * @param qo generation index of the outgoing quark
  * @param up_type true for up-type quarks
  * @param scale renormalization scale of the coefficients
  */
-void write_flavio_json(const Result& c, int qi, int qo, bool up_type, double scale)
+void add_flavio_coefficients(wcxf::Coefficients& wet, const Result& c, int qi,
+                             int qo, bool up_type, double scale)
 {
    static const std::array<std::string, 3> down = {"d", "s", "b"};
    static const std::array<std::string, 3> up = {"u", "c", "t"};
@@ -201,7 +203,7 @@ void write_flavio_json(const Result& c, int qi, int qo, bool up_type, double sca
    const auto& names = up_type ? up : down;
    const std::string name = names.at(qi) + names.at(qo) + names.at(qi) + names.at(qo);
 
-   wcxf::update_json_flavio("WC_@ModelName@.json", scale, {
+   wet.add(scale, {
       {"CVLL_" + name, c[CVLL]},
       {"CVRR_" + name, c[CVRR]},
       {"CVLR_" + name, c[CVLR]},
@@ -309,7 +311,8 @@ constexpr double tree_level_threshold = 1e-6;
  * @param model     mass eigenstates
  * @param qedqcd    low-energy data (CKM matrix for the quark phases)
  * @param physical_input SM Higgs mass (to identify the SM-like Higgs)
- * @param write_json write the coefficients to WC_@ModelName@.json
+ * @param wet if not null, the coefficients are added to it (for flavio,
+ *            WC_@ModelName@.json)
  *
  * @return the new physics Wilson coefficients C_VLL, C_VRR, C_VLR, C_SLL,
  *         C_SRR, C_SLR, C_TLL, C_TRR in GeV^-2 in the flavio basis (see
@@ -323,7 +326,7 @@ Result forge(int qi, int qo,
              const @ModelName@_mass_eigenstates& model,
              const softsusy::QedQcd& qedqcd,
              const Physical_input& physical_input,
-             bool write_json)
+             wcxf::Coefficients* wet)
 {
    const std::string transition = std::string(up_type ? "u" : "d") + "_" + std::to_string(qi)
       + " -> " + (up_type ? "u" : "d") + "_" + std::to_string(qo);
@@ -377,8 +380,8 @@ Result forge(int qi, int qo,
       : ckm_rephasing_phase(ckm_model, ckm_ref, qi, qo);
    c *= phase * phase;
 
-   if (write_json) {
-      write_flavio_json(c, qi, qo, up_type, model.get_scale());
+   if (wet != nullptr) {
+      add_flavio_coefficients(*wet, c, qi, qo, up_type, model.get_scale());
    }
 
    return c;

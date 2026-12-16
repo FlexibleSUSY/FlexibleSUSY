@@ -2493,11 +2493,13 @@ WriteObservables[extraSLHAOutputBlocks_, files_List] :=
                Observables`CreateSetAndDisplayObservablesFunctions[requestedObservables];
            clearObservables = Observables`CreateClearObservablesFunction[requestedObservables];
            calculateObservables = Observables`CalculateObservables[requestedObservables, "observables"];
-           (* start a new file of Wilson coefficients for flavio for each
-              parameter point *)
-           If[!FreeQ[requestedObservables, FlexibleSUSYObservable`DLToDLCoefficients],
-              calculateObservables = "wcxf::reset_json_flavio(\"WC_" <> FlexibleSUSY`FSModelName <>
-                 ".json\");\n" <> calculateObservables;
+           (* the observables add their Wilson coefficients for flavio to
+              those of the result (written to WC_<M>.json by run_<M>.x) *)
+           If[!FreeQ[requestedObservables, FlexibleSUSYObservable`DLToDLCoefficients |
+                     FlexibleSUSYObservable`DeltaF2 | FlexibleSUSYObservable`BrLToLP |
+                     FlexibleSUSYObservable`BrPToLNu | FlexibleSUSYObservable`BrLTo3L],
+              calculateObservables = "wcxf::Coefficients* const wet = &observables.wet;\n" <>
+                 calculateObservables;
              ];
 
 

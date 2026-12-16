@@ -159,11 +159,11 @@ Result to_flavio_basis(
 }
 
 /**
- * @brief Writes the Wilson coefficients of d -> d' l l' or d -> d' nu nu'
- *        to the json file WC_@ModelName@.json in the WCxf format
- *        [1712.05298] for flavio, together with the dipole coefficients
+ * @brief Adds the Wilson coefficients of d -> d' l l' or d -> d' nu nu'
+ *        to those for flavio (written to WC_@ModelName@.json in the WCxf
+ *        format [1712.05298]), together with the dipole coefficients
  *        C_7, C_8 of the quark transition. Only coefficients normalized as
- *        in the flavio basis are written to this file (the b -> s gamma
+ *        in the flavio basis are added (the b -> s gamma
  *        observable normalizes with g2^2/(8 mW^2) instead of G_F/sqrt(2)
  *        and doesn't write to it).
  *
@@ -179,6 +179,7 @@ Result to_flavio_basis(
  * normalizations. For charged leptons, the coefficients are only written
  * for the transition of flavio's operators.
  *
+ * @param wet Wilson coefficients for flavio, to which they are added
  * @param c Wilson coefficients in the flavio basis
  * @param dIn generation index of the incoming quark
  * @param dOut generation index of the outgoing quark
@@ -187,8 +188,9 @@ Result to_flavio_basis(
  * @param scale renormalization scale of the coefficients
  * @param neutrinos true for neutrinos in the final state (C_L, C_R)
  */
-void write_flavio_json(const Result& c, int dIn, int dOut, int lIn, int lOut,
-                       double scale, bool neutrinos)
+void add_flavio_coefficients(wcxf::Coefficients& wet, const Result& c, int dIn,
+                             int dOut, int lIn, int lOut, double scale,
+                             bool neutrinos)
 {
    const auto valid = [](int i) { return i >= 0 && i <= 2; };
 
@@ -207,7 +209,7 @@ void write_flavio_json(const Result& c, int dIn, int dOut, int lIn, int lOut,
       const bool conjugate = dIn != flavio_in;
       const std::string name = qq + (conjugate ? nus.at(lOut) + nus.at(lIn)
                                                : nus.at(lIn) + nus.at(lOut));
-      wcxf::update_json_flavio("WC_@ModelName@.json", scale, {
+      wet.add(scale, {
          {"CL_" + name, conjugate ? std::conj(c[CL]) : c[CL]},
          {"CR_" + name, conjugate ? std::conj(c[CR]) : c[CR]}
       });
@@ -224,7 +226,7 @@ void write_flavio_json(const Result& c, int dIn, int dOut, int lIn, int lOut,
    static const std::array<std::string, 3> leptons = {"e", "mu", "tau"};
    const std::string name = qq + leptons.at(lIn) + leptons.at(lOut);
 
-   wcxf::update_json_flavio("WC_@ModelName@.json", scale, {
+   wet.add(scale, {
       {"C9_" + name,   c[C9]},
       {"C9p_" + name,  c[C9p]},
       {"C10_" + name,  c[C10]},
@@ -235,7 +237,7 @@ void write_flavio_json(const Result& c, int dIn, int dOut, int lIn, int lOut,
       {"CPp_" + name,  c[CPp]}
    });
 
-   wcxf::update_json_flavio("WC_@ModelName@.json", scale, {
+   wet.add(scale, {
       {"C7_" + qq,  c[C7]},
       {"C7p_" + qq, c[C7p]},
       {"C8_" + qq,  c[C8]},
@@ -464,7 +466,8 @@ std::array<std::complex<double>, number_of_operators> no_npf(
  * @param[in] model    Mass eigenstates.
  * @param[in] qedqcd   Reference to low-energy data.
  * @param[in] physical_input SM Higgs mass (to identify the SM-like Higgs).
- * @param[in] write_json write the coefficients to WC_@ModelName@.json
+ * @param[in] wet    If not null, the coefficients are added to it (for
+ *            flavio, WC_@ModelName@.json)
  *            (only for the complete set of diagrams, so that each
  *            coefficient is written once)
  * @return 0 (no observable is calculated) and the new physics Wilson
@@ -481,7 +484,7 @@ Result forge(
    const @ModelName@_mass_eigenstates& model,
    const softsusy::QedQcd& qedqcd,
    const Physical_input& physical_input,
-   bool write_json) {
+   wcxf::Coefficients* wet) {
 
    context_base context {model};
 
@@ -562,8 +565,9 @@ Result forge(
       DL, DR, GL, GR, CXY, context.mass<Down>({dIn}), unit_charge(context),
       model.get_@g3@(), N, neutrinos);
 
-   if (write_json) {
-      write_flavio_json(res, dIn, dOut, lIn, lOut, model.get_scale(), neutrinos);
+   if (wet != nullptr) {
+      add_flavio_coefficients(*wet, res, dIn, dOut, lIn, lOut, model.get_scale(),
+                              neutrinos);
    }
 
    return res;

@@ -20,6 +20,7 @@
 #define WCXF_H
 
 #include <complex>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -33,34 +34,58 @@ namespace wcxf
 using Values = std::vector<std::pair<std::string, std::complex<double>>>;
 
 /**
- * Writes Wilson coefficients of the weak effective theory (WET) in the
- * flavio basis to a file in the Wilson coefficient exchange format
- * (WCxf, arXiv:1712.05298), which flavio and wilson read. Only
- * coefficients normalized exactly as in the flavio basis may be written.
+ * Wilson coefficients of the weak effective theory (WET) in the flavio
+ * basis at one renormalization scale, collected from several
+ * observables of one parameter point.  Only coefficients normalized
+ * exactly as in the flavio basis may be added.
  *
- * Several observables write to the same file. The coefficients written
- * since the last call of reset_json_flavio() for this file (or since the
- * start of the program) are collected and written together, if they are
- * given at exactly the same scale (values of the same name are replaced);
- * a different scale starts the file anew. An existing file that wasn't
- * written by this program since then is overwritten, so that it never
- * contains coefficients of an earlier run.
- *
- * @param file_name name of the file
- * @param scale renormalization scale of the Wilson coefficients
- * @param values names and values of the Wilson coefficients
+ * The coefficients belong to the result of the calculation (e.g. a
+ * member of <M>_observables), so that several parameter points, threads
+ * or processes don't share them; they are written to a file in the
+ * Wilson coefficient exchange format (WCxf, arXiv:1712.05298), which
+ * flavio and wilson read, only on request (write_json_flavio()).
  */
-void update_json_flavio(const std::string& file_name, double scale,
-                        const Values& values);
+class Coefficients
+{
+public:
+   /**
+    * Adds Wilson coefficients at the given scale.  Values of the same
+    * name are replaced.  Coefficients at another scale than those added
+    * before replace all of them.
+    *
+    * @param scale renormalization scale of the Wilson coefficients
+    * @param values names and values of the Wilson coefficients
+    */
+   void add(double scale, const Values& values);
+   /// removes all coefficients
+   void clear();
+   /// whether no coefficients were added
+   bool empty() const { return values.empty(); }
+   /// renormalization scale of the coefficients (0 if empty)
+   double get_scale() const { return scale; }
+   /// the coefficients by name
+   const std::map<std::string, std::complex<double>>& get_values() const
+   {
+      return values;
+   }
+   /// the coefficients in the WCxf format (JSON)
+   std::string to_json() const;
+
+private:
+   double scale{0.};
+   std::map<std::string, std::complex<double>> values;
+};
 
 /**
- * Starts a new set of Wilson coefficients for the file (e.g. for a new
- * parameter point): forgets the coefficients written to it before and
- * removes the file.
+ * Writes the Wilson coefficients to a file in the WCxf format, replacing
+ * an existing one.  Without coefficients the file is removed, so that it
+ * never contains coefficients of an earlier calculation.
  *
  * @param file_name name of the file
+ * @param coefficients the Wilson coefficients
  */
-void reset_json_flavio(const std::string& file_name);
+void write_json_flavio(const std::string& file_name,
+                       const Coefficients& coefficients);
 
 } // namespace wcxf
 } // namespace flexiblesusy

@@ -9,6 +9,6 @@ FlexibleSUSYObservable`BrLToLP[lf_[iIn_] -> lf_[iOut_], contr_, loopN_],
    GetObservableType        -> {31},
    GetObservableName        -> "lfiIn_to_lfiOut_P_contr_loopN",
    GetObservableDescription -> "BR(lf$(iIn+1) -> lf$(iOut+1) pi0)",
-   CalculateObservable      -> "calculate_lf_to_lf_P_contr_loopN(iIn, iOut, model, qedqcd)",
-   GetObservablePrototype   -> "calculate_lf_to_lf_P_contr_loopN(int li, int lo, auto model, auto qedqcd)"
+   CalculateObservable      -> "calculate_lf_to_lf_P_contr_loopN(iIn, iOut, model, qedqcd, wet)",
+   GetObservablePrototype   -> "calculate_lf_to_lf_P_contr_loopN(int li, int lo, auto model, auto qedqcd, wcxf::Coefficients* wet = nullptr)"
 ];

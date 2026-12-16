@@ -33,6 +33,7 @@
 #include "spectrum_generator_settings.hpp"
 #include "lowe.h"
 #include "command_line_options.hpp"
+#include "wcxf.hpp"
 
 #include <iostream>
 #include <cstdlib>
@@ -104,6 +105,9 @@ int run_solver(flexiblesusy::@ModelName@_slha_io& slha_io,
             spectrum_generator_settings,
             scales.pole_mass_scale);
       }
+      // Wilson coefficients for flavio; without them (e.g. if the
+      // spectrum has a problem) a file of an earlier run is removed
+      wcxf::write_json_flavio("WC_@ModelName@.json", observables.wet);
    }
 
    EffectiveCoupling_list effc {};

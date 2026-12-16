@@ -100,12 +100,12 @@ Module[{npf, fields, sp, dc, basis, nu, npfVertices, npfDefinition,
          }
       ]&,
       {
-         StringReplace[prototype, " = Physical_input()" -> ""] <> " {
+         StringReplace[prototype, {" = Physical_input()" -> "", " = nullptr" -> ""}] <> " {
          return forge<
             fields::@Qu@, fields::@Qd@,
             npointfunctions::" <> className <> "_np,
             npointfunctions::" <> className <> "_full
-         >(id, iu, il, model, qedqcd, physical_input);\n}",
+         >(id, iu, il, model, qedqcd, physical_input, wet);\n}",
          npfDefinition
       }
    ];
