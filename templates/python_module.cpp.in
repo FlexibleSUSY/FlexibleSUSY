@@ -24,12 +24,14 @@
 // loop libraries have global state, so calculations must not run in
 // parallel threads of one process.
 
+// Python.h (through pybind11) must come before any standard header, as
+// it defines feature macros such as _POSIX_C_SOURCE
+#include <pybind11/pybind11.h>
+#include <pybind11/complex.h>
+#include <pybind11/stl.h>
+
 #include "config.h"
 #include "@ModelName@_session.hpp"
-
-#include <pybind11/complex.h>
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
 
 namespace py = pybind11;
 using flexiblesusy::@ModelName@_session;
