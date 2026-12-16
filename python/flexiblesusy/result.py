@@ -21,9 +21,10 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple, Union
 
 from . import arrays, slha
 from .model import Metadata, ParameterInfo
@@ -356,36 +357,35 @@ class Result:
                                                            contributions, loops)
         return _lfv_result(values, "CR", coefficients)
 
-    def higgstools(self, higgsbounds_dataset: Optional[str] = None,
-                   higgssignals_dataset: Optional[str] = None) -> HiggsToolsResult:
+    def higgstools(self, higgsbounds_dataset: Union[str, os.PathLike],
+                   higgssignals_dataset: Union[str, os.PathLike]) -> HiggsToolsResult:
         """HiggsBounds and HiggsSignals results (needs FlexibleSUSY with
-        HiggsTools): higgsbounds() and higgssignals() together.
-
-        The datasets default to those given to Model().  The compiled backend
-        calculates the decays first if needed."""
+        HiggsTools): higgsbounds() and higgssignals() together, with the
+        paths of their datasets.  The compiled backend calculates the decays
+        first if needed."""
         hb = self.higgsbounds(higgsbounds_dataset)
         return HiggsToolsResult(higgssignals=self.higgssignals(higgssignals_dataset),
                                 higgsbounds=hb)
 
-    def higgsbounds(self, dataset: Optional[str] = None) -> List[HiggsBoundsResult]:
+    def higgsbounds(self, dataset: Union[str, os.PathLike]) -> List[HiggsBoundsResult]:
         """HiggsBounds alone (needs FlexibleSUSY with HiggsTools): the most
-        sensitive limit for each neutral Higgs boson.  The dataset defaults to
-        Model(higgsbounds_dataset=...).  Calculated on the first call (the
+        sensitive limit for each neutral Higgs boson, with the HiggsBounds
+        dataset at the given path.  Calculated on the first call (the
         compiled backend calculates the decays first if needed) and cached;
         then also in the SLHA output (Result.slha)."""
-        hb = self._backend.higgsbounds_dataset(dataset)
+        hb = self._backend.dataset_path(dataset, "HiggsBounds")
         if hb not in self._higgsbounds:
             self._higgsbounds[hb] = self._backend.call_higgsbounds(self, hb)
         return self._higgsbounds[hb]
 
-    def higgssignals(self, dataset: Optional[str] = None) -> Optional[SignalResult]:
+    def higgssignals(self, dataset: Union[str, os.PathLike]) -> Optional[SignalResult]:
         """HiggsSignals alone (needs FlexibleSUSY with HiggsTools): chi^2 and
-        p-values relative to the SM.  The dataset defaults to
-        Model(higgssignals_dataset=...).  Calculated on the first call (the
+        p-values relative to the SM, with the HiggsSignals dataset at the
+        given path.  Calculated on the first call (the
         compiled backend calculates the decays first if needed) and cached;
         then also in the SLHA output (Result.slha).  None only with the SLHA
         backend, if the output has no HiggsSignals block."""
-        hs = self._backend.higgssignals_dataset(dataset)
+        hs = self._backend.dataset_path(dataset, "HiggsSignals")
         if hs not in self._higgssignals:
             self._higgssignals[hs] = self._backend.call_higgssignals(self, hs)
         return self._higgssignals[hs]

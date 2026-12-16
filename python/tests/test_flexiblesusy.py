@@ -302,7 +302,7 @@ class ToyModelTest(unittest.TestCase):
                          higgssignals_dataset="hs", lilith_database="db")
         res = model.calculate(model.point(self.inputs()))
         with self.assertRaisesRegex(fs.BackendError, "HiggsBounds was not called"):
-            res.higgstools()
+            res.higgstools("hb", "hs")
         with self.assertRaisesRegex(fs.InputError, "needs a database"):
             self.model.calculate(self.model.point(self.inputs())).lilith()
         point = model.point(self.inputs(), decay_settings=fs.DecaySettings(call_lilith=True))

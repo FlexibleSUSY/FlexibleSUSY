@@ -471,34 +471,29 @@ HiggsTools and Lilith
 `````````````````````
 
 If FlexibleSUSY is configured with HiggsTools (``--enable-higgstools``)
-or Lilith (``--with-lilith``), the paths to their data are given to the
-model:
+or Lilith (``--with-lilith``), HiggsBounds and HiggsSignals are called
+with the paths of their datasets, which are required; the Lilith
+database can be given to the model once:
 
 .. code-block:: python
 
-    mssm = fs.Model("MSSM", higgsbounds_dataset=".../HBDataSet",
-                    higgssignals_dataset=".../HSDataSet",
-                    lilith_database=".../Lilith/data/latest.list")
-    res = mssm.calculate(point)
-    ht = res.higgstools()   # ht.higgssignals.chi2, ht.higgsbounds[0].obs_ratio, ...
-    ll = res.lilith()       # ll.chi2, ll.ndof, ...; None without a Higgs boson
-                            # between 123 and 128 GeV
+    hb = res.higgsbounds(".../HBDataSet")   # [HiggsBoundsResult(pdg=25, obs_ratio=..., ...), ...]
+    hs = res.higgssignals(".../HSDataSet")  # hs.chi2, hs.pval_1d, ...
+    ht = res.higgstools(".../HBDataSet", ".../HSDataSet")   # both: ht.higgsbounds, ht.higgssignals
 
-HiggsBounds and HiggsSignals can also be called separately, each with
-only its own dataset (from ``fs.Model(...)`` or as an argument);
-``res.higgstools()`` is the two together:
-
-.. code-block:: python
-
-    hb = res.higgsbounds()    # [HiggsBoundsResult(pdg=25, obs_ratio=..., ...), ...]
-    hs = res.higgssignals()   # hs.chi2, hs.pval_1d, ...
+    mssm = fs.Model("MSSM", lilith_database=".../Lilith/data/latest.list")
+    ll = mssm.calculate(point).lilith()     # ll.chi2, ll.ndof, ...; None without a Higgs
+                                            # boson between 123 and 128 GeV
+    ll = res.lilith(".../other.list")       # another database
 
 All of them use the normalized effective couplings of the Higgs bosons,
 so the ``compiled`` backend calculates the decays first if needed.  The
 results are written to the SLHA output (blocks ``HIGGSSIGNALS``,
 ``HIGGSBOUNDS``, ``LILITH``).  The ``slha`` backend takes them from the
 output of ``run_<model>.x``, which calls HiggsBounds and HiggsSignals
-together (``FlexibleDecay[7]``).
+together (``FlexibleDecay[7]``) during the calculation: it needs the
+paths in ``fs.Model(..., higgsbounds_dataset=..., higgssignals_dataset=...)``,
+and the calls must give the same paths.
 
 Backends
 --------

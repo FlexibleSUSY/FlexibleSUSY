@@ -244,8 +244,10 @@ class Model:
                  higgssignals_dataset: Union[str, os.PathLike, None] = None,
                  lilith_database: Union[str, os.PathLike, None] = None):
         self.name = name
-        # paths for HiggsTools and Lilith, used by Result.higgstools()/lilith()
-        # and passed to run_<M>.x by the SLHA backend
+        # paths for HiggsTools and Lilith: passed to run_<M>.x by the SLHA
+        # backend (which calls them during the calculation); the Lilith
+        # database is also the default of Result.lilith().  Result.higgsbounds(),
+        # higgssignals() and higgstools() take their datasets as arguments.
         self.higgsbounds_dataset = str(higgsbounds_dataset) if higgsbounds_dataset else None
         self.higgssignals_dataset = str(higgssignals_dataset) if higgssignals_dataset else None
         self.lilith_database = str(lilith_database) if lilith_database else None

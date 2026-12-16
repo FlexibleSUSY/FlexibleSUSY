@@ -502,9 +502,9 @@ class MSSMHiggsToolsLilithTest(unittest.TestCase):
         # on demand: spectrum first, without decays or HiggsTools
         point = self.model.updated(self.point, decay_settings=fs.DecaySettings())
         res = self.model.calculate(point)
-        ht = res.higgstools()
+        ht = res.higgstools(HB, HS)
         ref = self.slha_model.calculate(self.point)
-        ref_ht = ref.higgstools()
+        ref_ht = ref.higgstools(HB, HS)
         self.assertAlmostEqual(ht.higgssignals.chi2, ref_ht.higgssignals.chi2, places=4)
         self.assertEqual(ht.higgssignals.ndof, ref_ht.higgssignals.ndof)
         self.assertEqual([b.pdg for b in ht.higgsbounds], [b.pdg for b in ref_ht.higgsbounds])
@@ -519,41 +519,39 @@ class MSSMHiggsToolsLilithTest(unittest.TestCase):
     def test_higgsbounds_and_higgssignals_separately(self):
         point = self.model.updated(self.point, decay_settings=fs.DecaySettings())
         res = self.model.calculate(point)
-        hb = res.higgsbounds()
-        self.assertIs(res.higgsbounds(), hb)                 # cached
+        hb = res.higgsbounds(HB)
+        self.assertIs(res.higgsbounds(HB), hb)                 # cached
         self.assertTrue(hb)
         blocks = fs.slha.read(res.slha)
         self.assertIn("HIGGSBOUNDS", blocks)
         self.assertNotIn("HIGGSSIGNALS", blocks)
-        hs = res.higgssignals()
-        self.assertIs(res.higgssignals(), hs)
+        hs = res.higgssignals(HS)
+        self.assertIs(res.higgssignals(HS), hs)
         blocks = fs.slha.read(res.slha)                      # both blocks now
         self.assertIn("HIGGSBOUNDS", blocks)
         self.assertIn("HIGGSSIGNALS", blocks)
         # the same as both together, which reuses them
-        ht = res.higgstools()
+        ht = res.higgstools(HB, HS)
         self.assertIs(ht.higgsbounds, hb)
         self.assertIs(ht.higgssignals, hs)
-        ref = self.model.calculate(point).higgstools()
+        ref = self.model.calculate(point).higgstools(HB, HS)
         self.assertEqual(hb, ref.higgsbounds)
         self.assertEqual(hs, ref.higgssignals)
-        # each needs only its own dataset
-        for kind, other in (("higgsbounds", "higgssignals"), ("higgssignals", "higgsbounds")):
-            model = fs.Model("MSSM", root=ROOT, backend="compiled",
-                             **{f"{kind}_dataset": HB if kind == "higgsbounds" else HS})
-            r = model.calculate(point)
-            self.assertEqual(getattr(r, kind)(), hb if kind == "higgsbounds" else hs)
-            with self.assertRaisesRegex(fs.InputError, "needs a dataset"):
-                getattr(r, other)()
+        # the datasets are required, also if Model() has them
+        for call in (res.higgsbounds, res.higgssignals):
+            with self.assertRaisesRegex(fs.InputError, "needs the path of its dataset"):
+                call("")
+        with self.assertRaises(TypeError):
+            res.higgsbounds()
         # with the SLHA backend, from the output of run_MSSM.x
         ref = self.slha_model.calculate(self.point)
-        self.assertEqual([b.pdg for b in ref.higgsbounds()], [b.pdg for b in hb])
-        self.assertAlmostEqual(ref.higgssignals().chi2, hs.chi2, places=4)
+        self.assertEqual([b.pdg for b in ref.higgsbounds(HB)], [b.pdg for b in hb])
+        self.assertAlmostEqual(ref.higgssignals(HS).chi2, hs.chi2, places=4)
 
     def test_slha_output_has_all_results(self):
         # calling Lilith after HiggsTools must keep the HiggsTools blocks
         res = self.model.calculate(self.model.updated(self.point, decay_settings=fs.DecaySettings()))
-        res.higgstools()
+        res.higgstools(HB, HS)
         res.lilith()
         blocks = fs.slha.read(res._state.slha_output())
         for name in ("HIGGSSIGNALS", "HIGGSBOUNDS", "LILITH"):
