@@ -89,6 +89,30 @@ foreach(_i RANGE 1 8)
     LABELS compiled ENVIRONMENT "BOOST_TEST_CATCH_SYSTEM_ERRORS=no")
 endforeach()
 
+# test_pv_crosschecks.sh compares the loop functions of fflite, LoopTools
+# and softsusy (pv.cpp): test_pv_fflite.x writes points that
+# test_pv_looptools.x and test_pv_softsusy.x check.  fflite and LoopTools
+# have the same symbols, so test_pv_fflite.x links neither libflexisusy
+# nor LoopTools (as the make rules).
+if(TEST test_pv_crosschecks.sh)
+  add_executable(test_pv_fflite test_pv_crosschecks.cpp pv.cpp
+    "${FLEXIBLESUSY_SOURCE_DIR}/src/logger.cpp")
+  target_compile_definitions(test_pv_fflite PRIVATE TEST_PV_FFLITE)
+  target_include_directories(test_pv_fflite PRIVATE
+    "${FLEXIBLESUSY_SOURCE_DIR}/src" "${PROJECT_BINARY_DIR}/config")
+  target_link_libraries(test_pv_fflite PRIVATE fflite Eigen3::Eigen Boost::headers
+    Boost::unit_test_framework Threads::Threads)
+  set_target_properties(test_pv_fflite PROPERTIES LINKER_LANGUAGE CXX)
+  foreach(_impl IN ITEMS looptools softsusy)
+    add_executable(test_pv_${_impl} test_pv_crosschecks.cpp)
+    string(TOUPPER "${_impl}" _IMPL)
+    target_compile_definitions(test_pv_${_impl} PRIVATE TEST_PV_${_IMPL})
+    target_link_libraries(test_pv_${_impl} PRIVATE fs_test_pv Boost::unit_test_framework)
+  endforeach()
+  set_target_properties(test_pv_fflite test_pv_looptools test_pv_softsusy PROPERTIES
+    SUFFIX ".x" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/test")
+endif()
+
 # test_looplibrary_environment.sh runs test_looplibrary_environment.x
 if(TEST test_looplibrary_environment.sh AND TEST test_looplibrary_environment.x)
   set_tests_properties(test_looplibrary_environment.sh PROPERTIES

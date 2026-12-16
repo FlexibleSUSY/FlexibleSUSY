@@ -61,3 +61,16 @@ fs_add_model_specific(SM
     cxx_qft/standard_model_particle_aliases.hpp
     cxx_qft/standard_model_vertices.hpp
     cxx_qft/standard_model_context_base.hpp)
+
+# interfaces to HiggsTools and Lilith (embedded Python)
+if(FLEXIBLESUSY_ENABLE_HIGGSTOOLS)
+  target_link_libraries(model_specific_SM PUBLIC HiggsTools::HiggsTools)
+endif()
+if(FLEXIBLESUSY_ENABLE_LILITH)
+  # decays/lilith_interface.hpp includes Python.h
+  target_link_libraries(model_specific_SM PUBLIC Python3::Python)
+  # Lilith's root directory, from which the Python module lilith is
+  # imported
+  set_property(SOURCE decays/lilith_interface.cpp APPEND PROPERTY
+    COMPILE_DEFINITIONS "FLEXIBLESUSY_LILITH_DIR=\"${FLEXIBLESUSY_LILITH_DIR}\"")
+endif()

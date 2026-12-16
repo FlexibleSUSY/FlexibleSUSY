@@ -13,7 +13,8 @@ LIBFFLITE_HDR := \
 		$(DIR)/types.h
 
 LIBFFLITE_MK := \
-		$(DIR)/module.mk
+		$(DIR)/module.mk \
+		$(DIR)/CMakeLists.txt
 
 LIBFFLITE_SRC := \
 		$(DIR)/BcoeffAD.F \

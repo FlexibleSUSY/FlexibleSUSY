@@ -99,8 +99,11 @@ if("semi_analytic" IN_LIST FLEXIBLESUSY_SOLVERS)
   list(APPEND FLEXIBLESUSY_SRC semi_analytic_solver.cpp)
 endif()
 
-if(FLEXIBLESUSY_ENABLE_COLLIER OR FLEXIBLESUSY_ENABLE_LOOPTOOLS)
+if(FLEXIBLESUSY_ENABLE_COLLIER OR FLEXIBLESUSY_ENABLE_LOOPTOOLS OR FLEXIBLESUSY_ENABLE_FFLITE)
   list(APPEND FLEXIBLESUSY_SRC fortran_utils.cpp)
+endif()
+if(FLEXIBLESUSY_ENABLE_FFLITE)
+  list(APPEND FLEXIBLESUSY_SRC loop_libraries/library_fflite.cpp)
 endif()
 if(FLEXIBLESUSY_ENABLE_LOOPTOOLS)
   list(APPEND FLEXIBLESUSY_SRC loop_libraries/library_looptools.cpp)
@@ -144,7 +147,7 @@ endif()
 #_____________________________________________________________________
 # Fortran parts of the loop libraries
 
-if(FLEXIBLESUSY_ENABLE_COLLIER OR FLEXIBLESUSY_ENABLE_LOOPTOOLS)
+if(FLEXIBLESUSY_ENABLE_COLLIER OR FLEXIBLESUSY_ENABLE_LOOPTOOLS OR FLEXIBLESUSY_ENABLE_FFLITE)
   add_library(fortran_utils STATIC libfortran_utils.f90)
   set_target_properties(fortran_utils PROPERTIES
     Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/fortran_modules")
@@ -154,6 +157,28 @@ endif()
 
 if(FLEXIBLESUSY_ENABLE_LOOPTOOLS)
   target_link_libraries(flexisusy PUBLIC LoopTools::LoopTools)
+endif()
+
+if(FLEXIBLESUSY_ENABLE_FFLITE)
+  target_link_libraries(flexisusy PUBLIC fflite)
+endif()
+
+#_____________________________________________________________________
+# optional libraries used by libflexisusy
+
+if(FLEXIBLESUSY_ENABLE_GM2CALC)
+  target_link_libraries(flexisusy PUBLIC GM2Calc::GM2Calc)
+endif()
+if(FLEXIBLESUSY_ENABLE_TSIL)
+  target_link_libraries(flexisusy PUBLIC TSIL::TSIL)
+endif()
+# Himalaya is used by the models.  It comes after libflexisusy, i.e.
+# after all FlexibleSUSY libraries, on the link line (as in make): its
+# libDSZ defines the same Fortran routines as model_specific/MSSM_higgs
+# (ddshiggs_, ...) with a different interface, and the first definition
+# wins.
+if(FLEXIBLESUSY_ENABLE_HIMALAYA)
+  target_link_libraries(flexisusy PUBLIC Himalaya::Himalaya)
 endif()
 
 if(FLEXIBLESUSY_ENABLE_COLLIER)

@@ -39,9 +39,7 @@ set(FS_TEST_MAKE_ONLY
 )
 
 # tests that need parts of the CMake build that don't exist yet
-set(FS_TEST_NOT_YET
-  test_pv_crosschecks.sh       # test_pv_{fflite,looptools,softsusy}.x (fflite)
-)
+set(FS_TEST_NOT_YET)
 
 # value of a FEATURES entry of fs_test()
 function(_fs_test_feature feature result_var)
@@ -292,6 +290,13 @@ function(fs_test file)
     if(FLEXIBLESUSY_MATHEMATICA_KERNEL)
       list(APPEND env "MATH_CMD=${FLEXIBLESUSY_MATHEMATICA_KERNEL}")
     endif()
+    # shell tests that start a kernel share the lock of the Mathematica
+    # tests (licence)
+    file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/${file}" kernel_lines
+      REGEX "wolframscript|MATH_CMD|MATH=|math_cmd")
+    if(kernel_lines)
+      set_tests_properties(${test_name} PROPERTIES RESOURCE_LOCK mathematica)
+    endif()
     set(label "shell")
   elseif(ext STREQUAL ".m")
     if(NOT FLEXIBLESUSY_ENABLE_META)
@@ -303,7 +308,7 @@ function(fs_test file)
               -DKERNEL=${FLEXIBLESUSY_MATHEMATICA_KERNEL}
               -DTEST=test/${file}
               -P "${FLEXIBLESUSY_SOURCE_DIR}/cmake/run_meta_test.cmake"
-      WORKING_DIRECTORY "${FLEXIBLESUSY_SOURCE_DIR}")
+      WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
     # one Mathematica test at a time (licence)
     set_tests_properties(${test_name} PROPERTIES RESOURCE_LOCK mathematica)
     set(label "meta")
@@ -317,18 +322,16 @@ function(fs_test file)
   set_property(GLOBAL APPEND PROPERTY FLEXIBLESUSY_TESTS ${test_name})
 endfunction()
 
-# Symbolic links that give the build directory the layout of the make
-# build: <build>/test/<input> for the inputs of test/ (files tracked by
-# git, or matching the patterns of inputs without git), and <build>/utils,
-# model_files, meta, src and the scripts configure, createmodel and
-# createaddon (whose options test_shell_completions.sh reads).
-function(fs_test_mirror_layout)
+# files of <subdir> of the source tree (relative to the root): the ones
+# tracked by git, without git those matching <patterns> (relative to
+# <subdir>), so that build products of a make build in the source tree
+# aren't linked
+function(_fs_source_files subdir result_var)
   set(srcdir "${FLEXIBLESUSY_SOURCE_DIR}")
-  set(bindir "${CMAKE_BINARY_DIR}")
   set(files "")
   find_package(Git QUIET)
   if(GIT_FOUND AND EXISTS "${srcdir}/.git")
-    execute_process(COMMAND "${GIT_EXECUTABLE}" ls-files -- test
+    execute_process(COMMAND "${GIT_EXECUTABLE}" ls-files -- "${subdir}"
       WORKING_DIRECTORY "${srcdir}" OUTPUT_VARIABLE out RESULT_VARIABLE res
       OUTPUT_STRIP_TRAILING_WHITESPACE)
     if(res EQUAL 0)
@@ -336,39 +339,95 @@ function(fs_test_mirror_layout)
     endif()
   endif()
   if(NOT files)
-    file(GLOB files RELATIVE "${srcdir}"
-      "${srcdir}/test/*.sh" "${srcdir}/test/*.m" "${srcdir}/test/*.meta"
-      "${srcdir}/test/*.in" "${srcdir}/test/*.dat" "${srcdir}/test/*.gpl"
-      "${srcdir}/test/*.bc" "${srcdir}/test/*.xsl"
-      "${srcdir}/test/test_*.in.spc" "${srcdir}/test/test_*_no_ewsb.spc")
-    list(APPEND files test/data/x test/model_files/x)
+    set(globs "")
+    foreach(pattern IN LISTS ARGN)
+      list(APPEND globs "${srcdir}/${subdir}/${pattern}")
+    endforeach()
+    file(GLOB_RECURSE files RELATIVE "${srcdir}" ${globs})
   endif()
+  set(${result_var} "${files}" PARENT_SCOPE)
+endfunction()
+
+# links the top-level entries of <files> (in <subdir>) into the same
+# directory of the build tree, except those that exist there or match
+# <exclude>
+function(_fs_link_entries subdir files exclude)
+  set(srcdir "${FLEXIBLESUSY_SOURCE_DIR}")
+  set(bindir "${CMAKE_BINARY_DIR}")
   set(entries "")
   foreach(f IN LISTS files)
-    # top-level entry of test/
-    string(REGEX REPLACE "^test/([^/]+).*" "\\1" entry "${f}")
-    if(entry MATCHES "\\.(cpp|hpp|h|mk)$" OR entry MATCHES "^(cmake|SOFTSUSY|CMakeLists.txt|\\.gitignore)$")
+    string(LENGTH "${subdir}/" n)
+    string(SUBSTRING "${f}" ${n} -1 rest)
+    string(REGEX REPLACE "/.*" "" entry "${rest}")
+    if(NOT exclude STREQUAL "" AND entry MATCHES "${exclude}")
       continue()
     endif()
     list(APPEND entries "${entry}")
   endforeach()
   list(REMOVE_DUPLICATES entries)
-  file(MAKE_DIRECTORY "${bindir}/test")
+  file(MAKE_DIRECTORY "${bindir}/${subdir}")
   foreach(entry IN LISTS entries)
-    if(EXISTS "${srcdir}/test/${entry}" AND NOT EXISTS "${bindir}/test/${entry}")
-      file(CREATE_LINK "${srcdir}/test/${entry}" "${bindir}/test/${entry}" SYMBOLIC)
-    endif()
-  endforeach()
-  foreach(dir IN ITEMS utils model_files meta src configure createmodel createaddon)
-    if(NOT EXISTS "${bindir}/${dir}")
-      file(CREATE_LINK "${srcdir}/${dir}" "${bindir}/${dir}" SYMBOLIC)
+    if(EXISTS "${srcdir}/${subdir}/${entry}" AND NOT EXISTS "${bindir}/${subdir}/${entry}"
+       AND NOT IS_SYMLINK "${bindir}/${subdir}/${entry}")
+      file(CREATE_LINK "${srcdir}/${subdir}/${entry}" "${bindir}/${subdir}/${entry}" SYMBOLIC)
     endif()
   endforeach()
 endfunction()
 
+# Symbolic links that give the build directory the layout of the make
+# build: <build>/test/<input> for the inputs of test/ (files tracked by
+# git, or matching the patterns of inputs without git), and <build>/utils,
+# model_files, meta, templates, sarah, src, the scripts configure,
+# createmodel and createaddon (whose options test_shell_completions.sh
+# reads), the files of config/ in <build>/config, and <build>/Output =
+# this build's SARAH output.  The Mathematica tests run there too, so
+# that they load the LibraryLink libraries of this build.
+function(fs_test_mirror_layout)
+  set(srcdir "${FLEXIBLESUSY_SOURCE_DIR}")
+  set(bindir "${CMAKE_BINARY_DIR}")
+
+  # inputs of the tests in test/
+  _fs_source_files(test files "*.sh" "*.m" "*.meta" "*.in" "*.dat" "*.gpl" "*.bc" "*.xsl"
+    "test_*.in.spc" "test_*_no_ewsb.spc" "data/*" "model_files/*")
+  _fs_link_entries(test "${files}"
+    "(\\.(cpp|hpp|h|mk)$|^(cmake|SOFTSUSY|CMakeLists.txt|\\.gitignore)$)")
+
+  # sources and headers next to the libraries in src/ and
+  # model_specific/<module>/ (read by test_shell_completions.sh, and
+  # compiled against by test_MSSM_2L_analytic.m)
+  _fs_source_files(src files "*.cpp" "*.hpp" "*.h" "*.inc" "*.f" "*.f90")
+  _fs_link_entries(src "${files}" "^(CMakeLists.txt|module.mk)$")
+  get_property(modules GLOBAL PROPERTY FLEXIBLESUSY_MODEL_SPECIFIC_MODULES)
+  list(REMOVE_DUPLICATES modules)
+  foreach(mod IN LISTS modules)
+    _fs_source_files(model_specific/${mod} files "*.cpp" "*.hpp" "*.h" "*.f" "*.F" "*.f90")
+    _fs_link_entries(model_specific/${mod} "${files}" "^(CMakeLists.txt|module.mk)$")
+  endforeach()
+
+  foreach(dir IN ITEMS utils model_files meta templates sarah configure createmodel createaddon)
+    if(EXISTS "${srcdir}/${dir}" AND NOT EXISTS "${bindir}/${dir}")
+      file(CREATE_LINK "${srcdir}/${dir}" "${bindir}/${dir}" SYMBOLIC)
+    endif()
+  endforeach()
+  # The meta code finds config/ next to meta/: the files of config/ next
+  # to config.h of this build.
+  file(GLOB config_files RELATIVE "${srcdir}/config" "${srcdir}/config/*")
+  foreach(f IN LISTS config_files)
+    if(NOT EXISTS "${bindir}/config/${f}" AND NOT IS_SYMLINK "${bindir}/config/${f}")
+      file(CREATE_LINK "${srcdir}/config/${f}" "${bindir}/config/${f}" SYMBOLIC)
+    endif()
+  endforeach()
+  # utils/load-FlexibleSUSY.m sets SARAH's output directory to ./Output
+  if(FLEXIBLESUSY_ENABLE_META AND NOT EXISTS "${bindir}/Output")
+    file(MAKE_DIRECTORY "${FLEXIBLESUSY_SARAH_OUTPUT_DIR}")
+    file(CREATE_LINK "${FLEXIBLESUSY_SARAH_OUTPUT_DIR}" "${bindir}/Output" SYMBOLIC)
+  endif()
+endfunction()
+
 # <build>/flexiblesusy-config for the shell tests: answers the queries
-# --with-<model>, --enable-<feature>, --models, --solvers, --math-cmd and
-# --cxx of the make build's script.
+# --with-<model>, --enable-<feature>, --models, --solvers, --math-cmd,
+# --cxx and --fc of the make build's script.  test_MSSM_2L_analytic.m
+# reads the line fc="..." of the script itself.
 function(fs_test_write_config_script)
   get_property(models GLOBAL PROPERTY FLEXIBLESUSY_BUILT_MODELS)
   set(cases "")
@@ -388,11 +447,16 @@ function(fs_test_write_config_script)
   endforeach()
   string(REPLACE ";" " " models_str "${models}")
   string(REPLACE ";" " " solvers_str "${FLEXIBLESUSY_SOLVERS}")
+  set(fc "")
+  if(CMAKE_Fortran_COMPILER)
+    get_filename_component(fc "${CMAKE_Fortran_COMPILER}" NAME)
+  endif()
   file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/flexiblesusy-config" CONTENT [==[
 #!/bin/sh
 # Written by CMake for the tests: a subset of the make build's
 # flexiblesusy-config.  Use find_package(FlexibleSUSY) to build against
 # FlexibleSUSY with CMake.
+fc="@fc@"
 out=""
 for arg in "$@"; do
     case "$arg" in
@@ -402,6 +466,7 @@ for arg in "$@"; do
         --solvers) out="$out @solvers_str@" ;;
         --math-cmd) out="$out @FLEXIBLESUSY_MATHEMATICA_KERNEL@" ;;
         --cxx) out="$out @CMAKE_CXX_COMPILER@" ;;
+        --fc) out="$out $fc" ;;
         *) echo "flexiblesusy-config (CMake build): unsupported option $arg" >&2; exit 1 ;;
     esac
 done

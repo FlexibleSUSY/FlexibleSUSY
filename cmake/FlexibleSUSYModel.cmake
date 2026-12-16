@@ -120,6 +120,29 @@ function(fs_add_model)
     install(TARGETS ${exe} EXPORT FlexibleSUSYTargets)
   endforeach()
 
+  # LibraryLink library <model>_librarylink.so, loaded by
+  # <model>_librarylink.m from the directory of the executables.  It
+  # contains the static FlexibleSUSY libraries, whose symbols are hidden:
+  # otherwise the libraries of two models loaded into one kernel share
+  # their global objects, which are then destroyed twice (as configure).
+  if(FLEXIBLESUSY_ENABLE_LIBRARYLINK AND FS_MODEL_LL_SRC)
+    set(ll ${model}_librarylink)
+    add_library(${ll} MODULE ${FS_MODEL_LL_SRC})
+    target_link_libraries(${ll} PRIVATE ${model} Mathematica::LibraryLink)
+    set_target_properties(${ll} PROPERTIES
+      PREFIX ""
+      SUFFIX ".so"
+      LIBRARY_OUTPUT_DIRECTORY "${outdir}")
+    if(NOT BUILD_SHARED_LIBS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+      target_link_options(${ll} PRIVATE "LINKER:--exclude-libs,ALL")
+    endif()
+    file(GLOB ll_scripts "${CMAKE_CURRENT_SOURCE_DIR}/*_librarylink.m"
+                         "${CMAKE_CURRENT_SOURCE_DIR}/run_${model}.m")
+    install(TARGETS ${ll} LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/FlexibleSUSY/${model}")
+  else()
+    set(ll_scripts "")
+  endif()
+
   file(GLOB slha_inputs "${CMAKE_CURRENT_SOURCE_DIR}/LesHouches.in.*")
   install(FILES ${slha_inputs} DESTINATION "${CMAKE_INSTALL_DATADIR}/FlexibleSUSY/${model}")
   # next to the executables, where the tests (and users of the make
@@ -129,7 +152,7 @@ function(fs_add_model)
     # createmodel are in models/<model> of the source tree
     file(GLOB model_inputs "${FLEXIBLESUSY_SOURCE_DIR}/models/${model}/LesHouches.in.*")
     file(MAKE_DIRECTORY "${outdir}")
-    foreach(input IN LISTS model_inputs slha_inputs)
+    foreach(input IN LISTS model_inputs slha_inputs ll_scripts)
       get_filename_component(name "${input}" NAME)
       file(CREATE_LINK "${input}" "${outdir}/${name}" SYMBOLIC)
     endforeach()

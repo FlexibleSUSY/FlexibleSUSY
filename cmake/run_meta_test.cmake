@@ -16,8 +16,9 @@
 #  <http://www.gnu.org/licenses/>.
 #  ====================================================================
 
-# Runs the Mathematica test TEST (path relative to the FlexibleSUSY
-# root, the working directory) with the kernel KERNEL, as the rule
+# Runs the Mathematica test TEST (path relative to the working
+# directory, the build directory with the layout of the FlexibleSUSY
+# root) with the kernel KERNEL, as the rule
 # test/%.m.xml of test/module.mk does: the exit status is the number of
 # failed tests.
 
