@@ -27,12 +27,19 @@ the same input (models/<M>/LesHouches.in.<M>):
 - every value of the Result is in the output and equal to its 9 digits;
 - the MASS block and the blocks of the mixing matrices contain nothing
   else;
-- the decays: widths, channels and branching ratios.
+- the decays: widths, channels and branching ratios;
+- the whole SLHA output of the compiled module (Result.slha, after the
+  observables and decays are calculated) block by block with the output
+  of run_<M>.x, numerically: this covers the blocks without Python values
+  (ExtraSLHAOutputBlocks, e.g. FlexibleSUSYLowEnergy, EFFHIGGSCOUPLINGS),
+  OBSINFO and DCINFO, but only shows that the C++ code in the module
+  agrees with run_<M>.x.
 
 The entries of ExtraSLHAOutputBlocks have no Python values yet; they are
-not compared.
+compared only through the whole output.
 """
 
+import collections
 import dataclasses
 import math
 import subprocess
@@ -54,6 +61,12 @@ ROOT = Path(__file__).resolve().parents[2]
 # the same matrix
 REL = 1e-8
 ABS = 1e-12
+
+# blocks of the output not compared as a whole: besides the echo of the
+# input, the settings (written by the module also when they aren't in the
+# input), and the unitarity constraints (not calculated in Python yet)
+NOT_COMPARED = {"FLEXIBLESUSY", "FLEXIBLESUSYINPUT", "FLEXIBLEDECAY",
+                "LTOLCONVERSION", "FLEXIBLESUSYUNITARITY"}
 
 
 def built_models():
@@ -135,9 +148,73 @@ def expected_entries(res, metadata):
     return exp
 
 
+def _parse_raw(text):
+    """Blocks and decays of SLHA text in order: (header, entries), each a
+    list of tokens; comments dropped."""
+    result = []
+    for raw in text.splitlines():
+        tokens = raw.split("#", 1)[0].split()
+        if not tokens:
+            continue
+        if tokens[0].upper() in ("BLOCK", "DECAY"):
+            result.append(([t.upper() for t in tokens[:2]] + tokens[2:], []))
+        elif result:
+            result[-1][1].append(tokens)
+    return result
+
+
+def _same_tokens(a, b):
+    if len(a) != len(b):
+        return False
+    for x, y in zip(a, b):
+        try:
+            fx, fy = float(x), float(y)
+        except ValueError:
+            if x != y:
+                return False
+            continue
+        if math.isnan(fx) and math.isnan(fy):
+            continue
+        # relative only: both are written by the same C++ code, and the
+        # output has small values (a_e ~ 1e-14, EDMs ~ 1e-30)
+        if abs(fx - fy) > REL * abs(fy):
+            return False
+    return True
+
+
+def compare_whole_output(ref_text, text, skip):
+    """Differences of two SLHA outputs, block by block in their order,
+    leaving out the blocks named in skip (upper case)."""
+    def kept(t):
+        return [b for b in _parse_raw(t) if b[0][0] == "DECAY" or b[0][1] not in skip]
+    ref, mine = kept(ref_text), kept(text)
+    errors = []
+    names = collections.Counter(" ".join(h[:2]) for h, _ in ref)
+    my_names = collections.Counter(" ".join(h[:2]) for h, _ in mine)
+    if names != my_names:
+        errors.append(f"only in run_x: {sorted((names - my_names).elements())}, "
+                      f"only in the module: {sorted((my_names - names).elements())}")
+        return errors
+    for (h1, e1), (h2, e2) in zip(ref, mine):
+        name = " ".join(h1[:2])
+        if h1[:2] != h2[:2]:
+            errors.append(f"{name} where the module has {' '.join(h2[:2])}")
+            return errors
+        if not _same_tokens(h1[2:], h2[2:]):
+            errors.append(f"{name}: {h1[2:]} != {h2[2:]}")
+        if len(e1) != len(e2):
+            errors.append(f"{name}: {len(e1)} entries, the module {len(e2)}")
+            continue
+        for x, y in zip(e1, e2):
+            if not _same_tokens(x, y):
+                errors.append(f"{name}: {' '.join(x)} != {' '.join(y)}")
+    return errors
+
+
 class ConsistencyTests(unittest.TestCase):
 
     def run_executable(self, name, input_text):
+        """The SLHA output of run_<M>.x, as text."""
         with tempfile.TemporaryDirectory() as tmp:
             input_file = Path(tmp) / "in.slha"
             output_file = Path(tmp) / "out.slha"
@@ -146,7 +223,7 @@ class ConsistencyTests(unittest.TestCase):
                             f"--slha-input-file={input_file}",
                             f"--slha-output-file={output_file}"],
                            cwd=str(ROOT), capture_output=True, check=False)
-            return slha.read(output_file.read_text())
+            return output_file.read_text()
 
     def check_model(self, name):
         """List of differences between the Result and the output."""
@@ -157,7 +234,10 @@ class ConsistencyTests(unittest.TestCase):
         # both use the current loop library, in FlexibleSUSY[31])
         session_point = dataclasses.replace(point,
                                             settings=backend._settings_for_session(point))
-        output = self.run_executable(name, slha.write(model.to_slha_blocks(session_point)))
+        blocks = model.to_slha_blocks(session_point)
+        blocks["FlexibleSUSY"][15] = 1.0     # run_<M>.x calculates the observables
+        output_text = self.run_executable(name, slha.write(blocks))
+        output = slha.read(output_text)
         res = model.calculate(point)
 
         errors = []
@@ -191,8 +271,17 @@ class ConsistencyTests(unittest.TestCase):
                     errors.append(f"{block} {key}: {data[key]} in the output, not in the Result")
 
         # (not for models generated without decays, FSCalculateDecays = False)
-        if point.decay_settings.calculate_decays and res.ok and backend.module.Session.has_decays():
+        with_decays = (point.decay_settings.calculate_decays and res.ok
+                       and backend.module.Session.has_decays())
+        if with_decays:
             errors += self.check_decays(res, output)
+
+        if res.ok:
+            res.observables()
+            if with_decays:
+                res.decays()
+            skip = NOT_COMPARED | {b.upper() for b in blocks}
+            errors += compare_whole_output(output_text, res.slha, skip)
         return errors
 
     @staticmethod
