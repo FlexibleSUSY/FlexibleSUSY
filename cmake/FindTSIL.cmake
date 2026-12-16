@@ -20,7 +20,8 @@
 #
 # Defines the imported target TSIL::TSIL.  The floating-point type TSIL
 # was built with (TSIL_SIZE in its Makefile, e.g. -DTSIL_SIZE_LONG) is
-# part of the target's compile definitions, as in configure.
+# part of the target's compile definitions, as in configure; without the
+# Makefile, TSIL's default is assumed.
 
 find_path(TSIL_INCLUDE_DIR tsil_cpp.h PATH_SUFFIXES include)
 find_library(TSIL_LIBRARY NAMES tsil PATH_SUFFIXES lib64 lib)
@@ -39,9 +40,13 @@ if(_tsil_size STREQUAL "" AND TSIL_INCLUDE_DIR)
     endif()
   endforeach()
 endif()
-if(_tsil_size STREQUAL "")
-  message(WARNING "Could not determine TSIL_SIZE (the floating-point type of TSIL): "
-    "set TSIL_SIZE to TSIL_SIZE_LONG or TSIL_SIZE_DOUBLE")
+# as configure: without TSIL's Makefile, TSIL's default (long double,
+# when neither TSIL_SIZE_DOUBLE nor TSIL_SIZE_LONG is defined) is assumed
+if(_tsil_size STREQUAL "" AND TSIL_INCLUDE_DIR AND TSIL_LIBRARY
+   AND NOT TSIL_FIND_QUIETLY)
+  message(STATUS "TSIL: could not determine its floating-point type (no Makefile "
+    "next to tsil_cpp.h or libtsil): assuming TSIL's default; set TSIL_SIZE "
+    "to TSIL_SIZE_DOUBLE if TSIL was built with it")
 endif()
 
 include(FindPackageHandleStandardArgs)
