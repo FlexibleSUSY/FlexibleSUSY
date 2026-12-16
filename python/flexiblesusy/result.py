@@ -363,8 +363,9 @@ class Result:
 
         The datasets default to those given to Model().  The compiled backend
         calculates the decays first if needed."""
+        hb = self.higgsbounds(higgsbounds_dataset)
         return HiggsToolsResult(higgssignals=self.higgssignals(higgssignals_dataset),
-                                higgsbounds=self.higgsbounds(higgsbounds_dataset))
+                                higgsbounds=hb)
 
     def higgsbounds(self, dataset: Optional[str] = None) -> List[HiggsBoundsResult]:
         """HiggsBounds alone (needs FlexibleSUSY with HiggsTools): the most
