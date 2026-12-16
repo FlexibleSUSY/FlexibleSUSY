@@ -383,6 +383,22 @@ class SLHATest(unittest.TestCase):
         data = slha.read("Block SPINFO\n   4   2 iterations failed\n")
         self.assertEqual(data.block("SPINFO")[4], "2 iterations failed")
 
+    def test_later_information_wins(self):
+        # as FlexibleSUSY's C++ reader: an appended block overrides entries
+        # of the earlier one and keeps the others; within a block the last
+        # value of a key wins
+        data = slha.read("Block MASS Q= 100\n  25  125.0\n  35  700.0\n"
+                         "Block HMIX\n  1  500.0\n"
+                         "Block MASS Q= 200\n  25  125.1\n  36  710.0\n  36  711.0\n")
+        mass = data.block("MASS")
+        self.assertEqual(mass[25], 125.1)
+        self.assertEqual(mass[35], 700.0)
+        self.assertEqual(mass[36], 711.0)
+        self.assertEqual(mass.get_all(25), [125.0, 125.1])
+        self.assertEqual(mass.scale, 200.0)
+        self.assertEqual(data.block("HMIX")[1], 500.0)
+        self.assertEqual(slha.read("Block A Q= 1\n 1 1.0\nBlock A\n 2 2.0\n").block("A").scale, 1.0)
+
     def test_write_read_roundtrip(self):
         text = slha.write({"MINPAR": {3: 10.0}, "MSQ2IN": {(1, 2): 1.0 / 3.0}})
         data = slha.read(text)

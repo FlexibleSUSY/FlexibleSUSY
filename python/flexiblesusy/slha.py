@@ -22,6 +22,12 @@ Blocks map integer keys (tuples for matrix entries) to values.  Values are
 floats where possible; entries that are not numbers (e.g. the problem and
 warning strings in SPINFO) are kept as strings.  Entries with the same key
 are kept in order of appearance, so SPINFO can hold several warnings.
+
+Information that appears later in the text wins, as in FlexibleSUSY's C++
+reader: a block that appears more than once is read as one block with the
+entries of all of them in order (and the last scale given), and block[key]
+is the last value with that key.  So a program can override entries by
+appending a block to an SLHA file; get_all() still gives all values.
 """
 
 from __future__ import annotations
@@ -44,7 +50,8 @@ class Block:
     comments: List[str] = field(default_factory=list)
 
     def __getitem__(self, key: Key) -> Value:
-        for k, v in self.entries:
+        """The last value with the key (later entries override earlier ones)."""
+        for k, v in reversed(self.entries):
             if k == key:
                 return v
         raise KeyError(f"no entry {key!r} in block {self.name}")
@@ -175,7 +182,14 @@ def read(text: str) -> SLHA:
         if head == "BLOCK":
             block = _parse_block_header(data)
             decay = None
-            result.blocks[block.name] = block
+            earlier = result.blocks.get(block.name)
+            if earlier is None:
+                result.blocks[block.name] = block
+            else:
+                # a repeated block continues the earlier one
+                if block.scale is not None:
+                    earlier.scale = block.scale
+                block = earlier
         elif head == "DECAY":
             tokens = data.split()
             decay = Decay(pdg=int(tokens[1]), width=float(tokens[2]), comment=comment)

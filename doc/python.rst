@@ -275,7 +275,10 @@ backend.
 * ``mixings``: pole mixing matrices by name, e.g. ``res.mixings["ZN"]``.
 * ``parameters``: the running model parameters with their scale,
   ``res.parameters.scale`` and ``res.parameters["g1"]``.
-* ``slha`` and ``blocks``: the SLHA output as text and parsed.
+* ``slha`` and ``blocks``: the SLHA output as text and parsed.  As in
+  FlexibleSUSY's C++ reader, a repeated block is read as one block, and
+  ``block[key]`` is the last value of a key (``block.get_all(key)``
+  gives all of them).
 * ``amm()``, ``edm()``, ``br_l_to_l_gamma()``, ``br_l_to_3l()``,
   ``l_to_l_conversion()``, ``observables()``, ``decays()``,
   ``higgstools()``, ``higgsbounds()``, ``higgssignals()``, ``lilith()``:
