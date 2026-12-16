@@ -43,6 +43,8 @@ unsigned Problem_general::number_of_problems() const
    if (have_failed_rg_integration())
       count++;
    if (have_thrown()) count++;
+   if (have_missing_tensor_coefficients())
+      count++;
    return count;
 }
 
@@ -99,6 +101,24 @@ bool Problem_general::have_thrown() const
 const std::string& Problem_general::get_thrown_message() const
 {
    return thrown_msg;
+}
+
+void Problem_general::flag_missing_tensor_coefficients(
+   const std::string& observables)
+{
+   missing_tensor_coefficients = true;
+   missing_tensor_coefficients_observables = observables;
+}
+
+bool Problem_general::have_missing_tensor_coefficients() const
+{
+   return missing_tensor_coefficients;
+}
+
+const std::string&
+Problem_general::get_missing_tensor_coefficients_observables() const
+{
+   return missing_tensor_coefficients_observables;
 }
 
 // a_muon //////////////////////////////////////////////////////////////

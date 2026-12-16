@@ -51,7 +51,8 @@ public:
    /**
     * Adds Wilson coefficients at the given scale.  Values of the same
     * name are replaced.  Coefficients at another scale than those added
-    * before replace all of them.
+    * before replace all of them.  Values that aren't finite (not
+    * calculated) are left out.
     *
     * @param scale renormalization scale of the Wilson coefficients
     * @param values names and values of the Wilson coefficients

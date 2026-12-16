@@ -21,6 +21,7 @@
 
 #include "json.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
@@ -48,6 +49,10 @@ void Coefficients::add(double scale_, const Values& values_)
    }
 
    for (const auto& [name, value] : values_) {
+      // not calculated (e.g. without the loop functions it needs)
+      if (!std::isfinite(value.real()) || !std::isfinite(value.imag())) {
+         continue;
+      }
       values[name] = value;
    }
 }

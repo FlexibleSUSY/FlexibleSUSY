@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <string>
 
 using namespace flexiblesusy;
@@ -83,4 +84,18 @@ BOOST_AUTO_TEST_CASE(test_long_comments)
 BOOST_AUTO_TEST_CASE(test_scale)
 {
    BOOST_CHECK_EQUAL(FORMAT_SCALE(91.1876), "9.11876000E+01");
+}
+
+BOOST_AUTO_TEST_CASE(test_wilson_coefficient_not_calculated)
+{
+   const std::string line =
+      FORMAT_WILSON_COEFFICIENTS("03051313", "4133", 0, 0, 1, 1.5, "C9");
+   BOOST_CHECK_EQUAL(line,
+                     " 03051313     4133   00   1     1.50000000E+00   # C9\n");
+
+   // a coefficient that wasn't calculated is left out
+   BOOST_CHECK(
+      FORMAT_WILSON_COEFFICIENTS("03051313", "4133", 0, 0, 1,
+                                 std::numeric_limits<double>::quiet_NaN(), "C9")
+         .empty());
 }

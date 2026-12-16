@@ -78,6 +78,15 @@ std::string format_slha_line(const char* format, Args... args)
  */
 std::string format_slha_message(std::string message);
 
+/**
+ * Returns an entry of FWCOEF/IMFWCOEF (format of wilson_formatter), or
+ * an empty string if the value is not finite (a coefficient that wasn't
+ * calculated).
+ */
+std::string format_wilson_coefficient(const char* f, const char* m, int x,
+                                      int y, int ph, double value,
+                                      const char* name);
+
 template <typename Container>
 std::string format_decay(double br, const Container& pids, const std::string& name)
 {
@@ -136,11 +145,12 @@ std::string format_decay(double br, const Container& pids, const std::string& na
       static_cast<int>(j), static_cast<int>(k), static_cast<double>(entry),    \
       std::string(name).c_str())
 
+/// a coefficient that wasn't calculated (NaN) is left out, as the FLHA
+/// has no way to mark it
 #define FORMAT_WILSON_COEFFICIENTS(f, m, x, y, ph, entry, name)                \
-   ::flexiblesusy::format_slha_line(                                           \
-      ::flexiblesusy::wilson_formatter, std::string(f).c_str(),                \
-      std::string(m).c_str(), static_cast<int>(x), static_cast<int>(y),        \
-      static_cast<int>(ph), static_cast<double>(entry),                        \
+   ::flexiblesusy::format_wilson_coefficient(                                  \
+      std::string(f).c_str(), std::string(m).c_str(), static_cast<int>(x),     \
+      static_cast<int>(y), static_cast<int>(ph), static_cast<double>(entry),   \
       std::string(name).c_str())
 
 #define FORMAT_TOTAL_WIDTH(pdg, width, name)                                   \

@@ -2501,6 +2501,19 @@ WriteObservables[extraSLHAOutputBlocks_, files_List] :=
               calculateObservables = "wcxf::Coefficients* const wet = &observables.wet;\n" <>
                  calculateObservables;
              ];
+           (* DLToDLCoefficients and BrLToLP at one loop need the tensor
+              coefficients of the loop library (C_i, D_i, ...) *)
+           With[{oneLoop = Sort @ DeleteDuplicates @ Cases[requestedObservables,
+                    (o:(FlexibleSUSYObservable`DLToDLCoefficients | FlexibleSUSYObservable`BrLToLP))[__, loops_List]
+                       /; MemberQ[loops, 1] :> SymbolName[o], {0, Infinity}]},
+              If[oneLoop =!= {},
+                 calculateObservables =
+                    "if (!Loop_library::has_tensor_coefficients()) {\n" <>
+                    "   observables.problems.general.flag_missing_tensor_coefficients(\"" <>
+                    StringRiffle[oneLoop /. "DLToDLCoefficients" -> "DLToDLCoefficients (four-fermion coefficients)", ", "] <> " at one loop\");\n}\n" <>
+                    calculateObservables;
+                ];
+             ];
 
 
            WriteOut`ReplaceInFiles[files,

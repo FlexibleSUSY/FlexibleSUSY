@@ -378,10 +378,11 @@ endif
 
 ifeq ($(WITH_CMSSMCKM) $(ENABLE_COLLIER) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
 TEST_SRC += \
-		$(DIR)/test_CMSSMCKM_d_l_to_d_l_coefficients.cpp
+		$(DIR)/test_CMSSMCKM_d_l_to_d_l_coefficients.cpp \
+		$(DIR)/test_CMSSMCKM_wilson_coefficients_softsusy.cpp
 endif
 
-ifeq ($(WITH_CMSSMCKM) $(ENABLE_LIBRARYLINK) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes)
+ifeq ($(WITH_CMSSMCKM) $(ENABLE_LIBRARYLINK) $(ENABLE_COLLIER) $(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes yes yes yes)
 TEST_META += \
 		$(DIR)/test_CMSSMCKM_librarylink.m
 endif
@@ -1434,6 +1435,8 @@ $(DIR)/test_MRSSM2CKM_b_to_s_gamma.x: $(LIBMRSSM2CKM)
 $(DIR)/test_CMSSMCKM_b_to_s_gamma_internal_spectrum.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_CMSSMCKM_d_l_to_d_l_coefficients.x: $(LIBCMSSMCKM)
+
+$(DIR)/test_CMSSMCKM_wilson_coefficients_softsusy.x: $(LIBCMSSMCKM)
 
 $(DIR)/test_S3_d_l_to_d_l_coefficients.x: $(LIBS3)
 

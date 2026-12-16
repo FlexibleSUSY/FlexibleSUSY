@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <string>
 
 namespace flexiblesusy {
@@ -56,6 +57,16 @@ std::string format_slha_message(std::string message)
       [](char c) { return std::iscntrl(static_cast<unsigned char>(c)) != 0; },
       ' ');
    return message;
+}
+
+std::string format_wilson_coefficient(const char* f, const char* m, int x,
+                                      int y, int ph, double value,
+                                      const char* name)
+{
+   if (!std::isfinite(value)) {
+      return {};
+   }
+   return format_slha_line(wilson_formatter, f, m, x, y, ph, value, name);
 }
 
 } // namespace flexiblesusy
