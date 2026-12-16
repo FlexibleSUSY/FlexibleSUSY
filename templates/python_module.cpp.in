@@ -143,6 +143,10 @@ PYBIND11_MODULE(flexiblesusy_@ModelName@, m)
       .def_static("has_lilith", &@ModelName@_session::has_lilith)
       .def("call_higgstools", &@ModelName@_session::call_higgstools,
            py::arg("higgsbounds_dataset"), py::arg("higgssignals_dataset"))
+      .def("call_higgsbounds", &@ModelName@_session::call_higgsbounds,
+           py::arg("higgsbounds_dataset"))
+      .def("call_higgssignals", &@ModelName@_session::call_higgssignals,
+           py::arg("higgssignals_dataset"))
       .def("call_lilith", &@ModelName@_session::call_lilith, py::arg("database"))
       .def("spectrum", &@ModelName@_session::get_spectrum,
            "Pole masses, mixing matrices and running parameters as in the SLHA output")

@@ -300,7 +300,7 @@ class ToyModelTest(unittest.TestCase):
         model = fs.Model("Toy", root=self.root, higgsbounds_dataset="hb",
                          higgssignals_dataset="hs", lilith_database="db")
         res = model.calculate(model.point(self.inputs()))
-        with self.assertRaisesRegex(fs.BackendError, "HiggsTools was not called"):
+        with self.assertRaisesRegex(fs.BackendError, "HiggsBounds was not called"):
             res.higgstools()
         with self.assertRaisesRegex(fs.InputError, "needs a database"):
             self.model.calculate(self.model.point(self.inputs())).lilith()

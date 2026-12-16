@@ -33,14 +33,21 @@ class Backend:
     def __init__(self, model):
         self.model = model
 
-    def higgstools_datasets(self, higgsbounds_dataset=None, higgssignals_dataset=None):
-        hb = str(higgsbounds_dataset) if higgsbounds_dataset else self.model.higgsbounds_dataset
-        hs = str(higgssignals_dataset) if higgssignals_dataset else self.model.higgssignals_dataset
-        if not hb or not hs:
-            raise InputError("HiggsTools needs the HiggsBounds and HiggsSignals datasets: pass "
-                             "them to Model(higgsbounds_dataset=..., higgssignals_dataset=...) "
-                             "or to Result.higgstools()")
-        return hb, hs
+    def higgsbounds_dataset(self, dataset=None):
+        hb = str(dataset) if dataset else self.model.higgsbounds_dataset
+        if not hb:
+            raise InputError("HiggsBounds needs a dataset: pass it to "
+                             "Model(higgsbounds_dataset=...) or to Result.higgsbounds() "
+                             "or Result.higgstools()")
+        return hb
+
+    def higgssignals_dataset(self, dataset=None):
+        hs = str(dataset) if dataset else self.model.higgssignals_dataset
+        if not hs:
+            raise InputError("HiggsSignals needs a dataset: pass it to "
+                             "Model(higgssignals_dataset=...) or to Result.higgssignals() "
+                             "or Result.higgstools()")
+        return hs
 
     def lilith_database(self, database=None):
         db = str(database) if database else self.model.lilith_database

@@ -253,7 +253,8 @@ class Result:
     _observables: Optional[Observables] = field(default=None, repr=False)
     # values of amm(), edm(), br_l_to_l_gamma(), ... by key ("amm Fe 1")
     _single_observables: Dict[str, Any] = field(default_factory=dict, repr=False)
-    _higgstools: Dict[Tuple[str, str], HiggsToolsResult] = field(default_factory=dict, repr=False)
+    _higgsbounds: Dict[str, List[HiggsBoundsResult]] = field(default_factory=dict, repr=False)
+    _higgssignals: Dict[str, Optional[SignalResult]] = field(default_factory=dict, repr=False)
     _lilith: Dict[str, Optional[SignalResult]] = field(default_factory=dict, repr=False)
     _backend: Any = field(default=None, repr=False, compare=False)
     _state: Any = field(default=None, repr=False, compare=False)
@@ -357,14 +358,36 @@ class Result:
 
     def higgstools(self, higgsbounds_dataset: Optional[str] = None,
                    higgssignals_dataset: Optional[str] = None) -> HiggsToolsResult:
-        """HiggsBounds and HiggsSignals results (needs FlexibleSUSY with HiggsTools).
+        """HiggsBounds and HiggsSignals results (needs FlexibleSUSY with
+        HiggsTools): higgsbounds() and higgssignals() together.
 
         The datasets default to those given to Model().  The compiled backend
         calculates the decays first if needed."""
-        hb, hs = self._backend.higgstools_datasets(higgsbounds_dataset, higgssignals_dataset)
-        if (hb, hs) not in self._higgstools:
-            self._higgstools[(hb, hs)] = self._backend.call_higgstools(self, hb, hs)
-        return self._higgstools[(hb, hs)]
+        return HiggsToolsResult(higgssignals=self.higgssignals(higgssignals_dataset),
+                                higgsbounds=self.higgsbounds(higgsbounds_dataset))
+
+    def higgsbounds(self, dataset: Optional[str] = None) -> List[HiggsBoundsResult]:
+        """HiggsBounds alone (needs FlexibleSUSY with HiggsTools): the most
+        sensitive limit for each neutral Higgs boson.  The dataset defaults to
+        Model(higgsbounds_dataset=...).  Calculated on the first call (the
+        compiled backend calculates the decays first if needed) and cached;
+        then also in the SLHA output (Result.slha)."""
+        hb = self._backend.higgsbounds_dataset(dataset)
+        if hb not in self._higgsbounds:
+            self._higgsbounds[hb] = self._backend.call_higgsbounds(self, hb)
+        return self._higgsbounds[hb]
+
+    def higgssignals(self, dataset: Optional[str] = None) -> Optional[SignalResult]:
+        """HiggsSignals alone (needs FlexibleSUSY with HiggsTools): chi^2 and
+        p-values relative to the SM.  The dataset defaults to
+        Model(higgssignals_dataset=...).  Calculated on the first call (the
+        compiled backend calculates the decays first if needed) and cached;
+        then also in the SLHA output (Result.slha).  None only with the SLHA
+        backend, if the output has no HiggsSignals block."""
+        hs = self._backend.higgssignals_dataset(dataset)
+        if hs not in self._higgssignals:
+            self._higgssignals[hs] = self._backend.call_higgssignals(self, hs)
+        return self._higgssignals[hs]
 
     def lilith(self, database: Optional[str] = None) -> Optional[SignalResult]:
         """Lilith result (needs FlexibleSUSY with Lilith); None if no Higgs

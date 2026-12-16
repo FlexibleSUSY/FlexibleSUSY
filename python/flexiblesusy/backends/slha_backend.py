@@ -169,13 +169,15 @@ class SLHABackend(Backend):
             raise InputError(f"{what} ran with {used} (from Model()); the SLHA backend can't "
                              f"call it again with {given}")
 
-    def call_higgstools(self, result, higgsbounds_dataset, higgssignals_dataset):
-        self._check_same_run(result, "call_higgstools", "HiggsTools",
-                             (higgsbounds_dataset, higgssignals_dataset),
-                             (self.model.higgsbounds_dataset, self.model.higgssignals_dataset))
-        return result_module.HiggsToolsResult(
-            higgssignals=result_module.signal_result_from_slha(result.blocks, "HIGGSSIGNALS"),
-            higgsbounds=result_module.higgsbounds_from_slha(result.blocks))
+    def call_higgsbounds(self, result, dataset):
+        self._check_same_run(result, "call_higgstools", "HiggsBounds", dataset,
+                             self.model.higgsbounds_dataset)
+        return result_module.higgsbounds_from_slha(result.blocks)
+
+    def call_higgssignals(self, result, dataset):
+        self._check_same_run(result, "call_higgstools", "HiggsSignals", dataset,
+                             self.model.higgssignals_dataset)
+        return result_module.signal_result_from_slha(result.blocks, "HIGGSSIGNALS")
 
     def call_lilith(self, result, database):
         self._check_same_run(result, "call_lilith", "Lilith", database,

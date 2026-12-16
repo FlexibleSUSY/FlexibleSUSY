@@ -787,28 +787,51 @@ void @ModelName@_session::check_normalized_effc() const
 @ModelName@_session::HiggsTools_result @ModelName@_session::call_higgstools(
    const std::string& higgsbounds_dataset, const std::string& higgssignals_dataset)
 {
+   HiggsTools_result result;
+   result.higgsbounds = call_higgsbounds(higgsbounds_dataset);
+   result.higgssignals = call_higgssignals(higgssignals_dataset);
+   result.have_higgssignals = true;
+   return result;
+}
+
+std::vector<@ModelName@_session::HiggsBounds_result> @ModelName@_session::call_higgsbounds(
+   const std::string& higgsbounds_dataset)
+{
 #ifdef ENABLE_HIGGSTOOLS
    check_spectrum();
-   if (!std::filesystem::is_directory(higgsbounds_dataset) ||
-       !std::filesystem::is_directory(higgssignals_dataset)) {
-      throw SetupError("HiggsBounds dataset " + higgsbounds_dataset + " or HiggsSignals "
-                       "dataset " + higgssignals_dataset + " is not a directory.");
+   if (!std::filesystem::is_directory(higgsbounds_dataset)) {
+      throw SetupError("HiggsBounds dataset " + higgsbounds_dataset + " is not a directory.");
    }
    check_normalized_effc();
-   const auto [hs, hb] = flexiblesusy::call_higgstools(
-      data->get_normalized_higgs_effc(), data->get_physical_input(),
-      higgsbounds_dataset, higgssignals_dataset);
+   const auto hb = flexiblesusy::call_higgsbounds(
+      data->get_normalized_higgs_effc(), higgsbounds_dataset);
    // written to the SLHA output, as in FS@ModelName@CallHiggsTools
-   data->set_higgstools_results(hs, hb);
-   HiggsTools_result result;
-   if (hs.has_value()) {
-      result.have_higgssignals = true;
-      result.higgssignals = to_signal_result(hs.value());
-   }
+   data->set_higgsbounds_results(hb);
+   std::vector<HiggsBounds_result> result;
+   result.reserve(hb.size());
    for (const auto& [pdg, obs_ratio, exp_ratio, analysis] : hb) {
-      result.higgsbounds.push_back({pdg, obs_ratio, exp_ratio, analysis});
+      result.push_back({pdg, obs_ratio, exp_ratio, analysis});
    }
    return result;
+#else
+   throw SetupError("FlexibleSUSY was configured without HiggsTools (--enable-higgstools).");
+#endif
+}
+
+@ModelName@_session::Signal_result @ModelName@_session::call_higgssignals(
+   const std::string& higgssignals_dataset)
+{
+#ifdef ENABLE_HIGGSTOOLS
+   check_spectrum();
+   if (!std::filesystem::is_directory(higgssignals_dataset)) {
+      throw SetupError("HiggsSignals dataset " + higgssignals_dataset + " is not a directory.");
+   }
+   check_normalized_effc();
+   const auto hs = flexiblesusy::call_higgssignals(
+      data->get_normalized_higgs_effc(), data->get_physical_input(), higgssignals_dataset);
+   // written to the SLHA output, as in FS@ModelName@CallHiggsTools
+   data->set_higgssignals_results(hs);
+   return to_signal_result(hs);
 #else
    throw SetupError("FlexibleSUSY was configured without HiggsTools (--enable-higgstools).");
 #endif

@@ -515,6 +515,40 @@ class MSSMHiggsToolsLilithTest(unittest.TestCase):
         self.assertEqual(ll.ndof, ref_ll.ndof)
         self.assertAlmostEqual(ll.chi2, ref_ll.chi2, places=4)
 
+    def test_higgsbounds_and_higgssignals_separately(self):
+        point = self.model.updated(self.point, decay_settings=fs.DecaySettings())
+        res = self.model.calculate(point)
+        hb = res.higgsbounds()
+        self.assertIs(res.higgsbounds(), hb)                 # cached
+        self.assertTrue(hb)
+        blocks = fs.slha.read(res.slha)
+        self.assertIn("HIGGSBOUNDS", blocks)
+        self.assertNotIn("HIGGSSIGNALS", blocks)
+        hs = res.higgssignals()
+        self.assertIs(res.higgssignals(), hs)
+        blocks = fs.slha.read(res.slha)                      # both blocks now
+        self.assertIn("HIGGSBOUNDS", blocks)
+        self.assertIn("HIGGSSIGNALS", blocks)
+        # the same as both together, which reuses them
+        ht = res.higgstools()
+        self.assertIs(ht.higgsbounds, hb)
+        self.assertIs(ht.higgssignals, hs)
+        ref = self.model.calculate(point).higgstools()
+        self.assertEqual(hb, ref.higgsbounds)
+        self.assertEqual(hs, ref.higgssignals)
+        # each needs only its own dataset
+        for kind, other in (("higgsbounds", "higgssignals"), ("higgssignals", "higgsbounds")):
+            model = fs.Model("MSSM", root=ROOT, backend="compiled",
+                             **{f"{kind}_dataset": HB if kind == "higgsbounds" else HS})
+            r = model.calculate(point)
+            self.assertEqual(getattr(r, kind)(), hb if kind == "higgsbounds" else hs)
+            with self.assertRaisesRegex(fs.InputError, "needs a dataset"):
+                getattr(r, other)()
+        # with the SLHA backend, from the output of run_MSSM.x
+        ref = self.slha_model.calculate(self.point)
+        self.assertEqual([b.pdg for b in ref.higgsbounds()], [b.pdg for b in hb])
+        self.assertAlmostEqual(ref.higgssignals().chi2, hs.chi2, places=4)
+
     def test_slha_output_has_all_results(self):
         # calling Lilith after HiggsTools must keep the HiggsTools blocks
         res = self.model.calculate(self.model.updated(self.point, decay_settings=fs.DecaySettings()))

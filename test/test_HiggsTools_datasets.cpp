@@ -123,3 +123,36 @@ BOOST_AUTO_TEST_CASE(test_repeated_calls)
    BOOST_CHECK_GT(other.hs->chi2BSM, first.hs->chi2BSM);
    BOOST_CHECK_EQUAL(other.hs->chi2SM, first.hs->chi2SM);
 }
+
+BOOST_AUTO_TEST_CASE(test_no_dataset_for_separate_calls)
+{
+   BOOST_CHECK_THROW(call_higgsbounds(make_higgs(1.), ""), SetupError);
+   BOOST_CHECK_THROW(call_higgsbounds(make_higgs(1.), "/nonexistent"),
+                     SetupError);
+   BOOST_CHECK_THROW(call_higgssignals(make_higgs(1.), Physical_input(), ""),
+                     SetupError);
+   BOOST_CHECK_THROW(
+      call_higgssignals(make_higgs(1.), Physical_input(), "/nonexistent"),
+      SetupError);
+}
+
+BOOST_AUTO_TEST_CASE(test_separate_calls_as_combined)
+{
+   const std::string hb_dataset = get_env("HIGGSBOUNDS_DATASET");
+   const std::string hs_dataset = get_env("HIGGSSIGNALS_DATASET");
+
+   if (hb_dataset.empty() || hs_dataset.empty()) {
+      BOOST_TEST_MESSAGE("HIGGSBOUNDS_DATASET or HIGGSSIGNALS_DATASET not set, "
+                         "skipping the test with datasets");
+      return;
+   }
+
+   for (const double kb : {1., 1.5}) {
+      const auto combined = run_higgstools(kb, hb_dataset, hs_dataset);
+      Result separate;
+      separate.hb = call_higgsbounds(make_higgs(kb), hb_dataset);
+      separate.hs =
+         call_higgssignals(make_higgs(kb), Physical_input(), hs_dataset);
+      check_equal(combined, separate);
+   }
+}

@@ -34,6 +34,7 @@
 #include "decays/standard_model_decays.hpp"
 #include "error.hpp"
 #include "experimental_constraints.hpp"
+#include "physical_input.hpp"
 
 #include <gsl/gsl_min.h>
 #include <gsl/gsl_errno.h>
@@ -203,6 +204,49 @@ double minChi2SM_hs(const double mhSM, std::string const& higgssignals_dataset)
    const double result = calculate_minChi2SM_hs(mhSM, higgssignals_dataset);
    chi2.emplace(key, result);
    return result;
+}
+
+/// HiggsBounds: the most sensitive limit for each particle of the predictions
+std::vector<HiggsBoundsLimit>
+higgsbounds_limits(HP::Predictions const& pred,
+                   EffectiveCoupling_list const& bsm_input,
+                   std::string const& higgsbounds_dataset)
+{
+   const auto& bounds = get_higgsbounds(higgsbounds_dataset);
+   const auto hb_result = bounds(pred);
+   std::vector<HiggsBoundsLimit> limits;
+   for (auto const& [particle, limit] : hb_result.selectedLimits) {
+      const auto found = std::find_if(
+         std::cbegin(bsm_input), std::cend(bsm_input),
+         [&particle](auto const& el) { return el.particle == particle; });
+      if (found == std::cend(bsm_input)) {
+         throw Error("HiggsBounds returned a limit for " + particle +
+                     ", which is not among the effective couplings");
+      }
+      limits.push_back({.pdgid = found->pdgid,
+                        .obsRatio = limit.obsRatio(),
+                        .expRatio = limit.expRatio(),
+                        .analysis = limit.limit()->to_string()});
+   }
+   return limits;
+}
+
+/// HiggsSignals: chi^2 of the predictions and p-values relative to the SM
+/// with the Higgs mass of the physical input
+SignalResult higgssignals_result(HP::Predictions const& pred,
+                                 Physical_input const& physical_input,
+                                 std::string const& higgssignals_dataset)
+{
+   const auto& signals = get_higgssignals(higgssignals_dataset);
+   const double hs_chisq = signals(pred);
+   const double mhSMref = physical_input.get(Physical_input::mh_pole);
+   const double smChi2 = minChi2SM_hs(mhSMref, higgssignals_dataset);
+   return {.ndof = signals.observableCount(),
+           .mhRef = mhSMref,
+           .chi2BSM = hs_chisq,
+           .chi2SM = smChi2,
+           .pval1d = chi2_to_pval(hs_chisq, smChi2, 1),
+           .pval2d = chi2_to_pval(hs_chisq, smChi2, 2)};
 }
 #endif
 
@@ -573,42 +617,24 @@ call_higgstools(EffectiveCoupling_list const& bsm_input,
                 std::string const& higgsbounds_dataset,
                 std::string const& higgssignals_dataset)
 {
-
-   // check location of databases
-   // HiggsBounds
    if (higgsbounds_dataset.empty()) {
       throw SetupError("Need to specify location of HiggsBounds database");
    }
 
-   auto pred = Higgs::Predictions();
+   auto pred = HP::Predictions();
    fill_higgstools_predictions(pred, bsm_input);
 
    std::vector<HiggsBoundsLimit> hb_return{};
    if (path_exists(higgsbounds_dataset)) {
-      const auto& bounds = get_higgsbounds(higgsbounds_dataset);
-      auto hbResult = bounds(pred);
-      for (auto const& _hb: hbResult.selectedLimits) {
-         auto found = std::find_if(
-            std::begin(bsm_input), std::end(bsm_input),
-            [&_hb](auto const& el) { return el.particle==_hb.first; }
-         );
-         hb_return.push_back({found->pdgid, _hb.second.obsRatio(), _hb.second.expRatio(), _hb.second.limit()->to_string()});
-      }
-   } else if (higgsbounds_dataset.empty()) {
-      WARNING("Warning: no HiggsBounds database provided");
+      hb_return = higgsbounds_limits(pred, bsm_input, higgsbounds_dataset);
    } else {
       WARNING("Warning: no HiggsBounds database at " + higgsbounds_dataset);
    }
 
    std::optional<SignalResult> hs_return;
    if (path_exists(higgssignals_dataset)) {
-      const auto& signals = get_higgssignals(higgssignals_dataset);
-      const double hs_chisq = signals(pred);
-      const double mhSMref = physical_input.get(Physical_input::mh_pole);
-      const double smChi2 = minChi2SM_hs(mhSMref, higgssignals_dataset);
-      const double pvalue1d = chi2_to_pval(hs_chisq, smChi2, 1);
-      const double pvalue2d = chi2_to_pval(hs_chisq, smChi2, 2);
-      hs_return = {signals.observableCount(), mhSMref, hs_chisq, smChi2, pvalue1d, pvalue2d};
+      hs_return =
+         higgssignals_result(pred, physical_input, higgssignals_dataset);
    } else if (higgssignals_dataset.empty()) {
       WARNING("Warning: no HiggsSignals database provided");
    } else {
@@ -616,6 +642,32 @@ call_higgstools(EffectiveCoupling_list const& bsm_input,
    }
 
    return {hs_return, hb_return};
+}
+
+std::vector<HiggsBoundsLimit>
+call_higgsbounds(EffectiveCoupling_list const& bsm_input,
+                 std::string const& higgsbounds_dataset)
+{
+   if (!path_exists(higgsbounds_dataset)) {
+      throw SetupError("No HiggsBounds dataset at \"" + higgsbounds_dataset +
+                       "\"");
+   }
+   auto pred = HP::Predictions();
+   fill_higgstools_predictions(pred, bsm_input);
+   return higgsbounds_limits(pred, bsm_input, higgsbounds_dataset);
+}
+
+SignalResult call_higgssignals(EffectiveCoupling_list const& bsm_input,
+                               Physical_input const& physical_input,
+                               std::string const& higgssignals_dataset)
+{
+   if (!path_exists(higgssignals_dataset)) {
+      throw SetupError("No HiggsSignals dataset at \"" + higgssignals_dataset +
+                       "\"");
+   }
+   auto pred = HP::Predictions();
+   fill_higgstools_predictions(pred, bsm_input);
+   return higgssignals_result(pred, physical_input, higgssignals_dataset);
 }
 #endif
 

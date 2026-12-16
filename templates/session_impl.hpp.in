@@ -63,7 +63,8 @@ public:
 @getDecaysVirtualFunc@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
-   virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<HiggsBoundsLimit>&) = 0;
+   virtual void set_higgsbounds_results(const std::vector<HiggsBoundsLimit>&) = 0;
+   virtual void set_higgssignals_results(const std::optional<SignalResult>&) = 0;
    virtual void set_lilith_results(const std::optional<SignalResult>&) = 0;
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
@@ -117,7 +118,8 @@ public:
 @getSpectrumDecays@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
-   virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) override { higgssignals = hs; higgsbounds = hb; }
+   virtual void set_higgsbounds_results(const std::vector<HiggsBoundsLimit>& hb) override { higgsbounds = hb; }
+   virtual void set_higgssignals_results(const std::optional<SignalResult>& hs) override { higgssignals = hs; }
    virtual void set_lilith_results(const std::optional<SignalResult>& ll) override { lilith = ll; }
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
@@ -187,8 +189,16 @@ public:
       return spectrum->get_normalized_higgs_effc();
    }
    void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) {
+      set_higgsbounds_results(hb);
+      set_higgssignals_results(hs);
+   }
+   void set_higgsbounds_results(const std::vector<HiggsBoundsLimit>& hb) {
       check_spectrum_pointer();
-      spectrum->set_higgstools_results(hs, hb);
+      spectrum->set_higgsbounds_results(hb);
+   }
+   void set_higgssignals_results(const std::optional<SignalResult>& hs) {
+      check_spectrum_pointer();
+      spectrum->set_higgssignals_results(hs);
    }
    void set_lilith_results(const std::optional<SignalResult>& ll) {
       check_spectrum_pointer();

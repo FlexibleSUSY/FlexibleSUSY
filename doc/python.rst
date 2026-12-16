@@ -278,7 +278,8 @@ backend.
 * ``slha`` and ``blocks``: the SLHA output as text and parsed.
 * ``amm()``, ``edm()``, ``br_l_to_l_gamma()``, ``br_l_to_3l()``,
   ``l_to_l_conversion()``, ``observables()``, ``decays()``,
-  ``higgstools()``, ``lilith()``: calculated on the first call and cached
+  ``higgstools()``, ``higgsbounds()``, ``higgssignals()``, ``lilith()``:
+  calculated on the first call and cached
   (see below).
 * ``to_dict()``: everything calculated so far as a JSON-serializable
   dictionary (complex numbers as ``[re, im]``).
@@ -480,10 +481,21 @@ model:
     ll = res.lilith()       # ll.chi2, ll.ndof, ...; None without a Higgs boson
                             # between 123 and 128 GeV
 
-Both use the normalized effective couplings of the Higgs bosons, so the
-``compiled`` backend calculates the decays first if needed.  The
+HiggsBounds and HiggsSignals can also be called separately, each with
+only its own dataset (from ``fs.Model(...)`` or as an argument);
+``res.higgstools()`` is the two together:
+
+.. code-block:: python
+
+    hb = res.higgsbounds()    # [HiggsBoundsResult(pdg=25, obs_ratio=..., ...), ...]
+    hs = res.higgssignals()   # hs.chi2, hs.pval_1d, ...
+
+All of them use the normalized effective couplings of the Higgs bosons,
+so the ``compiled`` backend calculates the decays first if needed.  The
 results are written to the SLHA output (blocks ``HIGGSSIGNALS``,
-``HIGGSBOUNDS``, ``LILITH``).
+``HIGGSBOUNDS``, ``LILITH``).  The ``slha`` backend takes them from the
+output of ``run_<model>.x``, which calls HiggsBounds and HiggsSignals
+together (``FlexibleDecay[7]``).
 
 Backends
 --------

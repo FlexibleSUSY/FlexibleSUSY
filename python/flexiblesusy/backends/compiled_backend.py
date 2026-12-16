@@ -344,22 +344,30 @@ class CompiledBackend(Backend):
         """SLHA output of everything calculated so far for this result."""
         return self._session(result).slha_output()
 
-    def call_higgstools(self, result, higgsbounds_dataset, higgssignals_dataset):
+    def _higgstools_session(self, result):
         if not self.module.Session.has_higgstools():
             raise BackendError("FlexibleSUSY was configured without HiggsTools "
                                "(--enable-higgstools)")
         session = self._session(result)
         result.decays()      # HiggsTools needs the normalized effective couplings
+        return session
+
+    def call_higgsbounds(self, result, dataset):
+        session = self._higgstools_session(result)
         try:
-            r = session.call_higgstools(higgsbounds_dataset, higgssignals_dataset)
+            limits = session.call_higgsbounds(dataset)
         except RuntimeError as e:
-            raise BackendError(f"HiggsTools failed: {e}") from None
-        return result_module.HiggsToolsResult(
-            higgssignals=_signal_result(r.higgssignals) if r.have_higgssignals else None,
-            higgsbounds=[result_module.HiggsBoundsResult(pdg=b.pdg, obs_ratio=b.obs_ratio,
-                                                         exp_ratio=b.exp_ratio,
-                                                         analysis=b.analysis)
-                         for b in r.higgsbounds])
+            raise BackendError(f"HiggsBounds failed: {e}") from None
+        return [result_module.HiggsBoundsResult(pdg=b.pdg, obs_ratio=b.obs_ratio,
+                                                exp_ratio=b.exp_ratio, analysis=b.analysis)
+                for b in limits]
+
+    def call_higgssignals(self, result, dataset):
+        session = self._higgstools_session(result)
+        try:
+            return _signal_result(session.call_higgssignals(dataset))
+        except RuntimeError as e:
+            raise BackendError(f"HiggsSignals failed: {e}") from None
 
     def call_lilith(self, result, database):
         if not self.module.Session.has_lilith():

@@ -200,6 +200,10 @@ public:
    /// (needs the decays)
    HiggsTools_result call_higgstools(const std::string& higgsbounds_dataset,
                                      const std::string& higgssignals_dataset);
+   /// HiggsBounds alone (needs the decays)
+   std::vector<HiggsBounds_result> call_higgsbounds(const std::string& higgsbounds_dataset);
+   /// HiggsSignals alone (needs the decays)
+   Signal_result call_higgssignals(const std::string& higgssignals_dataset);
    /// Lilith from the normalized effective couplings (needs the decays);
    /// first = false if there is no Higgs boson between 123 and 128 GeV
    std::pair<bool, Signal_result> call_lilith(const std::string& database);
