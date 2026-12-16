@@ -467,6 +467,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In the FlavorAligned2HDM model, the input
+  ``M122IN`` (``MINPAR`` entry 8) had no effect: m_{12}^2 was set to an
+  extra input ``M122Input`` (``HMIXIN`` entry 22, 0 by default) after
+  the EWSB conditions had been solved with the given ``M122IN``, so the
+  spectrum was calculated from parameters that don't satisfy the EWSB
+  conditions.  At the shipped point the charged Higgs mass was 189 GeV
+  instead of 214 GeV.  The same happens in any user model with
+  ``OnlyLowEnergyFlexibleSUSY = True`` that sets the real and imaginary
+  parts of a parameter in different constraints (e.g. ``Re[M122]`` as an
+  input and ``Im[M122]`` by the EWSB).
+
 * [commit XXXXXXXXX]: The Wilson coefficients of l -> 3l' (``BrLTo3L``)
   and mu -> e conversion (``LToLConversion``),
   requested in the blocks ``FWCOEF`` or ``IMFWCOEF`` of the model file,
