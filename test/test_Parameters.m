@@ -288,4 +288,26 @@ TestEquality[Parameters`FindPDGCodeProblems[{{X, 1, {9}, 0, False}, {Y, 1, {-9},
 (* Goldstone codes 0 don't count as duplicates *)
 TestEquality[Parameters`FindPDGCodeProblems[{{Ah, 2, {0, 36}, 1, True}, {Hpm, 2, {0, 37}, 1, False}}], {}];
 
+Print["testing GetSoftScalarMasses[] and GetHermitianSoftScalarMasses[] ..."];
+
+Block[{SARAH`ListSoftBreakingScalarMasses = {md2, mq2, md2, mHdHu2},
+       SA`ListM2ijOFF = {{mHdHu2, Hd, Hu}}},
+   TestEquality[Parameters`GetSoftScalarMasses[], {md2, mq2, mHdHu2}];
+   TestEquality[Parameters`GetHermitianSoftScalarMasses[], {md2, mq2}];
+  ];
+
+(* SARAH's form of SA`ListM2ijOFF (Lagrangian/lagrange.m, AddMixedSofts):
+   the mass is the head of an indexed expression *)
+Block[{SARAH`ListSoftBreakingScalarMasses = {me2, mHd2, meEX2, mlHd2},
+       SA`ListM2ijOFF = {{{eR, EX}, {1, meEX2[gt1, gt2] Delta[gt1, gt2]}},
+                         {{Hd, SL}, {1, mlHd2[gt2]}}}},
+   TestEquality[Parameters`GetHermitianSoftScalarMasses[], {me2, mHd2}];
+  ];
+
+(* non-SUSY models: SARAH leaves both symbols undefined *)
+Block[{SARAH`ListSoftBreakingScalarMasses, SA`ListM2ijOFF},
+   TestEquality[Check[Parameters`GetSoftScalarMasses[], "message"], {}];
+   TestEquality[Check[Parameters`GetHermitianSoftScalarMasses[], "message"], {}];
+  ];
+
 PrintTestSummary[];

@@ -62,16 +62,8 @@ Block[{SARAH`SupersymmetricModel = True,
       TestEquality[FreeQ[Traces`ConvertSARAHTraces[abbrs], HoldPattern[conj[md2]]], False]];
 ];
 
-Print["testing GetHermitianSoftScalarMasses[] ..."];
-
-Block[{SARAH`SupersymmetricModel = True,
-       SARAH`ListSoftBreakingScalarMasses = {md2, mq2, md2, mHdHu2},
-       SA`ListM2ijOFF = {{mHdHu2, Hd, Hu}}},
-   TestEquality[Traces`Private`GetHermitianSoftScalarMasses[], {md2, mq2}]];
-
 (* non-SUSY models: SARAH leaves ListSoftBreakingScalarMasses undefined *)
 Block[{SARAH`SupersymmetricModel = False, SARAH`ListSoftBreakingScalarMasses, SA`ListM2ijOFF},
-   TestEquality[Check[Traces`Private`GetHermitianSoftScalarMasses[], "message"], {}];
    TestEquality[Check[FreeQ[Traces`ConvertSARAHTraces[abbrs], HoldPattern[conj[md2]]], "message"], False]];
 
 PrintTestSummary[];

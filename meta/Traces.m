@@ -57,17 +57,6 @@ FindSARAHTraces[expr_, sarahTraces_List] :=
            Select[traceSymbols, (!FreeQ[expr,#])&]
           ];
 
-(* Soft scalar masses m^2_{ij} phi_i^* phi_j of a single field, which
-   are hermitian.  SARAH`ListSoftBreakingScalarMasses also contains
-   those that mix two different fields (SA`ListM2ijOFF), which aren't.
-   SARAH defines the list only for supersymmetric models. *)
-GetHermitianSoftScalarMasses[] :=
-    If[TrueQ[SARAH`SupersymmetricModel] && ListQ[SARAH`ListSoftBreakingScalarMasses],
-       Complement[DeleteDuplicates[SARAH`ListSoftBreakingScalarMasses],
-                  Cases[SA`ListM2ijOFF, _Symbol, Infinity]],
-       {}
-      ];
-
 (* SARAH (4.15.5) writes hermitian soft masses conjugated inside some
    traces of TraceAbbr, e.g. trace[Yd, Adj[Yd], conj[md2]] and
    trace[Yd, conj[mq2], Adj[Yd]] in the 2-loop trace Tr3[1] (S' of
@@ -112,7 +101,7 @@ HasConjugatedSoftMassesInTraces[expr_, masses_List] :=
     !FreeQ[Cases[{expr}, _SARAH`trace, Infinity], First[RemoveConjugationRule[masses]]];
 
 ConvertSARAHTraces[abbrs_] :=
-    Module[{i, j, name, expr, traces = {}, masses = GetHermitianSoftScalarMasses[],
+    Module[{i, j, name, expr, traces = {}, masses = Parameters`GetHermitianSoftScalarMasses[],
             removeConj = SARAHHasTraceConjugationBug[], conjugated = {}},
            For[i = 1, i <= Length[abbrs], i++,
                For[j = 1, j <= Length[abbrs[[i]]], j++,

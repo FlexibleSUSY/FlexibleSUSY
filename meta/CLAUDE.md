@@ -112,6 +112,10 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   soft masses that mix two different fields with the same quantum numbers (SARAH's `SA`ListM2ijOFF`,
   e.g. `mlHd2` in the RPV MSSM, the square 3x3 `meEX2` and `muUX2` in U1xMSSM3G). Only the others,
   m^2_{ij} phi_i^* phi_j of one field, are hermitian. SARAH nevertheless sets `Adj[meEX2] = meEX2`.
+  The list is undefined in non-SUSY models. Use `Parameters`GetSoftScalarMasses[]` (`{}` there) and
+  `Parameters`GetHermitianSoftScalarMasses[]` rather than the SARAH symbols. SARAH's `SA`ListM2ijOFF` entries
+  are `{{f1, f2}, {1, meEX2[gt1, gt2] ...}}`, with the mass as a head: `Cases[..., _Symbol, Infinity]` misses it
+  (heads aren't searched by default), `FreeQ` finds it.
 - **Beta functions above the available loop order are zero:** SARAH gives 1- and 2-loop RGEs; higher orders exist
   only where added (`UseMSSM3LoopRGEs`, `UseSM3LoopRGEs`, ...). Otherwise the generated `calc_beta_<p>_3_loop` returns
   0, so `FlexibleSUSY[6] = 3` silently runs at 2 loops. `UseMSSM3LoopRGEs` is only set in the models with real

@@ -306,13 +306,10 @@ CreateBetaFunctionCalls[betaFunctions_List, loopOrder_Integer] :=
    Only the soft masses of one field, m^2_{ij} phi_i^* phi_j, are hermitian. Soft masses that mix
    two different fields with the same quantum numbers (SARAH's SA`ListM2ijOFF, e.g. meEX2 in
    U1xMSSM3G) are blocks off the diagonal and needn't be hermitian, even if they are square. *)
-IsOffDiagonalSoftScalarMass[par_] := !FreeQ[SA`ListM2ijOFF, par];
-
 IsHermitianMatrixBetaFunction[betaFunction_BetaFunction] :=
     MatchQ[GetType[betaFunction],
            CConversion`MatrixType[CConversion`complexScalarCType | CConversion`realScalarCType, n_, n_]] &&
-    MemberQ[SARAH`ListSoftBreakingScalarMasses, GetName[betaFunction]] &&
-    !IsOffDiagonalSoftScalarMass[GetName[betaFunction]];
+    MemberQ[Parameters`GetHermitianSoftScalarMasses[], GetName[betaFunction]];
 
 HermitianizeBetaFunction[betaFunction_BetaFunction] :=
     Module[{betaName = "beta_" <> ToValidCSymbolString[GetName[betaFunction]]},
