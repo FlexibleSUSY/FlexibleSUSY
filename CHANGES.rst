@@ -480,6 +480,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The Mathematica interface (``FS<model>ToSLHA``)
+  wrote an empty block ``IMNORMALIZEDEFFHIGGSCOUPLINGS`` in models without
+  a CP-odd Higgs boson (e.g. the SM), and ``run_<model>.x`` did so in
+  models whose CP-odd Higgs bosons are all too heavy for the normalized
+  couplings (above 650 GeV).  The block is now written only when it has
+  entries, and the command-line programs and the Mathematica interface
+  write the effective Higgs couplings and the HiggsTools and Lilith
+  results under the same conditions.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by
