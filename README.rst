@@ -124,7 +124,8 @@ Optional:
 * Lilith_ (requires Python3 development files)
 * pybind11_ (for the Python module of each model, see `Python interface`_;
   the C++ headers are needed, which some distributions ship separately,
-  e.g. as ``pybind11-devel``)
+  e.g. as ``pybind11-devel``; tested with 2.6.2 to 3.1.0; pybind11 3.1
+  and later need Python 3.9 or higher)
 * COLLIER_
 * Himalaya_ (version 2.0.0 or higher)
 * TSIL_

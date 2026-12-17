@@ -69,7 +69,9 @@ is built when FlexibleSUSY is configured with
 
 ``configure`` takes the compiler flags and the module suffix from the
 given interpreter (e.g. ``python3`` or ``python3.14``) and checks that
-the pybind11 headers are found for it.  A module can only be loaded by
+the pybind11 headers are found for it and compile with it (pybind11 3.1
+and later need Python 3.9 or higher, so use pybind11 3.0 or older with
+Python 3.8).  A module can only be loaded by
 the Python version it was built for.  ``fs.Model`` loads it at the
 first calculation; without it, the metadata, parameter points and SLHA
 input files can be used, and a calculation raises ``fs.BackendError``
