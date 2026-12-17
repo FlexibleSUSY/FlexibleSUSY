@@ -30,7 +30,10 @@ import tempfile
 import time
 import unittest
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:      # numpy is optional for the package
+    np = None
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -235,6 +238,7 @@ class MSSMTest(unittest.TestCase):
     def assertClose(self, a, b, rel=1e-12):
         self.assertLessEqual(abs(a - b), rel * abs(b), (a, b))
 
+    @unittest.skipIf(np is None, "needs numpy")
     def test_lfv(self):
         # the MSSM's model file has BR(mu -> e gamma), BR(mu -> 3e) and
         # mu -> e conversion in Al (entries 26, 31, 41); slepton flavour
@@ -300,6 +304,7 @@ class MSSMTest(unittest.TestCase):
         # analytic (no loop library)
         self.assertClose(obs["amm_Fe_1"], amu)
 
+    @unittest.skipIf(np is None, "needs numpy")
     def test_unitarity(self):
         res = self.model.calculate(self.point)
         self.assertNotIn("FlexibleSUSYUnitarity", res.slha)
@@ -341,6 +346,7 @@ class MSSMTest(unittest.TestCase):
             for c, c_ref in zip(mine.channels, d.channels):
                 self.assertAlmostEqual(c.br, c_ref.br, delta=1e-8 * c_ref.br, msg=(d.pdg, c.pdg))
 
+    @unittest.skipIf(np is None, "needs numpy")
     def test_decays_recalculate_spectrum_without_sm_masses(self):
         point = self.model.updated(
             self.point,
@@ -455,13 +461,12 @@ LILITH = os.environ.get("LILITH_DATABASE")
 
 def point_125(model):
     """MSSM point with mh = 124.8 GeV (Lilith needs a Higgs between 123 and 128 GeV)."""
-    import numpy as np
     p = model.default_point()
     ms = 3000
-    m2 = ms**2 * np.eye(3)
+    m2 = [[ms**2 if i == j else 0.0 for j in range(3)] for i in range(3)]
     return model.updated(
         p, TanBeta=20, mHd2IN=ms**2, mHu2IN=ms**2, mq2Input=m2, mu2Input=m2, md2Input=m2,
-        ml2Input=m2, me2Input=m2, Auij=np.zeros((3, 3)),
+        ml2Input=m2, me2Input=m2, Auij=[[0.0] * 3 for _ in range(3)],
         MassBInput=1000, MassWBInput=1000, MassGInput=3000,
         settings=dataclasses.replace(p.settings, calculate_sm_masses=True),
         decay_settings=fs.DecaySettings(calculate_decays=True, call_higgstools=True,
