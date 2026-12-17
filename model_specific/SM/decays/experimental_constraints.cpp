@@ -218,7 +218,8 @@ higgsbounds_limits(HP::Predictions const& pred,
    for (auto const& [particle, limit] : hb_result.selectedLimits) {
       const auto found = std::find_if(
          std::cbegin(bsm_input), std::cend(bsm_input),
-         [&particle](auto const& el) { return el.particle == particle; });
+         // init-capture: clang < 16 can't capture a structured binding
+         [&name = particle](auto const& el) { return el.particle == name; });
       if (found == std::cend(bsm_input)) {
          throw Error("HiggsBounds returned a limit for " + particle +
                      ", which is not among the effective couplings");
