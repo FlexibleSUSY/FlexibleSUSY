@@ -42,6 +42,7 @@ import flexiblesusy as fs  # noqa: E402
 from flexiblesusy import slha  # noqa: E402
 from flexiblesusy.backends import compiled_backend  # noqa: E402
 from _environment import setUpModule  # noqa: E402,F401
+import _many_helpers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = ROOT / "models" / "MSSM"
@@ -87,6 +88,25 @@ class MSSMTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         fs.set_loop_library(None)
+
+    def test_pickled_result_is_a_copy(self):
+        import pickle
+        res = self.model.calculate(self.point)
+        amu = res.amm(1)
+        obs = res.observables()
+        copy = pickle.loads(pickle.dumps(res))
+        self.assertFalse(res.is_copy)
+        self.assertTrue(copy.is_copy)
+        self.assertEqual(copy.amm(1), amu)                  # field omitted: the only one
+        self.assertEqual(copy.amm(1, field="Fe"), amu)
+        self.assertEqual(list(copy.observables()), list(obs))
+        self.assertEqual(len(copy.decays()), len(res.decays()))
+        with self.assertRaisesRegex(fs.BackendError, r"edm\(0\) isn't in this copy"):
+            copy.edm(0)
+        with self.assertRaisesRegex(fs.BackendError, r"br_l_to_3l\(\) isn't in this copy"):
+            copy.br_l_to_3l(1, 0, 0)
+        self.assertTrue(pickle.loads(pickle.dumps(copy)).is_copy)
+        self.assertEqual(res.amm(0), res.amm(0))            # the original still calculates
 
     def test_result_metadata(self):
         res = self.model.calculate(self.point)
@@ -519,6 +539,109 @@ class MSSMTest(unittest.TestCase):
 HB = os.environ.get("HIGGSBOUNDS_DATASET")
 HS = os.environ.get("HIGGSSIGNALS_DATASET")
 LILITH = os.environ.get("LILITH_DATABASE")
+
+
+@unittest.skipUnless(have_module(), "Python module of the MSSM not built for this interpreter")
+class MSSMCalculateManyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        fs.set_loop_library(fs.LoopLibrary.COLLIER)
+        cls.addClassCleanup(fs.set_loop_library, None)
+        cls.model = fs.Model("MSSM", root=ROOT)
+        base = cls.model.updated(
+            cls.model.default_point(),
+            settings=dataclasses.replace(cls.model.default_point().settings,
+                                         calculate_sm_masses=True),
+            decay_settings=fs.DecaySettings(calculate_decays=False))
+        cls.points = [cls.model.updated(base, TanBeta=tb) for tb in (5, 10, 20, 40)]
+
+    def test_same_as_serial_and_in_order(self):
+        results = self.model.calculate_many(self.points, processes=2)
+        self.assertEqual(len(results), len(self.points))
+        for point, res in zip(self.points, results):
+            ref = self.model.calculate(point)
+            self.assertTrue(res.is_copy)
+            self.assertIs(res.metadata, self.model.metadata)     # put back, not sent
+            self.assertEqual(res.problems, ref.problems)
+            for name, masses in ref.pole_masses.items():
+                np.testing.assert_array_equal(np.asarray(res.pole_masses[name]),
+                                              np.asarray(masses), err_msg=name)
+            self.assertEqual(res.loop_library, fs.LoopLibrary.COLLIER)
+        with self.assertRaisesRegex(fs.BackendError, "isn't in this copy"):
+            results[0].decays()
+        with self.assertRaisesRegex(fs.BackendError, "SLHA output"):
+            results[0].slha
+
+    def test_then_runs_in_the_worker(self):
+        values = self.model.calculate_many(self.points, then=_many_helpers.higgs_mass_and_width)
+        for point, (mh, width) in zip(self.points, values):
+            res = self.model.calculate(point)
+            self.assertEqual(mh, res.pole_masses["hh"][0])
+            self.assertAlmostEqual(width, res.decays()["hh", 0].width,
+                                   delta=1e-12 * width)
+        res = self.model.calculate_many(self.points[:1], then=_many_helpers.amm_in_worker)[0]
+        self.assertTrue(res.is_copy)
+        self.assertEqual(res.amm(1), self.model.calculate(self.points[0]).amm(1))
+
+    def test_failures_in_place(self):
+        bad = self.model.updated(self.points[0],
+                                 settings=fs.Settings(max_iterations=1, precision=1e-15))
+        results = self.model.calculate_many([self.points[1], bad], raise_on_problems=True)
+        self.assertFalse(isinstance(results[0], Exception))
+        self.assertIsInstance(results[1], fs.CalculationError)
+        self.assertTrue(any("convergence" in p for p in results[1].problems))
+        self.assertIs(results[1].result.metadata, self.model.metadata)
+        errors = self.model.calculate_many(self.points[:2], then=_many_helpers.raise_error)
+        self.assertTrue(all(isinstance(e, ValueError) for e in errors), errors)
+
+    def test_crash_and_timeout_stop_only_their_point(self):
+        for then, message, timeout in ((_many_helpers.crash_at_large_tan_beta, "crashed", None),
+                                       (_many_helpers.slow_at_large_tan_beta, "longer than", 3)):
+            start = time.monotonic()
+            values = self.model.calculate_many(self.points, processes=2, then=then,
+                                               timeout=timeout)
+            self.assertIsInstance(values[3], fs.BackendError, then.__name__)
+            self.assertIn(message, str(values[3]))
+            for v in values[:3]:
+                self.assertIsInstance(v, float, then.__name__)
+            self.assertLess(time.monotonic() - start, 30)
+
+    def test_iter_streams_and_reads_points_lazily(self):
+        import multiprocessing
+        read = []
+
+        def points():                              # a generator: no length
+            for i, point in enumerate(self.points):
+                read.append(i)
+                yield point
+
+        stream = self.model.calculate_iter(points(), processes=2,
+                                           then=_many_helpers.higgs_mass_and_width)
+        self.assertEqual(read, [])                 # nothing read before the first next()
+        values = dict(stream)
+        self.assertEqual(sorted(values), list(range(len(self.points))))
+        self.assertEqual([values[i] for i in range(len(self.points))],
+                         self.model.calculate_many(self.points,
+                                                   then=_many_helpers.higgs_mass_and_width))
+        self.assertEqual(multiprocessing.active_children(), [])
+
+        # leaving early stops the workers
+        stream = self.model.calculate_iter(self.points * 4, processes=2)
+        index, res = next(stream)
+        self.assertTrue(res.is_copy)
+        self.assertTrue(multiprocessing.active_children())
+        stream.close()
+        self.assertEqual(multiprocessing.active_children(), [])
+        self.assertEqual(list(self.model.calculate_iter(iter([]))), [])
+        with self.assertRaisesRegex(fs.InputError, "picklable"):   # at the call
+            self.model.calculate_iter(self.points, then=lambda res: res)
+
+    def test_input_errors(self):
+        self.assertEqual(self.model.calculate_many([]), [])
+        with self.assertRaisesRegex(fs.InputError, "picklable"):
+            self.model.calculate_many(self.points, then=lambda res: res)
+        with self.assertRaises(fs.InputError):
+            self.model.calculate_many(self.points, processes=0)
 
 
 def point_125(model):

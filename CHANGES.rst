@@ -215,6 +215,9 @@ New features
   The model-specific information comes from ``models/<M>/<M>_metadata.json``,
   which the code generation now writes. ``res.plot_spectrum()`` plots the mass
   spectrum, optionally with decay arrows (needs matplotlib).
+  ``model.calculate_many(points)`` calculates many points in parallel worker
+  processes, and ``model.calculate_iter(points)`` yields the results as they
+  finish; a crash or a timeout stops only its point.
 
   Example::
 

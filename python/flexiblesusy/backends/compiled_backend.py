@@ -86,19 +86,8 @@ class CompiledBackend:
         self.model = model
         self.module = _load_module(model)
 
-    @staticmethod
-    def dataset_path(dataset, what):
-        """The path of a HiggsBounds or HiggsSignals dataset, which must be given."""
-        if not dataset:
-            raise InputError(f"{what} needs the path of its dataset")
-        return str(dataset)
-
     def lilith_database(self, database=None):
-        db = str(database) if database else self.model.lilith_database
-        if not db:
-            raise InputError("Lilith needs a database: pass it to Model(lilith_database=...) "
-                             "or to Result.lilith()")
-        return db
+        return result_module.lilith_database(database, self.model.lilith_database)
 
     def _decays_enabled(self, point):
         """Whether run_<M>.x would calculate the decays of this point."""

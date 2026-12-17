@@ -384,6 +384,16 @@ class FindRootTest(unittest.TestCase):
                 fs.find_root(tmp)
 
 
+class ErrorPicklingTest(unittest.TestCase):
+    def test_errors_keep_their_attributes(self):
+        import pickle
+        e = pickle.loads(pickle.dumps(fs.CalculationError(["no convergence", "tachyon"])))
+        self.assertEqual(e.problems, ["no convergence", "tachyon"])
+        e = pickle.loads(pickle.dumps(fs.BackendError("failed", "some output")))
+        self.assertEqual((e.message, e.stderr), ("failed", "some output"))
+        self.assertEqual(str(e), str(fs.BackendError("failed", "some output")))
+
+
 class PlotHelperTest(unittest.TestCase):
     def test_index_label(self):
         from flexiblesusy.plot import _index_label

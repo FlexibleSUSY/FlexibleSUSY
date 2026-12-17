@@ -28,6 +28,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple, Union
 
 from . import arrays, slha
 from .model import Metadata
+from .errors import BackendError, InputError
 from .settings import LoopLibrary
 
 
@@ -290,7 +291,9 @@ class Result:
         call with the current loop library.  They are
         written to the SLHA output (slha, blocks).  amm(), edm(), ... are
         independent of them: they calculate their values separately."""
-        return self._backend.calculate_observables(self)
+        if self._observables is None:
+            self._backend.calculate_observables(self)
+        return self._observables
 
     def amm(self, idx: int, field: Optional[str] = None, uncertainty: bool = False) -> float:
         """a_l = (g-2)/2 of the lepton of generation idx (0-based, in the
@@ -372,7 +375,7 @@ class Result:
         dataset at the given path.  Calculated on the first call (the
         decays first if needed) and cached;
         then also in the SLHA output (Result.slha)."""
-        hb = self._backend.dataset_path(dataset, "HiggsBounds")
+        hb = _dataset_path(dataset, "HiggsBounds")
         if hb not in self._higgsbounds:
             self._higgsbounds[hb] = self._backend.call_higgsbounds(self, hb)
         return self._higgsbounds[hb]
@@ -382,7 +385,7 @@ class Result:
         p-values relative to the SM, with the HiggsSignals dataset at the
         given path.  Calculated on the first call (the decays first if
         needed) and cached; then also in the SLHA output (Result.slha)."""
-        hs = self._backend.dataset_path(dataset, "HiggsSignals")
+        hs = _dataset_path(dataset, "HiggsSignals")
         if hs not in self._higgssignals:
             self._higgssignals[hs] = self._backend.call_higgssignals(self, hs)
         return self._higgssignals[hs]
@@ -431,6 +434,24 @@ class Result:
     def release(self) -> None:
         """Free the model kept in memory for on-demand calculations."""
         self._state = None
+
+    @property
+    def is_copy(self) -> bool:
+        """True for a copy without the model (pickled, e.g. returned by
+        Model.calculate_many()): it has what was calculated before it was
+        copied, nothing can be calculated in it."""
+        return isinstance(self._backend, _CopyBackend)
+
+    def __getstate__(self) -> Dict[str, Any]:
+        # a pickled result (e.g. sent from a worker process) can't take the
+        # model's module and its C++ state along: the copy keeps what was
+        # calculated so far
+        state = dict(self.__dict__)
+        if not isinstance(self._backend, _CopyBackend):
+            default_db = self._backend.model.lilith_database if self._backend else None
+            state["_backend"] = _CopyBackend(default_db)
+        state["_state"] = None
+        return state
 
     def to_dict(self) -> Dict[str, Any]:
         """JSON-serializable dictionary (complex numbers as [re, im])."""
@@ -529,3 +550,85 @@ def decays_from_values(particle_decays: Any, problems: List[str], warnings: List
                             channels=channels))
     return Decays(result, problems=problems, warnings=warnings, loop_library=loop_library)
 
+
+def _dataset_path(dataset: Any, what: str) -> str:
+    """The path of a HiggsBounds or HiggsSignals dataset, which must be given."""
+    if not dataset:
+        raise InputError(f"{what} needs the path of its dataset")
+    return str(dataset)
+
+
+def lilith_database(database: Any, default: Optional[str]) -> str:
+    """The Lilith database: the given one or the model's default."""
+    db = str(database) if database else default
+    if not db:
+        raise InputError("Lilith needs a database: pass it to Model(lilith_database=...) "
+                         "or to Result.lilith()")
+    return db
+
+
+class _CopyBackend:
+    """Backend of a copy of a Result (see Result.is_copy): looks up what was
+    calculated before the copy was made and raises for everything else."""
+
+    def __init__(self, lilith_database: Optional[str]):
+        self._lilith_database = lilith_database
+
+    @staticmethod
+    def _missing(what: str):
+        return BackendError(
+            f"{what} isn't in this copy of a result (pickled, e.g. returned by "
+            "Model.calculate_many()): a copy has only what was calculated before it was made, "
+            "and no model to calculate more; get it before, e.g. with calculate_many(then=...)")
+
+    def lilith_database(self, database=None) -> str:
+        return lilith_database(database, self._lilith_database)
+
+    @staticmethod
+    def _cached(result: "Result", kind: str, field: Optional[str], indices: List[int],
+                what: str) -> Any:
+        """A cached single observable (key "kind field indices...", see
+        CompiledBackend._key); the field may be omitted if only one was
+        calculated."""
+        wanted = [str(i) for i in indices]
+        found = [value for key, value in result._single_observables.items()
+                 if key.split()[0] == kind and key.split()[2:] == wanted
+                 and (field is None or key.split()[1] == field)]
+        if len(found) != 1:
+            raise _CopyBackend._missing(what)
+        return found[0]
+
+    def calculate_amm(self, result, idx, field=None, uncertainty=False):
+        return self._cached(result, "amm_uncertainty" if uncertainty else "amm", field, [idx],
+                            f"amm({idx})")
+
+    def calculate_edm(self, result, idx=None, field=None):
+        if idx is None:
+            raise self._missing("edm() of all generations")
+        return self._cached(result, "edm", field, [idx], f"edm({idx})")
+
+    def calculate_amm_gm2calc(self, result, uncertainty=False):
+        kind = "amm_gm2calc_uncertainty" if uncertainty else "amm_gm2calc"
+        return self._cached(result, kind, "Fe", [1], "amm_gm2calc()")
+
+    def calculate_br_l_to_l_gamma(self, result, i, j, field=None):
+        return self._cached(result, "br_l_to_l_gamma", field, [i, j],
+                            f"br_l_to_l_gamma({i}, {j})")
+
+    def calculate_unitarity(self, result, finite_s=False):
+        key = "unitarity finite_s" if finite_s else "unitarity infinite_s"
+        if key not in result._single_observables:
+            raise self._missing("unitarity()")
+        return result._single_observables[key]
+
+    def __getattr__(self, name: str):
+        # everything else: calculate_decays, calculate_observables, the LFV
+        # observables with variants, call_higgsbounds, ..., slha_output
+        if name.startswith(("calculate_", "call_", "slha_output")):
+            what = ("the SLHA output (Result.slha)" if name == "slha_output"
+                    else name.split("_", 1)[1] + "()")
+
+            def missing(*args, **kwargs):
+                raise self._missing(what)
+            return missing
+        raise AttributeError(name)
