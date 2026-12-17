@@ -49,6 +49,7 @@ endif
 ################################################################################
 
 TEST_SRC := \
+		$(DIR)/test_newton_fd.cpp \
 		$(DIR)/test_amm_loop_functions.cpp \
 		$(DIR)/test_ffv_loop_functions.cpp \
 		$(DIR)/test_command_line_options.cpp \
@@ -90,6 +91,7 @@ TEST_SRC := \
 		$(DIR)/test_numerics.cpp \
 		$(DIR)/test_observable_problems.cpp \
 		$(DIR)/test_pmns.cpp \
+		$(DIR)/test_polylog.cpp \
 		$(DIR)/test_problems.cpp \
 		$(DIR)/test_raii.cpp \
 		$(DIR)/test_root_finder.cpp \
@@ -118,7 +120,7 @@ TEST_SRC := \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
 		$(DIR)/test_looplibrary_environment.cpp \
-		$(DIR)/test_loop_library_change_warning.cpp \
+		$(DIR)/test_loop_library_switch.cpp \
 		$(DIR)/test_loop_library_softsusy_ir.cpp
 
 TEST_SH := \
@@ -142,6 +144,7 @@ TEST_META := \
 		$(DIR)/test_Decays_final_states.m \
 		$(DIR)/test_EWSB.m \
 		$(DIR)/test_ModelFileChecks.m \
+		$(DIR)/test_FFV_form_factors_analytic.m \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
@@ -190,6 +193,7 @@ ifeq ($(WITH_MSSM), yes)
 TEST_META += \
 		$(DIR)/test_MSSM_check_observables.m \
 		$(DIR)/test_MSSM_colour_factors.m \
+		$(DIR)/test_MSSM_fwcoef_lepton_codes.m \
 		$(DIR)/test_MSSM_decay_symmetry_factors.m \
 		$(DIR)/test_MSSM_unsupported_vertices.m \
 		$(DIR)/test_MSSM_three_body_decays.m
@@ -613,6 +617,11 @@ TEST_SRC += \
 		$(DIR)/test_SSMSemiAnalytic_consistent_solutions.cpp
 endif
 
+ifeq ($(WITH_FlavorAligned2HDM) $(WITH_THDMII),yes yes)
+TEST_SH += \
+		$(DIR)/test_FlavorAligned2HDM_THDMII.sh
+endif
+
 ifeq ($(WITH_THDMII) $(WITH_THDMIIEWSBAtMZSemiAnalytic), yes yes)
 TEST_SH += \
 		$(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_spectrum.sh
@@ -715,6 +724,7 @@ TEST_SH += \
 		$(DIR)/test_CMSSM_slha_doubled_blocks.sh \
 		$(DIR)/test_CMSSM_memory_leaks.sh \
 		$(DIR)/test_CMSSM_profile.sh \
+		$(DIR)/test_CMSSM_scan.sh \
 		$(DIR)/test_CMSSM_QedQcd_exception.sh \
 		$(DIR)/test_CMSSM_QedQcd_no_convergence.sh \
 		$(DIR)/test_CMSSM_sm_input_error.sh \
@@ -726,7 +736,8 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_two_loop_spectrum.cpp \
 		$(DIR)/test_CMSSM_info.cpp \
 		$(DIR)/test_CMSSM_mw_calculation.cpp \
-		$(DIR)/test_CMSSM_symmetric_beta.cpp
+		$(DIR)/test_CMSSM_symmetric_beta.cpp \
+		$(DIR)/test_CMSSM_ewsb_fallback.cpp
 endif
 
 ifeq ($(WITH_NMSSM),yes)
@@ -1006,6 +1017,7 @@ ifeq ($(WITH_SM) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_SH += \
 		$(DIR)/test_flexiblesusy-config.sh
 TEST_META += \
+		$(DIR)/test_SM_librarylink_higgs_constraints.m \
 		$(DIR)/test_SM_librarylink_invalid_paths.m \
 		$(DIR)/test_SM_observable_problems.m
 endif
@@ -1277,6 +1289,7 @@ $(DIR)/test_CMSSM_QedQcd_no_convergence.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_slha_doubled_blocks.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_slha_output.x.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_sm_input_error.sh.xml: $(EXECMSSM_EXE)
+$(DIR)/test_CMSSM_scan.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_streams.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSMCKM_spectrum.sh.xml: $(EXECMSSMCKM_EXE)
 $(DIR)/test_CMSSMCPV_librarylink.m.xml: $(EXECMSSMCPV_EXE)
@@ -1314,6 +1327,7 @@ $(DIR)/test_SMSemiAnalytic_spectrum.sh.xml: $(EXESMSemiAnalytic_EXE) $(EXESM_EXE
 $(DIR)/test_SplitMSSMEFTHiggs.sh.xml: $(EXESplitMSSMEFTHiggs_EXE)
 $(DIR)/test_SSMSemiAnalytic_spectrum.sh.xml: $(EXESSMSemiAnalytic_EXE) $(EXESSM_EXE)
 $(DIR)/test_THDMII_GM2Calc.sh.xml: $(EXETHDMII_EXE)
+$(DIR)/test_FlavorAligned2HDM_THDMII.sh.xml: $(EXEFlavorAligned2HDM_EXE) $(EXETHDMII_EXE)
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_spectrum.sh.xml: $(EXETHDMIIEWSBAtMZSemiAnalytic_EXE) $(EXETHDMII_EXE)
 $(DIR)/test_THDMIIMSSMBCFull_approximation.sh.xml: \
 	$(EXETHDMIIMSSMBC_EXE) $(EXETHDMIIMSSMBCApprox_EXE) \
@@ -1331,6 +1345,7 @@ $(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(LLMSSMEFTHiggs_LIB)
 $(DIR)/test_MSSMEFTHiggs_uncertainty.m.xml: $(LLMSSMEFTHiggs_LIB)
 $(DIR)/test_multiple_librarylinks.m.xml: $(LLSM_LIB) $(LLSMEFTHiggs_LIB)
 $(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: $(LLNUHMSSMNoFVHimalaya_LIB)
+$(DIR)/test_SM_librarylink_higgs_constraints.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_invalid_paths.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_observable_problems.m.xml: $(LLSM_LIB)
 endif
@@ -1538,6 +1553,8 @@ $(DIR)/test_CMSSMGSLBroyden_ewsb_failure.x: $(LIBCMSSMGSLBroyden)
 $(DIR)/test_CMSSM_symmetric_beta.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_info.x: $(LIBCMSSM)
+
+$(DIR)/test_CMSSM_ewsb_fallback.x: $(LIBCMSSM)
 
 $(DIR)/test_CMSSM_two_loop_spectrum.x: $(LIBCMSSM)
 

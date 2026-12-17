@@ -174,20 +174,13 @@ EOF
 
 ### test 2L GM2Calc vs. embedded 2L GM2Calc
 
-# Note: The agreement between vanilla GM2Calc and the GM2Calc version
-# embedded in FlexibleSUSY is not 100% perfect.  The reason is, that
-# the embedded GM2Calc version uses the exact smuon pole masses
-# (model.get_physical().MSm), while the vanilla GM2Calc uses the smuon
-# masses from the SLHA output.  These two pole masses are different,
-# because CMSSMNoFV writes the sfermion pole masses to the MASS block
-# in SLHA-1 convention, i.e. without the sfermion mixing.
-#
-# Example point:
-#
-# exact  MSm = (229.991  360.947)
-# SLHA-1 MSm = (230.002  360.937)
+# Vanilla GM2Calc reads the sfermion pole masses from the MASS block,
+# which contains the mass eigenvalues, as the embedded GM2Calc uses
+# them (model.get_physical()).  (Before the SLHA-1 masses were moved
+# to the block MASSSLHA1, they replaced the MASS block, and the two
+# results differed by about 1e-5.)
 
-test_close "${amu_2l_gm2calc_fs}" "${amu_2l_gm2calc}" "0.0001"
+test_close "${amu_2l_gm2calc_fs}" "${amu_2l_gm2calc}" "0.000001"
 
 ### test 1L FlexibleSUSY vs. 1L GM2Calc
 

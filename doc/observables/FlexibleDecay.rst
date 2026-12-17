@@ -109,13 +109,14 @@ diagrams.`` doesn't appear in the ``DECAY`` blocks.
 Three-body decays
 ~~~~~~~~~~~~~~~~~
 
-Tree-level three-body decays (in development) are enabled in the model file with
+Tree-level three-body decays are enabled by default.  They are switched off in
+the model file with
 
 .. code-block:: mathematica
 
-  FSEnableThreeBodyDecays = True;
+  FSEnableThreeBodyDecays = False;
 
-(default :mathematica:`False`).  With :mathematica:`True` they are created
+(default :mathematica:`True`).  With :mathematica:`True` they are created
 for all fermions and scalars in :mathematica:`FSDecayParticles`.  They can
 also be enabled for some particles only, e.g.
 
@@ -130,8 +131,8 @@ only created for particles whose two-body decays are calculated, because
 they use the two-body widths (of the decaying particle and of the
 propagators): particles without physical decays (massless, ghosts or
 Goldstone bosons only) are removed with a warning, and with
-:mathematica:`FSCalculateDecays = False` the setting is ignored with a
-warning.  The three-body decays
+:mathematica:`FSCalculateDecays = False` the setting is ignored (with a
+warning for a list of particles).  The three-body decays
 are created in three classes of final states, with all tree-level diagrams
 with one propagator and their interference:
 
@@ -489,6 +490,22 @@ available as
     FSSMCalculateNormalizedEffectiveCouplings[handle];
     FSSMCallHiggsTools[handle, "/path/to/HSDataSet", "/path/to/HBDataSet"];
     FSSMCallLilith[handle, "/path/to/Lilith/data/latestRun2.list"];
+
+All three need the decays, calculated with COLLIER or LoopTools
+(``FlexibleSUSY[31] = 1`` or ``2``) and with the corresponding
+FlexibleDecay setting, ``calcNormalizedEffC``, ``callHiggsTools`` or
+``callLilith``, set to 1 (with it, the decays collect the effective
+couplings and, for HiggsTools and Lilith, the invisible widths):
+
+.. code-block:: mathematica
+
+    FSSMSet[handle, fdSettings -> { callHiggsTools -> 1, callLilith -> 1 }];
+    FSSMCalculateDecays[handle];
+
+Otherwise they give an error.  ``FSSMCallHiggsTools`` and
+``FSSMCallLilith`` use the normalized effective couplings of the last
+``FSSMCalculateDecays``, and calculate them first if
+``FSSMCalculateNormalizedEffectiveCouplings`` wasn't called after it.
 
 Example output
 ++++++++++++++
