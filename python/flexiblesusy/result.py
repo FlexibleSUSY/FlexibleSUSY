@@ -231,6 +231,10 @@ class Result:
     observables(), decays() and the other results are calculated on demand,
     from the spectrum kept in memory.
 
+    metadata is the model's metadata (as Model.metadata): the particles
+    with their PDG codes and the parameters with their SLHA locations, to
+    interpret the result without the Model.
+
     loop_library is the loop library of the spectrum.  Observables and
     decays calculated later use the one chosen at that time
     (set_loop_library()); theirs is in Observables.loop_library and
@@ -243,6 +247,10 @@ class Result:
     pole_masses: Dict[str, Any]
     mixings: Dict[str, Any]
     parameters: RunningParameters
+    # the model's metadata (particles with PDG codes, parameters with their
+    # SLHA locations), carried by the result itself so that it can be
+    # interpreted without the Model, e.g. after pickling (Model.metadata)
+    metadata: Metadata = field(repr=False, compare=False)
     loop_library: Optional[LoopLibrary] = None
     _decays: Optional[Decays] = field(default=None, repr=False)
     # the observables of the model file, once calculated
@@ -398,6 +406,28 @@ class Result:
         first call and cached."""
         return self._backend.calculate_unitarity(self, finite_s)
 
+    def plot_spectrum(self, ax: Any = None, sm: bool = False,
+                      fields: Optional[List[str]] = None,
+                      decays: Union[bool, List[str]] = False,
+                      min_br: float = 0.1, log: bool = False,
+                      mass_range: Optional[Tuple[float, float]] = None,
+                      fontsize: float = 9) -> Any:
+        """Plot the pole mass spectrum with matplotlib and return the Axes.
+
+        One column per field (ordered by the lightest member, or as in
+        `fields`), a line per mass, labelled field(i) with i counted from 1
+        as in the decay channels; nearly degenerate levels share a label.
+        sm=True also shows the SM fields (the Higgs bosons are always
+        shown).  decays=True draws an arrow from each BSM particle to each
+        plotted decay product whose branching ratios add up to at least
+        min_br (line width grows with the BR); this calculates the decays.
+        decays can also be a list of fields whose decays are drawn.
+        log selects a logarithmic mass axis, mass_range its limits."""
+        from .plot import plot_spectrum  # pylint: disable=import-outside-toplevel
+        return plot_spectrum(self, ax=ax, sm=sm, fields=fields, decays=decays,
+                             min_br=min_br, log=log, mass_range=mass_range,
+                             fontsize=fontsize)
+
     def release(self) -> None:
         """Free the model kept in memory for on-demand calculations."""
         self._state = None
@@ -475,6 +505,7 @@ def from_values(spectrum: Any, problems: List[str], warnings: List[str], metadat
         mixings=mixings,
         parameters=RunningParameters(scale=spectrum.scale if spectrum.valid else None,
                                      values=values),
+        metadata=metadata,
         loop_library=loop_library,
         _backend=backend,
         _state=state,

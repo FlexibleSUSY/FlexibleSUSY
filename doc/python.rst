@@ -6,7 +6,8 @@ Python 3 (version 3.8 or higher) with the package ``flexiblesusy`` in
 ``python/``.  It returns masses, mixing matrices, running parameters,
 observables, decays and the results of HiggsTools and Lilith as Python
 objects.  It needs only the standard library; with numpy installed,
-vectors and matrices are numpy arrays, otherwise nested lists.
+vectors and matrices are numpy arrays, otherwise nested lists.  The
+spectrum plot needs matplotlib.
 
 .. contents:: Table of Contents
 
@@ -280,6 +281,10 @@ instead.
 * ``mixings``: pole mixing matrices by name, e.g. ``res.mixings["ZN"]``.
 * ``parameters``: the running model parameters with their scale,
   ``res.parameters.scale`` and ``res.parameters["g1"]``.
+* ``metadata``: the model's metadata, as ``Model.metadata``: the
+  particles with their PDG codes and SM flags (``res.metadata.particles``),
+  and the parameters with their SLHA locations, so that the result can be
+  interpreted without the ``Model``.
 * ``slha`` and ``blocks``: the SLHA output as text and parsed.  As in
   FlexibleSUSY's C++ reader, a repeated block is read as one block, and
   ``block[key]`` is the last value of a key (``block.get_all(key)``
@@ -493,6 +498,41 @@ All of them use the normalized effective couplings of the Higgs bosons,
 so the decays are calculated first if needed.  The results are written
 to the SLHA output (blocks ``HIGGSSIGNALS``, ``HIGGSBOUNDS``,
 ``LILITH``).
+
+Spectrum plot
+`````````````
+
+``res.plot_spectrum()`` plots the pole mass spectrum with matplotlib
+and returns the ``Axes``, which can be styled further or saved:
+
+.. code-block:: python
+
+    ax = res.plot_spectrum()                         # BSM fields and Higgs bosons
+    ax.figure.savefig("spectrum.pdf")
+
+    res.plot_spectrum(sm=True, log=True)             # with the SM fields, log scale
+    res.plot_spectrum(fields=["Chi", "Cha", "Se"])   # these fields, in this order
+    res.plot_spectrum(decays=True, min_br=0.1)       # with decay arrows
+    res.plot_spectrum(decays=["Chi", "Cha"])         # arrows from these fields only
+
+    fig, (a1, a2) = plt.subplots(1, 2)               # into existing Axes
+    res.plot_spectrum(ax=a1); other.plot_spectrum(ax=a2)
+
+Each field gets a column, ordered by its lightest member, with a line
+for each mass; the labels count the members from 1 (``Chi(2)``, as in
+the decay channels), levels that lie on top of each other share a label
+(``Sd(2-4)``), and the others are moved apart.  Goldstone bosons,
+massless particles and particles without a finite pole mass are left
+out; masses are absolute values.  With ``decays``, an arrow goes from a
+BSM particle to each plotted particle among its decay products whose
+branching ratios add up to at least ``min_br`` (particle and
+antiparticle together; the line width grows with the branching ratio).
+This calculates the decays, so it fails in models generated without
+them.  ``mass_range=(lo, hi)`` sets the limits of the mass axis.
+
+``flexiblesusy.plot.spectrum_levels(res)`` and
+``flexiblesusy.plot.decay_arrows(res, levels, min_br)`` give the plotted
+levels and arrows as data, for plots of one's own.
 
 Scans
 -----
