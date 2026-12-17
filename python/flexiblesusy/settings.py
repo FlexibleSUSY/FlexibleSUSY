@@ -116,8 +116,8 @@ class DecaySettings(_SLHABlockSettings):
     calculate_decays: Optional[bool] = _entry(0)
     min_br_to_print: Optional[float] = _entry(1)
     include_higher_order_corrections: Optional[int] = _entry(2)
-    use_Thomson_alpha_in_Phigamgam_and_PhigamZ: Optional[bool] = _entry(3)
-    offshell_VV_decays: Optional[int] = _entry(4)
+    alpha_thomson: Optional[bool] = _entry(3)        # alpha(0) in Phi -> gamma gamma, gamma Z
+    offshell_vv_decays: Optional[int] = _entry(4)    # Phi -> V V with off-shell V
     print_effc_block: Optional[bool] = _entry(5)
     calculate_normalized_effc: Optional[bool] = _entry(6)
     call_higgstools: Optional[bool] = _entry(7)
