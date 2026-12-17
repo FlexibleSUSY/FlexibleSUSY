@@ -70,7 +70,9 @@ is built when FlexibleSUSY is configured with
 
 ``configure`` takes the compiler flags and the module suffix from the
 given interpreter (e.g. ``python3`` or ``python3.14``) and checks that
-the pybind11 headers are found for it.  A module can only be loaded by
+the pybind11 headers are found for it and compile with it (pybind11 3.1
+and later need Python 3.9 or higher, so use pybind11 3.0 or older with
+Python 3.8).  A module can only be loaded by
 the Python version it was built for.  ``fs.Model`` loads it at the
 first calculation; without it, the metadata, parameter points and SLHA
 input files can be used, and a calculation raises ``fs.BackendError``
@@ -454,7 +456,7 @@ The default is the library of the environment variable
 ``run_<model>.x``.  Each calculation uses the library chosen at its
 start, also the observables and decays of an earlier result.  A
 spectrum can therefore be calculated with
-softsusy, the fastest (MSSM: 16 ms, with Collier 30 ms, the same masses
+softsusy, the fastest (MSSM: 16 ms, with Collier 26 ms, the same masses
 to 9 digits), and only the decays of the interesting points with
 Collier:
 
@@ -569,9 +571,10 @@ pool of worker processes it ends only the worker.  ``res.release()``
 frees the memory of results that are kept.
 
 A scan needs no files and no processes per point.  Measured for the default point of the MSSM (clang++, -O2):
-spectrum 16 ms (60 ms with ``calculate_sm_masses``), observables 6 ms
-and decays 42 ms on demand; turning the C++ results into a
-``Result`` takes 0.1 ms.
+spectrum 16 ms with softsusy as loop library (26 ms with Collier; the SM
+pole masses, ``calculate_sm_masses``, add little), and with Collier
+observables 3 ms and decays 28 ms on demand; turning the C++ results
+into a ``Result`` takes 0.1 ms.
 
 Errors
 ------

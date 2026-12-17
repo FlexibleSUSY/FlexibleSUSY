@@ -2276,14 +2276,23 @@ check_python_module() {
         message "       (\`$python_module_cmd -m pybind11 --includes' failed)."
         exit 1
     }
-    # the Python package of pybind11 can be installed without its C++ headers
-    if ! printf '#include <pybind11/pybind11.h>\n' | \
-            $CXX $CXXFLAGS $PYBIND11FLAGS -x c++ -fsyntax-only - > /dev/null 2>&1 ; then
+    # the Python package of pybind11 can be installed without its C++ headers,
+    # and its headers can reject the Python version (pybind11 >= 3.1 needs
+    # Python >= 3.9)
+    local pybind11_errors
+    if ! pybind11_errors=$(printf '#include <pybind11/pybind11.h>\n' | \
+            $CXX $CXXFLAGS $PYBIND11FLAGS -x c++ -fsyntax-only - 2>&1) ; then
         result "no"
-        message "Error: the C++ headers of pybind11 (pybind11/pybind11.h) are not found"
-        message "       with the flags $PYBIND11FLAGS"
-        message "       given by \`$python_module_cmd -m pybind11 --includes'."
-        message "       They may be in a separate package (e.g. pybind11-devel)."
+        if printf '%s\n' "$pybind11_errors" | grep -q -E 'No such file|file not found' ; then
+            message "Error: the C++ headers of pybind11 (pybind11/pybind11.h) are not found"
+            message "       with the flags $PYBIND11FLAGS"
+            message "       given by \`$python_module_cmd -m pybind11 --includes'."
+            message "       They may be in a separate package (e.g. pybind11-devel)."
+        else
+            message "Error: the C++ headers of pybind11 don't compile for $python_module_cmd:"
+            message "       $(printf '%s\n' "$pybind11_errors" | grep -m1 'error')"
+            message "       (pybind11 >= 3.1 needs Python >= 3.9; for Python 3.8, use pybind11 <= 3.0)"
+        fi
         exit 1
     fi
     PYTHON_MODULE_SUFFIX=$("$python_module_cmd" -c 'import sysconfig; print(sysconfig.get_config_var("EXT_SUFFIX"))')
