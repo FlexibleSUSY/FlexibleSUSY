@@ -17,10 +17,14 @@
 // ====================================================================
 
 #include "amm_loop_functions.hpp"
-#include "error.hpp"
 #include "Cl2.hpp"
 #include "Li2.hpp"
+#include "divided_difference.hpp"
+#include "error.hpp"
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <utility>
 
@@ -35,6 +39,85 @@ void sort(double& x, double& y)
    if (x > y) {
       std::swap(x, y);
    }
+}
+
+/// adds a * x to y component-wise
+template <std::size_t N>
+void add_scaled(std::array<double, N>& y, double a,
+                const std::array<double, N>& x)
+{
+   for (std::size_t i = 0; i < N; i++) {
+      y[i] += a * x[i];
+   }
+}
+
+/**
+ * Sum of the tanh-sinh weights times the integrand f(t, 1 - t) over the
+ * nodes s = k h of one level: all k >= 0 on the first level, the odd k
+ * on the following ones (the even ones are those of the previous level).
+ * t = (1 + tanh(u))/2, u = pi/2 sinh(s), s in [-s_max, s_max].
+ */
+template <std::size_t N, class F>
+std::array<double, N> tanh_sinh_level_sum(const F& f, double h,
+                                          bool first_level)
+{
+   constexpr double pi_2 = 1.5707963267948966;
+   constexpr double s_max = 4; // 1 - t > exp(-2 u) ~ 1e-37
+
+   std::array<double, N> sum{};
+   const int k_step = first_level ? 1 : 2;
+
+   for (int k = first_level ? 0 : 1; k * h <= s_max; k += k_step) {
+      const double s = k * h;
+      const double u = pi_2 * std::sinh(s);
+      const double em = std::exp(-2 * u);
+      // dt/ds = pi/4 cosh(s) / cosh(u)^2 = pi cosh(s) em/(1 + em)^2
+      const double w = 2 * pi_2 * std::cosh(s) * em / ((1 + em) * (1 + em));
+      // t(s) and 1 - t(s) = t(-s), each calculated without cancellation
+      const double t_plus = 1 / (1 + em);
+      const double t_minus = em / (1 + em);
+      add_scaled(sum, w, f(t_plus, t_minus));
+      if (k != 0) {
+         add_scaled(sum, w, f(t_minus, t_plus));
+      }
+   }
+
+   return sum;
+}
+
+/**
+ * Integral over t in (0, 1) of the vector-valued function f(t, 1 - t)
+ * by tanh-sinh quadrature, which converges fast also for integrable
+ * singularities at the end points.  The step is halved until all
+ * components change by less than rel_eps (relative).
+ */
+template <std::size_t N, class F>
+std::array<double, N> integrate_tanh_sinh(const F& f, double rel_eps)
+{
+   constexpr int max_levels = 9;
+   double h = 0.5;
+   std::array<double, N> result{};
+   add_scaled(result, h, tanh_sinh_level_sum<N>(f, h, true));
+
+   for (int level = 1; level < max_levels; level++) {
+      h /= 2;
+      std::array<double, N> new_result{};
+      add_scaled(new_result, 0.5, result);
+      add_scaled(new_result, h, tanh_sinh_level_sum<N>(f, h, false));
+      bool converged = true;
+      for (std::size_t i = 0; i < N; i++) {
+         if (std::abs(new_result[i] - result[i]) >
+             rel_eps * std::abs(new_result[i])) {
+            converged = false;
+         }
+      }
+      result = new_result;
+      if (converged) {
+         break;
+      }
+   }
+
+   return result;
 }
 
 } // anonymous namespace
@@ -201,6 +284,75 @@ double BarrZeeLoopV(double z)
    }
 
    return (17./2 - 15*z)*BarrZeeLoopFP(z) + (0.5 + 7.5*z)*(2 + std::log(z));
+}
+
+/**
+ * Barr-Zee 2-loop functions with a loop of two different fermions F_x,
+ * F_y (masses m_x, m_y) and scalar and Z boson mediators, for
+ * off-diagonal Z couplings Z-F_y-F_x.  The photon couples to F_x or to
+ * F_y; the sum of both diagrams is
+ *
+ *    A = int_0^1 dt (1 - t)(2 - t) J(t),
+ *    B = int_0^1 dt t (1 + t) J(t),
+ *    C = int_0^1 dt t (1 - t) J(t),
+ *
+ *    J(t) = [x log x](m_S^2, m_Z^2, c(t)) / (t (1 - t)),
+ *    c(t) = ((1 - t) m_x^2 + t m_y^2) / (t (1 - t)),
+ *
+ * where [x log x](a, b, c) is the second divided difference of x log x
+ * (= -C0 at zero external momenta).  The functions have dimension
+ * 1/mass^2.  In the contribution to a_l (see templates/amm.cpp.in), A is
+ * multiplied by m_x and B by m_y, so A = 0 is returned for m_x = 0 and
+ * B = 0 for m_y = 0, where the integrals diverge.  Under the exchange
+ * x <-> y, A and B swap and C stays.
+ *
+ * The integrals are calculated by tanh-sinh quadrature, which handles
+ * the integrable logarithmic singularities of J(t) at the end points.
+ *
+ * @param mx2 squared mass m_x^2
+ * @param my2 squared mass m_y^2
+ * @param ms2 squared scalar mass m_S^2
+ * @param mz2 squared Z boson mass m_Z^2
+ *
+ * @return {A, B, C}
+ */
+std::array<double, 3> BarrZeeLoopFFZ(double mx2, double my2, double ms2,
+                                     double mz2)
+{
+   if (mx2 < 0 || my2 < 0 || ms2 < 0 || mz2 < 0) {
+      throw OutOfBoundsError("BarrZeeLoopFFZ: arguments must not be negative.");
+   }
+
+   if (mx2 == 0 && my2 == 0) {
+      return {0, 0, 0};
+   }
+
+   // the divided difference of x log x is homogeneous of degree -1:
+   // scale the nodes to O(1)
+   const double scale = std::max({mx2, my2, ms2, mz2});
+   const double x = mx2 / scale;
+   const double y = my2 / scale;
+   const double a = ms2 / scale;
+   const double b = mz2 / scale;
+
+   // integrand at t, with 1 - t given separately for precision near t = 1
+   const auto integrand = [&](double t, double tm) {
+      const double tt = t * tm;
+      const double c = (tm * x + t * y) / tt;
+      const double j = divided_difference(Log_kernel::x_log_x,
+                                          std::array<double, 3>{a, b, c}) /
+                       tt;
+      return std::array<double, 3>{mx2 == 0 ? 0 : tm * (1 + tm) * j,
+                                   my2 == 0 ? 0 : t * (1 + t) * j, t * tm * j};
+   };
+
+   auto result = integrate_tanh_sinh<3>(integrand, 1e-13);
+
+   for (auto& r : result) {
+      r /= scale;
+   }
+
+   return result;
 }
 
 } // namespace two_loop

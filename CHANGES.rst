@@ -477,6 +477,17 @@ New features
   now agrees with the GM2Calc embedded in FlexibleSUSY to 1e-8 instead
   of 1e-5.
 
+* The 2-loop Barr-Zee contributions to the anomalous magnetic moments of
+  the leptons with a fermion loop, a neutral scalar and a Z boson now
+  include loops of two different fermions with an off-diagonal Z
+  coupling, such as the two charginos, or vector-like leptons that mix
+  with the Standard Model leptons.  Before, only the flavour-diagonal Z
+  couplings of the loop fermions were taken into account.  In the MSSM
+  the new terms change the Barr-Zee contribution to a_mu by about
+  -0.6% (-1.5% at tan(beta) = 40), i.e. a_mu by about 2e-13 to 7e-13
+  at the example points; the effect can be larger in models with
+  strongly mixing charged fermions.
+
 Fixed bugs
 ----------
 

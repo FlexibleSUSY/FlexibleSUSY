@@ -36,12 +36,16 @@
 #include "MSSMCPV_amm.hpp"
 #include "MSSMCPV_input_parameters.hpp"
 #include "MSSMCPV_two_scale_spectrum_generator.hpp"
+#include "cxx_qft/MSSMCPV_context_base.hpp"
 #include "cxx_qft/MSSMCPV_fields.hpp"
+#include "cxx_qft/MSSMCPV_vertices.hpp"
 
 #include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
 #include "spectrum_generator_settings.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <complex>
 #include <numbers>
@@ -146,4 +150,95 @@ BOOST_AUTO_TEST_CASE(test_MSSMCPV_amm_complex_parameters)
    BOOST_CHECK(std::isfinite(amuB));
    BOOST_CHECK(std::abs(amuA) > 1e-12);
    BOOST_CHECK_CLOSE_FRACTION(amuA, amuB, 1e-10);
+}
+
+/**
+ * The Barr-Zee contribution with off-diagonal Z couplings of the
+ * charginos (AMMBarrZeeFermionLoopZ in templates/amm.cpp.in) reads the
+ * couplings Y^{xy} of bar(F_x) F_y S and G^{yx} of bar(F_y) F_x Z from
+ * the vertices Vertex<S, bar<Cha>, Cha>(s, y, x) and
+ * Vertex<VZ, Cha, bar<Cha>>(y, x) (loop fermion F = bar<Cha>).
+ *
+ * For the scalar along the direction of the VEV, whose couplings to the
+ * charginos are the derivative of their mass matrix with respect to v,
+ * Im(Y_R^{xy} G_R^{yx}) m_x and Im(Y_L^{xy} G_L^{yx}) m_x are symmetric
+ * under x <-> y (used in Giudice, Romanino, hep-ph/0510197).  The
+ * symmetry fails if the fermion indices of one vertex are swapped, so
+ * the test checks the index order.  In MSSMCPV the VEV direction is
+ * (v_d phi_d + v_u phi_u)/v, a combination of the mass eigenstates hh.
+ */
+BOOST_AUTO_TEST_CASE(test_MSSMCPV_barr_zee_chargino_index_order)
+{
+   Loop_library::set(0);
+
+   const softsusy::QedQcd qedqcd;
+   Spectrum_generator_settings settings;
+   settings.set(Spectrum_generator_settings::precision, 1e-5);
+   settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+   settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
+
+   auto input = make_input(std::numbers::pi / 3.);
+   input.ReMuInput = 700.;
+   input.ImMuInput = 200.;
+
+   MSSMCPV_spectrum_generator<Two_scale> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.run(qedqcd, input);
+
+   BOOST_REQUIRE(!spectrum_generator.get_problems().have_problem());
+
+   auto model = spectrum_generator.get_model();
+   model.calculate_DRbar_masses();
+
+   using namespace MSSMCPV_cxx_diagrams;
+   using fields::Cha;
+   using fields::hh;
+   using fields::VZ;
+   using ChaBar = fields::bar<Cha>::type;
+
+   const context_base context{model};
+   const auto ZH = model.get_ZH();
+   const double vd = model.get_vd();
+   const double vu = model.get_vu();
+   const double v = std::sqrt(vd * vd + vu * vu);
+
+   // [x][y] = Im(Y^{xy} G^{yx}) m_x, for the right- and left-handed parts,
+   // and with the fermion indices of the scalar vertex swapped
+   std::array<std::array<double, 2>, 2> imR{}, imL{}, imR_swapped{};
+   double max_abs = 0;
+
+   for (int x = 0; x < 2; x++) {
+      for (int y = 0; y < 2; y++) {
+         std::complex<double> YL = 0., YR = 0., YR_swapped = 0.;
+         for (int s = 0; s < 4; s++) {
+            const double c = (vd * ZH(s, 0) + vu * ZH(s, 1)) / v;
+            const auto Y =
+               Vertex<hh, ChaBar, Cha>::evaluate({s, y, x}, context);
+            const auto Ys =
+               Vertex<hh, ChaBar, Cha>::evaluate({s, x, y}, context);
+            YL += c * Y.left();
+            YR += c * Y.right();
+            YR_swapped += c * Ys.right();
+         }
+         const auto G = Vertex<VZ, Cha, ChaBar>::evaluate({y, x}, context);
+         const double mx = context.mass<Cha>({x});
+         imR[x][y] = std::imag(YR * G.right()) * mx;
+         imL[x][y] = std::imag(YL * G.left()) * mx;
+         imR_swapped[x][y] = std::imag(YR_swapped * G.right()) * mx;
+         max_abs =
+            std::max({max_abs, std::abs(imR[x][y]), std::abs(imL[x][y])});
+      }
+   }
+
+   BOOST_TEST_MESSAGE("Im(Y_R G_R) m_x off-diagonal: "
+                      << imR[0][1] << ", " << imR[1][0] << "; swapped indices: "
+                      << imR_swapped[0][1] << ", " << imR_swapped[1][0]);
+
+   // the CP phases make the check non-trivial
+   BOOST_REQUIRE(std::abs(imR[0][1]) > 1e-3 * max_abs);
+   BOOST_CHECK_SMALL(imR[0][1] - imR[1][0], 1e-9 * max_abs);
+   BOOST_CHECK_SMALL(imL[0][1] - imL[1][0], 1e-9 * max_abs);
+   // the wrong index order breaks the symmetry
+   BOOST_CHECK(std::abs(imR_swapped[0][1] - imR_swapped[1][0]) >
+               1e-3 * max_abs);
 }

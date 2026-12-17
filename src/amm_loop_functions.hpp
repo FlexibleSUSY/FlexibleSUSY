@@ -19,6 +19,8 @@
 #ifndef AMM_LOOP_FUNCTIONS_H
 #define AMM_LOOP_FUNCTIONS_H
 
+#include <array>
+
 namespace flexiblesusy {
 namespace amm_loop_functions {
 namespace two_loop {
@@ -35,6 +37,7 @@ double BarrZeeLoopFSZ(double, double);
 double BarrZeeLoopS(double);
 /// Barr-Zee 2-loop function with vector
 double BarrZeeLoopV(double);
+std::array<double, 3> BarrZeeLoopFFZ(double, double, double, double);
 
 } // namespace two_loop
 } // namespace amm_loop_functions
