@@ -88,13 +88,13 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype},
          }
       ]&,
       {
-         prototype <> " {
+         StringReplace[prototype, " = true" -> ""] <> " {
          return forge_conversion<
             fields::@L@, fields::@U@, fields::@D@, fields::@Ph@,
             @photon_penguin@,
             npointfunctions::@classU@,
             npointfunctions::@classD@
-         >(in, out, n, model, parameters, qedqcd);\n}",
+         >(in, out, n, model, parameters, qedqcd, run_to_msusy);\n}",
          npfDefinition
       }
    ];

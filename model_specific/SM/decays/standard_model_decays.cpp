@@ -71,10 +71,14 @@ void CLASSNAME::clear()
 {
    clear_problems();
    decay_table.clear();
+   qedqcd_at_scale.clear();
 }
 
 void CLASSNAME::calculate_decays()
 {
+   // the QedQcd input may have changed since the last calculation
+   qedqcd_at_scale.clear();
+
 try {
 #ifdef ENABLE_THREADS
    Thread_pool tp(std::min(std::thread::hardware_concurrency(), 1u));

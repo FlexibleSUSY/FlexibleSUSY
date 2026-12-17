@@ -339,16 +339,31 @@ FillInterfaceData[obs_List] :=
            filled
           ];
 
-(* runs the model once to the scale of the a_l calculation (the mass of
-   the lightest charged BSM particle), shared by all a_l and their
-   uncertainties *)
+(* runs the model once to the mass of the lightest charged BSM particle,
+   the scale of the a_l and of the LFV observables, and shares it among
+   them *)
 RunToAMMScale[obs_List] :=
-    If[MemberQ[obs, FlexibleSUSYObservable`AMM[_] | FlexibleSUSYObservable`AMMUncertainty[_]],
-       "// model at the scale of the a_l calculation, shared by all a_l\n" <>
-       FlexibleSUSY`FSModelName <> "_mass_eigenstates amm_model(MODEL);\n" <>
-       "const bool amm_model_is_valid = " <> FlexibleSUSY`FSModelName <> "_amm::run_to_amm_scale(amm_model);\n",
-       ""
-      ];
+    Module[{amm, lfv, model = FlexibleSUSY`FSModelName <> "_mass_eigenstates", code = ""},
+           amm = MemberQ[obs, FlexibleSUSYObservable`AMM[_] | FlexibleSUSYObservable`AMMUncertainty[_]];
+           lfv = MemberQ[obs, FlexibleSUSYObservable`BrLToLGamma[__] |
+                              FlexibleSUSYObservable`BrLTo3L[__] |
+                              FlexibleSUSYObservable`LToLConversion[__]];
+           If[amm || lfv,
+              code = "// model at the mass of the lightest charged BSM particle, shared by\n" <>
+                     "// the a_l and the LFV observables\n" <>
+                     model <> " amm_model(MODEL);\n" <>
+                     "const bool amm_model_is_valid = " <> FlexibleSUSY`FSModelName <>
+                     "_amm::run_to_amm_scale(amm_model);\n";
+             ];
+           If[lfv,
+              code = code <>
+                     "// LFV observables: the same model (if its running failed, they run\n" <>
+                     "// the model themselves)\n" <>
+                     "const " <> model <> "& lfv_model = amm_model_is_valid ? amm_model : MODEL;\n" <>
+                     "const bool lfv_run_to_msusy = !amm_model_is_valid;\n";
+             ];
+           code
+          ];
 
 CalculateObservables[something_, structName_String] :=
     Module[{observables},

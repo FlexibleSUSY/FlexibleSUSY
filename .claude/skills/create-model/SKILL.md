@@ -39,6 +39,7 @@ Create `sarah/<SARAHModel>/` with the three files. The model name must not clash
 - `<SARAHModel>.m`: gauge groups, `FermionFields`/`ScalarFields` (non-SUSY) or `SuperFields` (SUSY), `RealScalars`, the Lagrangian (`LagNoHC`, `LagHC`) or `SuperPotential`, `NameOfStates = {GaugeES, EWSB}`, `DEFINITION[EWSB][GaugeSector]`, `[VEVs]`, `[MatterSector]`, `[DiracSpinors]`, and `Global` for discrete and global symmetries.
 - `parameters.m`: a description for each new parameter, `LesHouches` block names, `Real -> True` where appropriate, and `DependenceSPheno`/`DependenceNum` for derived quantities. A derived mixing angle needs a **signed** expression (see `CLAUDE.md`, "Mixing angles derived from mixing matrices lose their sign").
 - `particles.m`: a description and `PDG` codes for each new mass eigenstate. Physical fields need **unique** PDG codes; Goldstone bosons and ghosts get 0. Use the codes of the closest existing model where the particles are the same.
+- `particles.m`: give charged mass eigenstates `ElectricCharge -> q` in `ParticleDefinitions[EWSB]` when SARAH can't be trusted to guess it, at least for the charged Goldstone of a doublet with Y = 1/2 (`Hp`, as in SARAH's `Models/SM/particles.m`): without it SARAH assigns -1, and the charges decide which vertices count as charge violating and which unitarity channels exist. The code generation warns when a Goldstone's charge differs from its vector boson's (`TreeMasses`CheckGoldstoneCharges`).
 
 Conventions to keep, so that FlexibleSUSY recognizes the SM parts:
 
@@ -132,6 +133,7 @@ Report what was checked and what wasn't:
 ## Pitfalls
 
 - **Patterns in SARAH:** `conj[_]` and `bar[_]` evaluate inside patterns. Use `HoldPattern` in any Mathematica you write against SARAH's output.
+- **Field names:** prefer not to name a SARAH field `S`, `F`, `V`, `U` or `T`: these are also SARAH's symbols for the FeynArts field classes. A real field with such a name used to break the FeynArts model file of the NPointFunctions observables (`BrLTo3L`, `LToLConversion`); FlexibleSUSY now handles that case, but other clashes aren't excluded.
 - **Global symmetries:** a symmetry that some term breaks counts as broken. FlexibleSUSY then generates decays it would forbid, which cost time but give zero widths.
 - **Models sharing a SARAH model** must not be generated in parallel: they share SARAH's cache in `Output/<SARAHModel>/`.
 - **Generated code:** never edit the files in `models/<Model>/` to fix the model. Change the SARAH or model file and regenerate.

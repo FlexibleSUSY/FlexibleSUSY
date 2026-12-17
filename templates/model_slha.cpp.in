@@ -18,10 +18,13 @@
 
 #include "@ModelName@_model_slha.hpp"
 #include "ckm.hpp"
+#include "eigen_utils.hpp"
 #include "linalg2.hpp"
 #include "mixings.hpp"
 #include "pmns.hpp"
 #include "wrappers.hpp"
+
+#include <type_traits>
 
 #define LOCALPHYSICAL(p) physical.p
 #define MODELPARAMETER(p) this->p
@@ -70,6 +73,8 @@ void @ModelName@_slha::convert_to_slha()
 
    if (convert_masses_to_slha)
       physical_slha.convert_to_slha();
+
+   physical_slha.fix_mixing_phases_for_slha();
 
    calculate_fermion_mixings_slha();
    convert_trilinear_couplings_to_slha();

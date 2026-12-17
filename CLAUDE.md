@@ -35,7 +35,7 @@ these topics from elsewhere:
 | `test/` | Tests: Boost.Test `.cpp`, Mathematica `.m`, shell `.sh`; registered in `test/module.mk` |
 | `test/model_files/<M>/` | Model files used only by tests (e.g. `CMSSMMassWInput`, `CMSSMLowPrecision`); `createmodel --name=<M>` finds them too. CI builds only the models listed in `.github/workflows/tests.yml`, so tests of other models can rot unnoticed |
 | `utils/` | Reusable scripts for developers and users (SLHA processing, scans, static analysis, ...); new reusable scripts go here |
-| `utils/loop_decays/` | FeynArts/FormCalc scripts that produced the generic 1-loop decay diagrams (`make` regenerates `meta/generic_loop_decay_diagram_classes.m` and `src/decays/one_loop_decay_diagrams.*`; it needs FormCalc <= 9.6, because it relies on FormCalc's internal representation of the amplitudes, which changed after 9.6) |
+| `utils/loop_decays/` | FeynArts/FormCalc scripts that produced the generic 1-loop decay diagrams (`make` regenerates `meta/generic_loop_decay_diagram_classes.m` and `src/decays/one_loop_decay_diagrams.*`; tested with FormCalc 9.5, 9.6 and 9.10; 9.10 gives equivalent but differently written expressions, so check a regeneration numerically by calling every `calculate_diagram_*` of the old and the new file with the same inputs) |
 | `doc/` | Documentation (see "Further documentation" below) |
 
 **Never edit the generated C++ files in `models/<M>/` to fix a bug.** They are
@@ -57,6 +57,13 @@ make -j4                               # runs the meta code, then compiles
   Because of this, a generated file that you patched by hand for an experiment is
   overwritten by the next `make` after any change to `meta/` or `templates/` (even a
   comment). Let the code generation run first, then patch.
+- **Compiling without regenerating after a meta change:** when a change of `meta/` or `templates/`
+  doesn't concern a model (or its regeneration can wait), `make ENABLE_META=no ...` compiles the
+  existing generated code for that one call, as `--disable-meta` would, without reconfiguring (the
+  progress counter in `config/Makefile.in` runs make this way too). It also leaves out the
+  Mathematica tests and the Mathematica-generated test sources. To skip one model permanently,
+  `touch models/<M>/00_DELETE_ME_TO_RERUN_METACODE`; the generated sources depend on the stamp
+  order-only, so nothing is recompiled. Either way the model's code doesn't contain the change.
 - **Run times:** code generation takes minutes per model, and longer for large models.
   The slowest steps are usually the vertices, decays, `BrLTo3L` and unitarity.
 - **`make -n` isn't a safe dry run:** it can still trigger the meta code, because the
@@ -131,9 +138,10 @@ make -j4                               # runs the meta code, then compiles
   `--with-install-dir=<dir>`, `make install-src` exports a standalone package without the
   meta code. It only exports files listed in the `module.mk` files (headers and `.inc`
   files too), so list new files there. Files in subdirectories are installed with
-  `$(INSTALL_FILES)` (`config/install_files.sh`), which keeps their relative paths. CI runs
-  `install-src` without an install directory, where it does nothing, so test an export
-  by configuring and building it.
+  `$(INSTALL_FILES)` (`config/install_files.sh`), which keeps their relative paths. Test an
+  export by configuring and building it (the CI step "Testing install-src" does this for SM,
+  but only in the `with-meta` jobs). The exported `configure` has no meta code and rejects
+  `--disable-meta`.
 - **Faster development builds:** `--enable-shared-libs` with
   `--with-cxxflags="-std=c++20 -O0 ..."` shortens compile times. `make CXX="ccache clang++"`
   avoids recompiling unchanged files after the meta code rewrites them. With shared
@@ -179,7 +187,7 @@ versions:
   `boost::core::demangle`, Boost.Preprocessor in `src/loop_libraries/` (could become variadic
   templates, but that's a refactor), Boost.Test, `boost::mpl::list` in `test_linalg2.cpp` (Boost.Test
   type lists need MPL before Boost 1.67), `zeta`/constants/`lexical_cast` in `test_wrappers.cpp`
-  (independent references and a benchmark, on purpose), Boost.Thread only in the unused lattice solver.
+  (independent references and a benchmark, on purpose).
 
 **Raising the requirements:** when a change (e.g. replacing Boost by a std feature) needs
 a newer compiler or standard library, update both places that state the requirement in
@@ -210,14 +218,20 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   2 LoopTools, 3 fflite). The environment variable `FLEXIBLESUSY_LOOP_LIBRARY` is only
   read when this entry is -1, which is the default when it's missing
   (`src/loop_libraries/loop_library.cpp`). An explicit `31 0`, as in the generated
-  inputs, wins over the environment variable. `Loop_library::set()` takes effect only once
-  per process (later calls are ignored), so one program can't compare two libraries.
+  inputs, wins over the environment variable. `Loop_library::set(n)` switches the library
+  for all later calculations of the process (each library object is created once and kept, so
+  references from `Loop_library::get()` stay valid); `set(-1)` without the environment variable
+  keeps the current one. Switch between calculations, not during one: threads of a running
+  calculation would continue with the new library.
   The spectrum (self-energies, tadpoles, `weinberg_angle`) uses the same library as the
   observables and decays, so a library-level change (e.g. of the UV constant Delta)
   also moves the DR-bar/pole-mass point.
-- **Observables that re-solve the model:** `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
-  run a copy of the model to M_SUSY and call `solve_ewsb()` with the model's EWSB loop
-  order, so they depend on loop tadpoles, not only on their own amplitudes.
+- **Scale of a_l and the LFV observables:** `AMM`, `BrLToLGamma`, `BrLTo3L` and `LToLConversion`
+  are calculated at the mass of the lightest charged BSM particle (`AMM`AMMGetMLCP`), with one run
+  model shared by all of them (`<M>_amm::run_to_amm_scale()`, `RunToAMMScale` in `meta/Observables.m`):
+  RG running, then tree-level DR-bar masses. They don't re-solve the EWSB there: tree-level masses
+  must come from the DR-bar parameters, not from a solution with loop tadpoles (bug fixed 2026-12;
+  before, the LFV observables did, which shifted mu in the MSSM).
 - **Loop-induced decays are only calculated with Collier or LoopTools.** With softsusy or fflite
   (or without Collier/LoopTools configured) the other decays are calculated, the loop-induced
   channels are skipped (a warning in DCINFO; generated code: `loop_library_for_loop_decays()` around
@@ -233,6 +247,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   | 7 | HiggsTools |
   | 8 | Lilith |
   | 9 | pole Higgs mixings (default 1) |
+  | 10 | threads for the three-body decays (default 0 = automatic) |
 
 ## Tests
 
@@ -273,13 +288,19 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   | two Higgs doublets | `THDMII` (`GrimusNeufeld`: 2HDM + Majorana neutrino) |
   | leptoquarks, SU(2) triplet | `S3` (SM + triplet scalar leptoquark), `ScalarLeptoquarks` |
   | SUSY with quark and lepton flavour violation (full 3x3 matrices) | `MSSM` |
-  | flavour-diagonal SUSY (NoFV) | `MSSMNoFV`, `CMSSMNoFV` |
+  | flavour-diagonal SUSY (NoFV) | `MSSMNoFV`, `CMSSMNoFV` (no decays) |
   | complex parameters, CP violation | `MSSMCPV`, `NMSSMCPV` (+ singlet) |
   | extra U(1), Z' | `UMSSM` |
   | CKM basis | `CMSSMCKM` |
   | extended gauge group (left-right) | `LRLR` |
   | Dirac gauginos, R-symmetry, NPointFunctions observables | `MRSSM2` (slowest to generate) |
   | solvers: semi-analytic, EFT Higgs, Himalaya | `CMSSMSemiAnalytic`, `MSSMNoFVEFTHiggs`, `NUHMSSMNoFVHimalaya` |
+  | several charged Higgs bosons, SU(2) triplet VEV | `TMSSM` (3 H^±), `MRSSM2` |
+
+  Check that a test model computes what the change touches: the NoFV models, `cCMSSM`, `CSE6SSM`,
+  `BLSMlightZp` and `GrimusNeufeld` set `FSCalculateDecays = False` in their model file, so changes of
+  the decays, or of what is computed from them (effective Higgs couplings, HiggsTools, Lilith), can't be
+  tested there (`grep -L 'FSCalculateDecays *= *False' model_files/*/FlexibleSUSY.m.in` lists the others).
 
   When a change touches only one part (e.g. an observable), switch off the parts it can't
   affect in the test models before generating code: append `FSCalculateDecays = False;` and
@@ -334,7 +355,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   `<base>` (default: the merge base with `origin/development`, uncommitted changes included). It needs a
   configured checkout for the include paths. Run it before committing C++ changes.
 - **Wolfram Language changes:** after changing `meta/*.m` or `test/*.m`, run `utils/wl-check.sh`
-  before generating code or committing (details in `meta/CLAUDE.md`).
+  and `utils/wl-leaks.sh` before generating code or committing (details in `meta/CLAUDE.md`).
 
 ## Pitfalls
 

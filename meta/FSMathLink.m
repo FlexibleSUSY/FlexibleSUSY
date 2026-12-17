@@ -263,7 +263,8 @@ CreateSpectrumDecaysGetterInterface[modelName_] :=
 
 CreateSpectrumDecaysGetter[modelName_] :=
     "virtual const " <> modelName <> "_decays& " <> CreateSpectrumDecaysGetterName[] <>
-    "() const override { return decays; }\n";
+    "() const override { return decays; }\n" <>
+    "virtual const std::optional<FlexibleDecay_settings>& get_decays_settings() const override { return decays_settings; }\n";
 
 CreateSpectrumDecaysCalculationName[] := "calculate_model_decays";
 
@@ -280,8 +281,17 @@ CreateSpectrumDecaysCalculation[modelName_] :=
            prototype = "virtual void " <> CreateSpectrumDecaysCalculationName[] <>
                        "(const softsusy::QedQcd&, const Physical_input&, const FlexibleDecay_settings&) override;";
            args = "const softsusy::QedQcd& qedqcd, const Physical_input& physical_input, const FlexibleDecay_settings& flexibledecay_settings";
-           body = "decays = " <> modelName <> "_decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);\n" <>
-                  "decays.calculate_decays();\n";
+           body = "// the normalized effective couplings and the HiggsTools and Lilith\n" <>
+                  "// results of earlier decays are outdated\n" <>
+                  "normalized_higgs_effc = EffectiveCoupling_list{};\n" <>
+                  "normalized_higgs_effc_calculated = false;\n" <>
+                  "higgssignals.reset();\n" <>
+                  "higgsbounds.clear();\n" <>
+                  "lilith.reset();\n" <>
+                  "decays_settings.reset();\n" <>
+                  "decays = " <> modelName <> "_decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);\n" <>
+                  "decays.calculate_decays();\n" <>
+                  "decays_settings = flexibledecay_settings;\n";
            function = "template <typename Solver_type>\n" <>
                       "void " <> modelName <> "_spectrum_impl<Solver_type>::" <>
                       CreateSpectrumDecaysCalculationName[] <> "(\n" <>
@@ -295,7 +305,18 @@ CreateSpectrumDecaysEffCCalculation[modelName_] :=
     Module[{prototype = "", args = "", body = "", function = ""},
            prototype = "virtual void calculate_normalized_effc(const Physical_input&, const softsusy::QedQcd&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) override;";
            args = "const Physical_input& physical_input, const softsusy::QedQcd& qedqcd, const Spectrum_generator_settings& settings, const FlexibleDecay_settings& flexibledecay_settings";
-           body = "normalized_higgs_effc = get_normalized_effective_couplings(decays.get_neutral_higgs_effc(), physical_input, qedqcd, settings, flexibledecay_settings);\n" <>
+           body = "if (!decays_settings) {\n" <>
+                  TextFormatting`IndentText["throw SetupError(\"The normalized effective Higgs couplings need the decays: call FS" <> modelName <> "CalculateDecays first\");\n"] <>
+                  "}\n" <>
+                  "// the decays collect the effective couplings only if one of these is set\n" <>
+                  "if (decays_settings->get(FlexibleDecay_settings::calculate_normalized_effc) == 0. &&\n" <>
+                  "    decays_settings->get(FlexibleDecay_settings::call_higgstools) == 0. &&\n" <>
+                  "    decays_settings->get(FlexibleDecay_settings::call_lilith) == 0.) {\n" <>
+                  TextFormatting`IndentText["throw SetupError(\"The decays were calculated without effective couplings: \"\n" <>
+                     "\"set fdSettings -> {calcNormalizedEffC -> 1} and call FS" <> modelName <> "CalculateDecays again\");\n"] <>
+                  "}\n" <>
+                  "normalized_higgs_effc = get_normalized_effective_couplings(decays.get_neutral_higgs_effc(), physical_input, qedqcd, settings, flexibledecay_settings);\n" <>
+                  "normalized_higgs_effc_calculated = true;\n" <>
                   "// HiggsTools and Lilith results of the previous couplings are outdated\n" <>
                   "higgssignals.reset();\n" <>
                   "higgsbounds.clear();\n" <>
@@ -322,9 +343,10 @@ CreateModelDecaysCalculation[modelName_] :=
            {prototype, function}
           ];
 
+(* Model_data::calculate_normalized_effc() of a model with decays; it is
+   declared in the template for all models *)
 CreateModelDecaysEffCCalculation[modelName_] :=
-    Module[{prototype = "", body = "", function = ""},
-           prototype = "void calculate_normalized_effc();";
+    Module[{body = "", function = ""},
            body = "check_spectrum_pointer();\n" <>
                   "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {\n" <>
                      TextFormatting`IndentText[
@@ -339,7 +361,7 @@ CreateModelDecaysEffCCalculation[modelName_] :=
            function = "\n" <> CreateSeparatorLine[] <> "\n\n" <>
                       "void Model_data::calculate_normalized_effc()\n{\n" <>
                       TextFormatting`IndentText[body] <> "}\n";
-           {prototype, function}
+           function
           ];
 
 FillDecaysSLHAData[] :=
@@ -361,19 +383,13 @@ FillDecaysSLHAData[] :=
        "}\n" <>
        "// results of FS<M>CallHiggsTools and FS<M>CallLilith, if called\n" <>
        "if (higgssignals.has_value()) {\n" <>
-          TextFormatting`IndentText[
-             "const SignalResult& hs = higgssignals.value();\n" <>
-             "slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", hs.ndof, hs.chi2BSM, hs.chi2SM, hs.mhRef, hs.pval1d, hs.pval2d);\n"
-          ] <>
+          TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", higgssignals.value());\n"] <>
        "}\n" <>
        "if (!higgsbounds.empty()) {\n" <>
           TextFormatting`IndentText["slha_io.set_higgsbounds(higgsbounds);\n"] <>
        "}\n" <>
        "if (lilith.has_value()) {\n" <>
-          TextFormatting`IndentText[
-             "const SignalResult& ll = lilith.value();\n" <>
-             "slha_io.set_hs_or_lilith(\"LILITH\", ll.ndof, ll.chi2BSM, ll.chi2SM, ll.mhRef, ll.pval1d, ll.pval2d);\n"
-          ] <>
+          TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"LILITH\", lilith.value());\n"] <>
        "}\n"
     ] <>
     "}";

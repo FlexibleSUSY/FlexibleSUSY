@@ -197,7 +197,14 @@ public:
 @getDecaysVirtualFunc@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
-   virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<std::tuple<int, double, double, std::string>>&) = 0;
+   /// whether the normalized effective couplings were calculated after the last decays
+   virtual bool is_normalized_higgs_effc_calculated() const = 0;
+   /// FlexibleDecay settings of the decays of the current spectrum, if calculated
+   virtual const std::optional<FlexibleDecay_settings>& get_decays_settings() const {
+      static const std::optional<FlexibleDecay_settings> none{};
+      return none;
+   }
+   virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<HiggsBoundsLimit>&) = 0;
    virtual void set_lilith_results(const std::optional<SignalResult>&) = 0;
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
@@ -227,7 +234,8 @@ public:
 @getSpectrumDecays@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
-   virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) override { higgssignals = hs; higgsbounds = hb; }
+   virtual bool is_normalized_higgs_effc_calculated() const override { return normalized_higgs_effc_calculated; }
+   virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) override { higgssignals = hs; higgsbounds = hb; }
    virtual void set_lilith_results(const std::optional<SignalResult>& ll) override { lilith = ll; }
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
@@ -247,10 +255,11 @@ private:
    @ModelName@_observables observables{};    ///< observables
    std::optional<UnitarityInfiniteS> unitarityData {}; ///< unitarity constraints, if calculated
    EffectiveCoupling_list normalized_higgs_effc {};
+   bool normalized_higgs_effc_calculated {false}; ///< after the last decays
    // results of FS@ModelName@CallHiggsTools and FS@ModelName@CallLilith,
    // written by FS@ModelName@ToSLHA
    std::optional<SignalResult> higgssignals {};
-   std::vector<std::tuple<int, double, double, std::string>> higgsbounds {};
+   std::vector<HiggsBoundsLimit> higgsbounds {};
    std::optional<SignalResult> lilith {};
 @decaysData@
 };
@@ -279,7 +288,9 @@ public:
       check_spectrum_pointer();
       return spectrum->get_normalized_higgs_effc();
    }
-   void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) {
+   const EffectiveCoupling_list& get_normalized_higgs_effc_for_constraints(
+      FlexibleDecay_settings::Settings, const std::string&);
+   void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) {
       check_spectrum_pointer();
       spectrum->set_higgstools_results(hs, hb);
    }
@@ -299,14 +310,14 @@ public:
    void put_problems(MLINK link) const;
    void put_warnings(MLINK link) const;
    void put_model_spectra(MLINK link) const;
-   void put_higgstools_results(MLINK, std::optional<SignalResult> const&, std::vector<std::tuple<int, double, double, std::string>> const&) const;
+   void put_higgstools_results(MLINK, std::optional<SignalResult> const&, std::vector<HiggsBoundsLimit> const&) const;
    void put_lilith_results(MLINK, std::optional<SignalResult> const&) const;
    void put_unitarity(MLINK link) const;
    void calculate_spectrum();
    void check_spectrum(MLINK link) const;
    void calculate_model_observables();
 @calculateModelDecaysPrototype@
-@calculateModelDecaysEffCPrototype@
+   void calculate_normalized_effc();
    void calculate_unitarity();
    double get_model_scale() const {
       check_spectrum_pointer();
@@ -560,6 +571,7 @@ void Model_data::put_fd_settings(MLINK link) const
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_higgstools)), "callHiggsTools");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_lilith)), "callLilith");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::use_pole_higgs_mixings)), "usePoleHiggsMixings");
+   MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::three_body_threads)), "threeBodyThreads");
 
    MLEndPacket(link);
 }
@@ -899,7 +911,7 @@ void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> cons
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    if (ll.has_value()) {
-      SignalResult ll_ = ll.value();
+      const SignalResult& ll_ = ll.value();
       MLPutFunction(link, "List", 5);
       MLPutRuleTo(link, static_cast<int>(ll_.ndof), "ndof");
       MLPutRuleTo(link, ll_.chi2BSM, "chi2");
@@ -915,13 +927,13 @@ void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> cons
 #endif
 
 #ifdef ENABLE_HIGGSTOOLS
-void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> const& hs, std::vector<std::tuple<int, double, double, std::string>> const& hb) const
+void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> const& hs, std::vector<HiggsBoundsLimit> const& hb) const
 {
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    MLPutFunction(link, "List", 2);
    if (hs.has_value()) {
-      SignalResult hs_ = hs.value();
+      const SignalResult& hs_ = hs.value();
       MLPutFunction(link, "List", 5);
       MLPutRuleTo(link, static_cast<int>(hs_.ndof), "ndof");
       MLPutRuleTo(link, hs_.chi2BSM, "chi2");
@@ -935,12 +947,12 @@ void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> 
    MLPutFunction(link, "List", hb.size());
    for (const auto& el : hb) {
       MLPutFunction(link, "List", 4);
-      MLPutRuleTo(link, std::get<0>(el), "pdgid");
-      MLPutRuleTo(link, std::get<1>(el), "obsRatio");
-      MLPutRuleTo(link, std::get<2>(el), "expRatio");
+      MLPutRuleTo(link, el.pdgid, "pdgid");
+      MLPutRuleTo(link, el.obsRatio, "obsRatio");
+      MLPutRuleTo(link, el.expRatio, "expRatio");
       MLPutFunction(link, "Rule", 2);
       MLPutString(link, "bestAnalysis");
-      MLPutString(link, std::get<3>(el).c_str());
+      MLPutString(link, el.analysis.c_str());
    }
    MLEndPacket(link);
 }
@@ -1011,6 +1023,40 @@ void Model_data::calculate_model_observables()
 }
 @calculateModelDecaysFunction@
 @calculateModelDecaysEffCFunction@
+/******************************************************************/
+
+/**
+ * Returns the normalized effective Higgs couplings for HiggsTools or
+ * Lilith.  The decays must have been calculated with the FlexibleDecay
+ * setting \a tool (call_higgstools or call_lilith, named \a option in
+ * fdSettings), with which they collect the effective couplings and the
+ * invisible widths.  If FS@ModelName@CalculateNormalizedEffectiveCouplings
+ * wasn't called after the last FS@ModelName@CalculateDecays, the couplings
+ * are calculated here.  Without these checks, HiggsTools and Lilith would
+ * get no Higgs bosons.
+ */
+const EffectiveCoupling_list& Model_data::get_normalized_higgs_effc_for_constraints(
+   FlexibleDecay_settings::Settings tool, const std::string& option)
+{
+   check_spectrum_pointer();
+   const auto& decays_settings = spectrum->get_decays_settings();
+   if (!decays_settings) {
+      throw SetupError("This needs the decays: set fdSettings -> {" + option +
+                       " -> 1} and call FS@ModelName@CalculateDecays first");
+   }
+   if (decays_settings->get(tool) == 0.) {
+      throw SetupError("The decays were calculated with fdSettings -> {" + option +
+                       " -> 0}: set it to 1 and call FS@ModelName@CalculateDecays again");
+   }
+   if (!spectrum->is_normalized_higgs_effc_calculated()) {
+      calculate_normalized_effc();
+   }
+   if (!spectrum->is_normalized_higgs_effc_calculated()) {
+      throw SetupError("The normalized effective Higgs couplings need the loop-induced decays, "
+                       "which need COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2)");
+   }
+   return spectrum->get_normalized_higgs_effc();
+}
 /******************************************************************/
 
 void Model_data::calculate_unitarity()
@@ -1499,7 +1545,7 @@ DLLEXPORT int FS@ModelName@CallLilith(
    return with_error_handling(link, "FS@ModelName@CallLilith", [&] {
       auto& data = find_data(hid);
       std::optional<flexiblesusy::SignalResult> ll =
-         call_lilith(data.get_normalized_higgs_effc(), data.get_physical_input(), llDbFile);
+         call_lilith(data.get_normalized_higgs_effc_for_constraints(flexiblesusy::FlexibleDecay_settings::call_lilith, "callLilith"), data.get_physical_input(), llDbFile);
       data.set_lilith_results(ll);
       data.put_lilith_results(link, ll);
    });
@@ -1560,7 +1606,7 @@ DLLEXPORT int FS@ModelName@CallHiggsTools(
    return with_error_handling(link, "FS@ModelName@CallHiggsTools", [&] {
       auto& data = find_data(hid);
       auto [hs, higgsbounds_v] =
-         call_higgstools(data.get_normalized_higgs_effc(), data.get_physical_input(), hbDatabasePath, hsDatabasePath);
+         call_higgstools(data.get_normalized_higgs_effc_for_constraints(flexiblesusy::FlexibleDecay_settings::call_higgstools, "callHiggsTools"), data.get_physical_input(), hbDatabasePath, hsDatabasePath);
       data.set_higgstools_results(hs, higgsbounds_v);
       data.put_higgstools_results(link, hs, higgsbounds_v);
    });

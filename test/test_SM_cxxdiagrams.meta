@@ -182,9 +182,8 @@ cxxNonzeroVertexPairs = "type_list<\n" <> TextFormatting`IndentText[
 		}],
 	",\n"]]] <> "\n>";
 
-cxxDiagramsDir = FileNameJoin[{SARAH`$sarahCurrentOutputMainDir,
-	ToString[FlexibleSUSY`FSEigenstates], "CXXDiagrams"}];
-createdVerticesFile = FileNameJoin[{cxxDiagramsDir, "CreatedVertices.m"}];
+createdVerticesFile = FileNameJoin[{Directory[], "models", "SM", "cxx_qft",
+	"SM_created_vertices.m"}];
 
 createdVertices = If[FileExistsQ[createdVerticesFile] === True,
 	Get[createdVerticesFile], {}];

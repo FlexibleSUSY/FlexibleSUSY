@@ -59,7 +59,7 @@ createBrLToLGamma[inFermion_ -> {outFermion_, spectator_}] :=
                "int generationIndex2, \n",
                ""
             ] <>
-            "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Physical_input& physical_input);";
+            "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Physical_input& physical_input, bool run_to_msusy = true);";
 
       definition =
             (* calculate observable using form factors *)
@@ -67,22 +67,25 @@ createBrLToLGamma[inFermion_ -> {outFermion_, spectator_}] :=
                IndentText[
                   If[TreeMasses`GetDimension[inFermion] =!= 1, "int generationIndex1, ", ""] <>
                   If[TreeMasses`GetDimension[outFermion] =!= 1, "int generationIndex2, ", ""] <> "\n" <>
-                  "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Physical_input& physical_input) {\n\n"
+                  "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Physical_input& physical_input, bool run_to_msusy) {\n\n"
                ] <>
                (* write routine for mu to e gamma *)
                IndentText[
                   FlexibleSUSY`FSModelName<>"_mass_eigenstates model(model_);\n"<>
+                  "if (run_to_msusy) {\n"<>
+                  IndentText[
                   "try {\n"<>
                   IndentText[
                      "run_to_MSUSY(model);\n"<>
-                     "model.get_physical().clear();\n"<>
-                     "model.solve_ewsb();\n"
+                     "model.get_physical().clear();\n"
                   ]<>
                   "} catch (const Error& e) {\n"<>
                   IndentText[
                      "ERROR(\""<>FlexibleSUSY`FSModelName<>
                         "_l_to_lgamma:\" << e.what_detailed());\n"<>
                      "return std::numeric_limits<double>::quiet_NaN();\n"
+                  ]<>
+                  "}\n"
                   ]<>
                   "}\n"<>
                   "context_base context {model};\n" <>
@@ -129,8 +132,13 @@ createBrLToLGamma[inFermion_ -> {outFermion_, spectator_}] :=
                   ] <>
                   "}\n" <>
                   "\n" <>
+                  (* same leading logarithm as in the 2-loop QED correction to a_l, see calculate_qed_1l_log in amm.cpp.in *)
+                  "// leading-logarithmic QED correction to the dipole operator between the mass of the\n" <>
+                  "// lightest charged BSM particle and the decaying lepton, 1 - 4 alpha/pi log(M/m_l)\n" <>
+                  "const double alpha_em = Sqr(unit_charge(context))/(4*Pi);\n" <>
+                  "const double qed_log_factor = 1 + alpha_em/(4*Pi) * 16 * FiniteLog(leptonInMassOS/Abs(get_MSUSY(model)));\n\n" <>
                   "// eq. 51 of arXiv:hep-ph/9510309 (note that we include 'e' in the definition of form_factor)\n" <>
-                  "const double partial_width = pow(leptonInMassOS,5)/(16.0*Pi) * (std::norm(form_factors[2]) + std::norm(form_factors[3]));\n" <>
+                  "const double partial_width = pow(leptonInMassOS,5)/(16.0*Pi) * Sqr(qed_log_factor) * (std::norm(form_factors[2]) + std::norm(form_factors[3]));\n" <>
 
                   "const double total_width = lepton_total_decay_width<" <>
                      CXXNameOfField[inFermion] <> ", " <> CXXNameOfField[outFermion] <>

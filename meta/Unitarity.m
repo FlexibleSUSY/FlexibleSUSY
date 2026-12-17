@@ -66,7 +66,7 @@ SecondIndexStart[{_, _}, _String] := "0";
    311 non-zero elements and made the code generation run out of memory;
    Simplify needs 0.4 GB, is 12x faster and gives 14% longer C++ code.
    The elements of a0Input are already simplified (InfiniteSLimit[]). *)
-InfiniteS[a0Input_, generationSizes_, FSScatteringPairs_] := Module[{params = Parameters`FindAllParametersClassified[a0Input], paramsCPP, mixingCPP, a0, decrementIndices, inputPars},
+InfiniteS[a0Input_, generationSizes_, FSScatteringPairs_] := Module[{params = Parameters`FindAllParametersClassified[a0Input], paramsCPP, mixingCPP, a0, decrementIndices, inputPars, resultInfinite, i, j},
    (* CPP definitions of parameters present in the expression *)
    paramsCPP =
       StringJoin[

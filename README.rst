@@ -619,6 +619,25 @@ Warning: Please make sure all C++ source files of your model are
 available in the model directory ``models/<model>/``.  Otherwise the
 compilation will fail.
 
+The C++ code of a model is regenerated whenever a file in ``meta/`` or
+``templates/`` is newer than the model's code, even after a change that
+doesn't concern the model.  To compile the existing code once, without
+reconfiguring, pass ``ENABLE_META=no`` to make:
+
+.. code-block:: shell
+
+    make ENABLE_META=no
+
+To skip the regeneration of a single model until the next change, mark
+its code as up to date:
+
+.. code-block:: shell
+
+    touch models/<model>/00_DELETE_ME_TO_RERUN_METACODE
+
+In both cases the compiled code doesn't contain the changes of
+``meta/`` and ``templates/``.
+
 
 Exporting the generated source code
 -----------------------------------
@@ -929,6 +948,45 @@ At runtime user can provide the Lilith database `.list` file
     models/<model>/run_<model>.x --lilith-db=/path/to/Lilith/database/file
 
 If not provided, the default file will be used.
+
+Lilith is called with ``FlexibleDecay[8] = 1`` and needs the
+loop-induced Higgs decays, i.e. the loop library Collier or LoopTools.
+FlexibleSUSY passes every neutral Higgs boson with a pole mass between
+123 and 128 GeV and a non-zero width, with its effective couplings
+(block ``EFFHIGGSCOUPLINGS``).  The precision in which Lilith treats a
+state depends on its CP property, which is fixed by the model, not by
+the parameter point:
+
+* **CP-even states** are passed in the precision ``BEST-QCD``: Lilith
+  uses its higher-order QCD predictions for production and decay, and
+  only the real parts of the couplings to fermions [1502.04138]_.
+* **CP-odd states**, and **all neutral Higgs bosons of CP-violating
+  models** (where the CP-even and CP-odd fields mix, e.g. MSSMCPV,
+  NMSSMCPV), are passed in the precision ``LO``, where Lilith uses the
+  real and imaginary parts of the couplings to fermions.  This holds
+  even at a point where the CP violation is negligible.
+
+Both precisions give the same likelihood for SM couplings, but they
+differ when the couplings deviate from the SM, e.g. by about 1 in
+:math:`\chi^2` for a top Yukawa coupling 10% below its SM value.  The
+:math:`\chi^2` of a CP-violating model is therefore not directly
+comparable to that of the same point in a CP-conserving model.
+
+Lilith 2 fails in the ``LO`` precision when the couplings to W and Z
+bosons differ by less than :math:`10^{-6}` (Lilith-2 pull request #4),
+which is the case for every CP-odd state, and for the Higgs bosons of
+CP-violating models with only Higgs doublets and singlets.
+FlexibleSUSY then passes the two couplings :math:`10^{-6}` below and
+above their value, which changes :math:`\chi^2` by less than
+:math:`10^{-4}`.
+
+The block ``LILITH`` contains the number of degrees of freedom of the
+data, :math:`\chi^2 = -2 \log L` of the point, :math:`\chi^2` of the
+SM Higgs boson, and the p-values of their difference for 1 and 2
+degrees of freedom.  The SM reference is always calculated for a Higgs
+boson with SM couplings and the mass ``FlexibleSUSYInput`` 1 (default
+125.09 GeV) in the precision ``BEST-QCD``; as all its reduced couplings
+are 1, it would be the same in ``LO``.
 
 Creating an addon
 -----------------

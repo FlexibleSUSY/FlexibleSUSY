@@ -33,16 +33,34 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   after changing `meta/*.m` or `test/*.m`, before generating code or committing. It takes one kernel
   licence for a few seconds and refuses to start when `WL_CHECK_MAX_KERNELS` (default 2) main kernels
   are running, so don't run it while code generations use the kernels.
+  `utils/wl-leaks.sh [<base>]` (same options and kernel limit) reports, on the changed lines,
+  variables a function assigns without localizing them, e.g. a `For` counter missing from the
+  `Module` list (`For` doesn't localize it, unlike `Do` and `Table`), and helper functions defined
+  globally inside another function. Such a symbol is shared by the whole package context, so a
+  nested call that uses the same name overwrites the caller's value. Run it with wl-check; package
+  state (`[state]`) and variables a caller localizes with `Block` are reported too, so check each
+  finding.
   `utils/static_analysis.wl` lists all findings of whole files.
 
 ## Pitfalls
 
+- **`&` binds more loosely than `->`:** `"Opt" -> (body)&` is `("Opt" -> body)&`, a pure function, not a rule, so
+  it doesn't match `OptionsPattern[]` and the call falls through to the `MakeUnknownInputDefinition` catch-all
+  ("... is not supported"). Write `"Opt" -> ((body)&)` or `"Opt" -> Function[x, ...]`.
 - **SARAH:** `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
   `sum[i, 1, 2, a[i]]`.
   `conj` also evaluates patterns: `conj[m_Symbol]` and `conj[_]` become `m_Symbol` and `_`, so a rule
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
   `bar` evaluates unnamed patterns too: `SARAH`bar[_]` is `_` and `bar[_Symbol]` is `_Symbol` (`bar[f_]` stays), so
   `Count[{bar[Fv], Fv}, bar[_]]` is 2. Wrap such patterns in `HoldPattern` as well.
+- **Symbols that clash with FeynArts:** SARAH writes the FeynArts field classes with its own symbols `S`, `F`, `V`, `U`,
+  `T`, so a model symbol with such a name is the same symbol. A real field `S` (ScalarLeptoquarks) is in `SARAH`realVar`,
+  and since `conj[x]` is `x` when `x` or its head is in `realVar`, SARAH dropped the conjugation of every FeynArts scalar
+  `S[n]`. `NPointFunctions/MakeModelFile.m` removes such names from `realVar` before `MakeFeynArts`. Complex superfields
+  `S`, `T` (MRSSM) don't change the model file. Renaming such fields in a copy of the SARAH model isn't transparent: SARAH
+  derives parameter names from field names (soft masses `m<S>2`, Dirac masses `MD<B><S>`), which then no longer match
+  `parameters.m`. The FeynArts model file is cached in `Output/<model>/<eigenstates>/FeynArts/` and written again only
+  when it is older than `MakeModelFile.m`.
 - **Global symmetries in SARAH models:** `Global` lists them (e.g. `{Z[2], RParity}` in the MSSM,
   `{U[1], RSymmetry}` in the MRSSM), with charges per superfield component; `SA`ChargeGlobal[field,
   sym]` gives them for mass eigenstates too. Z[N] charges are phases (`-1`, `Exp[2 Pi I/3]`), and
@@ -59,6 +77,12 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   with its default in the public part of `FlexibleSUSY.m`, and refer to it with the same context
   everywhere in the meta code. Otherwise one explicit `FlexibleSUSY`Flag` (or `SARAH`Flag`)
   elsewhere silently changes which symbol the model file sets.
+- **Private helpers with a name SARAH already uses:** a new definition `f[...] := ...` in a package's
+  private part is attached to an existing symbol `f` of any context on `$ContextPath` (SARAH's
+  public names are there), not to `Package`Private`f`. The code generation then works, but it
+  redefines SARAH's `f`, and `Package`Private`f[...]` in a meta test stays unevaluated (e.g.
+  `NumberOfDiagrams`, a SARAH SPheno function). Check a new name with
+  `grep -r <name> <SARAH>/Package` (or `Names["*`<name>"]`) and pick a specific one.
 - **`For` loop bounds that don't evaluate:** `For[l = 1, l <= f[x], l++, ...]` runs zero times if
   `f[x]` stays unevaluated (e.g. a function with no matching definition), without any message.
 - **`DownValues` are sorted:** `Last /@ DownValues[f]` returns the values in Mathematica's canonical order of
@@ -124,6 +148,11 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   (3..1)(4..2) only if every box topology is calculated in D dimensions (`regularization[1] = {boxAll -> D}`, with
   `momenta[1] = {boxAll -> 2}`); in 4 dimensions `WilsonCoeffs` stops with "missing basis element for fermionic
   chain" or the result is wrong (checked: S3 B_s-mixing boxes = 5 (Y Y^*)^2/(128 Pi^2 m^2) to 0.1%).
+- **SARAH-real mixing matrices of complex scalars:** SARAH's global `Models/parameters.m` declares the charged Higgs
+  mixing `ZP` real (`Real -> True`; the CPV models override it), and its vertices contain `ZP` without `conj`. In a model
+  with complex parameters FS therefore stores such a matrix as real (`TreeMasses`IsMixingMatrixAssumedReal`), diagonalizes
+  the real part of the mass matrix and flags "imprecise M<P>" if the imaginary part is larger than `precision`. A complex
+  `ZP` from `fs_diagonalize_hermitian` would have arbitrary row phases, which such vertices don't tolerate.
 - **Mixing angles derived from mixing matrices lose their sign:** if a SARAH model gives an angle
   (e.g. `ThetaWp`) neither `DependenceNum` nor `DependenceSPheno`, SARAH falls back to `ArcCos[Abs[ZZ[3,3]]]`. FS's
   `ThetaWp()` and SARAH's SPheno (`TWp`) then use this value, which is never negative, while the vertices are written with

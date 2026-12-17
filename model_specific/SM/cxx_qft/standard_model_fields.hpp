@@ -46,6 +46,7 @@ struct VG {
    static constexpr auto massless = true;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -61,6 +62,7 @@ struct gG {
    static constexpr auto massless = true;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -76,6 +78,7 @@ struct Hp {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 1;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
@@ -91,6 +94,7 @@ struct Fv {
    static constexpr auto massless = true;
    static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = 0;
@@ -106,6 +110,7 @@ struct Ah {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 1;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -121,6 +126,7 @@ struct hh {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -136,6 +142,7 @@ struct VP {
    static constexpr auto massless = true;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -151,6 +158,7 @@ struct VZ {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -166,6 +174,7 @@ struct gP {
    static constexpr auto massless = true;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -181,6 +190,7 @@ struct gZ {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 0;
@@ -196,6 +206,7 @@ struct gWp {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;
@@ -211,6 +222,7 @@ struct gWpC {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = -1;
@@ -226,6 +238,7 @@ struct Fd {
    static constexpr auto massless = false;
    static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = -0.3333333333333333;
@@ -241,6 +254,7 @@ struct Fu {
    static constexpr auto massless = false;
    static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = 0.6666666666666666;
@@ -256,6 +270,7 @@ struct Fe {
    static constexpr auto massless = false;
    static constexpr Index_bounds<1> index_bounds{{0}, {3}};
    static constexpr int numberOfGenerations = 3;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 3> sm_flags{true, true, true};
    static constexpr int numberOfFieldIndices = 1;
    static constexpr double electricCharge = -1;
@@ -271,6 +286,7 @@ struct VWp {
    static constexpr auto massless = false;
    static constexpr Index_bounds<0> index_bounds{{}, {}};
    static constexpr int numberOfGenerations = 1;
+   static constexpr int numberOfGoldstones = 0;
    static constexpr std::array<bool, 1> sm_flags{true};
    static constexpr int numberOfFieldIndices = 0;
    static constexpr double electricCharge = 1;

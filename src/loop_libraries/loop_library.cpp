@@ -16,6 +16,7 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+#include <cstddef>
 #include <cstdlib>
 #include <limits>
 #include <memory>
@@ -25,10 +26,9 @@
 #include "loop_library.hpp"
 #include "loop_library_interface.hpp"
 
+#include <array>
 #include <atomic>
 #include <mutex>
-#include <set>
-#include <string>
 
 #include "library_softsusy.hpp"
 
@@ -61,94 +61,67 @@ namespace flexiblesusy
 
 std::atomic<Loop_library::Library> Loop_library::type_{
    Loop_library::Library::Undefined};
-std::unique_ptr<looplibrary::Loop_library_interface> Loop_library::lib_;
+std::atomic<looplibrary::Loop_library_interface*> Loop_library::current_{
+   nullptr};
+std::array<std::unique_ptr<looplibrary::Loop_library_interface>, 4>
+   Loop_library::libs_;
 std::mutex Loop_library::mutex_;
-
-void Loop_library::set_default()
-{
-   Loop_library::lib_ = std::make_unique<looplibrary::Softsusy>();
-   Loop_library::type_ = Loop_library::Library::Softsusy;
-   VERBOSE_MSG("Enabling softsusy.");
-}
-
-/**
- * Sets the loop library, if it is not set yet.  Only the first call
- * takes effect.  Can be called from several threads at once.
- *
- * @param new_type 0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite),
- * -1 (from the environment variable FLEXIBLESUSY_LOOP_LIBRARY)
- */
-void Loop_library::set(int new_type)
-{
-   const std::scoped_lock lock(mutex_);
-   set_unlocked(new_type);
-}
 
 namespace
 {
 
-const char* library_name(Loop_library::Library type)
+/// creates the library of the given type
+std::unique_ptr<looplibrary::Loop_library_interface>
+make_library(Loop_library::Library type)
 {
    switch (type) {
-   case Loop_library::Library::Softsusy:
-      return "0 (softsusy)";
+#ifdef ENABLE_COLLIER
    case Loop_library::Library::Collier:
-      return "1 (COLLIER)";
+      VERBOSE_MSG("Enabling COLLIER.");
+      return std::make_unique<looplibrary::Collier>();
+#endif // ENABLE_COLLIER
+#ifdef ENABLE_LOOPTOOLS
    case Loop_library::Library::Looptools:
-      return "2 (LoopTools)";
+      VERBOSE_MSG("Enabling LoopTools.");
+      return std::make_unique<looplibrary::Looptools>();
+#endif // ENABLE_LOOPTOOLS
+#ifdef ENABLE_FFLITE
    case Loop_library::Library::Fflite:
-      return "3 (fflite)";
+      VERBOSE_MSG("Enabling FFlite.");
+      return std::make_unique<looplibrary::Fflite>();
+#endif // ENABLE_FFLITE
    default:
       break;
    }
-   return "undefined";
+   VERBOSE_MSG("Enabling softsusy.");
+   return std::make_unique<looplibrary::Softsusy>();
 }
 
+/**
+ * The library of a value of FlexibleSUSY[31], or Undefined if the
+ * value is invalid or the library wasn't configured.
+ */
 Loop_library::Library to_library(int type)
 {
    switch (type) {
    case 0:
       return Loop_library::Library::Softsusy;
+#ifdef ENABLE_COLLIER
    case 1:
       return Loop_library::Library::Collier;
+#endif // ENABLE_COLLIER
+#ifdef ENABLE_LOOPTOOLS
    case 2:
       return Loop_library::Library::Looptools;
+#endif // ENABLE_LOOPTOOLS
+#ifdef ENABLE_FFLITE
    case 3:
       return Loop_library::Library::Fflite;
+#endif // ENABLE_FFLITE
    default:
       break;
    }
    return Loop_library::Library::Undefined;
-}
-
-/**
- * Warns, once per requested value, that a loop library other than the
- * one in use was requested.  The loop library can be set only once per
- * process, so the request is ignored.  mutex_ must be locked.
- */
-void warn_if_other_library_requested(int requested,
-                                     Loop_library::Library active)
-{
-   static std::set<int> warned;
-
-   if (requested == -1 || to_library(requested) == active ||
-       warned.contains(requested)) {
-      return;
-   }
-
-   warned.insert(requested);
-
-   const std::string requested_str = requested >= 0
-                                        ? std::to_string(requested)
-                                        : std::string("(invalid value)");
-
-   WARNING("Warning: loop library "
-           << requested_str
-           << " requested (FlexibleSUSY[31] or FLEXIBLESUSY_LOOP_LIBRARY), "
-              "but the loop library "
-           << library_name(active)
-           << " is already in use.  The loop library can be set only once "
-              "per process, so the request is ignored.");
 }
 
 /**
@@ -171,7 +144,40 @@ int parse_loop_library(const char* str)
 
 } // anonymous namespace
 
-/// sets the loop library if it is not set yet; mutex_ must be locked
+/**
+ * Chooses the loop library used by all later calculations of the
+ * process.  It can be changed at any time; a library is created when
+ * it is chosen for the first time and kept until the end of the
+ * process, so that references returned by get() stay valid.  Choose
+ * the library between calculations: threads of a running calculation
+ * (e.g. those of the pole masses) that call get() after the change use
+ * the new library.  Can be called from several threads at once.
+ *
+ * @param new_type 0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite),
+ * or -1: the library of the environment variable
+ * FLEXIBLESUSY_LOOP_LIBRARY if it is set, otherwise the current library
+ * (softsusy if none was chosen yet)
+ */
+void Loop_library::set(int new_type)
+{
+   const std::scoped_lock lock(mutex_);
+   set_unlocked(new_type);
+}
+
+/// makes the library of the given type the current one; mutex_ must be locked
+void Loop_library::use(Library type)
+{
+   auto& lib = libs_.at(static_cast<std::size_t>(type) - 1);
+   if (!lib) {
+      lib = make_library(type);
+   }
+   // current_ before type_, so that a thread that reads a type other
+   // than Undefined finds current_ set
+   current_ = lib.get();
+   type_ = type;
+}
+
+/// sets the loop library; mutex_ must be locked
 void Loop_library::set_unlocked(int new_type)
 {
    const char* flag =
@@ -184,67 +190,50 @@ void Loop_library::set_unlocked(int new_type)
 
    if (flag) {
       new_type = parse_loop_library(flag);
+      VERBOSE_MSG("Setting looplibrary using environment variable "
+                  << "FLEXIBLESUSY_LOOP_LIBRARY=" << flag);
    }
 
-   if (Loop_library::type_ != Loop_library::Library::Undefined) {
-      warn_if_other_library_requested(new_type, Loop_library::type_);
+   const bool have_library = type_ != Library::Undefined;
+
+   // no request: keep the current library
+   if (new_type == -1 && have_library) {
       return;
    }
 
-   if (flag) {
-      VERBOSE_MSG("Setting looplibrary using environment variable "
-                  << "FLEXIBLESUSY_LOOP_LIBRARY=" << new_type);
-   }
+   const Library type = to_library(new_type);
 
-   switch (new_type) {
-   case 0:
-      Loop_library::set_default();
-      break;
-#ifdef ENABLE_COLLIER
-   case 1:
-      Loop_library::lib_ = std::make_unique<looplibrary::Collier>();
-      Loop_library::type_ = Loop_library::Library::Collier;
-      VERBOSE_MSG("Enabling COLLIER.");
-      break;
-#endif // ENABLE_COLLIER
-#ifdef ENABLE_LOOPTOOLS
-   case 2:
-      Loop_library::lib_ = std::make_unique<looplibrary::Looptools>();
-      Loop_library::type_ = Loop_library::Library::Looptools;
-      VERBOSE_MSG("Enabling LoopTools.");
-      break;
-#endif // ENABLE_LOOPTOOLS
-#ifdef ENABLE_FFLITE
-   case 3:
-      Loop_library::lib_ = std::make_unique<looplibrary::Fflite>();
-      Loop_library::type_ = Loop_library::Library::Fflite;
-      VERBOSE_MSG("Enabling FFlite.");
-      break;
-#endif // ENABLE_FFLITE
-   default:
+   if (type == Library::Undefined) {
       ERROR("Warning: Check FlexibleSUSY[31] or FLEXIBLESUSY_LOOP_LIBRARY:\n"
             "Currently configured values are 0 (=softsusy)" COLLIER_INFO
                LOOPTOOLS_INFO FFLITE_INFO ".\n"
-            "Setting default library.");
-      Loop_library::set_default();
-      break;
+            << (have_library ? "Keeping the current library."
+                             : "Setting default library."));
+      if (!have_library) {
+         use(Library::Softsusy);
+      }
+      return;
    }
+
+   use(type);
 }
 
 Loop_library::Library Loop_library::get_type() { return type_.load(); }
 
 looplibrary::Loop_library_interface& Loop_library::get()
 {
-   if (Loop_library::type_ == Loop_library::Library::Undefined) {
-      const std::scoped_lock lock(mutex_);
-      if (Loop_library::type_ == Loop_library::Library::Undefined) {
-         ERROR("Loop library should be initialized before first usage.\n"
-               "Setting the library according to the FLEXIBLESUSY_LOOP_LIBRARY "
-               "env variable.");
-         Loop_library::set_unlocked(-1);
-      }
+   if (auto* const lib = current_.load()) {
+      return *lib;
    }
-   return *Loop_library::lib_;
+
+   const std::scoped_lock lock(mutex_);
+   if (type_ == Library::Undefined) {
+      ERROR("Loop library should be initialized before first usage.\n"
+            "Setting the library according to the FLEXIBLESUSY_LOOP_LIBRARY "
+            "env variable.");
+      set_unlocked(-1);
+   }
+   return *current_.load();
 }
 
 } // namespace flexiblesusy

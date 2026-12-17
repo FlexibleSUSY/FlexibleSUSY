@@ -253,7 +253,7 @@ _configure()
 
     # handle --with-solvers=
     if [[ ${prev}${cur} == "--with-solvers=" || ${pprev}${prev} == "--with-solvers=" ]] ; then
-        COMPREPLY=( $(__select_from_comma_list "${pprev}" "${prev}" "${cur}" "--with-solvers=" "all two_scale lattice semi_analytic shooting") )
+        COMPREPLY=( $(__select_from_comma_list "${pprev}" "${prev}" "${cur}" "--with-solvers=" "all two_scale semi_analytic shooting") )
         return 0
     fi
 

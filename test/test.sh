@@ -93,3 +93,42 @@ define max(i,j) {
 max($a,$b)
 EOF
 }
+
+# Prints an SLHA input file with entries changed or added.
+#
+# Usage: set_slha_entries <file> <block> <entry> <value> [<block> <entry> <value> ...]
+#
+# A missing entry is added at the end of its block; the block must exist.
+set_slha_entries() {
+    local file="$1"
+    shift
+    awk -v settings="$*" '
+        BEGIN {
+            n = split(settings, s, " ")
+            for (i = 1; i + 2 <= n; i += 3) {
+                key = toupper(s[i]) SUBSEP s[i + 1]
+                value[key] = s[i + 2]
+                blocks[toupper(s[i])] = 1
+            }
+        }
+        function flush(   k, parts) {
+            for (k in value) {
+                split(k, parts, SUBSEP)
+                if (parts[1] == block && !(k in done)) {
+                    print "   " parts[2] "   " value[k]
+                    done[k] = 1
+                }
+            }
+        }
+        /^[Bb][Ll][Oo][Cc][Kk]/ { flush(); block = toupper($2); print; next }
+        {
+            k = block SUBSEP $1
+            if ((k in value) && !(k in done)) {
+                print "   " $1 "   " value[k]
+                done[k] = 1
+                next
+            }
+            print
+        }
+        END { flush() }' "$file"
+}
