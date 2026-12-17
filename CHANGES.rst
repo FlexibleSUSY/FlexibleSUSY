@@ -19,6 +19,16 @@ New features
   wrong sign of :math:`\mu`) silently gave a wrong electroweak scale or
   wrong Higgs mass corrections.
 
+* The code generation warns when the tree-level Higgs potential of a model
+  violates CP but the SARAH model treats the CP-even and CP-odd Higgs states
+  separately, because its VEVs are real.  This happens, for example, when
+  ``Lambda5`` and ``M12`` of a 2HDM are made complex (``RealParameters = {}``
+  in the model file) with a SARAH model without a phase of a VEV field.  The
+  tree-level Higgs masses and mixings then drop this CP violation.  The check
+  counts the CP-violating phases that can't be removed by redefinitions of the
+  fields, so it doesn't warn for phases that are only conventions, such as a
+  complex :math:`B\mu` in the MSSM.  None of the shipped models is affected.
+
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time
   (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
