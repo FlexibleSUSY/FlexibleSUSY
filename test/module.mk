@@ -690,7 +690,8 @@ endif # ifeq ($(ENABLE_LOOPTOOLS),yes)
 
 ifeq ($(WITH_BLSMlightZp),yes)
 TEST_SH += \
-		$(DIR)/test_BLSMlightZp_ZZp_mixing.sh
+		$(DIR)/test_BLSMlightZp_ZZp_mixing.sh \
+		$(DIR)/test_BLSMlightZp_sm_masses_off.sh
 endif
 
 ifeq ($(WITH_MSSM),yes)
@@ -1277,6 +1278,7 @@ $(DIR)/test_run_all_spectrum_generators.sh.xml: allexec
 # are empty for models that aren't configured, and these tests are only run
 # when their models are.
 $(DIR)/test_BLSMlightZp_ZZp_mixing.sh.xml: $(EXEBLSMlightZp_EXE)
+$(DIR)/test_BLSMlightZp_sm_masses_off.sh.xml: $(EXEBLSMlightZp_EXE)
 $(DIR)/test_cCMSSM.sh.xml: $(EXEcCMSSM_EXE) $(EXECMSSM_EXE)
 $(DIR)/test_CE6SSM_spectrum.sh.xml: $(EXECE6SSM_EXE) $(EXEE6SSM_EXE)
 $(DIR)/test_CMSSM_gluino.sh.xml: $(EXECMSSM_EXE)

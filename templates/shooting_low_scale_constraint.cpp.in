@@ -226,6 +226,13 @@ void @ModelName@_low_scale_constraint<Shooting>::calculate_threshold_corrections
    AlphaS = alpha_s_drbar;
    e_run = e_drbar;
    ThetaWDRbar = calculate_theta_w();
+
+   // M_W is written in every output: when nothing calculates it
+   // (M_W input and no SM pole masses), write the input value
+   if (!model->do_calculate_sm_pole_masses() &&
+       model->get_physical().M@VectorW@ == 0.) {
+      model->get_physical().M@VectorW@ = mw_pole;
+   }
 }
 
 double @ModelName@_low_scale_constraint<Shooting>::calculate_theta_w()

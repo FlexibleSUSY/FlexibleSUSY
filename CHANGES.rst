@@ -480,6 +480,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Models that take the W mass as input instead of
+  the Fermi constant (BLSM, BLSMlightZp, GrimusNeufeld, LRLR, munuSSM,
+  U1xMSSM3G) wrote ``MASS 24 = 0`` when the Standard Model pole masses
+  (``FlexibleSUSY[3] = 0``) and the decays were switched off.  They now
+  write the input W mass.  In models with a Z' (BLSM, BLSMlightZp, LRLR,
+  UMSSM, E6SSM, U1xMSSM3G, ...), the photon and Z masses were written as
+  0 in this setting; they are now left out, as in models without a Z'.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by

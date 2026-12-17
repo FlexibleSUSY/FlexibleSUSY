@@ -193,10 +193,7 @@ PrintExtraParameters[parameters_List, streamName_String, macro_:Global`EXTRAPARA
           ];
 
 WriteSLHAMass[p:TreeMasses`FSMassMatrix[_,massESSymbols_List,_]] :=
-    Module[{massMatrices},
-           massMatrices = DeleteDuplicates[TreeMasses`FSMassMatrix[0, #, Null]& /@ massESSymbols];
-           StringJoin[WriteSLHAMass /@ massMatrices]
-          ];
+    StringJoin[WriteSLHAMass /@ SplitMassMatrix[p]];
 
 WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
     Module[{result = "", eigenstateName, eigenstateNameStr, massNameStr,
@@ -234,13 +231,21 @@ WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
            Return[result];
           ];
 
+SplitMassMatrix[TreeMasses`FSMassMatrix[_, massESSymbols_List, _]] :=
+    DeleteDuplicates[TreeMasses`FSMassMatrix[0, #, Null]& /@ massESSymbols];
+
+SplitMassMatrix[massMatrix_TreeMasses`FSMassMatrix] := {massMatrix};
+
 CreateSLHAMassBlockStream[massMatrices_List, blockName_String:"MASS", streamName_String:"mass"] :=
-    Module[{smMasses, susyMasses,
+    Module[{singleMasses, smMasses, susyMasses,
             smMassesStr = "", susyMassesStr = ""},
-           smMasses = Select[massMatrices, (IsSMParticle[TreeMasses`GetMassEigenstate[#]])&];
+           (* split mass matrices with several eigenstates (gamma-Z-Z', W-W'),
+              so that their SM states are written only with the SM masses *)
+           singleMasses = Flatten[SplitMassMatrix /@ massMatrices];
+           smMasses = Select[singleMasses, (IsSMParticle[TreeMasses`GetMassEigenstate[#]])&];
            (* filter out MW, because MW should always appear in the output *)
            smMasses = Select[smMasses, (TreeMasses`GetMassEigenstate[#] =!= SARAH`VectorW)&];
-           susyMasses = Complement[massMatrices, smMasses];
+           susyMasses = Complement[singleMasses, smMasses];
            (smMassesStr = smMassesStr <> WriteSLHAMass[#])& /@ smMasses;
            (susyMassesStr = susyMassesStr <> WriteSLHAMass[#])& /@ susyMasses;
            susyMassesStr = streamName <> " << \"Block " <> blockName <> "\\n\"\n" <>

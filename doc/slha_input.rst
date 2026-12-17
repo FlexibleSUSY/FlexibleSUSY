@@ -137,6 +137,13 @@ Calculate pole masses of Standard Model particles: 0 = do not
 calculate Standard Model pole masses, 1 = calculate the Standard Model
 pole masses.
 
+Without the Standard Model pole masses, the ``MASS`` block contains
+only the BSM particles and the W boson: its mass is the prediction from
+the Fermi constant in models that determine the weak mixing angle from
+it, and the input value ``SMINPUTS[9]`` in models that take the W mass
+as input.  The Standard Model pole masses are always calculated when
+the decays are calculated (``FlexibleDecay[0] = 1``).
+
 Pole mass loop order (``FlexibleSUSY[4]``)
 ``````````````````````````````````````````
 
