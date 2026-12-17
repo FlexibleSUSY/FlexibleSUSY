@@ -536,6 +536,13 @@ TEST_SRC += \
 		$(DIR)/test_S3LFV_lfv.cpp
 endif
 
+# leptoquark vertex and wave-function terms of Delta r vs an analytic
+# result (colour factor of the quark loops)
+ifeq ($(WITH_S3),yes)
+TEST_SRC += \
+		$(DIR)/test_S3_delta_vb.cpp
+endif
+
 # tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
 ifeq ($(WITH_InertLFV),yes)
 TEST_SRC += \
@@ -1523,6 +1530,7 @@ $(DIR)/test_UMSSM_slha_gauge_blocks.x: $(LIBUMSSM)
 
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
+$(DIR)/test_S3_delta_vb.x: $(LIBS3)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
 $(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
 
