@@ -266,7 +266,7 @@ int fieldPDG(const typename field_indices<Field>::type indx) {
 
 @partialWidthSpecializationDefs@
 
-template <typename Field>
+template <typename Field, bool has_trilinear, bool has_w_coupling>
 void CLASSNAME::set_neutral_higgs_effc(int gI1, context_base const& context,
                                        CP_property cp)
 {
@@ -298,10 +298,28 @@ void CLASSNAME::set_neutral_higgs_effc(int gI1, context_base const& context,
    found->set_two_body_widths(decays);
    found->CP = cp;
    found->pdgid = Field::pdgids.at(gI1);
-   // quartic self-coupling
-   const auto indices = concatenate(in_idx, in_idx, in_idx, in_idx);
-   found->lam = std::real(
-      Vertex<Field, Field, Field, Field>::evaluate(indices, context).value());
+   // trilinear self-coupling, from which kappa_lambda is calculated for
+   // HiggsTools.  It changes its sign under Field -> -Field, so the sign of
+   // the field is fixed by an SM-like sign of the coupling to W bosons (the
+   // other effective couplings are calculated from widths and are positive).
+   if constexpr (has_trilinear) {
+      const double ghhh = std::real(
+         Vertex<Field, Field, Field>::evaluate(
+            concatenate(in_idx, in_idx, in_idx), context).value());
+      if constexpr (has_w_coupling) {
+         const double ghWW = std::real(
+            Vertex<Field, WpBoson, WmBoson>::evaluate(
+               concatenate(in_idx,
+                           typename cxx_diagrams::field_indices<WpBoson>::type{},
+                           typename cxx_diagrams::field_indices<WmBoson>::type{}),
+               context).value());
+         found->lam = ghWW < 0 ? -ghhh : ghhh;
+      } else {
+         found->lam = ghhh;
+      }
+   } else {
+      found->lam = 0.;
+   }
 }
 
 @decaysCalculationFunctions@
