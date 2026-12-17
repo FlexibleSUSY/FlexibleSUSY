@@ -102,7 +102,7 @@ or the loop order of the pole mass calculation can be selected.
  28      higgs 3-loop correction O(at^2 as)       0, 1                                                  1 (= enabled)
  29      higgs 3-loop correction O(at^3)          0, 1                                                  1 (= enabled)
  30      higgs 4-loop correction O(at as^3)       0, 1                                                  1 (= enabled)
- 31      Loop library to use                      0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite)  0 (= softsusy)
+ 31      Loop library to use                      0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite)  -1 (= environment, else 0)
  32      anomalous magnetic moments               0 (no), 1 (1L), 1.5 (+ 2L QED), 2 (+ 2L Barr-Zee)     2 (= 1L + 2L QED + 2L Barr-Zee)
 ======= ======================================== ===================================================== ======================================
 
@@ -620,54 +620,21 @@ be used::
 Loop library to use (``FlexibleSUSY[31]``)
 ``````````````````````````````````````````
 
-One can configure ``FlexibleSUSY`` with multiple libraries for one
-loop Passarino-Veltman integrals via the following command::
+Selects the library of Passarino-Veltman loop functions used by the
+whole calculation (spectrum, observables and decays): ``0`` (softsusy),
+``1`` (COLLIER), ``2`` (LoopTools) or ``3`` (fflite).  The libraries 1-3
+are only available if FlexibleSUSY was configured with them
+(``./configure --with-loop-libraries=collier,looptools`` or ``fflite``).
+If the entry is ``-1`` or missing, the environment variable
+``FLEXIBLESUSY_LOOP_LIBRARY`` is used, and softsusy if it isn't set; an
+explicit value wins over the environment variable.
 
-   ./configure --with-loop-libraries=<desired libraries>
+The loop-induced decays (e.g. h -> gamma gamma, h -> g g) are only
+calculated with ``1`` or ``2``.  The `loop libraries documentation`_
+describes the libraries, their configuration, which one to use and how
+to switch between them.
 
-Where ``<desired libraries>`` is a list of comma separated names for desired libraries.
-Currently the following set is available for usage:
-
-======= =========== ============ ============== ============================================
- index   name        library     thread-safety   commentary
-======= =========== ============ ============== ============================================
-  0      softsusy    SOFTSUSY_    yes            default value; always enabled
-  1      collier     COLLIER_     no             optional; see **specific** below
-  2      looptools   LoopTools_   no             optional; see **specific** below
-  3      fflite      FFlite       yes            optional; build in; see **specific** below
-======= =========== ============ ============== ============================================
-
-If the entry ``FlexibleSUSY[31]`` is absent, the loop functions from
-SOFTSUSY are used.  If the entry ``FlexibleSUSY[31]`` is set to
-``-1``, FlexibleSUSY uses the value from the environment variable
-``FLEXIBLESUSY_LOOP_LIBRARY``.
-
-**COLLIER specific**:
-To use the COLLIER_ library and header files from a specific directory configure via::
-
-    COLLIER_DIR=/path/to/COLLIER-x.y.z
-
-     ./configure --with-loop-libraries=collier \
-                 --with-collier-incdir=$COLLIER_DIR/modules \
-                 --with-collier-libdir=$COLLIER_DIR
-
-**LoopTools specific**:
-To use the LoopTools_ library and header files from a specific directory configure via::
-
-    LOOPTOOL_DIR=/path/to/looptools/build
-
-    ./configure --with-loop-libraries=looptools \
-                --with-looptools-incdir=$LOOPTOOLS_DIR \
-                --with-looptools-libdir=$LOOPTOOLS_DIR
-
-As a replacement of ``--with-loop-libraries=<libraries and looptools>`` one can use::
-
-   ./configure --with-loop-libraries=<libraries> --enable-looptools
-
-**fflite specific**:
-To use fflite library one can also (as a replacement of ``--with-loop-libraries=<libraries and fflite>``) use::
-
-    ./configure --with-loop-libraries=<libraries> --enable-fflite
+.. _`loop libraries documentation`: loop_libraries.rst
 
 Anomalous magnetic moments (``FlexibleSUSY[32]``)
 `````````````````````````````````````````````````

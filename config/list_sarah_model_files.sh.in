@@ -73,8 +73,10 @@ else
     fs_sarah_model_dir="${fs_sarah_model_dir}/${base_model}/${sub_model}/"
 fi
 
-check_exist "$sarah_model_dir" ${model_files} || \
-check_exist "$fs_sarah_model_dir" ${model_files}
+# same order as SARAH[InputDirectories] in templates/start.m.in:
+# FlexibleSUSY's sarah/ directory first, then SARAH's Models/
+check_exist "$fs_sarah_model_dir" ${model_files} || \
+check_exist "$sarah_model_dir" ${model_files}
 
 echo "$deps" | convert_dos_paths
 exit 0

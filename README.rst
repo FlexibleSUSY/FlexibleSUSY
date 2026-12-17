@@ -828,6 +828,9 @@ be used to set ``LDFLAGS`` and ``LDLIBS``.
 Support for alternative loop libraries
 --------------------------------------
 
+The `loop libraries documentation`_ describes the libraries, which
+one to use and how to switch between them at run time.
+
 FlexibleSUSY ships with its own implementation of the
 Passarino-Veltman 1-loop functions, which have been translated from
 SOFTSUSY_.  However, alternative implementations of the 1-loop
@@ -1258,6 +1261,7 @@ References
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst
+.. _`loop libraries documentation`: doc/loop_libraries.rst
 .. _`Observables`: doc/observables.rst
 .. _`Neutral gauge bosons in models with an extra U(1)`: doc/extra_u1_gauge_bosons.rst
 .. _`Running faster: settings for parameter scans`: doc/performance.rst
