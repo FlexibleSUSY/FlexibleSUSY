@@ -53,12 +53,17 @@ Print["testing ConvertSARAHTraces[] with and without the workaround ..."];
 
 abbrs = {{{SARAH`Tr3[1], SARAH`trace[Yd, Adj[Yd], conj[md2]]}}};
 
-Block[{SARAH`ListSoftBreakingScalarMasses = {md2, mq2}, SA`ListM2ijOFF = {}},
+Block[{SARAH`SupersymmetricModel = True,
+        SARAH`ListSoftBreakingScalarMasses = {md2, mq2}, SA`ListM2ijOFF = {}},
    Block[{SA`Version = "4.15.5"},
       TestEquality[FreeQ[Traces`ConvertSARAHTraces[abbrs], HoldPattern[conj[md2]]], True]];
    (* a newer SARAH: the trace is used as it is, with a warning *)
    Block[{SA`Version = "4.16.0"},
       TestEquality[FreeQ[Traces`ConvertSARAHTraces[abbrs], HoldPattern[conj[md2]]], False]];
 ];
+
+(* non-SUSY models: SARAH leaves ListSoftBreakingScalarMasses undefined *)
+Block[{SARAH`SupersymmetricModel = False, SARAH`ListSoftBreakingScalarMasses, SA`ListM2ijOFF},
+   TestEquality[Check[FreeQ[Traces`ConvertSARAHTraces[abbrs], HoldPattern[conj[md2]]], "message"], False]];
 
 PrintTestSummary[];
