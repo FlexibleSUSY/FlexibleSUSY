@@ -72,6 +72,32 @@ Amplitude jms_to_amplitude(Sector sector, int a, const Coefficients& c);
 std::array<std::complex<double>, 2>
 jms_to_dipoles(Sector sector, const Coefficients& c, double mass);
 
+/// quarks of the semileptonic operators
+enum class Quark { u, c, d, s, b };
+
+/// number of quarks of the semileptonic operators
+constexpr int n_quarks = 5;
+
+/**
+ * Semileptonic coefficients of the transition l_i -> l_o at the matching
+ * scale, in the conventions of LToLConversion: for each quark q (indexed
+ * by Quark) the coefficients of [o Gamma_X i][q Gamma_Y q] (X: lepton,
+ * Y: quark) in the order of Amplitude.
+ */
+struct Semileptonic_matching {
+   std::array<Amplitude, n_quarks> quarks{};
+};
+
+/**
+ * Converts the semileptonic coefficients of LToLConversion to the JMS
+ * basis.  The other coefficients are zero.
+ */
+Coefficients semileptonic_to_jms(Sector sector, const Semileptonic_matching& m);
+
+/// semileptonic coefficients of LToLConversion for the quark q from the
+/// JMS basis
+Amplitude jms_to_semileptonic(Sector sector, Quark q, const Coefficients& c);
+
 namespace detail
 {
 
@@ -95,6 +121,13 @@ struct Lepton_basis_data {
 };
 
 const Lepton_basis_data& get_lepton_basis_data(Sector);
+
+struct Semileptonic_basis_data {
+   std::array<std::span<const Basis_entry>, n_quarks> to_jms;
+   std::array<std::span<const Basis_entry>, n_quarks> from_jms;
+};
+
+const Semileptonic_basis_data& get_semileptonic_basis_data(Sector);
 
 } // namespace detail
 

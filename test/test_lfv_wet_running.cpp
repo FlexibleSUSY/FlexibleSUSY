@@ -335,6 +335,54 @@ BOOST_AUTO_TEST_CASE(test_run_to_lepton_mass)
 }
 
 /**
+ * Running to the scale of mu -> e conversion: the same as run() down to
+ * 1 GeV with 3 flavours, with the coefficients at the thresholds as run()
+ * to them; below a threshold the input is taken there without running.
+ */
+BOOST_AUTO_TEST_CASE(test_run_to_conversion_scale)
+{
+   softsusy::QedQcd qedqcd;
+   qedqcd.to(qedqcd.displayPoleMZ());
+   const auto parameters = [&qedqcd](double scale, int /* f */) {
+      return get_parameters(qedqcd, scale);
+   };
+   const Thresholds thresholds{};
+
+   Coefficients c = Coefficients::Zero(n_operators);
+   for (int k = 0; k < n_operators; ++k) {
+      c(k) = {std::sin(1. + k), std::cos(3. * k)};
+   }
+
+   const auto check_equal = [](const Coefficients& a, const Coefficients& b) {
+      for (int k = 0; k < n_operators; ++k) {
+         BOOST_CHECK_SMALL(std::abs(a(k) - b(k)), 1e-14 * (1 + std::abs(b(k))));
+      }
+   };
+
+   const auto r = run_to_conversion_scale(c, 200., qedqcd);
+   check_equal(r.at_m_b,
+               run(Sector::mue, c, 200., thresholds.m_b, 5, parameters));
+   check_equal(r.at_m_c,
+               run(Sector::mue, c, 200., thresholds.m_c, 4, parameters));
+   check_equal(r.low,
+               run(Sector::mue, c, 200., conversion_scale, 3, parameters));
+   BOOST_CHECK_CLOSE_FRACTION(r.p_low.m_s, get_parameters(qedqcd, 1.).m_s,
+                              1e-14);
+   BOOST_CHECK_CLOSE_FRACTION(
+      r.p_m_b.m_b, get_parameters(qedqcd, thresholds.m_b).m_b, 1e-14);
+   BOOST_CHECK_CLOSE_FRACTION(
+      r.p_m_c.m_c, get_parameters(qedqcd, thresholds.m_c).m_c, 1e-14);
+
+   // input scale between m_c and m_b
+   const auto r4 = run_to_conversion_scale(c, 2., qedqcd);
+   check_equal(r4.at_m_b, c);
+   check_equal(r4.at_m_c,
+               run(Sector::mue, c, 2., thresholds.m_c, 4, parameters));
+   check_equal(r4.low,
+               run(Sector::mue, c, 2., conversion_scale, 3, parameters));
+}
+
+/**
  * QED_log::exact: a dipole alone (no QCD running) gets in each segment
  * the factor 1 + (alpha_e/(4 pi)) 16 log(mu_out/mu_in); with
  * QED_log::alpha_s_clock the logarithm is wilson's, about 10% larger

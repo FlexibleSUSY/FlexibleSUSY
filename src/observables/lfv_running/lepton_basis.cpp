@@ -95,4 +95,31 @@ jms_to_dipoles(Sector sector, const Coefficients& c, double mass)
    return {std::conj(c(data.dipole_io)) / mass, c(data.dipole_oi) / mass};
 }
 
+Coefficients semileptonic_to_jms(Sector sector, const Semileptonic_matching& m)
+{
+   const auto& data = detail::get_semileptonic_basis_data(sector);
+   Coefficients c = Coefficients::Zero(n_operators);
+
+   for (int q = 0; q < n_quarks; ++q) {
+      for (const auto& e : data.to_jms[q]) {
+         const std::complex<double> z = e.t * m.quarks[q][e.n];
+         c(e.key) += e.conj ? std::conj(z) : z;
+      }
+   }
+
+   return c;
+}
+
+Amplitude jms_to_semileptonic(Sector sector, Quark q, const Coefficients& c)
+{
+   const auto& data = detail::get_semileptonic_basis_data(sector);
+   Amplitude amp{};
+
+   for (const auto& e : data.from_jms[static_cast<int>(q)]) {
+      amp[e.n] += e.t * (e.conj ? std::conj(c(e.key)) : c(e.key));
+   }
+
+   return amp;
+}
+
 } // namespace flexiblesusy::lfv_running

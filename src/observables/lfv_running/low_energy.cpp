@@ -106,4 +106,39 @@ Coefficients run_to_lepton_mass(Sector sector, const Coefficients& c,
    return result;
 }
 
+Conversion_coefficients run_to_conversion_scale(const Coefficients& c,
+                                                double scale_in,
+                                                const softsusy::QedQcd& qedqcd,
+                                                QED_log qed_log)
+{
+   const Thresholds thresholds{};
+   const softsusy::QedQcd q = initialize_running(qedqcd);
+   const auto parameters = [&q](double scale, int /* f */) {
+      return get_parameters(q, scale);
+   };
+
+   Conversion_coefficients result;
+   double scale = scale_in;
+
+   // runs down to target in the theory with f flavours, if target is below
+   const auto step = [&](const Coefficients& in, double target, int f) {
+      if (scale <= target) {
+         return in;
+      }
+      Coefficients out = run(Sector::mue, in, scale, target, f, parameters,
+                             thresholds, qed_log);
+      scale = target;
+      return out;
+   };
+
+   result.at_m_b = step(c, thresholds.m_b, 5);
+   result.p_m_b = parameters(scale, 5);
+   result.at_m_c = step(result.at_m_b, thresholds.m_c, 4);
+   result.p_m_c = parameters(scale, 4);
+   result.low = step(result.at_m_c, conversion_scale, 3);
+   result.p_low = parameters(scale, 3);
+
+   return result;
+}
+
 } // namespace flexiblesusy::lfv_running

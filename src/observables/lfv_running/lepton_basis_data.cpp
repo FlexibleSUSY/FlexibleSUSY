@@ -306,4 +306,412 @@ const Lepton_basis_data& get_lepton_basis_data(Sector sector)
    throw_invalid_sector();
 }
 
+namespace
+{
+
+// mue, quark u: SeuRL_1211, SeuRL_2111*, SeuRR_1211, SeuRR_2111*, TeuRR_1211,
+// TeuRR_2111*, VeuLL_1211, VeuLR_1211, VeuRR_1211, VueLR_1112
+const std::array<Basis_entry, 10> semi_to_jms_mue_u = {
+   {{20, false, 2, 1., 0.},
+    {22, true, 1, 1., 0.},
+    {24, false, 3, 1., 0.},
+    {26, true, 0, 1., 0.},
+    {34, false, 9, 1., 0.},
+    {36, true, 8, 1., 0.},
+    {64, false, 4, 1., 0.},
+    {66, false, 5, 1., 0.},
+    {68, false, 7, 1., 0.},
+    {70, false, 6, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mue_u = {
+   {{26, true, 0, 1., 0.},
+    {22, true, 1, 1., 0.},
+    {20, false, 2, 1., 0.},
+    {24, false, 3, 1., 0.},
+    {64, false, 4, 1., 0.},
+    {66, false, 5, 1., 0.},
+    {70, false, 6, 1., 0.},
+    {68, false, 7, 1., 0.},
+    {36, true, 8, 1., 0.},
+    {34, false, 9, 1., 0.}}};
+
+// mue, quark c: SeuRL_1222, SeuRL_2122*, SeuRR_1222, SeuRR_2122*, TeuRR_1222,
+// TeuRR_2122*, VeuLL_1222, VeuLR_1222, VeuRR_1222, VueLR_2212
+const std::array<Basis_entry, 10> semi_to_jms_mue_c = {
+   {{21, false, 2, 1., 0.},
+    {23, true, 1, 1., 0.},
+    {25, false, 3, 1., 0.},
+    {27, true, 0, 1., 0.},
+    {35, false, 9, 1., 0.},
+    {37, true, 8, 1., 0.},
+    {65, false, 4, 1., 0.},
+    {67, false, 5, 1., 0.},
+    {69, false, 7, 1., 0.},
+    {71, false, 6, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mue_c = {
+   {{27, true, 0, 1., 0.},
+    {23, true, 1, 1., 0.},
+    {21, false, 2, 1., 0.},
+    {25, false, 3, 1., 0.},
+    {65, false, 4, 1., 0.},
+    {67, false, 5, 1., 0.},
+    {71, false, 6, 1., 0.},
+    {69, false, 7, 1., 0.},
+    {37, true, 8, 1., 0.},
+    {35, false, 9, 1., 0.}}};
+
+// mue, quark d: SedRL_1211, SedRL_2111*, SedRR_1211, SedRR_2111*, TedRR_1211,
+// TedRR_2111*, VdeLR_1112, VedLL_1211, VedLR_1211, VedRR_1211
+const std::array<Basis_entry, 10> semi_to_jms_mue_d = {
+   {{0, false, 2, 1., 0.},
+    {3, true, 1, 1., 0.},
+    {6, false, 3, 1., 0.},
+    {9, true, 0, 1., 0.},
+    {28, false, 9, 1., 0.},
+    {31, true, 8, 1., 0.},
+    {38, false, 6, 1., 0.},
+    {41, false, 4, 1., 0.},
+    {44, false, 5, 1., 0.},
+    {47, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mue_d = {
+   {{9, true, 0, 1., 0.},
+    {3, true, 1, 1., 0.},
+    {0, false, 2, 1., 0.},
+    {6, false, 3, 1., 0.},
+    {41, false, 4, 1., 0.},
+    {44, false, 5, 1., 0.},
+    {38, false, 6, 1., 0.},
+    {47, false, 7, 1., 0.},
+    {31, true, 8, 1., 0.},
+    {28, false, 9, 1., 0.}}};
+
+// mue, quark s: SedRL_1222, SedRL_2122*, SedRR_1222, SedRR_2122*, TedRR_1222,
+// TedRR_2122*, VdeLR_2212, VedLL_1222, VedLR_1222, VedRR_1222
+const std::array<Basis_entry, 10> semi_to_jms_mue_s = {
+   {{1, false, 2, 1., 0.},
+    {4, true, 1, 1., 0.},
+    {7, false, 3, 1., 0.},
+    {10, true, 0, 1., 0.},
+    {29, false, 9, 1., 0.},
+    {32, true, 8, 1., 0.},
+    {39, false, 6, 1., 0.},
+    {42, false, 4, 1., 0.},
+    {45, false, 5, 1., 0.},
+    {48, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mue_s = {
+   {{10, true, 0, 1., 0.},
+    {4, true, 1, 1., 0.},
+    {1, false, 2, 1., 0.},
+    {7, false, 3, 1., 0.},
+    {42, false, 4, 1., 0.},
+    {45, false, 5, 1., 0.},
+    {39, false, 6, 1., 0.},
+    {48, false, 7, 1., 0.},
+    {32, true, 8, 1., 0.},
+    {29, false, 9, 1., 0.}}};
+
+// mue, quark b: SedRL_1233, SedRL_2133*, SedRR_1233, SedRR_2133*, TedRR_1233,
+// TedRR_2133*, VdeLR_3312, VedLL_1233, VedLR_1233, VedRR_1233
+const std::array<Basis_entry, 10> semi_to_jms_mue_b = {
+   {{2, false, 2, 1., 0.},
+    {5, true, 1, 1., 0.},
+    {8, false, 3, 1., 0.},
+    {11, true, 0, 1., 0.},
+    {30, false, 9, 1., 0.},
+    {33, true, 8, 1., 0.},
+    {40, false, 6, 1., 0.},
+    {43, false, 4, 1., 0.},
+    {46, false, 5, 1., 0.},
+    {49, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mue_b = {
+   {{11, true, 0, 1., 0.},
+    {5, true, 1, 1., 0.},
+    {2, false, 2, 1., 0.},
+    {8, false, 3, 1., 0.},
+    {43, false, 4, 1., 0.},
+    {46, false, 5, 1., 0.},
+    {40, false, 6, 1., 0.},
+    {49, false, 7, 1., 0.},
+    {33, true, 8, 1., 0.},
+    {30, false, 9, 1., 0.}}};
+
+// mutau, quark u: SeuRL_2311, SeuRL_3211*, SeuRR_2311, SeuRR_3211*, TeuRR_2311,
+// TeuRR_3211*, VeuLL_2311, VeuLR_2311, VeuRR_2311, VueLR_1123
+const std::array<Basis_entry, 10> semi_to_jms_mutau_u = {
+   {{20, false, 2, 1., 0.},
+    {22, true, 1, 1., 0.},
+    {24, false, 3, 1., 0.},
+    {26, true, 0, 1., 0.},
+    {34, false, 9, 1., 0.},
+    {36, true, 8, 1., 0.},
+    {64, false, 4, 1., 0.},
+    {66, false, 5, 1., 0.},
+    {68, false, 7, 1., 0.},
+    {70, false, 6, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mutau_u = {
+   {{26, true, 0, 1., 0.},
+    {22, true, 1, 1., 0.},
+    {20, false, 2, 1., 0.},
+    {24, false, 3, 1., 0.},
+    {64, false, 4, 1., 0.},
+    {66, false, 5, 1., 0.},
+    {70, false, 6, 1., 0.},
+    {68, false, 7, 1., 0.},
+    {36, true, 8, 1., 0.},
+    {34, false, 9, 1., 0.}}};
+
+// mutau, quark c: SeuRL_2322, SeuRL_3222*, SeuRR_2322, SeuRR_3222*, TeuRR_2322,
+// TeuRR_3222*, VeuLL_2322, VeuLR_2322, VeuRR_2322, VueLR_2223
+const std::array<Basis_entry, 10> semi_to_jms_mutau_c = {
+   {{21, false, 2, 1., 0.},
+    {23, true, 1, 1., 0.},
+    {25, false, 3, 1., 0.},
+    {27, true, 0, 1., 0.},
+    {35, false, 9, 1., 0.},
+    {37, true, 8, 1., 0.},
+    {65, false, 4, 1., 0.},
+    {67, false, 5, 1., 0.},
+    {69, false, 7, 1., 0.},
+    {71, false, 6, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mutau_c = {
+   {{27, true, 0, 1., 0.},
+    {23, true, 1, 1., 0.},
+    {21, false, 2, 1., 0.},
+    {25, false, 3, 1., 0.},
+    {65, false, 4, 1., 0.},
+    {67, false, 5, 1., 0.},
+    {71, false, 6, 1., 0.},
+    {69, false, 7, 1., 0.},
+    {37, true, 8, 1., 0.},
+    {35, false, 9, 1., 0.}}};
+
+// mutau, quark d: SedRL_2311, SedRL_3211*, SedRR_2311, SedRR_3211*, TedRR_2311,
+// TedRR_3211*, VdeLR_1123, VedLL_2311, VedLR_2311, VedRR_2311
+const std::array<Basis_entry, 10> semi_to_jms_mutau_d = {
+   {{0, false, 2, 1., 0.},
+    {3, true, 1, 1., 0.},
+    {6, false, 3, 1., 0.},
+    {9, true, 0, 1., 0.},
+    {28, false, 9, 1., 0.},
+    {31, true, 8, 1., 0.},
+    {38, false, 6, 1., 0.},
+    {41, false, 4, 1., 0.},
+    {44, false, 5, 1., 0.},
+    {47, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mutau_d = {
+   {{9, true, 0, 1., 0.},
+    {3, true, 1, 1., 0.},
+    {0, false, 2, 1., 0.},
+    {6, false, 3, 1., 0.},
+    {41, false, 4, 1., 0.},
+    {44, false, 5, 1., 0.},
+    {38, false, 6, 1., 0.},
+    {47, false, 7, 1., 0.},
+    {31, true, 8, 1., 0.},
+    {28, false, 9, 1., 0.}}};
+
+// mutau, quark s: SedRL_2322, SedRL_3222*, SedRR_2322, SedRR_3222*, TedRR_2322,
+// TedRR_3222*, VdeLR_2223, VedLL_2322, VedLR_2322, VedRR_2322
+const std::array<Basis_entry, 10> semi_to_jms_mutau_s = {
+   {{1, false, 2, 1., 0.},
+    {4, true, 1, 1., 0.},
+    {7, false, 3, 1., 0.},
+    {10, true, 0, 1., 0.},
+    {29, false, 9, 1., 0.},
+    {32, true, 8, 1., 0.},
+    {39, false, 6, 1., 0.},
+    {42, false, 4, 1., 0.},
+    {45, false, 5, 1., 0.},
+    {48, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mutau_s = {
+   {{10, true, 0, 1., 0.},
+    {4, true, 1, 1., 0.},
+    {1, false, 2, 1., 0.},
+    {7, false, 3, 1., 0.},
+    {42, false, 4, 1., 0.},
+    {45, false, 5, 1., 0.},
+    {39, false, 6, 1., 0.},
+    {48, false, 7, 1., 0.},
+    {32, true, 8, 1., 0.},
+    {29, false, 9, 1., 0.}}};
+
+// mutau, quark b: SedRL_2333, SedRL_3233*, SedRR_2333, SedRR_3233*, TedRR_2333,
+// TedRR_3233*, VdeLR_3323, VedLL_2333, VedLR_2333, VedRR_2333
+const std::array<Basis_entry, 10> semi_to_jms_mutau_b = {
+   {{2, false, 2, 1., 0.},
+    {5, true, 1, 1., 0.},
+    {8, false, 3, 1., 0.},
+    {11, true, 0, 1., 0.},
+    {30, false, 9, 1., 0.},
+    {33, true, 8, 1., 0.},
+    {40, false, 6, 1., 0.},
+    {43, false, 4, 1., 0.},
+    {46, false, 5, 1., 0.},
+    {49, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_mutau_b = {
+   {{11, true, 0, 1., 0.},
+    {5, true, 1, 1., 0.},
+    {2, false, 2, 1., 0.},
+    {8, false, 3, 1., 0.},
+    {43, false, 4, 1., 0.},
+    {46, false, 5, 1., 0.},
+    {40, false, 6, 1., 0.},
+    {49, false, 7, 1., 0.},
+    {33, true, 8, 1., 0.},
+    {30, false, 9, 1., 0.}}};
+
+// taue, quark u: SeuRL_1311, SeuRL_3111*, SeuRR_1311, SeuRR_3111*, TeuRR_1311,
+// TeuRR_3111*, VeuLL_1311, VeuLR_1311, VeuRR_1311, VueLR_1113
+const std::array<Basis_entry, 10> semi_to_jms_taue_u = {
+   {{20, false, 2, 1., 0.},
+    {22, true, 1, 1., 0.},
+    {24, false, 3, 1., 0.},
+    {26, true, 0, 1., 0.},
+    {34, false, 9, 1., 0.},
+    {36, true, 8, 1., 0.},
+    {64, false, 4, 1., 0.},
+    {66, false, 5, 1., 0.},
+    {68, false, 7, 1., 0.},
+    {70, false, 6, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_taue_u = {
+   {{26, true, 0, 1., 0.},
+    {22, true, 1, 1., 0.},
+    {20, false, 2, 1., 0.},
+    {24, false, 3, 1., 0.},
+    {64, false, 4, 1., 0.},
+    {66, false, 5, 1., 0.},
+    {70, false, 6, 1., 0.},
+    {68, false, 7, 1., 0.},
+    {36, true, 8, 1., 0.},
+    {34, false, 9, 1., 0.}}};
+
+// taue, quark c: SeuRL_1322, SeuRL_3122*, SeuRR_1322, SeuRR_3122*, TeuRR_1322,
+// TeuRR_3122*, VeuLL_1322, VeuLR_1322, VeuRR_1322, VueLR_2213
+const std::array<Basis_entry, 10> semi_to_jms_taue_c = {
+   {{21, false, 2, 1., 0.},
+    {23, true, 1, 1., 0.},
+    {25, false, 3, 1., 0.},
+    {27, true, 0, 1., 0.},
+    {35, false, 9, 1., 0.},
+    {37, true, 8, 1., 0.},
+    {65, false, 4, 1., 0.},
+    {67, false, 5, 1., 0.},
+    {69, false, 7, 1., 0.},
+    {71, false, 6, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_taue_c = {
+   {{27, true, 0, 1., 0.},
+    {23, true, 1, 1., 0.},
+    {21, false, 2, 1., 0.},
+    {25, false, 3, 1., 0.},
+    {65, false, 4, 1., 0.},
+    {67, false, 5, 1., 0.},
+    {71, false, 6, 1., 0.},
+    {69, false, 7, 1., 0.},
+    {37, true, 8, 1., 0.},
+    {35, false, 9, 1., 0.}}};
+
+// taue, quark d: SedRL_1311, SedRL_3111*, SedRR_1311, SedRR_3111*, TedRR_1311,
+// TedRR_3111*, VdeLR_1113, VedLL_1311, VedLR_1311, VedRR_1311
+const std::array<Basis_entry, 10> semi_to_jms_taue_d = {
+   {{0, false, 2, 1., 0.},
+    {3, true, 1, 1., 0.},
+    {6, false, 3, 1., 0.},
+    {9, true, 0, 1., 0.},
+    {28, false, 9, 1., 0.},
+    {31, true, 8, 1., 0.},
+    {38, false, 6, 1., 0.},
+    {41, false, 4, 1., 0.},
+    {44, false, 5, 1., 0.},
+    {47, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_taue_d = {
+   {{9, true, 0, 1., 0.},
+    {3, true, 1, 1., 0.},
+    {0, false, 2, 1., 0.},
+    {6, false, 3, 1., 0.},
+    {41, false, 4, 1., 0.},
+    {44, false, 5, 1., 0.},
+    {38, false, 6, 1., 0.},
+    {47, false, 7, 1., 0.},
+    {31, true, 8, 1., 0.},
+    {28, false, 9, 1., 0.}}};
+
+// taue, quark s: SedRL_1322, SedRL_3122*, SedRR_1322, SedRR_3122*, TedRR_1322,
+// TedRR_3122*, VdeLR_2213, VedLL_1322, VedLR_1322, VedRR_1322
+const std::array<Basis_entry, 10> semi_to_jms_taue_s = {
+   {{1, false, 2, 1., 0.},
+    {4, true, 1, 1., 0.},
+    {7, false, 3, 1., 0.},
+    {10, true, 0, 1., 0.},
+    {29, false, 9, 1., 0.},
+    {32, true, 8, 1., 0.},
+    {39, false, 6, 1., 0.},
+    {42, false, 4, 1., 0.},
+    {45, false, 5, 1., 0.},
+    {48, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_taue_s = {
+   {{10, true, 0, 1., 0.},
+    {4, true, 1, 1., 0.},
+    {1, false, 2, 1., 0.},
+    {7, false, 3, 1., 0.},
+    {42, false, 4, 1., 0.},
+    {45, false, 5, 1., 0.},
+    {39, false, 6, 1., 0.},
+    {48, false, 7, 1., 0.},
+    {32, true, 8, 1., 0.},
+    {29, false, 9, 1., 0.}}};
+
+// taue, quark b: SedRL_1333, SedRL_3133*, SedRR_1333, SedRR_3133*, TedRR_1333,
+// TedRR_3133*, VdeLR_3313, VedLL_1333, VedLR_1333, VedRR_1333
+const std::array<Basis_entry, 10> semi_to_jms_taue_b = {
+   {{2, false, 2, 1., 0.},
+    {5, true, 1, 1., 0.},
+    {8, false, 3, 1., 0.},
+    {11, true, 0, 1., 0.},
+    {30, false, 9, 1., 0.},
+    {33, true, 8, 1., 0.},
+    {40, false, 6, 1., 0.},
+    {43, false, 4, 1., 0.},
+    {46, false, 5, 1., 0.},
+    {49, false, 7, 1., 0.}}};
+const std::array<Basis_entry, 10> semi_from_jms_taue_b = {
+   {{11, true, 0, 1., 0.},
+    {5, true, 1, 1., 0.},
+    {2, false, 2, 1., 0.},
+    {8, false, 3, 1., 0.},
+    {43, false, 4, 1., 0.},
+    {46, false, 5, 1., 0.},
+    {40, false, 6, 1., 0.},
+    {49, false, 7, 1., 0.},
+    {33, true, 8, 1., 0.},
+    {30, false, 9, 1., 0.}}};
+
+} // anonymous namespace
+
+const Semileptonic_basis_data& get_semileptonic_basis_data(Sector sector)
+{
+   static const Semileptonic_basis_data data_mue{
+      {semi_to_jms_mue_u, semi_to_jms_mue_c, semi_to_jms_mue_d,
+       semi_to_jms_mue_s, semi_to_jms_mue_b},
+      {semi_from_jms_mue_u, semi_from_jms_mue_c, semi_from_jms_mue_d,
+       semi_from_jms_mue_s, semi_from_jms_mue_b}};
+   static const Semileptonic_basis_data data_mutau{
+      {semi_to_jms_mutau_u, semi_to_jms_mutau_c, semi_to_jms_mutau_d,
+       semi_to_jms_mutau_s, semi_to_jms_mutau_b},
+      {semi_from_jms_mutau_u, semi_from_jms_mutau_c, semi_from_jms_mutau_d,
+       semi_from_jms_mutau_s, semi_from_jms_mutau_b}};
+   static const Semileptonic_basis_data data_taue{
+      {semi_to_jms_taue_u, semi_to_jms_taue_c, semi_to_jms_taue_d,
+       semi_to_jms_taue_s, semi_to_jms_taue_b},
+      {semi_from_jms_taue_u, semi_from_jms_taue_c, semi_from_jms_taue_d,
+       semi_from_jms_taue_s, semi_from_jms_taue_b}};
+   switch (sector) {
+   case Sector::mue:
+      return data_mue;
+   case Sector::mutau:
+      return data_mutau;
+   case Sector::taue:
+      return data_taue;
+   }
+   throw_invalid_sector();
+}
+
 } // namespace flexiblesusy::lfv_running::detail

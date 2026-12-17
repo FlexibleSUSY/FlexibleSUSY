@@ -32,9 +32,11 @@
 
 #include "error.hpp"
 #include "observables/lfv_running/lepton_basis.hpp"
+#include "observables/lfv_running/running.hpp"
 #include "observables/lfv_running/wet_adm.hpp"
 
 #include <array>
+#include <cmath>
 #include <complex>
 #include <fstream>
 #include <istream>
@@ -197,4 +199,62 @@ BOOST_AUTO_TEST_CASE(test_sectors)
    BOOST_CHECK_THROW(
       jms_to_amplitude(Sector::mue, 3, Coefficients::Zero(n_operators)),
       flexiblesusy::SetupError);
+}
+
+BOOST_AUTO_TEST_CASE(test_semileptonic_round_trip)
+{
+   for (const auto& [i, o] : transitions) {
+      const auto sector = get_sector(i, o);
+      Semileptonic_matching m;
+      for (int q = 0; q < n_quarks; ++q) {
+         for (int n = 0; n < 10; ++n) {
+            m.quarks.at(q).at(n) = {std::sin(1. + n + 10 * q),
+                                    std::cos(2. + 3 * n - q)};
+         }
+      }
+      const auto c = semileptonic_to_jms(sector, m);
+      for (int q = 0; q < n_quarks; ++q) {
+         const auto amp = jms_to_semileptonic(sector, static_cast<Quark>(q), c);
+         for (int n = 0; n < 10; ++n) {
+            BOOST_CHECK_SMALL(std::abs(amp.at(n) - m.quarks.at(q).at(n)),
+                              1e-15);
+         }
+      }
+      // no leptonic coefficients
+      const auto& data = detail::get_lepton_basis_data(sector);
+      BOOST_CHECK_EQUAL(c(data.dipole_oi), 0.);
+      BOOST_CHECK_EQUAL(c(data.dipole_io), 0.);
+      BOOST_CHECK(jms_to_amplitude(sector, o, c) == Amplitude{});
+   }
+}
+
+// the semileptonic operators of the JMS basis for mu -> e and the u and b
+// quarks, by hand from their definitions (L = C O + h.c.):
+// S_eu^RL = (ebar P_R e)(ubar P_L u), S_eu^RR = (ebar P_R e)(ubar P_R u),
+// T_eu^RR = (ebar sigma P_R e)(ubar sigma P_R u), V_eu^LR = (ebar gamma P_L
+// e)(ubar gamma P_R u), V_ue^LR = (ubar gamma P_L u)(ebar gamma P_R e); an
+// operator with lepton indices 21 enters mu -> e through its h.c.
+BOOST_AUTO_TEST_CASE(test_semileptonic_by_hand)
+{
+   const std::complex<double> z{0.3, -0.8};
+   const auto check = [&](Quark q, int n, const char* key, bool conj) {
+      Semileptonic_matching m;
+      m.quarks.at(static_cast<int>(q)).at(n) = z;
+      const auto c = semileptonic_to_jms(Sector::mue, m);
+      const int k = index_jms(Sector::mue, key);
+      BOOST_REQUIRE(k >= 0);
+      BOOST_CHECK_EQUAL(c(k), conj ? std::conj(z) : z);
+      BOOST_CHECK_EQUAL(c.cwiseAbs().sum(), std::abs(z));
+   };
+   check(Quark::u, 2, "SeuRL_1211", false); // SRL
+   check(Quark::u, 1, "SeuRL_2111", true);  // SLR
+   check(Quark::u, 3, "SeuRR_1211", false); // SRR
+   check(Quark::u, 0, "SeuRR_2111", true);  // SLL
+   check(Quark::u, 9, "TeuRR_1211", false); // TRR
+   check(Quark::u, 8, "TeuRR_2111", true);  // TLL
+   check(Quark::u, 5, "VeuLR_1211", false); // VLR
+   check(Quark::u, 6, "VueLR_1112", false); // VRL
+   check(Quark::b, 4, "VedLL_1233", false); // VLL
+   check(Quark::b, 6, "VdeLR_3312", false); // VRL
+   check(Quark::b, 8, "TedRR_2133", true);  // TLL
 }

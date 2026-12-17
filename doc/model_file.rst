@@ -1448,8 +1448,9 @@ percent.  Where the dipole contributes much, the BR is lowered by about
 10-25% (the leading QED logarithm of the dipole, and :math:`\alpha` at
 the lepton mass instead of the scale of the model), e.g. by 20% at the
 point of ``test_MSSM_lfv_reference``.
-Only operators of leptons are matched, so the mixing of four-fermion
-operators with quarks into the leptonic ones is left out.  The QED
+Only operators of leptons are matched for ``BrLTo3L``, so the mixing
+of four-fermion operators with quarks into the leptonic ones is left
+out.  The QED
 logarithm of each step is the exact :math:`\ln(\mu_1/\mu_2)`, while
 ``wilson`` counts it with the running of :math:`\alpha_s`; the two
 differ by an effect of next-to-leading-logarithmic order, about 1% in
@@ -1460,8 +1461,29 @@ When ``BrLTo3L`` is calculated in the model for the same leptons (it
 needs FeynArts and FormCalc), ``BrLToLGamma`` runs its dipoles together
 with the four-lepton coefficients in the same way, instead of the
 leading-logarithmic factor above, which the running includes.  Without
-``BrLTo3L``, ``BrLToLGamma`` keeps the factor.  ``LToLConversion``
-isn't run yet.
+``BrLTo3L``, ``BrLToLGamma`` keeps the factor.
+
+``LToLConversion`` runs its dipoles and the coefficients of the
+operators with the u, c, d, s and b quarks from the scale of the model
+to 1 GeV in the WET with 3 quark flavours, as ``flavio`` does, with the
+b and c quarks decoupled at their masses.  The running mixes the tensor
+operators of the quarks into the dipoles, the vector operators of
+different quarks among each other through quark loops, and changes the
+dipoles by the leading QED logarithm, which lowers the conversion rate
+by about 12% at the point of ``test_MSSM_lfv_reference``.  Where the
+lepton flavour violation couples only to heavy quarks (e.g. a
+leptoquark coupled to the third generation), the conversion at tree
+level comes mostly from this mixing, i.e. from the leading logarithm of
+the photon penguin with a heavy-quark loop.  The scalar
+coefficients are combined with the quark masses at the same scale, so
+that the scalar contribution doesn't depend on the scale (the optional
+gluonic contribution of the c and b quarks takes their coefficients and
+masses at the c and b masses).  The coefficients of the operators with
+leptons only (those of ``BrLTo3L``) aren't included in this running yet,
+and the coefficients of ``LToLConversion`` aren't included in that of
+``BrLTo3L``.  The Wilson coefficients written to ``FWCOEF`` are those at
+the scale of the model.  ``LToLConversion`` is defined for the
+conversion of a muon into an electron (``2 -> 1``) only.
 
 Example (MSSM)::
 

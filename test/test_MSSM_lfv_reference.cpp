@@ -179,12 +179,15 @@ BOOST_AUTO_TEST_CASE(test_reference)
    BOOST_CHECK_CLOSE_FRACTION(r.br_3e, 3.5437029782e-12, 1e-5);
 
    // mu -> e conversion in Al: vector coefficients of the u quark
-   // ((C_VLL + C_VLR)/2 and (C_VRL + C_VRR)/2), CR
+   // ((C_VLL + C_VLR)/2 and (C_VRL + C_VRR)/2) at the matching scale, CR
+   // with the coefficients run with QED and QCD to 1 GeV (#984): 0.879
+   // times the value at the matching scale (1.7753161498e-12); flavio,
+   // running the same coefficients itself, agrees on the running to 2e-4
    BOOST_CHECK_CLOSE_FRACTION(0.5 * (r.conv[7] + r.conv[8]).real(),
                               3.8368061039e-13, 1e-6);
    BOOST_CHECK_CLOSE_FRACTION(0.5 * (r.conv[9] + r.conv[10]).real(),
                               2.1447864789e-13, 1e-6);
-   BOOST_CHECK_CLOSE_FRACTION(r.cr, 1.7753161498e-12, 1e-3);
+   BOOST_CHECK_CLOSE_FRACTION(r.cr, 1.5610177398e-12, 1e-5);
 }
 
 // The observables run the model to the mass of the lightest charged
