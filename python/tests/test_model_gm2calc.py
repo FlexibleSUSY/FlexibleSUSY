@@ -43,7 +43,7 @@ def have_module(name):
     model_dir = ROOT / "models" / name
     return ((model_dir / f"run_{name}.x").is_file()
             and (model_dir / f"{name}_metadata.json").is_file()
-            and compiled_backend.module_path(fs.Model(name, root=ROOT, backend="slha")) is not None)
+            and compiled_backend.module_path(fs.Model(name, root=ROOT)) is not None)
 
 
 class GM2CalcTestBase:
@@ -52,7 +52,7 @@ class GM2CalcTestBase:
 
     @classmethod
     def setUpClass(cls):
-        cls.model = fs.Model(cls.MODEL, root=ROOT, backend="compiled")
+        cls.model = fs.Model(cls.MODEL, root=ROOT)
         cls.point = cls.model.default_point()
 
     def test_amm_gm2calc(self):
@@ -102,7 +102,7 @@ class THDMIITest(GM2CalcTestBase, unittest.TestCase):
 @unittest.skipUnless(have_module("MSSM"), "MSSM or its Python module not built")
 class WithoutGM2CalcTest(unittest.TestCase):
     def test_model_without_gm2calc(self):
-        model = fs.Model("MSSM", root=ROOT, backend="compiled")
+        model = fs.Model("MSSM", root=ROOT)
         res = model.calculate(model.default_point())
         with self.assertRaisesRegex(fs.InputError, "no a_mu with GM2Calc"):
             res.amm_gm2calc()

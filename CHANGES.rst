@@ -205,15 +205,12 @@ New features
 * Python interface: the package ``flexiblesusy`` in ``python/`` runs the
   spectrum generators from Python 3 (>= 3.8, numpy optional). Masses, mixing
   matrices, running parameters, observables, decays and the results of
-  HiggsTools and Lilith are returned as Python objects. There are two backends:
-
-  - ``compiled``: a Python module for each model
-    (``models/<M>/flexiblesusy_<M>*.so``, built with pybind11 when FlexibleSUSY
-    is configured with ``--with-python=<interpreter>``). The spectrum stays in
-    memory, so observables, decays, HiggsTools and Lilith are calculated on
-    demand, without calculating the spectrum again.
-  - ``slha``: runs ``run_<M>.x`` and reads its SLHA output; works without
-    pybind11.
+  HiggsTools and Lilith are returned as Python objects. The calculations run in
+  a Python module for each model (``models/<M>/flexiblesusy_<M>*.so``, built
+  with pybind11 when FlexibleSUSY is configured with
+  ``--with-python=<interpreter>``). The spectrum stays in memory, so
+  observables, decays, HiggsTools and Lilith are calculated on demand, without
+  calculating the spectrum again, and the results are in double precision.
 
   The model-specific information comes from ``models/<M>/<M>_metadata.json``,
   which the code generation now writes. ``res.plot_spectrum()`` plots the mass

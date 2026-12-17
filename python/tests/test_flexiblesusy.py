@@ -19,9 +19,7 @@
 """Unit tests that don't need a generated model (run: python3 -m unittest)."""
 
 import json
-import math
 import os
-import stat
 import sys
 import tempfile
 import textwrap
@@ -93,7 +91,7 @@ OUTPUT = textwrap.dedent("""\
 
 
 class ToyModelTest(unittest.TestCase):
-    """A fake FlexibleSUSY directory with metadata and a fake executable."""
+    """A fake FlexibleSUSY directory with metadata, without the Python module."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -124,22 +122,7 @@ class ToyModelTest(unittest.TestCase):
               2 1   0.0
               2 2   2.0e6
             """))
-        # fake executable: copies a fixed output, records its input
-        exe = model_dir / "run_Toy.x"
-        (model_dir / "output.slha").write_text(OUTPUT)
-        exe.write_text(textwrap.dedent(f"""\
-            #!/bin/sh
-            for a in "$@"; do
-              case "$a" in
-                --slha-input-file=*) cp "${{a#*=}}" "{model_dir}/last_input.slha" ;;
-                --slha-output-file=*) cp "{model_dir}/output.slha" "${{a#*=}}" ;;
-              esac
-            done
-            exit 1
-            """))
-        exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
         self.root = root
-        self.model_dir = model_dir
         self.model = fs.Model("Toy", root=root)
 
     def tearDown(self):
@@ -259,71 +242,13 @@ class ToyModelTest(unittest.TestCase):
 
     # -- calculation ----------------------------------------------------------
 
-    def test_calculate(self):
-        res = self.model.calculate(self.model.point(self.inputs()))
-        written = slha.read((self.model_dir / "last_input.slha").read_text())
-        self.assertEqual(written.block("MINPAR")[3], 10.0)
-
-        self.assertFalse(res.ok)
-        self.assertEqual(res.problems, ["no convergence"])
-        self.assertEqual(res.warnings, ["a warning with 3 words"])
-        self.assertEqual(list(res.pole_masses["hh"]), [125.0, 500.0])
-        ah = list(res.pole_masses["Ah"])
-        self.assertTrue(math.isnan(ah[0]))      # Goldstone: PDG code 0
-        self.assertEqual(ah[1], 510.0)
-        self.assertAlmostEqual(res.mixings["ZH"][1][0], 0.994987437)
-        self.assertAlmostEqual(res.parameters["g1"], 0.362397102 / 0.7745966692414834)
-        self.assertEqual(res.parameters.scale, 1000.0)
-        self.assertEqual(res.parameters["Yd"][1][1], 0.02)
-        self.assertEqual(res.parameters["Yd"][0][1], 0.0)
-        self.assertEqual(self.model.backend.name, "slha")
-        decay = res.decays()["hh", 0]
-        self.assertIs(res.decays().by_pdg(25), decay)
-        self.assertEqual(decay.width, 4e-3)
-        self.assertEqual(decay.channels[0].pdg, (-5, 5))
-        self.assertAlmostEqual(decay.channels[0].width, 3e-3)
-        self.assertEqual(decay.channels[0].final_state, ("barFd(3)", "Fd(3)"))
-        json.dumps(res.to_dict())
-
-    def test_slha_backend_on_demand(self):
-        (self.model_dir / "output.slha").write_text(OUTPUT.split("DECAY")[0])
-        no_decays = fs.DecaySettings(calculate_decays=False)
-        res = self.model.calculate(self.model.point(self.inputs(), decay_settings=no_decays))
-        with self.assertRaisesRegex(fs.BackendError, "decays were not calculated"):
-            res.decays()
-        with self.assertRaisesRegex(fs.BackendError, "only available with the compiled backend"):
-            res.observables()
-        point = self.model.point(self.inputs(),
-                                 decay_settings=fs.DecaySettings(calculate_decays=True))
-        self.assertEqual(len(self.model.calculate(point).decays()), 0)
-
-    def test_slha_backend_higgstools_not_called(self):
-        model = fs.Model("Toy", root=self.root, higgsbounds_dataset="hb",
-                         higgssignals_dataset="hs", lilith_database="db")
-        res = model.calculate(model.point(self.inputs()))
-        with self.assertRaisesRegex(fs.BackendError, "HiggsBounds was not called"):
-            res.higgstools("hb", "hs")
-        with self.assertRaisesRegex(fs.InputError, "needs a database"):
-            self.model.calculate(self.model.point(self.inputs())).lilith()
-        point = model.point(self.inputs(), decay_settings=fs.DecaySettings(call_lilith=True))
-        res = model.calculate(point)
-        self.assertIsNone(res.lilith())                      # no Block LILITH in the output
-        with self.assertRaisesRegex(fs.InputError, "can't call it again"):
-            res.lilith("other.list")
-
-    def test_compiled_backend_missing(self):
-        with self.assertRaisesRegex(fs.BackendError, "is not built"):
-            fs.Model("Toy", root=self.root, backend="compiled")
-
-    def test_raise_on_problems(self):
-        with self.assertRaises(fs.CalculationError) as ctx:
-            self.model.calculate(self.model.point(self.inputs()), raise_on_problems=True)
-        self.assertEqual(ctx.exception.problems, ["no convergence"])
-
-    def test_backend_error_without_output(self):
-        (self.model_dir / "output.slha").write_text("")
-        with self.assertRaisesRegex(fs.BackendError, "wrote no SLHA output"):
-            self.model.calculate(self.model.point(self.inputs()))
+    def test_module_missing(self):
+        # the metadata and points work without the module, a calculation not
+        model = fs.Model("Toy", root=self.root)
+        point = model.point(self.inputs())
+        with self.assertRaisesRegex(fs.BackendError, "is not built.*--with-python"):
+            model.calculate(point)
+        self.assertEqual(repr(model), f"Model('Toy', root={str(self.root)!r})")
 
     def test_missing_model(self):
         with self.assertRaisesRegex(fs.BackendError, "available: Toy"):
@@ -408,40 +333,6 @@ class SLHATest(unittest.TestCase):
     def test_write_rejects_nan(self):
         with self.assertRaises(ValueError):
             slha.write({"MINPAR": {3: float("nan")}})
-
-
-HIGGSTOOLS_OUTPUT = textwrap.dedent("""\
-    Block HIGGSSIGNALS
-         1     1.59000000E+02   # number of degrees of freedom
-         2     1.53787720E+02   # chi2
-         3     1.52552773E+02   # SM chi2 for mh = 125.090000 GeV
-         4     2.66447195E-01   # p-value (1d)
-         5     5.39305381E-01   # p-value (2d)
-    Block HIGGSBOUNDS
-     25  1     6.44167889E-01   # LHC8 [HW,HZ]>[bb] from 1409.6212 (ATLAS 25fb-1, M=(110, 140))
-     25  2     1.10349794E+00   # expRatio
-    Block LILITH
-         1     6.60000000E+01   # number of degrees of freedom
-         2     5.88464012E+01   # chi2
-         3     5.47819557E+01   # SM chi2 for mh = 125.090000 GeV
-         4     4.37950616E-02   # p-value (1d)
-         5     1.31043920E-01   # p-value (2d)
-    """)
-
-
-class HiggsToolsSLHATest(unittest.TestCase):
-    def test_parse(self):
-        from flexiblesusy import result
-        data = slha.read(HIGGSTOOLS_OUTPUT)
-        hs = result.signal_result_from_slha(data, "HIGGSSIGNALS")
-        self.assertEqual((hs.ndof, hs.chi2, hs.mh_ref), (159, 153.78772, 125.09))
-        self.assertEqual(hs.pval_2d, 0.539305381)
-        hb = result.higgsbounds_from_slha(data)
-        self.assertEqual(len(hb), 1)
-        self.assertEqual((hb[0].pdg, hb[0].obs_ratio, hb[0].exp_ratio), (25, 0.644167889, 1.10349794))
-        self.assertTrue(hb[0].analysis.startswith("LHC8"))
-        self.assertEqual(result.signal_result_from_slha(data, "LILITH").ndof, 66)
-        self.assertIsNone(result.signal_result_from_slha(slha.read(""), "LILITH"))
 
 
 class ObservablesTest(unittest.TestCase):

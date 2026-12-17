@@ -6,8 +6,8 @@ installed, masses and matrices are returned as numpy arrays, and with
 matplotlib `res.plot_spectrum()` plots the mass spectrum.
 
 The full documentation is in [doc/python.rst](../doc/python.rst): settings,
-results and their conventions, decays, HiggsTools and Lilith, backends,
-scans and errors.
+results and their conventions, decays, HiggsTools and Lilith, scans and
+errors.
 
 ## Quick start
 

@@ -20,7 +20,9 @@
 skipped if models/CMSSMCPV isn't built."""
 
 import dataclasses
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -36,9 +38,18 @@ MODEL_DIR = ROOT / "models" / "CMSSMCPV"
 HAVE_MODEL = (MODEL_DIR / "run_CMSSMCPV.x").is_file() and (MODEL_DIR / "CMSSMCPV_metadata.json").is_file()
 
 
+def run_directly(model, point) -> slha.SLHA:
+    """Output of run_CMSSMCPV.x for a point."""
+    with tempfile.TemporaryDirectory() as tmp:
+        input_file, output_file = Path(tmp) / "in.slha", Path(tmp) / "out.slha"
+        input_file.write_text(slha.write(model.to_slha_blocks(point)))
+        subprocess.run([str(MODEL_DIR / "run_CMSSMCPV.x"), f"--slha-input-file={input_file}",
+                        f"--slha-output-file={output_file}"], cwd=str(ROOT), capture_output=True)
+        return slha.read(output_file.read_text())
+
+
 def have_module():
-    return HAVE_MODEL and compiled_backend.module_path(
-        fs.Model("CMSSMCPV", root=ROOT, backend="slha")) is not None
+    return HAVE_MODEL and compiled_backend.module_path(fs.Model("CMSSMCPV", root=ROOT)) is not None
 
 
 @unittest.skipUnless(have_module(), "CMSSMCPV and its Python module not built for this interpreter")
@@ -46,10 +57,9 @@ class CMSSMCPVTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         fs.set_loop_library(fs.LoopLibrary.COLLIER)
-        cls.compiled = fs.Model("CMSSMCPV", root=ROOT, backend="compiled")
-        cls.slha_model = fs.Model("CMSSMCPV", root=ROOT, backend="slha")
-        cls.point = cls.compiled.updated(
-            cls.compiled.default_point(),
+        cls.model = fs.Model("CMSSMCPV", root=ROOT)
+        cls.point = cls.model.updated(
+            cls.model.default_point(),
             decay_settings=fs.DecaySettings(calculate_decays=True, print_effc_block=True))
 
     @classmethod
@@ -57,31 +67,32 @@ class CMSSMCPVTest(unittest.TestCase):
         fs.set_loop_library(None)
 
     def test_inputs(self):
-        names = [p.name for p in self.compiled.input_parameters]
+        names = [p.name for p in self.model.input_parameters]
         # inputs of their own in IMMINPAR, not imaginary parts of others
         for name in ("Imm12", "SinPhiMu", "ImAzero"):
             self.assertIn(name, names)
         # PhaseMu isn't in the shipped input file: zero, as with run_CMSSMCPV.x
         self.assertEqual(self.point.inputs["PhaseMu"], 0j)
 
-    def test_backends_agree_and_no_effc_block(self):
-        res = self.compiled.calculate(self.point)
-        ref = self.slha_model.calculate(self.point)
+    def test_same_as_executable_and_no_effc_block(self):
+        res = self.model.calculate(self.point)
+        ref = run_directly(self.model, self.point)
         self.assertTrue(res.ok, res.problems)
-        self.assertEqual(res.blocks.block("MASS").entries, ref.blocks.block("MASS").entries)
-        # hh(1) is the neutral Goldstone boson (index 0)
-        # the SLHA backend has 9 significant digits
-        width = ref.decays()["hh", 1].width
-        self.assertAlmostEqual(res.decays()["hh", 1].width, width, delta=1e-8 * width)
+        self.assertEqual(res.blocks.block("MASS").entries, ref.block("MASS").entries)
+        # hh(1) is the neutral Goldstone boson (index 0); the output has
+        # 9 significant digits
+        h = res.decays()["hh", 1]
+        width = ref.decays[h.pdg].width
+        self.assertAlmostEqual(h.width, width, delta=1e-8 * width)
         # as run_CMSSMCPV.x: no EFFHIGGSCOUPLINGS for a CP-violating Higgs sector
-        self.assertNotIn("EFFHIGGSCOUPLINGS", ref.blocks)
-        output = slha.read(self.compiled.backend._session(res).slha_output())
+        self.assertNotIn("EFFHIGGSCOUPLINGS", ref)
+        output = slha.read(self.model.backend._session(res).slha_output())
         self.assertNotIn("EFFHIGGSCOUPLINGS", output)
 
     def test_amm_and_edm_without_entry(self):
         # the model file has AMM[Fe[2]] and EDM[Fe[1..3]], not AMM[Fe[1]]
-        res = self.compiled.calculate(self.point)
-        obs = self.compiled.calculate(self.point).observables()
+        res = self.model.calculate(self.point)
+        obs = self.model.calculate(self.point).observables()
         self.assertNotIn("amm_Fe_0", obs)
         a_e = res.amm(0)
         self.assertTrue(0 < abs(a_e) < 1e-10, a_e)

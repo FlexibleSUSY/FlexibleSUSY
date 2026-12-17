@@ -16,33 +16,4 @@
 # <http://www.gnu.org/licenses/>.
 # ====================================================================
 
-"""Backends that perform the calculation for a Model.
-
-Each backend has a name and a method calculate(point, timeout) that
-returns a flexiblesusy.result.Result.
-"""
-
-from ..errors import InputError
-
-
-class Backend:
-    """Common part of the backends: default paths for HiggsTools and Lilith."""
-
-    name = ""
-
-    def __init__(self, model):
-        self.model = model
-
-    @staticmethod
-    def dataset_path(dataset, what):
-        """The path of a HiggsBounds or HiggsSignals dataset, which must be given."""
-        if not dataset:
-            raise InputError(f"{what} needs the path of its dataset")
-        return str(dataset)
-
-    def lilith_database(self, database=None):
-        db = str(database) if database else self.model.lilith_database
-        if not db:
-            raise InputError("Lilith needs a database: pass it to Model(lilith_database=...) "
-                             "or to Result.lilith()")
-        return db
+"""The calculation in the model's Python module (compiled_backend)."""

@@ -83,7 +83,7 @@ def built_models():
                 and (d / f"LesHouches.in.{name}").is_file()):
             continue
         try:
-            model = fs.Model(name, root=ROOT, backend="slha")
+            model = fs.Model(name, root=ROOT)
         except fs.FlexibleSUSYError:
             continue
         if compiled_backend.module_path(model) is not None:
@@ -228,7 +228,7 @@ class ConsistencyTests(unittest.TestCase):
 
     def check_model(self, name):
         """List of differences between the Result and the output."""
-        model = fs.Model(name, root=ROOT, backend="compiled")
+        model = fs.Model(name, root=ROOT)
         backend = model.backend
         point = model.default_point()
         # the input as the module reads it (calculate() adjusts settings;

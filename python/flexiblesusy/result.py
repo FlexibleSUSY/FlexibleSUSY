@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Optional, Tuple, Union
 
 from . import arrays, slha
-from .model import Metadata, ParameterInfo
+from .model import Metadata
 from .settings import LoopLibrary
 
 
@@ -138,7 +138,7 @@ class UnitarityResult:
 
 @dataclass
 class HiggsToolsResult:
-    higgssignals: Optional[SignalResult]
+    higgssignals: SignalResult
     higgsbounds: List[HiggsBoundsResult]
 
 
@@ -220,19 +220,16 @@ class Result:
     Masses, mixing matrices and running parameters are those of the SLHA
     output (selection and conventions): masses of Majorana fermions can be
     negative (with real mixing matrices), flavour matrices are in the
-    super-CKM/PMNS basis, and indices are 0-based.  The compiled backend
-    takes them from the C++ objects in double precision; matrices of a
-    complex type are complex even if their imaginary parts vanish.  The
-    SLHA backend reads them from the SLHA output (9 significant digits).
+    super-CKM/PMNS basis, and indices are 0-based.  They are taken from
+    the C++ objects in double precision; matrices of a complex type are
+    complex even if their imaginary parts vanish.
 
-    slha and blocks are the SLHA output.  The compiled backend writes it
-    when they are accessed, so it contains everything calculated so far
+    slha and blocks are the SLHA output.  It is written when they are
+    accessed, so it contains everything calculated so far
     (decays, HiggsTools, Lilith); it is no longer available after release().
 
-    observables() and decays() are calculated on demand by the compiled
-    backend, from the spectrum kept in memory.  The SLHA backend returns
-    decays only if they were calculated in the same run (DecaySettings
-    calculate_decays) and has no observables.
+    observables(), decays() and the other results are calculated on demand,
+    from the spectrum kept in memory.
 
     loop_library is the loop library of the spectrum.  Observables and
     decays calculated later use the one chosen at that time
@@ -247,15 +244,13 @@ class Result:
     mixings: Dict[str, Any]
     parameters: RunningParameters
     loop_library: Optional[LoopLibrary] = None
-    _slha: Optional[str] = field(default=None, repr=False)
-    _blocks: Optional[slha.SLHA] = field(default=None, repr=False)
     _decays: Optional[Decays] = field(default=None, repr=False)
     # the observables of the model file, once calculated
     _observables: Optional[Observables] = field(default=None, repr=False)
     # values of amm(), edm(), br_l_to_l_gamma(), ... by key ("amm Fe 1")
     _single_observables: Dict[str, Any] = field(default_factory=dict, repr=False)
     _higgsbounds: Dict[str, List[HiggsBoundsResult]] = field(default_factory=dict, repr=False)
-    _higgssignals: Dict[str, Optional[SignalResult]] = field(default_factory=dict, repr=False)
+    _higgssignals: Dict[str, SignalResult] = field(default_factory=dict, repr=False)
     _lilith: Dict[str, Optional[SignalResult]] = field(default_factory=dict, repr=False)
     _backend: Any = field(default=None, repr=False, compare=False)
     _state: Any = field(default=None, repr=False, compare=False)
@@ -268,19 +263,15 @@ class Result:
     @property
     def slha(self) -> str:
         """SLHA output (see the class documentation)."""
-        if self._slha is not None:
-            return self._slha
         return self._backend.slha_output(self)
 
     @property
     def blocks(self) -> slha.SLHA:
         """SLHA output, parsed."""
-        if self._blocks is not None:
-            return self._blocks
         return slha.read(self.slha)
 
     def decays(self) -> Decays:
-        """Decays, calculated on first call if the backend supports it."""
+        """Decays, calculated on the first call (see Model.calculate())."""
         if self._decays is None:
             self._decays = self._backend.calculate_decays(self)
         return self._decays
@@ -288,7 +279,7 @@ class Result:
     def observables(self) -> Observables:
         """All observables of the model file (ExtraSLHAOutputBlocks), as
         run_<M>.x calculates them with FlexibleSUSY[15] = 1, on the first
-        call with the current loop library (compiled backend).  They are
+        call with the current loop library.  They are
         written to the SLHA output (slha, blocks).  amm(), edm(), ... are
         independent of them: they calculate their values separately."""
         return self._backend.calculate_observables(self)
@@ -301,7 +292,7 @@ class Result:
         Works for every generation, also those without an entry in the
         model file; field is needed only if the model file has a_l of
         several fields.  Calculated on first call with the current loop
-        library (compiled backend), at the mass of the lightest charged
+        library, at the mass of the lightest charged
         BSM particle, and cached.  Independent of observables(): the value
         isn't written to the SLHA output."""
         return self._backend.calculate_amm(self, idx, field, uncertainty)
@@ -361,8 +352,8 @@ class Result:
                    higgssignals_dataset: Union[str, os.PathLike]) -> HiggsToolsResult:
         """HiggsBounds and HiggsSignals results (needs FlexibleSUSY with
         HiggsTools): higgsbounds() and higgssignals() together, with the
-        paths of their datasets.  The compiled backend calculates the decays
-        first if needed."""
+        paths of their datasets.  The decays are calculated first if
+        needed."""
         hb = self.higgsbounds(higgsbounds_dataset)
         return HiggsToolsResult(higgssignals=self.higgssignals(higgssignals_dataset),
                                 higgsbounds=hb)
@@ -371,20 +362,18 @@ class Result:
         """HiggsBounds alone (needs FlexibleSUSY with HiggsTools): the most
         sensitive limit for each neutral Higgs boson, with the HiggsBounds
         dataset at the given path.  Calculated on the first call (the
-        compiled backend calculates the decays first if needed) and cached;
+        decays first if needed) and cached;
         then also in the SLHA output (Result.slha)."""
         hb = self._backend.dataset_path(dataset, "HiggsBounds")
         if hb not in self._higgsbounds:
             self._higgsbounds[hb] = self._backend.call_higgsbounds(self, hb)
         return self._higgsbounds[hb]
 
-    def higgssignals(self, dataset: Union[str, os.PathLike]) -> Optional[SignalResult]:
+    def higgssignals(self, dataset: Union[str, os.PathLike]) -> SignalResult:
         """HiggsSignals alone (needs FlexibleSUSY with HiggsTools): chi^2 and
         p-values relative to the SM, with the HiggsSignals dataset at the
-        given path.  Calculated on the first call (the
-        compiled backend calculates the decays first if needed) and cached;
-        then also in the SLHA output (Result.slha).  None only with the SLHA
-        backend, if the output has no HiggsSignals block."""
+        given path.  Calculated on the first call (the decays first if
+        needed) and cached; then also in the SLHA output (Result.slha)."""
         hs = self._backend.dataset_path(dataset, "HiggsSignals")
         if hs not in self._higgssignals:
             self._higgssignals[hs] = self._backend.call_higgssignals(self, hs)
@@ -406,8 +395,7 @@ class Result:
         the model at the scale of the spectrum, then also in the SLHA output
         (Result.slha).  finite_s=True: at finite s (maximum over sqrt(s));
         not implemented yet, raises NotImplementedError.  Calculated on the
-        first call and cached.  Only with the compiled backend, as the
-        observables."""
+        first call and cached."""
         return self._backend.calculate_unitarity(self, finite_s)
 
     def plot_spectrum(self, ax: Any = None, sm: bool = False,
@@ -465,104 +453,6 @@ class Result:
 # ---------------------------------------------------------------------------
 # building a result from SLHA output
 
-def _info_block(data: slha.SLHA, name: str, key: int) -> List[str]:
-    block = data.block(name)
-    if block is None:
-        return []
-    return [str(v) for v in block.get_all(key)]
-
-
-def _pole_masses(data: slha.SLHA, metadata: Metadata) -> Dict[str, Any]:
-    mass = data.block("MASS")
-    result = {}
-    if mass is None:
-        return result
-    for p in metadata.particles:
-        entries = {}
-        for i, code in enumerate(p.pdg):
-            value = mass.get(abs(code)) if code != 0 else None
-            entries[(i,)] = float(value) if isinstance(value, float) else math.nan
-        if any(not math.isnan(v) for v in entries.values()):
-            result[p.name] = arrays.from_entries((p.multiplicity,), entries, math.nan)
-    return result
-
-
-def _read_parameter(data: slha.SLHA, info: ParameterInfo) -> Any:
-    """Value of an output parameter, or None if it isn't in the output."""
-    if info.slha is None:
-        return None
-    block = data.block(info.slha.block)
-    im_block = data.block("IM" + info.slha.block)
-    if block is None:
-        return None
-
-    def get(b, key):
-        v = b.get(key) if b is not None else None
-        return v if isinstance(v, float) else None
-
-    if info.slha.index is not None:
-        re_part = get(block, info.slha.index)
-        if re_part is None:
-            return None
-        im_part = get(im_block, info.slha.index)
-        value = re_part if im_part is None else complex(re_part, im_part)
-        return value / info.slha_factor
-    entries = {}
-    for key, value in block:
-        if not isinstance(value, float):
-            continue
-        idx = key if isinstance(key, tuple) else (key,)
-        if len(idx) != len(info.shape):
-            continue
-        im_part = get(im_block, key)
-        entries[tuple(i - 1 for i in idx)] = value if im_part is None else complex(value, im_part)
-    if not entries:
-        return None
-    if not info.shape:
-        return entries.get((0,))
-    return arrays.from_entries(info.shape, entries)
-
-
-_DECAY_COMMENT = re.compile(r"BR\((.+?)\s*->\s*(.+)\)\s*$")
-_PARTICLE_COMMENT = re.compile(r"^(\w+)(?:\((\d+)\))?\s+decays$")
-
-
-def decays_from_slha(data: slha.SLHA, metadata: Metadata,
-                     loop_library: Optional[LoopLibrary] = None) -> Decays:
-    # PDG code -> (particle, 0-based index), from the metadata
-    by_pdg = {}
-    for p in metadata.particles:
-        for i, code in enumerate(p.pdg):
-            if code != 0:
-                by_pdg.setdefault(code, (p.name, i))
-                by_pdg.setdefault(-code, (p.name, i))
-    result = []
-    for code, d in data.decays.items():
-        m = _PARTICLE_COMMENT.match(d.comment)
-        if m:
-            particle = m.group(1)
-            index = int(m.group(2)) - 1 if m.group(2) else 0
-        elif code in by_pdg:
-            particle, index = by_pdg[code]
-        else:
-            particle, index = str(code), 0
-        channels = []
-        for c in d.channels:
-            final_state: Tuple[str, ...] = ()
-            cm = _DECAY_COMMENT.search(c.comment)
-            if cm:
-                final_state = tuple(cm.group(2).split())
-            channels.append(Channel(pdg=c.pdg, width=c.br * d.width, br=c.br,
-                                    final_state=final_state))
-        result.append(Decay(particle=particle, index=index, pdg=code, width=d.width,
-                            channels=channels))
-    return Decays(result, problems=_info_block(data, "DCINFO", 4),
-                  warnings=_info_block(data, "DCINFO", 3), loop_library=loop_library)
-
-
-# ---------------------------------------------------------------------------
-# building a result from the values of the compiled backend
-
 def _from_value(value: Any, shape: Tuple[int, ...]) -> Any:
     """Number or array from the elements (row-major) of a C++ value."""
     re_parts, im_parts = list(value.re), list(value.im)
@@ -576,7 +466,7 @@ def _from_value(value: Any, shape: Tuple[int, ...]) -> Any:
 
 def from_values(spectrum: Any, problems: List[str], warnings: List[str], metadata: Metadata,
                 backend=None, state=None, loop_library: Optional[LoopLibrary] = None) -> Result:
-    """Result from the spectrum of the compiled backend (Session.spectrum())."""
+    """Result from the spectrum of the module (Session.spectrum())."""
     pole_masses: Dict[str, Any] = {}
     mixings: Dict[str, Any] = {}
     values: Dict[str, Any] = {}
@@ -618,7 +508,7 @@ _PARTICLE_NAME = re.compile(r"^(\w+)(?:\((\d+)\))?$")
 
 def decays_from_values(particle_decays: Any, problems: List[str], warnings: List[str],
                        loop_library: Optional[LoopLibrary] = None) -> Decays:
-    """Decays from the compiled backend (Session.decays())."""
+    """Decays from the module (Session.decays())."""
     result = []
     for d in particle_decays:
         m = _PARTICLE_NAME.match(d.name)
@@ -630,72 +520,3 @@ def decays_from_values(particle_decays: Any, problems: List[str], warnings: List
                             channels=channels))
     return Decays(result, problems=problems, warnings=warnings, loop_library=loop_library)
 
-
-_MH_REF = re.compile(r"mh\s*=\s*([0-9.eE+-]+)")
-
-
-def signal_result_from_slha(data: slha.SLHA, block_name: str) -> Optional[SignalResult]:
-    """Block HIGGSSIGNALS or LILITH of FlexibleSUSY's SLHA output."""
-    block = data.block(block_name)
-    if block is None or 2 not in block:
-        return None
-    mh_ref = math.nan
-    for (key, _), comment in zip(block.entries, block.comments):
-        m = _MH_REF.search(comment)
-        if key == 3 and m:
-            mh_ref = float(m.group(1))
-    return SignalResult(ndof=int(block.get(1, 0)), chi2=float(block[2]),
-                        chi2_sm=float(block.get(3, math.nan)), mh_ref=mh_ref,
-                        pval_1d=float(block.get(4, math.nan)),
-                        pval_2d=float(block.get(5, math.nan)))
-
-
-def higgsbounds_from_slha(data: slha.SLHA) -> List[HiggsBoundsResult]:
-    """Block HIGGSBOUNDS: entries (pdg, 1) observed ratio with the analysis as
-    comment, (pdg, 2) expected ratio."""
-    block = data.block("HIGGSBOUNDS")
-    if block is None:
-        return []
-    obs, exp, analysis = {}, {}, {}
-    for (key, value), comment in zip(block.entries, block.comments):
-        if isinstance(key, tuple) and len(key) == 2 and isinstance(value, float):
-            pdg, kind = key
-            if kind == 1:
-                obs[pdg], analysis[pdg] = value, comment
-            elif kind == 2:
-                exp[pdg] = value
-    return [HiggsBoundsResult(pdg=pdg, obs_ratio=obs[pdg], exp_ratio=exp.get(pdg, math.nan),
-                              analysis=analysis[pdg]) for pdg in obs]
-
-
-def from_slha(text: str, metadata: Metadata, backend=None, state=None,
-              loop_library: Optional[LoopLibrary] = None) -> Result:
-    data = slha.read(text)
-    mixings = {}
-    for info in metadata.mixing_matrices:
-        value = _read_parameter(data, info)
-        if value is not None:
-            mixings[info.name] = value
-    values = {}
-    scale = None
-    for info in metadata.model_parameters:
-        value = _read_parameter(data, info)
-        if value is not None:
-            values[info.name] = value
-            block = data.block(info.slha.block) if info.slha else None
-            if scale is None and block is not None and block.scale is not None:
-                scale = block.scale
-    return Result(
-        model=metadata.model,
-        problems=_info_block(data, "SPINFO", 4),
-        warnings=_info_block(data, "SPINFO", 3),
-        pole_masses=_pole_masses(data, metadata),
-        mixings=mixings,
-        parameters=RunningParameters(scale=scale, values=values),
-        loop_library=loop_library,
-        _slha=text,
-        _blocks=data,
-        _decays=decays_from_slha(data, metadata, loop_library) if data.decays else None,
-        _backend=backend,
-        _state=state,
-    )

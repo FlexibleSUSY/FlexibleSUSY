@@ -39,7 +39,6 @@ from .. import slha
 from ..errors import BackendError, InputError
 from ..loop_library import loop_library
 from ..settings import LoopLibrary
-from . import Backend
 
 
 def module_path(model) -> Optional[Path]:
@@ -80,14 +79,26 @@ def _signal_result(r):
                                       mh_ref=r.mh_ref, pval_1d=r.pval_1d, pval_2d=r.pval_2d)
 
 
-class CompiledBackend(Backend):
+class CompiledBackend:
     """Calculates with the model's Python module, keeping the model in memory."""
 
-    name = "compiled"
-
     def __init__(self, model):
-        super().__init__(model)
+        self.model = model
         self.module = _load_module(model)
+
+    @staticmethod
+    def dataset_path(dataset, what):
+        """The path of a HiggsBounds or HiggsSignals dataset, which must be given."""
+        if not dataset:
+            raise InputError(f"{what} needs the path of its dataset")
+        return str(dataset)
+
+    def lilith_database(self, database=None):
+        db = str(database) if database else self.model.lilith_database
+        if not db:
+            raise InputError("Lilith needs a database: pass it to Model(lilith_database=...) "
+                             "or to Result.lilith()")
+        return db
 
     def _decays_enabled(self, point):
         """Whether run_<M>.x would calculate the decays of this point."""
@@ -95,7 +106,7 @@ class CompiledBackend(Backend):
 
     def _settings_for_session(self, point):
         """The settings run_<M>.x would use (cf. templates/run.cpp.in), so
-        that both backends give the same result: decays need SM and BSM
+        that the results are the same as its: decays need SM and BSM
         pole masses."""
         settings = point.settings
         changes = {}
@@ -118,10 +129,7 @@ class CompiledBackend(Backend):
     def _library_of(value):
         return LoopLibrary(value) if value >= 0 else None
 
-    def calculate(self, point, timeout=None):
-        if timeout is not None:
-            raise InputError("timeout is not supported by the compiled backend "
-                             "(the calculation runs in this process)")
+    def calculate(self, point):
         point = dataclasses.replace(point, settings=self._settings_for_session(point))
         # (also in FlexibleSUSY[31] of the input, which the spectrum sets)
         self._use_loop_library()

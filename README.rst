@@ -470,15 +470,11 @@ Python interface
 ----------------
 
 The package ``flexiblesusy`` in ``python/`` runs the spectrum generators
-from Python 3 (version 3.8 or higher; numpy is optional).  It has two
-backends:
-
-* ``compiled``: a Python module for each model, built when FlexibleSUSY is
-  configured with ``--with-python=<interpreter>`` (needs pybind11_ for that
-  interpreter).  The spectrum stays in memory, so that observables,
-  decays, HiggsTools and Lilith can be calculated later, on demand.
-* ``slha``: runs ``models/<model>/run_<model>.x`` and reads its SLHA
-  output.  It needs no Python module.
+from Python 3 (version 3.8 or higher; numpy is optional).  It calculates
+with a Python module for each model, built when FlexibleSUSY is
+configured with ``--with-python=<interpreter>`` (needs pybind11_ for that
+interpreter).  The spectrum stays in memory, so that observables, decays,
+HiggsTools and Lilith can be calculated later, on demand.
 
 The model-specific information (input parameters, particles, SLHA blocks)
 is read from ``models/<model>/<model>_metadata.json``, which the code
