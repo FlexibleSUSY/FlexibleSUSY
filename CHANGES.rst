@@ -480,6 +480,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with the semi-analytic solver (e.g.
+  CMSSMSemiAnalytic, CE6SSM, SMSemiAnalytic,
+  THDMIIEWSBAtMZSemiAnalytic), the W pole mass in the output (``MASS``
+  entry 24, and the W mass in the Mathematica interface) was the input
+  value of ``SMINPUTS`` instead of the value predicted by the model,
+  which the two-scale solver gives and which is used in the calculation
+  of the weak mixing angle (e.g. 80.385 GeV instead of 80.354 GeV in
+  SMSemiAnalytic; 7-150 MeV at the test points of the shipped models).
+  The rest of the spectrum is not affected.  In models where the W mass
+  is an input (``FSWeakMixingAngleInput = FSMassW``), the output is now
+  the W pole mass recalculated from the model parameters, as with the
+  two-scale solver, instead of the input value.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by
