@@ -23,6 +23,10 @@
 // of the lepton fields and the basis of the right-handed neutrinos.
 // (The Yukawa couplings of UMSSM are real, so the PMNS matrix is real.)
 //
+// The weak mixing angle from muon decay mustn't depend on the PMNS
+// matrix either, when the neutrino masses are negligible: the rate is
+// summed over the unobserved neutrinos (bug 309).
+//
 // The low-scale constraint builds the neutrino Yukawa couplings from the
 // PMNS matrix of the input (UPMNSIN) and the neutrino masses, so the
 // output must give the input PMNS matrix back.  As the parameters are
@@ -40,6 +44,8 @@
 #include "UMSSM_two_scale_low_scale_constraint.hpp"
 #include "UMSSM_two_scale_model.hpp"
 #include "UMSSM_two_scale_spectrum_generator.hpp"
+#include "UMSSM_weinberg_angle.hpp"
+#include "ew_input.hpp"
 #include "lowe.h"
 #include "pmns.hpp"
 #include "spectrum_generator_settings.hpp"
@@ -50,6 +56,7 @@
 #include <cmath>
 #include <complex>
 #include <numbers>
+#include <utility>
 
 using namespace flexiblesusy;
 
@@ -219,6 +226,38 @@ PMNS_parameters make_pmns_parameters(double delta, double alpha_1,
    return pars;
 }
 
+/// sin(theta_W) and M_W from muon decay, as in the low-scale constraint,
+/// with neutrino Yukawa couplings Yv = sqrt(2)/vu pmns diag(m_nu) rv,
+/// which give the PMNS matrix pmns for diagonal Ye
+std::pair<double, double>
+calculate_weinberg_angle(UMSSM<Two_scale> model, const softsusy::QedQcd& qedqcd,
+                         const Mat3& pmns, const Mat3& rv)
+{
+   const Eigen::Vector3d mv(1.0e-11, 1.5e-11, 5.0e-11);
+   model.set_Yv(std::numbers::sqrt2 / model.get_vu() * pmns * mv.asDiagonal() *
+                rv);
+   model.calculate_DRbar_masses();
+
+   softsusy::QedQcd qedqcd_mt = qedqcd;
+   qedqcd_mt.to(qedqcd.displayPoleMt());
+
+   UMSSM_weinberg_angle::Parameters parameters;
+   parameters.fermi_constant = qedqcd.displayFermiConstant();
+   parameters.mw_pole = qedqcd.displayPoleMW();
+   parameters.mz_pole = qedqcd.displayPoleMZ();
+   parameters.mt_pole = qedqcd.displayPoleMt();
+   parameters.mh_pole = Electroweak_constants::MH;
+   parameters.alpha_s = qedqcd_mt.displayAlpha(softsusy::ALPHAS);
+   parameters.alpha_s_mz = qedqcd.displayAlphaSInput();
+
+   UMSSM_weinberg_angle weinberg(&model, parameters);
+   weinberg.set_number_of_loops(2);
+   weinberg.set_precision_goal(1e-12);
+   weinberg.set_number_of_iterations(100);
+
+   return weinberg.calculate();
+}
+
 } // anonymous namespace
 
 BOOST_AUTO_TEST_CASE(test_pmns_lepton_basis)
@@ -330,4 +369,37 @@ BOOST_AUTO_TEST_CASE(test_super_pmns_basis_of_current_parameters)
    const CMat3 ye2_diag = ye2.diagonal().asDiagonal();
    BOOST_CHECK_LT(max_diff(mv2, mv2_diag), 1e-12 * mv2.cwiseAbs().maxCoeff());
    BOOST_CHECK_LT(max_diff(ye2, ye2_diag), 1e-12 * ye2.cwiseAbs().maxCoeff());
+}
+
+// The BSM box, vertex and wave-function corrections of muon decay
+// (delta_VB) are those of the neutrino flavour states: for negligible
+// neutrino masses sin(theta_W) and M_W don't depend on the PMNS matrix or
+// on the basis of the right-handed neutrinos.  Before the fix of bug 309
+// they used one neutrino mass eigenstate per charged lepton, and the
+// PMNS matrix changed sin(theta_W) by about 1e-5 at this point (tan(beta)
+// = 10; more at large tan(beta)).
+BOOST_AUTO_TEST_CASE(test_weinberg_angle_independent_of_pmns)
+{
+   const Mat3 one = Mat3::Identity();
+   const auto qedqcd = make_qedqcd(make_pmns_parameters(0., 0., 0.));
+   auto model = solve(qedqcd);
+   model.run_to(qedqcd.displayPoleMZ());
+
+   const auto [sw_0, mw_0] = calculate_weinberg_angle(model, qedqcd, one, one);
+
+   const struct {
+      Mat3 pmns, rv;
+   } cases[] = {
+      {make_pmns(), one},
+      {make_pmns() * signs(-1., 1., -1.),
+       rotation(0.7, Eigen::Vector3d(1., 2., -0.5))},
+      {rotation(1.1, Eigen::Vector3d(0.3, -1., 2.)), one},
+   };
+
+   for (const auto& c : cases) {
+      const auto [sw, mw] =
+         calculate_weinberg_angle(model, qedqcd, c.pmns, c.rv);
+      BOOST_CHECK_CLOSE_FRACTION(sw, sw_0, 1e-11);
+      BOOST_CHECK_CLOSE_FRACTION(mw, mw_0, 1e-11);
+   }
 }

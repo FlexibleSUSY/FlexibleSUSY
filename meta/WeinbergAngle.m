@@ -46,7 +46,7 @@ DeltaVBwave::usage="";
 DeltaVBvertex::usage="";
 DeltaVBbox::usage="";
 CreateDeltaVBContributions::usage="";
-GetNeutrinoIndex::usage="";
+NeutrinoWCoupling::usage="";
 CreateDeltaVBCalculation::usage="";
 
 Begin["`Private`"];
@@ -411,10 +411,13 @@ GenerateDiagramsWave[particle_] :=
            diagrs
           ];
 
-(*calculates contribution from given wave-function renormalization diagram*)
-WaveResult[diagr_List, includeGoldstones_] :=
-    Module[{coupl, intparticles, intfermion, intscalar, result, intpartwithindex},
+(*calculates contribution from given wave-function renormalization diagram;
+  with offDiagonal, the self-energy between the generations gO1 (first
+  coupling) and gO2 (conjugated coupling) of the external field*)
+WaveResult[diagr_List, includeGoldstones_, offDiagonal_:False] :=
+    Module[{coupl, coupl2, intparticles, intfermion, intscalar, result, intpartwithindex},
            coupl = (diagr[[1, 1]] /. C[a__] -> SARAH`Cp[a])[SARAH`PL];
+           coupl2 = If[offDiagonal, coupl /. SARAH`gO1 -> SARAH`gO2, coupl];
            intparticles = ({SARAH`Internal[1], SARAH`Internal[2]} /. diagr[[2]]) /.
                              {SARAH`bar[p_] :> p, Susyno`LieGroups`conj[p_] :> p};
            If[Select[intparticles, TreeMasses`IsFermion] === {},
@@ -425,7 +428,7 @@ WaveResult[diagr_List, includeGoldstones_] :=
               Utils`FSFancyWarning["No internal scalar in wave function diagram"];
               Return[0]];
            intscalar = Select[intparticles, TreeMasses`IsScalar][[1]];
-           result = -coupl Susyno`LieGroups`conj[coupl] *
+           result = -coupl Susyno`LieGroups`conj[coupl2] *
                     SARAH`B1[0, SARAH`Mass2[intfermion], SARAH`Mass2[intscalar]];
            (*add sums over internal particles*)
            intpartwithindex = Reverse[Cases[intparticles, _[{_}]]];
@@ -440,8 +443,8 @@ WaveResult[diagr_List, includeGoldstones_] :=
           ];
 
 (*combines generation of diagrams and calculation of their contributions*)
-CompleteWaveResult[particle_, includeGoldstones_] :=
-    Plus @@ (WaveResult[#, includeGoldstones] &) /@
+CompleteWaveResult[particle_, includeGoldstones_, offDiagonal_:False] :=
+    Plus @@ (WaveResult[#, includeGoldstones, offDiagonal] &) /@
        ExcludeDiagrams[GenerateDiagramsWave[particle],
 		       (TreeMasses`IsSMHiggs[#] ||
                        If[includeGoldstones, TreeMasses`IsVector[#],
@@ -457,9 +460,11 @@ DeltaVBwave[includeGoldstones_:False] :=
               If[TreeMasses`GetDimension[neutrinofields[[1]]] != 3,
                  DisableMuonDecay["DeltaVBwave does not work since there are not 3 neutrinos (but ", TreeMasses`GetDimension[neutrinofields[[1]]], ")"];
                  Return[{}]];
+              (*all generations, as the neutrino flavour states that couple to e and mu are
+                combinations of the mass eigenstates (see CreateDeltaVBCalculation)*)
               neutrinoresult =
-                 {WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {SARAH`gO1}, neutrinofields[[1]]},
-                                        CompleteWaveResult[neutrinofields[[1]], includeGoldstones]]},
+                 {WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {SARAH`gO1, SARAH`gO2}, neutrinofields[[1]]},
+                                        CompleteWaveResult[neutrinofields[[1]], includeGoldstones, True]]},
               If[Length[neutrinofields] != 3,
                  DisableMuonDecay["DeltaVBwave does not work since there are ",
                             "neither 1 nor 3 neutrino fields"];
@@ -907,9 +912,9 @@ CreateDeltaVBContribution[deltaVBcontri_WeinbergAngle`DeltaVB, vertexRules_List,
 PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {}, part_}, _]] :=
     "deltaVB wave-function contribution for field " <> CConversion`ToValidCSymbolString[part];
 
-PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {idx_}, part_}, _]] :=
+PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {idx__}, part_}, _]] :=
     "deltaVB wave-function contribution for field " <> CConversion`ToValidCSymbolString[part] <>
-    "[" <> CConversion`ToValidCSymbolString[idx] <> "]";
+    "[" <> Utils`StringJoinWithSeparator[CConversion`ToValidCSymbolString /@ {idx}, ", "] <> "]";
 
 PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fsvertex, {}, part1_, part2_}, _]] :=
     "deltaVB vertex contribution for fields " <> CConversion`ToValidCSymbolString[part1] <>
@@ -939,32 +944,26 @@ CreateDeltaVBContributions[deltaVBcontris_List, vertexRules_List] :=
            {prototypes, defs}
           ];
 
-GetNeutrinoIndex[] :=
-    Module[{k, neutrinofield, chargedleptonfield, coupl, result = ""},
+(*C++ body of neutrino_w_coupling(FvIdx, FeIdx): the tree-level W coupling of the
+  neutrino FvIdx to the charged lepton FeIdx, which defines the neutrino flavour
+  states (unused in models with one field per lepton flavour)*)
+NeutrinoWCoupling[] :=
+    Module[{neutrinofield, chargedleptonfield, coupl},
            If[!MuonDecayWorks,
-              Return["return 0;"]];
+              Return["return 0.;"]];
            neutrinofield = TreeMasses`GetSMNeutralLeptons[];
            If[Length[neutrinofield] == 3,
-              Return["return 0;"]];
+              Return["return 0.;"]];
            neutrinofield = neutrinofield[[1]];
            chargedleptonfield = TreeMasses`GetSMChargedLeptons[][[1]];
-           coupl = SARAH`Cp[SARAH`bar[neutrinofield][{SARAH`gO2}], chargedleptonfield[{Global`FeIdx}],
+           coupl = SARAH`Cp[SARAH`bar[neutrinofield][{Global`FvIdx}], chargedleptonfield[{Global`FeIdx}],
                             GetWPlusBoson[]][SARAH`PL];
-           (*follow vertex conventions:*)
+           (*the same coupling as VertexTreeResult, which normalizes the vertex corrections*)
            coupl = Vertices`SortCp[coupl];
-           (*omit a possible minus sign:*)
-           If[MatchQ[coupl, Times[-1, _]], coupl = -coupl];
-           coupl = SelfEnergies`CreateCouplingSymbol[coupl];
-           For[k = 0, k <= 2, k++,
-               result = result <> "const auto Cp" <> ToString[k] <> " = Abs(";
-               result = result <> CConversion`RValueToCFormString[coupl /. SARAH`gO2 -> k] <> ");\n"];
-           For[k = 0, k <= 2, k++,
-               result = result <> "\nif (Cp" <> ToString[k] <> " >= std::max(";
-               result = result <> Utils`StringJoinWithSeparator[
-                                      ("Cp" <> ToString[#])& /@ Complement[{0,1,2},{k}], ","];
-               result = result <> "))\n   return " <> ToString[k] <> ";"];
-           result = result <> "\n\nthrow NonPerturbativeSinThetaW();";
-           result
+           (*SortCp can give the coupling with a factor -1*)
+           If[MatchQ[coupl, Times[-1, _]],
+              "return -" <> CConversion`RValueToCFormString[SelfEnergies`CreateCouplingSymbol[-coupl]] <> ";",
+              "return " <> CConversion`RValueToCFormString[SelfEnergies`CreateCouplingSymbol[coupl]] <> ";"]
           ];
 
 CreateContributionCall[deltaVBcontri_ /; MatchQ[deltaVBcontri,
@@ -977,28 +976,41 @@ CreateContributionCall[deltaVBcontri_ /; MatchQ[deltaVBcontri,
     CreateContributionName[deltaVBcontri] <> "(0) + " <>
     CreateContributionName[deltaVBcontri] <> "(1)";
 
+(*With one neutrino field, the neutrinos are mass eigenstates nu_i, and the W couples
+  the charged lepton l to the flavour state sum_i c_li^* nu_i, with the weights
+  c_li = Cp(bar nu_i, l, W) / N_l from neutrino_flavour_weights(l).  For negligible
+  neutrino masses the rate summed over the unobserved neutrinos equals the rate in
+  the flavour basis, so the corrections are those of the flavour states (bug 309):
+  vertex sum_i |c_li|^2 V(l, nu_i), wave function sum_ik c_li Sigma(i, k) c_lk^*, and
+  box sum_ij c_mu,i^* c_e,j B(mu, nu_i, nu_j, e).  These orders of conjugation make
+  the sums invariant under rephasings of the neutrinos and charged leptons.  In the
+  flavour basis the W is diagonal, so external self-energies that change the flavour
+  don't contribute.  Without neutrino mixing each sum has one term.*)
 CreateContributionCall[deltaVBcontri_ /; MatchQ[deltaVBcontri,
-       WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {SARAH`gO1},
+       WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, {SARAH`gO1, SARAH`gO2},
                               TreeMasses`GetSMNeutralLeptons[][[1]]}, _]]] :=
-    CreateContributionName[deltaVBcontri] <> "(FveIdx) + " <>
-    CreateContributionName[deltaVBcontri] <> "(FvmIdx)";
+    "sum_neutrino_flavour_states(ce, conj_weights(ce), [this](int i, int k) { return " <>
+    CreateContributionName[deltaVBcontri] <> "(i, k); }) + " <>
+    "sum_neutrino_flavour_states(cm, conj_weights(cm), [this](int i, int k) { return " <>
+    CreateContributionName[deltaVBcontri] <> "(i, k); })";
 
 CreateContributionCall[deltaVBcontri_ /; MatchQ[deltaVBcontri,
        WeinbergAngle`DeltaVB[{WeinbergAngle`fsvertex, {SARAH`gO1, SARAH`gO2}}, _]]] :=
-    CreateContributionName[deltaVBcontri] <> "(0, FveIdx) + " <>
-    CreateContributionName[deltaVBcontri] <> "(1, FvmIdx)";
+    "sum_neutrino_flavour_states(ce, [this](int i) { return " <>
+    CreateContributionName[deltaVBcontri] <> "(0, i); }) + " <>
+    "sum_neutrino_flavour_states(cm, [this](int i) { return " <>
+    CreateContributionName[deltaVBcontri] <> "(1, i); })";
 
 CreateContributionCall[deltaVBcontri_ /; MatchQ[deltaVBcontri,
        WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, {SARAH`gO1, SARAH`gO2, SARAH`gO3, SARAH`gO4}}, _]]] :=
-    CreateContributionName[deltaVBcontri] <> "(1, FvmIdx, FveIdx, 0)";
+    "sum_neutrino_flavour_states(conj_weights(cm), ce, [this](int i, int j) { return " <>
+    CreateContributionName[deltaVBcontri] <> "(1, i, j, 0); })";
 
 CreateContributionCall[0] := "0."; (*needed in case of an error*)
 
 (*creates C++ code for calling the different functions contributing to deltaVB*)
 CreateDeltaVBCalculation[deltaVBcontris_List] :=
     Module[{k, type, result = "", boxcontri, vertexcontris, wavecontris},
-           If[!(TreeMasses`FindMixingMatrixSymbolFor[TreeMasses`GetSMNeutralLeptons[][[1]]] === Null),
-              Utils`FSFancyWarning["Neutrino mixing is not considered in muon decay"]];
            type = CConversion`CreateCType[CConversion`ScalarType[CConversion`complexScalarCType]];
            boxcontri = Cases[deltaVBcontris, WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, __}, _]];
            If[boxcontri === {},
@@ -1010,6 +1022,10 @@ CreateDeltaVBCalculation[deltaVBcontris_List] :=
            wavecontris = Cases[deltaVBcontris, WeinbergAngle`DeltaVB[{WeinbergAngle`fswave, __}, _]];
            If[wavecontris === {},
               wavecontris = {0}];
+           (*the contributions of a single neutrino field have generation indices*)
+           If[AnyTrue[deltaVBcontris, #[[1, 2]] =!= {} &],
+              result = "const auto ce = neutrino_flavour_weights(0);\n" <>
+                       "const auto cm = neutrino_flavour_weights(1);\n"];
            result = result <> "const " <> type <> " a1 = ";
            result = result <> CreateContributionCall[boxcontri] <> ";\n";
            result = result <> "const " <> type <> " deltaV =\n   ";

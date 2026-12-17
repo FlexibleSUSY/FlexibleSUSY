@@ -31,6 +31,8 @@
 #include "standard_model.hpp"
 #include "sm_mw.hpp"
 
+#include <array>
+#include <complex>
 #include <limits>
 #include <cmath>
 
@@ -54,6 +56,44 @@ namespace flexiblesusy {
 namespace {
 
 constexpr double ROOT2 = 1.4142135623730950;
+
+using Neutrino_weights = std::array<std::complex<double>, 3>;
+
+[[maybe_unused]] Neutrino_weights conj_weights(const Neutrino_weights& c)
+{
+   return {std::conj(c[0]), std::conj(c[1]), std::conj(c[2])};
+}
+
+/// sum_i |c_i|^2 f(i), without the terms with c_i = 0
+template <class F>
+std::complex<double> sum_neutrino_flavour_states(const Neutrino_weights& c, F&& f)
+{
+   std::complex<double> result{};
+   for (int i = 0; i < static_cast<int>(c.size()); i++) {
+      if (c[i] != 0.) {
+         result += std::norm(c[i]) * f(i);
+      }
+   }
+   return result;
+}
+
+/// sum_ij a_i b_j f(i, j), without the terms with a_i = 0 or b_j = 0
+template <class F>
+std::complex<double> sum_neutrino_flavour_states(const Neutrino_weights& a, const Neutrino_weights& b, F&& f)
+{
+   std::complex<double> result{};
+   for (int i = 0; i < static_cast<int>(a.size()); i++) {
+      if (a[i] == 0.) {
+         continue;
+      }
+      for (int j = 0; j < static_cast<int>(b.size()); j++) {
+         if (b[j] != 0.) {
+            result += a[i] * b[j] * f(i, j);
+         }
+      }
+   }
+   return result;
+}
 
 } // anonymous namespace
 
@@ -397,17 +437,45 @@ double CLASSNAME::calculate_delta_vb_sm(double sinThetaW) const
 }
 
 /**
- * Calculates the index of the neutrino belonging to the charged lepton with
- * index FeIdx (in NoFV models there are no such indices since every lepton
- * has its own field)
+ * Tree-level W coupling of a neutrino to a charged lepton (unused in
+ * models with one field per lepton flavour, such as the NoFV models)
  *
- * @param index of the charged lepton
+ * @param FvIdx index of the neutrino
+ * @param FeIdx index of the charged lepton
  *
- * @return index of the corresponding neutrino
+ * @return coupling, as in the normalization of the vertex corrections
  */
-int CLASSNAME::get_neutrino_index(int FeIdx) const
+std::complex<double> CLASSNAME::neutrino_w_coupling(int FvIdx, int FeIdx) const
 {
-@GetNeutrinoIndex@
+@NeutrinoWCoupling@
+}
+
+/**
+ * Weights c_i of the neutrino mass eigenstates nu_i in the flavour state
+ * that the W couples to the charged lepton FeIdx, c_i = g_i / sqrt(sum_k
+ * |g_k|^2) with g_i = neutrino_w_coupling(i, FeIdx).  Without neutrino
+ * mixing one weight has modulus 1 and the others are 0.
+ *
+ * @param FeIdx index of the charged lepton
+ *
+ * @return weights
+ */
+CLASSNAME::Neutrino_weights CLASSNAME::neutrino_flavour_weights(int FeIdx) const
+{
+   Neutrino_weights c{};
+   double norm2 = 0.;
+   for (int i = 0; i < static_cast<int>(c.size()); i++) {
+      c[i] = neutrino_w_coupling(i, FeIdx);
+      norm2 += std::norm(c[i]);
+   }
+   if (!std::isfinite(norm2) || norm2 <= 0.) {
+      throw NonPerturbativeSinThetaW();
+   }
+   const double norm = std::sqrt(norm2);
+   for (auto& ci : c) {
+      ci /= norm;
+   }
+   return c;
 }
 
 /**
@@ -419,9 +487,6 @@ int CLASSNAME::get_neutrino_index(int FeIdx) const
  */
 CLASSNAME::Delta_vb_bsm_terms CLASSNAME::calculate_delta_vb_bsm_terms() const
 {
-   const int FveIdx = get_neutrino_index(0);
-   const int FvmIdx = get_neutrino_index(1);
-
 @DeltaVBcalculation@
 
    return {a1, deltaV, deltaZ};

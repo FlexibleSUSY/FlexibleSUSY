@@ -480,6 +480,21 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models whose W boson couples the charged
+  leptons to mixed neutrinos, MSSMD5O (with the PMNS angles
+  ``ThetaV12``, ``ThetaV13``, ``ThetaV23`` in ``EXTPAR``) and UMSSM (with
+  ``UPMNSIN`` and lepton flavour violation switched on in ``MODSEL``),
+  the BSM corrections to muon decay, which determine the weak mixing
+  angle, depended on the PMNS matrix, although they mustn't for
+  negligible neutrino masses.  The weak mixing angle, the W mass and
+  the parameters and masses that depend on them were therefore wrong
+  with a PMNS matrix different from 1; the error grows with tan(beta)
+  and doesn't decrease for heavy superpartners.  Examples: in MSSMD5O
+  (m0 = m12 = 500 GeV, tan(beta) = 50) the W mass was 39 MeV too small
+  and the Higgs mass 54 MeV too small, in UMSSM (the shipped point with
+  tan(beta) = 50) 71 MeV and 161 MeV.  With the default inputs (no
+  neutrino mixing) nothing changes.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by

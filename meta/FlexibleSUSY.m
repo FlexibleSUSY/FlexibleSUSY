@@ -1425,7 +1425,7 @@ WriteWeinbergAngleClass[deltaVBcontributions_List, vertexRules_List, files_List]
                    "@GetTopMass@"         -> WeinbergAngle`GetTopMass[],
                    "@DefVZSelfEnergy@"    -> WeinbergAngle`DefVZSelfEnergy[],
                    "@DefVWSelfEnergy@"    -> WeinbergAngle`DefVWSelfEnergy[],
-                   "@GetNeutrinoIndex@"   -> IndentText[WeinbergAngle`GetNeutrinoIndex[]],
+                   "@NeutrinoWCoupling@"  -> IndentText[WeinbergAngle`NeutrinoWCoupling[]],
                    "@DeltaVBprototypes@"  -> IndentText[deltaVBprototypes],
                    "@DeltaVBfunctions@"   -> deltaVBfunctions,
                    "@DeltaVBcalculation@" -> IndentText[deltaVBcalculation],

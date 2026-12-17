@@ -22,6 +22,7 @@
 
 #include "@ModelName@_mass_eigenstates.hpp"
 #include "ew_input.hpp"
+#include <array>
 #include <complex>
 #include <optional>
 #include <utility>
@@ -93,7 +94,10 @@ private:
    double calculate_delta_r_hat(double, double) const;
    double calculate_delta_vb(double, double) const;
    double calculate_delta_vb_sm(double) const;
-   int get_neutrino_index(int) const;
+   /// weights of the neutrino mass eigenstates in the flavour state of a charged lepton
+   using Neutrino_weights = std::array<std::complex<double>, 3>;
+   std::complex<double> neutrino_w_coupling(int, int) const;
+   Neutrino_weights neutrino_flavour_weights(int) const;
    Delta_vb_bsm_terms calculate_delta_vb_bsm_terms() const;
    double calculate_delta_vb_bsm(double, const Delta_vb_bsm_terms&) const;
    double calculate_mw_pole(double, const Delta_vb_bsm_terms&, double) const;
