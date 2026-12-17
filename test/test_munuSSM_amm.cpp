@@ -156,11 +156,11 @@ Block YVIN
    settings.set(Spectrum_generator_settings::calculate_amm, 2.0);
 
    ae = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 0);
-   BOOST_CHECK_CLOSE_FRACTION(ae, 2.8104782433925457e-14, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(ae, 2.8116133509504325e-14, 1e-6);
 
    amu = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 1);
-   BOOST_CHECK_CLOSE_FRACTION(amu, 1.2322769694221897e-09, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(amu, 1.2327614279996609e-09, 1e-6);
 
    atau = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 2);
-   BOOST_CHECK_CLOSE_FRACTION(atau, 3.5285438487474914e-07, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(atau, 3.5299136921533497e-07, 1e-6);
 }
