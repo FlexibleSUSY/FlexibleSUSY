@@ -54,21 +54,22 @@
 #include "cxx_qft/BLSMVectorDecays_fields.hpp"
 #include "decays/BLSMVectorDecays_decays.hpp"
 
-#include "config.h"
 #include "decays/decay_amplitudes.hpp"
 #include "decays/flexibledecay_settings.hpp"
 #include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
 #include "physical_input.hpp"
 #include "spectrum_generator_settings.hpp"
+#include "test_vector_decays.hpp"
 
 #include <array>
 #include <cmath>
 #include <complex>
-#include <initializer_list>
+#include <cstddef>
 
 using namespace flexiblesusy;
 using namespace flexiblesusy::BLSMVectorDecays_cxx_diagrams;
+using namespace flexiblesusy::test_vector_decays;
 
 namespace
 {
@@ -144,98 +145,6 @@ Point make_point(bool tree_level)
    return {.model = model, .qedqcd = qedqcd, .physical_input = physical_input};
 }
 
-double rel_diff(std::complex<double> a, std::complex<double> b)
-{
-   const double scale = std::max(std::abs(a), std::abs(b));
-   return scale == 0. ? 0. : std::abs(a - b) / scale;
-}
-
-// Minkowski four-vectors, metric (+,-,-,-)
-using V4 = std::array<double, 4>;
-
-double dot(const V4& a, const V4& b)
-{
-   return a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3];
-}
-
-/// eps_{mu nu rho sigma} a^mu b^nu c^rho d^sigma with eps^{0123} = 1
-double levi_civita(const V4& a, const V4& b, const V4& c, const V4& d)
-{
-   // lower the indices, then the determinant (eps_{0123} = -1)
-   const V4 al{a[0], -a[1], -a[2], -a[3]};
-   const V4 bl{b[0], -b[1], -b[2], -b[3]};
-   const V4 cl{c[0], -c[1], -c[2], -c[3]};
-   const V4 dl{d[0], -d[1], -d[2], -d[3]};
-   const std::array<V4, 4> m{al, bl, cl, dl};
-   double det = 0.;
-   // Laplace expansion via permutations
-   const int perms[24][4] = {
-      {0, 1, 2, 3}, {0, 1, 3, 2}, {0, 2, 1, 3}, {0, 2, 3, 1}, {0, 3, 1, 2},
-      {0, 3, 2, 1}, {1, 0, 2, 3}, {1, 0, 3, 2}, {1, 2, 0, 3}, {1, 2, 3, 0},
-      {1, 3, 0, 2}, {1, 3, 2, 0}, {2, 0, 1, 3}, {2, 0, 3, 1}, {2, 1, 0, 3},
-      {2, 1, 3, 0}, {2, 3, 0, 1}, {2, 3, 1, 0}, {3, 0, 1, 2}, {3, 0, 2, 1},
-      {3, 1, 0, 2}, {3, 1, 2, 0}, {3, 2, 0, 1}, {3, 2, 1, 0}};
-   const int signs[24] = {1, -1, -1, 1, 1, -1, -1, 1, 1, -1, -1, 1,
-                          1, -1, -1, 1, 1, -1, -1, 1, 1, -1, -1, 1};
-   for (int p = 0; p < 24; ++p) {
-      double prod = signs[p];
-      for (int r = 0; r < 4; ++r) {
-         prod *= m[r][perms[p][r]];
-      }
-      det += prod;
-   }
-   return -det;
-}
-
-/// amplitude of Decay_amplitude_VVV for given polarization vectors
-std::complex<double> vvv_amplitude(const Decay_amplitude_VVV& a, const V4& e,
-                                   const V4& e1, const V4& e2, const V4& p1,
-                                   const V4& p2)
-{
-   const double ee1 = dot(e, e1), ee2 = dot(e, e2), e1e2 = dot(e1, e2);
-   const double ep1 = dot(e, p1), e1p2 = dot(e1, p2), e2p1 = dot(e2, p1);
-   return a.form_factor * 2. * (ee1 * e2p1 - ee2 * e1p2 - e1e2 * ep1) +
-          a.form_factor_g12 * ee1 * e2p1 + a.form_factor_g13 * ee2 * e1p2 +
-          a.form_factor_g23 * e1e2 * ep1 +
-          a.form_factor_ppp * ep1 * e1p2 * e2p1 +
-          a.form_factor_eps_2 * levi_civita(e, e1, e2, p1) +
-          a.form_factor_eps_3 * levi_civita(e, e1, e2, p2) +
-          a.form_factor_eps_23 * levi_civita(e1, e2, p1, p2) * ep1 +
-          a.form_factor_eps_13 * levi_civita(e, e2, p1, p2) * e1p2 +
-          a.form_factor_eps_12 * levi_civita(e, e1, p1, p2) * e2p1;
-}
-
-/**
- * Relative violation of the Ward identity of a massless vector 1 in
- * V -> V_1 V_2: sum |M(e_1 -> p_1)|^2 / (|p_1|^2 sum |M|^2), summed over
- * the physical polarizations of the other two vectors.
- */
-double vvv_ward_violation(const Decay_amplitude_VVV& a)
-{
-   const double M = a.m_decay;
-   const double m2 = a.m_vector_2;
-   const double k = 0.5 * (M * M - m2 * m2) / M;
-   const double E2 = std::sqrt(k * k + m2 * m2);
-   const V4 p1{k, 0., 0., k};
-   const V4 p2{E2, 0., 0., -k};
-   const std::array<V4, 3> eps{V4{0., 1., 0., 0.}, V4{0., 0., 1., 0.},
-                               V4{0., 0., 0., 1.}};
-   const std::array<V4, 2> eps1{V4{0., 1., 0., 0.}, V4{0., 0., 1., 0.}};
-   const std::array<V4, 3> eps2{V4{0., 1., 0., 0.}, V4{0., 0., 1., 0.},
-                                V4{k / m2, 0., 0., -E2 / m2}};
-
-   double sum_ward = 0., sum = 0.;
-   for (const auto& e : eps) {
-      for (const auto& e2 : eps2) {
-         sum_ward += std::norm(vvv_amplitude(a, e, p1, e2, p1, p2));
-         for (const auto& e1 : eps1) {
-            sum += std::norm(vvv_amplitude(a, e, e1, e2, p1, p2));
-         }
-      }
-   }
-   return std::sqrt(sum_ward / (k * k * sum));
-}
-
 } // anonymous namespace
 
 // V -> V S and S -> V V at the same masses: form_factor = form_factor_g,
@@ -272,10 +181,11 @@ BOOST_AUTO_TEST_CASE(test_crossing_V_to_V_S)
       const auto svv_z =
          decays.calculate_amplitude<fields::hh, fields::VP, fields::VZ>(
             context, {i}, {}, {});
-      BOOST_TEST_MESSAGE("Z -> hh(" << i << ") gamma: " << vvs_z.form_factor
-                                    << ", " << vvs_z.form_factor_p
-                                    << "; hh -> gamma Z: " << svv_z.form_factor_g
-                                    << ", " << svv_z.form_factor_21);
+      BOOST_TEST_MESSAGE("Z -> hh("
+                         << i << ") gamma: " << vvs_z.form_factor << ", "
+                         << vvs_z.form_factor_p
+                         << "; hh -> gamma Z: " << svv_z.form_factor_g << ", "
+                         << svv_z.form_factor_21);
       BOOST_REQUIRE_GT(std::abs(vvs_z.form_factor_p), 0.);
       // form_factor of Z -> hh(0) gamma is NaN, as form_factor_g of
       // hh(0) -> gamma Z (BUGS.md: WF diagram with a photon self-energy
