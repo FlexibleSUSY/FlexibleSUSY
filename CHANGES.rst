@@ -498,6 +498,23 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays of a scalar
+  into two vector bosons (e.g. ``H+ -> W+ gamma`` in two-Higgs-doublet
+  models), the coefficient of the metric tensor ``g^{mu nu}`` was wrong
+  and depended on the UV regulator, because the tadpole diagrams were
+  missing (the decays use the tree-level vacuum, where the 1-loop
+  tadpoles don't vanish).  Widths into a photon or a gluon don't use this
+  coefficient and are unchanged, but the Ward-identity check in
+  ``DCINFO`` does: in THDMII it reported ``Hm(2) -> VP VWm`` as violated
+  by a factor of about 6 even with tree-level masses; now it holds to
+  1e-14 there, and the warning remains only for the higher-order effect
+  of loop-level pole masses (11% at the default point).  Widths of
+  loop-induced decays into two massive vectors can change.  In models
+  with two U(1) factors (e.g. the B-L SM) the same coefficient of
+  ``h -> gamma Z`` was NaN (a vertex that vanishes by gauge invariance,
+  but not numerically, times a singular propagator); the width wasn't
+  affected.
+
 * [commit XXXXXXXXX]: In models with the semi-analytic solver (e.g.
   CMSSMSemiAnalytic, CE6SSM, SMSemiAnalytic,
   THDMIIEWSBAtMZSemiAnalytic), the W pole mass in the output (``MASS``

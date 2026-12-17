@@ -728,6 +728,16 @@ TEST_SRC += \
 endif
 endif
 
+ifeq ($(WITH_BLSMVectorDecays) $(FLEXIBLEDECAY_BLSMVectorDecays) $(ENABLE_COLLIER) $(ENABLE_LOOPTOOLS), yes yes yes yes)
+TEST_SRC += \
+		$(DIR)/test_BLSMVectorDecays_FlexibleDecay.cpp
+endif
+
+ifeq ($(WITH_LRLRVectorDecays) $(FLEXIBLEDECAY_LRLRVectorDecays) $(ENABLE_COLLIER) $(ENABLE_LOOPTOOLS), yes yes yes yes)
+TEST_SRC += \
+		$(DIR)/test_LRLRVectorDecays_FlexibleDecay.cpp
+endif
+
 ifeq ($(WITH_CMSSM),yes)
 TEST_SH += \
 		$(DIR)/test_CMSSM_slha_doubled_blocks.sh \
@@ -1501,6 +1511,8 @@ $(DIR)/test_MSSM_gluon_self_energy.x: $(LIBMSSM)
 $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
+$(DIR)/test_BLSMVectorDecays_FlexibleDecay.x: $(LIBBLSMVectorDecays)
+$(DIR)/test_LRLRVectorDecays_FlexibleDecay.x: $(LIBLRLRVectorDecays)
 
 $(DIR)/test_MSSMCPV_FlexibleDecay.x: $(LIBMSSMCPV)
 
