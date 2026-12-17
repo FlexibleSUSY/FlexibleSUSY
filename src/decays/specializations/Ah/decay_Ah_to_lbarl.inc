@@ -36,10 +36,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<ChargedLepton>::type,
       res *= 1. + get_alpha(context)/Pi*17./4.;
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*ps*2*Sqr(mAhOS);
       // for lepton flavour violating final states add_coupling uses only
       // the partial width (last argument), not the coupling

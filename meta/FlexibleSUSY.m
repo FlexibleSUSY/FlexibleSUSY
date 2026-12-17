@@ -3038,9 +3038,7 @@ if (flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {
 ] <>
 IndentText[IndentText[
 "}
-else if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) ||
-         flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) ||
-         flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {
+else if (flexibledecay_settings.effective_couplings_needed()) {
    WARNING(\"The effective Higgs couplings, HiggsTools and Lilith need the loop-induced decays, which need COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2). They are skipped.\");
 }"
 ] <> "\n}"

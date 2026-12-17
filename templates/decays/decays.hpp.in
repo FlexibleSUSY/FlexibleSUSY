@@ -185,9 +185,6 @@ private:
    double propagator_width(int pdg) const;
 @threeBodyModelsMembers@
 
-   /// whether the invisible widths of the Higgs bosons are needed (HiggsTools, Lilith)
-   bool needs_invisible_width() const;
-
    /// whether the particle is the lightest of the potential LSPs and invisible
    /// (electrically neutral and a colour singlet)
    template<typename Field>
@@ -235,12 +232,6 @@ void @ModelName@_decays::check_ward_identity(
          problems.add_warning(msg.str());
       }
    }
-}
-
-inline bool @ModelName@_decays::needs_invisible_width() const
-{
-   return static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools)) ||
-          static_cast<bool>(flexibledecay_settings.get(FlexibleDecay_settings::call_lilith));
 }
 
 /**
@@ -333,7 +324,7 @@ double @ModelName@_decays::get_partial_width(
          std::is_same_v<typename FieldOut1::lorentz_conjugate, FieldOut2>
       ) {
          // at this point we know that FieldOut1 == FieldOut2 (if they are real) or FieldOut1 == bar|conj[FieldOut2]
-         if (needs_invisible_width() &&
+         if (flexibledecay_settings.effective_couplings_needed() &&
              is_invisible_LSP<FieldOut1>(context, indexOut1) &&
              is_invisible_LSP<FieldOut2>(context, indexOut2)) {
             neutral_higgs_effc.set_invisible_width(field_as_string<FieldIn>(indexIn), partialWidth);
