@@ -537,6 +537,43 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with the semi-analytic solver (e.g.
+  CMSSMSemiAnalytic, CE6SSM, SMSemiAnalytic,
+  THDMIIEWSBAtMZSemiAnalytic), the W pole mass in the output (``MASS``
+  entry 24, and the W mass in the Mathematica interface) was the input
+  value of ``SMINPUTS`` instead of the value predicted by the model,
+  which the two-scale solver gives and which is used in the calculation
+  of the weak mixing angle (e.g. 80.385 GeV instead of 80.354 GeV in
+  SMSemiAnalytic; 7-150 MeV at the test points of the shipped models).
+  The rest of the spectrum is not affected.  In models where the W mass
+  is an input (``FSWeakMixingAngleInput = FSMassW``), the output is now
+  the W pole mass recalculated from the model parameters, as with the
+  two-scale solver, instead of the input value.
+
+* [commit XXXXXXXXX]: For SARAH models that exist both in
+  FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
+  directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by
+  THDMII and THDMIIMSSMBC), ``make`` tracked the changes of SARAH's
+  copy, while SARAH reads FlexibleSUSY's.  A change of the model files
+  in ``sarah/`` therefore didn't regenerate these models.  Run ``configure`` again to
+  get the fix in an existing build.
+
+* [commit XXXXXXXXX]: In the Mathematica interface,
+  ``FS<model>CallHiggsTools`` and ``FS<model>CallLilith`` gave wrong
+  results without a warning if
+  ``FS<model>CalculateNormalizedEffectiveCouplings`` hadn't been called
+  after the spectrum: HiggsTools and Lilith then got no Higgs bosons
+  (e.g. a HiggsSignals chi^2 of 1322 instead of 152 in the SM, no
+  HiggsBounds limits and no Lilith result).  After a second
+  ``FS<model>CalculateDecays``, they used the couplings of the previous
+  decays.  The same happened, also with
+  ``FS<model>CalculateNormalizedEffectiveCouplings``, when the decays
+  were calculated without ``callHiggsTools``, ``callLilith`` or
+  ``calcNormalizedEffC`` in ``fdSettings`` (the default).  These
+  functions now give an error that names the missing setting, and
+  ``FS<model>CallHiggsTools`` and ``FS<model>CallLilith`` calculate the
+  normalized effective couplings of the current decays if needed.
+
 * [commit XXXXXXXXX]: In the FlavorAligned2HDM model, the input
   ``M122IN`` (``MINPAR`` entry 8) had no effect: m_{12}^2 was set to an
   extra input ``M122Input`` (``HMIXIN`` entry 22, 0 by default) after
@@ -555,6 +592,16 @@ Fixed bugs
   instead of ``1113``, the pair e e of mu -> 3e as ``1313`` instead of
   ``1111``, and keys with tau leptons were malformed.  The values were
   right; the block ``FlexibleSUSYLowEnergy`` wasn't affected.
+
+* [commit XXXXXXXXX]: In models with coloured particles that couple to
+  leptons, such as leptoquark models (S3, ScalarLeptoquarks), the loops
+  of these particles in the vertex and box corrections to muon decay,
+  which enter the W mass and the electroweak couplings determined from
+  G_F, were a factor 3 (the number of colours) too small.  The W mass
+  of S3 with a top-muon leptoquark coupling of 1 changes by -0.045 GeV
+  for a leptoquark mass of 300 GeV, and by less for heavier
+  leptoquarks (the effect falls like m_t^2/M^2).  Models without such
+  couplings (e.g. SM, THDM, MSSM, NMSSM) are not affected.
 
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole

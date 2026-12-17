@@ -138,4 +138,28 @@ else
     echo "Test result: OK"
 fi
 
+# The W pole mass is compared separately with a tighter tolerance:
+# the semi-analytic solver must output the predicted value, not the
+# input one (bug fixed in 2026).
+mw_rel_error="1e-5"
+print_block="$UTILSDIR/print_slha_block.awk"
+print_block_entry="$UTILSDIR/print_slha_block_entry.awk"
+mw_semi_analytic=$($awk_cmd -f "$print_block" -v block=MASS "$semi_analytic_output" \
+                       | $awk_cmd -f "$print_block_entry" -v entries=24)
+mw_two_scale=$($awk_cmd -f "$print_block" -v block=MASS "$two_scale_output" \
+                   | $awk_cmd -f "$print_block_entry" -v entries=24)
+
+echo ""
+echo "comparing W pole masses: $mw_semi_analytic (semi-analytic), $mw_two_scale (two-scale)"
+echo "required relative agreement: $mw_rel_error"
+
+if ! $awk_cmd -v a="$mw_semi_analytic" -v b="$mw_two_scale" -v r="$mw_rel_error" \
+     'BEGIN { d = a - b; if (d < 0) d = -d; exit !(a != "" && b != "" && d <= r*b) }'; then
+    echo "Error: W pole masses differ by more than $mw_rel_error"
+    echo "Test result: FAIL"
+    exit_code=1
+else
+    echo "Test result: OK"
+fi
+
 exit $exit_code

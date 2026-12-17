@@ -491,6 +491,22 @@ available as
     FSSMCallHiggsTools[handle, "/path/to/HSDataSet", "/path/to/HBDataSet"];
     FSSMCallLilith[handle, "/path/to/Lilith/data/latestRun2.list"];
 
+All three need the decays, calculated with COLLIER or LoopTools
+(``FlexibleSUSY[31] = 1`` or ``2``) and with the corresponding
+FlexibleDecay setting, ``calcNormalizedEffC``, ``callHiggsTools`` or
+``callLilith``, set to 1 (with it, the decays collect the effective
+couplings and, for HiggsTools and Lilith, the invisible widths):
+
+.. code-block:: mathematica
+
+    FSSMSet[handle, fdSettings -> { callHiggsTools -> 1, callLilith -> 1 }];
+    FSSMCalculateDecays[handle];
+
+Otherwise they give an error.  ``FSSMCallHiggsTools`` and
+``FSSMCallLilith`` use the normalized effective couplings of the last
+``FSSMCalculateDecays``, and calculate them first if
+``FSSMCalculateNormalizedEffectiveCouplings`` wasn't called after it.
+
 Example output
 ++++++++++++++
 
