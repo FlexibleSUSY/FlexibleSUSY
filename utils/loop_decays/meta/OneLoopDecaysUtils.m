@@ -239,7 +239,15 @@ LoopFunctionToFSNotationRules[] :=
      RuleDelayed[LoopTools`C0i[LoopTools`cc00, args__], SARAH`C00[args]],
      RuleDelayed[LoopTools`C0i[LoopTools`cc11, args__], SARAH`C11[args]],
      RuleDelayed[LoopTools`C0i[LoopTools`cc12, args__], SARAH`C12[args]],
-     RuleDelayed[LoopTools`C0i[LoopTools`cc22, args__], SARAH`C22[args]]
+     RuleDelayed[LoopTools`C0i[LoopTools`cc22, args__], SARAH`C22[args]],
+     (* rank 3, in the decays of vectors into vectors *)
+     RuleDelayed[LoopTools`C0i[LoopTools`cc001, args__], SARAH`C001[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc002, args__], SARAH`C002[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc111, args__], SARAH`C111[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc112, args__], SARAH`C112[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc122, args__], SARAH`C122[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc222, args__], SARAH`C222[args]],
+     RuleDelayed[LoopTools`C0i[id_, args__], (Print["Error: unknown loop function ", id]; Quit[1])]
     };
 
 ToFSLoopFunctions[expr_] := expr /. LoopFunctionToFSNotationRules[];

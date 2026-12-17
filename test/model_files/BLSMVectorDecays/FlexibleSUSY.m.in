@@ -1,0 +1,76 @@
+(* BLSM with the decays of its massive vector bosons, for the tests of the
+   loop-induced decays of vectors (test_BLSMVectorDecays_*.cpp) *)
+
+FSModelName = "@CLASSNAME@";
+FSDefaultSARAHModel = "B-L-SM";
+FSRGELoopOrder = 0;
+
+OnlyLowEnergyFlexibleSUSY = True;
+
+MINPAR = {
+    {1, Lambda1INPUT},
+    {2, Lambda2INPUT},
+    {3, Lambda3INPUT},
+    {10, g1pINPUT},
+    {11, g1p1INPUT},
+    {12, g11pINPUT},
+    {20, vXinput}
+};
+
+EXTPAR = {};
+
+EWSBOutputParameters = {MuP, mu2};
+
+SUSYScale = LowScale;
+
+SUSYScaleFirstGuess = LowScaleFirstGuess;
+
+SUSYScaleInput = {};
+
+LowScale = LowEnergyConstant[MZ];
+
+LowScaleFirstGuess = LowScale;
+
+(* The weak mixing angle can't be calculated from G_F (Delta r):
+   FlexibleSUSY's Delta r supports only the 3 light neutrinos of the SM,
+   this model has 6 neutrino mass eigenstates. *)
+FSWeakMixingAngleInput = FSMassW;
+
+LowScaleInput = {
+    {g1p, g1pINPUT},
+    {g11p, g11pINPUT},
+    {g1p1, g1p1INPUT},
+    {L1, Lambda1INPUT},
+    {L2, Lambda2INPUT},
+    {L3, Lambda3INPUT},
+    {Yv, LHInput[Yv]},
+    {Yx, LHInput[Yx]},
+    {vX, vXinput},
+    {vH, 2 MZMSbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2]},
+    {Ye, Automatic},
+    {Yd, Automatic},
+    {Yu, Automatic}
+};
+
+InitialGuessAtLowScale = {
+   {g1p, g1pINPUT},
+   {g11p, g11pINPUT},
+   {g1p1, g1p1INPUT},
+   {L1, Lambda1INPUT},
+   {L2, Lambda2INPUT},
+   {L3, Lambda3INPUT},
+   {vX, vXinput},
+   {vH, LowEnergyConstant[vev]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+PotentialLSPParticles = {};
+
+
+FSCalculateDecays = True;
+
+(* decays of vectors, without unrelated parts *)
+FSDecayParticles = {hh, VZ, VZp};
+FSUnitarityConstraints = False;

@@ -32,7 +32,7 @@ where the topology is encoded as the relevant adjacency matrix.
 
 IsSupportedDecayParticle::usage="returns True if decays for the given particle are supported.";
 GetMaxLoopOrderForDecay::usage="returns the maximum loop order of the amplitudes generated for decays
-of the given particle: 1 for scalars and fermions, 0 (tree level only) otherwise.";
+of the given particle: 1 for scalars, fermions and vectors, 0 (tree level only) otherwise.";
 
 CreateCompleteParticleList::usage="";
 GetDecaysForParticle::usage = "Creates 'objects' FSParticleDecay";
@@ -311,6 +311,42 @@ IsScalarToScalarAndMasslessVector[initialParticle_, finalState_List] :=
     Count[finalState, _?TreeMasses`IsScalar] === 1 &&
     Count[finalState, _?(TreeMasses`IsVector[#] && TreeMasses`IsMassless[#]&)] === 1;
 
+(* Returns True for the decay of a vector into two identical massless
+   vectors, such as Z' -> gamma gamma or Z' -> g g.  Its width is 0 at
+   every order (Landau-Yang theorem): the two massless vectors have
+   helicities +-1, so along the decay axis J_z = lambda_1 - lambda_2 is 0
+   or +-2, and |J_z| <= 1 leaves lambda_1 = lambda_2.  A rotation by pi
+   about an axis perpendicular to the decay axis exchanges the two
+   particles and multiplies the J = 1 amplitude by -1, while Bose
+   symmetry requires +1 (for gluons in the colour-singlet state, which is
+   symmetric in colour).  Two different massless vectors (photon and
+   gluon) are already excluded by colour.  The 1-loop amplitude vanishes
+   only in the sum of the diagrams, so without this filter it would be
+   rounding noise. *)
+IsVectorToIdenticalMasslessVectors[initialParticle_, finalState:{v1_, v2_}] :=
+    TreeMasses`IsVector[initialParticle] &&
+    TreeMasses`IsVector[v1] && TreeMasses`IsMassless[v1] &&
+    (v1 === v2 || TreeMasses`FSAntiField[v1] === v2);
+
+IsVectorToIdenticalMasslessVectors[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsVectorToIdenticalMasslessVectors];
+
+(* Returns True for the decay of a vector into two identical scalars of a
+   field with one generation, such as Z -> h h in the SM.  Their J = 1
+   state has L = 1, antisymmetric under the exchange of the two particles,
+   which Bose symmetry forbids.  For fields with several generations the
+   channels with equal generations are skipped in the C++ code
+   (add_decay_channel in src/decays/decay_channel.hpp), the others are
+   allowed. *)
+IsVectorToIdenticalScalars[initialParticle_, finalState:{s1_, s2_}] :=
+    TreeMasses`IsVector[initialParticle] && TreeMasses`IsScalar[s1] &&
+    s1 === s2 && TreeMasses`GetDimension[s1] === 1;
+
+IsVectorToIdenticalScalars[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsVectorToIdenticalScalars];
+
 (* Returns "L" or "R" if the Dirac fermion has only a left- or only a
    right-handed component in SARAH's DiracSpinors definition of the
    eigenstates (e.g. Fv -> {vL, 0} in the SM), None otherwise (both
@@ -405,6 +441,25 @@ IsCPForbiddenScalarDecay[initialParticle_, finalState:{_, _}] :=
 IsCPForbiddenScalarDecay[_, _List] := False;
 
 Utils`MakeUnknownInputDefinition[IsCPForbiddenScalarDecay];
+
+(* Returns True for a decay V -> S1 S2 of a neutral massive vector into
+   two scalars of the same definite CP, such as Z' -> h h' or Z -> A A,
+   if the model has no tree-level vertex for it.  A neutral gauge boson
+   is CP-even, and the final state has L = 1, so CP(S1 S2) =
+   -CP(S1) CP(S2) = -1.  As in IsCPForbiddenScalarDecay, this assumes
+   that the model conserves CP, and the 1-loop amplitude would cancel
+   only numerically.  V -> V' S isn't restricted: its final state can
+   have L = 0, 1, 2, so both CP-even and CP-odd scalars are allowed (e.g.
+   Z -> h gamma and Z -> A gamma). *)
+IsCPForbiddenVectorDecay[initialParticle_?IsNeutralMassiveVector, finalState:{s1_?TreeMasses`IsScalar, s2_?TreeMasses`IsScalar}] :=
+    Module[{cp = GetDefiniteCP[s1] GetDefiniteCP[s2]},
+           cp === 1 &&
+              !Vertices`IsNonZeroVertex[Join[{TreeMasses`FSAntiField[initialParticle]}, finalState]]
+          ];
+
+IsCPForbiddenVectorDecay[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsCPForbiddenVectorDecay];
 
 IsPossibleNonZeroVertex[fields_List, useDependences_:False] :=
     Vertices`IsNonZeroVertex[fields, useDependences];
@@ -532,14 +587,13 @@ RemoveUnsupportedDiagrams[graphs_List] :=
 
 (* The generic 1-loop decay diagrams in
    meta/generic_loop_decay_diagram_classes.m exist for decays of scalars
-   (S -> FF, SS, SV, VV) and of fermions (F -> FS, FV), so their channels
-   that exist only at the loop level (e.g. h -> gamma gamma,
-   Chi(2) -> Chi(1) gamma or Glu -> Chi VG) get a 1-loop amplitude.
-   Decays of vectors are calculated at tree level only: their channels
-   that exist only at the loop level (e.g. VZp -> VP hh) are not
-   generated. *)
+   (S -> FF, SS, SV, VV), fermions (F -> FS, FV) and vectors
+   (V -> FF, SS, VS, VV), so their channels that exist only at the loop
+   level (e.g. h -> gamma gamma, Chi(2) -> Chi(1) gamma, Glu -> Chi VG,
+   VZp -> VP hh or VZp -> VZ VP) get a 1-loop amplitude. *)
 GetMaxLoopOrderForDecay[initialParticle_] :=
-    If[TreeMasses`IsScalar[initialParticle] || TreeMasses`IsFermion[initialParticle], 1, 0];
+    If[TreeMasses`IsScalar[initialParticle] || TreeMasses`IsFermion[initialParticle] ||
+       TreeMasses`IsVector[initialParticle], 1, 0];
 
 GetContributingGraphsForDecay[initialParticle_, finalParticles_List] :=
     GetContributingGraphsForDecay[initialParticle, finalParticles, GetMaxLoopOrderForDecay[initialParticle]];
@@ -592,6 +646,19 @@ OrderFinalState[initialParticle_?TreeMasses`IsFermion, finalParticles_List] :=
       ];
       orderedFinalState
    ];
+
+(* V S (not S V), the order of the generic V -> V S diagrams and of
+   Decay_amplitude_VVS *)
+OrderFinalState[initialParticle_?TreeMasses`IsVector, finalParticles_List] :=
+    Module[{orderedFinalState},
+           orderedFinalState = First[Vertices`SortCp[SARAH`Cp[Join[{initialParticle}, finalParticles]]]];
+           orderedFinalState = Drop[orderedFinalState, First[Position[orderedFinalState, initialParticle]]];
+           If[Length[orderedFinalState] === 2 &&
+              TreeMasses`IsScalar[orderedFinalState[[1]]] && TreeMasses`IsVector[orderedFinalState[[2]]],
+              orderedFinalState = Reverse[orderedFinalState]
+             ];
+           orderedFinalState
+          ];
 
 OrderFinalState[initialParticle_, finalParticles_List] :=
     Module[{orderedFinalState},
@@ -669,8 +736,11 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
                                             IsColorInvariantDecay[particle, finalState] &&
                                             !FinalStateContainsInitialState[particle, finalState] &&
                                             !IsScalarToScalarAndMasslessVector[particle, finalState] &&
+                                            !IsVectorToIdenticalMasslessVectors[particle, finalState] &&
+                                            !IsVectorToIdenticalScalars[particle, finalState] &&
                                             !IsScalarToMasslessChiralFermionPair[particle, finalState] &&
                                             !IsCPForbiddenScalarDecay[particle, finalState] &&
+                                            !IsCPForbiddenVectorDecay[particle, finalState] &&
                                             (* e.g. R-parity: skips searching diagrams that can't exist *)
                                             !Vertices`ViolatesGlobalSymmetryQ[Join[{TreeMasses`FSAntiField[particle]}, finalState]]);
            concreteFinalStates = Join @@ (GetParticleCombinationsOfType[#, allowedFinalStateParticles, isPossibleDecay]& /@ genericFinalStates);

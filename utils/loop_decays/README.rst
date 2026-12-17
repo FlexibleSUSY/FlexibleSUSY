@@ -2,7 +2,7 @@ Introduction
 ------------
 This directory contains the scripts that generate the generic 1-loop
 amplitudes of the 2-body decays S -> S S, S -> S V, S -> V V, S -> F F,
-F -> F S and F -> F V.  They only have to be run again to add a new
+F -> F S, F -> F V, V -> S S, V -> V S, V -> V V and V -> F F.  They only have to be run again to add a new
 process or to change the generic expressions.
 
 The code uses FeynArts and FormCalc.  It was tested with FormCalc 9.5,
@@ -19,6 +19,15 @@ external lines (e.g. ``{F[4]} -> {F[3], V[3]}``), to get on-shell
 spinors, whose masses and couplings are then replaced by generic ones.
 For decaying fermions the chain is written as ``ubar(k2) ... u(k1)``
 (``FermionOrder -> {2, 1}``).
+
+The decays of vectors into bosons (V -> S S, V S, V V) share
+``meta/CalcVectorDecayAmplitudes.m``, which the scripts
+``calc_amplitudes_VSS.m``, ``calc_amplitudes_VSV.m`` and
+``calc_amplitudes_VVV.m`` load after setting the process.  It writes the
+amplitudes in a basis of Lorentz structures: the momentum of the
+decaying vector is eliminated (``MomElim -> 1``) and its transversality
+is used to write e1.k3 as -e1.k2.  V -> F F is calculated with SM
+classes on the external lines (Z -> d dbar), like S -> F F.
 
 Usage
 -----

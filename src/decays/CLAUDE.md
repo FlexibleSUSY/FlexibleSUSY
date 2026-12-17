@@ -112,9 +112,27 @@ The code:
   masses inside the loops (`MFuOS`, `MSuOS`, ... in `Wrapper_LoopDecay_*.f90`, whatever the DECAYOPTIONS),
   FlexibleSUSY running masses at the decay scale. Channels where m_t enters (higgsino couplings) differ by
   factors up to 3 for that reason alone.
-- **Decays of vectors** are tree level only (`GetMaxLoopOrderForDecay`).
-  Vector decays use `Decay_amplitude_{VSS,VFF,VVS,VVV}`; their `square()` matches
-  SPheno's `VectorBosonTo*` routines in `DecayFunctions.f90`. They aren't advertised yet,
+- **Decays of vectors:** channels with a tree-level vertex (at the level of fields) use it; the others
+  (e.g. Z' -> Z gamma, Z' -> h gamma, Z' -> Z Z) get the 1-loop amplitude from the generic V -> SS, VS,
+  VV, FF diagrams. As for scalars, a channel with a tree-level vertex gets no loops, so flavour-violating
+  channels such as Z -> b sbar stay 0. The V -> V V triangles need the rank-3 coefficients C001 ... C222,
+  which only COLLIER and LoopTools provide (`Loop_library_interface::C3`, NaN for softsusy and fflite).
+  Vector decays use `Decay_amplitude_{VSS,VFF,VVS,VVV}`; their tree-level `square()` matches
+  SPheno's `VectorBosonTo*` routines in `DecayFunctions.f90`. The 1-loop form factors (momentum and
+  Levi-Civita structures, documented in `decay_amplitudes.hpp`) are squared by an explicit sum over real
+  (linear) polarization vectors in the rest frame (`square_by_helicity_sum`), or a trace over the
+  fermion spins for VFF (`square_by_trace`); P-odd and P-even structures don't interfere in the width,
+  so the phase convention of FormCalc's `Eps` doesn't matter. With a massless final vector, VVS uses
+  the Ward identity for its g form factor, as S -> V V does. Decays into two identical massless vectors
+  are not generated (Landau-Yang, `IsVectorToIdenticalMasslessVectors`), nor are those of a neutral vector
+  into two scalars of the same CP (`IsCPForbiddenVectorDecay`, e.g. Z' -> h h') or into two identical scalars
+  (Bose symmetry: `IsVectorToIdenticalScalars`, and `add_decay_channel` skips equal generations). Z' -> Z Z is
+  allowed (anomaly-induced coupling, Keung, Low, Shu, arXiv:0806.2864). Test model: `BLSMVectorDecays`
+  (`test_BLSMVectorDecays_FlexibleDecay`: crossing with S -> V V, Ward identities, UV finiteness, COLLIER vs
+  LoopTools). In U(1) x U(1) models the spurious h-gamma-Z vertex of rounding size times the photon
+  self-energy diagram with Den(0, 0) on the external photon leg makes `form_factor_g` of S -> gamma Z (and
+  `form_factor` of V -> gamma S) NaN; the widths use the other form factor and stay finite. The final state of V -> V S is
+  ordered V S, the order of the generic diagrams. Vector decays aren't advertised yet,
   but can be enabled for testing (e.g. `VZp`, `Fv` in `FSDecayParticles`): in BLSM,
   Z' -> f f and heavy neutrino N -> W l, Z nu, h nu agree with SARAH's SPheno to a few
   percent at equal masses (Γ_Z'/M_Z' to 1%).
