@@ -451,7 +451,7 @@ The default is the library of the environment variable
 ``run_<model>.x``.  Each calculation uses the library chosen at its
 start, also the observables and decays of an earlier result.  A
 spectrum can therefore be calculated with
-softsusy, the fastest (MSSM: 16 ms, with Collier 30 ms, the same masses
+softsusy, the fastest (MSSM: 16 ms, with Collier 26 ms, the same masses
 to 9 digits), and only the decays of the interesting points with
 Collier:
 
@@ -531,9 +531,10 @@ pool of worker processes it ends only the worker.  ``res.release()``
 frees the memory of results that are kept.
 
 A scan needs no files and no processes per point.  Measured for the default point of the MSSM (clang++, -O2):
-spectrum 16 ms (60 ms with ``calculate_sm_masses``), observables 6 ms
-and decays 42 ms on demand; turning the C++ results into a
-``Result`` takes 0.1 ms.
+spectrum 16 ms with softsusy as loop library (26 ms with Collier; the SM
+pole masses, ``calculate_sm_masses``, add little), and with Collier
+observables 3 ms and decays 28 ms on demand; turning the C++ results
+into a ``Result`` takes 0.1 ms.
 
 Errors
 ------
