@@ -35,10 +35,15 @@ class BackendError(FlexibleSUSYError):
     """The backend failed: missing executable or metadata, crash, unreadable output."""
 
     def __init__(self, message: str, stderr: Optional[str] = None):
+        self.message = message
         if stderr:
             message = f"{message}\n--- stderr ---\n{stderr.rstrip()}"
         super().__init__(message)
         self.stderr = stderr
+
+    def __reduce__(self):
+        # pickled with the arguments of __init__ (e.g. from a worker process)
+        return (type(self), (self.message, self.stderr))
 
 
 class CalculationError(FlexibleSUSYError):
@@ -48,3 +53,6 @@ class CalculationError(FlexibleSUSYError):
         super().__init__("; ".join(problems) if problems else "calculation failed")
         self.problems = problems
         self.result = result
+
+    def __reduce__(self):
+        return (type(self), (self.problems, self.result))

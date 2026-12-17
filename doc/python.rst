@@ -296,6 +296,8 @@ instead.
   dictionary (complex numbers as ``[re, im]``).
 * ``release()``: frees the model kept in memory.  Results stay
   available; nothing further can be calculated.
+* ``is_copy``: true for a copy without the model, e.g. returned by
+  ``calculate_many`` (see `Scans`_).
 
 If there are problems and ``Settings.force_output`` isn't set, there is
 no spectrum, as in the SLHA output: ``pole_masses``, ``mixings`` and
@@ -537,41 +539,78 @@ Scans
 
 FlexibleSUSY, Collier and LoopTools keep global state, so calculations
 must not run in parallel threads of one process; the Python module keeps
-the interpreter lock during a calculation.  For parallel scans, use
-processes, with one model in each:
+the interpreter lock during a calculation.  ``model.calculate_many``
+calculates many points in parallel worker processes:
 
 .. code-block:: python
 
-    import multiprocessing
+    import dataclasses
     import flexiblesusy as fs
 
-    model = base = None
-
-    def init():
-        global model, base
-        model = fs.Model("MSSM")
-        base = model.updated(model.default_point(),
-                             decay_settings=fs.DecaySettings(calculate_decays=False))
-
-    def higgs_mass(tan_beta):
-        res = model.calculate(model.updated(base, TanBeta=tan_beta))
-        return tan_beta, res.pole_masses["hh"][0] if res.ok else None
+    def higgs(res):                  # runs in the worker
+        if not res.ok:
+            return None
+        return res.pole_masses["hh"][0], res.decays()["hh", 0].width
 
     if __name__ == "__main__":
-        with multiprocessing.Pool(4, initializer=init) as pool:
-            for tan_beta, mh in pool.map(higgs_mass, [5, 10, 20, 40]):
-                print(tan_beta, mh)
+        mssm = fs.Model("MSSM")
+        p = mssm.default_point()
+        base = mssm.updated(p,       # SM masses: the decays need them
+                            settings=dataclasses.replace(p.settings, calculate_sm_masses=True),
+                            decay_settings=fs.DecaySettings(calculate_decays=False))
+        points = [mssm.updated(base, TanBeta=tb) for tb in range(5, 51)]
+        fs.set_loop_library("collier")                 # used by the workers too
+        for point, value in zip(points, mssm.calculate_many(points, then=higgs, timeout=60)):
+            if isinstance(value, Exception):
+                print("failed:", value)
+            else:
+                print(point.inputs["TanBeta"], value)
 
-The loop library is chosen in each process: call ``fs.set_loop_library``
-in the initializer.  As the calculation runs in the Python process, a
-crash of the C++ code (e.g. a failed assertion) ends that process; in a
-pool of worker processes it ends only the worker.  ``res.release()``
-frees the memory of results that are kept.
+.. code-block:: python
 
-A scan needs no files and no processes per point.  Measured for the default point of the MSSM (clang++, -O2):
-spectrum 16 ms (60 ms with ``calculate_sm_masses``), observables 6 ms
-and decays 42 ms on demand; turning the C++ results into a
-``Result`` takes 0.1 ms.
+    results = model.calculate_many(points, processes=None, then=None, timeout=None,
+                                   raise_on_problems=False, start_method=None)
+
+* The result is a list in the order of the points.  Without ``then``,
+  each entry is the ``Result`` of the point, as a copy
+  (``res.is_copy``): it contains what was calculated in the worker (the
+  spectrum, and the decays if enabled in the point), but nothing more can
+  be calculated in it.
+* ``then(res)`` runs in the worker after the spectrum: calculate the
+  decays, observables, HiggsTools or Lilith there, and return what is
+  needed (also ``res`` itself, or ``res.slha``).  It must be picklable:
+  a function at the top level of a module, not a lambda or a function
+  defined in a notebook cell.
+* A point that fails doesn't stop the scan: its entry is the exception,
+  ``fs.CalculationError`` (with ``raise_on_problems=True``), what
+  ``then`` raised, or ``fs.BackendError`` if the worker crashed (e.g. an
+  ``abort()`` in the C++ code) or the point took longer than ``timeout``
+  seconds and was stopped.  The worker is then replaced.
+* ``processes`` defaults to the number of CPUs.  Each worker loads the
+  model's module once and uses the loop library that is current when
+  ``calculate_many`` is called.
+* The workers are started with ``start_method`` of ``multiprocessing``
+  (``"forkserver"`` by default where available, else ``"spawn"``), so a
+  script must call ``calculate_many`` under
+  ``if __name__ == "__main__":``.
+
+The same holds for results pickled in other ways (``pickle``,
+``multiprocessing``): a copy keeps what was calculated, including the
+single observables ``amm``, ``edm``, ``amm_gm2calc``,
+``br_l_to_l_gamma`` and ``unitarity`` (not ``br_l_to_3l`` and
+``l_to_l_conversion``, which need the model to find their entries), and
+raises ``fs.BackendError`` for anything else.  A pickled MSSM result
+with decays has about 35 kB; the scattering matrix of ``unitarity()``
+adds 2 MB.
+
+A scan needs no files and no processes per point.  Measured for the
+default point of the MSSM (clang++, -O2): spectrum 16 ms (60 ms with
+``calculate_sm_masses``), observables 6 ms and decays 42 ms on demand;
+turning the C++ results into a ``Result`` takes 0.1 ms.  With
+``calculate_many``, 160 spectra took 2.6 s in one process, 0.71 s with
+4 and 0.46 s with 8 workers (16 cores; starting the workers takes
+about 0.2 s).  ``res.release()`` frees the memory of results that are
+kept in the main process.
 
 Errors
 ------

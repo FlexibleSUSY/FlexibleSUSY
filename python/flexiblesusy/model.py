@@ -450,3 +450,28 @@ class Model:
         if raise_on_problems and not result.ok:
             raise CalculationError(result.problems, result)
         return result
+
+    def calculate_many(self, points, processes=None, then=None, timeout=None,
+                       raise_on_problems: bool = False, start_method=None):
+        """Calculate many points in parallel worker processes.
+
+        Returns a list in the order of the points.  Each entry is a copy of
+        the Result (Result.is_copy: what was calculated in the worker,
+        nothing more can be calculated in it), or then(result) if `then` is
+        given, which runs in the worker: use it for on-demand calculations
+        (decays, observables, HiggsTools, ...) and to send back only what is
+        needed.  `then` must be picklable (a function at the top level of a
+        module, not a lambda).  A point that fails is an exception in its
+        place: CalculationError (with raise_on_problems), BackendError (e.g.
+        the worker crashed, or the point took longer than `timeout` seconds
+        and was stopped), or what `then` raised; check with
+        isinstance(entry, Exception).
+
+        processes defaults to the number of CPUs.  Each worker loads the
+        model's module once and uses the current loop library
+        (set_loop_library()).  start_method is that of multiprocessing
+        ("forkserver" by default where available, else "spawn"): scripts
+        must create the workers under `if __name__ == "__main__":`."""
+        from .parallel import calculate_many  # pylint: disable=import-outside-toplevel
+        return calculate_many(self, points, processes=processes, then=then, timeout=timeout,
+                              raise_on_problems=raise_on_problems, start_method=start_method)
