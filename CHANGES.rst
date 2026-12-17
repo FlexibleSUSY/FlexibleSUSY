@@ -480,6 +480,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The coupling of a CP-even or CP-odd Higgs boson
+  lighter than twice a down-type quark mass (e.g. below 2 m_b) to that
+  quark was zero in HiggsTools and Lilith (and in
+  ``NORMALIZEDEFFHIGGSCOUPLINGS``).  It is now the tree-level coupling,
+  as for up-type quarks.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by

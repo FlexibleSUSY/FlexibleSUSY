@@ -77,8 +77,10 @@ bool is_decaying_particle(
  * the threshold too, because its partial width handles off-shell final
  * states: decays of the field of the SM-like Higgs boson (PDG code 25)
  * into W+ W- (24) or Z Z (23), and of the fields of the SM-like and the
- * CP-odd Higgs bosons (25, 36) into top quarks (6), if the up-type quarks
- * have several generations.
+ * CP-odd Higgs bosons (25, 36) into top quarks (6) or bottom quarks (5),
+ * if the up- or down-type quarks have several generations.  Below the
+ * threshold, the partial widths into down-type quarks are 0, but they pass
+ * the tree-level coupling to the effective couplings (HiggsTools, Lilith).
  */
 template <class FieldIn, class FieldOut1, class FieldOut2>
 constexpr bool is_off_shell_decay_allowed()
@@ -93,7 +95,8 @@ constexpr bool is_off_shell_decay_allowed()
                         is_pair_with_pdgid<FieldOut1, FieldOut2>(23))) ||
           ((is_higgs || is_pseudoscalar) &&
            FieldOut1::numberOfGenerations > 1 &&
-           is_pair_with_pdgid<FieldOut1, FieldOut2>(6));
+           (is_pair_with_pdgid<FieldOut1, FieldOut2>(6) ||
+            is_pair_with_pdgid<FieldOut1, FieldOut2>(5)));
 }
 
 /**

@@ -75,6 +75,8 @@ using Fu = Field<5, ParticleType::fermion, false, 3, 0, 2, 4, 6>;
 using Ft = Field<6, ParticleType::fermion, false, 1, 0, 6>; // top only
 using VZ = Field<7, ParticleType::vector, true, 1, 0, 23>;
 using VW = Field<8, ParticleType::vector, false, 1, 0, -24>;
+using Fd = Field<9, ParticleType::fermion, false, 3, 0, 1, 3, 5>;
+using Fb = Field<10, ParticleType::fermion, false, 1, 0, 5>; // bottom only
 
 /// input pole mass of the Z boson, as the physical mass of VZ
 constexpr double mz_pole = 91.;
@@ -149,6 +151,9 @@ static_assert(!is_off_shell_decay_allowed<H, Chi, Chi>());
 static_assert(!is_off_shell_decay_allowed<H, Fu, Fu>());
 static_assert(!is_off_shell_decay_allowed<H, bar<Ft>, Ft>());
 static_assert(!is_off_shell_decay_allowed<H, S, conj<S>>());
+static_assert(is_off_shell_decay_allowed<H, bar<Fd>, Fd>());
+static_assert(is_off_shell_decay_allowed<A, bar<Fd>, Fd>());
+static_assert(!is_off_shell_decay_allowed<H, bar<Fb>, Fb>());
 
 /// identical final state fields: (i, j) and (j, i) are calculated once
 BOOST_AUTO_TEST_CASE(test_identical_final_states)
