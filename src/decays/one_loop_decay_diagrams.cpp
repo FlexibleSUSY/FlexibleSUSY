@@ -4363,6 +4363,855 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g10n50_VVV(
 }
 
 /**
+ * @brief Evaluates T11G1N51 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] CpcF5F5cS4PL coupling Cp[-F[5], F[5], -S[4]][PL]
+ * @param[in] CpcF5F5cS4PR coupling Cp[-F[5], F[5], -S[4]][PR]
+ * @param[in] CpS1S4V2V3 coupling Cp[S[1], S[4], V[2], V[3]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t11g1n51_SF(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLF5,
+   const std::complex<double>& CpcF5F5cS4PL, const std::complex<double>&
+      CpcF5F5cS4PR, const std::complex<double>& CpS1S4V2V3,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF5*mLF5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(-(a0tmp1*(CpcF5F5cS4PL + CpcF5F5cS4PR
+      )*CpS1S4V2V3*mLF5*Den(Sqr(mIS4),0)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T11G2N52 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] CpcS4cS5S5 coupling Cp[-S[4], -S[5], S[5]]
+ * @param[in] CpS1S4V2V3 coupling Cp[S[1], S[4], V[2], V[3]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t11g2n52_SS(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLS5,
+   const std::complex<double>& CpcS4cS5S5, const std::complex<double>&
+      CpS1S4V2V3,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS5*mLS5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(0.5*a0tmp1*CpcS4cS5S5*CpS1S4V2V3*Den(
+      Sqr(mIS4),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T11G3N53 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLU5 mass of internal field U[5]
+ * @param[in] CpcS4cU5U5 coupling Cp[-S[4], -U[5], U[5]]
+ * @param[in] CpS1S4V2V3 coupling Cp[S[1], S[4], V[2], V[3]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t11g3n53_SU(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLU5,
+   const std::complex<double>& CpcS4cU5U5, const std::complex<double>&
+      CpS1S4V2V3,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU5*mLU5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(-0.5*a0tmp1*CpcS4cU5U5*CpS1S4V2V3*Den
+      (Sqr(mIS4),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T11G4N54 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] CpcS4cV5V5 coupling Cp[-S[4], -V[5], V[5]][g[lt2, lt3]]
+ * @param[in] CpS1S4V2V3 coupling Cp[S[1], S[4], V[2], V[3]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t11g4n54_SV(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLV5,
+   const std::complex<double>& CpcS4cV5V5, const std::complex<double>&
+      CpS1S4V2V3,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV5*mLV5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(-(CpcS4cV5V5*CpS1S4V2V3*Den(Sqr(mIS4)
+      ,0)*(2*a0tmp1 - finite*Sqr(mLV5))));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G6N60 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpS1V2cV4 coupling Cp[S[1], V[2], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V3V4 coupling Cp[-S[5], V[3], V[4]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t12g6n60_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpS1V2cV4, const std::complex<
+      double>& CpcS5V3V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V3V4*CpS1V2cV4*mLF6*Den(Sqr(mext3),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G8N62 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpS1V2cV4 coupling Cp[S[1], V[2], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V3V4 coupling Cp[-S[5], V[3], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t12g8n62_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpS1V2cV4, const std::complex<double>& CpcS5V3V4
+      , const std::complex<double>& CpS5cS6S6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-0.5)*a0tmp1*
+      CpcS5V3V4*CpS1V2cV4*CpS5cS6S6*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G10N64 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpS1V2cV4 coupling Cp[S[1], V[2], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V3V4 coupling Cp[-S[5], V[3], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t12g10n64_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpS1V2cV4, const std::complex<double>& CpcS5V3V4
+      , const std::complex<double>& CpS5cU6U6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,0.5)*a0tmp1*
+      CpcS5V3V4*CpS1V2cV4*CpS5cU6U6*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G12N66 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpS1V2cV4 coupling Cp[S[1], V[2], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V3V4 coupling Cp[-S[5], V[3], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t12g12n66_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpS1V2cV4, const std::complex<double>& CpcS5V3V4
+      , const std::complex<double>& CpS5cV6V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*CpcS5V3V4*
+      CpS1V2cV4*CpS5cV6V6*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0)*(2*a0tmp1
+      - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G6N76 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpS1V3cV4 coupling Cp[S[1], V[3], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t13g6n76_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpS1V3cV4, const std::complex<
+      double>& CpcS5V2V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V2V4*CpS1V3cV4*mLF6*Den(Sqr(mext2),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G8N78 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpS1V3cV4 coupling Cp[S[1], V[3], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t13g8n78_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpS1V3cV4, const std::complex<double>& CpcS5V2V4
+      , const std::complex<double>& CpS5cS6S6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-0.5)*a0tmp1*
+      CpcS5V2V4*CpS1V3cV4*CpS5cS6S6*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G10N80 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpS1V3cV4 coupling Cp[S[1], V[3], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t13g10n80_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpS1V3cV4, const std::complex<double>& CpcS5V2V4
+      , const std::complex<double>& CpS5cU6U6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,0.5)*a0tmp1*
+      CpcS5V2V4*CpS1V3cV4*CpS5cU6U6*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G12N82 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpS1V3cV4 coupling Cp[S[1], V[3], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t13g12n82_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpS1V3cV4, const std::complex<double>& CpcS5V2V4
+      , const std::complex<double>& CpS5cV6V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*CpcS5V2V4*
+      CpS1V3cV4*CpS5cV6V6*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0)*(2*a0tmp1
+      - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G1N87 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpS1cS4cS5 coupling Cp[S[1], -S[4], -S[5]]
+ * @param[in] CpS4V2V3 coupling Cp[S[4], V[2], V[3]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t14g1n87_SSF(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpS1cS4cS5, const std::complex<
+      double>& CpS4V2V3,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpS1cS4cS5*CpS4V2V3*mLF6*Den(Sqr(mext1),Sqr(
+      mIS4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G2N88 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpS1cS4cS5 coupling Cp[S[1], -S[4], -S[5]]
+ * @param[in] CpS4V2V3 coupling Cp[S[4], V[2], V[3]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t14g2n88_SSS(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mIS5, double mLS6,
+   const std::complex<double>& CpS1cS4cS5, const std::complex<double>& CpS4V2V3
+      , const std::complex<double>& CpS5cS6S6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,0.5)*a0tmp1*
+      CpS1cS4cS5*CpS4V2V3*CpS5cS6S6*Den(Sqr(mext1),Sqr(mIS4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G3N89 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpS1cS4cS5 coupling Cp[S[1], -S[4], -S[5]]
+ * @param[in] CpS4V2V3 coupling Cp[S[4], V[2], V[3]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t14g3n89_SSU(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mIS5, double mLU6,
+   const std::complex<double>& CpS1cS4cS5, const std::complex<double>& CpS4V2V3
+      , const std::complex<double>& CpS5cU6U6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-0.5)*a0tmp1*
+      CpS1cS4cS5*CpS4V2V3*CpS5cU6U6*Den(Sqr(mext1),Sqr(mIS4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G4N90 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpS1cS4cS5 coupling Cp[S[1], -S[4], -S[5]]
+ * @param[in] CpS4V2V3 coupling Cp[S[4], V[2], V[3]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t14g4n90_SSV(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mIS5, double mLV6,
+   const std::complex<double>& CpS1cS4cS5, const std::complex<double>& CpS4V2V3
+      , const std::complex<double>& CpS5cV6V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS1cS4cS5
+      *CpS4V2V3*CpS5cV6V6*Den(Sqr(mext1),Sqr(mIS4))*Den(Sqr(mIS5),0)*(2*a0tmp1
+      - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G6N92 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpS1cS5cV4 coupling Cp[S[1], -S[5], -V[4]][Mom[S[1]] - Mom[-S[5]]
+    ]
+ * @param[in] CpV2V3V4 coupling Cp[V[2], V[3], V[4]][g[lt1, lt2] (-Mom[V[2]] +
+    Mom[V[3]]) + g[lt1, lt3] (Mom[V[2]] - Mom[V[4]]) + g[lt2, lt3] (-Mom[V[3]]
+    + Mom[V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t14g6n92_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpS1cS5cV4, const std::complex<
+      double>& CpV2V3V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpS1cS5cV4*CpV2V3V4*mLF6*Den(Sqr(mext1),Sqr(
+      mIV4))*Den(Sqr(mIS5),0)*(Sqr(mext2) - Sqr(mext3)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G8N94 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpS1cS5cV4 coupling Cp[S[1], -S[5], -V[4]][Mom[S[1]] - Mom[-S[5]]
+    ]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ * @param[in] CpV2V3V4 coupling Cp[V[2], V[3], V[4]][g[lt1, lt2] (-Mom[V[2]] +
+    Mom[V[3]]) + g[lt1, lt3] (Mom[V[2]] - Mom[V[4]]) + g[lt2, lt3] (-Mom[V[3]]
+    + Mom[V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t14g8n94_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpS1cS5cV4, const std::complex<double>&
+      CpS5cS6S6, const std::complex<double>& CpV2V3V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-0.5)*a0tmp1*
+      CpS1cS5cV4*CpS5cS6S6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (Sqr(mext2) - Sqr(mext3)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G10N96 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpS1cS5cV4 coupling Cp[S[1], -S[5], -V[4]][Mom[S[1]] - Mom[-S[5]]
+    ]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ * @param[in] CpV2V3V4 coupling Cp[V[2], V[3], V[4]][g[lt1, lt2] (-Mom[V[2]] +
+    Mom[V[3]]) + g[lt1, lt3] (Mom[V[2]] - Mom[V[4]]) + g[lt2, lt3] (-Mom[V[3]]
+    + Mom[V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t14g10n96_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpS1cS5cV4, const std::complex<double>&
+      CpS5cU6U6, const std::complex<double>& CpV2V3V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,0.5)*a0tmp1*
+      CpS1cS5cV4*CpS5cU6U6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (Sqr(mext2) - Sqr(mext3)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G12N98 diagram for process S -> VV
+ *
+ * @param[in] mext1 mass of external field S[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpS1cS5cV4 coupling Cp[S[1], -S[5], -V[4]][Mom[S[1]] - Mom[-S[5]]
+    ]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ * @param[in] CpV2V3V4 coupling Cp[V[2], V[3], V[4]][g[lt1, lt2] (-Mom[V[2]] +
+    Mom[V[3]]) + g[lt1, lt3] (Mom[V[2]] - Mom[V[4]]) + g[lt2, lt3] (-Mom[V[3]]
+    + Mom[V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_SVV calculate_diagram_SVV_t14g12n98_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpS1cS5cV4, const std::complex<double>&
+      CpS5cV6V6, const std::complex<double>& CpV2V3V4,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_SVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*CpS1cS5cV4*
+      CpS5cV6V6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0)*(Sqr(mext2)
+      - Sqr(mext3))*(2*a0tmp1 - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
  * @brief Evaluates T1G1N1 diagram for process S -> SV
  *
  * @param[in] mext1 mass of external field S[1]
@@ -13590,6 +14439,855 @@ Decay_amplitude_VVS calculate_diagram_VSV_t10g10n50_VVV(
 }
 
 /**
+ * @brief Evaluates T11G1N51 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] CpcF5F5cS4PL coupling Cp[-F[5], F[5], -S[4]][PL]
+ * @param[in] CpcF5F5cS4PR coupling Cp[-F[5], F[5], -S[4]][PR]
+ * @param[in] CpS3S4V1V2 coupling Cp[S[3], S[4], V[1], V[2]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t11g1n51_SF(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLF5,
+   const std::complex<double>& CpcF5F5cS4PL, const std::complex<double>&
+      CpcF5F5cS4PR, const std::complex<double>& CpS3S4V1V2,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF5*mLF5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(-(a0tmp1*(CpcF5F5cS4PL + CpcF5F5cS4PR)*
+      CpS3S4V1V2*mLF5*Den(Sqr(mIS4),0)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T11G2N52 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] CpcS4cS5S5 coupling Cp[-S[4], -S[5], S[5]]
+ * @param[in] CpS3S4V1V2 coupling Cp[S[3], S[4], V[1], V[2]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t11g2n52_SS(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLS5,
+   const std::complex<double>& CpcS4cS5S5, const std::complex<double>&
+      CpS3S4V1V2,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS5*mLS5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(0.5*a0tmp1*CpcS4cS5S5*CpS3S4V1V2*Den(
+      Sqr(mIS4),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T11G3N53 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLU5 mass of internal field U[5]
+ * @param[in] CpcS4cU5U5 coupling Cp[-S[4], -U[5], U[5]]
+ * @param[in] CpS3S4V1V2 coupling Cp[S[3], S[4], V[1], V[2]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t11g3n53_SU(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLU5,
+   const std::complex<double>& CpcS4cU5U5, const std::complex<double>&
+      CpS3S4V1V2,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU5*mLU5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(-0.5*a0tmp1*CpcS4cU5U5*CpS3S4V1V2*Den(
+      Sqr(mIS4),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T11G4N54 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] CpcS4cV5V5 coupling Cp[-S[4], -V[5], V[5]][g[lt2, lt3]]
+ * @param[in] CpS3S4V1V2 coupling Cp[S[3], S[4], V[1], V[2]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t11g4n54_SV(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLV5,
+   const std::complex<double>& CpcS4cV5V5, const std::complex<double>&
+      CpS3S4V1V2,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV5*mLV5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(-(CpcS4cV5V5*CpS3S4V1V2*Den(Sqr(mIS4),0
+      )*(2*a0tmp1 - finite*Sqr(mLV5))));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G1N55 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpS3S4cS5 coupling Cp[S[3], S[4], -S[5]]
+ * @param[in] CpcS4V1V2 coupling Cp[-S[4], V[1], V[2]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t12g1n55_SSF(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpS3S4cS5, const std::complex<
+      double>& CpcS4V1V2,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS4V1V2*CpS3S4cS5*mLF6*Den(Sqr(mext3),Sqr(
+      mIS4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G2N56 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpS3S4cS5 coupling Cp[S[3], S[4], -S[5]]
+ * @param[in] CpcS4V1V2 coupling Cp[-S[4], V[1], V[2]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t12g2n56_SSS(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mIS5, double mLS6,
+   const std::complex<double>& CpS3S4cS5, const std::complex<double>& CpcS4V1V2
+      , const std::complex<double>& CpS5cS6S6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*a0tmp1*
+      CpcS4V1V2*CpS3S4cS5*CpS5cS6S6*Den(Sqr(mext3),Sqr(mIS4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G3N57 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpS3S4cS5 coupling Cp[S[3], S[4], -S[5]]
+ * @param[in] CpcS4V1V2 coupling Cp[-S[4], V[1], V[2]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t12g3n57_SSU(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mIS5, double mLU6,
+   const std::complex<double>& CpS3S4cS5, const std::complex<double>& CpcS4V1V2
+      , const std::complex<double>& CpS5cU6U6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*a0tmp1*
+      CpcS4V1V2*CpS3S4cS5*CpS5cU6U6*Den(Sqr(mext3),Sqr(mIS4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G4N58 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpS3S4cS5 coupling Cp[S[3], S[4], -S[5]]
+ * @param[in] CpcS4V1V2 coupling Cp[-S[4], V[1], V[2]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t12g4n58_SSV(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mIS5, double mLV6,
+   const std::complex<double>& CpS3S4cS5, const std::complex<double>& CpcS4V1V2
+      , const std::complex<double>& CpS5cV6V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpcS4V1V2*
+      CpS3S4cS5*CpS5cV6V6*Den(Sqr(mext3),Sqr(mIS4))*Den(Sqr(mIS5),0)*(2*a0tmp1
+      - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G6N60 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpS3cS5V4 coupling Cp[S[3], -S[5], V[4]][Mom[S[3]] - Mom[-S[5]]]
+ * @param[in] CpV1V2cV4 coupling Cp[V[1], V[2], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[2]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[2
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t12g6n60_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpS3cS5V4, const std::complex<
+      double>& CpV1V2cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor_p = oneOver16PiSqr*(0);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpS3cS5V4*CpV1V2cV4*mLF6*Den(Sqr(mext3),Sqr(
+      mIV4))*Den(Sqr(mIS5),0)*(Sqr(mext1) - Sqr(mext2)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G8N62 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpS3cS5V4 coupling Cp[S[3], -S[5], V[4]][Mom[S[3]] - Mom[-S[5]]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ * @param[in] CpV1V2cV4 coupling Cp[V[1], V[2], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[2]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[2
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t12g8n62_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpS3cS5V4, const std::complex<double>& CpS5cS6S6
+      , const std::complex<double>& CpV1V2cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor_p = oneOver16PiSqr*(0);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*a0tmp1*
+      CpS3cS5V4*CpS5cS6S6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (Sqr(mext1) - Sqr(mext2)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G10N64 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpS3cS5V4 coupling Cp[S[3], -S[5], V[4]][Mom[S[3]] - Mom[-S[5]]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ * @param[in] CpV1V2cV4 coupling Cp[V[1], V[2], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[2]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[2
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t12g10n64_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpS3cS5V4, const std::complex<double>& CpS5cU6U6
+      , const std::complex<double>& CpV1V2cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor_p = oneOver16PiSqr*(0);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*a0tmp1*
+      CpS3cS5V4*CpS5cU6U6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (Sqr(mext1) - Sqr(mext2)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G12N66 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpS3cS5V4 coupling Cp[S[3], -S[5], V[4]][Mom[S[3]] - Mom[-S[5]]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ * @param[in] CpV1V2cV4 coupling Cp[V[1], V[2], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[2]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[2
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t12g12n66_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpS3cS5V4, const std::complex<double>& CpS5cV6V6
+      , const std::complex<double>& CpV1V2cV4,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor_p = oneOver16PiSqr*(0);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS3cS5V4*
+      CpS5cV6V6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0)*(Sqr(mext1
+      ) - Sqr(mext2))*(2*a0tmp1 - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G6N76 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpS3V1cV4 coupling Cp[S[3], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t13g6n76_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpS3V1cV4, const std::complex<
+      double>& CpcS5V2V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V2V4*CpS3V1cV4*mLF6*Den(Sqr(mext2),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G8N78 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpS3V1cV4 coupling Cp[S[3], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t13g8n78_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpS3V1cV4, const std::complex<double>& CpcS5V2V4
+      , const std::complex<double>& CpS5cS6S6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*a0tmp1*
+      CpcS5V2V4*CpS3V1cV4*CpS5cS6S6*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G10N80 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpS3V1cV4 coupling Cp[S[3], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t13g10n80_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpS3V1cV4, const std::complex<double>& CpcS5V2V4
+      , const std::complex<double>& CpS5cU6U6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*a0tmp1*
+      CpcS5V2V4*CpS3V1cV4*CpS5cU6U6*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G12N82 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpS3V1cV4 coupling Cp[S[3], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t13g12n82_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpS3V1cV4, const std::complex<double>& CpcS5V2V4
+      , const std::complex<double>& CpS5cV6V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpcS5V2V4*
+      CpS3V1cV4*CpS5cV6V6*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0)*(2*a0tmp1
+      - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G6N92 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpS3V2V4 coupling Cp[S[3], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V1cV4 coupling Cp[-S[5], V[1], -V[4]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t14g6n92_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpS3V2V4, const std::complex<
+      double>& CpcS5V1cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V1cV4*CpS3V2V4*mLF6*Den(Sqr(mext1),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G8N94 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpS3V2V4 coupling Cp[S[3], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V1cV4 coupling Cp[-S[5], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t14g8n94_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpS3V2V4, const std::complex<double>& CpcS5V1cV4
+      , const std::complex<double>& CpS5cS6S6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*a0tmp1*
+      CpcS5V1cV4*CpS3V2V4*CpS5cS6S6*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G10N96 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpS3V2V4 coupling Cp[S[3], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V1cV4 coupling Cp[-S[5], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t14g10n96_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpS3V2V4, const std::complex<double>& CpcS5V1cV4
+      , const std::complex<double>& CpS5cU6U6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*a0tmp1*
+      CpcS5V1cV4*CpS3V2V4*CpS5cU6U6*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G12N98 diagram for process V -> VS
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpS3V2V4 coupling Cp[S[3], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpcS5V1cV4 coupling Cp[-S[5], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVS calculate_diagram_VSV_t14g12n98_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpS3V2V4, const std::complex<double>& CpcS5V1cV4
+      , const std::complex<double>& CpS5cV6V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVS result;
+
+   result.m_decay = mext1;
+   result.m_scalar = mext3;
+   result.m_vector = mext2;
+
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpcS5V1cV4*
+      CpS3V2V4*CpS5cV6V6*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0)*(2*a0tmp1 -
+      finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
  * @brief Evaluates T1G1N1 diagram for process V -> VV
  *
  * @param[in] mext1 mass of external field V[1]
@@ -15597,6 +17295,612 @@ Decay_amplitude_VVV calculate_diagram_VVV_t10g10n52_VVV(
       ))*(6*a0tmp1 + 30*b00tmp3 + 9*b0tmp2*Sqr(mext1) - 6*b1tmp4*Sqr(mext1) + 2
       *finite*Sqr(mext1) + 6*b0tmp2*Sqr(mLV5) - 6*finite*Sqr(mLV5) - 6*finite*
       Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G6N62 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpcS5V3V4 coupling Cp[-S[5], V[3], V[4]][g[lt2, lt3]]
+ * @param[in] CpV1V2cV4 coupling Cp[V[1], V[2], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[2]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[2
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t12g6n62_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpcS5V3V4, const std::complex<
+      double>& CpV1V2cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V3V4*CpV1V2cV4*mLF6*Den(Sqr(mext3),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V3V4*CpV1V2cV4*mLF6*Den(Sqr(mext3),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,-2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V3V4*CpV1V2cV4*mLF6*Den(Sqr(mext3),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G8N64 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpcS5V3V4 coupling Cp[-S[5], V[3], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ * @param[in] CpV1V2cV4 coupling Cp[V[1], V[2], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[2]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[2
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t12g8n64_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpcS5V3V4, const std::complex<double>& CpS5cS6S6
+      , const std::complex<double>& CpV1V2cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V3V4*CpS5cS6S6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V3V4*CpS5cS6S6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V3V4*CpS5cS6S6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G10N66 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpcS5V3V4 coupling Cp[-S[5], V[3], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ * @param[in] CpV1V2cV4 coupling Cp[V[1], V[2], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[2]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[2
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t12g10n66_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpcS5V3V4, const std::complex<double>& CpS5cU6U6
+      , const std::complex<double>& CpV1V2cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V3V4*CpS5cU6U6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V3V4*CpS5cU6U6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V3V4*CpS5cU6U6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T12G12N68 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpcS5V3V4 coupling Cp[-S[5], V[3], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ * @param[in] CpV1V2cV4 coupling Cp[V[1], V[2], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[2]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[2
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t12g12n68_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpcS5V3V4, const std::complex<double>& CpS5cV6V6
+      , const std::complex<double>& CpV1V2cV4,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,2)*CpcS5V3V4
+      *CpS5cV6V6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0)*(2*a0tmp1
+       - finite*Sqr(mLV6)));
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,2)*CpcS5V3V4
+      *CpS5cV6V6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0)*(2*a0tmp1
+       - finite*Sqr(mLV6)));
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,-2)*
+      CpcS5V3V4*CpS5cV6V6*CpV1V2cV4*Den(Sqr(mext3),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (2*a0tmp1 - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G6N78 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpV1V3cV4 coupling Cp[V[1], V[3], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[3]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[3
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t13g6n78_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpcS5V2V4, const std::complex<
+      double>& CpV1V3cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,-2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V2V4*CpV1V3cV4*mLF6*Den(Sqr(mext2),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,-2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V2V4*CpV1V3cV4*mLF6*Den(Sqr(mext2),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V2V4*CpV1V3cV4*mLF6*Den(Sqr(mext2),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G8N80 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ * @param[in] CpV1V3cV4 coupling Cp[V[1], V[3], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[3]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[3
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t13g8n80_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpcS5V2V4, const std::complex<double>& CpS5cS6S6
+      , const std::complex<double>& CpV1V3cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V2V4*CpS5cS6S6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V2V4*CpS5cS6S6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V2V4*CpS5cS6S6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G10N82 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ * @param[in] CpV1V3cV4 coupling Cp[V[1], V[3], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[3]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[3
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t13g10n82_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpcS5V2V4, const std::complex<double>& CpS5cU6U6
+      , const std::complex<double>& CpV1V3cV4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V2V4*CpS5cU6U6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V2V4*CpS5cU6U6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V2V4*CpS5cU6U6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T13G12N84 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpcS5V2V4 coupling Cp[-S[5], V[2], V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ * @param[in] CpV1V3cV4 coupling Cp[V[1], V[3], -V[4]][g[lt1, lt2] (-Mom[V[1]]
+    + Mom[V[3]]) + g[lt1, lt3] (Mom[V[1]] - Mom[-V[4]]) + g[lt2, lt3] (-Mom[V[3
+    ]] + Mom[-V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t13g12n84_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpcS5V2V4, const std::complex<double>& CpS5cV6V6
+      , const std::complex<double>& CpV1V3cV4,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,-2)*
+      CpcS5V2V4*CpS5cV6V6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (2*a0tmp1 - finite*Sqr(mLV6)));
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,-2)*
+      CpcS5V2V4*CpS5cV6V6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (2*a0tmp1 - finite*Sqr(mLV6)));
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,2)*CpcS5V2V4
+      *CpS5cV6V6*CpV1V3cV4*Den(Sqr(mext2),Sqr(mIV4))*Den(Sqr(mIS5),0)*(2*a0tmp1
+       - finite*Sqr(mLV6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G6N94 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpcF6F6S5PL coupling Cp[-F[6], F[6], S[5]][PL]
+ * @param[in] CpcF6F6S5PR coupling Cp[-F[6], F[6], S[5]][PR]
+ * @param[in] CpcS5V1cV4 coupling Cp[-S[5], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpV2V3V4 coupling Cp[V[2], V[3], V[4]][g[lt1, lt2] (-Mom[V[2]] +
+    Mom[V[3]]) + g[lt1, lt3] (Mom[V[2]] - Mom[V[4]]) + g[lt2, lt3] (-Mom[V[3]]
+    + Mom[V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t14g6n94_VSF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLF6,
+   const std::complex<double>& CpcF6F6S5PL, const std::complex<double>&
+      CpcF6F6S5PR, const std::complex<double>& CpcS5V1cV4, const std::complex<
+      double>& CpV2V3V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V1cV4*CpV2V3V4*mLF6*Den(Sqr(mext1),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V1cV4*CpV2V3V4*mLF6*Den(Sqr(mext1),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,-2)*a0tmp1*(
+      CpcF6F6S5PL + CpcF6F6S5PR)*CpcS5V1cV4*CpV2V3V4*mLF6*Den(Sqr(mext1),Sqr(
+      mIV4))*Den(Sqr(mIS5),0));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G8N96 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpcS5V1cV4 coupling Cp[-S[5], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cS6S6 coupling Cp[S[5], -S[6], S[6]]
+ * @param[in] CpV2V3V4 coupling Cp[V[2], V[3], V[4]][g[lt1, lt2] (-Mom[V[2]] +
+    Mom[V[3]]) + g[lt1, lt3] (Mom[V[2]] - Mom[V[4]]) + g[lt2, lt3] (-Mom[V[3]]
+    + Mom[V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t14g8n96_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLS6,
+   const std::complex<double>& CpcS5V1cV4, const std::complex<double>&
+      CpS5cS6S6, const std::complex<double>& CpV2V3V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS6*mLS6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V1cV4*CpS5cS6S6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V1cV4*CpS5cS6S6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V1cV4*CpS5cS6S6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G10N98 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpcS5V1cV4 coupling Cp[-S[5], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cU6U6 coupling Cp[S[5], -U[6], U[6]]
+ * @param[in] CpV2V3V4 coupling Cp[V[2], V[3], V[4]][g[lt1, lt2] (-Mom[V[2]] +
+    Mom[V[3]]) + g[lt1, lt3] (Mom[V[2]] - Mom[V[4]]) + g[lt2, lt3] (-Mom[V[3]]
+    + Mom[V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t14g10n98_VSU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLU6,
+   const std::complex<double>& CpcS5V1cV4, const std::complex<double>&
+      CpS5cU6U6, const std::complex<double>& CpV2V3V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLU6*mLU6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V1cV4*CpS5cU6U6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,1)*a0tmp1*
+      CpcS5V1cV4*CpS5cU6U6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,-1)*a0tmp1*
+      CpcS5V1cV4*CpS5cU6U6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0))
+      ;
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T14G12N100 diagram for process V -> VV
+ *
+ * @param[in] mext1 mass of external field V[1]
+ * @param[in] mext2 mass of external field V[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mIS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpcS5V1cV4 coupling Cp[-S[5], V[1], -V[4]][g[lt2, lt3]]
+ * @param[in] CpS5cV6V6 coupling Cp[S[5], -V[6], V[6]][g[lt2, lt3]]
+ * @param[in] CpV2V3V4 coupling Cp[V[2], V[3], V[4]][g[lt1, lt2] (-Mom[V[2]] +
+    Mom[V[3]]) + g[lt1, lt3] (Mom[V[2]] - Mom[V[4]]) + g[lt2, lt3] (-Mom[V[3]]
+    + Mom[V[4]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_VVV calculate_diagram_VVV_t14g12n100_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mIS5, double mLV6,
+   const std::complex<double>& CpcS5V1cV4, const std::complex<double>&
+      CpS5cV6V6, const std::complex<double>& CpV2V3V4,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_VVV result;
+
+   result.m_decay = mext1;
+   result.m_vector_1 = mext2;
+   result.m_vector_2 = mext3;
+
+   result.form_factor_g23 = oneOver16PiSqr*(std::complex<double>(0,2)*
+      CpcS5V1cV4*CpS5cV6V6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (2*a0tmp1 - finite*Sqr(mLV6)));
+   result.form_factor_g13 = oneOver16PiSqr*(std::complex<double>(0,2)*
+      CpcS5V1cV4*CpS5cV6V6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (2*a0tmp1 - finite*Sqr(mLV6)));
+   result.form_factor_g12 = oneOver16PiSqr*(std::complex<double>(0,-2)*
+      CpcS5V1cV4*CpS5cV6V6*CpV2V3V4*Den(Sqr(mext1),Sqr(mIV4))*Den(Sqr(mIS5),0)*
+      (2*a0tmp1 - finite*Sqr(mLV6)));
 
    return result;
 }

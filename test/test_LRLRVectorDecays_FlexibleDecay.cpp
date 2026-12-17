@@ -29,11 +29,19 @@
  * - crossing of Z'_1 -> h gamma with h -> gamma Z'_1 (form_factor_p);
  * - UV finiteness and COLLIER vs LoopTools of the widths.
  *
- * Not tested: the Ward identity of V -> gamma S. Its form_factor (the
- * coefficient of g^{mu nu}) depends on the UV constant here, strongly
- * for W' -> H+ gamma and slightly for Z' -> h gamma (BUGS.md); the widths
- * don't use it (with a massless vector they are calculated from
- * form_factor_p alone).
+ * - Ward identity of the external photon in Z'_i -> h gamma, which needs
+ *   the tadpole diagrams (the decays use tree-level EWSB, so the 1-loop
+ *   tadpoles aren't zero), for the scalars without a large triplet
+ *   component.
+ *
+ * Not tested: the Ward identity of W' -> H+ gamma and of Z'_i -> h gamma
+ * for the scalars hh(2), hh(3) with a large triplet component. They
+ * couple at tree level to W' Z'_i or Z'_i Z with couplings that break
+ * custodial symmetry, so the coefficient of g^{mu nu} (form_factor) needs
+ * the gamma-Z mixing counterterm, as H5+ -> W+ gamma in the
+ * Georgi-Machacek model (arXiv:1708.08753). The widths don't use it (with
+ * a massless vector they are calculated from form_factor_p alone, which
+ * gets no counterterm and is UV finite).
  */
 
 #define BOOST_TEST_DYN_LINK
@@ -202,6 +210,34 @@ BOOST_AUTO_TEST_CASE(test_ward_identity)
    for (const auto& a : {z1, z2, z21, w}) {
       BOOST_REQUIRE_GT(a.square(), 0.);
       BOOST_CHECK_SMALL(vvv_ward_violation(a), 1e-8);
+   }
+}
+
+BOOST_AUTO_TEST_CASE(test_ward_identity_photon_scalar)
+{
+   const auto point = make_point();
+   const LRLRVectorDecays_decays decays(point.model, point.qedqcd,
+                                        point.physical_input,
+                                        FlexibleDecay_settings());
+   const context_base context{&point.model};
+
+   // scalars without a large triplet component (DR-bar ordering:
+   // 193, 293, 775, 955, 1414 GeV)
+   for (const int i : {0, 1, 4, 5, 6}) {
+      const auto z1 =
+         decays.calculate_amplitude<fields::VZ1p, fields::VP, fields::hh>(
+            context, {}, {}, {i});
+      const auto z2 =
+         decays.calculate_amplitude<fields::VZ2p, fields::VP, fields::hh>(
+            context, {}, {}, {i});
+      BOOST_TEST_MESSAGE("Ward identity of Z'_1 -> gamma hh("
+                         << i << "): " << z1.ward_identity_violation()
+                         << ", Z'_2 -> gamma hh(" << i
+                         << "): " << z2.ward_identity_violation());
+      BOOST_REQUIRE_GT(std::abs(z1.form_factor_p), 0.);
+      BOOST_REQUIRE_GT(std::abs(z2.form_factor_p), 0.);
+      BOOST_CHECK_SMALL(z1.ward_identity_violation(), 1e-7);
+      BOOST_CHECK_SMALL(z2.ward_identity_violation(), 1e-7);
    }
 }
 

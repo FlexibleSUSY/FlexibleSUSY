@@ -464,10 +464,31 @@ Utils`MakeUnknownInputDefinition[IsCPForbiddenVectorDecay];
 IsPossibleNonZeroVertex[fields_List, useDependences_:False] :=
     Vertices`IsNonZeroVertex[fields, useDependences];
 
+StripConjugation[field_] :=
+    Vertices`StripFieldIndices[field] /. {SARAH`bar[f_] :> f, Susyno`LieGroups`conj[f_] :> f};
+
+(* Returns True if the vertex vanishes by gauge invariance: the photon
+   couples only to electrically charged fields and the gluon only to
+   coloured fields, so a vertex of a photon (gluon) with only neutral
+   (colourless) other fields, such as Z'-gamma-h or gamma-h-h', is 0.
+   Its numerical value is of the size of rounding errors, which a
+   self-energy on an external leg can amplify (in loop-induced decays
+   with heavy fermions in the loop) or turn into NaN (with
+   Den(0, 0) of a massless line). *)
+IsGaugeZeroVertex[fields_List] :=
+    Module[{stripped = StripConjugation /@ fields, isGaugeZero},
+           isGaugeZero[gauge_, isCharged_] :=
+              MemberQ[stripped, gauge] &&
+                 !(Or @@ (isCharged /@ DeleteCases[stripped, gauge]));
+           isGaugeZero[TreeMasses`GetPhoton[], TreeMasses`IsElectricallyCharged] ||
+              isGaugeZero[TreeMasses`GetGluon[], TreeMasses`ColorChargedQ]
+          ];
+
 IsPossibleNonZeroDiagram[diagram_, useDependences_:False] :=
     Module[{vertices},
            vertices = CXXDiagrams`VerticesForDiagram[diagram];
-           And @@ (IsPossibleNonZeroVertex[#, useDependences]& /@ vertices)
+           And @@ (IsPossibleNonZeroVertex[#, useDependences]& /@ vertices) &&
+              !(Or @@ (IsGaugeZeroVertex /@ vertices))
           ];
 
 IsPossibleTreeLevelDecay[decay_FSParticleDecay, useDependences_:False] :=
@@ -529,6 +550,24 @@ WarnAboutDiscardedDiagrams[initialParticle_, finalParticles_List, oneLoopToposAn
              ];
           ];
 
+(* True if a propagator of the graph (adjacency matrix) starts and ends at
+   the same vertex *)
+HasLoopAtOneVertex[graph_List] := Or @@ ((# > 0)& /@ Diagonal[graph]);
+
+(* The external leg (1, 2 or 3) whose momentum flows through the line edge
+   of a 1-loop decay diagram, given by its lines {{v1, v2} -> Field[n], ...}:
+   the line is a tree propagator, cutting it off separates that external line
+   from the other two. Missing[] for lines of the loop and tadpole lines. *)
+ExternalLegOfPropagator[lines_List, edge_List] :=
+   Module[{others = DeleteCases[lines, edge -> _, {1}, 1], components},
+      components = ConnectedComponents[
+         Graph[Union[Flatten[Keys[lines]]], UndirectedEdge @@@ Keys[others]]];
+      SelectFirst[Range[3],
+         Function[leg, MemberQ[Select[components, MemberQ[#, leg]&],
+                               c_ /; Count[c, Alternatives @@ Range[3]] === 1]],
+         Missing[]]
+   ];
+
 GetContributingDiagramsForDecayGraph[initialField_, finalFields_List, graph_] :=
    Module[
       {
@@ -540,10 +579,11 @@ GetContributingDiagramsForDecayGraph[initialField_, finalFields_List, graph_] :=
          CXXDiagrams`FeynmanDiagramsOfType[
             graph,
             externalFields,
-            (* One loop decay topologies T2, T3 & T5 contain an A0 bubble on external leg.
-                  With below argument set to True, charged particles are inserted twice in
-               such bubble - once as particle and once as antiparticle. *)
-            If[IsOneLoopDecayTopology[graph], !MemberQ[{"T2","T3","T5"}, FeynArtsTopologyName[graph]], True]
+            (* In a loop that starts and ends at the same vertex (the A0
+               bubbles of T2, T3, T5 and the tadpoles of T11 - T14) a charged
+               field must be inserted once: with True it would be inserted
+               twice, as particle and as antiparticle. *)
+            !HasLoopAtOneVertex[graph]
          ];
       Select[diagrams, IsPossibleNonZeroDiagram[#, True]&]
    ];
@@ -1702,6 +1742,17 @@ FeynArtsTopologyName[topology_] :=
         0, 0, 1}, {0, 1, 0, 0, 0, 2}, {0, 0, 0, 1, 2, 0}}, "T9",
       {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 0, 1, 0}, {1, 0, 0,
         0, 0, 2}, {0, 1, 1, 0, 0, 1}, {0, 0, 0, 2, 1, 0}}, "T10",
+      (* tadpoles (only S -> V V, V -> V S, V -> V V), see
+         OneLoopDecayTopologies in utils/loop_decays: at the vertex of the
+         external lines, and on the external line 3, 2, 1 *)
+      {{0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}, {1, 1, 1, 0, 1},
+       {0, 0, 0, 1, 1}}, "T11",
+      {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {1, 1, 0,
+        0, 1, 0}, {0, 0, 1, 1, 0, 1}, {0, 0, 0, 0, 1, 1}}, "T12",
+      {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 1, 0, 0}, {1, 0, 1,
+        0, 1, 0}, {0, 1, 0, 1, 0, 1}, {0, 0, 0, 0, 1, 1}}, "T13",
+      {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 0, 1, 0}, {1, 0, 0,
+        0, 1, 1}, {0, 1, 1, 1, 0, 0}, {0, 0, 0, 1, 0, 1}}, "T14",
       _, Print["Error: Cannot map topology to FeynArts name"]; Quit[1]
    ];
 
@@ -1932,6 +1983,28 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
               " != " <>
               "vertex" <> ToString@indices[[positions[[2,1]]]] <> "::template indices_of_field<" <>
               ToString@Utils`MathIndexToCPP@positions[[2,2]] <> ">(index" <> ToString@indices[[positions[[2,1]]]] <> ")"
+        ]
+      ]& /@ Range[4, Length@fieldAssociation];
+
+      (* skip a self-energy on an external line whose tree propagator is the
+         external particle itself: it multiplies the tree-level vertex, zero
+         for a loop-induced decay, by the singular 1/(p^2 - m^2) at p^2 = m^2
+         (in an on-shell scheme it is a wave-function renormalization), and a
+         vertex that is zero only up to rounding would make it NaN *)
+      With[{
+        leg = ExternalLegOfPropagator[translation[[3]],
+                 FirstCase[translation[[3]], (e_ -> Field[#]) :> e]],
+        pos = internalFieldPositions[[# - 3]]
+        },
+        If[!MissingQ[leg] &&
+           StripConjugation[Field[#] /. fieldAssociation] ===
+              StripConjugation[Field[leg] /. fieldAssociation],
+           addIndexCheck[
+              First[pos],
+              "vertex" <> ToString@indices[[First[pos]]] <> "::template indices_of_field<" <>
+                 ToString@Utils`MathIndexToCPP@Last[pos] <> ">(index" <> ToString@indices[[First[pos]]] <> ")" <>
+                 " == idx_" <> ToString[leg]
+           ]
         ]
       ]& /@ Range[4, Length@fieldAssociation];
 

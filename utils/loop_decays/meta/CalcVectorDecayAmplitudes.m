@@ -80,11 +80,13 @@ CalculateAmplitudes[amplitudeHead_, amplitudeExpr_] :=
      FormCalc`CalcFeynAmp[amplitudeHead[amplitudeExpr], OnShell -> False, MomElim -> 1] //. Subexpr[] //. Abbr[] //. GenericList[]
     );
 
-(* Calculate all contributing graphs using FeynArts/FormCalc *)
-topologies = FeynArts`CreateTopologies[1, 1 -> 2, ExcludeTopologies -> Tadpoles];
-
 (* processString is set by the calling script, e.g. calc_amplitudes_VSV.m *)
 process = ToExpression[processString];
+
+(* Calculate all contributing graphs using FeynArts/FormCalc.  The
+   decays V -> V S and V -> V V include the tadpole topologies (see
+   OneLoopDecayTopologies in OneLoopDecaysUtils.m). *)
+topologies = OneLoopDecaysUtils`OneLoopDecayTopologies[MemberQ[{{V} -> {V, S}, {V} -> {V, V}}, process]];
 
 diagramsOutputFile = CreateDiagramsOutputFileName[process];
 amplitudesOutputFile = CreateAmplitudesOutputFileName[process];

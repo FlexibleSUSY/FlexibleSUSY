@@ -95,6 +95,18 @@ The code:
   it are dropped. `CreateParticleDecay` warns ("The 1-loop decay ... is incomplete") when a
   decay without a tree-level amplitude loses such a diagram, unless it's a massless tadpole
   (A0(0) = 0). Test: `test/test_MSSM_unsupported_vertices.m`.
+- **Tadpoles and singular external lines in loop-induced decays:** the generic S -> V V, V -> V S and V -> V V
+  diagrams include tadpoles (T11-T14, `utils/loop_decays/README.rst`), as the decays use the tree-level vacuum
+  where the 1-loop tadpoles aren't zero; without them the g^{mu nu} coefficient isn't UV finite and the Ward identity
+  of an external photon fails (bug 310: THDMII H+ -> W+ gamma by a factor ~6). Diagrams with a vertex that vanishes by
+  gauge invariance but not numerically (photon with only neutral fields, gluon with only colourless ones;
+  `IsGaugeZeroVertex`) aren't generated, and the generated index loops skip a self-energy on an external line whose
+  propagator is the external particle itself (`ExternalLegOfPropagator`): such a diagram multiplies the vanishing tree
+  vertex by 1/(m^2 - m^2), so a vertex of rounding size gave NaN (BLSM h -> gamma Z, LRLR W' -> gamma H+ at small
+  triplet VEV). Models whose scalars couple to W Z (or W' Z') at tree level with custodial-breaking couplings
+  (triplets, e.g. LRLR) need a gamma-Z mixing counterterm for the g^{mu nu} part of V -> gamma S / S -> gamma V
+  (as H5+ -> W+ gamma in the Georgi-Machacek model, arXiv:1708.08753): FlexibleDecay has none, so the Ward check
+  warns there; the widths use only the p^mu p^nu part, which is finite.
 - **Loop-induced decays of fermions:** fermion decays without a tree-level amplitude get the 1-loop
   amplitude from the generic F -> F S and F -> F V diagrams (e.g. Chi(2) -> Chi(1) gamma,
   Glu -> Chi g). With a massless vector, `Decay_amplitude_FFV::square()` uses only the dipole form

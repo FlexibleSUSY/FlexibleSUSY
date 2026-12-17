@@ -29,6 +29,22 @@ decaying vector is eliminated (``MomElim -> 1``) and its transversality
 is used to write e1.k3 as -e1.k2.  V -> F F is calculated with SM
 classes on the external lines (Z -> d dbar), like S -> F F.
 
+The processes with two external vectors (S -> V V, V -> V S, V -> V V)
+include the tadpole diagrams (``OneLoopDecayTopologies[True]`` in
+``meta/OneLoopDecaysUtils.m``), as topologies T11 - T14 after the ten
+topologies without tadpoles, so that the names of the existing diagrams
+don't change.  FlexibleDecay uses the tree-level vacuum, where the 1-loop
+tadpoles aren't zero; they contribute to the coefficient of g^{mu nu}
+through a quartic vertex (e.g. W - gamma - H+ - h) and the mixing of a
+scalar with a Goldstone boson on an external line, and without them that
+coefficient isn't UV finite and violates the Ward identity of an external
+photon (e.g. H+ -> W+ gamma).  The other processes are generated without
+tadpoles.  For F -> F V with a massless vector only the dipole form
+factors are used, to which tadpoles don't contribute; in the other
+loop-induced decays (e.g. S -> S S through a quartic vertex) they could
+contribute and are missing.  The topologies are mapped to their names in
+``FeynArtsTopologyName`` in ``meta/Decays.m``.
+
 Usage
 -----
 To regenerate the files, simply type ``make``. The script replaces following files in the FS main directory::

@@ -187,14 +187,8 @@ BOOST_AUTO_TEST_CASE(test_crossing_V_to_V_S)
                          << "; hh -> gamma Z: " << svv_z.form_factor_g << ", "
                          << svv_z.form_factor_21);
       BOOST_REQUIRE_GT(std::abs(vvs_z.form_factor_p), 0.);
-      // form_factor of Z -> hh(0) gamma is NaN, as form_factor_g of
-      // hh(0) -> gamma Z (BUGS.md: WF diagram with a photon self-energy
-      // at p^2 = 0 and the spurious hh-VP-VZ vertex of rounding size); the
-      // widths use form_factor_p (form_factor_21) only
-      if (std::isfinite(std::abs(svv_z.form_factor_g))) {
-         BOOST_CHECK_SMALL(rel_diff(vvs_z.form_factor, svv_z.form_factor_g),
-                           1e-10);
-      }
+      BOOST_CHECK_SMALL(rel_diff(vvs_z.form_factor, svv_z.form_factor_g),
+                        1e-10);
       BOOST_CHECK_SMALL(rel_diff(vvs_z.form_factor_p, -svv_z.form_factor_21),
                         1e-10);
    }
@@ -222,9 +216,7 @@ BOOST_AUTO_TEST_CASE(test_ward_identity)
       BOOST_REQUIRE_GT(std::abs(zp.form_factor_p), 0.);
       BOOST_REQUIRE_GT(std::abs(z.form_factor_p), 0.);
       BOOST_CHECK_SMALL(zp.ward_identity_violation(), 1e-8);
-      if (std::isfinite(std::abs(z.form_factor))) { // see test above
-         BOOST_CHECK_SMALL(z.ward_identity_violation(), 1e-8);
-      }
+      BOOST_CHECK_SMALL(z.ward_identity_violation(), 1e-8);
    }
 
    const auto zp_to_gamma_z =
