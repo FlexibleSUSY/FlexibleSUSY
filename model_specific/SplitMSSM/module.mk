@@ -64,6 +64,7 @@ endif
 
 $(LIB_model_specific_SplitMSSM): $(LIB_model_specific_SplitMSSM_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 
 ALLDEP += $(LIB_model_specific_SplitMSSM_DEP)

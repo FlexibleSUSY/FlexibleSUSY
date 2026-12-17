@@ -68,6 +68,7 @@ META_SRC     := \
 		$(DIR)/ConvergenceTester.m \
 		$(DIR)/CXXDiagrams.m \
 		$(DIR)/Decays.m \
+		$(DIR)/generic_loop_decay_diagram_classes.m \
 		$(DIR)/GM2Calc.m \
 		$(DIR)/NPointFunctions.m \
 		$(wildcard $(DIR)/NPointFunctions/*.m) \
@@ -84,10 +85,10 @@ META_SRC     := \
 		$(DIR)/FSMathLink.m \
 		$(DIR)/FunctionModifiers.m \
 		$(DIR)/Himalaya.m \
-		$(DIR)/LatticeUtils.m \
 		$(DIR)/LoopFunctions.m \
 		$(DIR)/LoopFunctionsZeroMomentum.m \
 		$(DIR)/LoopMasses.m \
+		$(DIR)/ModelFileChecks.m \
 		$(DIR)/Observables.m \
 		$(DIR)/Parameters.m \
 		$(DIR)/Phases.m \

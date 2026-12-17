@@ -24,8 +24,8 @@
 #include "numerics2.hpp"
 #include "string_format.hpp"
 
-#include <complex>
 #include <cmath>
+#include <complex>
 
 namespace flexiblesusy {
 
@@ -110,7 +110,9 @@ double MaxRelDiff(const std::complex<double>& a, const std::complex<double>& b) 
 double PolyLog(int n, double z) noexcept
 {
    switch (n) {
-   case 1: return -std::log(1.0 - z);
+   case 1:
+      // Re Li_1(z) = -log|1 - z|
+      return z <= 1.0 ? -std::log1p(-z) : -std::log(z - 1.0);
    case 2: return Li2(z);
    case 3: return Li3(z);
    case 4: return Li4(z);

@@ -70,10 +70,7 @@ FdSelfenergyCode = NPointFunctions`CreateCXXFunctions[
 (*VERTICES*********************************************************************)
 (*if some additional vetices exist, then get them*)
 existedVerticesFile = FileNameJoin@{
-   SARAH`$sarahCurrentOutputMainDir,
-   ToString@FlexibleSUSY`FSEigenstates,
-   "CXXDiagrams",
-   "CreatedVertices.m"};
+   Directory[], "models", "MSSM", "cxx_qft", "MSSM_created_vertices.m"};
 
 existedVertices = If[TrueQ@FileExistsQ@existedVerticesFile,
    Get@existedVerticesFile, {}];

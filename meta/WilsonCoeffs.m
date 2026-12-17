@@ -48,9 +48,28 @@ SetAttributes[neglectBasisElements,{Locked,Protected}];
 
 InterfaceToMatching[obj_?NPointFunctions`IsNPointFunction, operatorBasis:{Rule[_String,_]}] := obj;
 InterfaceToMatching[obj_?NPointFunctions`IsNPointFunction, operatorBasis:{Rule[_String,_]..}] :=
-Module[{basis},
-   basis = findFermionChains[NPointFunctions`GetSubexpressions@obj, operatorBasis];
-   removeFermionChains[createNewNPF[obj, basis]]];
+Module[{basis, npf = dropZeroChains@obj},
+   basis = findFermionChains[NPointFunctions`GetSubexpressions@npf, operatorBasis];
+   removeFermionChains[createNewNPF[npf, basis]]];
+
+dropZeroChains::usage =
+"@brief Sets to zero the chains that contain a zero vector, e.g.
+P_L g^[k_i k_j mu] (x) g_mu (FormCalc's antisymmetrized products, from boxes with
+two vector bosons in the loop) after the external momenta k_i were set to zero.
+They are of higher order in the external momenta. Also sets to zero FormCalc's
+abbreviations PairN of products of external momenta k_i.k_j (from the tensor
+coefficients of such boxes).
+@param obj NPointFunction object.
+@returns NPointFunction object without such chains.";
+dropZeroChains[obj_?NPointFunctions`IsNPointFunction] :=
+Module[{zero, npf = obj, subs = NPointFunctions`GetSubexpressions@obj},
+   npf[[2, 1, 1]] = npf[[2, 1, 1]] /.
+      s_Symbol /; StringMatchQ[SymbolName@s, "Pair" ~~ DigitCharacter..] :> 0;
+   zero = Select[subs, !FreeQ[Last@#, NPointFunctions`DiracChain[_, _, ___, 0, ___, _]] &];
+   If[zero === {}, Return@npf];
+   npf[[2, 1, 1]] = npf[[2, 1, 1]] /. (NPointFunctions`Mat[First@#] -> 0 &/@ zero);
+   npf[[2, 2]] = DeleteCases[subs, Alternatives @@ zero];
+   npf];
 
 InterfaceToMatching[npf_?NPointFunctions`IsNPointFunction, basis:{__}] :=
 npf /. NPointFunctions`GenericSum[{x_}, rest__] :>

@@ -22,10 +22,12 @@
 
 Needs["Utils`", FileNameJoin@{ParentDirectory@DirectoryName@$InputFileName, "Utils.m"}];
 
-Block[{Format},
+(* Load FeynArts and FormCalc without their banners, which would otherwise be
+   printed for each n-point function, as each one runs in a new subkernel.
+   Errors are messages, so they are still shown. *)
+Block[{Format, Print},
    Needs@"FeynArts`";
    Needs@"FormCalc`";
-   Print[];
 ];
 
 BeginPackage@"NPointFunctions`";
@@ -155,7 +157,11 @@ Module[{ampsGen, feynAmps, generic, chains, subs, zeroedRules},
       },
       chains,
       subs
-   ] /. ExternalMomentaRules[tree, $zeroExternalMomenta]
+   ] /. ExternalMomentaRules[tree, $zeroExternalMomenta] //.
+      If[MemberQ[{OperatorsOnly, ExceptLoops}, $zeroExternalMomenta],
+         ZeroMomentumBosonPropagatorRules[],
+         {}
+      ]
 ];
 CalculateAmplitudes // secure;
 

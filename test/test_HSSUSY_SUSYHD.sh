@@ -51,7 +51,7 @@ EOF
 Block FlexibleSUSY
     0   1.000000000e-04      # precision goal
     1   0                    # max. iterations (0 = automatic)
-    2   0                    # algorithm (0 = two_scale, 1 = lattice)
+    2   0                    # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic)
     3   1                    # calculate SM pole masses
     4   2                    # pole mass loop order
     5   2                    # EWSB loop order
@@ -136,7 +136,7 @@ echo "Testing for maximum relative deviation < $rel_error ..."
 # remove comments from input file
 awk '{ if ($1 != "#") print $0 }' "$input" > "$input.tmp"
 
-diff=$(numdiff --relative-tolerance=$rel_error "$input.tmp" "$output")
+diff=$("$BASEDIR"/../utils/numdiff.sh --relative-tolerance=$rel_error "$input.tmp" "$output")
 
 diff_without_comments=`echo $diff | sed -e '/^ *#/d' | sed -e '/^+++/d'`
 

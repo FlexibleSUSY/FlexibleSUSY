@@ -53,6 +53,16 @@ void @ModelName@_physical::convert_to_slha()
 @convertMixingsToSLHAConvention@
 }
 
+/**
+ * Fixes the arbitrary phases of the complex scalar mixing matrices for
+ * the SLHA output, so that they are real without CP violation.  Independent of the sign convention of the Majorana
+ * fermion masses (convert_to_slha()).
+ */
+void @ModelName@_physical::fix_mixing_phases_for_slha()
+{
+@fixMixingPhasesForSLHA@
+}
+
 Eigen::ArrayXd @ModelName@_physical::get() const
 {
    Eigen::ArrayXd pars(get_masses());
