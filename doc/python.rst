@@ -199,21 +199,21 @@ field                                 entry
 
 ``DecaySettings`` (block ``FlexibleDecay``)
 
-==============================================  =====
-field                                           entry
-==============================================  =====
-``calculate_decays``                            0
-``min_br_to_print``                             1
-``include_higher_order_corrections``            2
-``use_Thomson_alpha_in_Phigamgam_and_PhigamZ``  3
-``offshell_VV_decays``                          4
-``print_effc_block``                            5
-``calculate_normalized_effc``                   6
-``call_higgstools``                             7
-``call_lilith``                                 8
-``use_pole_higgs_mixings``                      9
-``three_body_threads``                          10
-==============================================  =====
+====================================  =====
+field                                 entry
+====================================  =====
+``calculate_decays``                  0
+``min_br_to_print``                   1
+``include_higher_order_corrections``  2
+``alpha_thomson``                     3
+``offshell_vv_decays``                4
+``print_effc_block``                  5
+``calculate_normalized_effc``         6
+``call_higgstools``                   7
+``call_lilith``                       8
+``use_pole_higgs_mixings``            9
+``three_body_threads``                10
+====================================  =====
 
 ``PhysicalInputs`` (block ``FlexibleSUSYInput``)
 
