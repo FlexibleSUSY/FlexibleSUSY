@@ -611,6 +611,20 @@ can come from a generator, and leaving the loop early stops the workers:
 
 ``calculate_many`` collects this stream in the order of the points.
 
+A copy has no SLHA output (``res.slha``), as it is written by the model
+in memory.  To get it from a scan, write it in the worker, alone or
+together with the result:
+
+.. code-block:: python
+
+    def with_slha(res):              # runs in the worker
+        res.decays()                 # whatever the output should contain
+        return res, res.slha
+
+    for index, (res, text) in mssm.calculate_iter(points, then=with_slha):
+        with open(f"point_{index}.slha", "w") as f:
+            f.write(text)
+
 The same holds for results pickled in other ways (``pickle``,
 ``multiprocessing``): a copy keeps what was calculated, including the
 single observables ``amm``, ``edm``, ``amm_gm2calc``,
