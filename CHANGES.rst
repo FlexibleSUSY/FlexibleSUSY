@@ -480,6 +480,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: For SARAH models that exist both in
+  FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
+  directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by
+  THDMII and THDMIIMSSMBC), ``make`` tracked the changes of SARAH's
+  copy, while SARAH reads FlexibleSUSY's.  A change of the model files
+  in ``sarah/`` therefore didn't regenerate these models.  Run ``configure`` again to
+  get the fix in an existing build.
+
 * [commit XXXXXXXXX]: In the FlavorAligned2HDM model, the input
   ``M122IN`` (``MINPAR`` entry 8) had no effect: m_{12}^2 was set to an
   extra input ``M122Input`` (``HMIXIN`` entry 22, 0 by default) after
