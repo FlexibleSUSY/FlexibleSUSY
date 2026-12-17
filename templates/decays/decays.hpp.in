@@ -36,6 +36,7 @@
 
 #include "decays/flexibledecay_problems.hpp"
 #include "decays/flexibledecay_settings.hpp"
+#include "decays/qedqcd_at_scale_cache.hpp"
 #include "decays/decay_amplitudes.hpp"
 #include "decays/decay.hpp"
 #include "decays/decay_channel.hpp"
@@ -135,6 +136,13 @@ private:
    EffectiveCoupling_list neutral_higgs_effc {};
    /// SM initialised from qedqcd, shared by the decays of all particles
    std::shared_ptr<const standard_model::Standard_model> initialised_sm{};
+
+   /// qedqcd run to the decay scales, shared by the decays of a
+   /// particle into quarks and gluons
+   Qedqcd_at_scale_cache qedqcd_at_scale{};
+
+   /// qedqcd run to the given scale (see Qedqcd_at_scale_cache)
+   const softsusy::QedQcd& get_qedqcd_at(double scale) { return qedqcd_at_scale.get(qedqcd, scale); }
 
    standard_model::Standard_model const& get_initialised_sm();
    double get_decay_scale(double) const;

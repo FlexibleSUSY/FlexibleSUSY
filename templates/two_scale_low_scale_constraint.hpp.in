@@ -26,6 +26,8 @@
 #include "lowe.h"
 #include <Eigen/Core>
 
+#include <optional>
+
 namespace flexiblesusy {
 
 template <class T>
@@ -68,6 +70,9 @@ private:
    Eigen::Matrix<double,3,3> neutrinoDRbar{Eigen::Matrix<double,3,3>::Zero()};
    double mW_run{0.};
    double mZ_run{0.};
+   /// real part of the 1-loop Z self-energy at p = M_Z(pole), if
+   /// calculated for mZ_run (then shared with the weak mixing angle)
+   std::optional<double> self_energy_Z_mz_pole{};
    double AlphaS{0.};
    double e_run{0.};
    double ThetaWDRbar{0.};

@@ -60,9 +60,13 @@ _____________________________________________________________________
 
 **Description**:
 
-A list of algorithms to use for solving the boundary value problem.
-One or both of ``TwoScaleSolver`` or ``SemiAnalyticSolver`` may be
-specified in the list.
+A list of algorithms to use for solving the boundary value problem:
+``TwoScaleSolver``, ``SemiAnalyticSolver`` and ``ShootingSolver``.
+The semi-analytic solver can't be used with ``FlexibleEFTHiggs = True``.
+The shooting solver can only be used with ``FlexibleEFTHiggs = True``
+and ``OnlyLowEnergyFlexibleSUSY = True`` (for example in
+``NMSSMEFTHiggs``); for other models the code generation stops with an
+error.
 
 Input parameters
 ----------------
@@ -420,9 +424,11 @@ Dirac neutrinos (``W = Yv l.Hu.vR``)::
     {Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / vu},
     {Yv, Sqrt[2] Tp[MatMul[neutrinoDRbar, Adj[PMNS]]] / vu},
 
-If a real model parameter is set from ``PMNS``, the real PMNS matrix is
-used: a phase delta of the input is replaced by 0 or pi (with a
-warning), and the Majorana phases are dropped.
+If a real model parameter is set from ``CKM`` or ``PMNS``, the real
+CKM or PMNS matrix is used: a phase delta of the input is replaced by 0
+or pi (with a warning), and the Majorana phases are dropped.  To keep
+the CP phase, make the Yukawa couplings complex (``RealParameters``,
+as in CMSSMCKM).
 
 The method to determine the weak mixing angle can be chosen by setting
 the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
@@ -1452,7 +1458,7 @@ Decays
 The decays (FlexibleDecay) are configured with
 :code:`FSCalculateDecays` (default :code:`True`), the decaying particles
 :code:`FSDecayParticles` and the tree-level three-body decays
-:code:`FSEnableThreeBodyDecays` (default :code:`False`; :code:`True` or a
+:code:`FSEnableThreeBodyDecays` (default :code:`True`; :code:`False` or a
 list of fermions and scalars, e.g. :code:`{Chi, Cha, Glu}`).  See
 `FlexibleDecay <observables/FlexibleDecay.rst>`_.
 

@@ -133,6 +133,7 @@ void @ModelName@_low_scale_constraint<Semi_analytic>::initialize()
 
    ckm = qedqcd.get_complex_ckm();
    pmns = qedqcd.get_complex_pmns();
+@restrictCKMToReal@
 @restrictPMNSToReal@
    upQuarksDRbar.setZero();
    downQuarksDRbar.setZero();
@@ -188,9 +189,12 @@ void @ModelName@_low_scale_constraint<Semi_analytic>::calculate_threshold_correc
    // interface variables
    mZ_run = mz_pole;
    mW_run = mw_pole;
+   self_energy_Z_mz_pole.reset();
 
-   if (model->get_thresholds() && model->get_threshold_corrections().mz > 0)
-      mZ_run = model->calculate_M@VectorZ@_DRbar(mz_pole);
+   if (model->get_thresholds() && model->get_threshold_corrections().mz > 0) {
+      self_energy_Z_mz_pole = Re(model->self_energy_@VectorZ@_1loop(mz_pole));
+      mZ_run = model->calculate_M@VectorZ@_DRbar(mz_pole, *self_energy_Z_mz_pole);
+   }
 
    if (model->get_thresholds() && model->get_threshold_corrections().mw > 0)
       mW_run = model->calculate_M@VectorW@_DRbar(mw_pole);

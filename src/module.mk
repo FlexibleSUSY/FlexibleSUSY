@@ -50,6 +50,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/mixings.cpp \
 		$(DIR)/model.cpp \
 		$(wildcard $(DIR)/observables/*/*.cpp) \
+		$(DIR)/newton_fd.cpp \
 		$(DIR)/numerics.cpp \
 		$(DIR)/numerics2.cpp \
 		$(DIR)/observables.cpp \
@@ -105,6 +106,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/decays/flexibledecay_settings.hpp \
 		$(DIR)/decays/higgs_constraint_results.hpp \
 		$(DIR)/decays/one_loop_decay_diagrams.hpp \
+		$(DIR)/decays/qedqcd_at_scale_cache.hpp \
 		$(DIR)/decays/decay_corrections.hpp \
 		$(DIR)/decays/three_body_decays.hpp \
 		$(wildcard $(DIR)/decays/specializations/*/*.inc) \
@@ -151,6 +153,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/model.hpp \
 		$(DIR)/multiindex.hpp \
 		$(wildcard $(DIR)/observables/*/*.hpp) \
+		$(DIR)/newton_fd.hpp \
 		$(DIR)/names.hpp \
 		$(DIR)/numerics.h \
 		$(DIR)/numerics2.hpp \

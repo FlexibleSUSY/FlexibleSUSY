@@ -226,7 +226,7 @@ FSCalculateDecays = False;
 FSDecayParticles = Automatic;
 (* tree-level 3-body decays of fermions and scalars (in development): False, True (all fermions and
    scalars in FSDecayParticles) or a list of particles from FSDecayParticles *)
-FSEnableThreeBodyDecays = False;
+FSEnableThreeBodyDecays = True;
 FSEnableParallelism = True;
 FSUnitarityConstraints = True;
 FSEnableCompile;
@@ -623,6 +623,9 @@ CheckDecaysOptions[] :=
 (* FSEnableThreeBodyDecays: False, True or a list of particles from FSDecayParticles *)
 CheckThreeBodyDecaysOption[] :=
    Which[
+      (* True is the default, so it is switched off silently with the decays *)
+      FlexibleSUSY`FSEnableThreeBodyDecays === True && FlexibleSUSY`FSCalculateDecays =!= True,
+      FlexibleSUSY`FSEnableThreeBodyDecays = False,
       FlexibleSUSY`FSEnableThreeBodyDecays =!= False && FlexibleSUSY`FSCalculateDecays =!= True,
       Utils`FSFancyWarning[
          "FSEnableThreeBodyDecays is set, but FSCalculateDecays is not True:",
@@ -813,6 +816,17 @@ CheckModelFileSettings[] :=
               Print["   is not yet supported.  Please either set FlexibleEFTHiggs = False"];
               Print["   or remove the entry SemiAnalyticSolver from FSBVPSolvers in the"];
               Print["   model file."];
+              Quit[1];
+             ];
+           (* the shooting solver has templates only for FlexibleEFTHiggs
+              models without a high-scale constraint *)
+           If[HaveBVPSolver[FlexibleSUSY`ShootingSolver] &&
+              !(FlexibleSUSY`FlexibleEFTHiggs === True &&
+                FlexibleSUSY`OnlyLowEnergyFlexibleSUSY === True),
+              Print["Error: the shooting solver is only supported together with"];
+              Print["   FlexibleEFTHiggs = True and OnlyLowEnergyFlexibleSUSY = True."];
+              Print["   Please remove the entry ShootingSolver from FSBVPSolvers in"];
+              Print["   the model file or set both variables to True."];
               Quit[1];
              ];
            CheckEWSBSolvers[FlexibleSUSY`FSEWSBSolvers];
@@ -1153,6 +1167,7 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
           WriteOut`ReplaceInFiles[files,
                  { "@applyConstraint@"      -> IndentText[WrapLines[applyConstraint]],
                    "@restrictPMNSToReal@"   -> IndentText[Constraint`RestrictPMNSToReal[settings]],
+                   "@restrictCKMToReal@"    -> IndentText[Constraint`RestrictCKMToReal[settings]],
                    "@calculateScale@"       -> IndentText[WrapLines[calculateScale]],
                    "@scaleGuess@"           -> IndentText[WrapLines[scaleGuess]],
                    "@restrictScale@"        -> IndentText[WrapLines[restrictScale]],
@@ -1291,6 +1306,7 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
                  { "@applyConstraint@"      -> IndentText[WrapLines[applyConstraint]],
                    "@applyOuterConstraint@" -> IndentText[WrapLines[applyOuterConstraint]],
                    "@restrictPMNSToReal@"   -> IndentText[Constraint`RestrictPMNSToReal[settings]],
+                   "@restrictCKMToReal@"    -> IndentText[Constraint`RestrictCKMToReal[settings]],
                    "@calculateScale@"       -> IndentText[WrapLines[calculateScale]],
                    "@scaleGuess@"           -> IndentText[WrapLines[scaleGuess]],
                    "@restrictScale@"        -> IndentText[WrapLines[restrictScale]],
@@ -3174,8 +3190,10 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
             inputPars, outPars, requestedObservables, defaultSolverType,
             solverIncludes = "", runEnabledSolvers = "",
             decaysData = "", calculateDecaysVirtualFunc = "", calculateDecaysEffCVirtualFunc = "", calculateSpectrumDecaysPrototype = "", calculateSpectrumDecaysEffCPrototype = "",
-            calculateSpectrumDecaysFunction = "", calculateModelDecaysPrototype = "", calculateModelDecaysEffCFunction = "",
-            calculateSpectrumDecaysEffCFunction = "", calculateModelDecaysEffCPrototype = "",
+            calculateSpectrumDecaysFunction = "", calculateModelDecaysPrototype = "",
+            (* overwritten below for a model with decays *)
+            calculateModelDecaysEffCFunction = "\nvoid Model_data::calculate_normalized_effc()\n{\n   // the model has no decays, so no normalized effective couplings\n}\n",
+            calculateSpectrumDecaysEffCFunction = "",
             calculateModelDecaysFunction = "", fillDecaysSLHA = "", getDecaysVirtualFunc = "",
             getSpectrumDecays = "", putDecaysPrototype = "", putDecaysFunction = "", putEffCPrototype = "", putEffCFunction = "", callLilithMessages = "", callHiggsToolsMessages = "",
             mathlinkDecaysCalculationFunction = "", loadCalculateDecaysFunction = "",
@@ -3219,7 +3237,8 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                              "   }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,
-              decaysData = FlexibleSUSY`FSModelName <> "_decays decays{};              ///< decays";
+              decaysData = FlexibleSUSY`FSModelName <> "_decays decays{};              ///< decays\n" <>
+                           "std::optional<FlexibleDecay_settings> decays_settings{}; ///< settings of the decays, if calculated";
               getDecaysVirtualFunc = FSMathLink`CreateSpectrumDecaysGetterInterface[FlexibleSUSY`FSModelName];
               getSpectrumDecays = CreateSpectrumDecaysGetter[FlexibleSUSY`FSModelName];
               calculateDecaysVirtualFunc = FSMathLink`CreateSpectrumDecaysInterface[FlexibleSUSY`FSModelName];
@@ -3230,7 +3249,7 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                   FSMathLink`CreateSpectrumDecaysEffCCalculation[FlexibleSUSY`FSModelName];
               {calculateModelDecaysPrototype, calculateModelDecaysFunction} =
                   FSMathLink`CreateModelDecaysCalculation[FlexibleSUSY`FSModelName];
-              {calculateModelDecaysEffCPrototype, calculateModelDecaysEffCFunction} =
+              calculateModelDecaysEffCFunction =
                   FSMathLink`CreateModelDecaysEffCCalculation[FlexibleSUSY`FSModelName];
               fillDecaysSLHA = FSMathLink`FillDecaysSLHAData[];
               {putDecaysPrototype, putDecaysFunction} = FSMathLink`PutDecays[FlexibleSUSY`FSModelName];
@@ -3254,7 +3273,8 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                                             FlexibleSUSY`FSModelName <> ", \"FS" <> FlexibleSUSY`FSModelName <>
                                             "CallLilith\", LinkObject, LinkObject];";
               calculateDecaysMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays::error = \"`1`\";\n" <>
-                                        "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays::warning = \"`1`\";\n";
+                                        "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays::warning = \"`1`\";\n" <>
+                                        "FS" <> FlexibleSUSY`FSModelName <> "CalculateNormalizedEffectiveCouplings::error = \"`1`\";\n";
               callLilithMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CallLilith::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CallLilith::warning = \"`1`\";\n";
               callHiggsToolsMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CallHiggsTools::error = \"`1`\";\n" <>
@@ -3338,7 +3358,6 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@calculateSpectrumDecaysEffCFunction@" -> calculateSpectrumDecaysEffCFunction,
                             "@calculateModelDecaysPrototype@" -> IndentText[calculateModelDecaysPrototype],
                             "@calculateModelDecaysFunction@" -> calculateModelDecaysFunction,
-                            "@calculateModelDecaysEffCPrototype@" -> IndentText[calculateModelDecaysEffCPrototype],
                             "@calculateModelDecaysEffCFunction@" -> calculateModelDecaysEffCFunction,
                             "@decaysData@" -> IndentText[decaysData],
                             "@fillDecaysSLHA@" -> IndentText[fillDecaysSLHA],
@@ -4443,8 +4462,18 @@ FindFixedParameters[] :=
             Constraint`FindFixedParametersFromConstraint[FlexibleSUSY`HighScaleInput]]
       ];
 
+(* A parameter is fixed if it is set as a whole, or if its real part
+   and, unless the parameter is real, its imaginary part are set
+   (e.g. Re[M122] by an input and Im[M122] by the EWSB). *)
+IsFixedParameter[par_, fixed_List] :=
+    MemberQ[fixed, par] ||
+    (MemberQ[fixed, Re[par]] &&
+     (MemberQ[fixed, Im[par]] || Parameters`IsRealParameter[par]));
+
 FindUnfixedParameters[parameters_List, fixed_List] :=
-    Complement[parameters, DeleteDuplicates[Flatten[fixed]]];
+    With[{fixedPars = DeleteDuplicates[Flatten[fixed]]},
+         Select[Complement[parameters, fixedPars], !IsFixedParameter[#, fixedPars]&]
+        ];
 
 AddLesHouchesInputParameterInfo[par_, inputPar_, blockList_List] :=
     Module[{definedPars, outputBlock, inputBlock, info},
@@ -4901,6 +4930,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            FSCheckFlags[];
            FSCheckLoopCorrections[FSEigenstates];
+           TreeMasses`CheckGoldstoneCharges[];
            nPointFunctions = Vertices`EnforceCpColorStructures @
            					 Vertices`SortCps @
              				 Join[PrepareSelfEnergies[FSEigenstates], PrepareTadpoles[FSEigenstates]];
