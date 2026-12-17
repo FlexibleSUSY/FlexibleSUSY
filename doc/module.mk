@@ -19,6 +19,7 @@ DOC_TMPL     := \
 		$(DIR)/model_file.rst \
 		$(DIR)/models.rst \
 		$(DIR)/performance.rst \
+		$(DIR)/python.rst \
 		$(DIR)/slha_input.rst
 
 DOC_INSTALL_DIR := $(INSTALL_DIR)/$(DIR)

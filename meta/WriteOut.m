@@ -40,6 +40,12 @@ WriteSLHAMinparBlock::usage="";
 WriteSLHAInputParameterBlocks::usage="";
 WriteExtraSLHAOutputBlock::usage="";
 CreateSLHAMassBlockStream::usage="creates ostringstream with masses";
+CreateSessionSpectrumValues::usage = "CreateSessionSpectrumValues[massMatrices,
+lesHouchesParameters] returns the C++ statements that store the pole masses,
+the mixing matrices and the model parameters of the SLHA output in the object
+values (<M>_session::Spectrum), with the same selection and in the same
+conventions as the SLHA output.  It expects model (<M>_slha), physical
+(model.get_physical_slha()), write_sm_masses and the macro MODELPARAMETER.";
 ReadLesHouchesInputParameters::usage="";
 ReadLesHouchesOutputParameters::usage="";
 ReadLesHouchesPhysicalParameters::usage="";
@@ -337,7 +343,7 @@ GetSLHAPhases[lesHouchesParameters_List] :=
                 {_,None}];
 
 WriteSLHAMatrix[{mixingMatrix_, lesHouchesName_}, head_String, scale_String, setter_String:"set_block"] :=
-    Module[{str, strSLHA, lhs, wrapper},
+    Module[{str, lhs, wrapper},
            If[SARAH`getDimParameters[mixingMatrix] === {} ||
               SARAH`getDimParameters[mixingMatrix] === {1},
               Utils`FSFancyWarning[
@@ -347,32 +353,71 @@ WriteSLHAMatrix[{mixingMatrix_, lesHouchesName_}, head_String, scale_String, set
               ];
            ];
            str = CConversion`ToValidCSymbolString[mixingMatrix];
-           (* use SLHA compliant yukawas, trilinears, soft-squared masses *)
-           strSLHA = If[mixingMatrix === SARAH`UpYukawa ||
-                        mixingMatrix === SARAH`DownYukawa ||
-                        mixingMatrix === SARAH`ElectronYukawa ||
-                        mixingMatrix === SARAH`TrilinearUp ||
-                        mixingMatrix === SARAH`TrilinearDown ||
-                        mixingMatrix === SARAH`TrilinearLepton ||
-                        mixingMatrix === SARAH`SoftSquark ||
-                        mixingMatrix === SARAH`SoftUp ||
-                        mixingMatrix === SARAH`SoftDown ||
-                        mixingMatrix === SARAH`SoftLeftLepton ||
-                        mixingMatrix === SARAH`SoftRightLepton,
-                        str <> "_slha",
-                        str
-                       ];
            lhs = ToString[lesHouchesName];
-           wrapper = If[head == "", strSLHA, head <> "(" <> strSLHA <> ")"];
-           (* convert SLHA yukawa vectors to matrix *)
-           wrapper = If[mixingMatrix === SARAH`UpYukawa ||
-                        mixingMatrix === SARAH`DownYukawa ||
-                        mixingMatrix === SARAH`ElectronYukawa,
-                        "ToMatrix(" <> wrapper <> ")",
-                        wrapper
-                       ];
+           wrapper = SLHAOutputValue[mixingMatrix, head];
            "slha_io." <> setter <> "(\"" <> lhs <> "\", " <> wrapper <> ", \"" <> str <>
            "\"" <> If[scale != "", ", " <> scale, ""] <> ");\n"
+          ];
+
+(* parameters that the SLHA output writes in the super-CKM/PMNS basis:
+   the class <M>_slha stores them with the suffix _slha *)
+HasSLHAConvertedValue[par_] :=
+    MemberQ[{SARAH`UpYukawa, SARAH`DownYukawa, SARAH`ElectronYukawa,
+             SARAH`TrilinearUp, SARAH`TrilinearDown, SARAH`TrilinearLepton,
+             SARAH`SoftSquark, SARAH`SoftUp, SARAH`SoftDown,
+             SARAH`SoftLeftLepton, SARAH`SoftRightLepton}, par];
+
+(* Yukawa couplings in the super-CKM/PMNS basis are diagonal and stored as
+   vectors *)
+IsDiagonalSLHAYukawa[par_] :=
+    MemberQ[{SARAH`UpYukawa, SARAH`DownYukawa, SARAH`ElectronYukawa}, par];
+
+(* C++ expression of the value of a matrix parameter written to the SLHA
+   output, as a matrix in SLHA convention.  head is the macro that accesses
+   the parameter (e.g. MODELPARAMETER), or "" for none. *)
+SLHAOutputValue[par_, head_String] :=
+    Module[{str = CConversion`ToValidCSymbolString[par], value},
+           str = If[HasSLHAConvertedValue[par], str <> "_slha", str];
+           value = If[head == "", str, head <> "(" <> str <> ")"];
+           If[IsDiagonalSLHAYukawa[par], "ToMatrix(" <> value <> ")", value]
+          ];
+
+(* SM particles whose masses the SLHA output writes only with
+   write_sm_masses; M_W is always written *)
+IsWrittenOnlyWithSMMasses[particle_] :=
+    TreeMasses`IsSMParticle[particle] && particle =!= SARAH`VectorW;
+
+CreateSessionPoleMassValues[particle_] :=
+    Module[{dim = TreeMasses`GetDimension[particle],
+            pdgList = SARAH`getPDGList[particle]},
+           If[Length[pdgList] < dim, Return[""]];
+           "values.pole_masses.emplace_back(\"" <>
+           CConversion`ToValidCSymbolString[particle] <> "\", to_value(physical." <>
+           CConversion`ToValidCSymbolString[FlexibleSUSY`M[particle]] <> "));\n"
+          ];
+
+CreateSessionSpectrumValues[massMatrices_List, lesHouchesParameters_List] :=
+    Module[{particles, smParticles, mixings, smMixingSymbols, smMixings,
+            parameters, addMasses, addMixing, addParameter},
+           particles = DeleteDuplicates @ Flatten[TreeMasses`GetMassEigenstate /@ massMatrices];
+           smParticles = Select[particles, IsWrittenOnlyWithSMMasses];
+           mixings = DeleteDuplicatesBy[GetSLHAMixingMatrices[lesHouchesParameters], First];
+           smMixingSymbols = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@ SARAH`SMParticles];
+           smMixings = Select[mixings, MemberQ[smMixingSymbols, First[#]]&];
+           parameters = DeleteDuplicatesBy[GetSLHAModelParameters[lesHouchesParameters], First];
+           addMasses[ps_] := StringJoin[CreateSessionPoleMassValues /@ ps];
+           addMixing[{par_, _}] :=
+               "values.mixings.emplace_back(\"" <> CConversion`ToValidCSymbolString[par] <>
+               "\", to_value(physical." <> CConversion`ToValidCSymbolString[par] <> "));\n";
+           addParameter[{par_, _}] :=
+               "values.parameters.emplace_back(\"" <> CConversion`ToValidCSymbolString[par] <>
+               "\", to_value(" <> SLHAOutputValue[par, "MODELPARAMETER"] <> "));\n";
+           addMasses[Complement[particles, smParticles]] <>
+           StringJoin[addMixing /@ Complement[mixings, smMixings]] <>
+           "if (write_sm_masses) {\n" <>
+           TextFormatting`IndentText[addMasses[smParticles] <> StringJoin[addMixing /@ smMixings]] <>
+           "}\n" <>
+           StringJoin[addParameter /@ parameters]
           ];
 
 (* symbols of the mixing matrices with complex elements *)

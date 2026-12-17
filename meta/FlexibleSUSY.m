@@ -62,7 +62,8 @@ BeginPackage["FlexibleSUSY`",
               "Wrappers`",
               "Himalaya`",
               "GM2Calc`",
-              "Unitarity`"
+              "Unitarity`",
+              "ModelMetadata`"
 }];
 
 $flexiblesusyMetaDir     = DirectoryName[FindFile[$Input]];
@@ -2621,7 +2622,7 @@ WriteSemiAnalyticSpectrumGeneratorClass[files_List] :=
 WriteObservables[extraSLHAOutputBlocks_, files_List] :=
     Module[{requestedObservables, numberOfObservables, observablesDef,
             observablesInit, getObservables, getObservablesNames,
-            clearObservables, setObservables, calculateObservables},
+            clearObservables, setObservables, calculateObservables, gm2calcFunction},
            requestedObservables = Observables`GetRequestedObservables[extraSLHAOutputBlocks];
            numberOfObservables = Observables`CountNumberOfObservables[requestedObservables];
            observablesDef = Observables`CreateObservablesDefinitions[requestedObservables];
@@ -2630,6 +2631,7 @@ WriteObservables[extraSLHAOutputBlocks_, files_List] :=
                Observables`CreateSetAndDisplayObservablesFunctions[requestedObservables];
            clearObservables = Observables`CreateClearObservablesFunction[requestedObservables];
            calculateObservables = Observables`CalculateObservables[requestedObservables, "observables"];
+           gm2calcFunction = Observables`CreateGM2CalcFunction[requestedObservables];
 
 
            WriteOut`ReplaceInFiles[files,
@@ -2641,6 +2643,8 @@ WriteObservables[extraSLHAOutputBlocks_, files_List] :=
                                        "@clearObservables@" -> IndentText[clearObservables],
                                        "@setObservables@" -> IndentText[setObservables],
                                        "@calculateObservables@" -> IndentText @ IndentText[calculateObservables],
+                                       "@calculateAMuGM2CalcPrototype@" -> gm2calcFunction[[1]],
+                                       "@calculateAMuGM2Calc@" -> gm2calcFunction[[2]],
                                        "@observablesHeaders@" -> Observables`GetObservablesHeaders[],
                                        Sequence @@ GeneralReplacementRules[]
                                    } ];
@@ -3203,7 +3207,87 @@ RunEnabledModelType[solver_] :=
            EnableForBVPSolver[solver, IndentText[result]] <> "\n"
           ];
 
-WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
+(* lepton fields of an observable (AMM or EDM) requested in the model file *)
+SessionObservableFields[extraSLHAOutputBlocks_List, obs_] :=
+    DeleteDuplicates @ Cases[Observables`GetRequestedObservables[extraSLHAOutputBlocks],
+                             obs[p_[__]|p_] :> p];
+
+SessionFieldNames[fields_List] := SessionQuotedList[SessionName /@ fields];
+
+SessionFieldType[field_] :=
+    CXXDiagrams`CXXNameOfField[field, prefixNamespace -> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"];
+
+(* functions of fields with one generation have no index argument *)
+SessionIndexArgument[field_] := If[TreeMasses`GetDimension[field] =!= 1, ", idx", ""];
+
+(* dispatch of <M>_spectrum_impl::calculate_amm() to the a_l functions of each field *)
+SessionCalculateAMMCase[field_] :=
+    With[{type = SessionFieldType[field],
+          args = "model, qedqcd, settings" <> SessionIndexArgument[field],
+          ns = FlexibleSUSY`FSModelName <> "_amm::"},
+         "   if (field == \"" <> CXXDiagrams`CXXNameOfField[field] <> "\") {\n" <>
+         "      const auto& model = get_amm_model();\n" <>
+         "      return uncertainty\n" <>
+         "         ? " <> ns <> "calculate_amm_uncertainty_at_amm_scale<" <> type <> ">(" <> args <> ")\n" <>
+         "         : " <> ns <> "calculate_amm_at_amm_scale<" <> type <> ">(" <> args <> ");\n" <>
+         "   }\n"
+        ];
+
+(* dispatch of <M>_spectrum_impl::calculate_edm() to the EDM functions of each field *)
+SessionCalculateEDMCase[field_] :=
+    "   if (field == \"" <> CXXDiagrams`CXXNameOfField[field] <> "\") {\n" <>
+    "      return " <> FlexibleSUSY`FSModelName <> "_edm::calculate_edm<" <> SessionFieldType[field] <>
+    ">(get_observables_model(), qedqcd" <> SessionIndexArgument[field] <> ");\n" <>
+    "   }\n";
+
+SessionName[field_] := CXXDiagrams`CXXNameOfField[field];
+
+SessionQuotedList[names_List] := Utils`StringJoinWithSeparator[("\"" <> # <> "\"")& /@ names, ", "];
+
+(* lepton field, contributions and loop order of BrLTo3L and LToLConversion *)
+SessionLFVVariant[lep_, contr_, loopN_] :=
+    SessionName[lep] <> "," <> CConversion`ToValidCSymbolString[contr] <> "," <> ToString[loopN];
+
+(* fields (and photon) of BrLToLGamma within one lepton field *)
+SessionBrLToLGammaFields[blocks_List] :=
+    DeleteDuplicates @ Cases[Observables`GetRequestedObservables[blocks],
+                             FlexibleSUSYObservable`BrLToLGamma[p_[_Integer] -> {p_[_Integer], v_}] :> {p, v}];
+
+SessionCalculateBrLToLGammaCase[{p_, v_}] :=
+    "   if (field == \"" <> SessionName[p] <> "\") {\n" <>
+    "      const auto lfv = get_lfv_model();\n" <>
+    "      return " <> Observables`GetObservableNamespace[FlexibleSUSYObservable`BrLToLGamma] <> "::calculate_" <>
+       CConversion`ToValidCSymbolString[p] <> "_to_" <> CConversion`ToValidCSymbolString[p] <> "_" <>
+       CConversion`ToValidCSymbolString[v] <> "(i, j, *lfv.first, qedqcd, physical_input, lfv.second);\n" <>
+    "   }\n";
+
+(* variants of BrLTo3L or LToLConversion, each with one of its observables *)
+SessionLFVVariants[blocks_List, obs_] :=
+    DeleteDuplicatesBy[
+       Cases[Observables`GetRequestedObservables[blocks],
+             o:obs[lep_, _, ___, contr_, loopN_] :> {SessionLFVVariant[lep, contr, loopN], o}],
+       First];
+
+SessionFunctionName[o_] :=
+    Observables`GetObservableNamespace[Head[o]] <> "::" <>
+    StringTrim @ First @ StringSplit[Observables`GetObservablePrototype[o], "("];
+
+SessionCalculateBrLTo3LCase[{variant_String, o_}] :=
+    "   if (variant == \"" <> variant <> "\") {\n" <>
+    "      const auto lfv = get_lfv_model();\n" <>
+    "      return to_vector(" <> SessionFunctionName[o] <> "(i, j, k, *lfv.first, qedqcd, lfv.second));\n" <>
+    "   }\n";
+
+SessionCalculateLToLConversionCase[{variant_String, o_}] :=
+    "   if (variant == \"" <> variant <> "\") {\n" <>
+    "      const auto lfv = get_lfv_model();\n" <>
+    "      return to_vector(" <> SessionFunctionName[o] <> "(\n" <>
+    "         i, j, to_nucleus<" <> Observables`GetObservableNamespace[FlexibleSUSYObservable`LToLConversion] <>
+       "::Nucleus>(nucleus), *lfv.first,\n" <>
+    "         ltolconversion_settings, qedqcd, lfv.second));\n" <>
+    "   }\n";
+
+WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, massMatrices_List, files_List] :=
     Module[{numberOfInputParameters, numberOfInputParameterRules,
             putInputParameters,
             setInputParameterDefaultArguments,
@@ -3254,9 +3338,13 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                                             "CalculateUnitarity\", LinkObject, LinkObject];\n";
               calculateUnitarityMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::warning = \"`1`\";\n";
-              setUnitarity = "// written only if calculated with FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity\n" <>
+              setUnitarity = "// written only if calculated (FS" <> FlexibleSUSY`FSModelName <>
+                             "CalculateUnitarity, Python unitarity()),\n" <>
+                             "   // whatever FlexibleSUSY[15] is, as it was requested\n" <>
                              "   if (unitarityData) {\n" <>
-                             "      slha_io.set_unitarity_infinite_s(settings, *unitarityData);\n" <>
+                             "      auto unitarity_settings = settings;\n" <>
+                             "      unitarity_settings.set(Spectrum_generator_settings::calculate_observables, 1.0);\n" <>
+                             "      slha_io.set_unitarity_infinite_s(unitarity_settings, *unitarityData);\n" <>
                              "   }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,
@@ -3413,6 +3501,63 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@loadCalculateUnitarityFunction@" -> loadCalculateUnitarityFunction,
                             "@calculateUnitarityMessages@" -> calculateUnitarityMessages,
                             "@setUnitarity@" -> setUnitarity,
+                            (* used by the language-neutral session (templates/session.cpp.in) *)
+                            "@sessionHasDecays@" -> If[FlexibleSUSY`FSCalculateDecays, "true", "false"],
+                            "@sessionHasUnitarity@" -> If[FSUnitarityConstraints, "true", "false"],
+                            "@sessionAMMFields@" -> SessionFieldNames[
+                               SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`AMM]],
+                            "@sessionEDMFields@" -> SessionFieldNames[
+                               SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`EDM]],
+                            "@sessionCalculateAMM@" -> StringJoin[SessionCalculateAMMCase /@
+                               SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`AMM]],
+                            "@sessionCalculateEDM@" -> StringJoin[SessionCalculateEDMCase /@
+                               SessionObservableFields[extraSLHAOutputBlocks, FlexibleSUSYObservable`EDM]],
+                            "@sessionObservablesHeaders@" -> Observables`GetObservablesHeaders[],
+                            "@sessionHasAMuGM2Calc@" -> If[Observables`HasGM2Calc[
+                               Observables`GetRequestedObservables[extraSLHAOutputBlocks]], "true", "false"],
+                            "@sessionCalculateAMuGM2Calc@" -> If[Observables`HasGM2Calc[
+                               Observables`GetRequestedObservables[extraSLHAOutputBlocks]],
+                               "   return ::flexiblesusy::calculate_amu_gm2calc(get_observables_model(), qedqcd,\n" <>
+                               "                                                physical_input, uncertainty);\n", ""],
+                            "@sessionBrLToLGammaFields@" -> SessionQuotedList[
+                               SessionName /@ First /@ SessionBrLToLGammaFields[extraSLHAOutputBlocks]],
+                            "@sessionBrLTo3LVariants@" -> SessionQuotedList[
+                               First /@ SessionLFVVariants[extraSLHAOutputBlocks, FlexibleSUSYObservable`BrLTo3L]],
+                            "@sessionLToLConversionVariants@" -> SessionQuotedList[
+                               First /@ SessionLFVVariants[extraSLHAOutputBlocks, FlexibleSUSYObservable`LToLConversion]],
+                            "@sessionCalculateBrLToLGamma@" -> StringJoin[SessionCalculateBrLToLGammaCase /@
+                               SessionBrLToLGammaFields[extraSLHAOutputBlocks]],
+                            "@sessionCalculateBrLTo3L@" -> StringJoin[SessionCalculateBrLTo3LCase /@
+                               SessionLFVVariants[extraSLHAOutputBlocks, FlexibleSUSYObservable`BrLTo3L]],
+                            "@sessionCalculateLToLConversion@" -> StringJoin[SessionCalculateLToLConversionCase /@
+                               SessionLFVVariants[extraSLHAOutputBlocks, FlexibleSUSYObservable`LToLConversion]],
+                            (* solver-independent base types of @ModelTypes@ (cf. FlexibleTower`GetModelTypes[]) *)
+                            "@sessionModelRefTypes@" -> Utils`StringJoinWithSeparator[
+                               If[FlexibleSUSY`FlexibleEFTHiggs === True,
+                                  {"const " <> FlexibleSUSY`FSModelName <> "_slha&",
+                                   "const standard_model::StandardModel<Two_scale>&"},
+                                  {"const " <> FlexibleSUSY`FSModelName <> "_slha&"}],
+                               ", "],
+                            "@sessionCalculateDecays@" -> If[FlexibleSUSY`FSCalculateDecays,
+                               "data->calculate_model_decays();\n" <>
+                               "   if (data->get_fd_settings().get(FlexibleDecay_settings::calculate_normalized_effc)) {\n" <>
+                               "      data->calculate_normalized_effc();\n" <>
+                               "   }",
+                               ""],
+                            "@sessionSpectrumValues@" -> IndentText[
+                               WriteOut`CreateSessionSpectrumValues[massMatrices, FlexibleSUSY`FSLesHouchesList]],
+                            "@sessionDecays@" -> If[FlexibleSUSY`FSCalculateDecays,
+                               "return to_particle_decays(data->get_spectrum().get_decays(), data->get_fd_settings());",
+                               "return {};"],
+                            "@sessionCheckEffC@" -> If[FlexibleSUSY`FSCalculateDecays,
+                               "",
+                               "throw SetupError(\"The model was generated without decays.\");"],
+                            "@sessionDecayProblems@" -> If[FlexibleSUSY`FSCalculateDecays,
+                               "return data->get_spectrum().get_decays().get_problems().get_problem_strings();",
+                               "return {};"],
+                            "@sessionDecayWarnings@" -> If[FlexibleSUSY`FSCalculateDecays,
+                               "return data->get_spectrum().get_decays().get_problems().get_warning_strings();",
+                               "return {};"],
                             Sequence @@ GeneralReplacementRules[]
                           } ];
           ];
@@ -6012,13 +6157,21 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            Utils`PrintHeadline["Creating Mathematica interface"];
            Print["Creating LibraryLink ", FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> ".mx"}], " ..."];
-           WriteMathLink[inputParameters, extraSLHAOutputBlocks,
+           WriteMathLink[inputParameters, extraSLHAOutputBlocks, massMatrices,
                          {{FileNameJoin[{$flexiblesusyTemplateDir, "librarylink.cpp.in"}],
                            FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_librarylink.cpp"}]},
                           {FileNameJoin[{$flexiblesusyTemplateDir, "librarylink.m.in"}],
                            FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_librarylink.m"}]},
                           {FileNameJoin[{$flexiblesusyTemplateDir, "run.m.in"}],
-                           FileNameJoin[{FSOutputDir, "run_" <> FlexibleSUSY`FSModelName <> ".m"}]}
+                           FileNameJoin[{FSOutputDir, "run_" <> FlexibleSUSY`FSModelName <> ".m"}]},
+                          {FileNameJoin[{$flexiblesusyTemplateDir, "session.hpp.in"}],
+                           FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_session.hpp"}]},
+                          {FileNameJoin[{$flexiblesusyTemplateDir, "session_impl.hpp.in"}],
+                           FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_session_impl.hpp"}]},
+                          {FileNameJoin[{$flexiblesusyTemplateDir, "session.cpp.in"}],
+                           FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_session.cpp"}]},
+                          {FileNameJoin[{$flexiblesusyTemplateDir, "python_module.cpp.in"}],
+                           FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_python_module.cpp"}]}
                          }];
 
            Utils`PrintHeadline["Creating user examples"];
@@ -6038,6 +6191,14 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                               {{FileNameJoin[{$flexiblesusyTemplateDir, "LesHouches.in"}],
                                 FileNameJoin[{FSOutputDir, "LesHouches.in." <> FlexibleSUSY`FSModelName <> "_generated"}]}}
                              ];
+
+           Print["Creating model metadata for the Python interface ..."];
+           ModelMetadata`WriteModelMetadata[
+               FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_metadata.json"}],
+               ModelMetadata`CreateModelMetadata[
+                   FlexibleSUSY`FSModelName, FS`Version, inputParameters,
+                   DeleteDuplicates @ Flatten[TreeMasses`GetMassEigenstate /@ massMatrices],
+                   FlexibleSUSY`FSLesHouchesList]];
 
            Utils`PrintHeadline["FlexibleSUSY has finished"];
           ];
