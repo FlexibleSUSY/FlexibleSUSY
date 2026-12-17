@@ -5,8 +5,8 @@ Python 3 (3.8 or newer).  It needs only the standard library; with numpy
 installed, masses and matrices are returned as numpy arrays.
 
 The full documentation is in [doc/python.rst](../doc/python.rst): settings,
-results and their conventions, decays, HiggsTools and Lilith, backends,
-scans and errors.
+results and their conventions, decays, HiggsTools and Lilith, scans and
+errors.
 
 ## Quick start
 

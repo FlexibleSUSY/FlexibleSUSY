@@ -59,8 +59,7 @@ Setup
 Python module of a model
 ````````````````````````
 
-The ``compiled`` backend (see `Backends`_) uses a Python module for each
-model, ``models/<model>/flexiblesusy_<model><suffix>``, where the suffix
+The calculations run in a Python module of each model, ``models/<model>/flexiblesusy_<model><suffix>``, where the suffix
 names the Python version (e.g. ``.cpython-314-x86_64-linux-gnu.so``).  It
 is built when FlexibleSUSY is configured with
 
@@ -71,8 +70,15 @@ is built when FlexibleSUSY is configured with
 ``configure`` takes the compiler flags and the module suffix from the
 given interpreter (e.g. ``python3`` or ``python3.14``) and checks that
 the pybind11 headers are found for it.  A module can only be loaded by
-the Python version it was built for.  Without the module, the package
-uses the ``slha`` backend, which runs ``models/<model>/run_<model>.x``.
+the Python version it was built for.  ``fs.Model`` loads it at the
+first calculation; without it, the metadata, parameter points and SLHA
+input files can be used, and a calculation raises ``fs.BackendError``
+with a hint how to build it.
+
+The calculation runs in the Python process and the model stays in
+memory, so observables, decays, HiggsTools and Lilith are calculated on
+demand, without calculating the spectrum again.  The results are taken
+from the C++ objects in double precision.
 
 Each model also gets ``models/<model>/<model>_metadata.json``, written
 by the code generation: the input parameters with their SLHA blocks,
@@ -101,9 +107,7 @@ Models and parameter points
 
 .. code-block:: python
 
-    cmssm = fs.Model("CMSSM", root=None, backend="auto",
-                     higgsbounds_dataset=None, higgssignals_dataset=None,
-                     lilith_database=None)
+    cmssm = fs.Model("CMSSM", root=None, lilith_database=None)
 
 ``Model.input_parameters`` lists the input parameters of the model with
 their name, kind (``real``, ``complex``, ``integer``), shape and SLHA
@@ -249,20 +253,19 @@ Calculation and results
 
 .. code-block:: python
 
-    res = model.calculate(point, raise_on_problems=False, timeout=None)
+    res = model.calculate(point, raise_on_problems=False)
 
 ``calculate`` calculates the spectrum, and the decays if they are
 enabled in the point (``DecaySettings.calculate_decays``), as
 ``run_<model>.x`` does.  Observables are calculated only on request,
 ``res.observables()`` (``FlexibleSUSY[15]`` isn't a setting of a point).  The
 decays are enabled by default (``FlexibleDecay[0] = 1``): to calculate
-them only on demand with the ``compiled`` backend, set
+them only on demand, set
 ``DecaySettings(calculate_decays=False)``.  Problems
 of the calculation (no convergence, tachyons, ...) don't raise an
 exception: ``res.ok`` is ``False`` and ``res.problems`` lists them.  With
 ``raise_on_problems=True``, ``calculate`` raises ``fs.CalculationError``
-instead.  ``timeout`` (in seconds) is only supported by the ``slha``
-backend.
+instead.
 
 ``fs.Result`` contains
 
@@ -286,8 +289,8 @@ backend.
   (see below).
 * ``to_dict()``: everything calculated so far as a JSON-serializable
   dictionary (complex numbers as ``[re, im]``).
-* ``release()``: frees the model kept in memory by the ``compiled``
-  backend.  Results stay available; nothing further can be calculated.
+* ``release()``: frees the model kept in memory.  Results stay
+  available; nothing further can be calculated.
 
 If there are problems and ``Settings.force_output`` isn't set, there is
 no spectrum, as in the SLHA output: ``pole_masses``, ``mixings`` and
@@ -359,8 +362,7 @@ scattering matrix :math:`a_0` have :math:`|\mathrm{Re}| < 1/2`),
 ``u.max_abs_re_eigenvalue``, ``u.scale`` (the renormalization scale) and
 ``u.scattering_matrix`` (:math:`a_0` itself).  Afterwards they are also in
 ``res.slha``.  Models generated with ``FSUnitarityConstraints = False``
-raise ``fs.InputError``; the SLHA backend raises ``fs.BackendError``, as
-for the observables.
+raise ``fs.InputError``.
 
 The lepton flavour violating observables are calculated in the same way:
 
@@ -445,8 +447,8 @@ of the SLHA input) is a global choice, not a setting of a point:
 The default is the library of the environment variable
 ``FLEXIBLESUSY_LOOP_LIBRARY``, otherwise softsusy, as with
 ``run_<model>.x``.  Each calculation uses the library chosen at its
-start, also the observables and decays of an earlier result.  With the
-``compiled`` backend, a spectrum can therefore be calculated with
+start, also the observables and decays of an earlier result.  A
+spectrum can therefore be calculated with
 softsusy, the fastest (MSSM: 16 ms, with Collier 30 ms, the same masses
 to 9 digits), and only the decays of the interesting points with
 Collier:
@@ -461,8 +463,7 @@ Collier:
 
 ``res.loop_library``, ``obs.loop_library`` and ``dec.loop_library`` say
 which library was used; ``FlexibleSUSY[31]`` in ``res.slha`` is that of
-the spectrum.  The ``slha`` backend calculates everything in one run of
-``run_<model>.x``, with the library chosen at ``calculate()``.  A library
+the spectrum.  A library
 FlexibleSUSY wasn't configured with raises ``fs.BackendError``.
 ``point_from_slha`` ignores ``FlexibleSUSY[31]`` of the file, with a
 warning if it differs from the current library.
@@ -487,33 +488,9 @@ database can be given to the model once:
     ll = res.lilith(".../other.list")       # another database
 
 All of them use the normalized effective couplings of the Higgs bosons,
-so the ``compiled`` backend calculates the decays first if needed.  The
-results are written to the SLHA output (blocks ``HIGGSSIGNALS``,
-``HIGGSBOUNDS``, ``LILITH``).  The ``slha`` backend takes them from the
-output of ``run_<model>.x``, which calls HiggsBounds and HiggsSignals
-together (``FlexibleDecay[7]``) during the calculation: it needs the
-paths in ``fs.Model(..., higgsbounds_dataset=..., higgssignals_dataset=...)``,
-and the calls must give the same paths.
-
-Backends
---------
-
-``fs.Model(name, backend=...)`` selects how the spectrum generator is
-run:
-
-* ``compiled``: the model's Python module.  The calculation runs in the
-  Python process and the model stays in memory, so observables, decays,
-  HiggsTools and Lilith are calculated on demand.  The results are taken
-  from the C++ objects in double precision.  ``res.slha`` is written when
-  it is accessed and contains everything calculated so far.
-* ``slha``: writes an SLHA input file, runs ``run_<model>.x`` and reads
-  its SLHA output (9 significant digits).  Decays, HiggsTools and Lilith
-  are only available if they are enabled in the point before the
-  calculation, observables not at all.
-* ``auto`` (default): ``compiled`` if the module is built for the running
-  interpreter, ``slha`` otherwise.
-
-Both backends give the same results, apart from the precision.
+so the decays are calculated first if needed.  The results are written
+to the SLHA output (blocks ``HIGGSSIGNALS``, ``HIGGSBOUNDS``,
+``LILITH``).
 
 Scans
 -----
@@ -546,11 +523,12 @@ processes, with one model in each:
                 print(tan_beta, mh)
 
 The loop library is chosen in each process: call ``fs.set_loop_library``
-in the initializer.  ``res.release()``
+in the initializer.  As the calculation runs in the Python process, a
+crash of the C++ code (e.g. a failed assertion) ends that process; in a
+pool of worker processes it ends only the worker.  ``res.release()``
 frees the memory of results that are kept.
 
-With the ``compiled`` backend, a scan needs no files and no processes
-per point.  Measured for the default point of the MSSM (clang++, -O2):
+A scan needs no files and no processes per point.  Measured for the default point of the MSSM (clang++, -O2):
 spectrum 16 ms (60 ms with ``calculate_sm_masses``), observables 6 ms
 and decays 42 ms on demand; turning the C++ results into a
 ``Result`` takes 0.1 ms.
@@ -565,8 +543,8 @@ All exceptions derive from ``fs.FlexibleSUSYError``:
 * ``fs.CalculationError``: problems of the calculation, only with
   ``raise_on_problems=True``; ``e.problems`` and ``e.result``.
 * ``fs.BackendError``: the model or its Python module isn't built, the
-  metadata is missing, the spectrum generator crashed, or something isn't
-  available with the backend (e.g. observables with ``slha``).
+  metadata is missing, or a calculation isn't available in the model
+  (e.g. decays of a model generated without them).
 
 Tests
 -----
@@ -578,7 +556,7 @@ Tests
 
 ``tests/test_slha_consistency.py`` checks every model in ``models/``
 whose Python module is built: the masses, mixing matrices, running
-parameters and decays of the ``compiled`` backend must agree with the
+parameters and decays of the Python module must agree with the
 SLHA output of ``run_<model>.x`` for the shipped input.  The other tests
 of a model are skipped unless it is generated and built; the
 HiggsTools and Lilith tests also need ``HIGGSBOUNDS_DATASET``,

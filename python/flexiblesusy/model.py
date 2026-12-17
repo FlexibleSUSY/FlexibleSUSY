@@ -228,28 +228,19 @@ class Model:
     """A model generated and built with FlexibleSUSY.
 
     Model("MSSM") finds models/MSSM in the FlexibleSUSY directory (see
-    find_root) and reads its metadata.  Backends:
-
-    - "compiled": the model's Python module (FlexibleSUSY configured with
-      --with-python); keeps the spectrum in memory, so that
-      Result.observables() and Result.decays() are calculated on demand.
-    - "slha": runs models/MSSM/run_MSSM.x.
-    - "auto" (default): "compiled" if the module is built for this
-      interpreter, "slha" otherwise.
+    find_root) and reads its metadata.  The calculations run in the
+    model's Python module (models/MSSM/flexiblesusy_MSSM*.so, built when
+    FlexibleSUSY is configured with --with-python), which is loaded on the
+    first calculation; it keeps the spectrum in memory, so that
+    observables, decays, HiggsTools and Lilith are calculated on demand.
+    The metadata, parameter points and SLHA input can be used without it.
     """
 
     def __init__(self, name: str, root: Union[str, os.PathLike, None] = None,
-                 backend: str = "auto",
-                 higgsbounds_dataset: Union[str, os.PathLike, None] = None,
-                 higgssignals_dataset: Union[str, os.PathLike, None] = None,
                  lilith_database: Union[str, os.PathLike, None] = None):
         self.name = name
-        # paths for HiggsTools and Lilith: passed to run_<M>.x by the SLHA
-        # backend (which calls them during the calculation); the Lilith
-        # database is also the default of Result.lilith().  Result.higgsbounds(),
-        # higgssignals() and higgstools() take their datasets as arguments.
-        self.higgsbounds_dataset = str(higgsbounds_dataset) if higgsbounds_dataset else None
-        self.higgssignals_dataset = str(higgssignals_dataset) if higgssignals_dataset else None
+        # default of Result.lilith(); Result.higgsbounds(), higgssignals() and
+        # higgstools() take their datasets as arguments
         self.lilith_database = str(lilith_database) if lilith_database else None
         self.root = find_root(root)
         self.directory = self.root / "models" / name
@@ -259,19 +250,19 @@ class Model:
                                f"available: {', '.join(available) or 'none'}")
         self.metadata = Metadata.load(self.directory / f"{name}_metadata.json")
         self._inputs = _InputMap(self.metadata.input_parameters)
-        self.backend = self._make_backend(backend)
+        self._backend = None
 
-    def _make_backend(self, backend: str):
-        from .backends import compiled_backend
-        from .backends.slha_backend import SLHABackend
-        if backend == "compiled" or (backend == "auto" and compiled_backend.module_path(self)):
-            return compiled_backend.CompiledBackend(self)
-        if backend in ("auto", "slha"):
-            return SLHABackend(self)
-        raise InputError(f"unknown backend {backend!r}; available: 'auto', 'compiled', 'slha'")
+    @property
+    def backend(self):
+        """The model's Python module, loaded on first use (BackendError
+        with a hint if it isn't built for this interpreter)."""
+        if self._backend is None:
+            from .backends.compiled_backend import CompiledBackend
+            self._backend = CompiledBackend(self)
+        return self._backend
 
     def __repr__(self) -> str:
-        return f"Model({self.name!r}, root={str(self.root)!r}, backend={self.backend.name!r})"
+        return f"Model({self.name!r}, root={str(self.root)!r})"
 
     # -- inputs -------------------------------------------------------------
 
@@ -293,7 +284,7 @@ class Model:
             info = self._inputs.check_name(name)
             if info.slha is None:
                 raise InputError(f"input parameter {name!r} is not read from SLHA and can't be "
-                                 f"set with backend {self.backend.name!r}")
+                                 "set")
             _check_value(info, value)
             checked[name] = value
         missing = [n for n in self._inputs.settable() if n not in checked]
@@ -444,7 +435,7 @@ class Model:
                 imag = self._inputs.imag.get(name)
                 if imag is None or imag.slha is None:
                     raise InputError(f"{name}: complex values are not supported for this "
-                                     "input parameter with the SLHA backend")
+                                     "input parameter (no imaginary part in the SLHA input)")
                 _add_entries(blocks, imag.slha, entries, lambda v: complex(v).imag)
         for name, entries in point.extra_blocks.items():
             blocks.setdefault(name, {}).update(entries)
@@ -452,10 +443,10 @@ class Model:
 
     # -- calculation ----------------------------------------------------------
 
-    def calculate(self, point: Point, raise_on_problems: bool = False, timeout=None):
+    def calculate(self, point: Point, raise_on_problems: bool = False):
         """Calculate the spectrum (and decays/observables if enabled) for a point."""
         from .errors import CalculationError
-        result = self.backend.calculate(point, timeout=timeout)
+        result = self.backend.calculate(point)
         if raise_on_problems and not result.ok:
             raise CalculationError(result.problems, result)
         return result

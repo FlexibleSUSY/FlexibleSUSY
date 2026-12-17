@@ -16,10 +16,9 @@
 # <http://www.gnu.org/licenses/>.
 # ====================================================================
 
-"""Tests with the generated MSSM; skipped if models/MSSM isn't built.
-
-The tests run with the SLHA backend and, if the Python module of the MSSM
-is built for this interpreter, with the compiled backend.
+"""Tests with the generated MSSM; skipped unless models/MSSM and its
+Python module for this interpreter are built.  run_MSSM.x is the
+reference.
 """
 
 import dataclasses
@@ -49,16 +48,23 @@ HAVE_MSSM = EXE.is_file() and METADATA.is_file()
 
 
 def have_module():
-    return HAVE_MSSM and compiled_backend.module_path(fs.Model("MSSM", root=ROOT,
-                                                              backend="slha")) is not None
+    return HAVE_MSSM and compiled_backend.module_path(fs.Model("MSSM", root=ROOT)) is not None
 
 
-def run_directly(input_file: Path) -> slha.SLHA:
+def run_directly(input_file: Path, *options: str) -> slha.SLHA:
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "out.slha"
         subprocess.run([str(EXE), f"--slha-input-file={input_file}",
-                        f"--slha-output-file={out}"], cwd=str(ROOT), capture_output=True)
+                        f"--slha-output-file={out}", *options], cwd=str(ROOT), capture_output=True)
         return slha.read(out.read_text())
+
+
+def run_point(model, point, *options: str) -> slha.SLHA:
+    """Output of run_MSSM.x for a point (the reference for the module)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        input_file = Path(tmp) / "in.slha"
+        input_file.write_text(slha.write(model.to_slha_blocks(point)))
+        return run_directly(input_file, *options)
 
 
 def with_decays(model, point):
@@ -66,24 +72,18 @@ def with_decays(model, point):
         point, decay_settings=fs.DecaySettings(calculate_decays=True, min_br_to_print=0))
 
 
-class MSSMBackendTests:
-    """Tests run with each backend (BACKEND set by the subclasses)."""
-
-    BACKEND = ""
-
+@unittest.skipUnless(have_module(), "Python module of the MSSM not built for this interpreter")
+class MSSMTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # decays with the loop-induced ones need Collier
         fs.set_loop_library(fs.LoopLibrary.COLLIER)
-        cls.model = fs.Model("MSSM", root=ROOT, backend=cls.BACKEND)
+        cls.model = fs.Model("MSSM", root=ROOT)
         cls.point = cls.model.default_point()
 
     @classmethod
     def tearDownClass(cls):
         fs.set_loop_library(None)
-
-    def test_backend(self):
-        self.assertEqual(self.model.backend.name, self.BACKEND)
 
     def test_metadata(self):
         names = [p.name for p in self.model.input_parameters]
@@ -95,10 +95,7 @@ class MSSMBackendTests:
 
     def test_same_as_executable(self):
         """The spectrum equals the one of run_MSSM.x for the same input."""
-        with tempfile.TemporaryDirectory() as tmp:
-            input_file = Path(tmp) / "in.slha"
-            input_file.write_text(slha.write(self.model.to_slha_blocks(self.point)))
-            direct = run_directly(input_file)
+        direct = run_point(self.model, self.point)
         res = self.model.calculate(self.point)
         self.assertTrue(res.ok, res.problems)
         mass = direct.block("MASS")
@@ -135,35 +132,24 @@ class MSSMBackendTests:
         bb = [c for c in h.channels if sorted(c.pdg) == [-5, 5]]
         self.assertEqual(len(bb), 1)
 
-
-@unittest.skipUnless(HAVE_MSSM, "MSSM not generated and built")
-class MSSMSLHABackendTest(MSSMBackendTests, unittest.TestCase):
-    BACKEND = "slha"
-
     def test_roundtrip_of_shipped_input(self):
         """Reading, validating and writing the shipped input changes nothing."""
         direct = run_directly(MODEL_DIR / "LesHouches.in.MSSM")
         res = self.model.calculate(self.model.default_point())
         self.assertEqual(res.blocks.block("MASS").entries, direct.block("MASS").entries)
 
+    def test_module_loaded_on_first_use(self):
+        model = fs.Model("MSSM", root=ROOT)
+        self.assertIsNone(model._backend)
+        model.default_point()
+        self.assertIsNone(model._backend)
+        model.calculate(self.point)
+        self.assertIsNotNone(model._backend)
 
-@unittest.skipUnless(have_module(), "Python module of the MSSM not built for this interpreter")
-class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
-    BACKEND = "compiled"
-
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.slha_model = fs.Model("MSSM", root=ROOT, backend="slha")
-
-    def test_auto_selects_compiled(self):
-        self.assertEqual(fs.Model("MSSM", root=ROOT).backend.name, "compiled")
-
-    def test_same_as_slha_backend(self):
+    def test_lilith_needs_a_database(self):
         res = self.model.calculate(self.point)
-        ref = self.slha_model.calculate(self.point)
-        self.assertEqual(res.blocks.block("MASS").entries, ref.blocks.block("MASS").entries)
-        self.assertEqual(res.problems, ref.problems)
+        with self.assertRaisesRegex(fs.InputError, "needs a database"):
+            res.lilith()
 
     def test_slha_is_current_output(self):
         point = self.model.updated(
@@ -345,16 +331,15 @@ class MSSMCompiledBackendTest(MSSMBackendTests, unittest.TestCase):
         res = self.model.calculate(point)
         self.assertIsNone(res._decays)
         decays = res.decays()
-        ref = self.slha_model.calculate(with_decays(self.slha_model, self.point)).decays()
+        ref = run_point(self.model, with_decays(self.model, self.point)).decays
         self.assertEqual(len(decays), len(ref))
-        for d in ref:
+        for d in ref.values():
             mine = decays.by_pdg(d.pdg)
             # the SLHA output has 9 significant digits
-            self.assertAlmostEqual(mine.width, d.width, delta=1e-8 * d.width, msg=d.particle)
-            self.assertEqual([(c.pdg, c.final_state) for c in mine.channels],
-                             [(c.pdg, c.final_state) for c in d.channels])
+            self.assertAlmostEqual(mine.width, d.width, delta=1e-8 * d.width, msg=d.pdg)
+            self.assertEqual([c.pdg for c in mine.channels], [c.pdg for c in d.channels])
             for c, c_ref in zip(mine.channels, d.channels):
-                self.assertAlmostEqual(c.br, c_ref.br, delta=1e-8 * c_ref.br, msg=(d.particle, c.pdg))
+                self.assertAlmostEqual(c.br, c_ref.br, delta=1e-8 * c_ref.br, msg=(d.pdg, c.pdg))
 
     def test_decays_recalculate_spectrum_without_sm_masses(self):
         point = self.model.updated(
@@ -491,30 +476,32 @@ class MSSMHiggsToolsLilithTest(unittest.TestCase):
     def setUpClass(cls):
         fs.set_loop_library(fs.LoopLibrary.COLLIER)
         cls.addClassCleanup(fs.set_loop_library, None)
-        paths = dict(higgsbounds_dataset=HB, higgssignals_dataset=HS, lilith_database=LILITH)
-        cls.model = fs.Model("MSSM", root=ROOT, backend="compiled", **paths)
-        cls.slha_model = fs.Model("MSSM", root=ROOT, backend="slha", **paths)
+        cls.model = fs.Model("MSSM", root=ROOT, lilith_database=LILITH)
         if not cls.model.backend.module.Session.has_higgstools():
             raise unittest.SkipTest("FlexibleSUSY configured without HiggsTools")
         cls.point = point_125(cls.model)
 
-    def test_same_as_slha_backend(self):
+    def test_same_as_executable(self):
         # on demand: spectrum first, without decays or HiggsTools
         point = self.model.updated(self.point, decay_settings=fs.DecaySettings())
         res = self.model.calculate(point)
         ht = res.higgstools(HB, HS)
-        ref = self.slha_model.calculate(self.point)
-        ref_ht = ref.higgstools(HB, HS)
-        self.assertAlmostEqual(ht.higgssignals.chi2, ref_ht.higgssignals.chi2, places=4)
-        self.assertEqual(ht.higgssignals.ndof, ref_ht.higgssignals.ndof)
-        self.assertEqual([b.pdg for b in ht.higgsbounds], [b.pdg for b in ref_ht.higgsbounds])
-        self.assertAlmostEqual(ht.higgsbounds[0].obs_ratio, ref_ht.higgsbounds[0].obs_ratio,
-                               places=6)
         ll = res.lilith()
-        ref_ll = ref.lilith()
         self.assertIsNotNone(ll)
-        self.assertEqual(ll.ndof, ref_ll.ndof)
-        self.assertAlmostEqual(ll.chi2, ref_ll.chi2, places=4)
+        self.assertTrue(ht.higgsbounds)
+        # run_MSSM.x calls them during the calculation
+        ref = run_point(self.model, self.point, f"--higgsbounds-dataset={HB}",
+                        f"--higgssignals-dataset={HS}", f"--lilith-db={LILITH}")
+        mine = res.blocks
+        for name in ("HIGGSSIGNALS", "HIGGSBOUNDS", "LILITH"):
+            self.assertIn(name, ref, name)
+            entries = dict(mine.block(name).entries)
+            ref_entries = dict(ref.block(name).entries)
+            self.assertEqual(sorted(entries), sorted(ref_entries), name)
+            for key, value in ref_entries.items():
+                self.assertAlmostEqual(entries[key], value, delta=1e-5 * max(1.0, abs(value)),
+                                       msg=(name, key))
+        self.assertEqual(ll.ndof, ref.block("LILITH")[1])
 
     def test_higgsbounds_and_higgssignals_separately(self):
         point = self.model.updated(self.point, decay_settings=fs.DecaySettings())
@@ -537,16 +524,12 @@ class MSSMHiggsToolsLilithTest(unittest.TestCase):
         ref = self.model.calculate(point).higgstools(HB, HS)
         self.assertEqual(hb, ref.higgsbounds)
         self.assertEqual(hs, ref.higgssignals)
-        # the datasets are required, also if Model() has them
+        # the datasets are required
         for call in (res.higgsbounds, res.higgssignals):
             with self.assertRaisesRegex(fs.InputError, "needs the path of its dataset"):
                 call("")
         with self.assertRaises(TypeError):
             res.higgsbounds()
-        # with the SLHA backend, from the output of run_MSSM.x
-        ref = self.slha_model.calculate(self.point)
-        self.assertEqual([b.pdg for b in ref.higgsbounds(HB)], [b.pdg for b in hb])
-        self.assertAlmostEqual(ref.higgssignals(HS).chi2, hs.chi2, places=4)
 
     def test_slha_output_has_all_results(self):
         # calling Lilith after HiggsTools must keep the HiggsTools blocks

@@ -27,7 +27,7 @@ Example::
     point = mssm.updated(point, TanBeta=20)
     res = mssm.calculate(point)                       # spectrum only
     if res.ok and res.pole_masses["hh"][0] > 110:
-        obs = res.observables()                       # on demand (compiled backend)
+        obs = res.observables()                       # on demand
         dec = res.decays()
 """
 
