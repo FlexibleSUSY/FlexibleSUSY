@@ -17,6 +17,7 @@
 // ====================================================================
 
 #include "one_loop_decay_diagrams.hpp"
+#include "decay_amplitudes.hpp"
 #include "wrappers.hpp"
 #include "loop_libraries/loop_library.hpp"
 
@@ -63,7 +64,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g1n1_FFF(
    lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLF6*mLF6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLF6*mLF6, mLF4*mLF4,
       mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
@@ -77,41 +78,47 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g1n1_FFF(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*(2*b0tmp1*(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*(-2*b0tmp1*(
       CpcF4cF5S1PR*(CpcF6F4S2PR*CpF5F6S3PL*mLF4 + CpcF6F4S2PL*CpF5F6S3PR*mLF5 +
       CpcF6F4S2PL*CpF5F6S3PL*mLF6) + CpcF4cF5S1PL*(CpcF6F4S2PL*CpF5F6S3PR*mLF4
       + CpcF6F4S2PR*CpF5F6S3PL*mLF5 + CpcF6F4S2PR*CpF5F6S3PR*mLF6)) + c1tmp3*
-      CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL*mLF4*Sqr(mext1) + 3*c2tmp4*
+      CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL*mLF4*Sqr(mext1) - 2*c2tmp4*
       CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL*mLF4*Sqr(mext1) + c1tmp3*CpcF4cF5S1PL
-      *CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext1) + 3*c2tmp4*CpcF4cF5S1PL*
-      CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext1) + c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR*
-      CpF5F6S3PL*mLF5*Sqr(mext1) + c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PR*
+      *CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext1) - 2*c2tmp4*CpcF4cF5S1PL*
+      CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext1) - c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR*
+      CpF5F6S3PL*mLF5*Sqr(mext1) - c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PR*
       mLF5*Sqr(mext1) + c1tmp3*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL*mLF6*Sqr(
-      mext1) + 2*c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL*mLF6*Sqr(mext1) +
-      c1tmp3*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PR*mLF6*Sqr(mext1) + 2*c2tmp4*
+      mext1) - c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL*mLF6*Sqr(mext1) +
+      c1tmp3*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PR*mLF6*Sqr(mext1) - c2tmp4*
       CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PR*mLF6*Sqr(mext1) + 3*c1tmp3*
-      CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL*mLF4*Sqr(mext2) + c2tmp4*CpcF4cF5S1PR
-      *CpcF6F4S2PR*CpF5F6S3PL*mLF4*Sqr(mext2) + 3*c1tmp3*CpcF4cF5S1PL*
-      CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext2) + c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PL*
-      CpF5F6S3PR*mLF4*Sqr(mext2) + 2*c1tmp3*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PL
-      *mLF5*Sqr(mext2) + c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PL*mLF5*Sqr(
-      mext2) + 2*c1tmp3*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PR*mLF5*Sqr(mext2) +
-      c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PR*mLF5*Sqr(mext2) + c1tmp3*
-      CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL*mLF6*Sqr(mext2) + c1tmp3*CpcF4cF5S1PL
-      *CpcF6F4S2PR*CpF5F6S3PR*mLF6*Sqr(mext2) - c1tmp3*CpcF4cF5S1PR*CpcF6F4S2PR
-      *CpF5F6S3PL*mLF4*Sqr(mext3) - c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL*
-      mLF4*Sqr(mext3) - c1tmp3*CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(
-      mext3) - c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext3) -
-      c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PL*mLF5*Sqr(mext3) - c2tmp4*
-      CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PR*mLF5*Sqr(mext3) - c1tmp3*CpcF4cF5S1PR
-      *CpcF6F4S2PL*CpF5F6S3PL*mLF6*Sqr(mext3) - c1tmp3*CpcF4cF5S1PL*CpcF6F4S2PR
-      *CpF5F6S3PR*mLF6*Sqr(mext3) + c0tmp2*mLF4*(2*(CpcF4cF5S1PR*CpcF6F4S2PL*
-      CpF5F6S3PL + CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PR)*mLF4*mLF6 + 2*mLF5*(
-      CpcF4cF5S1PL*CpF5F6S3PL*(CpcF6F4S2PR*mLF4 + CpcF6F4S2PL*mLF6) +
-      CpcF4cF5S1PR*CpF5F6S3PR*(CpcF6F4S2PL*mLF4 + CpcF6F4S2PR*mLF6)) + (
-      CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL + CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6S3PR
-      )*(Sqr(mext1) + Sqr(mext2) - Sqr(mext3)) + 2*(CpcF4cF5S1PR*CpcF6F4S2PR*
-      CpF5F6S3PL + CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6S3PR)*Sqr(mLF4))));
+      CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL*mLF4*Sqr(mext2) + 2*c2tmp4*
+      CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL*mLF4*Sqr(mext2) + 3*c1tmp3*
+      CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext2) + 2*c2tmp4*
+      CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext2) + 2*c1tmp3*
+      CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PL*mLF5*Sqr(mext2) + c2tmp4*CpcF4cF5S1PL
+      *CpcF6F4S2PR*CpF5F6S3PL*mLF5*Sqr(mext2) + 2*c1tmp3*CpcF4cF5S1PR*
+      CpcF6F4S2PL*CpF5F6S3PR*mLF5*Sqr(mext2) + c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*
+      CpF5F6S3PR*mLF5*Sqr(mext2) + c1tmp3*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL*
+      mLF6*Sqr(mext2) + c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL*mLF6*Sqr(
+      mext2) + c1tmp3*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PR*mLF6*Sqr(mext2) +
+      c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PR*mLF6*Sqr(mext2) - c1tmp3*
+      CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL*mLF4*Sqr(mext3) - c1tmp3*CpcF4cF5S1PL
+      *CpcF6F4S2PL*CpF5F6S3PR*mLF4*Sqr(mext3) + c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR
+      *CpF5F6S3PL*mLF5*Sqr(mext3) + c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PR*
+      mLF5*Sqr(mext3) - c1tmp3*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL*mLF6*Sqr(
+      mext3) - c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL*mLF6*Sqr(mext3) -
+      c1tmp3*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PR*mLF6*Sqr(mext3) - c2tmp4*
+      CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PR*mLF6*Sqr(mext3) + c0tmp2*(-2*(
+      CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6S3PL + CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PR
+      )*mLF4*mLF5*mLF6 - 2*(CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6S3PL + CpcF4cF5S1PL*
+      CpcF6F4S2PL*CpF5F6S3PR)*Cube(mLF4) + 2*(CpcF4cF5S1PR*CpcF6F4S2PR*
+      CpF5F6S3PL + CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6S3PR)*mLF4*Sqr(mext2) + 2*(
+      CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6S3PL + CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PR
+      )*mLF5*Sqr(mext2) + (CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6S3PL + CpcF4cF5S1PL*
+      CpcF6F4S2PR*CpF5F6S3PR)*mLF6*(Sqr(mext1) + Sqr(mext2) - Sqr(mext3)) - 2*(
+      CpcF4cF5S1PR*CpcF6F4S2PL*(CpF5F6S3PR*mLF5 + CpF5F6S3PL*mLF6) +
+      CpcF4cF5S1PL*CpcF6F4S2PR*(CpF5F6S3PL*mLF5 + CpF5F6S3PR*mLF6))*Sqr(mLF4)))
+      );
 
    return result;
 }
@@ -141,7 +148,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g2n2_SSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLS4*mLS4,
       mLS5*mLS5, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
@@ -183,7 +190,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g3n3_UUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLU4*mLU4, mLU6*mLU6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLU6*mLU6, mLU4*mLU4,
       mLU5*mLU5, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
@@ -228,8 +235,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g4n4_SSV(
    lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLV6*mLV6, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLV6*mLV6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext1*mext1, mext3*mext3, mext2*mext2, mLS4*mLS4, mLS5*mLS5,
+      mLV6*mLV6, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto c0tmp2 = C_coeffs.at(0);
@@ -244,7 +251,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g4n4_SSV(
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS1cS4cS5*
       CpS2S4cV6*CpS3S5V6*(b0tmp1 + c1tmp3*Sqr(mext1) + c2tmp4*Sqr(mext1) -
-      c1tmp3*Sqr(mext2) - c2tmp4*Sqr(mext2) - c1tmp3*Sqr(mext3) + c2tmp4*Sqr(
+      c1tmp3*Sqr(mext2) - c2tmp4*Sqr(mext2) + c1tmp3*Sqr(mext3) - c2tmp4*Sqr(
       mext3) + c0tmp2*(-Sqr(mext1) + Sqr(mext3) + Sqr(mLS4))));
 
    return result;
@@ -279,7 +286,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g5n5_SVS(
    lib.B(B_coeffs, mext3*mext3, mLS6*mLS6, mLV5*mLV5, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLS4*mLS4,
       mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
@@ -294,9 +301,9 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g5n5_SVS(
    result.m_scalar_2 = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS1cS4cV5*
-      CpS2S4cS6*CpS3S6V5*(b0tmp1 - c2tmp4*Sqr(mext1) - c0tmp2*Sqr(mext2) +
-      c2tmp4*Sqr(mext2) + c0tmp2*Sqr(mext3) - c2tmp4*Sqr(mext3) + c1tmp3*(-Sqr(
-      mext1) + Sqr(mext2) + Sqr(mext3)) + c0tmp2*Sqr(mLS4)));
+      CpS2S4cS6*CpS3S6V5*(b0tmp1 + c1tmp3*Sqr(mext1) - c1tmp3*Sqr(mext2) -
+      c1tmp3*Sqr(mext3) - 2*c2tmp4*Sqr(mext3) + c0tmp2*(Sqr(mext1) - 2*Sqr(
+      mext2) + Sqr(mLS4))));
 
    return result;
 }
@@ -330,8 +337,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g6n6_VSS(
    lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLS6*mLS6, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLS6*mLS6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext3*mext3, mext1*mext1, mext2*mext2, mLS6*mLS6, mLS5*mLS5,
+      mLV4*mLV4, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto c0tmp2 = C_coeffs.at(0);
@@ -345,9 +352,9 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g6n6_VSS(
    result.m_scalar_2 = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS1cS5cV4*
-      CpS2cS6V4*CpS3S5S6*(b0tmp1 + c1tmp3*Sqr(mext1) + 3*c2tmp4*Sqr(mext1) + 3*
-      c1tmp3*Sqr(mext2) + c2tmp4*Sqr(mext2) - c1tmp3*Sqr(mext3) - c2tmp4*Sqr(
-      mext3) + c0tmp2*(2*(Sqr(mext1) + Sqr(mext2) - Sqr(mext3)) + Sqr(mLV4))));
+      CpS2cS6V4*CpS3S5S6*(b0tmp1 + 2*c1tmp3*Sqr(mext1) - c2tmp4*Sqr(mext1) - 2*
+      c1tmp3*Sqr(mext2) - 3*c2tmp4*Sqr(mext2) + c2tmp4*Sqr(mext3) + c0tmp2*(Sqr
+      (mext1) - Sqr(mext2) - Sqr(mext3) + Sqr(mLV4))));
 
    return result;
 }
@@ -432,8 +439,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g8n8_VSV(
    lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLV6*mLV6, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLV6*mLV6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext3*mext3, mext2*mext2, mext1*mext1, mLS5*mLS5, mLV6*mLV6,
+      mLV4*mLV4, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto c0tmp2 = C_coeffs.at(0);
@@ -447,10 +454,10 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g8n8_VSV(
    result.m_scalar_2 = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*CpS1cS5cV4*
-      CpS2V4cV6*CpS3S5V6*(2*b0tmp1 + 4*c1tmp3*Sqr(mext1) + 7*c2tmp4*Sqr(mext1)
-      + 2*c1tmp3*Sqr(mext2) - c2tmp4*Sqr(mext2) - 4*c1tmp3*Sqr(mext3) + c2tmp4*
-      Sqr(mext3) + 2*c0tmp2*(3*Sqr(mext1) - Sqr(mext2) + Sqr(mext3) + Sqr(mLV4)
-      )));
+      CpS2V4cV6*CpS3S5V6*(2*b0tmp1 - 3*c1tmp3*Sqr(mext1) - 7*c2tmp4*Sqr(mext1)
+      + 3*c1tmp3*Sqr(mext2) + c2tmp4*Sqr(mext2) - 5*c1tmp3*Sqr(mext3) - c2tmp4*
+      Sqr(mext3) - c0tmp2*(Sqr(mext1) + Sqr(mext2) - Sqr(mext3) - 2*Sqr(mLV4)))
+      );
 
    return result;
 }
@@ -483,7 +490,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g9n9_VVS(
    lib.B(B_coeffs, mext3*mext3, mLS6*mLS6, mLV5*mLV5, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLV4*mLV4,
       mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
@@ -498,10 +505,10 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g9n9_VVS(
    result.m_scalar_2 = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*CpS1cV4cV5*
-      CpS2cS6V4*CpS3S6V5*(2*b0tmp1 - c1tmp3*Sqr(mext1) + 2*c2tmp4*Sqr(mext1) +
-      7*c1tmp3*Sqr(mext2) + 4*c2tmp4*Sqr(mext2) + c1tmp3*Sqr(mext3) - 4*c2tmp4*
-      Sqr(mext3) + 2*c0tmp2*(-Sqr(mext1) + 3*Sqr(mext2) + Sqr(mext3) + Sqr(mLV4
-      ))));
+      CpS2cS6V4*CpS3S6V5*(2*b0tmp1 + c1tmp3*Sqr(mext1) + 3*c2tmp4*Sqr(mext1) -
+      7*c1tmp3*Sqr(mext2) - 3*c2tmp4*Sqr(mext2) - c1tmp3*Sqr(mext3) - 5*c2tmp4*
+      Sqr(mext3) - c0tmp2*(Sqr(mext1) + Sqr(mext2) - Sqr(mext3) - 2*Sqr(mLV4)))
+      );
 
    return result;
 }
@@ -531,7 +538,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t1g10n10_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLV6*mLV6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLV6*mLV6, mLV4*mLV4,
       mLV5*mLV5, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
@@ -1044,7 +1051,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g1n23_SFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -1057,10 +1064,11 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g1n23_SFF(
    result.m_scalar_2 = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS1S2cS4*Den
-      (Sqr(mext3),Sqr(mIS4))*(b0tmp2*mLF5*(CpcF6cF5S3PR*CpF5F6S4PL*mLF5 +
-      CpcF6cF5S3PL*CpF5F6S4PR*mLF5 + CpcF6cF5S3PL*CpF5F6S4PL*mLF6 +
-      CpcF6cF5S3PR*CpF5F6S4PR*mLF6) + (CpcF6cF5S3PR*CpF5F6S4PL + CpcF6cF5S3PL*
-      CpF5F6S4PR)*(a0tmp1 + b1tmp3*Sqr(mext3))));
+      (Sqr(mext3),Sqr(mIS4))*((CpcF6cF5S3PR*CpF5F6S4PL + CpcF6cF5S3PL*
+      CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext3)) + b0tmp2*((CpcF6cF5S3PL*
+      CpF5F6S4PL + CpcF6cF5S3PR*CpF5F6S4PR)*mLF5*mLF6 - (CpcF6cF5S3PR*
+      CpF5F6S4PL + CpcF6cF5S3PL*CpF5F6S4PR)*Sqr(mext3) + (CpcF6cF5S3PR*
+      CpF5F6S4PL + CpcF6cF5S3PL*CpF5F6S4PR)*Sqr(mLF5))));
 
    return result;
 }
@@ -1245,10 +1253,10 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g5n27_SVV(
  * @param[in] mIV4 mass of internal field V[4]
  * @param[in] mLF5 mass of internal field F[5]
  * @param[in] mLF6 mass of internal field F[6]
- * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
-    ], PR]]
  * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
     ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
  * @param[in] CpcF6cF5S3PL coupling Cp[-F[6], -F[5], S[3]][PL]
  * @param[in] CpcF6cF5S3PR coupling Cp[-F[6], -F[5], S[3]][PR]
  * @param[in] CpS1S2cV4 coupling Cp[S[1], S[2], -V[4]][Mom[S[1]] - Mom[S[2]]]
@@ -1258,15 +1266,15 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g5n27_SVV(
 Decay_amplitude_SSS calculate_diagram_SSS_t8g6n28_VFF(
    double mext1, double mext2, double mext3,
    double mIV4, double mLF5, double mLF6,
-   const std::complex<double>& CpF5F6V4PR, const std::complex<double>&
-      CpF5F6V4PL, const std::complex<double>& CpcF6cF5S3PL, const std::complex<
+   const std::complex<double>& CpF5F6V4PL, const std::complex<double>&
+      CpF5F6V4PR, const std::complex<double>& CpcF6cF5S3PL, const std::complex<
       double>& CpcF6cF5S3PR, const std::complex<double>& CpS1S2cV4,
    double scale)
 {
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -1277,8 +1285,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g6n28_VFF(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS1S2cV4*(
-      b0tmp1*(CpcF6cF5S3PR*CpF5F6V4PL + CpcF6cF5S3PL*CpF5F6V4PR)*mLF5 + b1tmp2*
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS1S2cV4*(
+      b0tmp1*(CpcF6cF5S3PL*CpF5F6V4PL + CpcF6cF5S3PR*CpF5F6V4PR)*mLF6 + b1tmp2*
       (CpcF6cF5S3PR*CpF5F6V4PL*mLF5 + CpcF6cF5S3PL*CpF5F6V4PR*mLF5 +
       CpcF6cF5S3PL*CpF5F6V4PL*mLF6 + CpcF6cF5S3PR*CpF5F6V4PR*mLF6))*Den(Sqr(
       mext3),Sqr(mIV4))*(Sqr(mext1) - Sqr(mext2)));
@@ -1311,7 +1319,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g7n29_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -1322,8 +1330,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g7n29_VSS(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*(b0tmp1 + 2
-      *b1tmp2)*CpS1S2cV4*CpS3cS5cS6*CpS5S6V4*Den(Sqr(mext3),Sqr(mIV4))*(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(b0tmp1 +
+      2*b1tmp2)*CpS1S2cV4*CpS3cS5cS6*CpS5S6V4*Den(Sqr(mext3),Sqr(mIV4))*(Sqr(
       mext1) - Sqr(mext2)));
 
    return result;
@@ -1356,7 +1364,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g8n30_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -1367,8 +1375,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g8n30_VUU(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*CpS1S2cV4*
-      CpS3cU6cU5*(b1tmp2*(CpU5U6V41 - CpU5U6V42) - b0tmp1*CpU5U6V42)*Den(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*CpS1S2cV4*
+      CpS3cU6cU5*(b0tmp1*CpU5U6V41 + b1tmp2*(CpU5U6V41 - CpU5U6V42))*Den(Sqr(
       mext3),Sqr(mIV4))*(Sqr(mext1) - Sqr(mext2)));
 
    return result;
@@ -1445,7 +1453,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g10n32_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -1456,8 +1464,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t8g10n32_VVV(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1.5)*(b0tmp1 +
-      2*b1tmp2)*CpS1S2cV4*CpS3cV5cV6*CpV4V5V6*Den(Sqr(mext3),Sqr(mIV4))*(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1.5)*(b0tmp1 + 2
+      *b1tmp2)*CpS1S2cV4*CpS3cV5cV6*CpV4V5V6*Den(Sqr(mext3),Sqr(mIV4))*(Sqr(
       mext1) - Sqr(mext2)));
 
    return result;
@@ -1494,7 +1502,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g1n33_SFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -1507,10 +1515,11 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g1n33_SFF(
    result.m_scalar_2 = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS1S3cS4*Den
-      (Sqr(mext2),Sqr(mIS4))*(b0tmp2*mLF5*(CpcF6cF5S2PR*CpF5F6S4PL*mLF5 +
-      CpcF6cF5S2PL*CpF5F6S4PR*mLF5 + CpcF6cF5S2PL*CpF5F6S4PL*mLF6 +
-      CpcF6cF5S2PR*CpF5F6S4PR*mLF6) + (CpcF6cF5S2PR*CpF5F6S4PL + CpcF6cF5S2PL*
-      CpF5F6S4PR)*(a0tmp1 + b1tmp3*Sqr(mext2))));
+      (Sqr(mext2),Sqr(mIS4))*((CpcF6cF5S2PR*CpF5F6S4PL + CpcF6cF5S2PL*
+      CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext2)) + b0tmp2*((CpcF6cF5S2PL*
+      CpF5F6S4PL + CpcF6cF5S2PR*CpF5F6S4PR)*mLF5*mLF6 - (CpcF6cF5S2PR*
+      CpF5F6S4PL + CpcF6cF5S2PL*CpF5F6S4PR)*Sqr(mext2) + (CpcF6cF5S2PR*
+      CpF5F6S4PL + CpcF6cF5S2PL*CpF5F6S4PR)*Sqr(mLF5))));
 
    return result;
 }
@@ -1695,10 +1704,10 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g5n37_SVV(
  * @param[in] mIV4 mass of internal field V[4]
  * @param[in] mLF5 mass of internal field F[5]
  * @param[in] mLF6 mass of internal field F[6]
- * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
-    ], PR]]
  * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
     ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
  * @param[in] CpcF6cF5S2PL coupling Cp[-F[6], -F[5], S[2]][PL]
  * @param[in] CpcF6cF5S2PR coupling Cp[-F[6], -F[5], S[2]][PR]
  * @param[in] CpS1S3cV4 coupling Cp[S[1], S[3], -V[4]][Mom[S[1]] - Mom[S[3]]]
@@ -1708,15 +1717,15 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g5n37_SVV(
 Decay_amplitude_SSS calculate_diagram_SSS_t9g6n38_VFF(
    double mext1, double mext2, double mext3,
    double mIV4, double mLF5, double mLF6,
-   const std::complex<double>& CpF5F6V4PR, const std::complex<double>&
-      CpF5F6V4PL, const std::complex<double>& CpcF6cF5S2PL, const std::complex<
+   const std::complex<double>& CpF5F6V4PL, const std::complex<double>&
+      CpF5F6V4PR, const std::complex<double>& CpcF6cF5S2PL, const std::complex<
       double>& CpcF6cF5S2PR, const std::complex<double>& CpS1S3cV4,
    double scale)
 {
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -1727,8 +1736,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g6n38_VFF(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS1S3cV4*(
-      b0tmp1*(CpcF6cF5S2PR*CpF5F6V4PL + CpcF6cF5S2PL*CpF5F6V4PR)*mLF5 + b1tmp2*
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS1S3cV4*(
+      b0tmp1*(CpcF6cF5S2PL*CpF5F6V4PL + CpcF6cF5S2PR*CpF5F6V4PR)*mLF6 + b1tmp2*
       (CpcF6cF5S2PR*CpF5F6V4PL*mLF5 + CpcF6cF5S2PL*CpF5F6V4PR*mLF5 +
       CpcF6cF5S2PL*CpF5F6V4PL*mLF6 + CpcF6cF5S2PR*CpF5F6V4PR*mLF6))*Den(Sqr(
       mext2),Sqr(mIV4))*(Sqr(mext1) - Sqr(mext3)));
@@ -1761,7 +1770,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g7n39_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -1772,8 +1781,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g7n39_VSS(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*(b0tmp1 + 2
-      *b1tmp2)*CpS1S3cV4*CpS2cS5cS6*CpS5S6V4*Den(Sqr(mext2),Sqr(mIV4))*(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(b0tmp1 +
+      2*b1tmp2)*CpS1S3cV4*CpS2cS5cS6*CpS5S6V4*Den(Sqr(mext2),Sqr(mIV4))*(Sqr(
       mext1) - Sqr(mext3)));
 
    return result;
@@ -1806,7 +1815,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g8n40_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -1817,8 +1826,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g8n40_VUU(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*CpS1S3cV4*
-      CpS2cU6cU5*(b1tmp2*(CpU5U6V41 - CpU5U6V42) - b0tmp1*CpU5U6V42)*Den(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*CpS1S3cV4*
+      CpS2cU6cU5*(b0tmp1*CpU5U6V41 + b1tmp2*(CpU5U6V41 - CpU5U6V42))*Den(Sqr(
       mext2),Sqr(mIV4))*(Sqr(mext1) - Sqr(mext3)));
 
    return result;
@@ -1895,7 +1904,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g10n42_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -1906,8 +1915,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t9g10n42_VVV(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1.5)*(b0tmp1 +
-      2*b1tmp2)*CpS1S3cV4*CpS2cV5cV6*CpV4V5V6*Den(Sqr(mext2),Sqr(mIV4))*(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1.5)*(b0tmp1 + 2
+      *b1tmp2)*CpS1S3cV4*CpS2cV5cV6*CpV4V5V6*Den(Sqr(mext2),Sqr(mIV4))*(Sqr(
       mext1) - Sqr(mext3)));
 
    return result;
@@ -1944,7 +1953,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g1n43_SFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -1957,10 +1966,11 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g1n43_SFF(
    result.m_scalar_2 = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS2S3cS4*Den
-      (Sqr(mext1),Sqr(mIS4))*(b0tmp2*mLF5*(CpcF6cF5S1PR*CpF5F6S4PL*mLF5 +
-      CpcF6cF5S1PL*CpF5F6S4PR*mLF5 + CpcF6cF5S1PL*CpF5F6S4PL*mLF6 +
-      CpcF6cF5S1PR*CpF5F6S4PR*mLF6) + (CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*
-      CpF5F6S4PR)*(a0tmp1 + b1tmp3*Sqr(mext1))));
+      (Sqr(mext1),Sqr(mIS4))*((CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*
+      CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext1)) + b0tmp2*((CpcF6cF5S1PL*
+      CpF5F6S4PL + CpcF6cF5S1PR*CpF5F6S4PR)*mLF5*mLF6 - (CpcF6cF5S1PR*
+      CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mext1) + (CpcF6cF5S1PR*
+      CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mLF5))));
 
    return result;
 }
@@ -2145,10 +2155,10 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g5n47_SVV(
  * @param[in] mIV4 mass of internal field V[4]
  * @param[in] mLF5 mass of internal field F[5]
  * @param[in] mLF6 mass of internal field F[6]
- * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
-    ], PR]]
  * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
     ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
  * @param[in] CpcF6cF5S1PL coupling Cp[-F[6], -F[5], S[1]][PL]
  * @param[in] CpcF6cF5S1PR coupling Cp[-F[6], -F[5], S[1]][PR]
  * @param[in] CpS2S3cV4 coupling Cp[S[2], S[3], -V[4]][Mom[S[2]] - Mom[S[3]]]
@@ -2158,15 +2168,15 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g5n47_SVV(
 Decay_amplitude_SSS calculate_diagram_SSS_t10g6n48_VFF(
    double mext1, double mext2, double mext3,
    double mIV4, double mLF5, double mLF6,
-   const std::complex<double>& CpF5F6V4PR, const std::complex<double>&
-      CpF5F6V4PL, const std::complex<double>& CpcF6cF5S1PL, const std::complex<
+   const std::complex<double>& CpF5F6V4PL, const std::complex<double>&
+      CpF5F6V4PR, const std::complex<double>& CpcF6cF5S1PL, const std::complex<
       double>& CpcF6cF5S1PR, const std::complex<double>& CpS2S3cV4,
    double scale)
 {
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -2177,8 +2187,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g6n48_VFF(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS2S3cV4*(
-      b0tmp1*(CpcF6cF5S1PR*CpF5F6V4PL + CpcF6cF5S1PL*CpF5F6V4PR)*mLF5 + b1tmp2*
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS2S3cV4*(
+      b0tmp1*(CpcF6cF5S1PL*CpF5F6V4PL + CpcF6cF5S1PR*CpF5F6V4PR)*mLF6 + b1tmp2*
       (CpcF6cF5S1PR*CpF5F6V4PL*mLF5 + CpcF6cF5S1PL*CpF5F6V4PR*mLF5 +
       CpcF6cF5S1PL*CpF5F6V4PL*mLF6 + CpcF6cF5S1PR*CpF5F6V4PR*mLF6))*Den(Sqr(
       mext1),Sqr(mIV4))*(Sqr(mext2) - Sqr(mext3)));
@@ -2211,7 +2221,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g7n49_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -2222,8 +2232,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g7n49_VSS(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*(b0tmp1 + 2
-      *b1tmp2)*CpS1cS5cS6*CpS2S3cV4*CpS5S6V4*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(b0tmp1 +
+      2*b1tmp2)*CpS1cS5cS6*CpS2S3cV4*CpS5S6V4*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
       mext2) - Sqr(mext3)));
 
    return result;
@@ -2256,7 +2266,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g8n50_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -2267,8 +2277,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g8n50_VUU(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*CpS1cU6cU5
-      *CpS2S3cV4*(b1tmp2*(CpU5U6V41 - CpU5U6V42) - b0tmp1*CpU5U6V42)*Den(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*CpS1cU6cU5*
+      CpS2S3cV4*(b0tmp1*CpU5U6V41 + b1tmp2*(CpU5U6V41 - CpU5U6V42))*Den(Sqr(
       mext1),Sqr(mIV4))*(Sqr(mext2) - Sqr(mext3)));
 
    return result;
@@ -2345,7 +2355,7 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g10n52_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -2356,8 +2366,8 @@ Decay_amplitude_SSS calculate_diagram_SSS_t10g10n52_VVV(
    result.m_scalar_1 = mext2;
    result.m_scalar_2 = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1.5)*(b0tmp1 +
-      2*b1tmp2)*CpS1cV5cV6*CpS2S3cV4*CpV4V5V6*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1.5)*(b0tmp1 + 2
+      *b1tmp2)*CpS1cV5cV6*CpS2S3cV4*CpV4V5V6*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
       mext2) - Sqr(mext3)));
 
    return result;
@@ -2400,7 +2410,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g1n1_FFF(
    lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLF6*mLF6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLF6*mLF6, mLF4*mLF4,
       mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
@@ -2409,7 +2419,6 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g1n1_FFF(
    const auto c1tmp4 = C_coeffs.at(1);
    const auto c12tmp5 = C_coeffs.at(5);
    const auto c2tmp6 = C_coeffs.at(2);
-   const auto c22tmp7 = C_coeffs.at(6);
 
    Decay_amplitude_SVV result;
 
@@ -2418,113 +2427,106 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g1n1_FFF(
    result.m_vector_2 = mext3;
 
    result.form_factor_eps = oneOver16PiSqr*(-2*(c0tmp2*(CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL - CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR)*mLF4 +
-      c2tmp6*(CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4 - CpcF4cF5S1PR*
-      CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5 -
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5) + c1tmp4*(CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 - CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 -
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + CpcF4cF5S1PR*CpcF6F4V2PL*
+      CpcF6F4V2PR*CpF5F6V3PL - CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR)*mLF6 +
+      c1tmp4*(-(CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4) + CpcF4cF5S1PR*
+      CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 -
+      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6) + c2tmp6*(CpcF4cF5S1PR*
+      CpcF6F4V2PL*CpF5F6V3PL*mLF5 - CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 +
+      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 - CpcF4cF5S1PR*CpcF6F4V2PL*
       CpF5F6V3PR*mLF6)));
-   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-1)*(-4*
-      c00tmp3*(CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*
-      CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5 +
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5) - 2*c0tmp2*CpcF4cF5S1PR*
-      CpcF6F4V2PR*CpF5F6V3PL*mLF4*mLF5*mLF6 - 2*c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PL
-      *CpF5F6V3PR*mLF4*mLF5*mLF6 + 2*b0tmp1*(CpcF4cF5S1PL*(CpcF6F4V2PL*
-      CpF5F6V3PL*mLF4 + CpcF6F4V2PR*CpF5F6V3PR*mLF5 - CpcF6F4V2PR*CpF5F6V3PL*
-      mLF6) + CpcF4cF5S1PR*(CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF6F4V2PL*
-      CpF5F6V3PL*mLF5 - CpcF6F4V2PL*CpF5F6V3PR*mLF6)) + 2*c0tmp2*CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*Cube(mLF4) + 2*c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PR*
-      CpF5F6V3PR*Cube(mLF4) + c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*
-      Sqr(mext1) + c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(mext1) +
-      3*c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(mext1) + c0tmp2*
-      CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext1) + c1tmp4*CpcF4cF5S1PR
-      *CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext1) + 3*c2tmp6*CpcF4cF5S1PR*
-      CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext1) + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*
-      CpF5F6V3PL*mLF5*Sqr(mext1) + c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*
-      mLF5*Sqr(mext1) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(
-      mext1) - 2*c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mext1) -
-      c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mext1) - 2*c2tmp6*
-      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mext1) + c0tmp2*CpcF4cF5S1PL
-      *CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(mext2) + 3*c1tmp4*CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(mext2) + c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PL*
-      CpF5F6V3PL*mLF4*Sqr(mext2) + c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*
-      mLF4*Sqr(mext2) + 3*c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(
-      mext2) + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext2) + 2*
-      c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5*Sqr(mext2) + c2tmp6*
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*(4*c00tmp3*
+      (CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*
+      CpF5F6V3PR*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL
+      *CpcF6F4V2PR*CpF5F6V3PR*mLF5) + 2*c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PR*
+      CpF5F6V3PL*mLF4*mLF5*mLF6 + 2*c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PR*
+      mLF4*mLF5*mLF6 - 2*b0tmp1*(CpcF4cF5S1PL*(CpcF6F4V2PL*CpF5F6V3PL*mLF4 +
+      CpcF6F4V2PR*CpF5F6V3PR*mLF5 - CpcF6F4V2PR*CpF5F6V3PL*mLF6) + CpcF4cF5S1PR
+      *(CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF6F4V2PL*CpF5F6V3PL*mLF5 - CpcF6F4V2PL
+      *CpF5F6V3PR*mLF6)) - 2*c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*Cube(
+      mLF4) - 2*c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*Cube(mLF4) + c1tmp4*
+      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(mext1) - 2*c2tmp6*
+      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(mext1) + c1tmp4*CpcF4cF5S1PR
+      *CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext1) - 2*c2tmp6*CpcF4cF5S1PR*
+      CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext1) - c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*
+      CpF5F6V3PL*mLF5*Sqr(mext1) - c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*
+      mLF5*Sqr(mext1) - c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(
+      mext1) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mext1) +
+      c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mext1) - c0tmp2*
+      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mext1) - c1tmp4*CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mext1) + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL
+      *CpF5F6V3PR*mLF6*Sqr(mext1) + 2*c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PL*
+      CpF5F6V3PL*mLF4*Sqr(mext2) + 3*c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL
+      *mLF4*Sqr(mext2) + 2*c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(
+      mext2) + 2*c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext2) + 3
+      *c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext2) + 2*c2tmp6*
+      CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext2) + 2*c0tmp2*
       CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5*Sqr(mext2) + 2*c1tmp4*
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5*Sqr(mext2) + c2tmp6*CpcF4cF5S1PL
-      *CpcF6F4V2PR*CpF5F6V3PR*mLF5*Sqr(mext2) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR
-      *CpF5F6V3PL*mLF6*Sqr(mext2) - c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*
-      mLF6*Sqr(mext2) - c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(
-      mext3) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(mext3) -
-      c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4*Sqr(mext3) - c0tmp2*
-      CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext3) - c1tmp4*CpcF4cF5S1PR
-      *CpcF6F4V2PR*CpF5F6V3PR*mLF4*Sqr(mext3) - c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PR
-      *CpF5F6V3PR*mLF4*Sqr(mext3) - c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*
-      mLF5*Sqr(mext3) - c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5*Sqr(
-      mext3) + c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mext3) +
-      c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mext3) + 2*c0tmp2*
-      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5*Sqr(mLF4) + 2*c0tmp2*
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5*Sqr(mLF4) - 2*c0tmp2*
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mLF4) - 2*c0tmp2*
+      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5*Sqr(mext2) + c2tmp6*CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PL*mLF5*Sqr(mext2) + 2*c0tmp2*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PR*mLF5*Sqr(mext2) + 2*c1tmp4*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PR*mLF5*Sqr(mext2) + c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PR*
+      CpF5F6V3PR*mLF5*Sqr(mext2) - c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*
+      mLF6*Sqr(mext2) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(
+      mext2) - c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mext2) -
+      c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mext2) - c1tmp4*
+      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mext2) - c2tmp6*CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mext2) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PL
+      *CpF5F6V3PL*mLF4*Sqr(mext3) - c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*
+      mLF4*Sqr(mext3) + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5*Sqr(
+      mext3) + c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5*Sqr(mext3) +
+      c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mext3) + c1tmp4*
+      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mext3) + c2tmp6*CpcF4cF5S1PL
+      *CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mext3) + c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PL
+      *CpF5F6V3PR*mLF6*Sqr(mext3) + c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*
+      mLF6*Sqr(mext3) + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(
+      mext3) - 2*c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5*Sqr(mLF4) - 2*
+      c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5*Sqr(mLF4) + 2*c0tmp2*
+      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6*Sqr(mLF4) + 2*c0tmp2*
       CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6*Sqr(mLF4)));
-   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,2)*(c1tmp4*
-      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4 + 2*c22tmp7*CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 + 3*c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PL*
-      CpF5F6V3PL*mLF4 + c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + 2*
-      c22tmp7*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + 3*c2tmp6*CpcF4cF5S1PR*
-      CpcF6F4V2PR*CpF5F6V3PR*mLF4 + c0tmp2*(CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL
-       + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR)*mLF4 + 2*c22tmp7*CpcF4cF5S1PR*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF5 + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*
-      mLF5 + 2*c22tmp7*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 + c2tmp6*
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 + 2*c12tmp5*(CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 +
-      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL*CpcF6F4V2PR*
-      CpF5F6V3PR*mLF5) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 -
-      c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6));
-   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,2)*(c1tmp4*
-      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4 + 2*c22tmp7*CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 + 3*c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PL*
-      CpF5F6V3PL*mLF4 + c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + 2*
-      c22tmp7*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + 3*c2tmp6*CpcF4cF5S1PR*
-      CpcF6F4V2PR*CpF5F6V3PR*mLF4 + c0tmp2*(CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL
-       + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR)*mLF4 + 2*c22tmp7*CpcF4cF5S1PR*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF5 + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*
-      mLF5 + 2*c22tmp7*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 + c2tmp6*
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 + 2*c12tmp5*(CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 +
-      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL*CpcF6F4V2PR*
-      CpF5F6V3PR*mLF5) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 -
-      c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6));
-   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,2)*(c1tmp4*
-      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4 + 2*c22tmp7*CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 + 3*c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PL*
-      CpF5F6V3PL*mLF4 + c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + 2*
-      c22tmp7*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + 3*c2tmp6*CpcF4cF5S1PR*
-      CpcF6F4V2PR*CpF5F6V3PR*mLF4 + c0tmp2*(CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL
-       + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR)*mLF4 + 2*c22tmp7*CpcF4cF5S1PR*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF5 + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*
-      mLF5 + 2*c22tmp7*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 + c2tmp6*
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 + 2*c12tmp5*(CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 +
-      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL*CpcF6F4V2PR*
-      CpF5F6V3PR*mLF5) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 -
-      c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6));
-   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,2)*(c1tmp4*
-      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4 + 2*c22tmp7*CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 + 3*c2tmp6*CpcF4cF5S1PL*CpcF6F4V2PL*
-      CpF5F6V3PL*mLF4 + c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + 2*
-      c22tmp7*CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + 3*c2tmp6*CpcF4cF5S1PR*
-      CpcF6F4V2PR*CpF5F6V3PR*mLF4 + c0tmp2*(CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL
-       + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR)*mLF4 + 2*c22tmp7*CpcF4cF5S1PR*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF5 + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*
-      mLF5 + 2*c22tmp7*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 + c2tmp6*
-      CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5 + 2*c12tmp5*(CpcF4cF5S1PL*
-      CpcF6F4V2PL*CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 +
-      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL*CpcF6F4V2PR*
-      CpF5F6V3PR*mLF5) - c1tmp4*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 -
-      c1tmp4*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6));
+   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,2)*(-(c2tmp6*
+      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5) - c2tmp6*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PR*mLF5 - 2*c12tmp5*(CpcF4cF5S1PL*CpcF6F4V2PL*
+      CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5)
+      + c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + c2tmp6*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PL*mLF6 + c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*
+      mLF6 + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6 + c1tmp4*(-(
+      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4) - CpcF4cF5S1PR*CpcF6F4V2PR*
+      CpF5F6V3PR*mLF4 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PR*mLF6)));
+   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,2)*(-(c2tmp6*
+      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5) - c2tmp6*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PR*mLF5 - 2*c12tmp5*(CpcF4cF5S1PL*CpcF6F4V2PL*
+      CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5)
+      + c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + c2tmp6*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PL*mLF6 + c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*
+      mLF6 + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6 + c1tmp4*(-(
+      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4) - CpcF4cF5S1PR*CpcF6F4V2PR*
+      CpF5F6V3PR*mLF4 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PR*mLF6)));
+   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,2)*(-(c2tmp6*
+      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5) - c2tmp6*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PR*mLF5 - 2*c12tmp5*(CpcF4cF5S1PL*CpcF6F4V2PL*
+      CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5)
+      + c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + c2tmp6*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PL*mLF6 + c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*
+      mLF6 + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6 + c1tmp4*(-(
+      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4) - CpcF4cF5S1PR*CpcF6F4V2PR*
+      CpF5F6V3PR*mLF4 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PR*mLF6)));
+   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,2)*(-(c2tmp6*
+      CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PL*mLF5) - c2tmp6*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PR*mLF5 - 2*c12tmp5*(CpcF4cF5S1PL*CpcF6F4V2PL*
+      CpF5F6V3PL*mLF4 + CpcF4cF5S1PR*CpcF6F4V2PR*CpF5F6V3PR*mLF4 + CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PL*mLF5 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PR*mLF5)
+      + c0tmp2*CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + c2tmp6*CpcF4cF5S1PL*
+      CpcF6F4V2PR*CpF5F6V3PL*mLF6 + c0tmp2*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*
+      mLF6 + c2tmp6*CpcF4cF5S1PR*CpcF6F4V2PL*CpF5F6V3PR*mLF6 + c1tmp4*(-(
+      CpcF4cF5S1PL*CpcF6F4V2PL*CpF5F6V3PL*mLF4) - CpcF4cF5S1PR*CpcF6F4V2PR*
+      CpF5F6V3PR*mLF4 + CpcF4cF5S1PL*CpcF6F4V2PR*CpF5F6V3PL*mLF6 + CpcF4cF5S1PR
+      *CpcF6F4V2PL*CpF5F6V3PR*mLF6)));
 
    return result;
 }
@@ -2554,13 +2556,11 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g2n2_SSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLS4*mLS4,
       mLS5*mLS5, scale*scale);
 
    const auto c00tmp1 = C_coeffs.at(3);
    const auto c12tmp2 = C_coeffs.at(5);
-   const auto c2tmp3 = C_coeffs.at(2);
-   const auto c22tmp4 = C_coeffs.at(6);
 
    Decay_amplitude_SVV result;
 
@@ -2570,14 +2570,14 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g2n2_SSS(
 
    result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,4)*c00tmp1*
       CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
-   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,4)*(c12tmp2 +
-      c22tmp4 + c2tmp3)*CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
-   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,4)*(c12tmp2 +
-      c22tmp4 + c2tmp3)*CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
-   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,4)*(c12tmp2 +
-      c22tmp4 + c2tmp3)*CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
-   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,4)*(c12tmp2 +
-      c22tmp4 + c2tmp3)*CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
+   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,-4)*c12tmp2*
+      CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
+   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,-4)*c12tmp2*
+      CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
+   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,-4)*c12tmp2*
+      CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
+   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,-4)*c12tmp2*
+      CpS1cS4cS5*CpS4cS6V2*CpS5S6V3);
 
    return result;
 }
@@ -2607,13 +2607,11 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g3n3_UUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLU4*mLU4, mLU6*mLU6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLU6*mLU6, mLU4*mLU4,
       mLU5*mLU5, scale*scale);
 
    const auto c00tmp1 = C_coeffs.at(3);
    const auto c12tmp2 = C_coeffs.at(5);
-   const auto c2tmp3 = C_coeffs.at(2);
-   const auto c22tmp4 = C_coeffs.at(6);
 
    Decay_amplitude_SVV result;
 
@@ -2623,14 +2621,14 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g3n3_UUU(
 
    result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*c00tmp1*
       CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
-   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,1)*(c12tmp2 +
-      c22tmp4 + c2tmp3)*CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
-   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,1)*(c12tmp2 +
-      c22tmp4 + c2tmp3)*CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
-   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,1)*(c12tmp2 +
-      c22tmp4 + c2tmp3)*CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
-   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,1)*(c12tmp2 +
-      c22tmp4 + c2tmp3)*CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
+   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,-1)*c12tmp2*
+      CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
+   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,-1)*c12tmp2*
+      CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
+   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,-1)*c12tmp2*
+      CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
+   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,-1)*c12tmp2*
+      CpcU6U4V2*CpS1cU4cU5*CpU5U6V3);
 
    return result;
 }
@@ -2660,8 +2658,8 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g4n4_SSV(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLV6*mLV6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext1*mext1, mext3*mext3, mext2*mext2, mLS4*mLS4, mLS5*mLS5,
+      mLV6*mLV6, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
 
@@ -2703,13 +2701,12 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g5n5_SVS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLS4*mLS4,
       mLV5*mLV5, scale*scale);
 
    const auto c00tmp1 = C_coeffs.at(3);
    const auto c12tmp2 = C_coeffs.at(5);
    const auto c2tmp3 = C_coeffs.at(2);
-   const auto c22tmp4 = C_coeffs.at(6);
 
    Decay_amplitude_SVV result;
 
@@ -2719,14 +2716,14 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g5n5_SVS(
 
    result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,2)*c00tmp1*
       CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
-   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,2)*(c12tmp2 +
-      c22tmp4 - c2tmp3)*CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
-   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,2)*(c12tmp2 +
-      c22tmp4 - c2tmp3)*CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
-   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,2)*(c12tmp2 +
-      c22tmp4 - c2tmp3)*CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
-   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,2)*(c12tmp2 +
-      c22tmp4 - c2tmp3)*CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
+   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,-2)*(c12tmp2
+      + 2*c2tmp3)*CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
+   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,-2)*(c12tmp2
+      + 2*c2tmp3)*CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
+   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,-2)*(c12tmp2
+      + 2*c2tmp3)*CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
+   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,-2)*(c12tmp2
+      + 2*c2tmp3)*CpS1cS4cV5*CpS4cS6V2*CpS6V3V5);
 
    return result;
 }
@@ -2757,15 +2754,12 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g6n6_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLS6*mLS6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext3*mext3, mext1*mext1, mext2*mext2, mLS6*mLS6, mLS5*mLS5,
+      mLV4*mLV4, scale*scale);
 
-   const auto c0tmp1 = C_coeffs.at(0);
-   const auto c00tmp2 = C_coeffs.at(3);
-   const auto c1tmp3 = C_coeffs.at(1);
-   const auto c12tmp4 = C_coeffs.at(5);
-   const auto c2tmp5 = C_coeffs.at(2);
-   const auto c22tmp6 = C_coeffs.at(6);
+   const auto c00tmp1 = C_coeffs.at(3);
+   const auto c12tmp2 = C_coeffs.at(5);
+   const auto c2tmp3 = C_coeffs.at(2);
 
    Decay_amplitude_SVV result;
 
@@ -2773,20 +2767,16 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g6n6_VSS(
    result.m_vector_1 = mext2;
    result.m_vector_2 = mext3;
 
-   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,2)*c00tmp2*
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,2)*c00tmp1*
       CpcS6V2V4*CpS1cS5cV4*CpS5S6V3);
-   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,2)*(2*c0tmp1
-      + c12tmp4 + 2*c1tmp3 + c22tmp6 + 3*c2tmp5)*CpcS6V2V4*CpS1cS5cV4*CpS5S6V3)
-      ;
-   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,2)*(2*c0tmp1
-      + c12tmp4 + 2*c1tmp3 + c22tmp6 + 3*c2tmp5)*CpcS6V2V4*CpS1cS5cV4*CpS5S6V3)
-      ;
-   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,2)*(2*c0tmp1
-      + c12tmp4 + 2*c1tmp3 + c22tmp6 + 3*c2tmp5)*CpcS6V2V4*CpS1cS5cV4*CpS5S6V3)
-      ;
-   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,2)*(2*c0tmp1
-      + c12tmp4 + 2*c1tmp3 + c22tmp6 + 3*c2tmp5)*CpcS6V2V4*CpS1cS5cV4*CpS5S6V3)
-      ;
+   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,-2)*(c12tmp2
+      + 2*c2tmp3)*CpcS6V2V4*CpS1cS5cV4*CpS5S6V3);
+   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,-2)*(c12tmp2
+      + 2*c2tmp3)*CpcS6V2V4*CpS1cS5cV4*CpS5S6V3);
+   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,-2)*(c12tmp2
+      + 2*c2tmp3)*CpcS6V2V4*CpS1cS5cV4*CpS5S6V3);
+   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,-2)*(c12tmp2
+      + 2*c2tmp3)*CpcS6V2V4*CpS1cS5cV4*CpS5S6V3);
 
    return result;
 }
@@ -2887,8 +2877,8 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g8n8_VSV(
    lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLV6*mLV6, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLV6*mLV6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext3*mext3, mext2*mext2, mext1*mext1, mLS5*mLS5, mLV6*mLV6,
+      mLV4*mLV4, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto c0tmp2 = C_coeffs.at(0);
@@ -2905,22 +2895,18 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g8n8_VSV(
    result.m_vector_2 = mext3;
 
    result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*CpS1cS5cV4*
-      CpS5V3V6*CpV2V4cV6*(b0tmp1 - c00tmp3 + 2*c0tmp2*Sqr(mext1) + c1tmp4*Sqr(
-      mext1) + 3*c2tmp6*Sqr(mext1) + 2*c0tmp2*Sqr(mext2) + 3*c1tmp4*Sqr(mext2)
-      + c2tmp6*Sqr(mext2) - 2*c0tmp2*Sqr(mext3) - c1tmp4*Sqr(mext3) - c2tmp6*
-      Sqr(mext3) + c0tmp2*Sqr(mLV4)));
-   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,-1)*(2*c0tmp2
-       + c12tmp5 - 2*c1tmp4 + c22tmp7 + 3*c2tmp6)*CpS1cS5cV4*CpS5V3V6*CpV2V4cV6
-      );
-   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,-1)*(2*c0tmp2
-       + c12tmp5 - 2*c1tmp4 + c22tmp7 + 3*c2tmp6)*CpS1cS5cV4*CpS5V3V6*CpV2V4cV6
-      );
-   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,-1)*(2*c0tmp2
-       + c12tmp5 - 2*c1tmp4 + c22tmp7 + 3*c2tmp6)*CpS1cS5cV4*CpS5V3V6*CpV2V4cV6
-      );
-   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,-1)*(2*c0tmp2
-       + c12tmp5 - 2*c1tmp4 + c22tmp7 + 3*c2tmp6)*CpS1cS5cV4*CpS5V3V6*CpV2V4cV6
-      );
+      CpS5V3V6*CpV2V4cV6*(b0tmp1 - c00tmp3 - c0tmp2*Sqr(mext1) - 2*c1tmp4*Sqr(
+      mext1) - 3*c2tmp6*Sqr(mext1) + c0tmp2*Sqr(mext2) + 2*c1tmp4*Sqr(mext2) -
+      c2tmp6*Sqr(mext2) - c0tmp2*Sqr(mext3) + c2tmp6*Sqr(mext3) + c0tmp2*Sqr(
+      mLV4)));
+   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,-1)*(c12tmp5
+      - 4*c1tmp4 + c22tmp7 - c2tmp6)*CpS1cS5cV4*CpS5V3V6*CpV2V4cV6);
+   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,-1)*(c12tmp5
+      - 4*c1tmp4 + c22tmp7 - c2tmp6)*CpS1cS5cV4*CpS5V3V6*CpV2V4cV6);
+   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,-1)*(c12tmp5
+      - 4*c1tmp4 + c22tmp7 - c2tmp6)*CpS1cS5cV4*CpS5V3V6*CpV2V4cV6);
+   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,-1)*(c12tmp5
+      - 4*c1tmp4 + c22tmp7 - c2tmp6)*CpS1cS5cV4*CpS5V3V6*CpV2V4cV6);
 
    return result;
 }
@@ -2950,7 +2936,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g9n9_VVS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLV4*mLV4,
       mLV5*mLV5, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
@@ -2999,7 +2985,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g10n10_VVV(
    lib.B(B_coeffs, mext3*mext3, mLV5*mLV5, mLV6*mLV6, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLV6*mLV6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLV6*mLV6, mLV4*mLV4,
       mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
@@ -3008,7 +2994,6 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g10n10_VVV(
    const auto c1tmp4 = C_coeffs.at(1);
    const auto c12tmp5 = C_coeffs.at(5);
    const auto c2tmp6 = C_coeffs.at(2);
-   const auto c22tmp7 = C_coeffs.at(6);
 
    Decay_amplitude_SVV result;
 
@@ -3017,22 +3002,18 @@ Decay_amplitude_SVV calculate_diagram_SVV_t1g10n10_VVV(
    result.m_vector_2 = mext3;
 
    result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-0.5)*
-      CpS1cV4cV5*CpV2V4cV6*CpV3V5V6*(4*b0tmp1 + 20*c00tmp3 - 4*finite - 4*
-      c0tmp2*Sqr(mext1) + c1tmp4*Sqr(mext1) + 4*c2tmp6*Sqr(mext1) + 6*c0tmp2*
-      Sqr(mext2) + 5*c1tmp4*Sqr(mext2) + 2*c2tmp6*Sqr(mext2) + 4*c0tmp2*Sqr(
-      mext3) - c1tmp4*Sqr(mext3) - 2*c2tmp6*Sqr(mext3) + 4*c0tmp2*Sqr(mLV4)));
-   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,-1)*(5*c0tmp2
-       + c1tmp4 + 10*(c12tmp5 + c22tmp7 + c2tmp6))*CpS1cV4cV5*CpV2V4cV6*
-      CpV3V5V6);
-   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,-1)*(5*c0tmp2
-       + c1tmp4 + 10*(c12tmp5 + c22tmp7 + c2tmp6))*CpS1cV4cV5*CpV2V4cV6*
-      CpV3V5V6);
-   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,-1)*(5*c0tmp2
-       + c1tmp4 + 10*(c12tmp5 + c22tmp7 + c2tmp6))*CpS1cV4cV5*CpV2V4cV6*
-      CpV3V5V6);
-   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,-1)*(5*c0tmp2
-       + c1tmp4 + 10*(c12tmp5 + c22tmp7 + c2tmp6))*CpS1cV4cV5*CpV2V4cV6*
-      CpV3V5V6);
+      CpS1cV4cV5*CpV2V4cV6*CpV3V5V6*(4*b0tmp1 + 20*c00tmp3 - 4*finite - 5*
+      c0tmp2*Sqr(mext1) - c1tmp4*Sqr(mext1) + 3*c2tmp6*Sqr(mext1) + c0tmp2*Sqr(
+      mext2) - 5*c1tmp4*Sqr(mext2) - 3*c2tmp6*Sqr(mext2) + 5*c0tmp2*Sqr(mext3)
+      + c1tmp4*Sqr(mext3) - c2tmp6*Sqr(mext3) + 4*c0tmp2*Sqr(mLV4)));
+   result.form_factor_11 = oneOver16PiSqr*(std::complex<double>(0,-1)*(4*c0tmp2
+       - 10*c12tmp5 - c1tmp4 - c2tmp6)*CpS1cV4cV5*CpV2V4cV6*CpV3V5V6);
+   result.form_factor_21 = oneOver16PiSqr*(std::complex<double>(0,-1)*(4*c0tmp2
+       - 10*c12tmp5 - c1tmp4 - c2tmp6)*CpS1cV4cV5*CpV2V4cV6*CpV3V5V6);
+   result.form_factor_12 = oneOver16PiSqr*(std::complex<double>(0,-1)*(4*c0tmp2
+       - 10*c12tmp5 - c1tmp4 - c2tmp6)*CpS1cV4cV5*CpV2V4cV6*CpV3V5V6);
+   result.form_factor_22 = oneOver16PiSqr*(std::complex<double>(0,-1)*(4*c0tmp2
+       - 10*c12tmp5 - c1tmp4 - c2tmp6)*CpS1cV4cV5*CpV2V4cV6*CpV3V5V6);
 
    return result;
 }
@@ -3479,7 +3460,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t8g6n26_VFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -3496,9 +3477,11 @@ Decay_amplitude_SVV calculate_diagram_SVV_t8g6n26_VFF(
       Den(Sqr(mext3),Sqr(mIV4))*(a0tmp1*(CpcF6cF5V3PL*CpF5F6V4PL + CpcF6cF5V3PR
       *CpF5F6V4PR) - 2*b00tmp3*(CpcF6cF5V3PL*CpF5F6V4PL + CpcF6cF5V3PR*
       CpF5F6V4PR) - b0tmp2*CpcF6cF5V3PR*CpF5F6V4PL*mLF5*mLF6 - b0tmp2*
-      CpcF6cF5V3PL*CpF5F6V4PR*mLF5*mLF6 + b1tmp4*CpcF6cF5V3PL*CpF5F6V4PL*Sqr(
-      mext3) + b1tmp4*CpcF6cF5V3PR*CpF5F6V4PR*Sqr(mext3) + b0tmp2*CpcF6cF5V3PL*
-      CpF5F6V4PL*Sqr(mLF5) + b0tmp2*CpcF6cF5V3PR*CpF5F6V4PR*Sqr(mLF5)));
+      CpcF6cF5V3PL*CpF5F6V4PR*mLF5*mLF6 - b0tmp2*CpcF6cF5V3PL*CpF5F6V4PL*Sqr(
+      mext3) - b1tmp4*CpcF6cF5V3PL*CpF5F6V4PL*Sqr(mext3) - b0tmp2*CpcF6cF5V3PR*
+      CpF5F6V4PR*Sqr(mext3) - b1tmp4*CpcF6cF5V3PR*CpF5F6V4PR*Sqr(mext3) +
+      b0tmp2*CpcF6cF5V3PL*CpF5F6V4PL*Sqr(mLF5) + b0tmp2*CpcF6cF5V3PR*CpF5F6V4PR
+      *Sqr(mLF5)));
 
    return result;
 }
@@ -3529,7 +3512,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t8g7n27_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b00tmp1 = B_coeffs.at(2);
 
@@ -3570,7 +3553,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t8g8n28_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
    const auto b00tmp1 = B_coeffs.at(2);
 
@@ -3659,7 +3642,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t8g10n30_VVV(
    lib.A(A_coeffs, mLV6*mLV6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -3674,9 +3657,9 @@ Decay_amplitude_SVV calculate_diagram_SVV_t8g10n30_VVV(
 
    result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-
       0.16666666666666666)*CpS1V2cV4*CpV3cV5cV6*CpV4V5V6*(15*b0tmp2 + Den(Sqr(
-      mext3),Sqr(mIV4))*(6*a0tmp1 + 30*b00tmp3 + 6*b1tmp4*Sqr(mext3) + 2*finite
-      *Sqr(mext3) + 15*b0tmp2*Sqr(mIV4) + 6*b0tmp2*Sqr(mLV5) - 6*finite*Sqr(
-      mLV5) - 6*finite*Sqr(mLV6))));
+      mext3),Sqr(mIV4))*(6*a0tmp1 + 30*b00tmp3 - 6*b0tmp2*Sqr(mext3) - 6*b1tmp4
+      *Sqr(mext3) + 2*finite*Sqr(mext3) + 15*b0tmp2*Sqr(mIV4) + 6*b0tmp2*Sqr(
+      mLV5) - 6*finite*Sqr(mLV5) - 6*finite*Sqr(mLV6))));
 
    return result;
 }
@@ -3716,7 +3699,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t9g6n36_VFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -3733,9 +3716,11 @@ Decay_amplitude_SVV calculate_diagram_SVV_t9g6n36_VFF(
       Den(Sqr(mext2),Sqr(mIV4))*(a0tmp1*(CpcF6cF5V2PL*CpF5F6V4PL + CpcF6cF5V2PR
       *CpF5F6V4PR) - 2*b00tmp3*(CpcF6cF5V2PL*CpF5F6V4PL + CpcF6cF5V2PR*
       CpF5F6V4PR) - b0tmp2*CpcF6cF5V2PR*CpF5F6V4PL*mLF5*mLF6 - b0tmp2*
-      CpcF6cF5V2PL*CpF5F6V4PR*mLF5*mLF6 + b1tmp4*CpcF6cF5V2PL*CpF5F6V4PL*Sqr(
-      mext2) + b1tmp4*CpcF6cF5V2PR*CpF5F6V4PR*Sqr(mext2) + b0tmp2*CpcF6cF5V2PL*
-      CpF5F6V4PL*Sqr(mLF5) + b0tmp2*CpcF6cF5V2PR*CpF5F6V4PR*Sqr(mLF5)));
+      CpcF6cF5V2PL*CpF5F6V4PR*mLF5*mLF6 - b0tmp2*CpcF6cF5V2PL*CpF5F6V4PL*Sqr(
+      mext2) - b1tmp4*CpcF6cF5V2PL*CpF5F6V4PL*Sqr(mext2) - b0tmp2*CpcF6cF5V2PR*
+      CpF5F6V4PR*Sqr(mext2) - b1tmp4*CpcF6cF5V2PR*CpF5F6V4PR*Sqr(mext2) +
+      b0tmp2*CpcF6cF5V2PL*CpF5F6V4PL*Sqr(mLF5) + b0tmp2*CpcF6cF5V2PR*CpF5F6V4PR
+      *Sqr(mLF5)));
 
    return result;
 }
@@ -3766,7 +3751,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t9g7n37_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b00tmp1 = B_coeffs.at(2);
 
@@ -3807,7 +3792,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t9g8n38_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
    const auto b00tmp1 = B_coeffs.at(2);
 
@@ -3896,7 +3881,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t9g10n40_VVV(
    lib.A(A_coeffs, mLV6*mLV6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -3911,9 +3896,9 @@ Decay_amplitude_SVV calculate_diagram_SVV_t9g10n40_VVV(
 
    result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-
       0.16666666666666666)*CpS1V3cV4*CpV2cV5cV6*CpV4V5V6*(15*b0tmp2 + Den(Sqr(
-      mext2),Sqr(mIV4))*(6*a0tmp1 + 30*b00tmp3 + 6*b1tmp4*Sqr(mext2) + 2*finite
-      *Sqr(mext2) + 15*b0tmp2*Sqr(mIV4) + 6*b0tmp2*Sqr(mLV5) - 6*finite*Sqr(
-      mLV5) - 6*finite*Sqr(mLV6))));
+      mext2),Sqr(mIV4))*(6*a0tmp1 + 30*b00tmp3 - 6*b0tmp2*Sqr(mext2) - 6*b1tmp4
+      *Sqr(mext2) + 2*finite*Sqr(mext2) + 15*b0tmp2*Sqr(mIV4) + 6*b0tmp2*Sqr(
+      mLV5) - 6*finite*Sqr(mLV5) - 6*finite*Sqr(mLV6))));
 
    return result;
 }
@@ -3949,7 +3934,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g1n41_SFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -3962,10 +3947,11 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g1n41_SFF(
    result.m_vector_2 = mext3;
 
    result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*CpcS4V2V3*
-      Den(Sqr(mext1),Sqr(mIS4))*(b0tmp2*mLF5*(CpcF6cF5S1PR*CpF5F6S4PL*mLF5 +
-      CpcF6cF5S1PL*CpF5F6S4PR*mLF5 + CpcF6cF5S1PL*CpF5F6S4PL*mLF6 +
-      CpcF6cF5S1PR*CpF5F6S4PR*mLF6) + (CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*
-      CpF5F6S4PR)*(a0tmp1 + b1tmp3*Sqr(mext1))));
+      Den(Sqr(mext1),Sqr(mIS4))*((CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*
+      CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext1)) + b0tmp2*((CpcF6cF5S1PL*
+      CpF5F6S4PL + CpcF6cF5S1PR*CpF5F6S4PR)*mLF5*mLF6 - (CpcF6cF5S1PR*
+      CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mext1) + (CpcF6cF5S1PR*
+      CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mLF5))));
 
    return result;
 }
@@ -4150,10 +4136,10 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g5n45_SVV(
  * @param[in] mIV4 mass of internal field V[4]
  * @param[in] mLF5 mass of internal field F[5]
  * @param[in] mLF6 mass of internal field F[6]
- * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
-    ], PR]]
  * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
     ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
  * @param[in] CpcF6cF5S1PL coupling Cp[-F[6], -F[5], S[1]][PL]
  * @param[in] CpcF6cF5S1PR coupling Cp[-F[6], -F[5], S[1]][PR]
  * @param[in] CpV2V3cV4 coupling Cp[V[2], V[3], -V[4]][g[lt1, lt2] (-Mom[V[2]]
@@ -4165,15 +4151,15 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g5n45_SVV(
 Decay_amplitude_SVV calculate_diagram_SVV_t10g6n46_VFF(
    double mext1, double mext2, double mext3,
    double mIV4, double mLF5, double mLF6,
-   const std::complex<double>& CpF5F6V4PR, const std::complex<double>&
-      CpF5F6V4PL, const std::complex<double>& CpcF6cF5S1PL, const std::complex<
+   const std::complex<double>& CpF5F6V4PL, const std::complex<double>&
+      CpF5F6V4PR, const std::complex<double>& CpcF6cF5S1PL, const std::complex<
       double>& CpcF6cF5S1PR, const std::complex<double>& CpV2V3cV4,
    double scale)
 {
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -4184,9 +4170,9 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g6n46_VFF(
    result.m_vector_1 = mext2;
    result.m_vector_2 = mext3;
 
-   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-1)*CpV2V3cV4*
-      (b0tmp1*(CpcF6cF5S1PR*CpF5F6V4PL + CpcF6cF5S1PL*CpF5F6V4PR)*mLF5 + b1tmp2
-      *(CpcF6cF5S1PR*CpF5F6V4PL*mLF5 + CpcF6cF5S1PL*CpF5F6V4PR*mLF5 +
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1)*CpV2V3cV4*(
+      b0tmp1*(CpcF6cF5S1PL*CpF5F6V4PL + CpcF6cF5S1PR*CpF5F6V4PR)*mLF6 + b1tmp2*
+      (CpcF6cF5S1PR*CpF5F6V4PL*mLF5 + CpcF6cF5S1PL*CpF5F6V4PR*mLF5 +
       CpcF6cF5S1PL*CpF5F6V4PL*mLF6 + CpcF6cF5S1PR*CpF5F6V4PR*mLF6))*Den(Sqr(
       mext1),Sqr(mIV4))*(Sqr(mext2) - Sqr(mext3)));
 
@@ -4220,7 +4206,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g7n47_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -4231,8 +4217,8 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g7n47_VSS(
    result.m_vector_1 = mext2;
    result.m_vector_2 = mext3;
 
-   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(b0tmp1
-      + 2*b1tmp2)*CpS1cS5cS6*CpS5S6V4*CpV2V3cV4*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,0.5)*(b0tmp1 +
+      2*b1tmp2)*CpS1cS5cS6*CpS5S6V4*CpV2V3cV4*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
       mext2) - Sqr(mext3)));
 
    return result;
@@ -4265,9 +4251,10 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g8n48_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
-   const auto b1tmp1 = B_coeffs.at(1);
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
 
    Decay_amplitude_SVV result;
 
@@ -4275,9 +4262,9 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g8n48_VUU(
    result.m_vector_1 = mext2;
    result.m_vector_2 = mext3;
 
-   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,0.5)*b1tmp1*
-      CpS1cU6cU5*CpU5U6V4*CpV2V3cV4*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(mext2) - Sqr
-      (mext3)));
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(b0tmp1
+      + b1tmp2)*CpS1cU6cU5*CpU5U6V4*CpV2V3cV4*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
+      mext2) - Sqr(mext3)));
 
    return result;
 }
@@ -4357,7 +4344,7 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g10n50_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -4368,8 +4355,8 @@ Decay_amplitude_SVV calculate_diagram_SVV_t10g10n50_VVV(
    result.m_vector_1 = mext2;
    result.m_vector_2 = mext3;
 
-   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,1.5)*(b0tmp1 +
-      2*b1tmp2)*CpS1cV5cV6*CpV2V3cV4*CpV4V5V6*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
+   result.form_factor_g = oneOver16PiSqr*(std::complex<double>(0,-1.5)*(b0tmp1
+      + 2*b1tmp2)*CpS1cV5cV6*CpV2V3cV4*CpV4V5V6*Den(Sqr(mext1),Sqr(mIV4))*(Sqr(
       mext2) - Sqr(mext3)));
 
    return result;
@@ -4410,7 +4397,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g1n1_FFF(
    lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLF6*mLF6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLF6*mLF6, mLF4*mLF4,
       mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
@@ -4424,25 +4411,17 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g1n1_FFF(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-2)*(b0tmp1*
-      CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6V3PL + b0tmp1*CpcF4cF5S1PR*CpcF6F4S2PL*
-      CpF5F6V3PR + c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PR*CpF5F6V3PL*mLF4*mLF5 +
-      c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6V3PR*mLF4*mLF5 + c2tmp4*
-      CpcF4cF5S1PL*CpcF6F4S2PL*CpF5F6V3PL*mLF4*mLF6 + c2tmp4*CpcF4cF5S1PR*
-      CpcF6F4S2PR*CpF5F6V3PR*mLF4*mLF6 + c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*
-      CpF5F6V3PL*mLF5*mLF6 + c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6V3PR*mLF5*
-      mLF6 + c0tmp2*mLF4*(CpcF4cF5S1PL*(2*CpcF6F4S2PR*CpF5F6V3PL*mLF4 +
-      CpcF6F4S2PL*CpF5F6V3PR*mLF5 + CpcF6F4S2PL*CpF5F6V3PL*mLF6) + CpcF4cF5S1PR
-      *(2*CpcF6F4S2PL*CpF5F6V3PR*mLF4 + CpcF6F4S2PR*CpF5F6V3PL*mLF5 +
-      CpcF6F4S2PR*CpF5F6V3PR*mLF6)) + c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR*
-      CpF5F6V3PL*Sqr(mext1) + c2tmp4*CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6V3PR*Sqr(
-      mext1) + c2tmp4*CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6V3PL*Sqr(mLF4) + c2tmp4*
-      CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6V3PR*Sqr(mLF4) + c1tmp3*(CpcF4cF5S1PL*
-      CpcF6F4S2PL*mLF4*(CpF5F6V3PR*mLF5 + CpF5F6V3PL*mLF6) + CpcF4cF5S1PR*
-      CpcF6F4S2PR*mLF4*(CpF5F6V3PL*mLF5 + CpF5F6V3PR*mLF6) + CpcF4cF5S1PL*
-      CpcF6F4S2PR*(CpF5F6V3PR*mLF5*mLF6 + CpF5F6V3PL*(Sqr(mext2) + Sqr(mLF4)))
-      + CpcF4cF5S1PR*CpcF6F4S2PL*(CpF5F6V3PL*mLF5*mLF6 + CpF5F6V3PR*(Sqr(mext2)
-      + Sqr(mLF4))))));
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-2)*(-(c0tmp2*(
+      CpcF4cF5S1PR*CpcF6F4S2PL*CpF5F6V3PL + CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6V3PR
+      )*mLF5*mLF6) + (CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6V3PL + CpcF4cF5S1PR*
+      CpcF6F4S2PL*CpF5F6V3PR)*(b0tmp1 + c2tmp4*(Sqr(mext1) - Sqr(mext2))) +
+      c0tmp2*(CpcF4cF5S1PL*CpcF6F4S2PR*CpF5F6V3PL + CpcF4cF5S1PR*CpcF6F4S2PL*
+      CpF5F6V3PR)*(-Sqr(mext2) + Sqr(mLF4)) - c1tmp3*(CpcF4cF5S1PL*CpcF6F4S2PL*
+      mLF4*(CpF5F6V3PR*mLF5 + CpF5F6V3PL*mLF6) + CpcF4cF5S1PR*CpcF6F4S2PR*mLF4*
+      (CpF5F6V3PL*mLF5 + CpF5F6V3PR*mLF6) + CpcF4cF5S1PL*CpcF6F4S2PR*(
+      CpF5F6V3PR*mLF5*mLF6 + CpF5F6V3PL*(Sqr(mext2) + Sqr(mLF4))) +
+      CpcF4cF5S1PR*CpcF6F4S2PL*(CpF5F6V3PL*mLF5*mLF6 + CpF5F6V3PR*(Sqr(mext2) +
+      Sqr(mLF4))))));
 
    return result;
 }
@@ -4472,12 +4451,10 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g2n2_SSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLS4*mLS4,
       mLS5*mLS5, scale*scale);
 
-   const auto c0tmp1 = C_coeffs.at(0);
-   const auto c1tmp2 = C_coeffs.at(1);
-   const auto c2tmp3 = C_coeffs.at(2);
+   const auto c1tmp1 = C_coeffs.at(1);
 
    Decay_amplitude_SSV result;
 
@@ -4485,8 +4462,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g2n2_SSS(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-2)*(c0tmp1 +
-      c1tmp2 + c2tmp3)*CpS1cS4cS5*CpS2S4cS6*CpS5S6V3);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,2)*c1tmp1*
+      CpS1cS4cS5*CpS2S4cS6*CpS5S6V3);
 
    return result;
 }
@@ -4516,12 +4493,10 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g3n3_UUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLU4*mLU4, mLU6*mLU6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLU6*mLU6, mLU4*mLU4,
       mLU5*mLU5, scale*scale);
 
-   const auto c0tmp1 = C_coeffs.at(0);
-   const auto c1tmp2 = C_coeffs.at(1);
-   const auto c2tmp3 = C_coeffs.at(2);
+   const auto c1tmp1 = C_coeffs.at(1);
 
    Decay_amplitude_SSV result;
 
@@ -4529,8 +4504,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g3n3_UUU(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*(c0tmp1 +
-      c1tmp2 + c2tmp3)*CpS1cU4cU5*CpS2cU6U4*CpU5U6V3);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*c1tmp1*
+      CpS1cU4cU5*CpS2cU6U4*CpU5U6V3);
 
    return result;
 }
@@ -4560,8 +4535,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g4n4_SSV(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLV6*mLV6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext1*mext1, mext3*mext3, mext2*mext2, mLS4*mLS4, mLS5*mLS5,
+      mLV6*mLV6, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
    const auto c1tmp2 = C_coeffs.at(1);
@@ -4605,12 +4580,11 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g5n5_SVS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLS4*mLS4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLS4*mLS4,
       mLV5*mLV5, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
    const auto c1tmp2 = C_coeffs.at(1);
-   const auto c2tmp3 = C_coeffs.at(2);
 
    Decay_amplitude_SSV result;
 
@@ -4618,8 +4592,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g5n5_SVS(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*(c0tmp1 -
-      c1tmp2 - c2tmp3)*CpS1cS4cV5*CpS2S4cS6*CpS6V3V5);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*(2*c0tmp1 +
+      c1tmp2)*CpS1cS4cV5*CpS2S4cS6*CpS6V3V5);
 
    return result;
 }
@@ -4650,16 +4624,13 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g6n6_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLS6*mLS6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext3*mext3, mext1*mext1, mext2*mext2, mLS6*mLS6, mLS5*mLS5,
+      mLV4*mLV4, scale*scale);
 
-   const auto c0tmp1 = C_coeffs.at(0);
-   const auto c00tmp2 = C_coeffs.at(3);
-   const auto c1tmp3 = C_coeffs.at(1);
-   const auto c11tmp4 = C_coeffs.at(4);
-   const auto c12tmp5 = C_coeffs.at(5);
-   const auto c2tmp6 = C_coeffs.at(2);
-   const auto c22tmp7 = C_coeffs.at(6);
+   const auto c00tmp1 = C_coeffs.at(3);
+   const auto c12tmp2 = C_coeffs.at(5);
+   const auto c2tmp3 = C_coeffs.at(2);
+   const auto c22tmp4 = C_coeffs.at(6);
 
    Decay_amplitude_SSV result;
 
@@ -4668,13 +4639,9 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g6n6_VSS(
    result.m_vector = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-2)*CpS1cS5cV4*
-      CpS2cS6V4*CpS5S6V3*(4*c00tmp2 + c11tmp4*Sqr(mext1) + 4*c12tmp5*Sqr(mext1)
-      + 3*c1tmp3*Sqr(mext1) + 3*c22tmp7*Sqr(mext1) + 5*c2tmp6*Sqr(mext1) + 3*
-      c11tmp4*Sqr(mext2) + 4*c12tmp5*Sqr(mext2) + 5*c1tmp3*Sqr(mext2) + c22tmp7
-      *Sqr(mext2) + 3*c2tmp6*Sqr(mext2) - c11tmp4*Sqr(mext3) - 2*c12tmp5*Sqr(
-      mext3) - 3*c1tmp3*Sqr(mext3) - c22tmp7*Sqr(mext3) - 3*c2tmp6*Sqr(mext3) +
-      c1tmp3*Sqr(mLV4) + c2tmp6*Sqr(mLV4) + c0tmp1*(2*(Sqr(mext1) + Sqr(mext2)
-      - Sqr(mext3)) + Sqr(mLV4))));
+      CpS2cS6V4*CpS5S6V3*(4*c00tmp1 - 2*c12tmp2*Sqr(mext1) + c22tmp4*Sqr(mext1)
+      + 2*c12tmp2*Sqr(mext2) + 3*c22tmp4*Sqr(mext2) - c22tmp4*Sqr(mext3) +
+      c2tmp3*(-Sqr(mext1) + Sqr(mext2) + Sqr(mext3) - Sqr(mLV4))));
 
    return result;
 }
@@ -4765,12 +4732,11 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g8n8_VSV(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLV6*mLV6,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext3*mext3, mext2*mext2, mext1*mext1, mLS5*mLS5, mLV6*mLV6,
+      mLV4*mLV4, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
-   const auto c1tmp2 = C_coeffs.at(1);
-   const auto c2tmp3 = C_coeffs.at(2);
+   const auto c2tmp2 = C_coeffs.at(2);
 
    Decay_amplitude_SSV result;
 
@@ -4778,8 +4744,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g8n8_VSV(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*(2*c0tmp1 +
-      c1tmp2 + c2tmp3)*CpS1cS5cV4*CpS2V4cV6*CpS5V3V6);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*(c0tmp1 -
+      c2tmp2)*CpS1cS5cV4*CpS2V4cV6*CpS5V3V6);
 
    return result;
 }
@@ -4809,12 +4775,11 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g9n9_VVS(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLS6*mLS6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLS6*mLS6, mLV4*mLV4,
       mLV5*mLV5, scale*scale);
 
    const auto c0tmp1 = C_coeffs.at(0);
    const auto c1tmp2 = C_coeffs.at(1);
-   const auto c2tmp3 = C_coeffs.at(2);
 
    Decay_amplitude_SSV result;
 
@@ -4822,8 +4787,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g9n9_VVS(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*(2*c0tmp1 +
-      c1tmp2 + c2tmp3)*CpS1cV4cV5*CpS2cS6V4*CpS6V3V5);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*(c0tmp1 -
+      c1tmp2)*CpS1cV4cV5*CpS2cS6V4*CpS6V3V5);
 
    return result;
 }
@@ -4855,12 +4820,10 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g10n10_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLV4*mLV4, mLV6*mLV6,
+   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLV6*mLV6, mLV4*mLV4,
       mLV5*mLV5, scale*scale);
 
-   const auto c0tmp1 = C_coeffs.at(0);
-   const auto c1tmp2 = C_coeffs.at(1);
-   const auto c2tmp3 = C_coeffs.at(2);
+   const auto c1tmp1 = C_coeffs.at(1);
 
    Decay_amplitude_SSV result;
 
@@ -4868,8 +4831,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t1g10n10_VVV(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-6)*(c0tmp1 +
-      c1tmp2 + c2tmp3)*CpS1cV4cV5*CpS2V4cV6*CpV3V5V6);
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,6)*c1tmp1*
+      CpS1cV4cV5*CpS2V4cV6*CpV3V5V6);
 
    return result;
 }
@@ -5232,7 +5195,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t8g6n26_VFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -5249,9 +5212,11 @@ Decay_amplitude_SSV calculate_diagram_SSV_t8g6n26_VFF(
       (Sqr(mext3),Sqr(mIV4))*(a0tmp1*(CpcF6cF5V3PL*CpF5F6V4PL + CpcF6cF5V3PR*
       CpF5F6V4PR) - 2*b00tmp3*(CpcF6cF5V3PL*CpF5F6V4PL + CpcF6cF5V3PR*
       CpF5F6V4PR) - b0tmp2*CpcF6cF5V3PR*CpF5F6V4PL*mLF5*mLF6 - b0tmp2*
-      CpcF6cF5V3PL*CpF5F6V4PR*mLF5*mLF6 + b1tmp4*CpcF6cF5V3PL*CpF5F6V4PL*Sqr(
-      mext3) + b1tmp4*CpcF6cF5V3PR*CpF5F6V4PR*Sqr(mext3) + b0tmp2*CpcF6cF5V3PL*
-      CpF5F6V4PL*Sqr(mLF5) + b0tmp2*CpcF6cF5V3PR*CpF5F6V4PR*Sqr(mLF5)));
+      CpcF6cF5V3PL*CpF5F6V4PR*mLF5*mLF6 - b0tmp2*CpcF6cF5V3PL*CpF5F6V4PL*Sqr(
+      mext3) - b1tmp4*CpcF6cF5V3PL*CpF5F6V4PL*Sqr(mext3) - b0tmp2*CpcF6cF5V3PR*
+      CpF5F6V4PR*Sqr(mext3) - b1tmp4*CpcF6cF5V3PR*CpF5F6V4PR*Sqr(mext3) +
+      b0tmp2*CpcF6cF5V3PL*CpF5F6V4PL*Sqr(mLF5) + b0tmp2*CpcF6cF5V3PR*CpF5F6V4PR
+      *Sqr(mLF5)));
 
    return result;
 }
@@ -5282,7 +5247,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t8g7n27_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b00tmp1 = B_coeffs.at(2);
 
@@ -5371,7 +5336,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t8g10n30_VVV(
    lib.A(A_coeffs, mLV6*mLV6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext3*mext3, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext3*mext3, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -5386,9 +5351,9 @@ Decay_amplitude_SSV calculate_diagram_SSV_t8g10n30_VVV(
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-
       0.3333333333333333)*CpS1S2cV4*CpV3cV5cV6*CpV4V5V6*(15*b0tmp2 + Den(Sqr(
-      mext3),Sqr(mIV4))*(6*a0tmp1 + 30*b00tmp3 + 6*b1tmp4*Sqr(mext3) + 2*finite
-      *Sqr(mext3) + 15*b0tmp2*Sqr(mIV4) + 6*b0tmp2*Sqr(mLV5) - 6*finite*Sqr(
-      mLV5) - 6*finite*Sqr(mLV6))));
+      mext3),Sqr(mIV4))*(6*a0tmp1 + 30*b00tmp3 - 6*b0tmp2*Sqr(mext3) - 6*b1tmp4
+      *Sqr(mext3) + 2*finite*Sqr(mext3) + 15*b0tmp2*Sqr(mIV4) + 6*b0tmp2*Sqr(
+      mLV5) - 6*finite*Sqr(mLV5) - 6*finite*Sqr(mLV6))));
 
    return result;
 }
@@ -5424,7 +5389,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g1n31_SFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -5437,10 +5402,11 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g1n31_SFF(
    result.m_vector = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,2)*CpS1cS4V3*Den
-      (Sqr(mext2),Sqr(mIS4))*(b0tmp2*mLF5*(CpcF6cF5S2PR*CpF5F6S4PL*mLF5 +
-      CpcF6cF5S2PL*CpF5F6S4PR*mLF5 + CpcF6cF5S2PL*CpF5F6S4PL*mLF6 +
-      CpcF6cF5S2PR*CpF5F6S4PR*mLF6) + (CpcF6cF5S2PR*CpF5F6S4PL + CpcF6cF5S2PL*
-      CpF5F6S4PR)*(a0tmp1 + b1tmp3*Sqr(mext2))));
+      (Sqr(mext2),Sqr(mIS4))*((CpcF6cF5S2PR*CpF5F6S4PL + CpcF6cF5S2PL*
+      CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext2)) + b0tmp2*((CpcF6cF5S2PL*
+      CpF5F6S4PL + CpcF6cF5S2PR*CpF5F6S4PR)*mLF5*mLF6 - (CpcF6cF5S2PR*
+      CpF5F6S4PL + CpcF6cF5S2PL*CpF5F6S4PR)*Sqr(mext2) + (CpcF6cF5S2PR*
+      CpF5F6S4PL + CpcF6cF5S2PL*CpF5F6S4PR)*Sqr(mLF5))));
 
    return result;
 }
@@ -5625,10 +5591,10 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g5n35_SVV(
  * @param[in] mIV4 mass of internal field V[4]
  * @param[in] mLF5 mass of internal field F[5]
  * @param[in] mLF6 mass of internal field F[6]
- * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
-    ], PR]]
  * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
     ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
  * @param[in] CpcF6cF5S2PL coupling Cp[-F[6], -F[5], S[2]][PL]
  * @param[in] CpcF6cF5S2PR coupling Cp[-F[6], -F[5], S[2]][PR]
  * @param[in] CpS1V3cV4 coupling Cp[S[1], V[3], -V[4]][g[lt2, lt3]]
@@ -5638,15 +5604,15 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g5n35_SVV(
 Decay_amplitude_SSV calculate_diagram_SSV_t9g6n36_VFF(
    double mext1, double mext2, double mext3,
    double mIV4, double mLF5, double mLF6,
-   const std::complex<double>& CpF5F6V4PR, const std::complex<double>&
-      CpF5F6V4PL, const std::complex<double>& CpcF6cF5S2PL, const std::complex<
+   const std::complex<double>& CpF5F6V4PL, const std::complex<double>&
+      CpF5F6V4PR, const std::complex<double>& CpcF6cF5S2PL, const std::complex<
       double>& CpcF6cF5S2PR, const std::complex<double>& CpS1V3cV4,
    double scale)
 {
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -5657,8 +5623,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g6n36_VFF(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS1V3cV4*(
-      b0tmp1*(CpcF6cF5S2PR*CpF5F6V4PL + CpcF6cF5S2PL*CpF5F6V4PR)*mLF5 + b1tmp2*
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS1V3cV4*(
+      b0tmp1*(CpcF6cF5S2PL*CpF5F6V4PL + CpcF6cF5S2PR*CpF5F6V4PR)*mLF6 + b1tmp2*
       (CpcF6cF5S2PR*CpF5F6V4PL*mLF5 + CpcF6cF5S2PL*CpF5F6V4PR*mLF5 +
       CpcF6cF5S2PL*CpF5F6V4PL*mLF6 + CpcF6cF5S2PR*CpF5F6V4PR*mLF6))*Den(Sqr(
       mext2),Sqr(mIV4)));
@@ -5691,7 +5657,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g7n37_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -5702,8 +5668,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g7n37_VSS(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*(b0tmp1 + 2
-      *b1tmp2)*CpS1V3cV4*CpS2cS5cS6*CpS5S6V4*Den(Sqr(mext2),Sqr(mIV4)));
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(b0tmp1 +
+      2*b1tmp2)*CpS1V3cV4*CpS2cS5cS6*CpS5S6V4*Den(Sqr(mext2),Sqr(mIV4)));
 
    return result;
 }
@@ -5733,9 +5699,10 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g8n38_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
-   const auto b1tmp1 = B_coeffs.at(1);
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
 
    Decay_amplitude_SSV result;
 
@@ -5743,8 +5710,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g8n38_VUU(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*b1tmp1*
-      CpS1V3cV4*CpS2cU6cU5*CpU5U6V4*Den(Sqr(mext2),Sqr(mIV4)));
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*(b0tmp1 +
+      b1tmp2)*CpS1V3cV4*CpS2cU6cU5*CpU5U6V4*Den(Sqr(mext2),Sqr(mIV4)));
 
    return result;
 }
@@ -5819,7 +5786,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g10n40_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext2*mext2, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext2*mext2, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -5830,8 +5797,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t9g10n40_VVV(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1.5)*(b0tmp1 +
-      2*b1tmp2)*CpS1V3cV4*CpS2cV5cV6*CpV4V5V6*Den(Sqr(mext2),Sqr(mIV4)));
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1.5)*(b0tmp1 + 2
+      *b1tmp2)*CpS1V3cV4*CpS2cV5cV6*CpV4V5V6*Den(Sqr(mext2),Sqr(mIV4)));
 
    return result;
 }
@@ -5867,7 +5834,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g1n41_SFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -5880,10 +5847,11 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g1n41_SFF(
    result.m_vector = mext3;
 
    result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-2)*CpS2cS4V3*
-      Den(Sqr(mext1),Sqr(mIS4))*(b0tmp2*mLF5*(CpcF6cF5S1PR*CpF5F6S4PL*mLF5 +
-      CpcF6cF5S1PL*CpF5F6S4PR*mLF5 + CpcF6cF5S1PL*CpF5F6S4PL*mLF6 +
-      CpcF6cF5S1PR*CpF5F6S4PR*mLF6) + (CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*
-      CpF5F6S4PR)*(a0tmp1 + b1tmp3*Sqr(mext1))));
+      Den(Sqr(mext1),Sqr(mIS4))*((CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*
+      CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext1)) + b0tmp2*((CpcF6cF5S1PL*
+      CpF5F6S4PL + CpcF6cF5S1PR*CpF5F6S4PR)*mLF5*mLF6 - (CpcF6cF5S1PR*
+      CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mext1) + (CpcF6cF5S1PR*
+      CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mLF5))));
 
    return result;
 }
@@ -6068,10 +6036,10 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g5n45_SVV(
  * @param[in] mIV4 mass of internal field V[4]
  * @param[in] mLF5 mass of internal field F[5]
  * @param[in] mLF6 mass of internal field F[6]
- * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
-    ], PR]]
  * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
     ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
  * @param[in] CpcF6cF5S1PL coupling Cp[-F[6], -F[5], S[1]][PL]
  * @param[in] CpcF6cF5S1PR coupling Cp[-F[6], -F[5], S[1]][PR]
  * @param[in] CpS2V3cV4 coupling Cp[S[2], V[3], -V[4]][g[lt2, lt3]]
@@ -6081,15 +6049,15 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g5n45_SVV(
 Decay_amplitude_SSV calculate_diagram_SSV_t10g6n46_VFF(
    double mext1, double mext2, double mext3,
    double mIV4, double mLF5, double mLF6,
-   const std::complex<double>& CpF5F6V4PR, const std::complex<double>&
-      CpF5F6V4PL, const std::complex<double>& CpcF6cF5S1PL, const std::complex<
+   const std::complex<double>& CpF5F6V4PL, const std::complex<double>&
+      CpF5F6V4PR, const std::complex<double>& CpcF6cF5S1PL, const std::complex<
       double>& CpcF6cF5S1PR, const std::complex<double>& CpS2V3cV4,
    double scale)
 {
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -6100,8 +6068,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g6n46_VFF(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1)*CpS2V3cV4*(
-      b0tmp1*(CpcF6cF5S1PR*CpF5F6V4PL + CpcF6cF5S1PL*CpF5F6V4PR)*mLF5 + b1tmp2*
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1)*CpS2V3cV4*(
+      b0tmp1*(CpcF6cF5S1PL*CpF5F6V4PL + CpcF6cF5S1PR*CpF5F6V4PR)*mLF6 + b1tmp2*
       (CpcF6cF5S1PR*CpF5F6V4PL*mLF5 + CpcF6cF5S1PL*CpF5F6V4PR*mLF5 +
       CpcF6cF5S1PL*CpF5F6V4PL*mLF6 + CpcF6cF5S1PR*CpF5F6V4PR*mLF6))*Den(Sqr(
       mext1),Sqr(mIV4)));
@@ -6134,7 +6102,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g7n47_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -6145,8 +6113,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g7n47_VSS(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(b0tmp1 +
-      2*b1tmp2)*CpS1cS5cS6*CpS2V3cV4*CpS5S6V4*Den(Sqr(mext1),Sqr(mIV4)));
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*(b0tmp1 + 2
+      *b1tmp2)*CpS1cS5cS6*CpS2V3cV4*CpS5S6V4*Den(Sqr(mext1),Sqr(mIV4)));
 
    return result;
 }
@@ -6176,9 +6144,10 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g8n48_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
-   const auto b1tmp1 = B_coeffs.at(1);
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
 
    Decay_amplitude_SSV result;
 
@@ -6186,8 +6155,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g8n48_VUU(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,0.5)*b1tmp1*
-      CpS1cU6cU5*CpS2V3cV4*CpU5U6V4*Den(Sqr(mext1),Sqr(mIV4)));
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(b0tmp1 +
+      b1tmp2)*CpS1cU6cU5*CpS2V3cV4*CpU5U6V4*Den(Sqr(mext1),Sqr(mIV4)));
 
    return result;
 }
@@ -6262,7 +6231,7 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g10n50_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -6273,8 +6242,8 @@ Decay_amplitude_SSV calculate_diagram_SSV_t10g10n50_VVV(
    result.m_scalar = mext2;
    result.m_vector = mext3;
 
-   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,1.5)*(b0tmp1 + 2
-      *b1tmp2)*CpS1cV5cV6*CpS2V3cV4*CpV4V5V6*Den(Sqr(mext1),Sqr(mIV4)));
+   result.form_factor = oneOver16PiSqr*(std::complex<double>(0,-1.5)*(b0tmp1 +
+      2*b1tmp2)*CpS1cV5cV6*CpS2V3cV4*CpV4V5V6*Den(Sqr(mext1),Sqr(mIV4)));
 
    return result;
 }
@@ -6411,10 +6380,10 @@ Decay_amplitude_SFF calculate_diagram_SFF_t1g2n2_SSF(
  * @param[in] mLF4 mass of internal field F[4]
  * @param[in] mLF5 mass of internal field F[5]
  * @param[in] mLV6 mass of internal field V[6]
- * @param[in] CpF2F4cV6PR coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
-    lt3], PR]]
  * @param[in] CpF2F4cV6PL coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
     lt3], PL]]
+ * @param[in] CpF2F4cV6PR coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PR]]
  * @param[in] CpcF4cF5S1PL coupling Cp[-F[4], -F[5], S[1]][PL]
  * @param[in] CpcF4cF5S1PR coupling Cp[-F[4], -F[5], S[1]][PR]
  * @param[in] CpF5F3V6PL coupling Cp[F[5], F[3], V[6]][LorentzProduct[gamma[lt3
@@ -6427,8 +6396,8 @@ Decay_amplitude_SFF calculate_diagram_SFF_t1g2n2_SSF(
 Decay_amplitude_SFF calculate_diagram_SFF_t1g3n3_FFV(
    double mext1, double mext2, double mext3,
    double mLF4, double mLF5, double mLV6,
-   const std::complex<double>& CpF2F4cV6PR, const std::complex<double>&
-      CpF2F4cV6PL, const std::complex<double>& CpcF4cF5S1PL, const std::complex
+   const std::complex<double>& CpF2F4cV6PL, const std::complex<double>&
+      CpF2F4cV6PR, const std::complex<double>& CpcF4cF5S1PL, const std::complex
       <double>& CpcF4cF5S1PR, const std::complex<double>& CpF5F3V6PL, const std
       ::complex<double>& CpF5F3V6PR,
    double scale, double finite)
@@ -6462,14 +6431,14 @@ Decay_amplitude_SFF calculate_diagram_SFF_t1g3n3_FFV(
       CpF5F3V6PR*mext3*mLF5 + CpF2F4cV6PR*CpF5F3V6PL*(-finite + 2*c1tmp3*Sqr(
       mext1) + c2tmp4*Sqr(mext1) + c2tmp4*Sqr(mext2) - c2tmp4*Sqr(mext3) + 2*
       c0tmp2*Sqr(mLF4)))));
-   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,2)*(-2*
-      b0tmp1*CpcF4cF5S1PR*CpF2F4cV6PL*CpF5F3V6PR + CpcF4cF5S1PL*(c1tmp3*
-      CpF2F4cV6PL*CpF5F3V6PL*mext3*mLF4 - c1tmp3*CpF2F4cV6PR*CpF5F3V6PR*mext2*
-      mLF5 - c2tmp4*CpF2F4cV6PR*CpF5F3V6PR*mext2*mLF5 + c0tmp2*CpF2F4cV6PL*mLF4
-      *(CpF5F3V6PL*mext3 - 2*CpF5F3V6PR*mLF5)) + CpcF4cF5S1PR*(-((c0tmp2 +
-      c1tmp3 + c2tmp4)*CpF2F4cV6PR*CpF5F3V6PR*mext2*mLF4) + c1tmp3*CpF2F4cV6PL*
-      CpF5F3V6PL*mext3*mLF5 + CpF2F4cV6PL*CpF5F3V6PR*(finite - 2*c1tmp3*Sqr(
-      mext1) - c2tmp4*Sqr(mext1) - c2tmp4*Sqr(mext2) + c2tmp4*Sqr(mext3) - 2*
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-2)*(2*
+      b0tmp1*CpcF4cF5S1PR*CpF2F4cV6PL*CpF5F3V6PR + CpcF4cF5S1PL*(-(c1tmp3*
+      CpF2F4cV6PL*CpF5F3V6PL*mext3*mLF4) + c1tmp3*CpF2F4cV6PR*CpF5F3V6PR*mext2*
+      mLF5 + c2tmp4*CpF2F4cV6PR*CpF5F3V6PR*mext2*mLF5 + c0tmp2*CpF2F4cV6PL*mLF4
+      *(-(CpF5F3V6PL*mext3) + 2*CpF5F3V6PR*mLF5)) + CpcF4cF5S1PR*((c0tmp2 +
+      c1tmp3 + c2tmp4)*CpF2F4cV6PR*CpF5F3V6PR*mext2*mLF4 - c1tmp3*CpF2F4cV6PL*
+      CpF5F3V6PL*mext3*mLF5 + CpF2F4cV6PL*CpF5F3V6PR*(-finite + 2*c1tmp3*Sqr(
+      mext1) + c2tmp4*Sqr(mext1) + c2tmp4*Sqr(mext2) - c2tmp4*Sqr(mext3) + 2*
       c0tmp2*Sqr(mLF4)))));
 
    return result;
@@ -6550,10 +6519,10 @@ Decay_amplitude_SFF calculate_diagram_SFF_t1g4n4_SVF(
  * @param[in] mLV4 mass of internal field V[4]
  * @param[in] mLS5 mass of internal field S[5]
  * @param[in] mLF6 mass of internal field F[6]
- * @param[in] CpF2cF6V4PR coupling Cp[F[2], -F[6], V[4]][LorentzProduct[gamma[
-    lt3], PR]]
  * @param[in] CpF2cF6V4PL coupling Cp[F[2], -F[6], V[4]][LorentzProduct[gamma[
     lt3], PL]]
+ * @param[in] CpF2cF6V4PR coupling Cp[F[2], -F[6], V[4]][LorentzProduct[gamma[
+    lt3], PR]]
  * @param[in] CpF6F3S5PL coupling Cp[F[6], F[3], S[5]][PL]
  * @param[in] CpF6F3S5PR coupling Cp[F[6], F[3], S[5]][PR]
  * @param[in] CpS1cS5cV4 coupling Cp[S[1], -S[5], -V[4]][Mom[S[1]] - Mom[-S[5]]
@@ -6564,8 +6533,8 @@ Decay_amplitude_SFF calculate_diagram_SFF_t1g4n4_SVF(
 Decay_amplitude_SFF calculate_diagram_SFF_t1g5n5_VSF(
    double mext1, double mext2, double mext3,
    double mLV4, double mLS5, double mLF6,
-   const std::complex<double>& CpF2cF6V4PR, const std::complex<double>&
-      CpF2cF6V4PL, const std::complex<double>& CpF6F3S5PL, const std::complex<
+   const std::complex<double>& CpF2cF6V4PL, const std::complex<double>&
+      CpF2cF6V4PR, const std::complex<double>& CpF6F3S5PL, const std::complex<
       double>& CpF6F3S5PR, const std::complex<double>& CpS1cS5cV4,
    double scale)
 {
@@ -6575,8 +6544,8 @@ Decay_amplitude_SFF calculate_diagram_SFF_t1g5n5_VSF(
    lib.B(B_coeffs, mext3*mext3, mLF6*mLF6, mLS5*mLS5, scale*scale);
 
    looplibrary::Ccoeff_t C_coeffs;
-   lib.C(C_coeffs, mext2*mext2, mext1*mext1, mext3*mext3, mLF6*mLF6, mLV4*mLV4,
-      mLS5*mLS5, scale*scale);
+   lib.C(C_coeffs, mext3*mext3, mext1*mext1, mext2*mext2, mLF6*mLF6, mLS5*mLS5,
+      mLV4*mLV4, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto c0tmp2 = C_coeffs.at(0);
@@ -6590,21 +6559,21 @@ Decay_amplitude_SFF calculate_diagram_SFF_t1g5n5_VSF(
    result.m_fermion_2 = mext3;
 
    result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-1)*
-      CpS1cS5cV4*(b0tmp1*CpF2cF6V4PR*CpF6F3S5PL - c2tmp4*CpF2cF6V4PL*CpF6F3S5PR
-      *mext2*mext3 - c2tmp4*CpF2cF6V4PR*CpF6F3S5PR*mext3*mLF6 + c2tmp4*
-      CpF2cF6V4PR*CpF6F3S5PL*Sqr(mext1) - c2tmp4*CpF2cF6V4PR*CpF6F3S5PL*Sqr(
-      mext2) - c1tmp3*(CpF2cF6V4PL*mext2*(2*CpF6F3S5PR*mext3 + CpF6F3S5PL*mLF6)
+      CpS1cS5cV4*(b0tmp1*CpF2cF6V4PR*CpF6F3S5PL - c1tmp3*CpF2cF6V4PL*CpF6F3S5PR
+      *mext2*mext3 - c1tmp3*CpF2cF6V4PR*CpF6F3S5PR*mext3*mLF6 + c1tmp3*
+      CpF2cF6V4PR*CpF6F3S5PL*Sqr(mext1) - c1tmp3*CpF2cF6V4PR*CpF6F3S5PL*Sqr(
+      mext2) - c2tmp4*(CpF2cF6V4PL*mext2*(2*CpF6F3S5PR*mext3 + CpF6F3S5PL*mLF6)
       + CpF2cF6V4PR*CpF6F3S5PL*(2*Sqr(mext1) + Sqr(mext2) - 2*Sqr(mext3))) +
-      c2tmp4*CpF2cF6V4PR*CpF6F3S5PL*Sqr(mext3) + c0tmp2*(CpF2cF6V4PL*CpF6F3S5PL
+      c1tmp3*CpF2cF6V4PR*CpF6F3S5PL*Sqr(mext3) + c0tmp2*(CpF2cF6V4PL*CpF6F3S5PL
       *mext2*mLF6 - 2*CpF2cF6V4PR*CpF6F3S5PR*mext3*mLF6 + CpF2cF6V4PR*
       CpF6F3S5PL*(-Sqr(mext2) + Sqr(mLV4)))));
    result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
-      CpS1cS5cV4*(-(b0tmp1*CpF2cF6V4PL*CpF6F3S5PR) + 2*c1tmp3*CpF2cF6V4PR*
-      CpF6F3S5PL*mext2*mext3 + c1tmp3*CpF2cF6V4PR*CpF6F3S5PR*mext2*mLF6 + 2*
-      c0tmp2*CpF2cF6V4PL*CpF6F3S5PL*mext3*mLF6 + c2tmp4*CpF6F3S5PL*mext3*(
-      CpF2cF6V4PR*mext2 + CpF2cF6V4PL*mLF6) + 2*c1tmp3*CpF2cF6V4PL*CpF6F3S5PR*
-      Sqr(mext1) + c1tmp3*CpF2cF6V4PL*CpF6F3S5PR*Sqr(mext2) - 2*c1tmp3*
-      CpF2cF6V4PL*CpF6F3S5PR*Sqr(mext3) - c2tmp4*CpF2cF6V4PL*CpF6F3S5PR*(Sqr(
+      CpS1cS5cV4*(-(b0tmp1*CpF2cF6V4PL*CpF6F3S5PR) + 2*c2tmp4*CpF2cF6V4PR*
+      CpF6F3S5PL*mext2*mext3 + c2tmp4*CpF2cF6V4PR*CpF6F3S5PR*mext2*mLF6 + 2*
+      c0tmp2*CpF2cF6V4PL*CpF6F3S5PL*mext3*mLF6 + c1tmp3*CpF6F3S5PL*mext3*(
+      CpF2cF6V4PR*mext2 + CpF2cF6V4PL*mLF6) + 2*c2tmp4*CpF2cF6V4PL*CpF6F3S5PR*
+      Sqr(mext1) + c2tmp4*CpF2cF6V4PL*CpF6F3S5PR*Sqr(mext2) - 2*c2tmp4*
+      CpF2cF6V4PL*CpF6F3S5PR*Sqr(mext3) - c1tmp3*CpF2cF6V4PL*CpF6F3S5PR*(Sqr(
       mext1) - Sqr(mext2) + Sqr(mext3)) - c0tmp2*CpF6F3S5PR*(CpF2cF6V4PR*mext2*
       mLF6 + CpF2cF6V4PL*(-Sqr(mext2) + Sqr(mLV4)))));
 
@@ -7007,7 +6976,7 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g1n13_SFF(
    lib.A(A_coeffs, mLF6*mLF6, scale*scale);
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto a0tmp1 = A_coeffs.at(0);
    const auto b0tmp2 = B_coeffs.at(0);
@@ -7020,15 +6989,17 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g1n13_SFF(
    result.m_fermion_2 = mext3;
 
    result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-1)*
-      CpF2F3cS4PL*Den(Sqr(mext1),Sqr(mIS4))*(b0tmp2*mLF5*(CpcF6cF5S1PR*
-      CpF5F6S4PL*mLF5 + CpcF6cF5S1PL*CpF5F6S4PR*mLF5 + CpcF6cF5S1PL*CpF5F6S4PL*
-      mLF6 + CpcF6cF5S1PR*CpF5F6S4PR*mLF6) + (CpcF6cF5S1PR*CpF5F6S4PL +
-      CpcF6cF5S1PL*CpF5F6S4PR)*(a0tmp1 + b1tmp3*Sqr(mext1))));
+      CpF2F3cS4PL*Den(Sqr(mext1),Sqr(mIS4))*((CpcF6cF5S1PR*CpF5F6S4PL +
+      CpcF6cF5S1PL*CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext1)) + b0tmp2*((
+      CpcF6cF5S1PL*CpF5F6S4PL + CpcF6cF5S1PR*CpF5F6S4PR)*mLF5*mLF6 - (
+      CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mext1) + (
+      CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mLF5))));
    result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-1)*
-      CpF2F3cS4PR*Den(Sqr(mext1),Sqr(mIS4))*(b0tmp2*mLF5*(CpcF6cF5S1PR*
-      CpF5F6S4PL*mLF5 + CpcF6cF5S1PL*CpF5F6S4PR*mLF5 + CpcF6cF5S1PL*CpF5F6S4PL*
-      mLF6 + CpcF6cF5S1PR*CpF5F6S4PR*mLF6) + (CpcF6cF5S1PR*CpF5F6S4PL +
-      CpcF6cF5S1PL*CpF5F6S4PR)*(a0tmp1 + b1tmp3*Sqr(mext1))));
+      CpF2F3cS4PR*Den(Sqr(mext1),Sqr(mIS4))*((CpcF6cF5S1PR*CpF5F6S4PL +
+      CpcF6cF5S1PL*CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext1)) + b0tmp2*((
+      CpcF6cF5S1PL*CpF5F6S4PL + CpcF6cF5S1PR*CpF5F6S4PR)*mLF5*mLF6 - (
+      CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mext1) + (
+      CpcF6cF5S1PR*CpF5F6S4PL + CpcF6cF5S1PL*CpF5F6S4PR)*Sqr(mLF5))));
 
    return result;
 }
@@ -7236,10 +7207,10 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g5n17_SVV(
     lt3], PL]]
  * @param[in] CpF2F3cV4PR coupling Cp[F[2], F[3], -V[4]][LorentzProduct[gamma[
     lt3], PR]]
- * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
-    ], PR]]
  * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
     ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
  * @param[in] CpcF6cF5S1PL coupling Cp[-F[6], -F[5], S[1]][PL]
  * @param[in] CpcF6cF5S1PR coupling Cp[-F[6], -F[5], S[1]][PR]
  *
@@ -7249,15 +7220,15 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g6n18_VFF(
    double mext1, double mext2, double mext3,
    double mIV4, double mLF5, double mLF6,
    const std::complex<double>& CpF2F3cV4PL, const std::complex<double>&
-      CpF2F3cV4PR, const std::complex<double>& CpF5F6V4PR, const std::complex<
-      double>& CpF5F6V4PL, const std::complex<double>& CpcF6cF5S1PL, const std
+      CpF2F3cV4PR, const std::complex<double>& CpF5F6V4PL, const std::complex<
+      double>& CpF5F6V4PR, const std::complex<double>& CpcF6cF5S1PL, const std
       ::complex<double>& CpcF6cF5S1PR,
    double scale)
 {
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLF6*mLF6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLF6*mLF6, mLF5*mLF5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -7268,14 +7239,14 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g6n18_VFF(
    result.m_fermion_1 = mext2;
    result.m_fermion_2 = mext3;
 
-   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*(
-      CpF2F3cV4PL*mext2 - CpF2F3cV4PR*mext3)*(b0tmp1*(CpcF6cF5S1PR*CpF5F6V4PL +
-      CpcF6cF5S1PL*CpF5F6V4PR)*mLF5 + b1tmp2*(CpcF6cF5S1PR*CpF5F6V4PL*mLF5 +
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-1)*(
+      CpF2F3cV4PL*mext2 - CpF2F3cV4PR*mext3)*(b0tmp1*(CpcF6cF5S1PL*CpF5F6V4PL +
+      CpcF6cF5S1PR*CpF5F6V4PR)*mLF6 + b1tmp2*(CpcF6cF5S1PR*CpF5F6V4PL*mLF5 +
       CpcF6cF5S1PL*CpF5F6V4PR*mLF5 + CpcF6cF5S1PL*CpF5F6V4PL*mLF6 +
       CpcF6cF5S1PR*CpF5F6V4PR*mLF6))*Den(Sqr(mext1),Sqr(mIV4)));
-   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*(
-      CpF2F3cV4PR*mext2 - CpF2F3cV4PL*mext3)*(b0tmp1*(CpcF6cF5S1PR*CpF5F6V4PL +
-      CpcF6cF5S1PL*CpF5F6V4PR)*mLF5 + b1tmp2*(CpcF6cF5S1PR*CpF5F6V4PL*mLF5 +
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-1)*(
+      CpF2F3cV4PR*mext2 - CpF2F3cV4PL*mext3)*(b0tmp1*(CpcF6cF5S1PL*CpF5F6V4PL +
+      CpcF6cF5S1PR*CpF5F6V4PR)*mLF6 + b1tmp2*(CpcF6cF5S1PR*CpF5F6V4PL*mLF5 +
       CpcF6cF5S1PL*CpF5F6V4PR*mLF5 + CpcF6cF5S1PL*CpF5F6V4PL*mLF6 +
       CpcF6cF5S1PR*CpF5F6V4PR*mLF6))*Den(Sqr(mext1),Sqr(mIV4)));
 
@@ -7311,7 +7282,7 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g7n19_VSS(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLS5*mLS5, mLS6*mLS6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLS6*mLS6, mLS5*mLS5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -7322,12 +7293,12 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g7n19_VSS(
    result.m_fermion_1 = mext2;
    result.m_fermion_2 = mext3;
 
-   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,0.5)*(
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(
       b0tmp1 + 2*b1tmp2)*CpS1cS5cS6*CpS5S6V4*(CpF2F3cV4PL*mext2 - CpF2F3cV4PR*
       mext3)*Den(Sqr(mext1),Sqr(mIV4)));
    result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,0.5)*(
-      b0tmp1 + 2*b1tmp2)*CpS1cS5cS6*CpS5S6V4*(CpF2F3cV4PR*mext2 - CpF2F3cV4PL*
-      mext3)*Den(Sqr(mext1),Sqr(mIV4)));
+      b0tmp1 + 2*b1tmp2)*CpS1cS5cS6*CpS5S6V4*(-(CpF2F3cV4PR*mext2) +
+      CpF2F3cV4PL*mext3)*Den(Sqr(mext1),Sqr(mIV4)));
 
    return result;
 }
@@ -7361,9 +7332,10 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g8n20_VUU(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLU5*mLU5, mLU6*mLU6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLU6*mLU6, mLU5*mLU5, scale*scale);
 
-   const auto b1tmp1 = B_coeffs.at(1);
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
 
    Decay_amplitude_SFF result;
 
@@ -7371,12 +7343,12 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g8n20_VUU(
    result.m_fermion_1 = mext2;
    result.m_fermion_2 = mext3;
 
-   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-0.5)*
-      b1tmp1*CpS1cU6cU5*CpU5U6V4*(CpF2F3cV4PL*mext2 - CpF2F3cV4PR*mext3)*Den(
-      Sqr(mext1),Sqr(mIV4)));
-   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,0.5)*
-      b1tmp1*CpS1cU6cU5*CpU5U6V4*(-(CpF2F3cV4PR*mext2) + CpF2F3cV4PL*mext3)*Den
-      (Sqr(mext1),Sqr(mIV4)));
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,0.5)*(
+      b0tmp1 + b1tmp2)*CpS1cU6cU5*CpU5U6V4*(CpF2F3cV4PL*mext2 - CpF2F3cV4PR*
+      mext3)*Den(Sqr(mext1),Sqr(mIV4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,0.5)*(
+      b0tmp1 + b1tmp2)*CpS1cU6cU5*CpU5U6V4*(CpF2F3cV4PR*mext2 - CpF2F3cV4PL*
+      mext3)*Den(Sqr(mext1),Sqr(mIV4)));
 
    return result;
 }
@@ -7463,7 +7435,7 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g10n22_VVV(
    auto& lib = Loop_library::get();
 
    looplibrary::Bcoeff_t B_coeffs;
-   lib.B(B_coeffs, mext1*mext1, mLV5*mLV5, mLV6*mLV6, scale*scale);
+   lib.B(B_coeffs, mext1*mext1, mLV6*mLV6, mLV5*mLV5, scale*scale);
 
    const auto b0tmp1 = B_coeffs.at(0);
    const auto b1tmp2 = B_coeffs.at(1);
@@ -7474,12 +7446,2266 @@ Decay_amplitude_SFF calculate_diagram_SFF_t5g10n22_VVV(
    result.m_fermion_1 = mext2;
    result.m_fermion_2 = mext3;
 
-   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-1.5)*(
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1.5)*(
       b0tmp1 + 2*b1tmp2)*CpS1cV5cV6*CpV4V5V6*(CpF2F3cV4PL*mext2 - CpF2F3cV4PR*
       mext3)*Den(Sqr(mext1),Sqr(mIV4)));
    result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1.5)*(
-      b0tmp1 + 2*b1tmp2)*CpS1cV5cV6*CpV4V5V6*(-(CpF2F3cV4PR*mext2) +
-      CpF2F3cV4PL*mext3)*Den(Sqr(mext1),Sqr(mIV4)));
+      b0tmp1 + 2*b1tmp2)*CpS1cV5cV6*CpV4V5V6*(CpF2F3cV4PR*mext2 - CpF2F3cV4PL*
+      mext3)*Den(Sqr(mext1),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G1N1 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mLS4 mass of internal field S[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpF2cF6S4PL coupling Cp[F[2], -F[6], S[4]][PL]
+ * @param[in] CpF2cF6S4PR coupling Cp[F[2], -F[6], S[4]][PR]
+ * @param[in] CpcF5F1cS4PL coupling Cp[-F[5], F[1], -S[4]][PL]
+ * @param[in] CpcF5F1cS4PR coupling Cp[-F[5], F[1], -S[4]][PR]
+ * @param[in] CpF6F5S3PL coupling Cp[F[6], F[5], S[3]][PL]
+ * @param[in] CpF6F5S3PR coupling Cp[F[6], F[5], S[3]][PR]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t1g1n1_SFF(
+   double mext1, double mext2, double mext3,
+   double mLS4, double mLF5, double mLF6,
+   const std::complex<double>& CpF2cF6S4PL, const std::complex<double>&
+      CpF2cF6S4PR, const std::complex<double>& CpcF5F1cS4PL, const std::complex
+      <double>& CpcF5F1cS4PR, const std::complex<double>& CpF6F5S3PL, const std
+      ::complex<double>& CpF6F5S3PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext3*mext3, mext1*mext1, mext2*mext2, mLF6*mLF6, mLF5*mLF5,
+      mLS4*mLS4, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto c0tmp2 = C_coeffs.at(0);
+   const auto c1tmp3 = C_coeffs.at(1);
+   const auto c2tmp4 = C_coeffs.at(2);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*(-(
+      b0tmp1*CpcF5F1cS4PL*CpF2cF6S4PL*CpF6F5S3PR) + c2tmp4*CpcF5F1cS4PR*
+      CpF2cF6S4PR*CpF6F5S3PL*mext1*mext2 + c2tmp4*CpcF5F1cS4PL*CpF2cF6S4PR*
+      CpF6F5S3PL*mext2*mLF5 + c2tmp4*CpcF5F1cS4PL*CpF2cF6S4PR*CpF6F5S3PR*mext2*
+      mLF6 + c2tmp4*CpcF5F1cS4PL*CpF2cF6S4PL*CpF6F5S3PR*Sqr(mext2) + c1tmp3*(-(
+      CpcF5F1cS4PR*CpF2cF6S4PL*mext1*(CpF6F5S3PR*mLF5 + CpF6F5S3PL*mLF6)) +
+      CpcF5F1cS4PL*CpF2cF6S4PR*mext2*(CpF6F5S3PL*mLF5 + CpF6F5S3PR*mLF6) +
+      CpcF5F1cS4PL*CpF2cF6S4PL*CpF6F5S3PR*(-Sqr(mext1) + Sqr(mext2))) - c0tmp2*
+      (CpcF5F1cS4PR*CpF2cF6S4PL*CpF6F5S3PL*mext1*mLF6 + CpcF5F1cS4PL*
+      CpF2cF6S4PL*CpF6F5S3PL*mLF5*mLF6 - CpcF5F1cS4PL*CpF6F5S3PR*(CpF2cF6S4PR*
+      mext2*mLF6 + CpF2cF6S4PL*(Sqr(mext2) - Sqr(mLS4))))));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*(-(
+      b0tmp1*CpcF5F1cS4PR*CpF2cF6S4PR*CpF6F5S3PL) + c2tmp4*CpcF5F1cS4PL*
+      CpF2cF6S4PL*CpF6F5S3PR*mext1*mext2 + c2tmp4*CpcF5F1cS4PR*CpF2cF6S4PL*
+      CpF6F5S3PR*mext2*mLF5 + c0tmp2*CpcF5F1cS4PR*CpF2cF6S4PL*CpF6F5S3PL*mext2*
+      mLF6 + c2tmp4*CpcF5F1cS4PR*CpF2cF6S4PL*CpF6F5S3PL*mext2*mLF6 - c1tmp3*
+      CpcF5F1cS4PL*CpF2cF6S4PR*mext1*(CpF6F5S3PL*mLF5 + CpF6F5S3PR*mLF6) +
+      c2tmp4*CpcF5F1cS4PR*CpF2cF6S4PR*CpF6F5S3PL*Sqr(mext2) + c1tmp3*
+      CpcF5F1cS4PR*(CpF2cF6S4PL*mext2*(CpF6F5S3PR*mLF5 + CpF6F5S3PL*mLF6) +
+      CpF2cF6S4PR*CpF6F5S3PL*(-Sqr(mext1) + Sqr(mext2))) - c0tmp2*CpF2cF6S4PR*(
+      CpcF5F1cS4PL*CpF6F5S3PR*mext1*mLF6 + CpcF5F1cS4PR*CpF6F5S3PR*mLF5*mLF6 +
+      CpcF5F1cS4PR*CpF6F5S3PL*(-Sqr(mext2) + Sqr(mLS4)))));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G2N2 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mLF4 mass of internal field F[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2F4cS6PL coupling Cp[F[2], F[4], -S[6]][PL]
+ * @param[in] CpF2F4cS6PR coupling Cp[F[2], F[4], -S[6]][PR]
+ * @param[in] CpcF4F1cS5PL coupling Cp[-F[4], F[1], -S[5]][PL]
+ * @param[in] CpcF4F1cS5PR coupling Cp[-F[4], F[1], -S[5]][PR]
+ * @param[in] CpS3S5S6 coupling Cp[S[3], S[5], S[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t1g2n2_FSS(
+   double mext1, double mext2, double mext3,
+   double mLF4, double mLS5, double mLS6,
+   const std::complex<double>& CpF2F4cS6PL, const std::complex<double>&
+      CpF2F4cS6PR, const std::complex<double>& CpcF4F1cS5PL, const std::complex
+      <double>& CpcF4F1cS5PR, const std::complex<double>& CpS3S5S6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLS6*mLS6,
+      mLS5*mLS5, scale*scale);
+
+   const auto c0tmp1 = C_coeffs.at(0);
+   const auto c1tmp2 = C_coeffs.at(1);
+   const auto c2tmp3 = C_coeffs.at(2);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*CpS3S5S6
+      *(c2tmp3*CpcF4F1cS5PR*CpF2F4cS6PL*mext1 + c1tmp2*CpcF4F1cS5PL*CpF2F4cS6PR
+      *mext2 - c0tmp1*CpcF4F1cS5PL*CpF2F4cS6PL*mLF4));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpS3S5S6*(c2tmp3*CpcF4F1cS5PL*CpF2F4cS6PR*mext1 + c1tmp2*CpcF4F1cS5PR*
+      CpF2F4cS6PL*mext2 - c0tmp1*CpcF4F1cS5PR*CpF2F4cS6PR*mLF4));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G3N3 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mLV4 mass of internal field V[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpF2cF6V4PL coupling Cp[F[2], -F[6], V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2cF6V4PR coupling Cp[F[2], -F[6], V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcF5F1cV4PL coupling Cp[-F[5], F[1], -V[4]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF5F1cV4PR coupling Cp[-F[5], F[1], -V[4]][LorentzProduct[gamma
+    [lt3], PR]]
+ * @param[in] CpF6F5S3PL coupling Cp[F[6], F[5], S[3]][PL]
+ * @param[in] CpF6F5S3PR coupling Cp[F[6], F[5], S[3]][PR]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t1g3n3_VFF(
+   double mext1, double mext2, double mext3,
+   double mLV4, double mLF5, double mLF6,
+   const std::complex<double>& CpF2cF6V4PL, const std::complex<double>&
+      CpF2cF6V4PR, const std::complex<double>& CpcF5F1cV4PL, const std::complex
+      <double>& CpcF5F1cV4PR, const std::complex<double>& CpF6F5S3PL, const std
+      ::complex<double>& CpF6F5S3PR,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext3*mext3, mext1*mext1, mext2*mext2, mLF6*mLF6, mLF5*mLF5,
+      mLV4*mLV4, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto c0tmp2 = C_coeffs.at(0);
+   const auto c1tmp3 = C_coeffs.at(1);
+   const auto c2tmp4 = C_coeffs.at(2);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,2)*(2*
+      b0tmp1*CpcF5F1cV4PL*CpF2cF6V4PR*CpF6F5S3PL - CpcF5F1cV4PR*CpF2cF6V4PR*
+      mext1*(c1tmp3*CpF6F5S3PL*mLF5 + c0tmp2*CpF6F5S3PR*mLF6 + c1tmp3*
+      CpF6F5S3PR*mLF6) + CpcF5F1cV4PL*(2*c0tmp2*CpF2cF6V4PR*CpF6F5S3PR*mLF5*
+      mLF6 + CpF2cF6V4PL*mext2*(c1tmp3*CpF6F5S3PR*mLF5 + c2tmp4*CpF6F5S3PR*mLF5
+       + c0tmp2*CpF6F5S3PL*mLF6 + c1tmp3*CpF6F5S3PL*mLF6 + c2tmp4*CpF6F5S3PL*
+      mLF6) - CpF2cF6V4PR*CpF6F5S3PL*(finite - 2*c1tmp3*Sqr(mext1) + c2tmp4*Sqr
+      (mext1) + 2*c0tmp2*Sqr(mext2) + 2*c1tmp3*Sqr(mext2) + 3*c2tmp4*Sqr(mext2)
+      - c2tmp4*Sqr(mext3) - 2*c0tmp2*Sqr(mLV4)))));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,2)*(2*
+      b0tmp1*CpcF5F1cV4PR*CpF2cF6V4PL*CpF6F5S3PR - CpcF5F1cV4PL*CpF2cF6V4PL*
+      mext1*(c1tmp3*CpF6F5S3PR*mLF5 + c0tmp2*CpF6F5S3PL*mLF6 + c1tmp3*
+      CpF6F5S3PL*mLF6) + CpcF5F1cV4PR*(2*c0tmp2*CpF2cF6V4PL*CpF6F5S3PL*mLF5*
+      mLF6 + CpF2cF6V4PR*mext2*(c1tmp3*CpF6F5S3PL*mLF5 + c2tmp4*CpF6F5S3PL*mLF5
+       + c0tmp2*CpF6F5S3PR*mLF6 + c1tmp3*CpF6F5S3PR*mLF6 + c2tmp4*CpF6F5S3PR*
+      mLF6) - CpF2cF6V4PL*CpF6F5S3PR*(finite - 2*c1tmp3*Sqr(mext1) + c2tmp4*Sqr
+      (mext1) + 2*c0tmp2*Sqr(mext2) + 2*c1tmp3*Sqr(mext2) + 3*c2tmp4*Sqr(mext2)
+      - c2tmp4*Sqr(mext3) - 2*c0tmp2*Sqr(mLV4)))));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G4N4 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mLF4 mass of internal field F[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F4cV6PL coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F4cV6PR coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcF4F1cS5PL coupling Cp[-F[4], F[1], -S[5]][PL]
+ * @param[in] CpcF4F1cS5PR coupling Cp[-F[4], F[1], -S[5]][PR]
+ * @param[in] CpS3S5V6 coupling Cp[S[3], S[5], V[6]][Mom[S[3]] - Mom[S[5]]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t1g4n4_FSV(
+   double mext1, double mext2, double mext3,
+   double mLF4, double mLS5, double mLV6,
+   const std::complex<double>& CpF2F4cV6PL, const std::complex<double>&
+      CpF2F4cV6PR, const std::complex<double>& CpcF4F1cS5PL, const std::complex
+      <double>& CpcF4F1cS5PR, const std::complex<double>& CpS3S5V6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLV6*mLV6, scale*scale);
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext1*mext1, mext3*mext3, mext2*mext2, mLF4*mLF4, mLS5*mLS5,
+      mLV6*mLV6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto c0tmp2 = C_coeffs.at(0);
+   const auto c1tmp3 = C_coeffs.at(1);
+   const auto c2tmp4 = C_coeffs.at(2);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*CpS3S5V6
+      *(b0tmp1*CpcF4F1cS5PL*CpF2F4cV6PR - c1tmp3*CpcF4F1cS5PR*CpF2F4cV6PL*mext1
+      *mext2 - c1tmp3*CpcF4F1cS5PR*CpF2F4cV6PR*mext1*mLF4 + c0tmp2*CpcF4F1cS5PL
+      *CpF2F4cV6PL*mext2*mLF4 + c0tmp2*CpF2F4cV6PR*mLF4*(-2*CpcF4F1cS5PR*mext1
+      + CpcF4F1cS5PL*mLF4) - c2tmp4*CpF2F4cV6PL*mext2*(2*CpcF4F1cS5PR*mext1 +
+      CpcF4F1cS5PL*mLF4) + 2*c1tmp3*CpcF4F1cS5PL*CpF2F4cV6PR*Sqr(mext1) +
+      c2tmp4*CpcF4F1cS5PL*CpF2F4cV6PR*(2*Sqr(mext1) + Sqr(mext2) - 2*Sqr(mext3)
+      )));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-1)*
+      CpS3S5V6*(-(b0tmp1*CpcF4F1cS5PR*CpF2F4cV6PL) + 2*c2tmp4*CpcF4F1cS5PL*
+      CpF2F4cV6PR*mext1*mext2 + 2*c0tmp2*CpcF4F1cS5PL*CpF2F4cV6PL*mext1*mLF4 +
+      c2tmp4*CpcF4F1cS5PR*CpF2F4cV6PR*mext2*mLF4 + c1tmp3*CpcF4F1cS5PL*mext1*(
+      CpF2F4cV6PR*mext2 + CpF2F4cV6PL*mLF4) - c0tmp2*CpcF4F1cS5PR*mLF4*(
+      CpF2F4cV6PR*mext2 + CpF2F4cV6PL*mLF4) - 2*c1tmp3*CpcF4F1cS5PR*CpF2F4cV6PL
+      *Sqr(mext1) - 2*c2tmp4*CpcF4F1cS5PR*CpF2F4cV6PL*Sqr(mext1) - c2tmp4*
+      CpcF4F1cS5PR*CpF2F4cV6PL*Sqr(mext2) + 2*c2tmp4*CpcF4F1cS5PR*CpF2F4cV6PL*
+      Sqr(mext3)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G5N5 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mLF4 mass of internal field F[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2F4cS6PL coupling Cp[F[2], F[4], -S[6]][PL]
+ * @param[in] CpF2F4cS6PR coupling Cp[F[2], F[4], -S[6]][PR]
+ * @param[in] CpcF4F1cV5PL coupling Cp[-F[4], F[1], -V[5]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF4F1cV5PR coupling Cp[-F[4], F[1], -V[5]][LorentzProduct[gamma
+    [lt3], PR]]
+ * @param[in] CpS3S6V5 coupling Cp[S[3], S[6], V[5]][Mom[S[3]] - Mom[S[6]]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t1g5n5_FVS(
+   double mext1, double mext2, double mext3,
+   double mLF4, double mLV5, double mLS6,
+   const std::complex<double>& CpF2F4cS6PL, const std::complex<double>&
+      CpF2F4cS6PR, const std::complex<double>& CpcF4F1cV5PL, const std::complex
+      <double>& CpcF4F1cV5PR, const std::complex<double>& CpS3S6V5,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLS6*mLS6, mLV5*mLV5, scale*scale);
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLS6*mLS6,
+      mLV5*mLV5, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto c0tmp2 = C_coeffs.at(0);
+   const auto c1tmp3 = C_coeffs.at(1);
+   const auto c2tmp4 = C_coeffs.at(2);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-1)*
+      CpS3S6V5*(b0tmp1*CpcF4F1cV5PL*CpF2F4cS6PL - c1tmp3*CpcF4F1cV5PR*
+      CpF2F4cS6PR*mext1*mext2 + c0tmp2*CpcF4F1cV5PR*CpF2F4cS6PL*mext1*mLF4 - 2*
+      c0tmp2*CpcF4F1cV5PL*CpF2F4cS6PR*mext2*mLF4 - c1tmp3*CpcF4F1cV5PL*
+      CpF2F4cS6PR*mext2*mLF4 - c2tmp4*CpcF4F1cV5PR*mext1*(2*CpF2F4cS6PR*mext2 +
+      CpF2F4cS6PL*mLF4) + 2*c1tmp3*CpcF4F1cV5PL*CpF2F4cS6PL*Sqr(mext2) + c2tmp4
+      *CpcF4F1cV5PL*CpF2F4cS6PL*(Sqr(mext1) + 2*Sqr(mext2) - 2*Sqr(mext3)) +
+      c0tmp2*CpcF4F1cV5PL*CpF2F4cS6PL*Sqr(mLF4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpS3S6V5*(-(b0tmp1*CpcF4F1cV5PR*CpF2F4cS6PR) + c1tmp3*CpcF4F1cV5PL*
+      CpF2F4cS6PL*mext1*mext2 - c0tmp2*CpcF4F1cV5PL*CpF2F4cS6PR*mext1*mLF4 + 2*
+      c0tmp2*CpcF4F1cV5PR*CpF2F4cS6PL*mext2*mLF4 + c1tmp3*CpcF4F1cV5PR*mext2*(-
+      2*CpF2F4cS6PR*mext2 + CpF2F4cS6PL*mLF4) + c2tmp4*CpcF4F1cV5PL*mext1*(2*
+      CpF2F4cS6PL*mext2 + CpF2F4cS6PR*mLF4) - c2tmp4*CpcF4F1cV5PR*CpF2F4cS6PR*(
+      Sqr(mext1) + 2*Sqr(mext2) - 2*Sqr(mext3)) - c0tmp2*CpcF4F1cV5PR*
+      CpF2F4cS6PR*Sqr(mLF4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G6N6 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mLF4 mass of internal field F[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F4cV6PL coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F4cV6PR coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcF4F1cV5PL coupling Cp[-F[4], F[1], -V[5]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF4F1cV5PR coupling Cp[-F[4], F[1], -V[5]][LorentzProduct[gamma
+    [lt3], PR]]
+ * @param[in] CpS3V5V6 coupling Cp[S[3], V[5], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t1g6n6_FVV(
+   double mext1, double mext2, double mext3,
+   double mLF4, double mLV5, double mLV6,
+   const std::complex<double>& CpF2F4cV6PL, const std::complex<double>&
+      CpF2F4cV6PR, const std::complex<double>& CpcF4F1cV5PL, const std::complex
+      <double>& CpcF4F1cV5PR, const std::complex<double>& CpS3V5V6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLV6*mLV6,
+      mLV5*mLV5, scale*scale);
+
+   const auto c0tmp1 = C_coeffs.at(0);
+   const auto c1tmp2 = C_coeffs.at(1);
+   const auto c2tmp3 = C_coeffs.at(2);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-2)*
+      CpS3V5V6*(c2tmp3*CpcF4F1cV5PR*CpF2F4cV6PR*mext1 + c1tmp2*CpcF4F1cV5PL*
+      CpF2F4cV6PL*mext2 + 2*c0tmp1*CpcF4F1cV5PL*CpF2F4cV6PR*mLF4));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-2)*
+      CpS3V5V6*(c2tmp3*CpcF4F1cV5PL*CpF2F4cV6PL*mext1 + c1tmp2*CpcF4F1cV5PR*
+      CpF2F4cV6PR*mext2 + 2*c0tmp1*CpcF4F1cV5PR*CpF2F4cV6PL*mLF4));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T2G1N7 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] CpF2F1cS4PL coupling Cp[F[2], F[1], -S[4]][PL]
+ * @param[in] CpF2F1cS4PR coupling Cp[F[2], F[1], -S[4]][PR]
+ * @param[in] CpS3S4cS5S5 coupling Cp[S[3], S[4], -S[5], S[5]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t2g1n7_SS(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLS5,
+   const std::complex<double>& CpF2F1cS4PL, const std::complex<double>&
+      CpF2F1cS4PR, const std::complex<double>& CpS3S4cS5S5,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS5*mLS5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(-0.5*a0tmp1*CpF2F1cS4PL*
+      CpS3S4cS5S5*Den(Sqr(mext3),Sqr(mIS4)));
+   result.form_factor_right = oneOver16PiSqr*(-0.5*a0tmp1*CpF2F1cS4PR*
+      CpS3S4cS5S5*Den(Sqr(mext3),Sqr(mIS4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T2G2N8 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] CpF2F1cS4PL coupling Cp[F[2], F[1], -S[4]][PL]
+ * @param[in] CpF2F1cS4PR coupling Cp[F[2], F[1], -S[4]][PR]
+ * @param[in] CpS3S4cV5V5 coupling Cp[S[3], S[4], -V[5], V[5]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t2g2n8_SV(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLV5,
+   const std::complex<double>& CpF2F1cS4PL, const std::complex<double>&
+      CpF2F1cS4PR, const std::complex<double>& CpS3S4cV5V5,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV5*mLV5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(CpF2F1cS4PL*CpS3S4cV5V5*Den(Sqr(
+      mext3),Sqr(mIS4))*(2*a0tmp1 - finite*Sqr(mLV5)));
+   result.form_factor_right = oneOver16PiSqr*(CpF2F1cS4PR*CpS3S4cV5V5*Den(Sqr(
+      mext3),Sqr(mIS4))*(2*a0tmp1 - finite*Sqr(mLV5)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G1N9 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpF2F1cS4PL coupling Cp[F[2], F[1], -S[4]][PL]
+ * @param[in] CpF2F1cS4PR coupling Cp[F[2], F[1], -S[4]][PR]
+ * @param[in] CpF5F6S4PL coupling Cp[F[5], F[6], S[4]][PL]
+ * @param[in] CpF5F6S4PR coupling Cp[F[5], F[6], S[4]][PR]
+ * @param[in] CpcF6cF5S3PL coupling Cp[-F[6], -F[5], S[3]][PL]
+ * @param[in] CpcF6cF5S3PR coupling Cp[-F[6], -F[5], S[3]][PR]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g1n9_SFF(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLF5, double mLF6,
+   const std::complex<double>& CpF2F1cS4PL, const std::complex<double>&
+      CpF2F1cS4PR, const std::complex<double>& CpF5F6S4PL, const std::complex<
+      double>& CpF5F6S4PR, const std::complex<double>& CpcF6cF5S3PL, const std
+      ::complex<double>& CpcF6cF5S3PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLF6*mLF6, mLF5*mLF5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+   const auto b0tmp2 = B_coeffs.at(0);
+   const auto b1tmp3 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2F1cS4PL*Den(Sqr(mext3),Sqr(mIS4))*((CpcF6cF5S3PR*CpF5F6S4PL +
+      CpcF6cF5S3PL*CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext3)) + b0tmp2*((
+      CpcF6cF5S3PL*CpF5F6S4PL + CpcF6cF5S3PR*CpF5F6S4PR)*mLF5*mLF6 - (
+      CpcF6cF5S3PR*CpF5F6S4PL + CpcF6cF5S3PL*CpF5F6S4PR)*Sqr(mext3) + (
+      CpcF6cF5S3PR*CpF5F6S4PL + CpcF6cF5S3PL*CpF5F6S4PR)*Sqr(mLF5))));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2F1cS4PR*Den(Sqr(mext3),Sqr(mIS4))*((CpcF6cF5S3PR*CpF5F6S4PL +
+      CpcF6cF5S3PL*CpF5F6S4PR)*(a0tmp1 - b1tmp3*Sqr(mext3)) + b0tmp2*((
+      CpcF6cF5S3PL*CpF5F6S4PL + CpcF6cF5S3PR*CpF5F6S4PR)*mLF5*mLF6 - (
+      CpcF6cF5S3PR*CpF5F6S4PL + CpcF6cF5S3PL*CpF5F6S4PR)*Sqr(mext3) + (
+      CpcF6cF5S3PR*CpF5F6S4PL + CpcF6cF5S3PL*CpF5F6S4PR)*Sqr(mLF5))));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G2N10 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2F1cS4PL coupling Cp[F[2], F[1], -S[4]][PL]
+ * @param[in] CpF2F1cS4PR coupling Cp[F[2], F[1], -S[4]][PR]
+ * @param[in] CpS3cS5cS6 coupling Cp[S[3], -S[5], -S[6]]
+ * @param[in] CpS4S5S6 coupling Cp[S[4], S[5], S[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g2n10_SSS(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLS5, double mLS6,
+   const std::complex<double>& CpF2F1cS4PL, const std::complex<double>&
+      CpF2F1cS4PR, const std::complex<double>& CpS3cS5cS6, const std::complex<
+      double>& CpS4S5S6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLS6*mLS6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-0.5)*
+      b0tmp1*CpF2F1cS4PL*CpS3cS5cS6*CpS4S5S6*Den(Sqr(mext3),Sqr(mIS4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-0.5)*
+      b0tmp1*CpF2F1cS4PR*CpS3cS5cS6*CpS4S5S6*Den(Sqr(mext3),Sqr(mIS4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G3N11 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLU5 mass of internal field U[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpF2F1cS4PL coupling Cp[F[2], F[1], -S[4]][PL]
+ * @param[in] CpF2F1cS4PR coupling Cp[F[2], F[1], -S[4]][PR]
+ * @param[in] CpS3cU6cU5 coupling Cp[S[3], -U[6], -U[5]]
+ * @param[in] CpS4U5U6 coupling Cp[S[4], U[5], U[6]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g3n11_SUU(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLU5, double mLU6,
+   const std::complex<double>& CpF2F1cS4PL, const std::complex<double>&
+      CpF2F1cS4PR, const std::complex<double>& CpS3cU6cU5, const std::complex<
+      double>& CpS4U5U6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLU5*mLU5, mLU6*mLU6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,0.5)*b0tmp1
+      *CpF2F1cS4PL*CpS3cU6cU5*CpS4U5U6*Den(Sqr(mext3),Sqr(mIS4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,0.5)*
+      b0tmp1*CpF2F1cS4PR*CpS3cU6cU5*CpS4U5U6*Den(Sqr(mext3),Sqr(mIS4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G4N12 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F1cS4PL coupling Cp[F[2], F[1], -S[4]][PL]
+ * @param[in] CpF2F1cS4PR coupling Cp[F[2], F[1], -S[4]][PR]
+ * @param[in] CpS3cS5cV6 coupling Cp[S[3], -S[5], -V[6]][Mom[S[3]] - Mom[-S[5]]
+    ]
+ * @param[in] CpS4S5V6 coupling Cp[S[4], S[5], V[6]][Mom[S[4]] - Mom[S[5]]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g4n12_SSV(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLS5, double mLV6,
+   const std::complex<double>& CpF2F1cS4PL, const std::complex<double>&
+      CpF2F1cS4PR, const std::complex<double>& CpS3cS5cV6, const std::complex<
+      double>& CpS4S5V6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLV6*mLV6, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+   const auto b0tmp2 = B_coeffs.at(0);
+   const auto b1tmp3 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-1)*
+      CpF2F1cS4PL*CpS3cS5cV6*CpS4S5V6*(b0tmp2 + Den(Sqr(mext3),Sqr(mIS4))*(
+      a0tmp1 - 2*b1tmp3*Sqr(mext3) + b0tmp2*(Sqr(mIS4) + Sqr(mLS5)))));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-1)*
+      CpF2F1cS4PR*CpS3cS5cV6*CpS4S5V6*(b0tmp2 + Den(Sqr(mext3),Sqr(mIS4))*(
+      a0tmp1 - 2*b1tmp3*Sqr(mext3) + b0tmp2*(Sqr(mIS4) + Sqr(mLS5)))));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G5N13 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIS4 mass of internal field S[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F1cS4PL coupling Cp[F[2], F[1], -S[4]][PL]
+ * @param[in] CpF2F1cS4PR coupling Cp[F[2], F[1], -S[4]][PR]
+ * @param[in] CpS3cV5cV6 coupling Cp[S[3], -V[5], -V[6]][g[lt2, lt3]]
+ * @param[in] CpS4V5V6 coupling Cp[S[4], V[5], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g5n13_SVV(
+   double mext1, double mext2, double mext3,
+   double mIS4, double mLV5, double mLV6,
+   const std::complex<double>& CpF2F1cS4PL, const std::complex<double>&
+      CpF2F1cS4PR, const std::complex<double>& CpS3cV5cV6, const std::complex<
+      double>& CpS4V5V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLV5*mLV5, mLV6*mLV6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2F1cS4PL*CpS3cV5cV6*CpS4V5V6*(-2*b0tmp1 + finite)*Den(Sqr(mext3),Sqr(
+      mIS4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2F1cS4PR*CpS3cV5cV6*CpS4V5V6*(-2*b0tmp1 + finite)*Den(Sqr(mext3),Sqr(
+      mIS4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G6N14 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
+ * @param[in] CpcF6cF5S3PL coupling Cp[-F[6], -F[5], S[3]][PL]
+ * @param[in] CpcF6cF5S3PR coupling Cp[-F[6], -F[5], S[3]][PR]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g6n14_VFF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLF5, double mLF6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpF5F6V4PL, const std::complex<
+      double>& CpF5F6V4PR, const std::complex<double>& CpcF6cF5S3PL, const std
+      ::complex<double>& CpcF6cF5S3PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLF6*mLF6, mLF5*mLF5, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,-1)*(
+      CpF2F1cV4PR*mext1 - CpF2F1cV4PL*mext2)*(b0tmp1*(CpcF6cF5S3PL*CpF5F6V4PL +
+      CpcF6cF5S3PR*CpF5F6V4PR)*mLF6 + b1tmp2*(CpcF6cF5S3PR*CpF5F6V4PL*mLF5 +
+      CpcF6cF5S3PL*CpF5F6V4PR*mLF5 + CpcF6cF5S3PL*CpF5F6V4PL*mLF6 +
+      CpcF6cF5S3PR*CpF5F6V4PR*mLF6))*Den(Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-1)*(
+      CpF2F1cV4PL*mext1 - CpF2F1cV4PR*mext2)*(b0tmp1*(CpcF6cF5S3PL*CpF5F6V4PL +
+      CpcF6cF5S3PR*CpF5F6V4PR)*mLF6 + b1tmp2*(CpcF6cF5S3PR*CpF5F6V4PL*mLF5 +
+      CpcF6cF5S3PL*CpF5F6V4PR*mLF5 + CpcF6cF5S3PL*CpF5F6V4PL*mLF6 +
+      CpcF6cF5S3PR*CpF5F6V4PR*mLF6))*Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G7N15 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpS3cS5cS6 coupling Cp[S[3], -S[5], -S[6]]
+ * @param[in] CpS5S6V4 coupling Cp[S[5], S[6], V[4]][Mom[S[5]] - Mom[S[6]]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g7n15_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLS5, double mLS6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpS3cS5cS6, const std::complex<
+      double>& CpS5S6V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLS6*mLS6, mLS5*mLS5, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,0.5)*(
+      b0tmp1 + 2*b1tmp2)*CpS3cS5cS6*CpS5S6V4*(-(CpF2F1cV4PR*mext1) +
+      CpF2F1cV4PL*mext2)*Den(Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,-0.5)*(
+      b0tmp1 + 2*b1tmp2)*CpS3cS5cS6*CpS5S6V4*(CpF2F1cV4PL*mext1 - CpF2F1cV4PR*
+      mext2)*Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G8N16 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLU5 mass of internal field U[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpS3cU6cU5 coupling Cp[S[3], -U[6], -U[5]]
+ * @param[in] CpU5U6V4 coupling Cp[U[5], U[6], V[4]][Mom[U[5]]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g8n16_VUU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLU5, double mLU6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpS3cU6cU5, const std::complex<
+      double>& CpU5U6V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLU6*mLU6, mLU5*mLU5, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,0.5)*(
+      b0tmp1 + b1tmp2)*CpS3cU6cU5*CpU5U6V4*(CpF2F1cV4PR*mext1 - CpF2F1cV4PL*
+      mext2)*Den(Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,0.5)*(
+      b0tmp1 + b1tmp2)*CpS3cU6cU5*CpU5U6V4*(CpF2F1cV4PL*mext1 - CpF2F1cV4PR*
+      mext2)*Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G9N17 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpS3cS5cV6 coupling Cp[S[3], -S[5], -V[6]][Mom[S[3]] - Mom[-S[5]]
+    ]
+ * @param[in] CpS5V4V6 coupling Cp[S[5], V[4], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g9n17_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLS5, double mLV6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpS3cS5cV6, const std::complex<
+      double>& CpS5V4V6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLV6*mLV6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*(b0tmp1
+      - b1tmp2)*CpS3cS5cV6*CpS5V4V6*(CpF2F1cV4PR*mext1 - CpF2F1cV4PL*mext2)*Den
+      (Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*(b0tmp1
+       - b1tmp2)*CpS3cS5cV6*CpS5V4V6*(CpF2F1cV4PL*mext1 - CpF2F1cV4PR*mext2)*
+      Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G10N18 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpS3cV5cV6 coupling Cp[S[3], -V[5], -V[6]][g[lt2, lt3]]
+ * @param[in] CpV4V5V6 coupling Cp[V[4], V[5], V[6]][g[lt1, lt2] (-Mom[V[4]] +
+    Mom[V[5]]) + g[lt1, lt3] (Mom[V[4]] - Mom[V[6]]) + g[lt2, lt3] (-Mom[V[5]]
+    + Mom[V[6]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t3g10n18_VVV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLV5, double mLV6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpS3cV5cV6, const std::complex<
+      double>& CpV4V5V6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLV6*mLV6, mLV5*mLV5, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1.5)*(
+      b0tmp1 + 2*b1tmp2)*CpS3cV5cV6*CpV4V5V6*(CpF2F1cV4PR*mext1 - CpF2F1cV4PL*
+      mext2)*Den(Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1.5)*(
+      b0tmp1 + 2*b1tmp2)*CpS3cV5cV6*CpV4V5V6*(CpF2F1cV4PL*mext1 - CpF2F1cV4PR*
+      mext2)*Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T4G1N19 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIF4 mass of internal field F[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpcF4F1S3PL coupling Cp[-F[4], F[1], S[3]][PL]
+ * @param[in] CpcF4F1S3PR coupling Cp[-F[4], F[1], S[3]][PR]
+ * @param[in] CpF2cF5cS6PL coupling Cp[F[2], -F[5], -S[6]][PL]
+ * @param[in] CpF2cF5cS6PR coupling Cp[F[2], -F[5], -S[6]][PR]
+ * @param[in] CpF5F4S6PL coupling Cp[F[5], F[4], S[6]][PL]
+ * @param[in] CpF5F4S6PR coupling Cp[F[5], F[4], S[6]][PR]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t4g1n19_FFS(
+   double mext1, double mext2, double mext3,
+   double mIF4, double mLF5, double mLS6,
+   const std::complex<double>& CpcF4F1S3PL, const std::complex<double>&
+      CpcF4F1S3PR, const std::complex<double>& CpF2cF5cS6PL, const std::complex
+      <double>& CpF2cF5cS6PR, const std::complex<double>& CpF5F4S6PL, const std
+      ::complex<double>& CpF5F4S6PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLS6*mLS6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpcF4F1S3PL*(b1tmp2*mext2*(CpF2cF5cS6PL*CpF5F4S6PR*mext2 + CpF2cF5cS6PR*
+      CpF5F4S6PL*mIF4) - b0tmp1*(CpF2cF5cS6PR*CpF5F4S6PR*mext2 + CpF2cF5cS6PL*
+      CpF5F4S6PL*mIF4)*mLF5)*Den(Sqr(mext2),Sqr(mIF4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpcF4F1S3PR*(b1tmp2*mext2*(CpF2cF5cS6PR*CpF5F4S6PL*mext2 + CpF2cF5cS6PL*
+      CpF5F4S6PR*mIF4) - b0tmp1*(CpF2cF5cS6PL*CpF5F4S6PL*mext2 + CpF2cF5cS6PR*
+      CpF5F4S6PR*mIF4)*mLF5)*Den(Sqr(mext2),Sqr(mIF4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T4G2N20 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIF4 mass of internal field F[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpcF4F1S3PL coupling Cp[-F[4], F[1], S[3]][PL]
+ * @param[in] CpcF4F1S3PR coupling Cp[-F[4], F[1], S[3]][PR]
+ * @param[in] CpF2cF5cV6PL coupling Cp[F[2], -F[5], -V[6]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpF2cF5cV6PR coupling Cp[F[2], -F[5], -V[6]][LorentzProduct[gamma
+    [lt3], PR]]
+ * @param[in] CpF5F4V6PL coupling Cp[F[5], F[4], V[6]][LorentzProduct[gamma[lt3
+    ], PL]]
+ * @param[in] CpF5F4V6PR coupling Cp[F[5], F[4], V[6]][LorentzProduct[gamma[lt3
+    ], PR]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t4g2n20_FFV(
+   double mext1, double mext2, double mext3,
+   double mIF4, double mLF5, double mLV6,
+   const std::complex<double>& CpcF4F1S3PL, const std::complex<double>&
+      CpcF4F1S3PR, const std::complex<double>& CpF2cF5cV6PL, const std::complex
+      <double>& CpF2cF5cV6PR, const std::complex<double>& CpF5F4V6PL, const std
+      ::complex<double>& CpF5F4V6PR,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLV6*mLV6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpcF4F1S3PL*Den(Sqr(mext2),Sqr(mIF4))*(CpF2cF5cV6PL*CpF5F4V6PL*(2*b1tmp2
+      + finite)*mext2*mIF4 - 2*CpF2cF5cV6PL*CpF5F4V6PR*(-2*b0tmp1 + finite)*
+      mext2*mLF5 - 2*CpF2cF5cV6PR*CpF5F4V6PL*(-2*b0tmp1 + finite)*mIF4*mLF5 +
+      CpF2cF5cV6PR*CpF5F4V6PR*(2*b1tmp2 + finite)*Sqr(mext2)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpcF4F1S3PR*Den(Sqr(mext2),Sqr(mIF4))*(-2*CpF2cF5cV6PL*CpF5F4V6PR*(-2*
+      b0tmp1 + finite)*mIF4*mLF5 + CpF2cF5cV6PR*mext2*(CpF5F4V6PR*(2*b1tmp2 +
+      finite)*mIF4 - 2*CpF5F4V6PL*(-2*b0tmp1 + finite)*mLF5) + CpF2cF5cV6PL*
+      CpF5F4V6PL*(2*b1tmp2 + finite)*Sqr(mext2)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T5G1N21 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIF4 mass of internal field F[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2cF4S3PL coupling Cp[F[2], -F[4], S[3]][PL]
+ * @param[in] CpF2cF4S3PR coupling Cp[F[2], -F[4], S[3]][PR]
+ * @param[in] CpF4F5S6PL coupling Cp[F[4], F[5], S[6]][PL]
+ * @param[in] CpF4F5S6PR coupling Cp[F[4], F[5], S[6]][PR]
+ * @param[in] CpcF5F1cS6PL coupling Cp[-F[5], F[1], -S[6]][PL]
+ * @param[in] CpcF5F1cS6PR coupling Cp[-F[5], F[1], -S[6]][PR]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t5g1n21_FFS(
+   double mext1, double mext2, double mext3,
+   double mIF4, double mLF5, double mLS6,
+   const std::complex<double>& CpF2cF4S3PL, const std::complex<double>&
+      CpF2cF4S3PR, const std::complex<double>& CpF4F5S6PL, const std::complex<
+      double>& CpF4F5S6PR, const std::complex<double>& CpcF5F1cS6PL, const std
+      ::complex<double>& CpcF5F1cS6PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLS6*mLS6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2cF4S3PL*(b1tmp2*mext1*(CpcF5F1cS6PL*CpF4F5S6PR*mext1 + CpcF5F1cS6PR*
+      CpF4F5S6PL*mIF4) - b0tmp1*(CpcF5F1cS6PR*CpF4F5S6PR*mext1 + CpcF5F1cS6PL*
+      CpF4F5S6PL*mIF4)*mLF5)*Den(Sqr(mext1),Sqr(mIF4)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2cF4S3PR*(b1tmp2*mext1*(CpcF5F1cS6PR*CpF4F5S6PL*mext1 + CpcF5F1cS6PL*
+      CpF4F5S6PR*mIF4) - b0tmp1*(CpcF5F1cS6PL*CpF4F5S6PL*mext1 + CpcF5F1cS6PR*
+      CpF4F5S6PR*mIF4)*mLF5)*Den(Sqr(mext1),Sqr(mIF4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T5G2N22 diagram for process F -> FS
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field S[3]
+ * @param[in] mIF4 mass of internal field F[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2cF4S3PL coupling Cp[F[2], -F[4], S[3]][PL]
+ * @param[in] CpF2cF4S3PR coupling Cp[F[2], -F[4], S[3]][PR]
+ * @param[in] CpF4F5V6PL coupling Cp[F[4], F[5], V[6]][LorentzProduct[gamma[lt3
+    ], PL]]
+ * @param[in] CpF4F5V6PR coupling Cp[F[4], F[5], V[6]][LorentzProduct[gamma[lt3
+    ], PR]]
+ * @param[in] CpcF5F1cV6PL coupling Cp[-F[5], F[1], -V[6]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF5F1cV6PR coupling Cp[-F[5], F[1], -V[6]][LorentzProduct[gamma
+    [lt3], PR]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFS calculate_diagram_FFS_t5g2n22_FFV(
+   double mext1, double mext2, double mext3,
+   double mIF4, double mLF5, double mLV6,
+   const std::complex<double>& CpF2cF4S3PL, const std::complex<double>&
+      CpF2cF4S3PR, const std::complex<double>& CpF4F5V6PL, const std::complex<
+      double>& CpF4F5V6PR, const std::complex<double>& CpcF5F1cV6PL, const std
+      ::complex<double>& CpcF5F1cV6PR,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLV6*mLV6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFS result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_scalar = mext3;
+
+   result.form_factor_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2cF4S3PL*Den(Sqr(mext1),Sqr(mIF4))*(-2*CpcF5F1cV6PR*CpF4F5V6PL*(-2*
+      b0tmp1 + finite)*mext1*mLF5 + CpF4F5V6PR*mIF4*(CpcF5F1cV6PR*(2*b1tmp2 +
+      finite)*mext1 - 2*CpcF5F1cV6PL*(-2*b0tmp1 + finite)*mLF5) + CpcF5F1cV6PL*
+      CpF4F5V6PL*(2*b1tmp2 + finite)*Sqr(mext1)));
+   result.form_factor_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2cF4S3PR*Den(Sqr(mext1),Sqr(mIF4))*(CpcF5F1cV6PL*CpF4F5V6PL*(2*b1tmp2
+      + finite)*mext1*mIF4 - 2*CpcF5F1cV6PL*CpF4F5V6PR*(-2*b0tmp1 + finite)*
+      mext1*mLF5 - 2*CpcF5F1cV6PR*CpF4F5V6PL*(-2*b0tmp1 + finite)*mIF4*mLF5 +
+      CpcF5F1cV6PR*CpF4F5V6PR*(2*b1tmp2 + finite)*Sqr(mext1)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G1N1 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mLS4 mass of internal field S[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpF2cF6S4PL coupling Cp[F[2], -F[6], S[4]][PL]
+ * @param[in] CpF2cF6S4PR coupling Cp[F[2], -F[6], S[4]][PR]
+ * @param[in] CpcF5F1cS4PL coupling Cp[-F[5], F[1], -S[4]][PL]
+ * @param[in] CpcF5F1cS4PR coupling Cp[-F[5], F[1], -S[4]][PR]
+ * @param[in] CpF6F5V3PL coupling Cp[F[6], F[5], V[3]][LorentzProduct[gamma[lt3
+    ], PL]]
+ * @param[in] CpF6F5V3PR coupling Cp[F[6], F[5], V[3]][LorentzProduct[gamma[lt3
+    ], PR]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t1g1n1_SFF(
+   double mext1, double mext2, double mext3,
+   double mLS4, double mLF5, double mLF6,
+   const std::complex<double>& CpF2cF6S4PL, const std::complex<double>&
+      CpF2cF6S4PR, const std::complex<double>& CpcF5F1cS4PL, const std::complex
+      <double>& CpcF5F1cS4PR, const std::complex<double>& CpF6F5V3PL, const std
+      ::complex<double>& CpF6F5V3PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext3*mext3, mext1*mext1, mext2*mext2, mLF6*mLF6, mLF5*mLF5,
+      mLS4*mLS4, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto c0tmp2 = C_coeffs.at(0);
+   const auto c00tmp3 = C_coeffs.at(3);
+   const auto c1tmp4 = C_coeffs.at(1);
+   const auto c12tmp5 = C_coeffs.at(5);
+   const auto c2tmp6 = C_coeffs.at(2);
+   const auto c22tmp7 = C_coeffs.at(6);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,-1)*(-(
+      b0tmp1*CpcF5F1cS4PL*CpF2cF6S4PR*CpF6F5V3PR) + 2*c00tmp3*CpcF5F1cS4PL*
+      CpF2cF6S4PR*CpF6F5V3PR + c0tmp2*CpcF5F1cS4PR*CpF2cF6S4PR*CpF6F5V3PL*mext1
+      *mLF6 + c0tmp2*CpcF5F1cS4PL*CpF2cF6S4PL*CpF6F5V3PR*mext2*mLF6 + c0tmp2*
+      CpcF5F1cS4PL*CpF2cF6S4PR*CpF6F5V3PL*mLF5*mLF6 + c1tmp4*CpcF5F1cS4PL*
+      CpF2cF6S4PL*mext2*(-(CpF6F5V3PL*mLF5) + CpF6F5V3PR*mLF6) - c2tmp6*
+      CpF2cF6S4PL*mext2*(CpcF5F1cS4PR*CpF6F5V3PL*mext1 + CpcF5F1cS4PL*
+      CpF6F5V3PL*mLF5 - CpcF5F1cS4PL*CpF6F5V3PR*mLF6) + c0tmp2*CpcF5F1cS4PL*
+      CpF2cF6S4PR*CpF6F5V3PR*Sqr(mext2) + c2tmp6*CpcF5F1cS4PL*CpF2cF6S4PR*
+      CpF6F5V3PR*Sqr(mext2) + c1tmp4*CpF2cF6S4PR*(CpcF5F1cS4PR*mext1*(-(
+      CpF6F5V3PR*mLF5) + CpF6F5V3PL*mLF6) + CpcF5F1cS4PL*CpF6F5V3PR*(-Sqr(mext1
+      ) + Sqr(mext2))) - c0tmp2*CpcF5F1cS4PL*CpF2cF6S4PR*CpF6F5V3PR*Sqr(mLS4)))
+      ;
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,1)*(
+      b0tmp1*CpcF5F1cS4PR*CpF2cF6S4PL*CpF6F5V3PL - 2*c00tmp3*CpcF5F1cS4PR*
+      CpF2cF6S4PL*CpF6F5V3PL + c2tmp6*CpcF5F1cS4PL*CpF2cF6S4PR*CpF6F5V3PR*mext1
+      *mext2 + c2tmp6*CpcF5F1cS4PR*CpF2cF6S4PR*CpF6F5V3PR*mext2*mLF5 - c0tmp2*
+      CpcF5F1cS4PL*CpF2cF6S4PL*CpF6F5V3PR*mext1*mLF6 - c0tmp2*CpcF5F1cS4PR*
+      CpF2cF6S4PR*CpF6F5V3PL*mext2*mLF6 - c2tmp6*CpcF5F1cS4PR*CpF2cF6S4PR*
+      CpF6F5V3PL*mext2*mLF6 - c0tmp2*CpcF5F1cS4PR*CpF2cF6S4PL*CpF6F5V3PR*mLF5*
+      mLF6 + c1tmp4*CpcF5F1cS4PL*CpF2cF6S4PL*mext1*(CpF6F5V3PL*mLF5 -
+      CpF6F5V3PR*mLF6) + c1tmp4*CpcF5F1cS4PR*(CpF2cF6S4PR*mext2*(CpF6F5V3PR*
+      mLF5 - CpF6F5V3PL*mLF6) + CpF2cF6S4PL*CpF6F5V3PL*(Sqr(mext1) - Sqr(mext2)
+      )) - c0tmp2*CpcF5F1cS4PR*CpF2cF6S4PL*CpF6F5V3PL*Sqr(mext2) - c2tmp6*
+      CpcF5F1cS4PR*CpF2cF6S4PL*CpF6F5V3PL*Sqr(mext2) + c0tmp2*CpcF5F1cS4PR*
+      CpF2cF6S4PL*CpF6F5V3PL*Sqr(mLS4)));
+   result.form_factor_p_1 = oneOver16PiSqr*(std::complex<double>(0,2)*(c12tmp5*
+      (CpcF5F1cS4PR*CpF2cF6S4PL*CpF6F5V3PL*mext1 - CpcF5F1cS4PL*CpF2cF6S4PR*
+      CpF6F5V3PR*mext2) + CpcF5F1cS4PL*CpF6F5V3PR*(-(c22tmp7*CpF2cF6S4PR*mext2)
+      - c2tmp6*CpF2cF6S4PR*mext2 + c0tmp2*CpF2cF6S4PL*mLF6 + c2tmp6*CpF2cF6S4PL
+      *mLF6) + c1tmp4*CpcF5F1cS4PL*CpF2cF6S4PL*(-(CpF6F5V3PL*mLF5) + CpF6F5V3PR
+      *mLF6)));
+   result.form_factor_p_2 = oneOver16PiSqr*(std::complex<double>(0,2)*(c12tmp5*
+      (CpcF5F1cS4PL*CpF2cF6S4PR*CpF6F5V3PR*mext1 - CpcF5F1cS4PR*CpF2cF6S4PL*
+      CpF6F5V3PL*mext2) + CpcF5F1cS4PR*(-(c22tmp7*CpF2cF6S4PL*CpF6F5V3PL*mext2)
+      - c2tmp6*CpF2cF6S4PL*CpF6F5V3PL*mext2 - c1tmp4*CpF2cF6S4PR*CpF6F5V3PR*
+      mLF5 + c0tmp2*CpF2cF6S4PR*CpF6F5V3PL*mLF6 + c1tmp4*CpF2cF6S4PR*CpF6F5V3PL
+      *mLF6 + c2tmp6*CpF2cF6S4PR*CpF6F5V3PL*mLF6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G2N2 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mLF4 mass of internal field F[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2F4cS6PL coupling Cp[F[2], F[4], -S[6]][PL]
+ * @param[in] CpF2F4cS6PR coupling Cp[F[2], F[4], -S[6]][PR]
+ * @param[in] CpcF4F1cS5PL coupling Cp[-F[4], F[1], -S[5]][PL]
+ * @param[in] CpcF4F1cS5PR coupling Cp[-F[4], F[1], -S[5]][PR]
+ * @param[in] CpS5S6V3 coupling Cp[S[5], S[6], V[3]][Mom[S[5]] - Mom[S[6]]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t1g2n2_FSS(
+   double mext1, double mext2, double mext3,
+   double mLF4, double mLS5, double mLS6,
+   const std::complex<double>& CpF2F4cS6PL, const std::complex<double>&
+      CpF2F4cS6PR, const std::complex<double>& CpcF4F1cS5PL, const std::complex
+      <double>& CpcF4F1cS5PR, const std::complex<double>& CpS5S6V3,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLS6*mLS6,
+      mLS5*mLS5, scale*scale);
+
+   const auto c0tmp1 = C_coeffs.at(0);
+   const auto c00tmp2 = C_coeffs.at(3);
+   const auto c1tmp3 = C_coeffs.at(1);
+   const auto c11tmp4 = C_coeffs.at(4);
+   const auto c12tmp5 = C_coeffs.at(5);
+   const auto c2tmp6 = C_coeffs.at(2);
+   const auto c22tmp7 = C_coeffs.at(6);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_p_1 = oneOver16PiSqr*(std::complex<double>(0,2)*CpS5S6V3*
+      (c12tmp5*CpcF4F1cS5PR*CpF2F4cS6PL*mext1 + c22tmp7*CpcF4F1cS5PR*
+      CpF2F4cS6PL*mext1 + c2tmp6*CpcF4F1cS5PR*CpF2F4cS6PL*mext1 + c11tmp4*
+      CpcF4F1cS5PL*CpF2F4cS6PR*mext2 + c12tmp5*CpcF4F1cS5PL*CpF2F4cS6PR*mext2 +
+      c1tmp3*CpcF4F1cS5PL*CpF2F4cS6PR*mext2 - c0tmp1*CpcF4F1cS5PL*CpF2F4cS6PL*
+      mLF4 - c1tmp3*CpcF4F1cS5PL*CpF2F4cS6PL*mLF4 - c2tmp6*CpcF4F1cS5PL*
+      CpF2F4cS6PL*mLF4));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,2)*
+      c00tmp2*CpcF4F1cS5PR*CpF2F4cS6PL*CpS5S6V3);
+   result.form_factor_p_2 = oneOver16PiSqr*(std::complex<double>(0,2)*CpS5S6V3*
+      (c12tmp5*CpcF4F1cS5PL*CpF2F4cS6PR*mext1 + c22tmp7*CpcF4F1cS5PL*
+      CpF2F4cS6PR*mext1 + c2tmp6*CpcF4F1cS5PL*CpF2F4cS6PR*mext1 + c11tmp4*
+      CpcF4F1cS5PR*CpF2F4cS6PL*mext2 + c12tmp5*CpcF4F1cS5PR*CpF2F4cS6PL*mext2 +
+      c1tmp3*CpcF4F1cS5PR*CpF2F4cS6PL*mext2 - c0tmp1*CpcF4F1cS5PR*CpF2F4cS6PR*
+      mLF4 - c1tmp3*CpcF4F1cS5PR*CpF2F4cS6PR*mLF4 - c2tmp6*CpcF4F1cS5PR*
+      CpF2F4cS6PR*mLF4));
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,2)*
+      c00tmp2*CpcF4F1cS5PL*CpF2F4cS6PR*CpS5S6V3);
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G3N3 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mLV4 mass of internal field V[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpF2cF6V4PL coupling Cp[F[2], -F[6], V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2cF6V4PR coupling Cp[F[2], -F[6], V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcF5F1cV4PL coupling Cp[-F[5], F[1], -V[4]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF5F1cV4PR coupling Cp[-F[5], F[1], -V[4]][LorentzProduct[gamma
+    [lt3], PR]]
+ * @param[in] CpF6F5V3PL coupling Cp[F[6], F[5], V[3]][LorentzProduct[gamma[lt3
+    ], PL]]
+ * @param[in] CpF6F5V3PR coupling Cp[F[6], F[5], V[3]][LorentzProduct[gamma[lt3
+    ], PR]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t1g3n3_VFF(
+   double mext1, double mext2, double mext3,
+   double mLV4, double mLF5, double mLF6,
+   const std::complex<double>& CpF2cF6V4PL, const std::complex<double>&
+      CpF2cF6V4PR, const std::complex<double>& CpcF5F1cV4PL, const std::complex
+      <double>& CpcF5F1cV4PR, const std::complex<double>& CpF6F5V3PL, const std
+      ::complex<double>& CpF6F5V3PR,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLF5*mLF5, mLF6*mLF6, scale*scale);
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext3*mext3, mext1*mext1, mext2*mext2, mLF6*mLF6, mLF5*mLF5,
+      mLV4*mLV4, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto c0tmp2 = C_coeffs.at(0);
+   const auto c00tmp3 = C_coeffs.at(3);
+   const auto c1tmp4 = C_coeffs.at(1);
+   const auto c12tmp5 = C_coeffs.at(5);
+   const auto c2tmp6 = C_coeffs.at(2);
+   const auto c22tmp7 = C_coeffs.at(6);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,-1)*(2*
+      c2tmp6*CpcF5F1cV4PR*CpF2cF6V4PR*CpF6F5V3PR*mext1*mext2 + CpcF5F1cV4PL*
+      CpF2cF6V4PL*(2*c0tmp2*CpF6F5V3PR*mLF5*mLF6 + CpF6F5V3PL*(-2*b0tmp1 + 4*
+      c00tmp3 + finite - 2*c1tmp4*Sqr(mext1) + 2*c2tmp6*Sqr(mext1) + 2*c0tmp2*
+      Sqr(mext2) + 2*c1tmp4*Sqr(mext2) + 4*c2tmp6*Sqr(mext2) - 2*c2tmp6*Sqr(
+      mext3) - 2*c0tmp2*Sqr(mLV4)))));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,-1)*(2
+      *c2tmp6*(CpcF5F1cV4PL*CpF2cF6V4PL*CpF6F5V3PL*mext1*mext2 + CpcF5F1cV4PR*
+      CpF2cF6V4PR*CpF6F5V3PR*(Sqr(mext1) + 2*Sqr(mext2) - Sqr(mext3))) +
+      CpcF5F1cV4PR*CpF2cF6V4PR*(CpF6F5V3PR*(-2*b0tmp1 + 4*c00tmp3 + finite - 2*
+      c1tmp4*Sqr(mext1) + 2*c1tmp4*Sqr(mext2)) + 2*c0tmp2*(CpF6F5V3PL*mLF5*mLF6
+       + CpF6F5V3PR*(Sqr(mext2) - Sqr(mLV4))))));
+   result.form_factor_p_1 = oneOver16PiSqr*(std::complex<double>(0,-4)*(c22tmp7
+      *CpcF5F1cV4PL*CpF2cF6V4PL*CpF6F5V3PL*mext2 + c12tmp5*(-(CpcF5F1cV4PR*
+      CpF2cF6V4PR*CpF6F5V3PR*mext1) + CpcF5F1cV4PL*CpF2cF6V4PL*CpF6F5V3PL*mext2
+      ) + c2tmp6*CpF2cF6V4PR*(-(CpcF5F1cV4PR*CpF6F5V3PR*mext1) + CpcF5F1cV4PL*
+      CpF6F5V3PR*mLF5 + CpcF5F1cV4PL*CpF6F5V3PL*mLF6)));
+   result.form_factor_p_2 = oneOver16PiSqr*(std::complex<double>(0,-4)*(c22tmp7
+      *CpcF5F1cV4PR*CpF2cF6V4PR*CpF6F5V3PR*mext2 + c12tmp5*(-(CpcF5F1cV4PL*
+      CpF2cF6V4PL*CpF6F5V3PL*mext1) + CpcF5F1cV4PR*CpF2cF6V4PR*CpF6F5V3PR*mext2
+      ) + c2tmp6*CpF2cF6V4PL*(-(CpcF5F1cV4PL*CpF6F5V3PL*mext1) + CpcF5F1cV4PR*
+      CpF6F5V3PL*mLF5 + CpcF5F1cV4PR*CpF6F5V3PR*mLF6)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G4N4 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mLF4 mass of internal field F[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F4cV6PL coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F4cV6PR coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcF4F1cS5PL coupling Cp[-F[4], F[1], -S[5]][PL]
+ * @param[in] CpcF4F1cS5PR coupling Cp[-F[4], F[1], -S[5]][PR]
+ * @param[in] CpS5V3V6 coupling Cp[S[5], V[3], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t1g4n4_FSV(
+   double mext1, double mext2, double mext3,
+   double mLF4, double mLS5, double mLV6,
+   const std::complex<double>& CpF2F4cV6PL, const std::complex<double>&
+      CpF2F4cV6PR, const std::complex<double>& CpcF4F1cS5PL, const std::complex
+      <double>& CpcF4F1cS5PR, const std::complex<double>& CpS5V3V6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext1*mext1, mext3*mext3, mext2*mext2, mLF4*mLF4, mLS5*mLS5,
+      mLV6*mLV6, scale*scale);
+
+   const auto c0tmp1 = C_coeffs.at(0);
+   const auto c1tmp2 = C_coeffs.at(1);
+   const auto c2tmp3 = C_coeffs.at(2);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpS5V3V6*(-(c1tmp2*CpcF4F1cS5PR*CpF2F4cV6PL*mext1) + c2tmp3*CpcF4F1cS5PL*
+      CpF2F4cV6PR*mext2 + c0tmp1*CpcF4F1cS5PL*CpF2F4cV6PL*mLF4));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpS5V3V6*(-(c1tmp2*CpcF4F1cS5PL*CpF2F4cV6PR*mext1) + c2tmp3*CpcF4F1cS5PR*
+      CpF2F4cV6PL*mext2 + c0tmp1*CpcF4F1cS5PR*CpF2F4cV6PR*mLF4));
+   result.form_factor_p_2 = oneOver16PiSqr*(std::complex<double>(0,-2)*c2tmp3*
+      CpcF4F1cS5PR*CpF2F4cV6PL*CpS5V3V6);
+   result.form_factor_p_1 = oneOver16PiSqr*(std::complex<double>(0,-2)*c2tmp3*
+      CpcF4F1cS5PL*CpF2F4cV6PR*CpS5V3V6);
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G5N5 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mLF4 mass of internal field F[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2F4cS6PL coupling Cp[F[2], F[4], -S[6]][PL]
+ * @param[in] CpF2F4cS6PR coupling Cp[F[2], F[4], -S[6]][PR]
+ * @param[in] CpcF4F1cV5PL coupling Cp[-F[4], F[1], -V[5]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF4F1cV5PR coupling Cp[-F[4], F[1], -V[5]][LorentzProduct[gamma
+    [lt3], PR]]
+ * @param[in] CpS6V3V5 coupling Cp[S[6], V[3], V[5]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t1g5n5_FVS(
+   double mext1, double mext2, double mext3,
+   double mLF4, double mLV5, double mLS6,
+   const std::complex<double>& CpF2F4cS6PL, const std::complex<double>&
+      CpF2F4cS6PR, const std::complex<double>& CpcF4F1cV5PL, const std::complex
+      <double>& CpcF4F1cV5PR, const std::complex<double>& CpS6V3V5,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLS6*mLS6,
+      mLV5*mLV5, scale*scale);
+
+   const auto c0tmp1 = C_coeffs.at(0);
+   const auto c1tmp2 = C_coeffs.at(1);
+   const auto c2tmp3 = C_coeffs.at(2);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpS6V3V5*(c2tmp3*CpcF4F1cV5PR*CpF2F4cS6PR*mext1 - c1tmp2*CpcF4F1cV5PL*
+      CpF2F4cS6PL*mext2 + c0tmp1*CpcF4F1cV5PL*CpF2F4cS6PR*mLF4));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpS6V3V5*(c2tmp3*CpcF4F1cV5PL*CpF2F4cS6PL*mext1 - c1tmp2*CpcF4F1cV5PR*
+      CpF2F4cS6PR*mext2 + c0tmp1*CpcF4F1cV5PR*CpF2F4cS6PL*mLF4));
+   result.form_factor_p_1 = oneOver16PiSqr*(std::complex<double>(0,-2)*c2tmp3*
+      CpcF4F1cV5PL*CpF2F4cS6PL*CpS6V3V5);
+   result.form_factor_p_2 = oneOver16PiSqr*(std::complex<double>(0,-2)*c2tmp3*
+      CpcF4F1cV5PR*CpF2F4cS6PR*CpS6V3V5);
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T1G6N6 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mLF4 mass of internal field F[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F4cV6PL coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F4cV6PR coupling Cp[F[2], F[4], -V[6]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcF4F1cV5PL coupling Cp[-F[4], F[1], -V[5]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF4F1cV5PR coupling Cp[-F[4], F[1], -V[5]][LorentzProduct[gamma
+    [lt3], PR]]
+ * @param[in] CpV3V5V6 coupling Cp[V[3], V[5], V[6]][g[lt1, lt2] (-Mom[V[3]] +
+    Mom[V[5]]) + g[lt1, lt3] (Mom[V[3]] - Mom[V[6]]) + g[lt2, lt3] (-Mom[V[5]]
+    + Mom[V[6]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t1g6n6_FVV(
+   double mext1, double mext2, double mext3,
+   double mLF4, double mLV5, double mLV6,
+   const std::complex<double>& CpF2F4cV6PL, const std::complex<double>&
+      CpF2F4cV6PR, const std::complex<double>& CpcF4F1cV5PL, const std::complex
+      <double>& CpcF4F1cV5PR, const std::complex<double>& CpV3V5V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLV5*mLV5, mLV6*mLV6, scale*scale);
+
+   looplibrary::Ccoeff_t C_coeffs;
+   lib.C(C_coeffs, mext2*mext2, mext3*mext3, mext1*mext1, mLF4*mLF4, mLV6*mLV6,
+      mLV5*mLV5, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto c0tmp2 = C_coeffs.at(0);
+   const auto c00tmp3 = C_coeffs.at(3);
+   const auto c1tmp4 = C_coeffs.at(1);
+   const auto c11tmp5 = C_coeffs.at(4);
+   const auto c12tmp6 = C_coeffs.at(5);
+   const auto c2tmp7 = C_coeffs.at(2);
+   const auto c22tmp8 = C_coeffs.at(6);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpV3V5V6*(3*CpcF4F1cV5PR*mext1*((c1tmp4 + c2tmp7)*CpF2F4cV6PR*mext2 +
+      c0tmp2*CpF2F4cV6PL*mLF4) + CpcF4F1cV5PL*(3*c0tmp2*CpF2F4cV6PR*mext2*mLF4
+      + CpF2F4cV6PL*(2*b0tmp1 + 4*c00tmp3 - finite + 2*c1tmp4*Sqr(mext1) + 3*
+      c2tmp7*Sqr(mext1) + 3*c1tmp4*Sqr(mext2) + 2*c2tmp7*Sqr(mext2) - 2*c1tmp4*
+      Sqr(mext3) - 2*c2tmp7*Sqr(mext3) + 2*c0tmp2*Sqr(mLF4)))));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpV3V5V6*(2*b0tmp1*CpcF4F1cV5PR*CpF2F4cV6PR + 4*c00tmp3*CpcF4F1cV5PR*
+      CpF2F4cV6PR - CpcF4F1cV5PR*CpF2F4cV6PR*finite + 3*c1tmp4*CpcF4F1cV5PL*
+      CpF2F4cV6PL*mext1*mext2 + 3*c2tmp7*CpcF4F1cV5PL*CpF2F4cV6PL*mext1*mext2 +
+      3*c0tmp2*CpcF4F1cV5PL*CpF2F4cV6PR*mext1*mLF4 + 3*c0tmp2*CpcF4F1cV5PR*
+      CpF2F4cV6PL*mext2*mLF4 + c2tmp7*CpcF4F1cV5PR*CpF2F4cV6PR*(3*Sqr(mext1) +
+      2*Sqr(mext2) - 2*Sqr(mext3)) + c1tmp4*CpcF4F1cV5PR*CpF2F4cV6PR*(2*Sqr(
+      mext1) + 3*Sqr(mext2) - 2*Sqr(mext3)) + 2*c0tmp2*CpcF4F1cV5PR*CpF2F4cV6PR
+      *Sqr(mLF4)));
+   result.form_factor_p_1 = oneOver16PiSqr*(std::complex<double>(0,2)*CpV3V5V6*
+      (-(c1tmp4*CpcF4F1cV5PR*CpF2F4cV6PR*mext1) + 2*c22tmp8*CpcF4F1cV5PR*
+      CpF2F4cV6PR*mext1 + 2*c11tmp5*CpcF4F1cV5PL*CpF2F4cV6PL*mext2 - c2tmp7*
+      CpcF4F1cV5PL*CpF2F4cV6PL*mext2 + 2*c12tmp6*(CpcF4F1cV5PR*CpF2F4cV6PR*
+      mext1 + CpcF4F1cV5PL*CpF2F4cV6PL*mext2) + 3*c1tmp4*CpcF4F1cV5PL*
+      CpF2F4cV6PR*mLF4 + 3*c2tmp7*CpcF4F1cV5PL*CpF2F4cV6PR*mLF4));
+   result.form_factor_p_2 = oneOver16PiSqr*(std::complex<double>(0,2)*CpV3V5V6*
+      (-(c1tmp4*CpcF4F1cV5PL*CpF2F4cV6PL*mext1) + 2*c22tmp8*CpcF4F1cV5PL*
+      CpF2F4cV6PL*mext1 + 2*c11tmp5*CpcF4F1cV5PR*CpF2F4cV6PR*mext2 - c2tmp7*
+      CpcF4F1cV5PR*CpF2F4cV6PR*mext2 + 2*c12tmp6*(CpcF4F1cV5PL*CpF2F4cV6PL*
+      mext1 + CpcF4F1cV5PR*CpF2F4cV6PR*mext2) + 3*c1tmp4*CpcF4F1cV5PR*
+      CpF2F4cV6PL*mLF4 + 3*c2tmp7*CpcF4F1cV5PR*CpF2F4cV6PL*mLF4));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T2G1N7 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcS5S5V3V4 coupling Cp[-S[5], S[5], V[3], V[4]][g[lt3, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t2g1n7_VS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLS5,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpcS5S5V3V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLS5*mLS5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(0.5*a0tmp1*CpcS5S5V3V4*
+      CpF2F1cV4PL*Den(Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_gam_right = oneOver16PiSqr*(0.5*a0tmp1*CpcS5S5V3V4*
+      CpF2F1cV4PR*Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T2G2N8 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpV3V4cV5V51 coupling Cp[V[3], V[4], -V[5], V[5]][g[lt1, lt2] g[
+    lt3, lt4]]
+ * @param[in] CpV3V4cV5V52 coupling Cp[V[3], V[4], -V[5], V[5]][g[lt1, lt4] g[
+    lt2, lt3]]
+ * @param[in] CpV3V4cV5V53 coupling Cp[V[3], V[4], -V[5], V[5]][g[lt1, lt3] g[
+    lt2, lt4]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t2g2n8_VV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLV5,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpV3V4cV5V51, const std::complex
+      <double>& CpV3V4cV5V52, const std::complex<double>& CpV3V4cV5V53,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV5*mLV5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(-0.5*CpF2F1cV4PL*Den(Sqr(mext3
+      ),Sqr(mIV4))*(a0tmp1*(4*CpV3V4cV5V51 + CpV3V4cV5V52 + CpV3V4cV5V53) - 2*
+      CpV3V4cV5V51*finite*Sqr(mLV5)));
+   result.form_factor_gam_right = oneOver16PiSqr*(-0.5*CpF2F1cV4PR*Den(Sqr(
+      mext3),Sqr(mIV4))*(a0tmp1*(4*CpV3V4cV5V51 + CpV3V4cV5V52 + CpV3V4cV5V53)
+      - 2*CpV3V4cV5V51*finite*Sqr(mLV5)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G6N14 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLF6 mass of internal field F[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpF5F6V4PL coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PL]]
+ * @param[in] CpF5F6V4PR coupling Cp[F[5], F[6], V[4]][LorentzProduct[gamma[lt3
+    ], PR]]
+ * @param[in] CpcF6cF5V3PL coupling Cp[-F[6], -F[5], V[3]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF6cF5V3PR coupling Cp[-F[6], -F[5], V[3]][LorentzProduct[gamma
+    [lt3], PR]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t3g6n14_VFF(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLF5, double mLF6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpF5F6V4PL, const std::complex<
+      double>& CpF5F6V4PR, const std::complex<double>& CpcF6cF5V3PL, const std
+      ::complex<double>& CpcF6cF5V3PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLF6*mLF6, scale*scale);
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLF6*mLF6, mLF5*mLF5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+   const auto b0tmp2 = B_coeffs.at(0);
+   const auto b00tmp3 = B_coeffs.at(2);
+   const auto b1tmp4 = B_coeffs.at(1);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,-1)*
+      CpF2F1cV4PL*Den(Sqr(mext3),Sqr(mIV4))*(-(a0tmp1*(CpcF6cF5V3PL*CpF5F6V4PL
+      + CpcF6cF5V3PR*CpF5F6V4PR)) + (CpcF6cF5V3PL*CpF5F6V4PL + CpcF6cF5V3PR*
+      CpF5F6V4PR)*(2*b00tmp3 + b1tmp4*Sqr(mext3)) + b0tmp2*CpF5F6V4PL*(
+      CpcF6cF5V3PR*mLF5*mLF6 + CpcF6cF5V3PL*(Sqr(mext3) - Sqr(mLF5))) + b0tmp2*
+      CpF5F6V4PR*(CpcF6cF5V3PL*mLF5*mLF6 + CpcF6cF5V3PR*(Sqr(mext3) - Sqr(mLF5)
+      ))));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,-1)*
+      CpF2F1cV4PR*Den(Sqr(mext3),Sqr(mIV4))*(-(a0tmp1*(CpcF6cF5V3PL*CpF5F6V4PL
+      + CpcF6cF5V3PR*CpF5F6V4PR)) + (CpcF6cF5V3PL*CpF5F6V4PL + CpcF6cF5V3PR*
+      CpF5F6V4PR)*(2*b00tmp3 + b1tmp4*Sqr(mext3)) + b0tmp2*CpF5F6V4PL*(
+      CpcF6cF5V3PR*mLF5*mLF6 + CpcF6cF5V3PL*(Sqr(mext3) - Sqr(mLF5))) + b0tmp2*
+      CpF5F6V4PR*(CpcF6cF5V3PL*mLF5*mLF6 + CpcF6cF5V3PR*(Sqr(mext3) - Sqr(mLF5)
+      ))));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G7N15 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcS5cS6V3 coupling Cp[-S[5], -S[6], V[3]][Mom[-S[5]] - Mom[-S[6]
+    ]]
+ * @param[in] CpS5S6V4 coupling Cp[S[5], S[6], V[4]][Mom[S[5]] - Mom[S[6]]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t3g7n15_VSS(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLS5, double mLS6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpcS5cS6V3, const std::complex<
+      double>& CpS5S6V4,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLS6*mLS6, mLS5*mLS5, scale*scale);
+
+   const auto b00tmp1 = B_coeffs.at(2);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,-2)*
+      b00tmp1*CpcS5cS6V3*CpF2F1cV4PL*CpS5S6V4*Den(Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,-2)*
+      b00tmp1*CpcS5cS6V3*CpF2F1cV4PR*CpS5S6V4*Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G8N16 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLU5 mass of internal field U[5]
+ * @param[in] mLU6 mass of internal field U[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpU5U6V4 coupling Cp[U[5], U[6], V[4]][Mom[U[5]]]
+ * @param[in] CpcU6cU5V3 coupling Cp[-U[6], -U[5], V[3]][Mom[-U[6]]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t3g8n16_VUU(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLU5, double mLU6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpU5U6V4, const std::complex<
+      double>& CpcU6cU5V3,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLU6*mLU6, mLU5*mLU5, scale*scale);
+
+   const auto b00tmp1 = B_coeffs.at(2);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,-0.5)*
+      b00tmp1*CpcU6cU5V3*CpF2F1cV4PL*CpU5U6V4*Den(Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,-0.5)*
+      b00tmp1*CpcU6cU5V3*CpF2F1cV4PR*CpU5U6V4*Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G9N17 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLS5 mass of internal field S[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpcS5V3cV6 coupling Cp[-S[5], V[3], -V[6]][g[lt2, lt3]]
+ * @param[in] CpS5V4V6 coupling Cp[S[5], V[4], V[6]][g[lt2, lt3]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t3g9n17_VSV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLS5, double mLV6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpcS5V3cV6, const std::complex<
+      double>& CpS5V4V6,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLS5*mLS5, mLV6*mLV6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,-1)*
+      b0tmp1*CpcS5V3cV6*CpF2F1cV4PL*CpS5V4V6*Den(Sqr(mext3),Sqr(mIV4)));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,-1)*
+      b0tmp1*CpcS5V3cV6*CpF2F1cV4PR*CpS5V4V6*Den(Sqr(mext3),Sqr(mIV4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T3G10N18 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIV4 mass of internal field V[4]
+ * @param[in] mLV5 mass of internal field V[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2F1cV4PL coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2F1cV4PR coupling Cp[F[2], F[1], -V[4]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpV3cV5cV6 coupling Cp[V[3], -V[5], -V[6]][g[lt1, lt2] (-Mom[V[3]
+    ] + Mom[-V[5]]) + g[lt1, lt3] (Mom[V[3]] - Mom[-V[6]]) + g[lt2, lt3] (-Mom[
+    -V[5]] + Mom[-V[6]])]
+ * @param[in] CpV4V5V6 coupling Cp[V[4], V[5], V[6]][g[lt1, lt2] (-Mom[V[4]] +
+    Mom[V[5]]) + g[lt1, lt3] (Mom[V[4]] - Mom[V[6]]) + g[lt2, lt3] (-Mom[V[5]]
+    + Mom[V[6]])]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t3g10n18_VVV(
+   double mext1, double mext2, double mext3,
+   double mIV4, double mLV5, double mLV6,
+   const std::complex<double>& CpF2F1cV4PL, const std::complex<double>&
+      CpF2F1cV4PR, const std::complex<double>& CpV3cV5cV6, const std::complex<
+      double>& CpV4V5V6,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Acoeff_t A_coeffs;
+   lib.A(A_coeffs, mLV6*mLV6, scale*scale);
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext3*mext3, mLV6*mLV6, mLV5*mLV5, scale*scale);
+
+   const auto a0tmp1 = A_coeffs.at(0);
+   const auto b0tmp2 = B_coeffs.at(0);
+   const auto b00tmp3 = B_coeffs.at(2);
+   const auto b1tmp4 = B_coeffs.at(1);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,-
+      0.16666666666666666)*CpF2F1cV4PL*CpV3cV5cV6*CpV4V5V6*(15*b0tmp2 + Den(Sqr
+      (mext3),Sqr(mIV4))*(6*a0tmp1 + 30*b00tmp3 - 6*b0tmp2*Sqr(mext3) - 6*
+      b1tmp4*Sqr(mext3) + 2*finite*Sqr(mext3) + 15*b0tmp2*Sqr(mIV4) + 6*b0tmp2*
+      Sqr(mLV5) - 6*finite*Sqr(mLV5) - 6*finite*Sqr(mLV6))));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,-
+      0.16666666666666666)*CpF2F1cV4PR*CpV3cV5cV6*CpV4V5V6*(15*b0tmp2 + Den(Sqr
+      (mext3),Sqr(mIV4))*(6*a0tmp1 + 30*b00tmp3 - 6*b0tmp2*Sqr(mext3) - 6*
+      b1tmp4*Sqr(mext3) + 2*finite*Sqr(mext3) + 15*b0tmp2*Sqr(mIV4) + 6*b0tmp2*
+      Sqr(mLV5) - 6*finite*Sqr(mLV5) - 6*finite*Sqr(mLV6))));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T4G1N19 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIF4 mass of internal field F[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpcF4F1V3PL coupling Cp[-F[4], F[1], V[3]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpcF4F1V3PR coupling Cp[-F[4], F[1], V[3]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpF2cF5cS6PL coupling Cp[F[2], -F[5], -S[6]][PL]
+ * @param[in] CpF2cF5cS6PR coupling Cp[F[2], -F[5], -S[6]][PR]
+ * @param[in] CpF5F4S6PL coupling Cp[F[5], F[4], S[6]][PL]
+ * @param[in] CpF5F4S6PR coupling Cp[F[5], F[4], S[6]][PR]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t4g1n19_FFS(
+   double mext1, double mext2, double mext3,
+   double mIF4, double mLF5, double mLS6,
+   const std::complex<double>& CpcF4F1V3PL, const std::complex<double>&
+      CpcF4F1V3PR, const std::complex<double>& CpF2cF5cS6PL, const std::complex
+      <double>& CpF2cF5cS6PR, const std::complex<double>& CpF5F4S6PL, const std
+      ::complex<double>& CpF5F4S6PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLS6*mLS6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpcF4F1V3PL*(b1tmp2*mext2*(CpF2cF5cS6PR*CpF5F4S6PL*mext2 + CpF2cF5cS6PL*
+      CpF5F4S6PR*mIF4) - b0tmp1*(CpF2cF5cS6PL*CpF5F4S6PL*mext2 + CpF2cF5cS6PR*
+      CpF5F4S6PR*mIF4)*mLF5)*Den(Sqr(mext2),Sqr(mIF4)));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpcF4F1V3PR*(b1tmp2*mext2*(CpF2cF5cS6PL*CpF5F4S6PR*mext2 + CpF2cF5cS6PR*
+      CpF5F4S6PL*mIF4) - b0tmp1*(CpF2cF5cS6PR*CpF5F4S6PR*mext2 + CpF2cF5cS6PL*
+      CpF5F4S6PL*mIF4)*mLF5)*Den(Sqr(mext2),Sqr(mIF4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T4G2N20 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIF4 mass of internal field F[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpcF4F1V3PL coupling Cp[-F[4], F[1], V[3]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpcF4F1V3PR coupling Cp[-F[4], F[1], V[3]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpF2cF5cV6PL coupling Cp[F[2], -F[5], -V[6]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpF2cF5cV6PR coupling Cp[F[2], -F[5], -V[6]][LorentzProduct[gamma
+    [lt3], PR]]
+ * @param[in] CpF5F4V6PL coupling Cp[F[5], F[4], V[6]][LorentzProduct[gamma[lt3
+    ], PL]]
+ * @param[in] CpF5F4V6PR coupling Cp[F[5], F[4], V[6]][LorentzProduct[gamma[lt3
+    ], PR]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t4g2n20_FFV(
+   double mext1, double mext2, double mext3,
+   double mIF4, double mLF5, double mLV6,
+   const std::complex<double>& CpcF4F1V3PL, const std::complex<double>&
+      CpcF4F1V3PR, const std::complex<double>& CpF2cF5cV6PL, const std::complex
+      <double>& CpF2cF5cV6PR, const std::complex<double>& CpF5F4V6PL, const std
+      ::complex<double>& CpF5F4V6PR,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext2*mext2, mLF5*mLF5, mLV6*mLV6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpcF4F1V3PL*Den(Sqr(mext2),Sqr(mIF4))*(-2*CpF2cF5cV6PL*CpF5F4V6PR*(-2*
+      b0tmp1 + finite)*mIF4*mLF5 + CpF2cF5cV6PR*mext2*(CpF5F4V6PR*(2*b1tmp2 +
+      finite)*mIF4 - 2*CpF5F4V6PL*(-2*b0tmp1 + finite)*mLF5) + CpF2cF5cV6PL*
+      CpF5F4V6PL*(2*b1tmp2 + finite)*Sqr(mext2)));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpcF4F1V3PR*Den(Sqr(mext2),Sqr(mIF4))*(CpF2cF5cV6PL*CpF5F4V6PL*(2*b1tmp2
+      + finite)*mext2*mIF4 - 2*CpF2cF5cV6PL*CpF5F4V6PR*(-2*b0tmp1 + finite)*
+      mext2*mLF5 - 2*CpF2cF5cV6PR*CpF5F4V6PL*(-2*b0tmp1 + finite)*mIF4*mLF5 +
+      CpF2cF5cV6PR*CpF5F4V6PR*(2*b1tmp2 + finite)*Sqr(mext2)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T5G1N21 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIF4 mass of internal field F[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLS6 mass of internal field S[6]
+ * @param[in] CpF2cF4V3PL coupling Cp[F[2], -F[4], V[3]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2cF4V3PR coupling Cp[F[2], -F[4], V[3]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpF4F5S6PL coupling Cp[F[4], F[5], S[6]][PL]
+ * @param[in] CpF4F5S6PR coupling Cp[F[4], F[5], S[6]][PR]
+ * @param[in] CpcF5F1cS6PL coupling Cp[-F[5], F[1], -S[6]][PL]
+ * @param[in] CpcF5F1cS6PR coupling Cp[-F[5], F[1], -S[6]][PR]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t5g1n21_FFS(
+   double mext1, double mext2, double mext3,
+   double mIF4, double mLF5, double mLS6,
+   const std::complex<double>& CpF2cF4V3PL, const std::complex<double>&
+      CpF2cF4V3PR, const std::complex<double>& CpF4F5S6PL, const std::complex<
+      double>& CpF4F5S6PR, const std::complex<double>& CpcF5F1cS6PL, const std
+      ::complex<double>& CpcF5F1cS6PR,
+   double scale)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLS6*mLS6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2cF4V3PL*(b1tmp2*mext1*(CpcF5F1cS6PL*CpF4F5S6PR*mext1 + CpcF5F1cS6PR*
+      CpF4F5S6PL*mIF4) - b0tmp1*(CpcF5F1cS6PR*CpF4F5S6PR*mext1 + CpcF5F1cS6PL*
+      CpF4F5S6PL*mIF4)*mLF5)*Den(Sqr(mext1),Sqr(mIF4)));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2cF4V3PR*(b1tmp2*mext1*(CpcF5F1cS6PR*CpF4F5S6PL*mext1 + CpcF5F1cS6PL*
+      CpF4F5S6PR*mIF4) - b0tmp1*(CpcF5F1cS6PL*CpF4F5S6PL*mext1 + CpcF5F1cS6PR*
+      CpF4F5S6PR*mIF4)*mLF5)*Den(Sqr(mext1),Sqr(mIF4)));
+
+   return result;
+}
+
+/**
+ * @brief Evaluates T5G2N22 diagram for process F -> FV
+ *
+ * @param[in] mext1 mass of external field F[1]
+ * @param[in] mext2 mass of external field F[2]
+ * @param[in] mext3 mass of external field V[3]
+ * @param[in] mIF4 mass of internal field F[4]
+ * @param[in] mLF5 mass of internal field F[5]
+ * @param[in] mLV6 mass of internal field V[6]
+ * @param[in] CpF2cF4V3PL coupling Cp[F[2], -F[4], V[3]][LorentzProduct[gamma[
+    lt3], PL]]
+ * @param[in] CpF2cF4V3PR coupling Cp[F[2], -F[4], V[3]][LorentzProduct[gamma[
+    lt3], PR]]
+ * @param[in] CpF4F5V6PL coupling Cp[F[4], F[5], V[6]][LorentzProduct[gamma[lt3
+    ], PL]]
+ * @param[in] CpF4F5V6PR coupling Cp[F[4], F[5], V[6]][LorentzProduct[gamma[lt3
+    ], PR]]
+ * @param[in] CpcF5F1cV6PL coupling Cp[-F[5], F[1], -V[6]][LorentzProduct[gamma
+    [lt3], PL]]
+ * @param[in] CpcF5F1cV6PR coupling Cp[-F[5], F[1], -V[6]][LorentzProduct[gamma
+    [lt3], PR]]
+ *
+ * @return value of the one-loop diagram
+ */
+Decay_amplitude_FFV calculate_diagram_FFV_t5g2n22_FFV(
+   double mext1, double mext2, double mext3,
+   double mIF4, double mLF5, double mLV6,
+   const std::complex<double>& CpF2cF4V3PL, const std::complex<double>&
+      CpF2cF4V3PR, const std::complex<double>& CpF4F5V6PL, const std::complex<
+      double>& CpF4F5V6PR, const std::complex<double>& CpcF5F1cV6PL, const std
+      ::complex<double>& CpcF5F1cV6PR,
+   double scale, double finite)
+{
+   auto& lib = Loop_library::get();
+
+   looplibrary::Bcoeff_t B_coeffs;
+   lib.B(B_coeffs, mext1*mext1, mLF5*mLF5, mLV6*mLV6, scale*scale);
+
+   const auto b0tmp1 = B_coeffs.at(0);
+   const auto b1tmp2 = B_coeffs.at(1);
+
+   Decay_amplitude_FFV result;
+
+   result.m_decay = mext1;
+   result.m_fermion = mext2;
+   result.m_vector = mext3;
+
+   result.form_factor_gam_left = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2cF4V3PL*Den(Sqr(mext1),Sqr(mIF4))*(-2*CpcF5F1cV6PR*CpF4F5V6PL*(-2*
+      b0tmp1 + finite)*mext1*mLF5 + CpF4F5V6PR*mIF4*(CpcF5F1cV6PR*(2*b1tmp2 +
+      finite)*mext1 - 2*CpcF5F1cV6PL*(-2*b0tmp1 + finite)*mLF5) + CpcF5F1cV6PL*
+      CpF4F5V6PL*(2*b1tmp2 + finite)*Sqr(mext1)));
+   result.form_factor_gam_right = oneOver16PiSqr*(std::complex<double>(0,1)*
+      CpF2cF4V3PR*Den(Sqr(mext1),Sqr(mIF4))*(CpcF5F1cV6PL*CpF4F5V6PL*(2*b1tmp2
+      + finite)*mext1*mIF4 - 2*CpcF5F1cV6PL*CpF4F5V6PR*(-2*b0tmp1 + finite)*
+      mext1*mLF5 - 2*CpcF5F1cV6PR*CpF4F5V6PL*(-2*b0tmp1 + finite)*mIF4*mLF5 +
+      CpcF5F1cV6PR*CpF4F5V6PR*(2*b1tmp2 + finite)*Sqr(mext1)));
 
    return result;
 }

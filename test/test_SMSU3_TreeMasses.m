@@ -48,4 +48,18 @@ TestEquality[TreeMasses`IsMassless[VWp], False];
 TestEquality[TreeMasses`IsMassless[gCo2], True];
 TestEquality[TreeMasses`IsMassless[VCo2], True];
 
+Print["testing the electric charges of the Goldstone bosons ..."];
+
+(* Hp is the upper component of a doublet with Y = 1/2; SARAH gave it
+   -1 without ElectricCharge -> 1 in particles.m (bug 270) *)
+TestEquality[SARAH`getElectricCharge[Hp], 1];
+TestEquality[SARAH`getElectricCharge[VWp], 1];
+TestEquality[TreeMasses`CheckGoldstoneCharges[], True];
+
+Internal`InheritedBlock[{SARAH`getElectricCharge},
+   Unprotect[SARAH`getElectricCharge];
+   SARAH`getElectricCharge[Hp] = -1;
+   TestEquality[TreeMasses`CheckGoldstoneCharges[], False];
+];
+
 PrintTestSummary[];

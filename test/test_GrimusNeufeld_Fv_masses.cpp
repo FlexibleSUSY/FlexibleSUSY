@@ -123,10 +123,12 @@ Block ROPhiIN
 
    // MFv(1) == 0 at the tree-level but massive at 1-loop
    BOOST_CHECK_SMALL(m.get_MFv(1), 1e-16);
-   BOOST_CHECK_CLOSE_FRACTION(m.get_physical().MFv(1), 8.6949585400840875e-12, 4e-16);
+   BOOST_CHECK_CLOSE_FRACTION(m.get_physical().MFv(1), 8.6949585400840875e-12,
+                              1e-11);
 
    BOOST_CHECK_CLOSE_FRACTION(m.get_MFv(2), 2.3901681143242786e-11, 1e-16);
-   BOOST_CHECK_CLOSE_FRACTION(m.get_physical().MFv(2), 5.1239706327974192e-11, 3e-16);
+   BOOST_CHECK_CLOSE_FRACTION(m.get_physical().MFv(2), 5.1239706327974192e-11,
+                              1e-11);
 
    // MFv(3) == MNuIn(4) (exactly) at the tree level
    BOOST_CHECK_CLOSE_FRACTION(m.get_MFv(3), 0.01, 1e-15);

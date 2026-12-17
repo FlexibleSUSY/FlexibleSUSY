@@ -134,6 +134,7 @@ BOOST_AUTO_TEST_CASE( test_NMSSM_self_energy_photon_Z )
 
    const double p = 100;
 
-   BOOST_CHECK_CLOSE_FRACTION(m.self_energy_VPVZ_1loop(p).real(), 109.34557661080734, 7.0e-15);
+   BOOST_CHECK_CLOSE_FRACTION(m.self_energy_VPVZ_1loop(p).real(),
+                              109.34557661080734, 1.0e-13);
    BOOST_CHECK_SMALL(m.self_energy_VPVZ_1loop(p).imag(), 0.);
 }

@@ -47,6 +47,8 @@ GSL_multiroot_fsolver::~GSL_multiroot_fsolver() noexcept
 
 GSL_vector GSL_multiroot_fsolver::get_root() const { return solver->x; }
 
+GSL_vector GSL_multiroot_fsolver::get_f() const { return solver->f; }
+
 /**
  * Performs one iteration.  If the initialization of the solver
  * failed (e.g. the function could not be evaluated at the starting

@@ -72,10 +72,14 @@ void CLASSNAME::clear()
 {
    clear_problems();
    decay_table.clear();
+   qedqcd_at_scale.clear();
 }
 
 void CLASSNAME::calculate_decays()
 {
+   // the QedQcd input may have changed since the last calculation
+   qedqcd_at_scale.clear();
+
 try {
 #ifdef ENABLE_THREADS
    Thread_pool tp(std::min(std::thread::hardware_concurrency(), 1u));
@@ -5883,8 +5887,8 @@ void CLASSNAME::calculate_hh_decays()
       found->width = decays.get_total_width();
       found->mass = context.physical_mass<hh>({});
       // trilinear self-coupling and sign of the coupling to W bosons,
-      // as in the BSM models (meta/Decays.m,
-      // CreateEffectiveCouplingsLambdaAndSign)
+      // as in the BSM models (set_neutral_higgs_effc in
+      // templates/decays/decays.cpp.in)
       found->lam = std::real(Vertex<hh, hh, hh>::evaluate({}, context).value());
       found->set_hWW_sign(std::real(
          Vertex<hh, WpBoson, WmBoson>::evaluate({}, context).value()));

@@ -27,13 +27,9 @@
 #define BOOST_TEST_MODULE test_linalg2
 
 #include <boost/test/unit_test.hpp>
-#include <boost/mpl/pair.hpp>
+// BOOST_AUTO_TEST_CASE_TEMPLATE takes a variadic type list (std::tuple)
+// only since Boost 1.67, so the type lists are Boost.MPL lists.
 #include <boost/mpl/list.hpp>
-#include <boost/mpl/int.hpp>
-#include <boost/mpl/range_c.hpp>
-#include <boost/mpl/fold.hpp>
-#include <boost/mpl/push_front.hpp>
-#include <boost/mpl/placeholders.hpp>
 
 using namespace std;
 using namespace Eigen;
@@ -485,50 +481,44 @@ BOOST_AUTO_TEST_CASE_TEMPLATE
 #endif // TEST_LINALG2_PART6
 
 #ifdef TEST_LINALG2_PART7
-using namespace boost::mpl::placeholders;
+typedef boost::mpl::list<Test_fs<long double, long double, 6>,
+                         Test_fs<long double, complex<long double>, 6>,
+                         Test_fs<double, double, 6>,
+                         Test_fs<double, complex<double>, 6>>
+   fs_diagonalize_hermitian_tests;
 
-typedef boost::mpl::fold<
-    boost::mpl::range_c<int, 0, 10>,
-    boost::mpl::list<>,
-    boost::mpl::push_front<
-      boost::mpl::push_front<
-        boost::mpl::push_front<
-          boost::mpl::push_front<
-	      _1,
-	      boost::mpl::pair<Test_fs<double, complex<double>, 6>, _2> >,
-	    boost::mpl::pair<Test_fs<double, double, 6>, _2> >,
-	  boost::mpl::pair<Test_fs<long double, complex<long double>, 6>,_2> >,
-	boost::mpl::pair<Test_fs<long double, long double, 6>, _2> >
->::type fs_diagonalize_hermitian_tests;
-
-BOOST_AUTO_TEST_CASE_TEMPLATE
-(test_fs_diagonalize_hermitian, P, fs_diagonalize_hermitian_tests)
+BOOST_AUTO_TEST_CASE_TEMPLATE(test_fs_diagonalize_hermitian, T,
+                              fs_diagonalize_hermitian_tests)
 {
-    typedef typename P::first T;
     typedef typename T::R R;
     typedef typename T::S S;
     const size_t N = T::N;
     const R eps = numeric_limits<R>::epsilon();
 
-    Matrix<S, N, N> m = Matrix<S, N, N>::Random();
-    m = ((m + m.adjoint())/2).eval();
-    Array<R, N, 1> w;
-    Matrix<S, N, N> z;
+    // random matrices: repeat the check
+    for (int n = 0; n < 10; n++) {
+       Matrix<S, N, N> m = Matrix<S, N, N>::Random();
+       m = ((m + m.adjoint()) / 2).eval();
+       Array<R, N, 1> w;
+       Matrix<S, N, N> z;
 
-    fs_diagonalize_hermitian(m, w, z); // following SARAH convention
-    Matrix<S, N, N> diag = z * m * z.adjoint();
+       fs_diagonalize_hermitian(m, w, z); // following SARAH convention
+       Matrix<S, N, N> diag = z * m * z.adjoint();
 
-    for (size_t i = 0; i < N; i++)
-	for (size_t j = 0; j < N; j++)
-	    BOOST_CHECK_SMALL(abs(diag(i,j) - (i==j ? w(i) : 0)), 50000*eps);
+       for (size_t i = 0; i < N; i++)
+          for (size_t j = 0; j < N; j++)
+             BOOST_CHECK_SMALL(abs(diag(i, j) - (i == j ? w(i) : 0)),
+                               50000 * eps);
 
-    for (size_t i = 0; i < N-1; i++)
-	BOOST_CHECK(abs(w[i]) <= abs(w[i+1]));
+       for (size_t i = 0; i < N - 1; i++)
+          BOOST_CHECK(abs(w[i]) <= abs(w[i + 1]));
 
-    fs_diagonalize_hermitian(m, w);
-    for (size_t i = 0; i < N; i++)
-	for (size_t j = 0; j < N; j++)
-	    BOOST_CHECK_SMALL(abs(diag(i,j) - (i==j ? w(i) : 0)), 50000*eps);
+       fs_diagonalize_hermitian(m, w);
+       for (size_t i = 0; i < N; i++)
+          for (size_t j = 0; j < N; j++)
+             BOOST_CHECK_SMALL(abs(diag(i, j) - (i == j ? w(i) : 0)),
+                               50000 * eps);
+    }
 }
 #endif // TEST_LINALG2_PART7
 
@@ -792,6 +782,32 @@ BOOST_AUTO_TEST_CASE(test_diagonalize_symmetric_errbd)
    Array<double, 4, 1> u_errbd;
    fs_diagonalize_symmetric_errbd(m, s, &u, &s_errbd, &u_errbd);
    BOOST_CHECK(u.isUnitary());
+}
+
+BOOST_AUTO_TEST_CASE(test_max_deviation_up_to_row_phases)
+{
+   const double c = std::cos(0.5), s = std::sin(0.5);
+   Eigen::Matrix<double, 2, 2> a;
+   a << c, s, -s, c;
+
+   // rows with other signs: no deviation
+   Eigen::Matrix<double, 2, 2> b;
+   b << -c, -s, -s, c;
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(a, b), 1e-15);
+
+   // angle with the wrong sign: deviation 2 sin(0.5)
+   Eigen::Matrix<double, 2, 2> wrong;
+   wrong << c, -s, s, c;
+   BOOST_CHECK_CLOSE_FRACTION(max_deviation_up_to_row_phases(a, wrong), 2 * s,
+                              1e-14);
+
+   // complex rows with arbitrary phases
+   const std::complex<double> z1 = std::polar(1., 0.3),
+                              z2 = std::polar(1., -2.1);
+   Eigen::Matrix<std::complex<double>, 2, 2> ac;
+   ac << z1 * c, z1 * s, -z2 * s, z2 * c;
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(ac, a), 1e-15);
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(a, ac), 1e-15);
 }
 
 #endif // TEST_LINALG2_PART8
