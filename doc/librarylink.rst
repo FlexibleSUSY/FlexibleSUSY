@@ -535,8 +535,8 @@ The running parameters, the mass spectrum and/or the observables can
 be converted to SLHA format using the ``FS<model>ToSLHA[handle]``
 function.  The function returns a string formatted according to
 [SLHA1_, SLHA2_].  If ``FS<model>CallHiggsTools`` or ``FS<model>CallLilith``
-has been called since the last calculation of the spectrum and of the
-normalized effective couplings, their results are written as well, in
+has been called since the last calculation of the spectrum, of the
+decays and of the normalized effective couplings, their results are written as well, in
 the blocks ``HIGGSSIGNALS``, ``HIGGSBOUNDS`` and ``LILITH``.  Likewise,
 the block ``FlexibleSUSYUnitarity`` is written only if
 ``FS<model>CalculateUnitarity`` has been called since the last
