@@ -52,6 +52,8 @@ TEST_SRC := \
 		$(DIR)/test_newton_fd.cpp \
 		$(DIR)/test_amm_loop_functions.cpp \
 		$(DIR)/test_ffv_loop_functions.cpp \
+		$(DIR)/test_lfv_lepton_basis.cpp \
+		$(DIR)/test_lfv_wet_running.cpp \
 		$(DIR)/test_command_line_options.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
 		$(DIR)/test_decay_channel.cpp \
@@ -534,6 +536,13 @@ endif
 ifeq ($(WITH_S3LFV) $(ENABLE_COLLIER), yes yes)
 TEST_SRC += \
 		$(DIR)/test_S3LFV_lfv.cpp
+endif
+
+# leptoquark vertex and wave-function terms of Delta r vs an analytic
+# result (colour factor of the quark loops)
+ifeq ($(WITH_S3),yes)
+TEST_SRC += \
+		$(DIR)/test_S3_delta_vb.cpp
 endif
 
 # tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
@@ -1535,6 +1544,7 @@ $(DIR)/test_UMSSM_slha_gauge_blocks.x: $(LIBUMSSM)
 
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
+$(DIR)/test_S3_delta_vb.x: $(LIBS3)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
 $(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
 
