@@ -480,6 +480,26 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with kinetic mixing of two U(1) gauge
+  groups and a GUT-normalized U(1) (BLSM, BLSMlightZp, U1xMSSM3G), the
+  off-diagonal gauge couplings (``g11p``, ``g1p1``; ``g1X``) entered the
+  vertices and mass matrices without the GUT normalization of the U(1)
+  whose charge they multiply, while their RG running assumed it.  The RG
+  running of these models was therefore inconsistent: in U1xMSSM3G the
+  couplings of the Z' to hypercharged fields, and the Z-Z' mixing, were
+  off by up to a factor :math:`\sqrt{5/3}` in their kinetic-mixing part,
+  and in BLSM with ``FSRGELoopOrder > 0`` the pole masses depended on the
+  renormalization scale at one loop (e.g. 4% for the electron at
+  :math:`g_{11p} = 0.05`).  The off-diagonal couplings are now
+  normalized as in SARAH and SARAH's SPheno: the coupling of
+  :math:`B'` to hypercharge is :math:`\sqrt{3/5}\, g_{11p}`.  This
+  changes the meaning of the BLSM and BLSMlightZp inputs ``g11pINPUT``
+  and ``g1p1INPUT`` (``MINPAR`` 12, 11), which now set the normalized
+  couplings, as ``g1pINPUT`` does and as in SPheno: for the same point
+  as before, multiply ``g11pINPUT`` by :math:`\sqrt{5/3}` and
+  ``g1p1INPUT`` by :math:`\sqrt{2/3}`.  ``GAUGE`` 11 and 10 in the SLHA
+  output are the physical (unnormalized) couplings, as ``GAUGE`` 1.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by

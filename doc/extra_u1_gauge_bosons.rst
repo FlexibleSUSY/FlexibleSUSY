@@ -166,6 +166,132 @@ mass in the SARAH model and don't use the angles:
 vertices use the numerical matrix ``ZZ`` directly. Such a model is in
 turn only valid for :math:`M_{Z'} < M_Z`.
 
+Kinetic mixing
+--------------
+
+With two U(1) factors, gauge invariance allows a kinetic mixing term
+:math:`\chi\, B_{\mu\nu} B'^{\mu\nu}`. Equivalently, the gauge couplings
+form a :math:`2\times 2` matrix :math:`G`, and a field with charges
+:math:`Q_i = (Y_i, Q'_i)` couples to the gauge fields through
+:math:`G^T Q_i` (Fonseca, Malinský, Porod, Staub, arXiv:1107.2670). Only
+:math:`G G^T` is physical. In the *triangular basis* one off-diagonal
+entry is zero, so that :math:`B` couples to hypercharge only, e.g.
+``g1p1 = 0`` in BLSM.
+
+Even if the off-diagonal couplings vanish at one scale, the running
+generates them. At one loop their beta function is proportional to
+
+.. math::
+
+   \text{Tr}[Y Q'] = \sum_i Y_i\, Q'_i ,
+
+summed over all components of the chiral multiplets (in a non-SUSY
+model over the Weyl fermions and complex scalars, with the usual
+weights 2/3 and 1/3). Complete multiplets of
+a simple group containing both U(1)s give zero (e.g. complete
+:math:`\mathbf{27}` of :math:`E_6`). At two loops, the Yukawa and gauge
+terms generate mixing even when the trace vanishes. So zero kinetic
+mixing is in general not stable under RG running.
+
+How the shipped models treat it
+```````````````````````````````
+
+- **Kinetic mixing included:** BLSM, BLSMlightZp (off-diagonal couplings
+  ``g11p``, ``g1p1``) and U1xMSSM3G (``g1X``, ``gX1``, and an
+  off-diagonal gaugino mass ``MassBBX``). SARAH writes the full matrix
+  RGEs of arXiv:1107.2670. The triangular basis holds only at the scale
+  where the constraints impose it: U1xMSSM3G sets ``gX1 = 0`` at the
+  high scale and rotates back to the triangular basis at the SUSY scale.
+  Elsewhere the off-diagonal entry is non-zero (see the parametrization
+  with angles above and the decay scale below).
+
+- **Kinetic mixing neglected:** UMSSM and the E6SSM family (E6SSM,
+  CE6SSM, E6SSMEFTHiggs, CSE6SSM) use SARAH models with
+  ``NoU1Mixing = True``. The off-diagonal gauge couplings and gaugino
+  masses are not parameters of the model, and the mixing that the
+  running generates is dropped. The beta functions of the remaining
+  parameters still contain the mixed U(1) vacuum polarization at two
+  loops. These are the rules of arXiv:1107.2670 with diagonal
+  :math:`G` and gaugino masses, e.g. a term
+  :math:`16\, g_1^2 g'^2\, Y_i Q'_i\, \text{Tr}[Y Q']\,(M_1^2 + M'^2 + M_1 M')`
+  in the two-loop beta function of the soft mass :math:`m_i^2`.
+  The generated beta functions of UMSSM and E6SSM have been checked
+  against the general two-loop formulas with these rules.
+
+Size of the neglected mixing
+````````````````````````````
+
+- **E6SSM family:** the three complete :math:`\mathbf{27}` give no
+  contribution. The trace comes from the extra pair
+  :math:`H'`, :math:`\bar H'` (``Hp``, ``Hpbar``):
+  :math:`\text{Tr}[Y N] = -4/\sqrt{40}`. These models run between
+  the SUSY scale and the GUT scale (``HighScale = g1 == g2``). Starting
+  from zero mixing at :math:`M_\text{GUT}`, one-loop running gives an
+  off-diagonal coupling :math:`g_{1N} \approx 0.02` at 2 TeV in the
+  triangular basis, about 4% of :math:`g_1` (for
+  :math:`g_1 \approx g_N \approx 0.47`; estimate).
+
+- **UMSSM:** the :math:`U(1)'` charges are inputs. If the superpotential
+  is gauge invariant (which fixes :math:`Q'_u`, :math:`Q'_d`,
+  :math:`Q'_e`, :math:`Q'_s`, :math:`Q'_\nu` in terms of the others),
+  then
+
+  .. math::
+
+     \text{Tr}[Y Q'] = 6 Q'_q - 6 Q'_l - 7 Q'_{H_d} + 7 Q'_{H_u} .
+
+  The singlets :math:`s` and :math:`\nu_R` don't contribute. Kinetic
+  mixing is absent at one loop only for charges with
+  :math:`\text{Tr}[Y Q'] = 0`. The :math:`E_6` charges of the shipped
+  input give :math:`1/\sqrt{40}`, because the UMSSM has no exotics to
+  complete the :math:`\mathbf{27}`. UMSSM sets its inputs at the SUSY
+  scale, so only the running between :math:`M_Z` and the SUSY scale
+  generates mixing. Running from a GUT scale would give
+  :math:`g_{1N}/g_1 \approx 1\%` for these charges (estimate).
+
+Kinetic mixing changes the :math:`Z'` couplings to hypercharged
+fields and the :math:`Z`–:math:`Z'` mixing at the relative size of
+:math:`g_{1N}/g_1`. If that matters, for example when matching to
+measured :math:`Z'` couplings, use a model that includes kinetic mixing.
+Such a SARAH model has no ``NoU1Mixing`` (as U1xMSSM3G or B-L-SM) and
+fixes the triangular basis in the constraints.
+
+Normalization of the couplings and of their inputs
+``````````````````````````````````````````````````
+
+FlexibleSUSY keeps the U(1) couplings GUT normalized, as SARAH's
+RGEs and SARAH's SPheno do. A diagonal coupling is normalized with the
+factor of its group: in BLSM the B−L coupling is
+:math:`g_{B-L} = \sqrt{3/2}\, g_{1p}` (``BLSM_info::normalization_g1p``),
+so the tree-level :math:`Z'` mass (for :math:`g_{1p1} = g_{11p} = 0`) is
+:math:`M_{Z'} = 2 g_{B-L} v_X = \sqrt{6}\, g_{1p} v_X`. An off-diagonal
+coupling is normalized with the factor of the group whose charge it
+multiplies: the coupling of :math:`B'` to hypercharge is
+:math:`\sqrt{3/5}\, g_{11p}`, that of :math:`B` to B−L is
+:math:`\sqrt{3/2}\, g_{1p1}`, and in U1xMSSM3G the coupling of
+:math:`B_X` to hypercharge is :math:`\sqrt{3/5}\, g_{1X}` (``gX1``
+multiplies the unnormalized charge :math:`X` and has the factor 1).
+The vertices, mass matrices and EWSB equations contain the products,
+the model parameters and their RGEs the normalized couplings.
+
+The inputs set the normalized couplings: ``g1pINPUT``, ``g1p1INPUT``
+and ``g11pINPUT`` (BLSM and BLSMlightZp ``MINPAR`` 10, 11, 12), and
+``gXInput``, ``g1XInput`` in U1xMSSM3G. The SLHA output writes the
+products, as for :math:`g_1`: ``GAUGE`` 4 is :math:`g_{B-L}`
+(``g1p * 1.2247``), ``GAUGE`` 11 is :math:`\sqrt{3/5}\, g_{11p}` and
+``GAUGE`` 10 is :math:`\sqrt{3/2}\, g_{1p1}`. SARAH's SPheno for the
+same SARAH model uses the same conventions, so the same SLHA input is
+the same point in both programs. With it, BLSM and SPheno (SARAH 4.15.5)
+agree on the EWSB solution and on the Higgs and neutrino pole masses at
+the same DR-bar parameters to :math:`10^{-5}` or better.
+
+Before FlexibleSUSY 2.9.1 the off-diagonal couplings were not normalized in the
+vertices and mass matrices, while their RGEs, written by SARAH, assumed
+the normalization. The RG running of models with kinetic mixing was
+therefore inconsistent (in U1xMSSM3G, where the running generates
+``gX1``, and in BLSM with ``FSRGELoopOrder > 0``), and the BLSM inputs
+``g11pINPUT``, ``g1p1INPUT`` meant the unnormalized couplings.
+
 Loop corrections
 ----------------
 
@@ -180,6 +306,17 @@ effect on the masses is of order
 are close. The :math:`\gamma`–:math:`Z` self-energy, which
 FlexibleSUSY needs for the weak mixing angle, is added by FlexibleSUSY
 itself (``meta/createVPVZ.m``).
+
+When comparing with SARAH's SPheno: its vector-boson pole masses
+(SARAH 4.15.5) add the self-energy with the opposite sign,
+:math:`M^2 = M^2_{\text{tree}} + \text{Re}\,\Sigma(M)`, although its own
+matching to :math:`M_Z` uses the convention above. Its :math:`Z'` pole
+mass is therefore shifted from the tree-level mass by the same amount
+as FlexibleSUSY's, in the other direction (in BLSM with
+:math:`g_{B-L} = 0.6` and :math:`M_{Z'} \approx 3` TeV: −15% in SPheno,
++16% in FlexibleSUSY). The fermion loops alone, which are gauge
+independent, raise the pole mass above the :math:`\overline{\text{MS}}`
+mass at scales below :math:`M_{Z'}`, as in FlexibleSUSY.
 
 Low-energy input
 ----------------

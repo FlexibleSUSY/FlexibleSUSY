@@ -73,10 +73,12 @@ SetPhase::usage="sets a phase to a value";
 
 ApplyGUTNormalization::usage="Returns a list of repacement rules for
 gauge couplings, which replace non-normalized gauge couplings
-(e.g. gY) by normalized ones (e.g. g1).";
+(e.g. gY) by normalized ones (e.g. g1).  The off-diagonal couplings
+of Abelian kinetic mixing (e.g. g11p) are normalized with the factor
+of the group whose charge they multiply, as in SARAH's RGEs.";
 
 GetGUTNormalization::usage="Returns GUT normalization of the given
-coupling";
+coupling, also of an off-diagonal coupling of Abelian kinetic mixing";
 
 CreateIndexReplacementRules::usage="";
 
@@ -1038,28 +1040,27 @@ CreateIndexReplacementRule[parameter_] :=
 CreateIndexReplacementRules[pars_List] :=
     Flatten[CreateIndexReplacementRule /@ pars];
 
-GetGUTNormalization[coupling_Symbol] /; ValueQ[SARAH`Gauge] :=
-    Module[{pos, norm},
-           pos = Position[SARAH`Gauge, coupling];
-           If[pos =!= {},
-              norm = SARAH`GUTren[pos[[1,1]]];
-              If[NumericQ[norm],
-                 Return[norm];
-                ];
-             ];
-           Return[1];
+(* Gauge couplings with their GUT normalization: {coupling, factor}.
+   The off-diagonal couplings of Abelian kinetic mixing are listed by
+   SARAH in SA`ListGaugeMixed2 as {{i, j}, {1, coupling}}, where i is
+   the group whose charge the coupling multiplies.  SARAH's RGEs
+   normalize them with the factor of that group, GUTren[i]
+   (e.g. sqrt(3/5) Y g11p + sqrt(3/2) BL g1p in B-L-SM). *)
+GetGUTNormalizedCouplings[] :=
+    Module[{diagonal, offDiagonal},
+           diagonal = {SARAH`Gauge[[#,4]], SARAH`GUTren[#]}& /@ Range[Length[SARAH`Gauge]];
+           offDiagonal = If[ListQ[SA`ListGaugeMixed2],
+                            {#[[2,2]], SARAH`GUTren[#[[1,1]]]}& /@
+                            Cases[SA`ListGaugeMixed2, {{_Integer, _Integer}, {_, _Symbol}}],
+                            {}];
+           Select[Join[diagonal, offDiagonal], NumericQ[#[[2]]]&]
           ];
 
+GetGUTNormalization[coupling_Symbol] /; ValueQ[SARAH`Gauge] :=
+    FirstCase[GetGUTNormalizedCouplings[], {coupling, norm_} :> norm, 1];
+
 ApplyGUTNormalization[] :=
-    Module[{i, rules = {}, coupling},
-           For[i = 1, i <= Length[SARAH`Gauge], i++,
-               If[NumericQ[SARAH`GUTren[i]],
-                  coupling = SARAH`Gauge[[i,4]];
-                  AppendTo[rules, Rule[coupling, coupling SARAH`GUTren[i]]];
-                 ];
-              ];
-           Return[rules];
-          ];
+    Rule[#[[1]], #[[1]] #[[2]]]& /@ GetGUTNormalizedCouplings[];
 
 CreateParameterDefinition[par_] :=
     CConversion`CreateCType[GetType[par]] <> " " <> CConversion`ToValidCSymbolString[par] <> ";\n";

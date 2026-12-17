@@ -523,6 +523,11 @@ TEST_SRC += \
 		$(DIR)/test_UMSSM_slha_gauge_blocks.cpp
 endif
 
+ifeq ($(WITH_U1xMSSM3G),yes)
+TEST_SRC += \
+		$(DIR)/test_U1xMSSM3G_kinetic_mixing.cpp
+endif
+
 # W and Z loops of BrLTo3L, LToLConversion vs a type-I seesaw (needs Collier)
 ifeq ($(WITH_GrimusNeufeldLFV) $(ENABLE_COLLIER), yes yes)
 TEST_SRC += \
@@ -1520,6 +1525,8 @@ $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
 $(DIR)/test_UMSSM_slha_gauge_blocks.x: $(LIBUMSSM)
+
+$(DIR)/test_U1xMSSM3G_kinetic_mixing.x: $(LIBU1xMSSM3G)
 
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
