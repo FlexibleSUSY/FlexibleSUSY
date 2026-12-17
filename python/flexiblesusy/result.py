@@ -231,6 +231,10 @@ class Result:
     observables(), decays() and the other results are calculated on demand,
     from the spectrum kept in memory.
 
+    metadata is the model's metadata (as Model.metadata): the particles
+    with their PDG codes and the parameters with their SLHA locations, to
+    interpret the result without the Model.
+
     loop_library is the loop library of the spectrum.  Observables and
     decays calculated later use the one chosen at that time
     (set_loop_library()); theirs is in Observables.loop_library and
@@ -243,6 +247,10 @@ class Result:
     pole_masses: Dict[str, Any]
     mixings: Dict[str, Any]
     parameters: RunningParameters
+    # the model's metadata (particles with PDG codes, parameters with their
+    # SLHA locations), carried by the result itself so that it can be
+    # interpreted without the Model, e.g. after pickling (Model.metadata)
+    metadata: Metadata = field(repr=False, compare=False)
     loop_library: Optional[LoopLibrary] = None
     _decays: Optional[Decays] = field(default=None, repr=False)
     # the observables of the model file, once calculated
@@ -497,6 +505,7 @@ def from_values(spectrum: Any, problems: List[str], warnings: List[str], metadat
         mixings=mixings,
         parameters=RunningParameters(scale=spectrum.scale if spectrum.valid else None,
                                      values=values),
+        metadata=metadata,
         loop_library=loop_library,
         _backend=backend,
         _state=state,

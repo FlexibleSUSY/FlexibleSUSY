@@ -279,6 +279,10 @@ instead.
 * ``mixings``: pole mixing matrices by name, e.g. ``res.mixings["ZN"]``.
 * ``parameters``: the running model parameters with their scale,
   ``res.parameters.scale`` and ``res.parameters["g1"]``.
+* ``metadata``: the model's metadata, as ``Model.metadata``: the
+  particles with their PDG codes and SM flags (``res.metadata.particles``),
+  and the parameters with their SLHA locations, so that the result can be
+  interpreted without the ``Model``.
 * ``slha`` and ``blocks``: the SLHA output as text and parsed.  As in
   FlexibleSUSY's C++ reader, a repeated block is read as one block, and
   ``block[key]`` is the last value of a key (``block.get_all(key)``

@@ -88,6 +88,13 @@ class MSSMTest(unittest.TestCase):
     def tearDownClass(cls):
         fs.set_loop_library(None)
 
+    def test_result_metadata(self):
+        res = self.model.calculate(self.point)
+        self.assertIs(res.metadata, self.model.metadata)
+        particles = {p.name: p for p in res.metadata.particles}
+        self.assertEqual(particles["Chi"].pdg, (1000022, 1000023, 1000025, 1000035))
+        self.assertNotIn("metadata", repr(res))
+
     def test_metadata(self):
         names = [p.name for p in self.model.input_parameters]
         self.assertIn("TanBeta", names)

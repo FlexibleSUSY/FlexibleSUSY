@@ -54,7 +54,7 @@ def spectrum_levels(result, sm: bool = False,
     sm=False only BSM fields and the fields of the Higgs bosons are
     included; `fields` selects fields by name instead.
     """
-    particles = result._backend.model.metadata.particles
+    particles = result.metadata.particles
     known = {p.name for p in particles}
     if fields is not None:
         unknown = [f for f in fields if f not in known]
