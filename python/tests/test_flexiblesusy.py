@@ -493,5 +493,23 @@ class FindRootTest(unittest.TestCase):
                 fs.find_root(tmp)
 
 
+class PlotHelperTest(unittest.TestCase):
+    def test_index_label(self):
+        from flexiblesusy.plot import _index_label
+        self.assertEqual(_index_label([1, 2, 3, 5]), "1-3,5")
+        self.assertEqual(_index_label([1, 2]), "1,2")
+        self.assertEqual(_index_label([4]), "4")
+        self.assertEqual(_index_label([1, 3, 4, 5, 6]), "1,3-6")
+
+    def test_spread(self):
+        from flexiblesusy.plot import _spread
+        self.assertEqual(_spread([0, 30], 10), [0, 30])
+        # a cluster keeps the mean of its levels, the next one stays
+        self.assertEqual(_spread([0, 1, 2, 50], 10), [-9, 1, 11, 50])
+        pos = _spread([0, 5, 12, 14, 15], 4)
+        self.assertTrue(all(b - a >= 4 - 1e-12 for a, b in zip(pos, pos[1:])))
+        self.assertAlmostEqual(sum(pos), sum([0, 5, 12, 14, 15]))
+
+
 if __name__ == "__main__":
     unittest.main()

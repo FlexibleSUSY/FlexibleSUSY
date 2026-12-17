@@ -2,7 +2,8 @@
 
 `flexiblesusy` runs spectrum generators created with FlexibleSUSY from
 Python 3 (3.8 or newer).  It needs only the standard library; with numpy
-installed, masses and matrices are returned as numpy arrays.
+installed, masses and matrices are returned as numpy arrays, and with
+matplotlib `res.plot_spectrum()` plots the mass spectrum.
 
 The full documentation is in [doc/python.rst](../doc/python.rst): settings,
 results and their conventions, decays, HiggsTools and Lilith, backends,

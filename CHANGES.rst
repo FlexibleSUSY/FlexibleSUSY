@@ -216,7 +216,8 @@ New features
     pybind11.
 
   The model-specific information comes from ``models/<M>/<M>_metadata.json``,
-  which the code generation now writes.
+  which the code generation now writes. ``res.plot_spectrum()`` plots the mass
+  spectrum, optionally with decay arrows (needs matplotlib).
 
   Example::
 

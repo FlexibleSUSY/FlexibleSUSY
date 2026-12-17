@@ -6,7 +6,8 @@ Python 3 (version 3.8 or higher) with the package ``flexiblesusy`` in
 ``python/``.  It returns masses, mixing matrices, running parameters,
 observables, decays and the results of HiggsTools and Lilith as Python
 objects.  It needs only the standard library; with numpy installed,
-vectors and matrices are numpy arrays, otherwise nested lists.
+vectors and matrices are numpy arrays, otherwise nested lists.  The
+spectrum plot needs matplotlib.
 
 .. contents:: Table of Contents
 
@@ -494,6 +495,41 @@ output of ``run_<model>.x``, which calls HiggsBounds and HiggsSignals
 together (``FlexibleDecay[7]``) during the calculation: it needs the
 paths in ``fs.Model(..., higgsbounds_dataset=..., higgssignals_dataset=...)``,
 and the calls must give the same paths.
+
+Spectrum plot
+`````````````
+
+``res.plot_spectrum()`` plots the pole mass spectrum with matplotlib
+and returns the ``Axes``, which can be styled further or saved:
+
+.. code-block:: python
+
+    ax = res.plot_spectrum()                         # BSM fields and Higgs bosons
+    ax.figure.savefig("spectrum.pdf")
+
+    res.plot_spectrum(sm=True, log=True)             # with the SM fields, log scale
+    res.plot_spectrum(fields=["Chi", "Cha", "Se"])   # these fields, in this order
+    res.plot_spectrum(decays=True, min_br=0.1)       # with decay arrows
+    res.plot_spectrum(decays=["Chi", "Cha"])         # arrows from these fields only
+
+    fig, (a1, a2) = plt.subplots(1, 2)               # into existing Axes
+    res.plot_spectrum(ax=a1); other.plot_spectrum(ax=a2)
+
+Each field gets a column, ordered by its lightest member, with a line
+for each mass; the labels count the members from 1 (``Chi(2)``, as in
+the decay channels), levels that lie on top of each other share a label
+(``Sd(2-4)``), and the others are moved apart.  Goldstone bosons,
+massless particles and particles without a finite pole mass are left
+out; masses are absolute values.  With ``decays``, an arrow goes from a
+BSM particle to each plotted particle among its decay products whose
+branching ratios add up to at least ``min_br`` (particle and
+antiparticle together; the line width grows with the branching ratio).
+This calculates the decays, so it fails in models generated without
+them.  ``mass_range=(lo, hi)`` sets the limits of the mass axis.
+
+``flexiblesusy.plot.spectrum_levels(res)`` and
+``flexiblesusy.plot.decay_arrows(res, levels, min_br)`` give the plotted
+levels and arrows as data, for plots of one's own.
 
 Backends
 --------

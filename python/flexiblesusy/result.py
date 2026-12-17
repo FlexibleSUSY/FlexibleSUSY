@@ -410,6 +410,28 @@ class Result:
         observables."""
         return self._backend.calculate_unitarity(self, finite_s)
 
+    def plot_spectrum(self, ax: Any = None, sm: bool = False,
+                      fields: Optional[List[str]] = None,
+                      decays: Union[bool, List[str]] = False,
+                      min_br: float = 0.1, log: bool = False,
+                      mass_range: Optional[Tuple[float, float]] = None,
+                      fontsize: float = 9) -> Any:
+        """Plot the pole mass spectrum with matplotlib and return the Axes.
+
+        One column per field (ordered by the lightest member, or as in
+        `fields`), a line per mass, labelled field(i) with i counted from 1
+        as in the decay channels; nearly degenerate levels share a label.
+        sm=True also shows the SM fields (the Higgs bosons are always
+        shown).  decays=True draws an arrow from each BSM particle to each
+        plotted decay product whose branching ratios add up to at least
+        min_br (line width grows with the BR); this calculates the decays.
+        decays can also be a list of fields whose decays are drawn.
+        log selects a logarithmic mass axis, mass_range its limits."""
+        from .plot import plot_spectrum  # pylint: disable=import-outside-toplevel
+        return plot_spectrum(self, ax=ax, sm=sm, fields=fields, decays=decays,
+                             min_br=min_br, log=log, mass_range=mass_range,
+                             fontsize=fontsize)
+
     def release(self) -> None:
         """Free the model kept in memory for on-demand calculations."""
         self._state = None

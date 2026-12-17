@@ -135,6 +135,52 @@ class MSSMBackendTests:
         bb = [c for c in h.channels if sorted(c.pdg) == [-5, 5]]
         self.assertEqual(len(bb), 1)
 
+    def test_spectrum_levels_and_decay_arrows(self):
+        from flexiblesusy.plot import decay_arrows, spectrum_levels
+        res = self.model.calculate(with_decays(self.model, self.point))
+        levels = spectrum_levels(res)
+        fields = {l.field for l in levels}
+        self.assertIn("hh", fields)                       # Higgs bosons always shown
+        self.assertNotIn("Fe", fields)
+        self.assertNotIn(0, [l.pdg for l in levels])      # no Goldstone bosons
+        self.assertTrue(all(l.mass > 0 for l in levels))  # |m| of the neutralinos
+        self.assertEqual(len([l for l in levels if l.field == "Ah"]), 1)
+        self.assertIn("Fe", {l.field for l in spectrum_levels(res, sm=True)})
+        self.assertEqual({l.field for l in spectrum_levels(res, fields=["Chi", "Cha"])},
+                         {"Chi", "Cha"})
+        with self.assertRaises(fs.InputError):
+            spectrum_levels(res, fields=["Xyz"])
+        # the BR of an arrow is the sum over the channels with the daughter
+        arrows = decay_arrows(res, levels, 0.0, parents=["Chi"])
+        self.assertTrue(arrows)
+        self.assertEqual({p.field for p, _, _ in arrows}, {"Chi"})
+        parent, daughter, br = max(arrows, key=lambda a: a[2])
+        channels = res.decays().by_pdg(parent.pdg).channels
+        expected = sum(c.br for c in channels if daughter.pdg in {abs(q) for q in c.pdg})
+        self.assertAlmostEqual(br, expected, places=12)
+        self.assertTrue(all(b >= 0.3 for _, _, b in decay_arrows(res, levels, 0.3)))
+
+    def test_plot_spectrum(self):
+        try:
+            import matplotlib
+            matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+        except ImportError:
+            self.skipTest("matplotlib not installed")
+        res = self.model.calculate(with_decays(self.model, self.point))
+        ax = res.plot_spectrum(decays=["Chi", "Cha"])
+        labels = [t.get_text() for t in ax.texts]
+        self.assertIn("hh(1)", labels)
+        self.assertIn("Glu", labels)                      # one member: no index
+        self.assertTrue([t for t in ax.texts if getattr(t, "arrow_patch", None)])  # decay arrows
+        plt.close(ax.figure)
+        _, ax = plt.subplots()
+        self.assertIs(res.plot_spectrum(ax=ax, sm=True, log=True), ax)
+        self.assertEqual(ax.get_yscale(), "log")
+        with self.assertRaises(fs.InputError):
+            res.plot_spectrum(ax=ax, decays=["Fe"])       # not plotted
+        plt.close(ax.figure)
+
 
 @unittest.skipUnless(HAVE_MSSM, "MSSM not generated and built")
 class MSSMSLHABackendTest(MSSMBackendTests, unittest.TestCase):
