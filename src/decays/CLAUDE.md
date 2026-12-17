@@ -22,6 +22,14 @@ The code:
   - Topologies are named T1 to T10 as in FeynArts.
   - Each insertion is multiplied by `S_gen/S_class` (FeynArts' `RelativeCF`), as the
     generic expressions contain `1/S_gen`.
+  - The meta code only says which field of which vertex is an external field or an end of
+    which internal line (`Attached_vertex<Vertex, External<n>, Internal<l>, ...>`, written by
+    `WrapCodeInLoopOverLines`); `cxx_diagrams::for_each_internal_index`
+    (`src/cxx_qft/diagram_indices.hpp`) loops over the indices of the lines, evaluates each
+    vertex in the loop of its last line and calls the generated body only if no vertex is
+    zero. It checks at compile time that each external field is attached once and each line
+    has two ends. The tree-level three-body diagrams (`meta/ThreeBodyDecays.m`) use it for the
+    propagator, with `Without_goldstones<Field>` as the line.
   - Generated files: the `calculate_amplitude` specializations (most of the code) go to
     `models/<M>/decays/<M>_decay_amplitudes_<n>.cpp`, grouped to at most
     `$decayAmplitudesMaxLines` (20000) lines each by `WriteDecayAmplitudesFiles`
@@ -146,4 +154,6 @@ The code:
   (`Decay_amplitude_type<...>`, the vertex evaluations and loop functions inlined in
   them) and in Eigen (SVDs and matrix products). The CXXDiagrams index loops
   (`index_range`, `multiindex.hpp`) are inlined at `-O2` and cost about 2 ns per index
-  combination, which is negligible.
+  combination, which is negligible: before `for_each_internal_index`, the generated loops ran
+  over all index combinations of each vertex and filtered them with `continue`, and their own
+  code was still only about 1% of an MSSM or MRSSM2 run (callgrind, 2026-12-13).

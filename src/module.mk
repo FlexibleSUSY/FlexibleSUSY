@@ -94,6 +94,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/convergence_tester.hpp \
 		$(DIR)/convergence_tester_drbar.hpp \
 		$(DIR)/coupling_monitor.hpp \
+		$(DIR)/cxx_qft/diagram_indices.hpp \
 		$(DIR)/cxx_qft/fields.hpp \
 		$(DIR)/cxx_qft/vertices.hpp \
 		$(DIR)/database.hpp \

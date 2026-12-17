@@ -86,6 +86,9 @@ With[{dec = FindDecay[chiDecays, {Chi, Fd, bar[Fd]}]},
    TestEquality[Union[Flatten[ThreeBodyDecays`ColourMatrix[First[dec]]]], {3.}];
    TestEquality[StringContainsQ[ThreeBodyDecays`Private`CreateThreeBodyWidthFunction[First[dec]],
                                 "three_body::FFFF_width"], True];
+   (* the propagator loop leaves out the Goldstone bosons *)
+   TestEquality[StringContainsQ[ThreeBodyDecays`Private`CreateThreeBodyWidthFunction[First[dec]],
+                                "cxx_diagrams::Internal_lines<cxx_diagrams::Without_goldstones<Ah>>"], True];
 ];
 
 (* chi -> chi chi chi exists (h, A, Z in all three pairings) *)

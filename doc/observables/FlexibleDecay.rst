@@ -183,7 +183,10 @@ would be integrated to the iteration limit (seconds each).
 A three-body final state is calculated if none of its propagators can be on
 shell, i.e. if for no propagator both the two-body decay into it and its decay
 into the two other final-state particles are open, independently of the other
-decays of the particle.  If a propagator can be on shell, the final state is
+decays of the particle.  Diagrams with a vanishing coupling, e.g. through a
+flavour-violating vertex in a flavour-conserving scenario, contribute nothing
+and are left out, so their propagators don't count; a final state whose
+diagrams all vanish isn't calculated.  If a propagator can be on shell, the final state is
 the two-body decay followed by the decay of that particle, in the
 narrow-width approximation, and is left out: the contributions of its other,
 off-shell diagrams and their interference with the resonant one are then
