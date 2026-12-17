@@ -232,13 +232,15 @@ New features
 
   .. code-block:: python
 
+      import dataclasses
       import flexiblesusy as fs
 
+      fs.set_loop_library(fs.LoopLibrary.COLLIER)   # for all calculations
       mssm = fs.Model("MSSM")
       point = mssm.default_point()        # models/MSSM/LesHouches.in.MSSM
       point = mssm.updated(point, TanBeta=20,
-                           settings=fs.Settings(loop_library=fs.LoopLibrary.COLLIER,
-                                                calculate_sm_masses=True),
+                           settings=dataclasses.replace(point.settings,
+                                                        calculate_sm_masses=True),
                            # decays on demand only (on by default)
                            decay_settings=fs.DecaySettings(calculate_decays=False))
       res = mssm.calculate(point)         # spectrum only
