@@ -45,6 +45,21 @@ CreateLSPFunctions::usage="";
 
 Begin["`Private`"];
 
+(* 1-loop correction delta_M to the mass matrix M_tree of a Dirac
+   fermion (or the not yet symmetrized one of a Majorana fermion) from
+   the self-energies in the gauge basis.  The self-energies of the
+   external field bar[F] P_L ... act on the right-handed component of F:
+   for the usual order of the mixing list (left-handed component in the
+   rows of M_tree) self_energy_PL acts on the columns.  If the
+   left-handed component is in the columns (e.g. Cha1 in the MRSSM, see
+   TreeMasses`IsDiracMixingReversed), the roles of self_energy_PL and
+   self_energy_PR are exchanged and self_energy_1 is transposed. *)
+CreateFermionDeltaM[particle_] :=
+    If[TreeMasses`IsDiracMixingReversed[particle],
+       "- self_energy_PL.conjugate() * M_tree - M_tree * self_energy_PR.conjugate() - self_energy_1.adjoint()",
+       "- self_energy_PR.conjugate() * M_tree - M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate()"
+      ];
+
 CalculateSMHiggsPoleMass[FlexibleSUSY`FSMassW] := "";
 
 CalculateSMHiggsPoleMass[FlexibleSUSY`FSFermiConstant] :=
@@ -459,8 +474,7 @@ DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
                                  ] <>
                        "}\n" <>
                        "const " <> selfEnergyMatrixCType <> " M_tree(" <> massMatrixStr <> "());\n" <>
-                       "const " <> selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
-                       "- M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate());\n";
+                       "const " <> selfEnergyMatrixCType <> " delta_M(" <> CreateFermionDeltaM[particle] <> ");\n";
               If[IsMajoranaFermion[particle],
                  result = result <>
                           "const " <> selfEnergyMatrixCType <>
@@ -714,12 +728,10 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                                      "const " <> selfEnergyMatrixCType <> " self_energy_PR = " <> CastIfReal[selfEnergyFunctionPR <> "(p)", selfEnergyMatrixType] <> ";\n"
                                     ] <>
                                   If[topTwoLoop,
-                                     selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
-                                     "- M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate());\n" <>
+                                     selfEnergyMatrixCType <> " delta_M(" <> CreateFermionDeltaM[particle] <> ");\n" <>
                                      "delta_M(2,2) -= M_tree(2,2) * (qcd_1l + qcd_2l + qcd_3l + qcd_4l);\n"
                                      ,
-                                     "const " <> selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
-                                     "- M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate());\n"
+                                     "const " <> selfEnergyMatrixCType <> " delta_M(" <> CreateFermionDeltaM[particle] <> ");\n"
                                     ]
                                  ];
               If[IsMajoranaFermion[particle],

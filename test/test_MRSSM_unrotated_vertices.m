@@ -34,11 +34,17 @@ Start["MRSSM"];
 
 Print["Testing the order of the mixing matrices of Dirac fermions ..."];
 
-TestEquality[Vertices`Private`OrderDiracMixingMatrices[Cha1, {UM1, UP1}], {UP1, UM1}];
-TestEquality[Vertices`Private`OrderDiracMixingMatrices[Cha2, {UM2, UP2}], {UM2, UP2}];
-TestEquality[Vertices`Private`OrderDiracMixingMatrices[Chi, {ZN1, ZN2}], {ZN1, ZN2}];
-TestEquality[Vertices`Private`OrderDiracMixingMatrices[Fd, {ZDL, ZDR}], {ZDL, ZDR}];
-TestEquality[Vertices`Private`OrderDiracMixingMatrices[hh, ZH], ZH];
+TestEquality[TreeMasses`OrderDiracMixingMatrices[Cha1, {UM1, UP1}], {UP1, UM1}];
+TestEquality[TreeMasses`OrderDiracMixingMatrices[Cha2, {UM2, UP2}], {UM2, UP2}];
+TestEquality[TreeMasses`OrderDiracMixingMatrices[Chi, {ZN1, ZN2}], {ZN1, ZN2}];
+TestEquality[TreeMasses`OrderDiracMixingMatrices[Fd, {ZDL, ZDR}], {ZDL, ZDR}];
+TestEquality[TreeMasses`OrderDiracMixingMatrices[hh, ZH], ZH];
+
+TestEquality[TreeMasses`IsDiracMixingReversed[Cha1], True];
+TestEquality[TreeMasses`IsDiracMixingReversed[Cha2], False];
+TestEquality[TreeMasses`IsDiracMixingReversed[Chi], False];
+TestEquality[TreeMasses`IsDiracMixingReversed[Fd], False];
+TestEquality[TreeMasses`IsDiracMixingReversed[hh], False];
 
 Print["Testing the back-rotation of chargino couplings to the gauge basis ..."];
 

@@ -121,6 +121,19 @@ GetParticleIndices::usage = "returns list of particle indices with
 FindMixingMatrixSymbolFor::usage="returns the mixing matrix symbol for
 a given field";
 
+OrderDiracMixingMatrices::usage="OrderDiracMixingMatrices[field, {u, v}] returns the pair of
+mixing matrices of the Dirac fermion field such that the first one rotates its left-handed
+Weyl spinor and the second one its right-handed one.  The pair {u, v} comes in the order of
+SARAH's mixing list (as from FindMixingMatrixSymbolFor), which needn't be this order: the
+MRSSM has Cha1 -> {Lp1, conj[Lm1]} with the mixing {{Lm1, UM1}, {Lp1, UP1}}, so UP1 rotates
+the left-handed component and the result is {UP1, UM1}.  A single mixing matrix is returned
+unchanged.";
+
+IsDiracMixingReversed::usage="IsDiracMixingReversed[field] is True if field is a Dirac
+fermion whose left-handed Weyl spinor is rotated by the second matrix of its mixing list
+(see OrderDiracMixingMatrices), i.e. its mass matrix has the left-handed component in the
+column space, e.g. Cha1 in the MRSSM.";
+
 SetUnrotatedParticles::usage="set list of unrotated particles in SARAH
 format (result of ListUnmixed[EWSB] or content of
 UnrotatedParticles.m)";
@@ -898,6 +911,36 @@ StripGenerators[expr_, indices_List] :=
                                   Rule[SARAH`fSU3[__], 1] }];
            expr /. removeSymbols
           ];
+
+OrderDiracMixingMatrices[_, z_Symbol] := z;
+
+OrderDiracMixingMatrices[field_Symbol, {u_Symbol, v_Symbol}] :=
+    Module[{components, weylToMatrix, zl, zr},
+           components = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`DiracSpinors],
+                              Rule[f_, c:{_, _}] /; f === field :> c];
+           weylToMatrix = Flatten @ Cases[
+               SARAH`DEFINITION[#][SARAH`MatterSector]& /@ SARAH`NameOfStates,
+               {{_List, _List}, {{w1_Symbol, z1_Symbol}, {w2_Symbol, z2_Symbol}}} :>
+                   {w1 -> z1, w2 -> z2},
+               Infinity];
+           If[components === {}, Return[{u, v}]];
+           {zl, zr} = (First[components] /.
+                           HoldPattern[Susyno`LieGroups`conj[w_]] :> w) /. weylToMatrix;
+           Which[zl === u || zr === v, {u, v},
+                 zl === v || zr === u, {v, u},
+                 True, {u, v}]
+          ];
+
+OrderDiracMixingMatrices[args___] :=
+    Utils`AssertOrQuit[False, OrderDiracMixingMatrices::errUnknownInput, {args}];
+
+OrderDiracMixingMatrices::errUnknownInput = "Unknown input `1`: expected a field and a mixing matrix or a pair of them.";
+
+IsDiracMixingReversed[field_Symbol] :=
+    With[{z = FindMixingMatrixSymbolFor[field]},
+         MatchQ[z, {_Symbol, _Symbol}] && OrderDiracMixingMatrices[field, z] === Reverse[z]];
+
+IsDiracMixingReversed[_] := False;
 
 FindMixingMatrixSymbolFor[particle_Symbol] :=
     Module[{k, i, l, mixingMatrixSymbol = Null, mixingList = {}, mixingScheme = {},
