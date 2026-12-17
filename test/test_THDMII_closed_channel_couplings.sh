@@ -64,11 +64,12 @@ echo "m_A = $mA, c_b = $cb, c_tau = $ctau"
 }
 
 # |c_b| = |c_tau| = tan(beta) up to corrections well below 1%
+# in the THDM-II, both couplings are tan(beta) times the SM ones, with the
+# same sign
 awk -v b="$cb" -v t="$ctau" 'BEGIN {
-   if (b < 0) b = -b; if (t < 0) t = -t
    exit !(t > 0 && (b/t - 1)^2 < 1e-4)
 }' || {
-    echo "Error: |c_b| = |$cb| differs from |c_tau| = |$ctau|!"
+    echo "Error: c_b = $cb differs from c_tau = $ctau!"
     exit 1
 }
 

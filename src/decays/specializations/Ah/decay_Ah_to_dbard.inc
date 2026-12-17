@@ -46,14 +46,18 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
 
    // below the threshold the decay into a quark pair is closed; the
    // effective coupling (used by HiggsTools and Lilith) is then the
-   // tree-level one, as for a closed decay into up-type quarks
+   // tree-level one, as for a closed decay into up-type quarks, without
+   // its sign, as the couplings of the open channels come from widths.  Only
+   // the SM quarks (generations 1-3) have effective couplings; further
+   // generations are BSM quarks.
    if (4.*std::max(xDR, xOS) > 1.) {
-      if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) !=
-             0 ||
-          flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) !=
-             0 ||
-          flexibledecay_settings.get(
-             FlexibleDecay_settings::calculate_normalized_effc) != 0) {
+      if (indexOut1.at(0) < 3 &&
+          (flexibledecay_settings.get(
+              FlexibleDecay_settings::call_higgstools) != 0 ||
+           flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) !=
+              0 ||
+           flexibledecay_settings.get(
+              FlexibleDecay_settings::calculate_normalized_effc) != 0)) {
          const auto HQQbarVertexP =
             0.5 * (HQQbarVertexDR.right() - HQQbarVertexDR.left());
          neutral_higgs_effc.add_coupling(
@@ -64,7 +68,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
                field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
                   field_as_string<bar<DownTypeQuark>::type>(indexOut1) + "-" +
                   field_as_string<DownTypeQuark>(indexOut2),
-               std::imag(HQQbarVertexP) * 1i},
+               std::abs(std::imag(HQQbarVertexP)) * 1i},
             0 // decay channel kinematically closed, doesn't contribute to total
               // width
          );
@@ -100,8 +104,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
          double Y_conversion = 1.;
          switch (Nf) {
             case 5: {
-               auto qedqcd_ = qedqcd;
-               qedqcd_.to(mAOS);
+               const auto& qedqcd_ = get_qedqcd_at(mAOS);
                alpha_s_red = qedqcd_.displayAlpha(softsusy::ALPHAS)/Pi;
                Y_conversion = Sqr(qedqcd_.displayDownQuarkRunningMass(indexOut1.at(0))/mdqDR);
                break;
