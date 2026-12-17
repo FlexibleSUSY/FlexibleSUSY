@@ -594,6 +594,23 @@ calculates many points in parallel worker processes:
   script must call ``calculate_many`` under
   ``if __name__ == "__main__":``.
 
+For long scans, ``model.calculate_iter`` takes the same arguments and
+yields ``(index, value)`` as the points finish (in that order), so that
+the values can be saved while the scan runs and a progress bar can show
+how far it is; the points are read only when a worker is free, so they
+can come from a generator, and leaving the loop early stops the workers:
+
+.. code-block:: python
+
+    import json
+
+    with open("scan.jsonl", "w") as out:
+        for index, value in mssm.calculate_iter(points, then=higgs):   # or tqdm(..., total=n)
+            if not isinstance(value, Exception) and value is not None:
+                out.write(json.dumps({"index": index, "mh": value[0]}) + "\n")
+
+``calculate_many`` collects this stream in the order of the points.
+
 The same holds for results pickled in other ways (``pickle``,
 ``multiprocessing``): a copy keeps what was calculated, including the
 single observables ``amm``, ``edm``, ``amm_gm2calc``,

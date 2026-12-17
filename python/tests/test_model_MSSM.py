@@ -597,6 +597,36 @@ class MSSMCalculateManyTest(unittest.TestCase):
                 self.assertIsInstance(v, float, then.__name__)
             self.assertLess(time.monotonic() - start, 30)
 
+    def test_iter_streams_and_reads_points_lazily(self):
+        import multiprocessing
+        read = []
+
+        def points():                              # a generator: no length
+            for i, point in enumerate(self.points):
+                read.append(i)
+                yield point
+
+        stream = self.model.calculate_iter(points(), processes=2,
+                                           then=_many_helpers.higgs_mass_and_width)
+        self.assertEqual(read, [])                 # nothing read before the first next()
+        values = dict(stream)
+        self.assertEqual(sorted(values), list(range(len(self.points))))
+        self.assertEqual([values[i] for i in range(len(self.points))],
+                         self.model.calculate_many(self.points,
+                                                   then=_many_helpers.higgs_mass_and_width))
+        self.assertEqual(multiprocessing.active_children(), [])
+
+        # leaving early stops the workers
+        stream = self.model.calculate_iter(self.points * 4, processes=2)
+        index, res = next(stream)
+        self.assertTrue(res.is_copy)
+        self.assertTrue(multiprocessing.active_children())
+        stream.close()
+        self.assertEqual(multiprocessing.active_children(), [])
+        self.assertEqual(list(self.model.calculate_iter(iter([]))), [])
+        with self.assertRaisesRegex(fs.InputError, "picklable"):   # at the call
+            self.model.calculate_iter(self.points, then=lambda res: res)
+
     def test_input_errors(self):
         self.assertEqual(self.model.calculate_many([]), [])
         with self.assertRaisesRegex(fs.InputError, "picklable"):

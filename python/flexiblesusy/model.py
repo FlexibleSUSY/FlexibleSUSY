@@ -475,3 +475,19 @@ class Model:
         from .parallel import calculate_many  # pylint: disable=import-outside-toplevel
         return calculate_many(self, points, processes=processes, then=then, timeout=timeout,
                               raise_on_problems=raise_on_problems, start_method=start_method)
+
+    def calculate_iter(self, points, processes=None, then=None, timeout=None,
+                       raise_on_problems: bool = False, start_method=None):
+        """As calculate_many(), but yields (index, value) as the points
+        finish (in that order, not in the order of the points), so that the
+        values can be processed or saved while the scan runs, e.g. with a
+        progress bar.  The points are read only when a worker is free, so
+        they can come from a generator.  Leaving the loop early (break,
+        an exception) stops the workers.
+
+            for index, value in model.calculate_iter(points, then=f):
+                ...
+        """
+        from .parallel import calculate_iter  # pylint: disable=import-outside-toplevel
+        return calculate_iter(self, points, processes=processes, then=then, timeout=timeout,
+                              raise_on_problems=raise_on_problems, start_method=start_method)

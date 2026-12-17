@@ -35,7 +35,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from multiprocessing.connection import wait
-from typing import Any, Callable, Deque, List, Optional, Sequence
+from typing import Any, Callable, Deque, Iterable, Iterator, List, Optional, Tuple
 
 from .errors import BackendError, CalculationError, InputError
 from .loop_library import loop_library, set_loop_library
@@ -92,6 +92,9 @@ def _worker(conn, name: str, root: str, lilith_database: Optional[str], library,
                 f"the result of point {index} can't be sent to the main process: {e}")))
 
 
+_END = object()     # end of the points
+
+
 @dataclass
 class _Worker:
     process: Any
@@ -108,15 +111,7 @@ def _default_start_method() -> str:
     return "forkserver" if "forkserver" in methods else "spawn"
 
 
-def calculate_many(model, points: Sequence[Any], processes: Optional[int] = None,
-                   then: Optional[Callable[[Any], Any]] = None,
-                   timeout: Optional[float] = None, raise_on_problems: bool = False,
-                   start_method: Optional[str] = None) -> List[Any]:
-    """See Model.calculate_many()."""
-    points = list(points)
-    results: List[Any] = [None] * len(points)
-    if not points:
-        return results
+def _check_arguments(then, processes, timeout) -> None:
     if then is not None:
         try:
             pickle.dumps(then)
@@ -127,10 +122,44 @@ def calculate_many(model, points: Sequence[Any], processes: Optional[int] = None
         raise InputError(f"processes must be at least 1, not {processes}")
     if timeout is not None and timeout <= 0:
         raise InputError(f"timeout must be positive, not {timeout}")
-    n = min(processes or os.cpu_count() or 1, len(points))
+
+
+def calculate_iter(model, points: Iterable[Any], processes: Optional[int] = None,
+                   then: Optional[Callable[[Any], Any]] = None,
+                   timeout: Optional[float] = None, raise_on_problems: bool = False,
+                   start_method: Optional[str] = None) -> Iterator[Tuple[int, Any]]:
+    """See Model.calculate_iter()."""
+    _check_arguments(then, processes, timeout)   # at the call, not at the first next()
+    n = processes or os.cpu_count() or 1
+    try:
+        n = min(n, len(points))                  # type: ignore[arg-type]
+    except TypeError:
+        pass                                     # a generator: length unknown
     ctx = multiprocessing.get_context(start_method or _default_start_method())
     args = (model.name, str(model.root), model.lilith_database, loop_library(), then,
             raise_on_problems)
+    return _stream(model, iter(points), n, ctx, args, timeout)
+
+
+def _stream(model, points: Iterator[Any], n: int, ctx, args, timeout: Optional[float]
+            ) -> Iterator[Tuple[int, Any]]:
+    """The pool: yields (index, value) as the points finish.  The points are
+    read only when a worker is free, so they can come from a generator."""
+    first = next(points, _END) if n > 0 else _END
+    if first is _END:
+        return
+    queued: Deque[Tuple[int, Any]] = deque([(0, first)])
+    count = 1                                    # points read so far
+
+    def next_task() -> Optional[Tuple[int, Any]]:
+        nonlocal count
+        if queued:
+            return queued.popleft()
+        point = next(points, _END)
+        if point is _END:
+            return None
+        count += 1
+        return count - 1, point
 
     def start() -> _Worker:
         parent, child = ctx.Pipe()
@@ -139,9 +168,6 @@ def calculate_many(model, points: Sequence[Any], processes: Optional[int] = None
         child.close()
         return _Worker(process=process, conn=parent)
 
-    def finish(index: int, value: Any) -> None:
-        results[index] = _restore_metadata(value, model.metadata)
-
     def replace(worker: _Worker) -> None:
         if worker.process.is_alive():
             worker.process.kill()
@@ -149,18 +175,22 @@ def calculate_many(model, points: Sequence[Any], processes: Optional[int] = None
         worker.conn.close()
         workers[workers.index(worker)] = start()
 
-    pending: Deque[int] = deque(range(len(points)))
     workers = [start() for _ in range(n)]
-    done = 0
+    exhausted = False
     try:
-        while done < len(points):
+        while True:
             for worker in workers:
-                if worker.state == "idle" and pending:
-                    index = pending.popleft()
-                    worker.conn.send((index, points[index]))
-                    worker.state, worker.task, worker.since = "busy", index, time.monotonic()
-            wait_for = None
+                if worker.state == "idle" and not exhausted:
+                    task = next_task()
+                    if task is None:
+                        exhausted = True
+                        continue
+                    worker.conn.send(task)
+                    worker.state, worker.task, worker.since = "busy", task[0], time.monotonic()
             busy = [w for w in workers if w.state == "busy"]
+            if exhausted and not busy:
+                return
+            wait_for = None
             if timeout is not None and busy:
                 wait_for = max(0.0, min(w.since for w in busy) + timeout - time.monotonic())
             ready = set(wait([w.conn for w in workers] + [w.process.sentinel for w in workers],
@@ -180,26 +210,26 @@ def calculate_many(model, points: Sequence[Any], processes: Optional[int] = None
                     if kind == "ready":
                         worker.state = "idle"
                     else:
-                        finish(index, value)
-                        done += 1
                         worker.state, worker.task = "idle", None
+                        yield index, _restore_metadata(value, model.metadata)
                 elif worker.process.sentinel in ready and not worker.process.is_alive():
                     if worker.state == "starting":
-                        raise BackendError("a worker process of calculate_many() ended while "
-                                           f"loading the model (exit code {worker.process.exitcode})")
-                    if worker.state == "busy":
-                        finish(worker.task, BackendError(
-                            f"the worker process crashed while calculating point {worker.task} "
-                            f"(exit code {worker.process.exitcode})"))
-                        done += 1
+                        raise BackendError("a worker process ended while loading the model "
+                                           f"(exit code {worker.process.exitcode})")
+                    index = worker.task
+                    crashed = worker.state == "busy"
                     replace(worker)
+                    if crashed:
+                        yield index, BackendError(
+                            f"the worker process crashed while calculating point {index} "
+                            f"(exit code {worker.process.exitcode})")
                 elif (worker.state == "busy" and timeout is not None
                       and time.monotonic() - worker.since >= timeout):
-                    finish(worker.task, BackendError(
-                        f"point {worker.task} took longer than {timeout} s: stopped"))
-                    done += 1
+                    index = worker.task
                     replace(worker)
+                    yield index, BackendError(f"point {index} took longer than {timeout} s: stopped")
     finally:
+        # also when the consumer stops early (break, close(), an exception)
         for worker in workers:
             try:
                 worker.conn.send(None)
@@ -212,6 +242,15 @@ def calculate_many(model, points: Sequence[Any], processes: Optional[int] = None
                 worker.process.kill()
                 worker.process.join()
             worker.conn.close()
+
+
+def calculate_many(model, points: Iterable[Any], **kwargs) -> List[Any]:
+    """See Model.calculate_many(): calculate_iter() collected in the order
+    of the points."""
+    points = list(points)
+    results: List[Any] = [None] * len(points)
+    for index, value in calculate_iter(model, points, **kwargs):
+        results[index] = value
     return results
 
 
