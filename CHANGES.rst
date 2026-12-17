@@ -480,6 +480,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The 1-loop self-energies of complex scalars
+  missed diagrams, or counted some of them with half their weight,
+  when a complex neutral scalar runs in the loop.  This concerns the
+  R-Higgs bosons of the models based on SARAH's MRSSM (MRSSM, MRSSM2,
+  MRSSM2CKM, MRSSMEFTHiggs): the pole masses of the right-handed
+  third-generation squarks and sleptons lacked the loop with the
+  R-Higgs, and those of the R-Higgs bosons had half the sfermion
+  loops.  At the MRSSM2 benchmark point (``LesHouches.in.MRSSM2``) the
+  right-handed stop moves by +0.65 GeV and an R-Higgs by -1.06 GeV;
+  the shifts grow with mu_u^2 and mu_d^2.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by
