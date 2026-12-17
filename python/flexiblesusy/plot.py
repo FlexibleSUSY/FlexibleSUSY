@@ -90,10 +90,18 @@ def decay_arrows(result, levels: Sequence[Level], min_br: float,
     for parent in levels:
         if parent.sm or (parents is not None and parent.field not in parents):
             continue
+        # FlexibleDecay writes the decays of a charged particle under the
+        # PDG code of the field's own state, which can be the antiparticle
+        # of the plotted level (Cha, Hpm of the MSSM: -1000024, -37); the
+        # daughters are compared by |PDG|, so either one gives the arrows.
+        decays = result.decays()
         try:
-            decay = result.decays().by_pdg(parent.pdg)
+            decay = decays.by_pdg(parent.pdg)
         except KeyError:
-            continue
+            try:
+                decay = decays.by_pdg(-parent.pdg)
+            except KeyError:
+                continue
         brs: Dict[int, float] = {}
         for ch in decay.channels:
             for pdg in {abs(p) for p in ch.pdg}:

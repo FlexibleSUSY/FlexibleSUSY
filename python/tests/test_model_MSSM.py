@@ -166,6 +166,15 @@ class MSSMTest(unittest.TestCase):
         expected = sum(c.br for c in channels if daughter.pdg in {abs(q) for q in c.pdg})
         self.assertAlmostEqual(br, expected, places=12)
         self.assertTrue(all(b >= 0.3 for _, _, b in decay_arrows(res, levels, 0.3)))
+        # charged parents whose decays are stored under the antiparticle's
+        # code (DECAY -1000024, -37) have arrows too
+        dec = res.decays()
+        for field in ("Cha", "Hpm"):
+            level = next(l for l in levels if l.field == field)
+            with self.assertRaises(KeyError):
+                dec.by_pdg(level.pdg)
+            self.assertTrue(dec.by_pdg(-level.pdg).channels)
+            self.assertTrue(decay_arrows(res, levels, 0.0, parents=[field]), field)
 
     def test_plot_spectrum(self):
         try:
