@@ -153,6 +153,16 @@ GenerationProblems[p_, idx_List] :=
               {"the generation indices of " <> ToString[p] <> " must be integers from 1 to " <> ToString[dim]}]
           ];
 
+(* a decay of a lepton into lighter leptons (generations, counted from 1):
+   the BR needs the pole mass and the PDG lifetime of the decaying lepton,
+   which are known only for the muon and the tau, and the pole masses of
+   the final leptons.  Members 4.. of an SM lepton field are BSM states. *)
+LeptonDecayProblems[obsName_String, iIn_, iOuts_List] :=
+    If[AllTrue[Join[{iIn}, iOuts], IntegerQ] && !(2 <= iIn <= 3 && AllTrue[iOuts, # < iIn &]),
+       {obsName <> " works only for the decay of a muon or a tau (generation 2 or 3) into lighter leptons"},
+       {}
+    ];
+
 (* contributions and loop order of the NPointFunctions observables *)
 ContributionProblems[contr_, loopN_] :=
     Join[

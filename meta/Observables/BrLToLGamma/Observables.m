@@ -32,5 +32,10 @@ CheckObservableArguments[FlexibleSUSYObservable`BrLToLGamma[pIn_ -> {pOut_, V_}]
          !(TreeMasses`IsLepton[pIn] && TreeMasses`IsLepton[pOut] && V === TreeMasses`GetPhoton[]),
          problems = {"BrLToLGamma works only for leptons and a photon"}
       ];
+      (* fields with generations; a field with one generation has no index *)
+      If[problems === {},
+         problems = Replace[{pIn, pOut},
+            {{_[i_], _[o_]} :> LeptonDecayProblems["BrLToLGamma", i, {o}], _ -> {}}]
+      ];
       problems
    ];

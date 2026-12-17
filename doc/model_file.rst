@@ -1410,7 +1410,11 @@ Lepton flavour violation
 ``Fe`` stands for the charged leptons of the model and ``VP`` for the
 photon.  ``n`` is the loop order (0 or 1), ``contr`` the contributions
 included: ``All``, ``NoScalars`` or ``Penguins``.  The supported nuclei
-``N`` are ``Al``, ``Au`` and ``Ti``.  ``BrLTo3L`` and
+``N`` are ``Al``, ``Au`` and ``Ti``.  In ``BrLToLGamma`` and ``BrLTo3L``
+the decaying lepton must be the muon or the tau (``i`` = 2 or 3) and
+the final leptons lighter (``j``, ``k`` < ``i``), as the branching
+ratio uses their measured lifetimes; in models with more than three
+charged leptons, the heavier ones are not supported.  ``BrLTo3L`` and
 ``LToLConversion`` need FeynArts and FormCalc; without them they are
 left out with a warning.  At one loop they include the photon and Z
 penguins and the boxes, also those with W and Z bosons in the loop

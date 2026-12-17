@@ -117,4 +117,19 @@ TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Tadp
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Pb, All, 1]]], "errArguments"];
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[hh, 2 -> 1, Al, All, 1]]], "errArguments"];
 
+Print["testing lepton decays: a muon or a tau into lighter leptons ..."];
+
+TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 3 -> {2, 1, 1}, All, 1]]], "ok"];
+TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 1 -> {1, 1, 1}, All, 1]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {2, 1, 1}, All, 1]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 3, 3}, All, 1]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`BrLToLGamma[Fe, 3 -> 1]]], "ok"];
+TestEquality[check[block[FlexibleSUSYObservable`BrLToLGamma[Fe, 1 -> 2]]], "errArguments"];
+TestEquality[check[block[FlexibleSUSYObservable`BrLToLGamma[Fe[2] -> {Fe[3], VP}]]], "errArguments"];
+(* the MSSM has 3 generations of Fe; a 4th one (BSM, e.g. a vector-like
+   lepton) is refused by the rule itself *)
+TestEquality[Observables`Private`LeptonDecayProblems["BrLTo3L", 4, {1, 1}] =!= {}, True];
+TestEquality[Observables`Private`LeptonDecayProblems["BrLTo3L", 3, {4, 4}] =!= {}, True];
+TestEquality[Observables`Private`LeptonDecayProblems["BrLTo3L", 3, {1, 2}], {}];
+
 PrintTestSummary[];

@@ -11,4 +11,8 @@ DefineObservable[
 
 CheckObservableArguments[
    FlexibleSUSYObservable`BrLTo3L[lep_, iI_ -> {iJ_, iK_, iK_}, contr_, loopN_]] :=
-   Join[GenerationProblems[lep, {iI, iJ, iK}], ContributionProblems[contr, loopN]];
+   Join[
+      Replace[GenerationProblems[lep, {iI, iJ, iK}],
+         {} :> LeptonDecayProblems["BrLTo3L", iI, {iJ, iK}]],
+      ContributionProblems[contr, loopN]
+   ];

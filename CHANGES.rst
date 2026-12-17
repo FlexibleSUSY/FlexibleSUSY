@@ -480,6 +480,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``BrLTo3L`` and ``BrLToLGamma`` are calculated
+  only for the decay of a muon or a tau into lighter leptons.  A request
+  of another channel in the model file, such as the decay of a heavy
+  lepton of a model with more than three charged leptons (e.g. a
+  vector-like lepton) or of an electron, was accepted by the code
+  generation, but at run time it stopped the calculation of all
+  observables, which were then missing from the output.  Such requests
+  are now refused by the code generation with an error message.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by
