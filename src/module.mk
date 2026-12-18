@@ -355,7 +355,7 @@ all-$(MODNAME): $(LIBFLEXI)
 
 ifneq ($(INSTALL_DIR),)
 install-src::
-		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBAUX_SRC) $(LIBFLEXI_MK)
+		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBAUX_SRC) $(LIBFLEXI_MK) src/CMakeLists.txt
 endif
 
 clean-$(MODNAME)-dep:

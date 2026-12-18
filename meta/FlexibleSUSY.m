@@ -4887,6 +4887,25 @@ Options[MakeFlexibleSUSY] :=
         DebugOutput -> False
     };
 
+(* modules of model_specific/ the model needs, as in configure's
+   get_model_specific_corrections (SM is always needed by the
+   effective couplings of the decays) *)
+ModelSpecificModules[] :=
+    DeleteDuplicates @ Flatten @ {
+        "SM",
+        If[FlexibleSUSY`UseSMYukawa2Loop === True, "SM_thresholds", {}],
+        If[SARAH`UseHiggs2LoopMSSM === True || FlexibleSUSY`UseHiggs3LoopMSSM === True, "MSSM_higgs", {}],
+        If[FlexibleSUSY`UseMSSMAlphaS2Loop === True || FlexibleSUSY`UseMSSMYukawa2Loop === True, "MSSM_thresholds", {}],
+        If[FlexibleSUSY`UseHiggs2LoopNMSSM === True || FlexibleSUSY`UseHiggs3LoopNMSSM === True, {"MSSM_higgs", "NMSSM_higgs"}, {}],
+        If[FlexibleSUSY`UseHiggs3LoopSplit === True, "SplitMSSM", {}]
+    };
+
+WriteCMakeLists[files_List] :=
+    WriteOut`ReplaceInFiles[files,
+        { "@modelSpecificModules@" -> StringRiffle[ModelSpecificModules[], " "],
+          Sequence @@ GeneralReplacementRules[]
+        } ];
+
 MakeFlexibleSUSY[OptionsPattern[]] :=
     Module[{nPointFunctions, initialGuesserInputFile,
             aMMVertices, edmFields, ammFields,
@@ -5142,7 +5161,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                            FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_susy_parameters.cpp"}]}},
                          "susy_beta_.cpp.in",
                          {{FileNameJoin[{$flexiblesusyTemplateDir, "betas.mk.in"}],
-                           FileNameJoin[{FSOutputDir, "susy_betas.mk"}]}}
+                           FileNameJoin[{FSOutputDir, "susy_betas.mk"}]},
+                          {FileNameJoin[{$flexiblesusyTemplateDir, "betas.cmake.in"}],
+                           FileNameJoin[{FSOutputDir, "susy_betas.cmake"}]}}
                         ];
 
            Print["Creating class for soft parameters ..."];
@@ -5153,7 +5174,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                            FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_soft_parameters.cpp"}]}},
                          "soft_beta_.cpp.in",
                          {{FileNameJoin[{$flexiblesusyTemplateDir, "betas.mk.in"}],
-                           FileNameJoin[{FSOutputDir, "soft_betas.mk"}]}},
+                           FileNameJoin[{FSOutputDir, "soft_betas.mk"}]},
+                          {FileNameJoin[{$flexiblesusyTemplateDir, "betas.cmake.in"}],
+                           FileNameJoin[{FSOutputDir, "soft_betas.cmake"}]}},
                          If[Head[SARAH`TraceAbbr] === List, SARAH`TraceAbbr, {}],
                          BetaFunction`CountNumberOfParameters[susyBetaFunctions]];
 
@@ -5366,7 +5389,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            Print["Creating FlexibleEFTHiggs.mk ..."];
            WriteFlexibleEFTHiggsMakefileModule[
                               {{FileNameJoin[{$flexiblesusyTemplateDir, "FlexibleEFTHiggs.mk.in"}],
-                                FileNameJoin[{FSOutputDir, "FlexibleEFTHiggs.mk"}]}
+                                FileNameJoin[{FSOutputDir, "FlexibleEFTHiggs.mk"}]},
+                               {FileNameJoin[{$flexiblesusyTemplateDir, "FlexibleEFTHiggs.cmake.in"}],
+                                FileNameJoin[{FSOutputDir, "FlexibleEFTHiggs.cmake"}]}
                               }];
 
            Print["Creating list of references to be cited ..."];
@@ -5531,7 +5556,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
               Print["Creating makefile module for two-scale solver ..."];
               WriteBVPSolverMakefile[{{FileNameJoin[{$flexiblesusyTemplateDir, "two_scale.mk.in"}],
-                                       FileNameJoin[{FSOutputDir, "two_scale.mk"}]}}];
+                                       FileNameJoin[{FSOutputDir, "two_scale.mk"}]},
+                                      {FileNameJoin[{$flexiblesusyTemplateDir, "two_scale.cmake.in"}],
+                                       FileNameJoin[{FSOutputDir, "two_scale.cmake"}]}}];
 
              ]; (* If[HaveBVPSolver[FlexibleSUSY`TwoScaleSolver] *)
 
@@ -5688,7 +5715,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
               Print["Creating makefile module for semi-analytic solver ..."];
               WriteBVPSolverMakefile[{{FileNameJoin[{$flexiblesusyTemplateDir, "semi_analytic.mk.in"}],
-                                       FileNameJoin[{FSOutputDir, "semi_analytic.mk"}]}}];
+                                       FileNameJoin[{FSOutputDir, "semi_analytic.mk"}]},
+                                      {FileNameJoin[{$flexiblesusyTemplateDir, "semi_analytic.cmake.in"}],
+                                       FileNameJoin[{FSOutputDir, "semi_analytic.cmake"}]}}];
 
               Parameters`RemoveExtraParameters[SemiAnalytic`CreateCoefficientParameters[semiAnalyticSolns]];
              ]; (* If[HaveBVPSolver[FlexibleSUSY`SemiAnalyticSolver] *)
@@ -5697,12 +5726,16 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
               Print["Creating FlexibleEFTHiggs.mk ..."];
               WriteFlexibleEFTHiggsMakefileModule[
                   {{FileNameJoin[{$flexiblesusyTemplateDir, "FlexibleEFTHiggs.mk.in"}],
-                    FileNameJoin[{FSOutputDir, "FlexibleEFTHiggs.mk"}]}
+                    FileNameJoin[{FSOutputDir, "FlexibleEFTHiggs.mk"}]},
+                   {FileNameJoin[{$flexiblesusyTemplateDir, "FlexibleEFTHiggs.cmake.in"}],
+                    FileNameJoin[{FSOutputDir, "FlexibleEFTHiggs.cmake"}]}
                   }];
 
               Print["Creating makefile module for shooting solver ..."];
               WriteBVPSolverMakefile[{{FileNameJoin[{$flexiblesusyTemplateDir, "shooting.mk.in"}],
-                                       FileNameJoin[{FSOutputDir, "shooting.mk"}]}}];
+                                       FileNameJoin[{FSOutputDir, "shooting.mk"}]},
+                                      {FileNameJoin[{$flexiblesusyTemplateDir, "shooting.cmake.in"}],
+                                       FileNameJoin[{FSOutputDir, "shooting.cmake"}]}}];
 
               Print["Creating class for shooting model ..."];
               WriteTwoScaleModelClass[{{FileNameJoin[{$flexiblesusyTemplateDir, "shooting_model.hpp.in"}],
@@ -5803,9 +5836,8 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            Utils`PrintHeadline["Creating observables"];
 
-           With[{f = FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]},
-              If[FileExistsQ[f], DeleteFile[f]]
-           ];
+           Scan[If[FileExistsQ[#], DeleteFile[#]]&,
+                FileNameJoin[{FSOutputDir, "decays", #}]& /@ {"FlexibleDecay.mk", "FlexibleDecay.cmake"}];
 
            If[FSCalculateDecays,
               PrintHeadline["Creating particle decays"];
@@ -5826,7 +5858,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                                                     {FileNameJoin[{$flexiblesusyTemplateDir, "run_decays.cpp.in"}],
                                                      FileNameJoin[{FSOutputDir,  "run_decays_" <> FlexibleSUSY`FSModelName <> ".cpp"}]},
                                                     {FileNameJoin[{$flexiblesusyTemplateDir, "decays", "FlexibleDecay.mk.in"}],
-                                                     FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]}
+                                                     FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]},
+                                                    {FileNameJoin[{$flexiblesusyTemplateDir, "decays", "FlexibleDecay.cmake.in"}],
+                                                     FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.cmake"}]}
                                                    },
                                                    FileNameJoin[{$flexiblesusyTemplateDir, "decays", "decay_amplitudes_.cpp.in"}],
                                                    FileNameJoin[{FSOutputDir, "decays"}]];
@@ -5836,7 +5870,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
               ,
               (* create an empty file (release/generate-models.sh requires this file to exist) *)
-              CreateFile[FileNameJoin[{FSOutputDir, "decays", "FlexibleDecay.mk"}]];
+              CreateFile[FileNameJoin[{FSOutputDir, "decays", #}]]& /@ {"FlexibleDecay.mk", "FlexibleDecay.cmake"};
 
              ]; (* If[FSCalculateDecays] *)
 
@@ -5994,7 +6028,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                           };
            cxxQFTVerticesTemplate = FileNameJoin[{cxxQFTTemplateDir, "vertices_.cpp.in"}];
            cxxQFTVerticesMakefileTemplates = {{FileNameJoin[{cxxQFTTemplateDir, "vertices.mk.in"}],
-                           FileNameJoin[{cxxQFTOutputDir, "vertices.mk"}]}};
+                           FileNameJoin[{cxxQFTOutputDir, "vertices.mk"}]},
+                          {FileNameJoin[{cxxQFTTemplateDir, "vertices.cmake.in"}],
+                           FileNameJoin[{cxxQFTOutputDir, "vertices.cmake"}]}};
 
            If[DirectoryQ[cxxQFTOutputDir] === False,
               CreateDirectory[cxxQFTOutputDir]];
@@ -6038,6 +6074,10 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                               {{FileNameJoin[{$flexiblesusyTemplateDir, "LesHouches.in"}],
                                 FileNameJoin[{FSOutputDir, "LesHouches.in." <> FlexibleSUSY`FSModelName <> "_generated"}]}}
                              ];
+
+           Print["Creating CMake list ", FileNameJoin[{FSOutputDir, "CMakeLists.txt"}], " ..."];
+           WriteCMakeLists[{{FileNameJoin[{$flexiblesusyTemplateDir, "CMakeLists.txt.in"}],
+                             FileNameJoin[{FSOutputDir, "CMakeLists.txt"}]}}];
 
            Utils`PrintHeadline["FlexibleSUSY has finished"];
           ];
