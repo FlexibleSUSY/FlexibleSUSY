@@ -66,7 +66,6 @@ LIBFLEXI_SRC := \
 		$(DIR)/threshold_corrections.cpp \
 		$(DIR)/threshold_loop_functions.cpp \
 		$(DIR)/two_loop_functions.cpp \
-		$(DIR)/wrappers.cpp \
 		$(DIR)/unitarity.cpp \
 		$(DIR)/wrappers.cpp \
 		$(DIR)/zeta.cpp
