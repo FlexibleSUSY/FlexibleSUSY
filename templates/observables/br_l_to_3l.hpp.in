@@ -25,7 +25,7 @@
 #ifndef @ModelName@_@include_guard@_H
 #define @ModelName@_@include_guard@_H
 #include "lowe.h"
-#include "observables/lfv_running/wet_adm.hpp"
+#include "observables/lfv_running/lepton_basis.hpp"
 
 #include <Eigen/Core>
 

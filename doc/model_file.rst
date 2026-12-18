@@ -1448,20 +1448,24 @@ percent.  Where the dipole contributes much, the BR is lowered by about
 10-25% (the leading QED logarithm of the dipole, and :math:`\alpha` at
 the lepton mass instead of the scale of the model), e.g. by 20% at the
 point of ``test_MSSM_lfv_reference``.
-Only operators of leptons are matched for ``BrLTo3L``, so the mixing
-of four-fermion operators with quarks into the leptonic ones is left
-out.  The QED
-logarithm of each step is the exact :math:`\ln(\mu_1/\mu_2)`, while
+When ``LToLConversion`` is calculated in the model for the same lepton
+field, ``BrLTo3L`` runs its coefficients together with the coefficients
+of the operators with quarks of ``LToLConversion`` (see below), whose
+vector operators mix into the four-lepton ones through quark loops
+(-0.07% at the point of ``test_MSSM_lfv_reference``); otherwise the
+mixing of operators with quarks into the leptonic ones is left out.
+The QED logarithm of each step is the exact :math:`\ln(\mu_1/\mu_2)`, while
 ``wilson`` counts it with the running of :math:`\alpha_s`; the two
 differ by an effect of next-to-leading-logarithmic order, about 1% in
 :math:`\text{BR}(\mu \to e \gamma)`.  The Wilson coefficients written
 to the output (block ``FWCOEF``) are those at the scale of the model.
 
-When ``BrLTo3L`` is calculated in the model for the same leptons (it
-needs FeynArts and FormCalc), ``BrLToLGamma`` runs its dipoles together
-with the four-lepton coefficients in the same way, instead of the
+When ``BrLTo3L`` or ``LToLConversion`` is calculated in the model for
+the same lepton field (they need FeynArts and FormCalc),
+``BrLToLGamma`` runs its dipoles together with their four-lepton and
+semileptonic coefficients in the same way, instead of the
 leading-logarithmic factor above, which the running includes.  Without
-``BrLTo3L``, ``BrLToLGamma`` keeps the factor.
+either, ``BrLToLGamma`` keeps the factor.
 
 ``LToLConversion`` runs its dipoles and the coefficients of the
 operators with the u, c, d, s and b quarks from the scale of the model
@@ -1478,12 +1482,25 @@ the photon penguin with a heavy-quark loop.  The scalar
 coefficients are combined with the quark masses at the same scale, so
 that the scalar contribution doesn't depend on the scale (the optional
 gluonic contribution of the c and b quarks takes their coefficients and
-masses at the c and b masses).  The coefficients of the operators with
-leptons only (those of ``BrLTo3L``) aren't included in this running yet,
-and the coefficients of ``LToLConversion`` aren't included in that of
-``BrLTo3L``.  The Wilson coefficients written to ``FWCOEF`` are those at
+masses at the c and b masses).  When ``BrLTo3L`` is calculated for the
+same lepton field, its four-lepton coefficients are run together with
+these and mix into the vector operators of the quarks through lepton
+loops (+0.4% in the conversion rate at the point of
+``test_MSSM_lfv_reference``).  The Wilson coefficients written to ``FWCOEF`` are those at
 the scale of the model.  ``LToLConversion`` is defined for the
 conversion of a muon into an electron (``2 -> 1``) only.
+
+Each of these observables takes the coefficients of the others from the
+highest loop order requested for them that isn't higher than its own
+(``All`` preferred over a selection of contributions), and its dipoles
+always from its own calculation.  So an observable requested at tree
+level takes only tree-level coefficients of the others, and one
+requested at one loop takes one-loop coefficients where they are
+requested.  If the other observable is requested only at tree level
+(e.g. ``LToLConversion`` at tree level and ``BrLTo3L`` at one loop in a
+leptoquark model), its tree-level coefficients are run into the one-loop
+observable, whose amplitude contains the leading logarithm of this
+mixing already, so that it is counted twice.
 
 Example (MSSM)::
 

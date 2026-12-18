@@ -50,7 +50,12 @@ New features
   couples only to heavy quarks, the rate can be orders of magnitude
   larger than before (e.g. a factor 1.5e5 at tree level for an S3
   leptoquark coupled to the third generation, where the light quarks
-  enter only through the CKM matrix).  The coefficients written to ``FWCOEF``
+  enter only through the CKM matrix).  When ``BrLTo3L`` is calculated
+  too, its four-lepton coefficients are run together with those of
+  ``LToLConversion`` and mix into them (+0.4% in the conversion rate at
+  the MSSM point), and ``BrLTo3L`` and ``BrLToLGamma`` run their
+  coefficients together with those of ``LToLConversion`` in turn
+  (-0.07% in ``BrLTo3L`` there).  The coefficients written to ``FWCOEF``
   are still those at the scale of the model.  ``LToLConversion`` can
   now only be requested for the conversion of a muon into an electron,
   the only one it has nuclear data for.
