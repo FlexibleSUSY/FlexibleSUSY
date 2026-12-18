@@ -87,7 +87,9 @@ Result solve(const CKM_parameters& pars)
 {
    const softsusy::QedQcd qedqcd = make_qedqcd(pars);
 
-   const Spectrum_generator_settings settings;
+   Spectrum_generator_settings settings;
+   settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+   settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
    SMRealCKM_spectrum_generator<Two_scale> spectrum_generator;
    spectrum_generator.set_settings(settings);
    spectrum_generator.run(qedqcd, make_input());

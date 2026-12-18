@@ -47,6 +47,8 @@ void setup_NMSSMCPV(NMSSMCPV<Two_scale>& m, const NMSSMCPV_input_parameters& inp
    m.set_input_parameters(input);
    m.set_scale(scale);
    m.set_loops(1);
+   m.set_ewsb_loop_order(1);
+   m.set_pole_mass_loop_order(1);
    m.set_thresholds(3);
    m.set_g1(g1);
    m.set_g2(g2);
