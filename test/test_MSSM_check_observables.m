@@ -116,7 +116,5 @@ TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fd, 2 -> {1, 1, 1}, All,
 TestEquality[check[block[FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Tadpoles, 1]]], "errArguments"];
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Pb, All, 1]]], "errArguments"];
 TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[hh, 2 -> 1, Al, All, 1]]], "errArguments"];
-TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 3 -> 1, Al, All, 1]]], "errArguments"];
-TestEquality[check[block[FlexibleSUSYObservable`LToLConversion[Fe, 1 -> 2, Al, All, 1]]], "errArguments"];
 
 PrintTestSummary[];

@@ -56,9 +56,7 @@ New features
   the MSSM point), and ``BrLTo3L`` and ``BrLToLGamma`` run their
   coefficients together with those of ``LToLConversion`` in turn
   (-0.07% in ``BrLTo3L`` there).  The coefficients written to ``FWCOEF``
-  are still those at the scale of the model.  ``LToLConversion`` can
-  now only be requested for the conversion of a muon into an electron,
-  the only one it has nuclear data for.
+  are still those at the scale of the model.
 
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time

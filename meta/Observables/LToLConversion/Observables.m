@@ -9,14 +9,11 @@ DefineObservable[
    GetObservableDescription -> "CR(lep(iI)->lep(iO)) in nucl for contr at loopN loop"
 ];
 
-(* nuclei with overlap integrals and capture rates of muonic atoms in
-   l_to_l_conversion.cpp.in *)
+(* nuclei with overlap integrals and capture rates in l_to_l_conversion.cpp.in *)
 CheckObservableArguments[
    FlexibleSUSYObservable`LToLConversion[lep_, iI_ -> iO_, nucl_, contr_, loopN_]] :=
    Join[
-      Replace[GenerationProblems[lep, {iI, iO}],
-         {} :> If[AllTrue[{iI, iO}, IntegerQ] && {iI, iO} =!= {2, 1},
-                  {"LToLConversion works only for muon -> electron conversion (2 -> 1)"}, {}]],
+      GenerationProblems[lep, {iI, iO}],
       If[MatchQ[nucl, _Symbol] && MemberQ[{"Al", "Au", "Ti"}, SymbolName[nucl]], {},
          {"unknown nucleus " <> ToString[nucl] <> ", supported nuclei: Al, Au, Ti"}],
       ContributionProblems[contr, loopN]

@@ -1487,8 +1487,7 @@ same lepton field, its four-lepton coefficients are run together with
 these and mix into the vector operators of the quarks through lepton
 loops (+0.4% in the conversion rate at the point of
 ``test_MSSM_lfv_reference``).  The Wilson coefficients written to ``FWCOEF`` are those at
-the scale of the model.  ``LToLConversion`` is defined for the
-conversion of a muon into an electron (``2 -> 1``) only.
+the scale of the model.
 
 Each of these observables takes the coefficients of the others from the
 highest loop order requested for them that isn't higher than its own
