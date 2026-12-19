@@ -35,7 +35,7 @@ Ask, unless it's already clear:
    | HiggsTools (+ HBDataSet, HSDataSet) | HiggsBounds/HiggsSignals constraints | no constraints |
    | Lilith (+ Python 3 development files) | Higgs signal strengths with Lilith | no Lilith output |
    | Boost.Test library, and a git clone (release tarballs have no `test/`) | `--with-optional-modules=test` | the tests don't link; with a tarball configure stops (`module directory "./test" does not exist`) |
-   | SQLite (`libsqlite3-dev`, `sqlite-devel`) | writing results to an SQLite database | only that output is missing (configure warns `sqlite.h not found`) |
+   | SQLite (`libsqlite3-dev`, `sqlite-devel`) | writing results to an SQLite database | only that output is missing (configure warns `sqlite3.h not found`, in releases up to 2.9.0 `sqlite.h not found`) |
 
 3. **Where:** own Linux or macOS machine with admin rights, a cluster without root (use environment modules, Conan or builds in the home directory), or a container.
 
