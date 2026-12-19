@@ -251,22 +251,26 @@ else
         report warn "$running main kernels are running already: with the common 2-kernel licence a third can't start, so the kernel check is skipped"
     else
         cat > "$tmpdir/check.m" << 'EOF'
+(* WriteString, not Print: with -script, Print writes InputForm ("KEY="value) *)
+out[k_String, v_] := WriteString["stdout", k, "=", If[StringQ[v], v, ToString[v]], "\n"];
+(* CheckAbort: Needs["FormCalc`"] aborts after SARAH, which would end the script *)
+load[p_String] := CheckAbort[Quiet[Needs[p]], Null];
 fsVersion[v_List] := StringRiffle[ToString /@ v, "."];
 fsVersion[v_] := ToString[v];
-Print["VERSION=", $VersionNumber];
-Print["SYSTEMID=", $SystemID];
-Print["MAXPROC=", $MaxLicenseProcesses];
-Print["MAXSUB=", $MaxLicenseSubprocesses];
-Print["USERBASE=", $UserBaseDirectory];
-Quiet[Needs["SARAH`"]];
+out["VERSION", First[StringSplit[$Version]]];
+out["SYSTEMID", $SystemID];
+out["MAXPROC", $MaxLicenseProcesses];
+out["MAXSUB", $MaxLicenseSubprocesses];
+out["USERBASE", $UserBaseDirectory];
+load["SARAH`"];
 If[MemberQ[$Packages, "SARAH`"],
-   Print["SARAH=", SA`Version];
-   Print["SARAHDIR=", $sarahDir],
-   Print["SARAH=none"]];
-Quiet[Needs["FeynArts`"]];
-Print["FEYNARTS=", If[MemberQ[$Packages, "FeynArts`"], fsVersion[FeynArts`$FeynArts], "none"]];
-Quiet[Needs["FormCalc`"]];
-Print["FORMCALC=", If[MemberQ[$Packages, "FormCalc`"], fsVersion[FormCalc`$FormCalc], "none"]];
+   out["SARAH", SA`Version];
+   out["SARAHDIR", $sarahDir],
+   out["SARAH", "none"]];
+load["FeynArts`"];
+out["FEYNARTS", If[MemberQ[$Packages, "FeynArts`"], fsVersion[FeynArts`$FeynArts], "none"]];
+load["FormCalc`"];
+out["FORMCALC", If[MemberQ[$Packages, "FormCalc`"], fsVersion[FormCalc`$FormCalc], "none"]];
 Quit[0];
 EOF
         timeout_cmd=()
@@ -301,15 +305,23 @@ EOF
                 report old "SARAH $sver (needs >= 4.11.0)"
             fi
             fa=$(get FEYNARTS); fc=$(get FORMCALC)
-            if [ "$fa" = none ]; then
+            if [ -z "$fa" ]; then
+                report warn "FeynArts: unknown, the kernel check stopped before it"
+            elif [ "$fa" = none ]; then
                 report info "FeynArts not loadable (optional: NPointFunctions observables such as l -> 3l', mu -> e conversion)"
             else
                 report ok "FeynArts $fa"
             fi
-            if [ "$fc" = none ]; then
+            if [ -z "$fc" ]; then
+                report warn "FormCalc: unknown, the kernel check stopped before it"
+            elif [ "$fc" = none ]; then
                 report info "FormCalc not loadable (optional, together with FeynArts)"
             else
                 report ok "FormCalc $fc"
+            fi
+            if [ -z "$fa" ] || [ -z "$fc" ]; then
+                report info "kernel output (last lines):"
+                tail -n 8 "$tmpdir/math.log" | sed 's/^/         | /'
             fi
         fi
     fi
