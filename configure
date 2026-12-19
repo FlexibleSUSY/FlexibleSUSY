@@ -1372,28 +1372,44 @@ check_platform() {
 
 #_____________________________________________________________________
 check_multiarch() {
+    # Debian and its derivatives install libraries in
+    # /usr/lib/<multiarch triple> (e.g. /usr/lib/x86_64-linux-gnu).
     local linuxdist=""
     debmultiarch=""
 
-    exists_in_path "lsb_release"
-    if [ -n "$cmd" ] ; then
-        if lsb_release -d | grep -i 'debian\|deepin\|linux lite\|mint\|elementary\|ubuntu\|zorin' > /dev/null 2>&1; then
+    if test -r /etc/os-release ; then
+        # ID_LIKE names the parent distributions (e.g. "ubuntu debian")
+        if (. /etc/os-release && echo "${ID} ${ID_LIKE}") | grep -i 'debian\|ubuntu' > /dev/null 2>&1; then
             linuxdist="multiarch"
+        fi
+    else
+        exists_in_path "lsb_release"
+        if [ -n "$cmd" ] ; then
+            if lsb_release -d | grep -i 'debian\|deepin\|linux lite\|mint\|elementary\|ubuntu\|zorin' > /dev/null 2>&1; then
+                linuxdist="multiarch"
+            fi
         fi
     fi
 
-    if test "x$linuxdist" = "xmultiarch"; then
-        if type dpkg-architecture > /dev/null 2>&1 ; then
-            # shellcheck disable=SC2091
-            if $(dpkg-architecture -qDEB_HOST_MULTIARCH > /dev/null 2>&1) ; then
-                checking_msg "dpkg-architecture"
-                debmultiarch=$(dpkg-architecture -qDEB_HOST_MULTIARCH 2> /dev/null)
-                result "$debmultiarch"
-            fi
-        else
-            result "$(basename $0): dpkg-architecture or dpkg-dev MUST be installed"
-            exit 1
-        fi
+    test "x$linuxdist" = "xmultiarch" || return 0
+
+    checking_msg "multiarch library directory"
+    if type dpkg-architecture > /dev/null 2>&1 ; then
+        debmultiarch=$(dpkg-architecture -qDEB_HOST_MULTIARCH 2> /dev/null)
+    fi
+    # without dpkg-dev, ask the compiler (g++ and clang++ know the triple)
+    if test -z "$debmultiarch" ; then
+        debmultiarch=$($CXX -print-multiarch 2> /dev/null)
+    fi
+    if test -z "$debmultiarch" ; then
+        debmultiarch=$(gcc -print-multiarch 2> /dev/null)
+    fi
+    if test -n "$debmultiarch" ; then
+        result "lib/$debmultiarch"
+    else
+        result "unknown"
+        message "Warning: libraries in /usr/lib/<multiarch triple> will not be found;"
+        message "   install dpkg-dev or pass their directories (e.g. --with-boost-libdir=)."
     fi
 }
 
@@ -2764,7 +2780,7 @@ check_sqlite_libs() {
        "$default_lib_paths"
     if test "x$found_lib" = "x" ; then
         message "Warning: libsqlite3 not found."
-        message "   Support for SQLite will be is disabled."
+        message "   Support for SQLite will be disabled."
         return 1
     else
         local SQLITELIBS_="-lsqlite3"
@@ -2811,8 +2827,8 @@ check_sqlite_incl() {
     check_header "sqlite3.h" "$sqlite_inc_dir" \
 	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
-        message "Warning: sqlite.h not found in $sqlite_inc_dir $default_inc_paths."
-        message "   Support for SQLite will be is disabled."
+        message "Warning: sqlite3.h not found in $sqlite_inc_dir $default_inc_paths."
+        message "   Support for SQLite will be disabled."
         return 1
     else
         # assume that the compiler will look in the default paths
