@@ -39,6 +39,15 @@ Skills
 Skills are instructions for a particular task, which Claude Code loads
 when a request matches them (or when invoked as ``/<name>``):
 
+``install``
+   Install FlexibleSUSY and the packages it needs for the models and
+   features you choose (Mathematica kernel and SARAH, loop libraries,
+   FeynArts/FormCalc, TSIL, Himalaya, GM2Calc, HiggsTools, Lilith),
+   then configure, build and run a first model.  It starts with
+   ``.claude/skills/install/check_env.sh``, which reports what is
+   installed and can also be run by hand.  It asks before any command
+   that changes the system (package managers, ``sudo``).
+
 ``create-model``
    Create a new model from a physics description, see
    `Creating a model with Claude Code <create_model_with_claude.rst>`_.
