@@ -39,6 +39,17 @@ Skills
 Skills are instructions for a particular task, which Claude Code loads
 when a request matches them (or when invoked as ``/<name>``):
 
+``install``
+   Install FlexibleSUSY and the packages it needs for the models and
+   features you choose (Mathematica kernel and SARAH, loop libraries,
+   FeynArts/FormCalc, TSIL, Himalaya, GM2Calc, HiggsTools, Lilith),
+   then configure, build and run a first model.  It starts with
+   ``.claude/skills/install/check_env.sh``, which reports what is
+   installed, and installs the newest releases of the dependencies,
+   which ``.claude/skills/install/latest_versions.sh`` looks up.  Both
+   scripts only read and can also be run by hand.  It asks before any command
+   that changes the system (package managers, ``sudo``).
+
 ``create-model``
    Create a new model from a physics description, see
    `Creating a model with Claude Code <create_model_with_claude.rst>`_.
@@ -93,6 +104,10 @@ Permissions
 ``.claude/settings.json`` also lets Claude Code run a few harmless
 commands without asking: read-only ``git`` commands (``status``,
 ``diff``, ``log``, ``show``), the three check scripts, building a test
-(``make test/...``) and ``./createmodel --name=...``.  Everything else
-still needs your confirmation.  Personal permissions belong in
+(``make test/...``), ``./createmodel --name=...``, and the two
+read-only scripts of the ``install`` skill: ``check_env.sh`` (only
+without options, with ``--no-math`` or with ``--math-cmd=math`` or
+``--math-cmd=wolfram``, as ``--math-cmd=`` runs the program it is given)
+and ``latest_versions.sh``.  Everything else still needs your
+confirmation.  Personal permissions belong in
 ``.claude/settings.local.json`` (not tracked) or ``~/.claude/settings.json``.
