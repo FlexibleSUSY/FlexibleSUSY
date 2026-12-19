@@ -166,7 +166,14 @@ if v=$(probe sqlite3.h 'std::printf("%s", SQLITE_VERSION)'); then
 else
     report info "SQLite headers not found (optional: database output; libsqlite3-dev or sqlite-devel)"
 fi
-if v=$(probe Eigen/Core 'std::printf("%d.%d.%d", EIGEN_WORLD_VERSION, EIGEN_MAJOR_VERSION, EIGEN_MINOR_VERSION)'); then
+# Eigen >= 5 defines EIGEN_VERSION_STRING (its EIGEN_WORLD/MAJOR/MINOR_VERSION read 3.5.0)
+if v=$(probe Eigen/Core '
+#ifdef EIGEN_VERSION_STRING
+    std::printf("%s", EIGEN_VERSION_STRING)
+#else
+    std::printf("%d.%d.%d", EIGEN_WORLD_VERSION, EIGEN_MAJOR_VERSION, EIGEN_MINOR_VERSION)
+#endif
+'); then
     if version_ge "$v" 3.3.0; then report ok "Eigen $v"; else report old "Eigen $v (needs >= 3.3)"; fi
 else
     report missing "Eigen 3 headers (>= 3.3)"

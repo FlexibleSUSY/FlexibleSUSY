@@ -140,7 +140,9 @@ these are installed, with their versions, and whether the C++ compiler
 supports the C++20 features FlexibleSUSY uses.  It only reads and
 changes nothing.  With ``--no-math`` it doesn't start a Mathematica
 kernel; otherwise it starts one to check the Mathematica version, the
-licence limits, SARAH, FeynArts and FormCalc.
+licence limits, SARAH, FeynArts and FormCalc.  The script
+``.claude/skills/install/latest_versions.sh`` prints the newest release
+of each dependency with its download URL.
 
 Installing with Claude Code
 ---------------------------

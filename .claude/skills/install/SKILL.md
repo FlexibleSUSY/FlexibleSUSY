@@ -14,6 +14,7 @@ Ground rules:
 - **Check first, then install.** Run the environment check below before giving any instructions, and again at the end.
 - **Kernels are scarce.** Common licences allow 2 main kernels. Don't start a kernel (the check script, `configure`, a code generation) while two already run (`pgrep -x WolframKernel -a | grep -vc -- -subkernel`).
 - **hepforge.org needs a browser.** As of 2026-12 it answers `wget` and `curl` with a bot-check page (HTML, HTTP 200) instead of the file, so SARAH and COLLIER can't be downloaded by a script: `install-sarah` then fails at `tar` with "not in gzip format". Don't try to get around the check. Ask the user to download the tarball in a browser and tell you where it is, then check it with `gzip -t <file>`. feynarts.de (LoopTools, FeynArts, FormCalc) and GitHub/GitLab still work from scripts.
+- **Install the newest releases.** Before installing anything from source, run `bash .claude/skills/install/latest_versions.sh`: it looks up the newest release of each dependency (GitHub and GitLab tags, download pages; a few seconds) and prints it with FlexibleSUSY's minimum version and the download URL. Use these versions and URLs, not version numbers remembered from earlier installations or written in this file. For SARAH and COLLIER it can't see the version (hepforge's bot check): ask the user to look at the download page in a browser and take the newest. Packages from the system's package manager are fine as they are if they meet the minimum; don't replace them by source builds only to get a newer version. If a newest release is a new major version (e.g. Eigen 5, a HiggsTools 2), say so: the configure check and the first model run (step 5) are then the test, and an incompatibility belongs in `BUGS.md`/an issue, with the previous release as the workaround.
 - **Note what you learn.** A failure this skill doesn't cover belongs in this file (and in `README.rst` if users need it), so the next installation goes faster. Propose the addition to the user.
 
 ## 1. Find out what the user needs
@@ -63,7 +64,7 @@ Package names (check with the package manager's search when one isn't found):
 | openSUSE | `sudo zypper install gcc-c++ gcc-fortran make cmake wget boost-devel libboost_test-devel eigen3-devel gsl-devel` (`python3-devel`) |
 | Arch | `sudo pacman -S gcc gcc-fortran make cmake wget boost eigen gsl` |
 | macOS | `brew install gcc boost eigen gsl` (gcc gives gfortran; compile C++ with Apple clang), then pass the Homebrew directories to `configure` as in `README.rst` |
-| no root | Conan: `pip install conan; conan profile detect; conan install . --build=missing -pr:h ./conan_profile` in the checkout gives Boost, Eigen, GM2Calc and TSIL (then `source conanrun.sh` before running tests or programs); GSL from `module avail` or built from source with `./configure --prefix=<dir>` |
+| no root | Conan: `pip install conan; conan profile detect; conan install . --build=missing -pr:h ./conan_profile` in the checkout gives Boost, Eigen, GM2Calc and TSIL (then `source conanrun.sh` before running tests or programs; `conanfile.txt` pins their versions, which can be older than the newest releases: compare with `latest_versions.sh` and build a newer one from source if the user wants it); GSL from `module avail` or built from source with `./configure --prefix=<dir>` |
 
 Without root and without Conan, the required libraries can be built from source into `$P` as well: Eigen (`https://gitlab.com/libeigen/eigen/-/archive/<v>/eigen-<v>.tar.gz`, CMake, header-only; then `--with-eigen-incdir=$P/eigen/include/eigen3`), GSL (`https://ftp.gnu.org/gnu/gsl/gsl-<v>.tar.gz`, `./configure --prefix=$P/gsl && make && make install`; then `--with-gsl-config=$P/gsl/bin/gsl-config`), Boost (`https://archives.boost.io/release/<v>/source/boost_<v with _>.tar.gz`, `./bootstrap.sh && ./b2 install --prefix=$P/boost`, takes a while; then `--with-boost-incdir`/`--with-boost-libdir`) and CMake (`pip install --user cmake` is quickest). If a program then fails with "error while loading shared libraries", add the library directory to `LD_LIBRARY_PATH`.
 
@@ -73,7 +74,7 @@ On RHEL-like systems Eigen may need EPEL, and old releases need a newer gcc (`gc
 
 - **Kernel:** Mathematica, or the free Wolfram Engine for Developers (wolfram.com/engine, for non-commercial use). The Wolfram Engine is activated once with `wolframscript` (it asks for the Wolfram ID and password); check with `wolframscript -code 1+2`. Its kernel command is `wolfram` or `math` (e.g. `/usr/local/Wolfram/WolframEngine/<version>/Executables/math`); if neither is in `PATH`, pass the full path as `--with-math-cmd=` to `configure` and `install-sarah`.
 - **Licence limits:** the check prints `$MaxLicenseProcesses` and `$MaxLicenseSubprocesses`. With 2 main kernels, a code generation plus an interactive session use all of them, and a third fails with "Invalid password" or as SARAH not loading. Tell the user this: it is the most confusing failure of a new installation.
-- **SARAH:** `./install-sarah` downloads it into `~/.Mathematica/Applications/` and adds it to `$Path` in `~/.Mathematica/Kernel/init.m`. For the Wolfram Engine use `./install-sarah --flavour=WolframEngine` (directories under `~/.WolframEngine/`), and `--with-math-cmd=` for a kernel outside `PATH`; `./install-sarah --help` lists the default version. While hepforge blocks scripted downloads (see the ground rules), `install-sarah` fails; install by hand instead: the user downloads `SARAH-<v>.tar.gz` from https://sarah.hepforge.org in a browser, then
+- **SARAH:** `./install-sarah` downloads it into `~/.Mathematica/Applications/` and adds it to `$Path` in `~/.Mathematica/Kernel/init.m`. For the Wolfram Engine use `./install-sarah --flavour=WolframEngine` (directories under `~/.WolframEngine/`), and `--with-math-cmd=` for a kernel outside `PATH`; `./install-sarah --help` lists the default version, which can be older than the newest SARAH: pass `--version=<newest>`. While hepforge blocks scripted downloads (see the ground rules), `install-sarah` fails; install by hand instead: the user downloads `SARAH-<v>.tar.gz` from https://sarah.hepforge.org in a browser, then
   ```sh
   B=~/.Mathematica            # ~/.WolframEngine for the Wolfram Engine; ~/Library/Mathematica or ~/Library/WolframEngine on macOS
   mkdir -p $B/Applications $B/Kernel
@@ -123,7 +124,7 @@ Check that `SPINFO` has no problems (entry 4) or only expected warnings, and tha
 
 ## 6. Optional pieces
 
-Build each into the user's prefix (here `$P`), then pass its directories to `configure`. Libraries land in `lib` or `lib64` depending on the system: find them with `find $P -name 'lib<name>*'` instead of guessing. Static libraries must be built with `-fPIC`.
+Take `<v>` and the URLs from `latest_versions.sh` (see the ground rules). Build each into the user's prefix (here `$P`), then pass its directories to `configure`. Libraries land in `lib` or `lib64` depending on the system: find them with `find $P -name 'lib<name>*'` instead of guessing. Static libraries must be built with `-fPIC`.
 
 - **COLLIER** (https://collier.hepforge.org; download `collier-<v>.tar.gz` in a browser, see the ground rules):
   ```sh
@@ -147,7 +148,7 @@ Build each into the user's prefix (here `$P`), then pass its directories to `con
   cmake --build <src>/build -j4 && cmake --install <src>/build
   ```
   With Eigen or Boost outside the system directories add `-DEigen3_DIR=<eigen prefix>/share/eigen3/cmake` and `-DBOOST_ROOT=<boost prefix>`. Then `--with-himalaya-incdir/libdir` and `--with-gm2calc-incdir/libdir`. Conan provides GM2Calc too.
-- **HiggsTools** (`https://gitlab.com/higgsbounds/higgstools/-/archive/v<v>/higgstools-v<v>.tar.gz`): CMake project as above; `--enable-higgstools --with-higgstools-incdir=... --with-higgstools-libdir=...`. The datasets are separate downloads (`https://gitlab.com/higgsbounds/hbdataset/-/archive/v<v>/hbdataset-v<v>.tar.gz`, the same with `hsdataset`; take the newest tags), given at run time with `--higgsbounds-dataset=` and `--higgssignals-dataset=`.
+- **HiggsTools** (`https://gitlab.com/higgsbounds/higgstools/-/archive/v<v>/higgstools-v<v>.tar.gz`): CMake project as above; its CMake fetches further dependencies (range-v3, ...) with `git`, so it needs `git` and network access; `--enable-higgstools --with-higgstools-incdir=... --with-higgstools-libdir=...`. The datasets are separate downloads (`https://gitlab.com/higgsbounds/hbdataset/-/archive/v<v>/hbdataset-v<v>.tar.gz`, the same with `hsdataset`; take the newest tags), given at run time with `--higgsbounds-dataset=` and `--higgssignals-dataset=`.
 - **Lilith** (https://github.com/sabinekraml/Lilith-2): clone it, `--with-lilith=<dir>`; needs the Python 3 development files and doesn't work with `--enable-static`.
 
 Each enabled piece is needed only by some models and settings; after adding one, rerun `configure` with all earlier options (the first line of `config.status` has them, without quotes) and check its output again.
@@ -172,6 +173,8 @@ Each enabled piece is needed only by some models and settings; after adding one,
 ## 8. Finish
 
 Run the environment check once more and give the user:
+
+- the version of each installed piece, and whether it is the newest release (from `latest_versions.sh`);
 
 - what was installed and where (prefix, configure line: the first line of `config.status`);
 - the first model's result (output file, key values);

@@ -45,7 +45,9 @@ when a request matches them (or when invoked as ``/<name>``):
    FeynArts/FormCalc, TSIL, Himalaya, GM2Calc, HiggsTools, Lilith),
    then configure, build and run a first model.  It starts with
    ``.claude/skills/install/check_env.sh``, which reports what is
-   installed and can also be run by hand.  It asks before any command
+   installed, and installs the newest releases of the dependencies,
+   which ``.claude/skills/install/latest_versions.sh`` looks up.  Both
+   scripts only read and can also be run by hand.  It asks before any command
    that changes the system (package managers, ``sudo``).
 
 ``create-model``
