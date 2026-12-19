@@ -104,6 +104,10 @@ Permissions
 ``.claude/settings.json`` also lets Claude Code run a few harmless
 commands without asking: read-only ``git`` commands (``status``,
 ``diff``, ``log``, ``show``), the three check scripts, building a test
-(``make test/...``) and ``./createmodel --name=...``.  Everything else
-still needs your confirmation.  Personal permissions belong in
+(``make test/...``), ``./createmodel --name=...``, and the two
+read-only scripts of the ``install`` skill: ``check_env.sh`` (only
+without options, with ``--no-math`` or with ``--math-cmd=math`` or
+``--math-cmd=wolfram``, as ``--math-cmd=`` runs the program it is given)
+and ``latest_versions.sh``.  Everything else still needs your
+confirmation.  Personal permissions belong in
 ``.claude/settings.local.json`` (not tracked) or ``~/.claude/settings.json``.
