@@ -510,6 +510,13 @@ Fixed bugs
 * [commit XXXXXXXXX]: ``configure`` and ``--build-info`` showed
   Eigen 5 as version 3.5.0 (Eigen 5 changed its version numbering).
 
+* [commit XXXXXXXXX]: ``install-sarah`` took a Mathematica kernel that
+  got no licence (all licensed kernels in use, e.g. by another session
+  or a code generation, or a kernel not activated yet) or that crashed
+  for "SARAH is not installed", and installed SARAH again, adding a
+  second entry to ``init.m``.  Now it stops with an error that says
+  why it couldn't check.
+
 * [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays of a scalar
   into two vector bosons (e.g. ``H+ -> W+ gamma`` in two-Higgs-doublet
   models), the coefficient of the metric tensor ``g^{mu nu}`` was wrong
