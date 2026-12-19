@@ -498,6 +498,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: On Debian, Ubuntu and their derivatives without
+  the ``lsb-release`` package (minimal installations, containers, WSL),
+  ``configure`` didn't look for libraries in ``/usr/lib/<arch>-linux-gnu``,
+  so it didn't find e.g. the Boost.Test library and the tests couldn't be
+  built unless ``--with-boost-libdir=`` was given.  It also stopped when
+  ``dpkg-dev`` wasn't installed.  Now it recognizes these systems from
+  ``/etc/os-release`` and takes the library directory from
+  ``dpkg-architecture`` or, without ``dpkg-dev``, from the compiler.
+
 * [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays of a scalar
   into two vector bosons (e.g. ``H+ -> W+ gamma`` in two-Higgs-doublet
   models), the coefficient of the metric tensor ``g^{mu nu}`` was wrong
