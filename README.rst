@@ -934,12 +934,14 @@ configure FlexibleSUSY like this
        --with-tsil-incdir=$TSIL_DIR \
        --with-tsil-libdir=$TSIL_DIR
 
-Note also that TSIL must be compiled with ``-fPIC``, which can be
-achieved by setting in the TSIL ``Makefile``
+Note also that TSIL must be compiled with ``-fPIC``, and with GCC 15
+or newer with ``-std=gnu17``, as TSIL 1.46 doesn't compile in C23, the
+default of these compilers.  This can be achieved by setting in the
+TSIL ``Makefile``
 
 .. code-block:: shell
 
-    TSIL_OPT = -O3 -funroll-loops -fPIC
+    TSIL_OPT = -O3 -funroll-loops -fPIC -std=gnu17
 
 Linking with other external libraries
 -------------------------------------

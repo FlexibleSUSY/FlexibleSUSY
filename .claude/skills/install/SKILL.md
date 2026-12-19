@@ -29,6 +29,7 @@ Ask, unless it's already clear:
    | COLLIER or LoopTools | loop-induced decays (h -> gamma gamma, h -> g g, ...), and what is built from them: effective Higgs couplings, HiggsTools, Lilith | those decays are skipped, the other decays work |
    | FeynArts + FormCalc (Mathematica packages) | NPointFunctions observables at code generation: l -> 3l', mu -> e conversion, `BrDLToDL` | the code generation leaves them out with only a warning |
    | TSIL | models with 2-loop functions, e.g. `HSSUSY` | those models don't build |
+| Himalaya | also `HSSUSY` with its shipped input (`EXTPAR 100` LambdaLoopOrder = 3) | the run stops with "3-loop corrections to lambda require Himalaya"; set `100 2` in the input |
    | Himalaya | 3-loop Higgs mass in the MSSM (`*Himalaya` models) | those models don't build |
    | GM2Calc | MSSM a_mu with GM2Calc | that observable is off |
    | HiggsTools (+ HBDataSet, HSDataSet) | HiggsBounds/HiggsSignals constraints | no constraints |
@@ -141,7 +142,7 @@ Take `<v>` and the URLs from `latest_versions.sh` (see the ground rules). Build 
   Configure FlexibleSUSY with both:
   `--with-loop-libraries=collier,looptools --with-collier-incdir=$P/COLLIER/include --with-collier-libdir=$P/COLLIER/lib --with-looptools-incdir=$P/LoopTools/include --with-looptools-libdir=$P/LoopTools/lib64`.
   fflite (shipped) can't be combined with COLLIER or LoopTools. `doc/loop_libraries.rst` explains the libraries and which to choose. The shipped SLHA inputs select the built-in library (`FlexibleSUSY[31] = 0`), which skips the loop-induced decays: set entry 31 to 1 (COLLIER) or 2 (LoopTools) to get them.
-- **TSIL** (`https://www.niu.edu/spmartin/TSIL/tsil-<v>.tar.gz`): unpack it where it should stay and build in place with `make TSIL_OPT="-O3 -funroll-loops -fPIC"`, then `--with-tsil-incdir=<dir> --with-tsil-libdir=<dir>` (the same directory). Its `Makefile` chooses `long double` (`TSIL_SIZE_LONG`, the default) or `double`; `configure` reads that choice from the `Makefile`, so keep the `Makefile` next to the library. Conan also provides it.
+- **TSIL** (`https://www.niu.edu/spmartin/TSIL/tsil-<v>.tar.gz`): unpack it where it should stay and build in place with `make TSIL_OPT="-O3 -funroll-loops -fPIC -std=gnu17"` (TSIL 1.46 doesn't compile in C23, the default of GCC >= 15: "incompatible pointer type" errors in `initialize.c`; `-std=gnu17` avoids them, and older compilers accept it too), then check it with `./tsil.tst TestData/* | tail -4` (for the default `long double` build TSIL documents 313 PASS, 7 WARN, 0 FAIL), then `--with-tsil-incdir=<dir> --with-tsil-libdir=<dir>` (the same directory). Its `Makefile` chooses `long double` (`TSIL_SIZE_LONG`, the default) or `double`; `configure` reads that choice from the `Makefile`, so keep the `Makefile` next to the library. Conan also provides it.
 - **Himalaya** (`https://github.com/Himalaya-Library/Himalaya/archive/refs/tags/<v>.tar.gz`, tags without `v`) and **GM2Calc** (`https://github.com/GM2Calc/GM2Calc/archive/refs/tags/v<v>.tar.gz`): CMake projects that need Eigen (GM2Calc also Boost):
   ```sh
   cmake -S <src> -B <src>/build -DCMAKE_INSTALL_PREFIX=$P/<name> -DCMAKE_POSITION_INDEPENDENT_CODE=ON
@@ -166,6 +167,7 @@ Each enabled piece is needed only by some models and settings; after adding one,
 | configure: `module directory "./test" does not exist` | release tarball: drop `--with-optional-modules=test`, or use a git clone |
 | link errors `relocation ... recompile with -fPIC` | a static library (COLLIER, LoopTools, TSIL) built without `-fPIC`: rebuild it with it |
 | `undefined reference` to Fortran symbols (`_gfortran_*`) | Fortran runtime not linked: check `FLIBS` in `make showbuild`, set `--with-fc=` to the compiler the library was built with |
+| TSIL: `initialize.c: error: assignment to 'int (*)(void)' from incompatible pointer type` | GCC >= 15 compiles C23 by default: build TSIL with `TSIL_OPT="... -std=gnu17"` |
 | compiler killed (`signal 9`, `internal compiler error: Killed`) | out of memory: lower `-j` |
 | macOS: tests can't find Boost libraries from Conan | `DYLD_LIBRARY_PATH` is dropped for system programs: build with `make CXX="clang++ -Wl,-rpath,<boost libdir>"` (`README.rst`) |
 | NPointFunctions observables missing after code generation | FeynArts/FormCalc disabled at configure (see step 5): rerun configure with a free kernel, then regenerate |
