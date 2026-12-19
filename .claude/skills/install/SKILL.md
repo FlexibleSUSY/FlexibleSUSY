@@ -59,7 +59,7 @@ Package names (check with the package manager's search when one isn't found):
 
 | System | Command |
 |---|---|
-| Debian, Ubuntu | `sudo apt-get install build-essential lsb-release gfortran cmake wget libboost-dev libboost-test-dev libeigen3-dev libgsl-dev` (`python3-dev` for Lilith). `configure` finds libraries in `/usr/lib/<arch>-linux-gnu` only with `lsb_release` and `dpkg-architecture` (from `lsb-release` and `dpkg-dev`, which minimal systems and containers lack); otherwise pass `--with-boost-libdir=/usr/lib/x86_64-linux-gnu` |
+| Debian, Ubuntu | `sudo apt-get install build-essential lsb-release gfortran cmake wget libboost-dev libboost-test-dev libeigen3-dev libgsl-dev` (`python3-dev` for Lilith). Releases up to 2.9.x find libraries in `/usr/lib/<arch>-linux-gnu` only with `lsb_release` and `dpkg-architecture` (from `lsb-release` and `dpkg-dev`, which minimal systems and containers lack); otherwise pass `--with-boost-libdir=/usr/lib/x86_64-linux-gnu`. Later versions read `/etc/os-release` and don't need them |
 | Ubuntu 20.04 | its g++ is 9: add `g++-10` and configure with `--with-cxx=g++-10` |
 | Fedora, RHEL, Alma, Rocky | `sudo dnf install gcc-c++ gcc-gfortran make cmake wget boost-devel eigen3-devel gsl-devel` (`python3-devel`) |
 | openSUSE | `sudo zypper install gcc-c++ gcc-fortran make cmake wget boost-devel libboost_test-devel eigen3-devel gsl-devel` (`python3-devel`) |
@@ -163,7 +163,7 @@ Each enabled piece is needed only by some models and settings; after adding one,
 | `install-sarah`: "not in gzip format", or a tarball of a few kB that is HTML | hepforge's bot check: download in a browser, then `./install-sarah --tarball=<file>`, or install by hand (step 4) |
 | `SARAH is not installed correctly` | `Needs["SARAH`"]` fails: `./install-sarah` (with `--flavour=WolframEngine` for the Wolfram Engine); check `init.m` in the kernel's `$UserBaseDirectory/Kernel/` |
 | configure: compiler too old, or `<concepts>`/`<span>` missing | g++ < 10 or clang with an old libstdc++: install g++ >= 10 and `--with-cxx=g++-10` |
-| tests compile but don't link, or configure: `libboost_unit_test_framework ... not found` | `--with-boost-libdir=<dir>`; on Debian/Ubuntu install `libboost-test-dev`, and `lsb-release` + `dpkg-dev` so that configure searches `/usr/lib/<arch>-linux-gnu` |
+| tests compile but don't link, or configure: `libboost_unit_test_framework ... not found` | `--with-boost-libdir=<dir>`; on Debian/Ubuntu install `libboost-test-dev`, and for releases up to 2.9.x `lsb-release` + `dpkg-dev` so that configure searches `/usr/lib/<arch>-linux-gnu` |
 | configure: `module directory "./test" does not exist` | release tarball: drop `--with-optional-modules=test`, or use a git clone |
 | link errors `relocation ... recompile with -fPIC` | a static library (COLLIER, LoopTools, TSIL) built without `-fPIC`: rebuild it with it |
 | `undefined reference` to Fortran symbols (`_gfortran_*`) | Fortran runtime not linked: check `FLIBS` in `make showbuild`, set `--with-fc=` to the compiler the library was built with |

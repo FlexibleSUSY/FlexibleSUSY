@@ -152,10 +152,12 @@ if [ -n "$boost_test" ]; then
 else
     report info "Boost.Test library not found in the usual places (only needed for the tests; e.g. libboost-test-dev)"
 fi
-# configure searches /usr/lib/<arch>-linux-gnu only when both tools exist
-if [ -r /etc/os-release ] && grep -q -i -E '^(ID|ID_LIKE)=.*(debian|ubuntu)' /etc/os-release; then
+# configure up to 2.9.x searches /usr/lib/<arch>-linux-gnu only when both tools exist;
+# later versions read /etc/os-release (#1106). Without a configure here, assume an old release.
+if [ -r /etc/os-release ] && grep -q -i -E '^(ID|ID_LIKE)=.*(debian|ubuntu)' /etc/os-release \
+    && ! { [ -r configure ] && grep -q 'os-release' configure; }; then
     if ! have lsb_release || ! have dpkg-architecture; then
-        report warn "lsb_release or dpkg-architecture missing (packages lsb-release, dpkg-dev): configure won't find libraries in /usr/lib/$(uname -m)-linux-gnu; install them or pass --with-boost-libdir=/usr/lib/$(uname -m)-linux-gnu"
+        report warn "lsb_release or dpkg-architecture missing (packages lsb-release, dpkg-dev): configure of FlexibleSUSY <= 2.9.x won't find libraries in /usr/lib/$(uname -m)-linux-gnu; install them or pass --with-boost-libdir=/usr/lib/$(uname -m)-linux-gnu"
     fi
 fi
 if [ ! -d test ] && [ -x configure ]; then
