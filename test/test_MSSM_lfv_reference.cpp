@@ -184,8 +184,9 @@ BOOST_AUTO_TEST_CASE(test_reference)
 
    // mu -> e conversion in Al: vector coefficients of the u quark
    // ((C_VLL + C_VLR)/2 and (C_VRL + C_VRR)/2) at the matching scale, CR
-   // with the coefficients run with QED and QCD to 1 GeV (#984): 0.883
-   // times the value at the matching scale (1.7753161498e-12), of which the
+   // with the coefficients run with QED and QCD to 1 GeV (#984) and the
+   // u, d, s masses at 1 GeV: 0.883 times the value at the matching scale
+   // (1.7753161498e-12), of which the
    // four-lepton coefficients of mu -> 3e, run together with the
    // semileptonic ones, give +4e-3; flavio, running the same coefficients
    // itself, agrees on the running to 2e-4
@@ -193,7 +194,7 @@ BOOST_AUTO_TEST_CASE(test_reference)
                               3.8368061039e-13, 1e-6);
    BOOST_CHECK_CLOSE_FRACTION(0.5 * (r.conv[9] + r.conv[10]).real(),
                               2.1447864789e-13, 1e-6);
-   BOOST_CHECK_CLOSE_FRACTION(r.cr, 1.5675119573e-12, 1e-5);
+   BOOST_CHECK_CLOSE_FRACTION(r.cr, 1.5674067763e-12, 1e-5);
 }
 
 // The observables run the model to the mass of the lightest charged

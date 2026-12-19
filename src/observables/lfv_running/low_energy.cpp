@@ -36,6 +36,30 @@ softsusy::QedQcd initialize_running(const softsusy::QedQcd& qedqcd)
    return q;
 }
 
+namespace
+{
+
+/// scale below which softsusy::QedQcd keeps m_u, m_d and m_s fixed
+/// (they are defined at 2 GeV, see QedQcd::massBeta)
+constexpr double light_quark_mass_scale = 2.;
+
+/**
+ * m(scale)/m(light_quark_mass_scale) of the u, d and s quarks (MS-bar)
+ * with 3 flavours, from the mass c function to three loops
+ * [Chetyrkin, hep-ph/9703278], as QedQcd runs the masses above
+ * 2 GeV
+ */
+double light_quark_mass_ratio(double alpha_s, double alpha_s_2GeV)
+{
+   const auto c = [](double alpha) {
+      const double x = alpha / std::numbers::pi;
+      return std::pow(x, 4. / 9.) * (1. + x * (0.895062 + x * 1.37143));
+   };
+   return c(alpha_s) / c(alpha_s_2GeV);
+}
+
+} // anonymous namespace
+
 Parameters get_parameters(const softsusy::QedQcd& qedqcd, double scale)
 {
    softsusy::QedQcd q(qedqcd);
@@ -52,6 +76,17 @@ Parameters get_parameters(const softsusy::QedQcd& qedqcd, double scale)
    p.m_e = qedqcd.displayPoleMel();
    p.m_mu = qedqcd.displayPoleMmuon();
    p.m_tau = qedqcd.displayPoleMtau();
+
+   if (scale < light_quark_mass_scale) {
+      softsusy::QedQcd q2(qedqcd);
+      q2.run_to(light_quark_mass_scale);
+      const double r =
+         light_quark_mass_ratio(p.alpha_s, q2.displayAlpha(softsusy::ALPHAS));
+      p.m_u = r * q2.displayMass(softsusy::mUp);
+      p.m_d = r * q2.displayMass(softsusy::mDown);
+      p.m_s = r * q2.displayMass(softsusy::mStrange);
+   }
+
    return p;
 }
 
