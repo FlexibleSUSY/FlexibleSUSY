@@ -1837,10 +1837,16 @@ check_eigen_incl() {
 check_eigen_version() {
     checking_msg "eigen version"
 
+    # Eigen >= 5 numbers its versions MAJOR.MINOR.PATCH with
+    # EIGEN_PATCH_VERSION, and keeps EIGEN_WORLD_VERSION at 3
     try_compile_run_cpp_program "#include <iostream>
 #include <Eigen/Core>
 int main() {
+#ifdef EIGEN_PATCH_VERSION
+   std::cout << EIGEN_MAJOR_VERSION << '.' << EIGEN_MINOR_VERSION << '.' << EIGEN_PATCH_VERSION << '\n';
+#else
    std::cout << EIGEN_WORLD_VERSION << '.' << EIGEN_MAJOR_VERSION << '.' << EIGEN_MINOR_VERSION << '\n';
+#endif
    return 0;
 }" "$CXX" "${EIGENFLAGS}" && [ $cpp_exit = 0 ] || {
         result "unknown"
