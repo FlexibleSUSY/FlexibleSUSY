@@ -2764,7 +2764,7 @@ check_sqlite_libs() {
        "$default_lib_paths"
     if test "x$found_lib" = "x" ; then
         message "Warning: libsqlite3 not found."
-        message "   Support for SQLite will be is disabled."
+        message "   Support for SQLite will be disabled."
         return 1
     else
         local SQLITELIBS_="-lsqlite3"
@@ -2811,8 +2811,8 @@ check_sqlite_incl() {
     check_header "sqlite3.h" "$sqlite_inc_dir" \
 	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
-        message "Warning: sqlite.h not found in $sqlite_inc_dir $default_inc_paths."
-        message "   Support for SQLite will be is disabled."
+        message "Warning: sqlite3.h not found in $sqlite_inc_dir $default_inc_paths."
+        message "   Support for SQLite will be disabled."
         return 1
     else
         # assume that the compiler will look in the default paths
