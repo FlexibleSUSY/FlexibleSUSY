@@ -65,6 +65,8 @@ Package names (check with the package manager's search when one isn't found):
 | macOS | `brew install gcc boost eigen gsl` (gcc gives gfortran; compile C++ with Apple clang), then pass the Homebrew directories to `configure` as in `README.rst` |
 | no root | Conan: `pip install conan; conan profile detect; conan install . --build=missing -pr:h ./conan_profile` in the checkout gives Boost, Eigen, GM2Calc and TSIL (then `source conanrun.sh` before running tests or programs); GSL from `module avail` or built from source with `./configure --prefix=<dir>` |
 
+Without root and without Conan, the required libraries can be built from source into `$P` as well: Eigen (`https://gitlab.com/libeigen/eigen/-/archive/<v>/eigen-<v>.tar.gz`, CMake, header-only; then `--with-eigen-incdir=$P/eigen/include/eigen3`), GSL (`https://ftp.gnu.org/gnu/gsl/gsl-<v>.tar.gz`, `./configure --prefix=$P/gsl && make && make install`; then `--with-gsl-config=$P/gsl/bin/gsl-config`), Boost (`https://archives.boost.io/release/<v>/source/boost_<v with _>.tar.gz`, `./bootstrap.sh && ./b2 install --prefix=$P/boost`, takes a while; then `--with-boost-incdir`/`--with-boost-libdir`) and CMake (`pip install --user cmake` is quickest). If a program then fails with "error while loading shared libraries", add the library directory to `LD_LIBRARY_PATH`.
+
 On RHEL-like systems Eigen may need EPEL, and old releases need a newer gcc (`gcc-toolset-*`). After installing, run the check again.
 
 ## 4. Wolfram kernel and SARAH (only for code generation)
@@ -138,9 +140,14 @@ Build each into the user's prefix (here `$P`), then pass its directories to `con
   Configure FlexibleSUSY with both:
   `--with-loop-libraries=collier,looptools --with-collier-incdir=$P/COLLIER/include --with-collier-libdir=$P/COLLIER/lib --with-looptools-incdir=$P/LoopTools/include --with-looptools-libdir=$P/LoopTools/lib64`.
   fflite (shipped) can't be combined with COLLIER or LoopTools. `doc/loop_libraries.rst` explains the libraries and which to choose. The shipped SLHA inputs select the built-in library (`FlexibleSUSY[31] = 0`), which skips the loop-induced decays: set entry 31 to 1 (COLLIER) or 2 (LoopTools) to get them.
-- **TSIL** (https://www.niu.edu/spmartin/tsil): set `TSIL_OPT = -O3 -funroll-loops -fPIC` in its `Makefile`, run `make`, then `--with-tsil-incdir=<dir> --with-tsil-libdir=<dir>`. Conan also provides it.
-- **Himalaya** (https://github.com/Himalaya-Library/Himalaya) and **GM2Calc** (https://github.com/GM2Calc/GM2Calc): CMake projects (`cmake -S . -B build -DCMAKE_INSTALL_PREFIX=$P/<name>`, build, install), then `--with-himalaya-incdir/libdir` and `--with-gm2calc-incdir/libdir`. Conan provides GM2Calc too.
-- **HiggsTools** (https://gitlab.com/higgsbounds/higgstools): CMake project; `--enable-higgstools --with-higgstools-incdir=... --with-higgstools-libdir=...`. The datasets HBDataSet and HSDataSet are separate downloads, given at run time with `--higgsbounds-dataset=` and `--higgssignals-dataset=`.
+- **TSIL** (`https://www.niu.edu/spmartin/TSIL/tsil-<v>.tar.gz`): unpack it where it should stay and build in place with `make TSIL_OPT="-O3 -funroll-loops -fPIC"`, then `--with-tsil-incdir=<dir> --with-tsil-libdir=<dir>` (the same directory). Its `Makefile` chooses `long double` (`TSIL_SIZE_LONG`, the default) or `double`; `configure` reads that choice from the `Makefile`, so keep the `Makefile` next to the library. Conan also provides it.
+- **Himalaya** (`https://github.com/Himalaya-Library/Himalaya/archive/refs/tags/<v>.tar.gz`, tags without `v`) and **GM2Calc** (`https://github.com/GM2Calc/GM2Calc/archive/refs/tags/v<v>.tar.gz`): CMake projects that need Eigen (GM2Calc also Boost):
+  ```sh
+  cmake -S <src> -B <src>/build -DCMAKE_INSTALL_PREFIX=$P/<name> -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+  cmake --build <src>/build -j4 && cmake --install <src>/build
+  ```
+  With Eigen or Boost outside the system directories add `-DEigen3_DIR=<eigen prefix>/share/eigen3/cmake` and `-DBOOST_ROOT=<boost prefix>`. Then `--with-himalaya-incdir/libdir` and `--with-gm2calc-incdir/libdir`. Conan provides GM2Calc too.
+- **HiggsTools** (`https://gitlab.com/higgsbounds/higgstools/-/archive/v<v>/higgstools-v<v>.tar.gz`): CMake project as above; `--enable-higgstools --with-higgstools-incdir=... --with-higgstools-libdir=...`. The datasets are separate downloads (`https://gitlab.com/higgsbounds/hbdataset/-/archive/v<v>/hbdataset-v<v>.tar.gz`, the same with `hsdataset`; take the newest tags), given at run time with `--higgsbounds-dataset=` and `--higgssignals-dataset=`.
 - **Lilith** (https://github.com/sabinekraml/Lilith-2): clone it, `--with-lilith=<dir>`; needs the Python 3 development files and doesn't work with `--enable-static`.
 
 Each enabled piece is needed only by some models and settings; after adding one, rerun `configure` with all earlier options (the first line of `config.status` has them, without quotes) and check its output again.
