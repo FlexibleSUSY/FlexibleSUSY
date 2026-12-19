@@ -498,6 +498,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``install-sarah`` failed with an unclear error
+  when hepforge.org sent a page that checks for a web browser instead
+  of the SARAH tarball.  It now says so, and the new option
+  ``--tarball=<file>`` installs a tarball downloaded in a browser.  It
+  also uses ``curl`` when ``wget`` is missing, and reuses an intact
+  tarball left from an earlier run.
+
 * [commit XXXXXXXXX]: ``configure`` and ``--build-info`` showed
   Eigen 5 as version 3.5.0 (Eigen 5 changed its version numbering).
 
