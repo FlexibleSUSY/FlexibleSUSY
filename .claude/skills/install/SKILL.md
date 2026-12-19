@@ -26,16 +26,16 @@ Ask, unless it's already clear:
 
    | Piece | Needed for | Without it |
    |---|---|---|
-   | COLLIER or LoopTools | loop-induced decays (h -> gamma gamma, h -> g g, ...), and what is built from them: effective Higgs couplings, HiggsTools, Lilith | those decays are skipped, the other decays work |
+   | COLLIER or LoopTools | loop-induced decays (h -> gamma gamma, h -> g g, ...), and what is built from them: effective Higgs couplings, HiggsTools, Lilith | those decays are skipped, the other decays work (releases up to 2.9.0 calculate no decays at all without them) |
    | FeynArts + FormCalc (Mathematica packages) | NPointFunctions observables at code generation: l -> 3l', mu -> e conversion, `BrDLToDL` | the code generation leaves them out with only a warning |
    | TSIL | models with 2-loop functions, e.g. `HSSUSY` | those models don't build |
-| Himalaya | also `HSSUSY` with its shipped input (`EXTPAR 100` LambdaLoopOrder = 3) | the run stops with "3-loop corrections to lambda require Himalaya"; set `100 2` in the input |
+   | Himalaya | also `HSSUSY` with its shipped input (`EXTPAR 100` LambdaLoopOrder = 3) | the run stops with "3-loop corrections to lambda require Himalaya"; set `100 2` in the input |
    | Himalaya | 3-loop Higgs mass in the MSSM (`*Himalaya` models) | those models don't build |
    | GM2Calc | MSSM a_mu with GM2Calc | that observable is off |
    | HiggsTools (+ HBDataSet, HSDataSet) | HiggsBounds/HiggsSignals constraints | no constraints |
    | Lilith (+ Python 3 development files) | Higgs signal strengths with Lilith | no Lilith output |
    | Boost.Test library, and a git clone (release tarballs have no `test/`) | `--with-optional-modules=test` | the tests don't link; with a tarball configure stops (`module directory "./test" does not exist`) |
-| SQLite (`libsqlite3-dev`, `sqlite-devel`) | writing results to an SQLite database | only that output is missing (configure warns `sqlite.h not found`) |
+   | SQLite (`libsqlite3-dev`, `sqlite-devel`) | writing results to an SQLite database | only that output is missing (configure warns `sqlite.h not found`) |
 
 3. **Where:** own Linux or macOS machine with admin rights, a cluster without root (use environment modules, Conan or builds in the home directory), or a container.
 
@@ -49,7 +49,7 @@ bash .claude/skills/install/check_env.sh            # add --math-cmd=wolfram for
 
 It reads only, takes seconds (up to a minute when it starts the kernel), and prints one line per item: `ok`, `missing`, `old`, `warn` or `info`. It reports the OS, cores, memory and disk; make, cmake, gfortran; each C++ compiler with a real C++20 test (`<concepts>`, `<span>`, `<numbers>`), which catches clang with an old libstdc++; Boost, Boost.Test, Eigen, GSL with versions; optional libraries found by file name under `$HOME`, `/usr/local` and `/opt` (`--search=<dir>` for others); and, with one kernel run, the Wolfram version, the licence limits, SARAH, FeynArts and FormCalc. `--no-math` skips the kernel.
 
-Minimum versions (from `configure`): g++ >= 10.1 or clang++ >= 10 with libstdc++ >= 10 (Apple clang on macOS), a Fortran compiler, Boost >= 1.62 but not 1.64, Eigen >= 3.3, GSL >= 2.0, Wolfram kernel >= 11.0, SARAH >= 4.11.0, FeynArts >= 3.10, FormCalc >= 9.8.
+Minimum versions (from `configure` of the development version; older releases check less, and what their `configure` says counts): g++ >= 10.1 or clang++ >= 10 with libstdc++ >= 10 (Apple clang on macOS), a Fortran compiler, Boost >= 1.62 but not 1.64, Eigen >= 3.3, GSL >= 2.0, Wolfram kernel >= 11.0, SARAH >= 4.11.0, FeynArts >= 3.10, FormCalc >= 9.8.
 
 Summarize the result for the user as: what is there, what is missing for their goal, and what you propose to install.
 
@@ -97,7 +97,7 @@ Pick a small first model: `SM` (non-SUSY, about 10 min of code generation) or `M
 make -j<cores>
 ```
 
-**Without a Wolfram kernel**, from pre-generated code: download `<Model>.tar.gz` from the GitHub release of the same version as the checkout (https://github.com/FlexibleSUSY/FlexibleSUSY/releases; `git describe --tags` shows the version), unpack it in the root of the checkout (it contains `models/<Model>/`), then
+**Without a Wolfram kernel**, from pre-generated code: download `<Model>.tar.gz` from the GitHub release of the same version as the checkout (https://github.com/FlexibleSUSY/FlexibleSUSY/releases; `git describe --tags` shows the version; in an unpacked release tarball the directory or tarball name does), unpack it in the root of the checkout (it contains `models/<Model>/`), then
 
 ```sh
 ./configure --with-models=<Model> --disable-meta [...]
@@ -125,7 +125,7 @@ Check that `SPINFO` has no problems (entry 4) or only expected warnings, and tha
 
 ## 6. Optional pieces
 
-Take `<v>` and the URLs from `latest_versions.sh` (see the ground rules). Build each into the user's prefix (here `$P`), then pass its directories to `configure`. Libraries land in `lib` or `lib64` depending on the system: find them with `find $P -name 'lib<name>*'` instead of guessing. Static libraries must be built with `-fPIC`.
+Take `<v>` and the URLs from `latest_versions.sh` (see the ground rules), and download with `wget` or `curl -LO` into `$P/src` (except the hepforge ones). Build each into the user's prefix (here `$P`), then pass its directories to `configure`. Libraries land in `lib` or `lib64` depending on the system: find them with `find $P -name 'lib<name>*'` instead of guessing. Static libraries must be built with `-fPIC`.
 
 - **COLLIER** (https://collier.hepforge.org; download `collier-<v>.tar.gz` in a browser, see the ground rules):
   ```sh
@@ -169,6 +169,10 @@ Each enabled piece is needed only by some models and settings; after adding one,
 | `undefined reference` to Fortran symbols (`_gfortran_*`) | Fortran runtime not linked: check `FLIBS` in `make showbuild`, set `--with-fc=` to the compiler the library was built with |
 | TSIL: `initialize.c: error: assignment to 'int (*)(void)' from incompatible pointer type` | GCC >= 15 compiles C23 by default: build TSIL with `TSIL_OPT="... -std=gnu17"` |
 | compiler killed (`signal 9`, `internal compiler error: Killed`) | out of memory: lower `-j` |
+| `latest_versions.sh`: "can't reach https://api.github.com", e.g. curl error 77 "error adding trust anchors" (fresh Fedora 45 image) | no network or proxy, or curl can't read the CA certificates; the script uses `wget` when curl fails, so install `wget` |
+| configure: "ok (version 3.5.0)" for Eigen 5 | releases up to 2.9.0 misread the Eigen 5 version; harmless |
+| configure: "multi-threading is disabled" with COLLIER or LoopTools | expected: they aren't thread-safe, so FlexibleSUSY runs without threads (slower, same results) |
+| no `DECAY` blocks, "Decay module requires a dedicated loop library" | releases up to 2.9.0 calculate decays only with COLLIER or LoopTools: configure with one and set `FlexibleSUSY[31]` to 1 or 2 |
 | macOS: tests can't find Boost libraries from Conan | `DYLD_LIBRARY_PATH` is dropped for system programs: build with `make CXX="clang++ -Wl,-rpath,<boost libdir>"` (`README.rst`) |
 | NPointFunctions observables missing after code generation | FeynArts/FormCalc disabled at configure (see step 5): rerun configure with a free kernel, then regenerate |
 
