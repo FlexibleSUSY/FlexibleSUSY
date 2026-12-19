@@ -1853,10 +1853,16 @@ check_eigen_incl() {
 check_eigen_version() {
     checking_msg "eigen version"
 
+    # Eigen >= 5 numbers its versions MAJOR.MINOR.PATCH with
+    # EIGEN_PATCH_VERSION, and keeps EIGEN_WORLD_VERSION at 3
     try_compile_run_cpp_program "#include <iostream>
 #include <Eigen/Core>
 int main() {
+#ifdef EIGEN_PATCH_VERSION
+   std::cout << EIGEN_MAJOR_VERSION << '.' << EIGEN_MINOR_VERSION << '.' << EIGEN_PATCH_VERSION << '\n';
+#else
    std::cout << EIGEN_WORLD_VERSION << '.' << EIGEN_MAJOR_VERSION << '.' << EIGEN_MINOR_VERSION << '\n';
+#endif
    return 0;
 }" "$CXX" "${EIGENFLAGS}" && [ $cpp_exit = 0 ] || {
         result "unknown"
@@ -2774,7 +2780,7 @@ check_sqlite_libs() {
        "$default_lib_paths"
     if test "x$found_lib" = "x" ; then
         message "Warning: libsqlite3 not found."
-        message "   Support for SQLite will be is disabled."
+        message "   Support for SQLite will be disabled."
         return 1
     else
         local SQLITELIBS_="-lsqlite3"
@@ -2821,8 +2827,8 @@ check_sqlite_incl() {
     check_header "sqlite3.h" "$sqlite_inc_dir" \
 	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
-        message "Warning: sqlite.h not found in $sqlite_inc_dir $default_inc_paths."
-        message "   Support for SQLite will be is disabled."
+        message "Warning: sqlite3.h not found in $sqlite_inc_dir $default_inc_paths."
+        message "   Support for SQLite will be disabled."
         return 1
     else
         # assume that the compiler will look in the default paths

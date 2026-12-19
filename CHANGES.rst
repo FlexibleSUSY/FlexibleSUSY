@@ -507,6 +507,9 @@ Fixed bugs
   ``/etc/os-release`` and takes the library directory from
   ``dpkg-architecture`` or, without ``dpkg-dev``, from the compiler.
 
+* [commit XXXXXXXXX]: ``configure`` and ``--build-info`` showed
+  Eigen 5 as version 3.5.0 (Eigen 5 changed its version numbering).
+
 * [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays of a scalar
   into two vector bosons (e.g. ``H+ -> W+ gamma`` in two-Higgs-doublet
   models), the coefficient of the metric tensor ``g^{mu nu}`` was wrong
