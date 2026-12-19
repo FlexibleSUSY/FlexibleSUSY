@@ -197,13 +197,13 @@ Installation of SARAH
 
 FlexibleSUSY requires SARAH to be installed and to be loadable with
 the ``Needs["SARAH`"]`` command from inside Mathematica.  We recommend
-the following setup
+the following setup, after downloading ``SARAH-<version>.tar.gz`` from
+https://sarah.hepforge.org/downloads/ into ``~/.Mathematica/Applications/``
 
 .. code-block:: shell
 
     SARAH_VERSION=4.15.4
     cd ~/.Mathematica/Applications/
-    wget https://sarah.hepforge.org/downloads/SARAH-${SARAH_VERSION}.tar.gz
     tar -xf SARAH-${SARAH_VERSION}.tar.gz
     ln -s ${PWD}/SARAH-${SARAH_VERSION}/ SARAH
 
@@ -217,7 +217,15 @@ script
 
     ./install-sarah
 
-See ``./install-sarah --help`` for more options.
+See ``./install-sarah --help`` for more options.  hepforge.org may
+answer downloads by programs such as ``wget`` and ``curl`` with a page
+that checks for a web browser instead of the tarball; ``install-sarah``
+then stops with "not a gzip-compressed tarball".  In this case download
+the tarball in a web browser and pass it to the script:
+
+.. code-block:: shell
+
+    ./install-sarah --tarball=$HOME/Downloads/SARAH-4.15.4.tar.gz
 
 Installation of FeynArts/FormCalc (optional)
 --------------------------------------------
