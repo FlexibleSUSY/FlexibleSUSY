@@ -75,11 +75,18 @@ Install required libraries and packages (if not already done)
 
 .. code-block:: shell
 
-    pip install conan
+    sudo apt-get install g++ gfortran make cmake pipx libgsl-dev libeigen3-dev
+    pipx install conan     # elsewhere also: pip install conan
     conan profile detect
     conan install . --build=missing -pr:h ./conan_profile
-    sudo apt-get install libgsl-dev
     ./install-sarah
+
+If ``conan`` isn't found after ``pipx install``, run ``pipx
+ensurepath`` and open a new shell.
+
+The example below uses the 3-loop corrections from Himalaya_, which
+Conan doesn't provide; install it as described in `Installation of
+Himalaya (optional)`_, for example into ``~/Himalaya``.
 
 Build a spectrum generator (here: HSSUSY [1710.03760]_
 [1804.09410]_)
@@ -87,7 +94,9 @@ Build a spectrum generator (here: HSSUSY [1710.03760]_
 .. code-block:: shell
 
     ./createmodel --name=HSSUSY
-    ./configure --with-models=HSSUSY
+    ./configure --with-models=HSSUSY \
+       --with-himalaya-incdir=$HOME/Himalaya/include \
+       --with-himalaya-libdir=$HOME/Himalaya/lib
     make -j4
 
 Run the spectrum generator
@@ -239,6 +248,41 @@ which will install the latest versions of FeynArts, FormCalc and
 LoopTools in the ``~/.local/`` directory as well as configure
 Mathematica to find these packages.  Note that running the
 ``FeynInstall`` script might require user intervention.
+
+Installation of Himalaya (optional)
+-----------------------------------
+
+Himalaya_ provides the 3-loop corrections to the Higgs mass in the
+MSSM and to the quartic Higgs coupling in high-scale MSSM models.  It is
+used by the models whose names contain ``Himalaya`` and, with its
+default input (``EXTPAR 100 = 3``), by HSSUSY: built without
+Himalaya, HSSUSY stops with "The 3-loop corrections to lambda require
+Himalaya".  Himalaya needs CMake, Eigen 3 and a Fortran compiler, and
+can be installed into ``~/Himalaya`` with (take the newest version
+from the Himalaya_ page)
+
+.. code-block:: shell
+
+    HIMALAYA_VERSION=4.3.1
+    cd /tmp
+    wget -O - https://github.com/Himalaya-Library/Himalaya/archive/refs/tags/${HIMALAYA_VERSION}.tar.gz | tar -xzf -
+    cmake -S Himalaya-${HIMALAYA_VERSION} -B Himalaya-build \
+       -DCMAKE_INSTALL_PREFIX=$HOME/Himalaya -DCMAKE_INSTALL_LIBDIR=lib \
+       -DCMAKE_INSTALL_RPATH=$HOME/Himalaya/lib \
+       -DBUILD_EXAMPLES=OFF -DENABLE_MATHEMATICA=OFF
+    cmake --build Himalaya-build -j4
+    cmake --install Himalaya-build
+    cd -
+
+(``CMAKE_INSTALL_RPATH`` lets ``libHimalaya.so`` find ``libDSZ.so`` at
+run time; without it, programs fail on Debian and Ubuntu with "error
+while loading shared libraries: libDSZ.so".)  Then pass its
+directories to FlexibleSUSY's ``configure``:
+
+.. code-block:: shell
+
+    ./configure --with-himalaya-incdir=$HOME/Himalaya/include \
+       --with-himalaya-libdir=$HOME/Himalaya/lib ...
 
 Building a FlexibleSUSY model
 -----------------------------
