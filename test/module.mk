@@ -194,6 +194,7 @@ endif
 ifeq ($(WITH_MSSM), yes)
 TEST_META += \
 		$(DIR)/test_MSSM_check_observables.m \
+		$(DIR)/test_MSSM_lfv_coefficient_sources.m \
 		$(DIR)/test_MSSM_colour_factors.m \
 		$(DIR)/test_MSSM_fwcoef_lepton_codes.m \
 		$(DIR)/test_MSSM_decay_symmetry_factors.m \

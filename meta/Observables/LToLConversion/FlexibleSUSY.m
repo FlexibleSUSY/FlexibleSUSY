@@ -39,8 +39,8 @@ Module[{
          StringRiffle[{definitions, ##}, "\n\n"]&@@#[[All, 2]]
       }&[semileptonicCoefficients[slha, ##]&@@@
          DeleteDuplicates[observables[[All, {1, 5}]]]];
-      If[AnyTrue[DeleteDuplicates@observables[[All, 1]],
-            LeptonicCoefficientsObservable[slha, #, 1] =!= None &],
+      If[AnyTrue[DeleteDuplicates@observables[[All, {1, 5}]],
+            LeptonicCoefficientsObservable[slha, #[[1]], #[[2]]] =!= None &],
          includes = "#include \"" <> FlexibleSUSY`FSModelName <> "_" <>
             Observables`GetObservableFileName@FlexibleSUSYObservable`BrLTo3L <> ".hpp\"\n"
       ];
@@ -81,19 +81,19 @@ create[slha_, manyObservables:{__FlexibleSUSYObservable`LToLConversion}] := {
 
 (* the LToLConversion observable whose contributions give the semileptonic
    coefficients of the lepton field lep that BrLTo3L and BrLToLGamma run with
-   their own (for an observable at loop order maxLoop), or None: the highest
-   loop order up to maxLoop, All preferred *)
-SemileptonicCoefficientsObservable[slha_, lep_, maxLoop_Integer] :=
+   their own (for an observable at loop order loopN), or None: LToLConversion
+   at the same loop order, All preferred (see LeptonicCoefficientsObservable) *)
+SemileptonicCoefficientsObservable[slha_, lep_, loopN_Integer] :=
 Module[{observables},
    observables = Select[
       DeleteDuplicates[
          Cases[Observables`GetRequestedObservables@slha, FlexibleSUSYObservable`LToLConversion[lep, __]] /.
-            FlexibleSUSYObservable`LToLConversion[l_, _, _, con_, loopN_] :>
-               FlexibleSUSYObservable`LToLConversion[l, _ -> _, _, con, loopN]],
-      #[[5]] <= maxLoop &];
+            FlexibleSUSYObservable`LToLConversion[l_, _, _, con_, n_] :>
+               FlexibleSUSYObservable`LToLConversion[l, _ -> _, _, con, n]],
+      #[[5]] === loopN &];
    If[observables === {} || !(FlexibleSUSY`FSFeynArtsAvailable && FlexibleSUSY`FSFormCalcAvailable),
       Return@None];
-   First@SortBy[observables, {-#[[5]] &, !MatchQ[#[[4]], All|{All}] &}]
+   First@SortBy[observables, !MatchQ[#[[4]], All|{All}] &]
 ];
 
 (* name of the function giving the semileptonic coefficients at loop order loopN *)
@@ -102,9 +102,9 @@ SemileptonicCoefficientsFunction[lep_, loopN_Integer] :=
       ToString@loopN <> "loop";
 
 (* qualified name of the function giving the semileptonic coefficients of the
-   lepton field lep for another observable at loop order maxLoop, or "" *)
-SemileptonicCoefficientsCall[slha_, lep_, maxLoop_Integer] :=
-Module[{obs = SemileptonicCoefficientsObservable[slha, lep, maxLoop]},
+   lepton field lep for another observable at loop order loopN, or "" *)
+SemileptonicCoefficientsCall[slha_, lep_, loopN_Integer] :=
+Module[{obs = SemileptonicCoefficientsObservable[slha, lep, loopN]},
    If[obs === None, "",
       Observables`GetObservableNamespace@FlexibleSUSYObservable`LToLConversion <> "::" <>
          SemileptonicCoefficientsFunction[lep, obs[[5]]]]

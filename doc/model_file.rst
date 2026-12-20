@@ -1489,17 +1489,20 @@ loops (+0.4% in the conversion rate at the point of
 ``test_MSSM_lfv_reference``).  The Wilson coefficients written to ``FWCOEF`` are those at
 the scale of the model.
 
-Each of these observables takes the coefficients of the others from the
-highest loop order requested for them that isn't higher than its own
-(``All`` preferred over a selection of contributions), and its dipoles
-always from its own calculation.  So an observable requested at tree
-level takes only tree-level coefficients of the others, and one
-requested at one loop takes one-loop coefficients where they are
-requested.  If the other observable is requested only at tree level
-(e.g. ``LToLConversion`` at tree level and ``BrLTo3L`` at one loop in a
-leptoquark model), its tree-level coefficients are run into the one-loop
-observable, whose amplitude contains the leading logarithm of this
-mixing already, so that it is counted twice.
+Each of these observables takes the coefficients of the others only at
+its own loop order (``All`` preferred over a selection of
+contributions), and its dipoles always from its own calculation;
+``BrLToLGamma`` counts as one loop.  A lower loop order of the other
+observable isn't used: e.g. in a leptoquark model the one-loop amplitude
+of ``BrLTo3L`` contains the quark loop that closes the tree-level
+semileptonic coefficients of ``LToLConversion``, with its full
+logarithm, so running these coefficients into it would count that
+logarithm twice (``BrLTo3L`` about 2.1 times too large in
+``ScalarLeptoquarksLFV``).  At tree level, on the other hand, the mixing
+of the other observable's tree-level coefficients gives the leading
+logarithm of the missing loop, an approximation of the one-loop result
+without its non-logarithmic terms, Z penguins and boxes.  To get the mixing,
+request the observables at the same loop orders.
 
 Example (MSSM)::
 

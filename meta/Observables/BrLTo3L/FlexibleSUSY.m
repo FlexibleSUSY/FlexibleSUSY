@@ -24,8 +24,8 @@ Module[
          StringRiffle[{obsDefinitions, ##}, "\n\n"]&@@#[[All, 2]]
       }&[leptonicCoefficients[slha, ##]&@@@
          DeleteDuplicates[observables[[All, {1, 4}]]]];
-      If[AnyTrue[DeleteDuplicates@observables[[All, 1]],
-            SemileptonicCoefficientsObservable[slha, #, 1] =!= None &],
+      If[AnyTrue[DeleteDuplicates@observables[[All, {1, 4}]],
+            SemileptonicCoefficientsObservable[slha, #[[1]], #[[2]]] =!= None &],
          includes = "#include \"" <> FlexibleSUSY`FSModelName <> "_" <>
             Observables`GetObservableFileName@FlexibleSUSYObservable`LToLConversion <> ".hpp\"\n"
       ];
@@ -53,18 +53,20 @@ Module[
 
 (* the BrLTo3L observable whose contributions give the leptonic coefficients
    of the lepton field lep that BrLToLGamma and LToLConversion run with their
-   own (for an observable at loop order maxLoop), or None: the highest loop
-   order up to maxLoop, All preferred *)
-LeptonicCoefficientsObservable[slha_, lep_, maxLoop_Integer] :=
+   own (for an observable at loop order loopN), or None: BrLTo3L at the same
+   loop order, All preferred.  A lower order isn't taken: the one-loop
+   amplitude of the other observable already contains the loop that closes
+   the tree-level coefficients, and the running would add its logarithm again *)
+LeptonicCoefficientsObservable[slha_, lep_, loopN_Integer] :=
 Module[{observables},
    observables = Select[
       DeleteDuplicates[
          Cases[Observables`GetRequestedObservables@slha, FlexibleSUSYObservable`BrLTo3L[lep, __]] /.
             Rule[_, {_, _, _}] -> Rule[_, {_, _, _}]],
-      #[[4]] <= maxLoop &];
+      #[[4]] === loopN &];
    If[observables === {} || !(FlexibleSUSY`FSFeynArtsAvailable && FlexibleSUSY`FSFormCalcAvailable),
       Return@None];
-   First@SortBy[observables, {-#[[4]] &, !MatchQ[#[[3]], All|{All}] &}]
+   First@SortBy[observables, !MatchQ[#[[3]], All|{All}] &]
 ];
 
 (* name of the function giving the leptonic coefficients at loop order loopN *)
@@ -73,9 +75,9 @@ LeptonicCoefficientsFunction[lep_, loopN_Integer] :=
       ToString@loopN <> "loop";
 
 (* qualified name of the function giving the leptonic coefficients of the
-   lepton field lep for another observable at loop order maxLoop, or "" *)
-LeptonicCoefficientsCall[slha_, lep_, maxLoop_Integer] :=
-Module[{obs = LeptonicCoefficientsObservable[slha, lep, maxLoop]},
+   lepton field lep for another observable at loop order loopN, or "" *)
+LeptonicCoefficientsCall[slha_, lep_, loopN_Integer] :=
+Module[{obs = LeptonicCoefficientsObservable[slha, lep, loopN]},
    If[obs === None, "",
       Observables`GetObservableNamespace@FlexibleSUSYObservable`BrLTo3L <> "::" <>
          LeptonicCoefficientsFunction[lep, obs[[4]]]]

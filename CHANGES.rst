@@ -51,7 +51,7 @@ New features
   larger than before (e.g. a factor 1.5e5 at tree level for an S3
   leptoquark coupled to the third generation, where the light quarks
   enter only through the CKM matrix).  When ``BrLTo3L`` is calculated
-  too, its four-lepton coefficients are run together with those of
+  at the same loop order too, its four-lepton coefficients are run together with those of
   ``LToLConversion`` and mix into them (+0.4% in the conversion rate at
   the MSSM point), and ``BrLTo3L`` and ``BrLToLGamma`` run their
   coefficients together with those of ``LToLConversion`` in turn
