@@ -42,17 +42,18 @@ New features
   does.  Before, it used the coefficients at the scale of the model.
   The conversion rate is lowered by about 12% where the dipole
   dominates (the leading QED logarithm, e.g. at the MSSM point of
-  ``test_MSSM_lfv_reference``) and changes by a few per mille where
-  the vector operators of the u and d quarks dominate (tree-level
-  leptoquark exchange).  The operators of the c and b quarks now
+  ``test_MSSM_lfv_reference``) and changes by up to a few per cent
+  where the vector operators of the u and d quarks dominate (tree-level
+  leptoquark exchange: +4.2% and -0.85% at the points of
+  ``test_ScalarLeptoquarksLFV_lfv``).  The operators of the c and b quarks now
   contribute too, through their mixing into the dipoles and into the
   vector operators of the light quarks: where lepton flavour violation
   couples only to heavy quarks, the rate can be orders of magnitude
   larger than before (e.g. a factor 1.5e5 at tree level for an S3
   leptoquark coupled to the third generation, where the light quarks
   enter only through the CKM matrix).  When ``BrLTo3L`` is calculated
-  at the same loop order too, its four-lepton coefficients are run together with those of
-  ``LToLConversion`` and mix into them (+0.4% in the conversion rate at
+  at the same loop order too, its four-lepton coefficients are run
+  together with those of ``LToLConversion`` and mix into them (+0.4% in the conversion rate at
   the MSSM point), and ``BrLTo3L`` and ``BrLToLGamma`` run their
   coefficients together with those of ``LToLConversion`` in turn
   (-0.07% in ``BrLTo3L`` there).  The coefficients written to ``FWCOEF``
