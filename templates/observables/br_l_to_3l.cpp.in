@@ -34,6 +34,7 @@
 
 #include "observables/lfv_running/lepton_basis.hpp"
 #include "observables/lfv_running/low_energy.hpp"
+@lfv_includes@
 
 @npf_headers@
 
@@ -120,6 +121,16 @@ typedef std::array<std::complex<double>,10> (*npf)(
    const @ModelName@_mass_eigenstates&,
    const std::array<int,4>&,
    const std::array<Eigen::Vector4d,0>&);
+
+/// semileptonic coefficients of LToLConversion at the scale of the model
+using semileptonic_function = lfv_running::Semileptonic_matching (*)(
+   int, int, const @ModelName@_mass_eigenstates&);
+
+/// no semileptonic coefficients (LToLConversion isn't calculated)
+lfv_running::Semileptonic_matching no_semileptonic(
+   int, int, const @ModelName@_mass_eigenstates&) {
+   return {};
+}
 
 /**
  * @param[in] nI     Generation index of incoming lepton.
@@ -412,6 +423,11 @@ lfv_running::Leptonic_matching match(int nI, int nO,
  * @tparam    Scalars Function name for scalar t-penguins.
  * @tparam    Vectors Function name for vector t-penguins.
  * @tparam    Boxes   Function name for all box diagrams.
+ * @tparam    TreeLevel Whether Scalars and Vectors are tree-level n-point
+ *                      functions.
+ * @tparam    Semileptonic Function giving the semileptonic coefficients of
+ *                         LToLConversion, which mix into the leptonic ones
+ *                         under the running (or no_semileptonic).
  * @param[in] nI      Generation of decaying lepton.
  * @param[in] nO      Generation of lepton, which can be separated from pair.
  * @param[in] nA      Generation of lepton and antilepton.
@@ -421,7 +437,8 @@ lfv_running::Leptonic_matching match(int nI, int nO,
  *                         calculation first (false: model is already there).
  * @return Observable value and Wilson coefficients used to derive it.
  */
-template<class Lepton, class Photon, ffv Factor, npf Scalars, npf Vectors, npf Boxes, bool TreeLevel>
+template<class Lepton, class Photon, ffv Factor, npf Scalars, npf Vectors, npf Boxes, bool TreeLevel,
+         semileptonic_function Semileptonic>
 Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
    const @ModelName@_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd,
    bool run_to_msusy) {
@@ -441,7 +458,11 @@ Eigen::Array<std::complex<double>,13,1> forge(int nI, int nO, int nA,
       match<Lepton, Photon, Factor, Scalars, Vectors, Boxes, TreeLevel>(nI, nO, model);
 
    const auto sector = lfv_running::get_sector(nI, nO);
-   const auto coeffs_matching = lfv_running::leptonic_to_jms(sector, matching);
+   // the semileptonic coefficients (l_nI -> l_nO with a quark pair) mix
+   // into the leptonic ones through closed quark loops
+   const lfv_running::Coefficients coeffs_matching =
+      lfv_running::leptonic_to_jms(sector, matching)
+      + lfv_running::semileptonic_to_jms(sector, Semileptonic(nI, nO, model));
 
    // run down to the mass of the decaying lepton (QED and QCD, then QED
    // below 1 GeV), see lfv_running::run_to_lepton_mass

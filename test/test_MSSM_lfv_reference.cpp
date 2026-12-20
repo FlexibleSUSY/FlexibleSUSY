@@ -158,9 +158,10 @@ BOOST_AUTO_TEST_CASE(test_reference)
    Loop_library::set(1);
    const auto r = calculate(false);
 
-   // with the dipoles run together with the four-lepton coefficients to m_mu
-   // (#984): +0.42% w.r.t. the leading QED logarithm alone (5.6168182536e-10)
-   BOOST_CHECK_CLOSE_FRACTION(r.br_meg, 5.6405394834e-10, 1e-6);
+   // with the dipoles run together with the four-lepton and the
+   // semileptonic coefficients to m_mu (#984): +0.42% w.r.t. the leading QED
+   // logarithm alone (5.6168182536e-10); the semileptonic ones add 1e-6
+   BOOST_CHECK_CLOSE_FRACTION(r.br_meg, 5.6405452842e-10, 1e-6);
 
    // mu -> 3e: dipoles and vector coefficients at the matching scale (VLL,
    // VLR, VRL, VRR; VLR and VRL are smaller than VLL by cancellations, so
@@ -175,16 +176,25 @@ BOOST_AUTO_TEST_CASE(test_reference)
       BOOST_CHECK_SMALL(r.mu3e[7 + i].real() - vref[i], 1e-5 * 5.7e-13);
    }
    // BR with the coefficients run with QED and QCD to m_mu (#984): 0.801
-   // times the value at the matching scale (4.4214979066e-12, Hisano et al.)
-   BOOST_CHECK_CLOSE_FRACTION(r.br_3e, 3.5437029782e-12, 1e-5);
+   // times the value at the matching scale (4.4214979066e-12, Hisano et al.);
+   // the semileptonic coefficients of mu -> e conversion, run together with
+   // the leptonic ones, give -7e-4; flavio, running the same coefficients
+   // itself, agrees on the running to 7e-4
+   BOOST_CHECK_CLOSE_FRACTION(r.br_3e, 3.5413097091e-12, 1e-5);
 
    // mu -> e conversion in Al: vector coefficients of the u quark
-   // ((C_VLL + C_VLR)/2 and (C_VRL + C_VRR)/2), CR
+   // ((C_VLL + C_VLR)/2 and (C_VRL + C_VRR)/2) at the matching scale, CR
+   // with the coefficients run with QED and QCD to 1 GeV (#984) and the
+   // u, d, s masses at 1 GeV: 0.883 times the value at the matching scale
+   // (1.7753161498e-12), of which the
+   // four-lepton coefficients of mu -> 3e, run together with the
+   // semileptonic ones, give +4e-3; flavio, running the same coefficients
+   // itself, agrees on the running to 2e-4
    BOOST_CHECK_CLOSE_FRACTION(0.5 * (r.conv[7] + r.conv[8]).real(),
                               3.8368061039e-13, 1e-6);
    BOOST_CHECK_CLOSE_FRACTION(0.5 * (r.conv[9] + r.conv[10]).real(),
                               2.1447864789e-13, 1e-6);
-   BOOST_CHECK_CLOSE_FRACTION(r.cr, 1.7753161498e-12, 1e-3);
+   BOOST_CHECK_CLOSE_FRACTION(r.cr, 1.5674067763e-12, 1e-5);
 }
 
 // The observables run the model to the mass of the lightest charged

@@ -36,6 +36,30 @@ softsusy::QedQcd initialize_running(const softsusy::QedQcd& qedqcd)
    return q;
 }
 
+namespace
+{
+
+/// scale below which softsusy::QedQcd keeps m_u, m_d and m_s fixed
+/// (they are defined at 2 GeV, see QedQcd::massBeta)
+constexpr double light_quark_mass_scale = 2.;
+
+/**
+ * m(scale)/m(light_quark_mass_scale) of the u, d and s quarks (MS-bar)
+ * with 3 flavours, from the mass c function to three loops
+ * [Chetyrkin, hep-ph/9703278], as QedQcd runs the masses above
+ * 2 GeV
+ */
+double light_quark_mass_ratio(double alpha_s, double alpha_s_2GeV)
+{
+   const auto c = [](double alpha) {
+      const double x = alpha / std::numbers::pi;
+      return std::pow(x, 4. / 9.) * (1. + x * (0.895062 + x * 1.37143));
+   };
+   return c(alpha_s) / c(alpha_s_2GeV);
+}
+
+} // anonymous namespace
+
 Parameters get_parameters(const softsusy::QedQcd& qedqcd, double scale)
 {
    softsusy::QedQcd q(qedqcd);
@@ -52,6 +76,17 @@ Parameters get_parameters(const softsusy::QedQcd& qedqcd, double scale)
    p.m_e = qedqcd.displayPoleMel();
    p.m_mu = qedqcd.displayPoleMmuon();
    p.m_tau = qedqcd.displayPoleMtau();
+
+   if (scale < light_quark_mass_scale) {
+      softsusy::QedQcd q2(qedqcd);
+      q2.run_to(light_quark_mass_scale);
+      const double r =
+         light_quark_mass_ratio(p.alpha_s, q2.displayAlpha(softsusy::ALPHAS));
+      p.m_u = r * q2.displayMass(softsusy::mUp);
+      p.m_d = r * q2.displayMass(softsusy::mDown);
+      p.m_s = r * q2.displayMass(softsusy::mStrange);
+   }
+
    return p;
 }
 
@@ -102,6 +137,41 @@ Coefficients run_to_lepton_mass(Sector sector, const Coefficients& c,
       result =
          run_qed_leptonic(sector, result, low, mass, get_parameters(q, low));
    }
+
+   return result;
+}
+
+Conversion_coefficients run_to_conversion_scale(const Coefficients& c,
+                                                double scale_in,
+                                                const softsusy::QedQcd& qedqcd,
+                                                QED_log qed_log)
+{
+   const Thresholds thresholds{};
+   const softsusy::QedQcd q = initialize_running(qedqcd);
+   const auto parameters = [&q](double scale, int /* f */) {
+      return get_parameters(q, scale);
+   };
+
+   Conversion_coefficients result;
+   double scale = scale_in;
+
+   // runs down to target in the theory with f flavours, if target is below
+   const auto step = [&](const Coefficients& in, double target, int f) {
+      if (scale <= target) {
+         return in;
+      }
+      Coefficients out = run(Sector::mue, in, scale, target, f, parameters,
+                             thresholds, qed_log);
+      scale = target;
+      return out;
+   };
+
+   result.at_m_b = step(c, thresholds.m_b, 5);
+   result.p_m_b = parameters(scale, 5);
+   result.at_m_c = step(result.at_m_b, thresholds.m_c, 4);
+   result.p_m_c = parameters(scale, 4);
+   result.low = step(result.at_m_c, conversion_scale, 3);
+   result.p_low = parameters(scale, 3);
 
    return result;
 }

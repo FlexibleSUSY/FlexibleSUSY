@@ -5,7 +5,7 @@ Module[{
       observables = DeleteDuplicates@Cases[Observables`GetRequestedObservables@slha, _obs],
       fieldsFFV = {}, verticesFFV = {}, additionalVertices = {},
       prototypes = "", npfHeaders = "", definitions = "", npfDefinitions = "",
-      newRules
+      newRules, includes = ""
    },
 
    newRules = {
@@ -31,7 +31,19 @@ Module[{
       fieldsFFV = {#, #} &/@ observables[[All, 1]];
       verticesFFV = Flatten/@Tuples@{{SARAH`bar@#, #}&/@TreeMasses`GetSMQuarks[], {TreeMasses`GetPhoton[]}};
 
-      {additionalVertices, npfDefinitions, prototypes, definitions} = create@observables;
+      {additionalVertices, npfDefinitions, prototypes, definitions} = create[slha, observables];
+      (* the semileptonic coefficients for the other observables, at each
+         requested loop order *)
+      {prototypes, definitions} = {
+         StringRiffle[{prototypes, ##}, "\n\n"]&@@#[[All, 1]],
+         StringRiffle[{definitions, ##}, "\n\n"]&@@#[[All, 2]]
+      }&[semileptonicCoefficients[slha, ##]&@@@
+         DeleteDuplicates[observables[[All, {1, 5}]]]];
+      If[AnyTrue[DeleteDuplicates@observables[[All, {1, 5}]],
+            LeptonicCoefficientsObservable[slha, #[[1]], #[[2]]] =!= None &],
+         includes = "#include \"" <> FlexibleSUSY`FSModelName <> "_" <>
+            Observables`GetObservableFileName@FlexibleSUSYObservable`BrLTo3L <> ".hpp\"\n"
+      ];
    ];
 
    WriteOut`ReplaceInFiles[
@@ -41,6 +53,7 @@ Module[{
          "@npf_definitions@" -> npfDefinitions,
          "@calculate_prototypes@" -> prototypes,
          "@calculate_definitions@" -> definitions,
+         "@lfv_includes@" -> includes,
          "@include_guard@" -> SymbolName@obs,
          "@namespace@" -> Observables`GetObservableNamespace@obs,
          "@filename@" -> Observables`GetObservableFileName@obs,
@@ -55,25 +68,70 @@ Module[{
    }
 ];
 
-create[manyObservables:{__FlexibleSUSYObservable`LToLConversion}] := {
+create[slha_, manyObservables:{__FlexibleSUSYObservable`LToLConversion}] := {
    DeleteDuplicates[Join@@#[[All,1]]],
    StringRiffle[#[[All, 2]], "\n\n"],
    StringRiffle[#[[All, 3]], "\n\n"],
    StringRiffle[#[[All, 4]], "\n\n"]
-}&[create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _] /.
+}&[create[slha, #]&/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _] /.
    (* the nucleus is an argument of the generated C++ functions, so several
       nuclei share them *)
    FlexibleSUSYObservable`LToLConversion[lep_, r_, _, con_, loopN_] :>
       FlexibleSUSYObservable`LToLConversion[lep, r, _, con, loopN]]];
 
-create[obs:FlexibleSUSYObservable`LToLConversion[in_, __, con_, loopN_]] :=
-Module[{npfVertices, npfDefinition, calculateDefinition, prototype},
-   {npfVertices, npfDefinition} = generate@obs;
+(* the LToLConversion observable whose contributions give the semileptonic
+   coefficients of the lepton field lep that BrLTo3L and BrLToLGamma run with
+   their own (for an observable at loop order loopN), or None: LToLConversion
+   at the same loop order, All preferred (see LeptonicCoefficientsObservable) *)
+SemileptonicCoefficientsObservable[slha_, lep_, loopN_Integer] :=
+Module[{observables},
+   observables = Select[
+      DeleteDuplicates[
+         Cases[Observables`GetRequestedObservables@slha, FlexibleSUSYObservable`LToLConversion[lep, __]] /.
+            FlexibleSUSYObservable`LToLConversion[l_, _, _, con_, n_] :>
+               FlexibleSUSYObservable`LToLConversion[l, _ -> _, _, con, n]],
+      #[[5]] === loopN &];
+   If[observables === {} || !(FlexibleSUSY`FSFeynArtsAvailable && FlexibleSUSY`FSFormCalcAvailable),
+      Return@None];
+   First@SortBy[observables, !MatchQ[#[[4]], All|{All}] &]
+];
 
-   prototype = CConversion`CreateCType@Observables`GetObservableType@obs <>
-      " " <> Observables`GetObservablePrototype@obs;
+(* name of the function giving the semileptonic coefficients at loop order loopN *)
+SemileptonicCoefficientsFunction[lep_, loopN_Integer] :=
+   "calculate_" <> CConversion`ToValidCSymbolString@lep <> "_semileptonic_coefficients_" <>
+      ToString@loopN <> "loop";
 
-   {calculateDefinition, npfDefinition} = FixedPoint[
+(* qualified name of the function giving the semileptonic coefficients of the
+   lepton field lep for another observable at loop order loopN, or "" *)
+SemileptonicCoefficientsCall[slha_, lep_, loopN_Integer] :=
+Module[{obs = SemileptonicCoefficientsObservable[slha, lep, loopN]},
+   If[obs === None, "",
+      Observables`GetObservableNamespace@FlexibleSUSYObservable`LToLConversion <> "::" <>
+         SemileptonicCoefficientsFunction[lep, obs[[5]]]]
+];
+
+(* function giving the semileptonic coefficients of l_in -> l_out at the
+   scale of the model at loop order loopN, for the running in BrLTo3L and
+   BrLToLGamma *)
+semileptonicCoefficients[slha_, lep_, loopN_Integer] :=
+Module[{obs = SemileptonicCoefficientsObservable[slha, lep, loopN], prototype},
+   prototype = "lfv_running::Semileptonic_matching " <> SemileptonicCoefficientsFunction[lep, loopN] <>
+      "(int in, int out, const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model)";
+   {
+      prototype <> ";",
+      conversionReplace[obs, prototype <> " {
+   return match_conversion<
+      fields::@L@, fields::@U@, fields::@D@, fields::@Ph@,
+      @photon_penguin@,
+      npointfunctions::@classU@,
+      npointfunctions::@classD@
+   >(in, out, model).semileptonic;\n}"]
+   }
+];
+
+(* fills the names of the fields and functions of the observable obs in code *)
+conversionReplace[FlexibleSUSYObservable`LToLConversion[in_, __, con_, loopN_], code_String] :=
+   FixedPoint[
       StringReplace[#,
          {
             "@L@"   -> CConversion`ToValidCSymbolString@in,
@@ -87,17 +145,30 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype},
             "@classD@" -> "conversion_@L@@D@_to_@L@@D@_@con@@N@loop"
          }
       ]&,
+      code
+   ];
+
+create[slha_, obs:FlexibleSUSYObservable`LToLConversion[in_, __, con_, loopN_]] :=
+Module[{npfVertices, npfDefinition, calculateDefinition, prototype, leptonic},
+   {npfVertices, npfDefinition} = generate@obs;
+   (* the four-lepton coefficients of BrLTo3L mix into the semileptonic ones *)
+   leptonic = LeptonicCoefficientsCall[slha, in, loopN] /. "" -> "no_leptonic";
+
+   prototype = CConversion`CreateCType@Observables`GetObservableType@obs <>
+      " " <> Observables`GetObservablePrototype@obs;
+
+   {calculateDefinition, npfDefinition} = conversionReplace[obs, #]&/@
       {
          StringReplace[prototype, " = true" -> ""] <> " {
          return forge_conversion<
             fields::@L@, fields::@U@, fields::@D@, fields::@Ph@,
             @photon_penguin@,
             npointfunctions::@classU@,
-            npointfunctions::@classD@
+            npointfunctions::@classD@,
+            " <> leptonic <> "
          >(in, out, n, model, parameters, qedqcd, run_to_msusy);\n}",
          npfDefinition
-      }
-   ];
+      };
 
    {npfVertices, npfDefinition, prototype <> ";", calculateDefinition}
 ];

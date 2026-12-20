@@ -32,7 +32,13 @@
  * explicit Dirac matrices, for the DR-bar couplings, masses and fermion
  * rotations of FlexibleSUSY at the leptoquark mass, and the rate of
  * Kitano, Koike, Okada [hep-ph/0203110] with FlexibleSUSY's nucleon
- * inputs.  They agree with FlexibleSUSY to 1e-6.
+ * inputs.  They agreed with FlexibleSUSY to 1e-6 (1.5207364e-10 and
+ * 1.1481660e-07) before the Wilson coefficients were run to 1 GeV in the
+ * weak effective theory (#984).  The references below include this
+ * running (QED for the vector operators, QCD and QED for the scalar ones,
+ * combined with the u, d, s masses at 1 GeV): +4.2 % and -0.85 %.  flavio
+ * 2.6.1, running the coefficients at the matching scale itself, agrees on
+ * the running to 3e-5 and 9e-4.
  */
 
 #define BOOST_TEST_DYN_LINK
@@ -97,14 +103,14 @@ double calculate(const std::string& file)
 
 BOOST_AUTO_TEST_CASE(test_left_handed)
 {
-   const double ref = 1.5207364e-10;
+   const double ref = 1.5846913394e-10;
    BOOST_CHECK_CLOSE_FRACTION(
       calculate("test/data/ScalarLeptoquarksLFV/left.in"), ref, 1e-5);
 }
 
 BOOST_AUTO_TEST_CASE(test_left_and_right_handed)
 {
-   const double ref = 1.1481660e-07;
+   const double ref = 1.1384355304e-07;
    BOOST_CHECK_CLOSE_FRACTION(
       calculate("test/data/ScalarLeptoquarksLFV/mixed.in"), ref, 1e-5);
 }

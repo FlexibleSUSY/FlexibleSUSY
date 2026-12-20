@@ -63,6 +63,37 @@ Coefficients run_to_lepton_mass(Sector sector, const Coefficients& c,
                                 const softsusy::QedQcd& qedqcd,
                                 QED_log qed_log = QED_log::exact);
 
+/// scale of mu -> e conversion in nuclei [GeV] (as in flavio)
+constexpr double conversion_scale = 1.;
+
+/**
+ * Coefficients (JMS basis) of mu -> e conversion: at the scale of the
+ * conversion in the theory with 3 quark flavours, and at the b and c
+ * thresholds, where the scalar coefficients of the heavy quarks are
+ * taken for their gluonic contribution (with the running parameters at
+ * these scales).
+ */
+struct Conversion_coefficients {
+   Coefficients at_m_b; ///< at m_b, 5 flavours
+   Coefficients at_m_c; ///< at m_c, 4 flavours
+   Coefficients low;    ///< at conversion_scale, 3 flavours
+   Parameters p_m_b;    ///< running parameters at m_b
+   Parameters p_m_c;    ///< running parameters at m_c
+   Parameters p_low;    ///< running parameters at conversion_scale
+};
+
+/**
+ * Runs the coefficients (JMS basis) of the sector mue from scale_in down
+ * to conversion_scale with the QCD and QED anomalous dimensions,
+ * integrating out the b and c quarks, as flavio does for mu -> e
+ * conversion.  A threshold (or conversion_scale) above scale_in is
+ * replaced by scale_in, without running.
+ */
+Conversion_coefficients
+run_to_conversion_scale(const Coefficients& c, double scale_in,
+                        const softsusy::QedQcd& qedqcd,
+                        QED_log qed_log = QED_log::exact);
+
 /**
  * alpha_e (MS-bar) at the scale from the low-energy data (input data,
  * initialized internally); below

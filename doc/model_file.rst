@@ -1448,20 +1448,61 @@ percent.  Where the dipole contributes much, the BR is lowered by about
 10-25% (the leading QED logarithm of the dipole, and :math:`\alpha` at
 the lepton mass instead of the scale of the model), e.g. by 20% at the
 point of ``test_MSSM_lfv_reference``.
-Only operators of leptons are matched, so the mixing of four-fermion
-operators with quarks into the leptonic ones is left out.  The QED
-logarithm of each step is the exact :math:`\ln(\mu_1/\mu_2)`, while
+When ``LToLConversion`` is calculated in the model for the same lepton
+field, ``BrLTo3L`` runs its coefficients together with the coefficients
+of the operators with quarks of ``LToLConversion`` (see below), whose
+vector operators mix into the four-lepton ones through quark loops
+(-0.07% at the point of ``test_MSSM_lfv_reference``); otherwise the
+mixing of operators with quarks into the leptonic ones is left out.
+The QED logarithm of each step is the exact :math:`\ln(\mu_1/\mu_2)`, while
 ``wilson`` counts it with the running of :math:`\alpha_s`; the two
 differ by an effect of next-to-leading-logarithmic order, about 1% in
 :math:`\text{BR}(\mu \to e \gamma)`.  The Wilson coefficients written
 to the output (block ``FWCOEF``) are those at the scale of the model.
 
-When ``BrLTo3L`` is calculated in the model for the same leptons (it
-needs FeynArts and FormCalc), ``BrLToLGamma`` runs its dipoles together
-with the four-lepton coefficients in the same way, instead of the
+When ``BrLTo3L`` or ``LToLConversion`` is calculated in the model for
+the same lepton field (they need FeynArts and FormCalc),
+``BrLToLGamma`` runs its dipoles together with their four-lepton and
+semileptonic coefficients in the same way, instead of the
 leading-logarithmic factor above, which the running includes.  Without
-``BrLTo3L``, ``BrLToLGamma`` keeps the factor.  ``LToLConversion``
-isn't run yet.
+either, ``BrLToLGamma`` keeps the factor.
+
+``LToLConversion`` runs its dipoles and the coefficients of the
+operators with the u, c, d, s and b quarks from the scale of the model
+to 1 GeV in the WET with 3 quark flavours, as ``flavio`` does, with the
+b and c quarks decoupled at their masses.  The running mixes the tensor
+operators of the quarks into the dipoles, the vector operators of
+different quarks among each other through quark loops, and changes the
+dipoles by the leading QED logarithm, which lowers the conversion rate
+by about 12% at the point of ``test_MSSM_lfv_reference``.  Where the
+lepton flavour violation couples only to heavy quarks (e.g. a
+leptoquark coupled to the third generation), the conversion at tree
+level comes mostly from this mixing, i.e. from the leading logarithm of
+the photon penguin with a heavy-quark loop.  The scalar
+coefficients are combined with the quark masses at the same scale, so
+that the scalar contribution doesn't depend on the scale (the optional
+gluonic contribution of the c and b quarks takes their coefficients and
+masses at the c and b masses).  When ``BrLTo3L`` is calculated for the
+same lepton field, its four-lepton coefficients are run together with
+these and mix into the vector operators of the quarks through lepton
+loops (+0.4% in the conversion rate at the point of
+``test_MSSM_lfv_reference``).  The Wilson coefficients written to ``FWCOEF`` are those at
+the scale of the model.
+
+Each of these observables takes the coefficients of the others only at
+its own loop order (``All`` preferred over a selection of
+contributions), and its dipoles always from its own calculation;
+``BrLToLGamma`` counts as one loop.  A lower loop order of the other
+observable isn't used: e.g. in a leptoquark model the one-loop amplitude
+of ``BrLTo3L`` contains the quark loop that closes the tree-level
+semileptonic coefficients of ``LToLConversion``, with its full
+logarithm, so running these coefficients into it would count that
+logarithm twice (``BrLTo3L`` about 2.1 times too large in
+``ScalarLeptoquarksLFV``).  At tree level, on the other hand, the mixing
+of the other observable's tree-level coefficients gives the leading
+logarithm of the missing loop, an approximation of the one-loop result
+without its non-logarithmic terms, Z penguins and boxes.  To get the mixing,
+request the observables at the same loop orders.
 
 Example (MSSM)::
 

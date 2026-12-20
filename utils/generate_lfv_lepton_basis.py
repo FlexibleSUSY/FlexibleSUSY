@@ -41,6 +41,12 @@ transformation for identical final leptons (fierz() in
 templates/observables/br_l_to_3l.cpp.in) and that the decay channels
 agree with the mapping to the flavio basis of FlexibleSUSY's WCxf output.
 
+It also generates the change of basis of the semileptonic coefficients of
+LToLConversion, C_XY of [o Gamma_X i][q Gamma_Y q] for q = u, c, d, s, b
+(X: lepton, Y: quark), and checks that the vector and scalar couplings of
+mu -> e conversion agree with those of flavio (after wilson's translation
+from the JMS to the flavio basis).
+
 Usage:
     utils/generate_lfv_lepton_basis.py [--reference]
 
@@ -340,6 +346,120 @@ def check():
 
 
 # ------------------------------------------------------------------------
+# semileptonic operators (LToLConversion)
+#
+# LToLConversion describes the transition l_i -> l_o by the coefficients
+# C_XY of [o Gamma_X i][q Gamma_Y q] for each quark q, in the order of
+# FS_OPS (X: lepton, Y: quark).  Leptons and quarks are different fields,
+# so the amplitude of an operator is its spinor tensor (no crossing).
+
+# quarks of the semileptonic operators: (name, type, generation)
+QUARKS = [('u', 'u', 0), ('c', 'u', 1), ('d', 'd', 0), ('s', 'd', 1), ('b', 'd', 2)]
+
+# JMS semileptonic operators: (kind, lepton chirality, quark chirality),
+# and whether the quark bilinear comes first in the name
+SEMI_KINDS = {
+    'SeuRL': ('S', 'R', 'L', False), 'SeuRR': ('S', 'R', 'R', False),
+    'TeuRR': ('T', 'R', 'R', False), 'VeuLL': ('V', 'L', 'L', False),
+    'VeuLR': ('V', 'L', 'R', False), 'VueLR': ('V', 'R', 'L', True),
+    'VeuRR': ('V', 'R', 'R', False),
+    'SedRL': ('S', 'R', 'L', False), 'SedRR': ('S', 'R', 'R', False),
+    'TedRR': ('T', 'R', 'R', False), 'VedLL': ('V', 'L', 'L', False),
+    'VedLR': ('V', 'L', 'R', False), 'VdeLR': ('V', 'R', 'L', True),
+    'VedRR': ('V', 'R', 'R', False),
+}
+
+
+def semi_tensor(kind, x, y, conj):
+    """spinor tensor (lbar, l, qbar, q) of (lbar Gamma_x l)(qbar Gamma_y q),
+    or of its h.c. (lepton indices swapped by the caller)"""
+    if conj:
+        return sum(s * np.einsum('ab,cd->abcd', bar(a), bar(b))
+                   for s, a, b in structure(kind, x, y))
+    return spinor_tensor(kind, x, y)
+
+
+def semileptonic_operators(sector, quark):
+    """(key, conj, spinor tensor of the part of C O + h.c. that changes
+    i -> o, per unit C or conj(C)) for the quark (name, type, generation)"""
+    i, o = SECTORS[sector]
+    _, typ, g = quark
+    ops = []
+    for k in jms_names(sector):
+        name, idx = k.split('_')
+        if name not in SEMI_KINDS or ('u' if 'u' in name[1:3] else 'd') != typ:
+            continue
+        kind, x, y, quark_first = SEMI_KINDS[name]
+        f = tuple(int(c) - 1 for c in idx)
+        lep, qrk = (f[2:], f[:2]) if quark_first else (f[:2], f[2:])
+        if qrk != (g, g):
+            continue
+        if lep == (o, i):
+            ops.append((k, False, semi_tensor(kind, x, y, False)))
+        elif lep == (i, o):
+            ops.append((k, True, semi_tensor(kind, x, y, True)))
+    return ops
+
+
+def semi_to_jms(sector, quark):
+    """z = M c, with z_k = C_k (conj false) or conj(C_k)"""
+    ops = semileptonic_operators(sector, quark)
+    m = np.array([t.ravel() for _, _, t in ops]).T
+    assert m.shape[1] == 10 and np.linalg.matrix_rank(m) == 10, (sector, quark)
+    mt = np.zeros((10, 10), complex)
+    for n in range(10):
+        amp = spinor_tensor(*FS_OPS[n]).ravel()
+        mt[:, n] = np.linalg.solve(m.T @ m, m.T @ amp)
+        assert np.allclose(m @ mt[:, n], amp, atol=1e-12)
+    return ops, rationalize(mt)
+
+
+def semi_from_jms(sector, quark):
+    """semileptonic amplitude coefficients = R z"""
+    ops = semileptonic_operators(sector, quark)
+    return ops, rationalize(np.array([decompose(t) for _, _, t in ops]).T)
+
+
+def fs_conversion_couplings(c):
+    """couplings of forge_conversion() for one quark from its C_XY, in the
+    order of flavio_conversion_couplings: CVL, CVR, CSR, CSL (the left
+    amplitude of forge_conversion() combines CVL with CSR)"""
+    return np.array([(c[4] + c[5]) / 2, (c[6] + c[7]) / 2,
+                     (c[2] + c[3]) / 2, (c[0] + c[1]) / 2])
+
+
+def flavio_conversion_couplings(wc, q):
+    """gLV, gRV, gLS, gRS of flavio's mueconversion.py (without prefactor);
+    gLS enters flavio's lhc with gLV"""
+    return np.array([(wc['CVLR_mue' + 2 * q] + wc['CVLL_mue' + 2 * q]) / 2,
+                     (wc['CVRR_mue' + 2 * q] + wc['CVLR_' + 2 * q + 'mue']) / 2,
+                     (wc['CSRR_mue' + 2 * q] + wc['CSRL_mue' + 2 * q]) / 2,
+                     np.conj(wc['CSRR_emu' + 2 * q] + wc['CSRL_emu' + 2 * q]) / 2])
+
+
+def check_semileptonic():
+    rng = np.random.default_rng(2)
+    for s in SECTORS:
+        for quark in QUARKS:
+            ops, mt = semi_to_jms(s, quark)
+            _, r = semi_from_jms(s, quark)
+            mt, r = np.array(mt, dtype=complex), np.array(r, dtype=complex)
+            assert np.allclose(r @ mt, np.eye(10)), (s, quark)
+    # the couplings of mu -> e conversion agree with flavio's
+    for quark in QUARKS[:4]:
+        q = quark[0]
+        c = rng.normal(size=10) + 1j * rng.normal(size=10)
+        ops, mt = semi_to_jms('mue', quark)
+        z = np.array(mt, dtype=complex) @ c
+        jms = {k: (np.conj(v) if cj else v) for (k, cj, _), v in zip(ops, z)}
+        w = wilson.Wilson(jms, scale=10., eft='WET', basis='JMS')
+        wc = w.match_run(scale=10., eft='WET', basis='flavio', sectors=('mue',))
+        mine = fs_conversion_couplings(c)
+        ref = flavio_conversion_couplings(wc, q)
+        assert np.allclose(mine, ref, atol=1e-12), (q, mine, ref)
+
+
+# ------------------------------------------------------------------------
 # output
 
 def cxx_rational(q):
@@ -417,7 +537,43 @@ namespace {{
     for s in SECTORS:
         out.append(f'   case Sector::{s}: return data_{s};\n')
     out.append('   }\n   throw_invalid_sector();\n}\n\n')
+    out.append(generate_semileptonic())
     out.append('} // namespace flexiblesusy::lfv_running::detail\n')
+    return ''.join(out)
+
+
+def generate_semileptonic():
+    """data of the semileptonic change of basis (inside namespace detail)"""
+    out = ['namespace {\n\n']
+    for s in SECTORS:
+        names = list(jms_names(s))
+        for quark in QUARKS:
+            ops, mt = semi_to_jms(s, quark)
+            _, r = semi_from_jms(s, quark)
+            to = [f'   {{{names.index(k)}, {str(cj).lower()}, {n}, {cxx_rational(mt[row, n])}, 0.}}'
+                  for row, (k, cj, _) in enumerate(ops) for n in range(10) if mt[row, n] != 0]
+            fr = [f'   {{{names.index(k)}, {str(cj).lower()}, {n}, {cxx_rational(r[n, col])}, 0.}}'
+                  for n in range(10) for col, (k, cj, _) in enumerate(ops) if r[n, col] != 0]
+            q = quark[0]
+            out.append(f'// {s}, quark {q}: '
+                       + ', '.join(k + ('*' if cj else '') for k, cj, _ in ops) + '\n')
+            out.append(f'const std::array<Basis_entry, {len(to)}> semi_to_jms_{s}_{q} = {{{{\n'
+                       + ',\n'.join(to) + '\n}};\n')
+            out.append(f'const std::array<Basis_entry, {len(fr)}> semi_from_jms_{s}_{q} = {{{{\n'
+                       + ',\n'.join(fr) + '\n}};\n\n')
+    out.append('} // anonymous namespace\n\n')
+    out.append('const Semileptonic_basis_data& get_semileptonic_basis_data(Sector sector)\n{\n')
+    qs = [q[0] for q in QUARKS]
+    for s in SECTORS:
+        out.append(f'''   static const Semileptonic_basis_data data_{s} {{
+      {{{', '.join(f'semi_to_jms_{s}_{q}' for q in qs)}}},
+      {{{', '.join(f'semi_from_jms_{s}_{q}' for q in qs)}}}
+   }};
+''')
+    out.append('   switch (sector) {\n')
+    for s in SECTORS:
+        out.append(f'   case Sector::{s}: return data_{s};\n')
+    out.append('   }\n   throw_invalid_sector();\n}\n\n')
     return ''.join(out)
 
 
@@ -452,6 +608,7 @@ def main():
     if not os.path.isdir('src') or not os.path.isdir('meta'):
         sys.exit('run from the root of the FlexibleSUSY directory')
     check()
+    check_semileptonic()
     with open(OUT, 'w') as f:
         f.write(generate())
     print('written', OUT)

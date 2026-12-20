@@ -20,9 +20,12 @@ Module[{
 
       {prototypes, definitions} =
          StringJoin@@@(Riffle[#, "\n\n"] &/@ Transpose[createBrLToLGamma[slha, #]&/@ LToLGammaFields]);
-      If[AnyTrue[LToLGammaFields, runLeptonicCoefficientsQ[slha, #]&],
-         includes = "#include \"" <> FlexibleSUSY`FSModelName <> "_" <>
-            Observables`GetObservableFileName@FlexibleSUSYObservable`BrLTo3L <> ".hpp\"\n"
+      includes = StringJoin[
+         "#include \"" <> FlexibleSUSY`FSModelName <> "_" <>
+            Observables`GetObservableFileName@# <> ".hpp\"\n"&/@
+         Pick[{FlexibleSUSYObservable`BrLTo3L, FlexibleSUSYObservable`LToLConversion},
+            AnyTrue[LToLGammaFields, Function[f, runningCall[slha, f, #] =!= ""]]&/@
+               {LeptonicCoefficientsCall, SemileptonicCoefficientsCall}]
       ];
    ];
 
@@ -45,22 +48,31 @@ Module[{
    }
 ];
 
-(* whether the dipoles are run together with the four-lepton coefficients of
-   BrLTo3L, which mix into them; otherwise only the leading QED logarithm *)
-runLeptonicCoefficientsQ[slha_, inFermion_ -> {outFermion_, spectator_}] :=
-   inFermion === outFermion && spectator === SARAH`Photon &&
-   TreeMasses`GetDimension[inFermion] =!= 1 &&
-   LeptonicCoefficientsObservable[slha, inFermion] =!= None;
+(* qualified name of the function giving the coefficients that are run
+   together with the dipoles of l -> l' gamma, as they mix into them, or "":
+   call is LeptonicCoefficientsCall (BrLTo3L) or SemileptonicCoefficientsCall
+   (LToLConversion) *)
+runningCall[slha_, inFermion_ -> {outFermion_, spectator_}, call_] :=
+   If[inFermion === outFermion && spectator === SARAH`Photon &&
+      TreeMasses`GetDimension[inFermion] =!= 1,
+      call[slha, inFermion, 1],
+      ""
+   ];
 
 createBrLToLGamma[slha_, inFermion_ -> {outFermion_, spectator_}] :=
-    Module[{prototype, definition, qedLog, running, runningCode,
+    Module[{prototype, definition, qedLog, running, runningCode, leptonic, semileptonic,
             numberOfIndices1 = CXXDiagrams`NumberOfFieldIndices[inFermion],
             numberOfIndices2 = CXXDiagrams`NumberOfFieldIndices[outFermion],
             numberOfIndices3 = CXXDiagrams`NumberOfFieldIndices[spectator],
             (* don't remove potential SM contributions to l -> l gamma *)
             discardSMcontributions = CConversion`CreateCBoolValue[False]},
 
-        running = runLeptonicCoefficientsQ[slha, inFermion -> {outFermion, spectator}];
+        (* the dipoles are run together with the four-lepton coefficients of
+           BrLTo3L and the semileptonic ones of LToLConversion, which mix into
+           them; otherwise only the leading QED logarithm *)
+        leptonic = runningCall[slha, inFermion -> {outFermion, spectator}, LeptonicCoefficientsCall];
+        semileptonic = runningCall[slha, inFermion -> {outFermion, spectator}, SemileptonicCoefficientsCall];
+        running = leptonic =!= "" || semileptonic =!= "";
 
         qedLog =
             (* same leading logarithm as in the 2-loop QED correction to a_l, see calculate_qed_1l_log in amm.cpp.in *)
@@ -72,18 +84,30 @@ createBrLToLGamma[slha_, inFermion_ -> {outFermion_, spectator_}] :=
             "partial_width = pow(leptonInMassOS,5)/(16.0*Pi) * Sqr(qed_log_factor) * (std::norm(form_factors[2]) + std::norm(form_factors[3]));\n";
 
         runningCode = If[running,
-            "// the dipoles are run with the four-lepton coefficients of BrLTo3L, which mix\n" <>
-            "// into them through lepton loops, down to the mass of the decaying lepton\n" <>
+            "// the dipoles are run down to the mass of the decaying lepton together with\n" <>
+            "// " <> StringRiffle[Pick[{"the four-lepton coefficients of BrLTo3L",
+                                        "the semileptonic coefficients of LToLConversion"},
+                                       {leptonic =!= "", semileptonic =!= ""}], "\n// and "] <> ",\n" <>
+            "// which mix into them through fermion loops\n" <>
             "const auto sector = lfv_running::get_sector(generationIndex1, generationIndex2);\n" <>
+            "lfv_running::Leptonic_matching leptonic" <>
+               If[leptonic =!= "",
+                  " = " <> leptonic <> "(generationIndex1, generationIndex2, model)",
+                  ""] <> ";\n" <>
+            "// the dipoles of this observable, normalized as the form factors by the mass\n" <>
+            "// of the decaying lepton in the model (form factor = -2 dipole)\n" <>
+            "leptonic.DL = -0.5 * form_factors[2];\n" <>
+            "leptonic.DR = -0.5 * form_factors[3];\n" <>
+            "leptonic.mass = context.mass<" <> CXXNameOfField[inFermion] <> ">(indices1);\n" <>
+            "const lfv_running::Coefficients coeffs_matching =\n" <>
+            "   lfv_running::leptonic_to_jms(sector, leptonic)" <>
+               If[semileptonic =!= "",
+                  "\n   + lfv_running::semileptonic_to_jms(sector,\n" <>
+                  "        " <> semileptonic <> "(generationIndex1, generationIndex2, model))",
+                  ""] <> ";\n" <>
             "const auto coeffs_low = lfv_running::run_to_lepton_mass(\n" <>
-            "   sector,\n" <>
-            "   " <> Observables`GetObservableNamespace@FlexibleSUSYObservable`BrLTo3L <> "::" <>
-               LeptonicCoefficientsFunction[inFermion] <> "(generationIndex1, generationIndex2, model),\n" <>
-            "   model.get_scale(), leptonInMassOS, qedqcd);\n" <>
-            "// normalized as the form factors, by the mass of the decaying lepton in the\n" <>
-            "// model (form factor = -2 dipole)\n" <>
-            "const auto dipoles = lfv_running::jms_to_dipoles(sector, coeffs_low,\n" <>
-            "   context.mass<" <> CXXNameOfField[inFermion] <> ">(indices1));\n\n" <>
+            "   sector, coeffs_matching, model.get_scale(), leptonInMassOS, qedqcd);\n" <>
+            "const auto dipoles = lfv_running::jms_to_dipoles(sector, coeffs_low, leptonic.mass);\n\n" <>
             "// eq. 51 of arXiv:hep-ph/9510309 (note that we include 'e' in the definition of form_factor)\n" <>
             "partial_width = pow(leptonInMassOS,5)/(16.0*Pi) * 4 * (std::norm(dipoles[0]) + std::norm(dipoles[1]));\n",
             ""

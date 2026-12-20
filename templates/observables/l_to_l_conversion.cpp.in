@@ -31,6 +31,10 @@
 #include "@ModelName@_@filename@.hpp"
 #include "observables/l_to_l_conversion/settings.hpp"
 #include "@ModelName@_FFV_form_factors.hpp"
+#include "observables/lfv_running/lepton_basis.hpp"
+#include "observables/lfv_running/low_energy.hpp"
+#include "observables/lfv_running/wet_adm.hpp"
+@lfv_includes@
 
 #define F4F(quark, g) embed_photon<quark, Photon>(model, form_factors, g)
 #define NPF(name, g) fix_tensors_sign<name>(model, in, out, g)
@@ -116,20 +120,23 @@ struct overlap_integrals {
    double Sn;
 };
 
-template <class Lepton, class Up, class Down>
+/**
+ * Masses of the conversion: the light quark masses at the scale of the
+ * conversion and the heavy ones at their thresholds, where the
+ * coefficients are taken (m_q C_q is invariant under the QCD running).
+ */
 struct Mass {
    // PDG 2018 data
    double p = 0.938272081, n = 0.939565413;
    // Other masses
    double l, u, c, d, s, b;
-   Mass(const context_base& context, int in) {
-      l = context.mass<Lepton>({in});
-      u = context.mass<Up>({0});
-      c = context.mass<Up>({1});
-      d = context.mass<Down>({0});
-      s = context.mass<Down>({1});
-      b = context.mass<Down>({2});
-   }
+   Mass(double mass_lepton, const lfv_running::Conversion_coefficients& running)
+      : l(mass_lepton)
+      , u(running.p_low.m_u)
+      , c(running.p_m_c.m_c)
+      , d(running.p_low.m_d)
+      , s(running.p_low.m_s)
+      , b(running.p_m_b.m_b) {}
 };
 
 overlap_integrals get_overlap_integrals(const Nucleus N, const softsusy::QedQcd& qedqcd) {
@@ -267,6 +274,22 @@ Eigen::Array<std::complex<double>,10,1> fix_tensors_sign(
    return res;
 };
 
+/// four-lepton coefficients of BrLTo3L at the scale of the model
+using leptonic_function = lfv_running::Leptonic_matching (*)(
+   int, int, const @ModelName@_mass_eigenstates&);
+
+/// no four-lepton coefficients (BrLTo3L isn't calculated)
+lfv_running::Leptonic_matching no_leptonic(
+   int, int, const @ModelName@_mass_eigenstates&) {
+   return {};
+}
+
+/// coefficients of LToLConversion at the scale of the model
+struct Conversion_matching {
+   lfv_running::Leptonic_matching dipoles;          ///< dipoles only
+   lfv_running::Semileptonic_matching semileptonic; ///< u, c, d, s, b
+};
+
 /**
  * Form factors are defined via the following formula (q = pj - pi > 0; see
  * eq. (3.4) of 1902.06650 (up to electric charge);
@@ -298,6 +321,55 @@ Eigen::Array<std::complex<double>,10,1> fix_tensors_sign(
  *                     contribution.
  * @param[in] in     Generation index for incoming lepton.
  * @param[in] out    Generation index for outgoing lepton.
+ * @param[in] model  Mass eigenstates at the matching scale.
+ * @return Dipoles and semileptonic coefficients at the scale of the model.
+ */
+template<class Lepton, class Up, class Down, class Photon,
+   ffv_function photon, npf_function npf_up, npf_function npf_down>
+Conversion_matching match_conversion(int in, int out,
+   const @ModelName@_mass_eigenstates& model) {
+
+   context_base context {model};
+
+   // Matching: the minus comes from the definition of G4 (see above).
+   const auto form_factors = photon(in, out, model, false);
+   Conversion_matching matching;
+   matching.dipoles.DL = - 0.5 * form_factors[2];
+   matching.dipoles.DR = - 0.5 * form_factors[3];
+   // the form factors normalize the dipoles by the lepton mass of the model
+   matching.dipoles.mass = context.mass<Lepton>({in});
+
+   // semileptonic coefficients of u, c, d, s, b (in the order of
+   // lfv_running::Quark), which mix under the running
+   const auto set_quark = [&matching](lfv_running::Quark q,
+                                      const Eigen::Array<std::complex<double>,10,1>& c) {
+      for (int k = 0; k < 10; ++k) {
+         matching.semileptonic.quarks[static_cast<int>(q)][k] = c[k];
+      }
+   };
+   set_quark(lfv_running::Quark::u, - F4F(Up,   0) - NPF(npf_up,   0));
+   set_quark(lfv_running::Quark::c, - F4F(Up,   1) - NPF(npf_up,   1));
+   set_quark(lfv_running::Quark::d, - F4F(Down, 0) - NPF(npf_down, 0));
+   set_quark(lfv_running::Quark::s, - F4F(Down, 1) - NPF(npf_down, 1));
+   set_quark(lfv_running::Quark::b, - F4F(Down, 2) - NPF(npf_down, 2));
+
+   return matching;
+}
+
+/**
+ * @tparam    Lepton   Type of a lepton fields.
+ * @tparam    Up       Type of a up-quark fields.
+ * @tparam    Down     Type of a down-quark fields.
+ * @tparam    Photon   Type of a photon field.
+ * @tparam    photon   Function name for photon form factors.
+ * @tparam    npf_up   Function name for npf function for up-quark contribution.
+ * @tparam    npf_down Function name for npf function for down-quark
+ *                     contribution.
+ * @tparam    leptonic Function giving the four-lepton coefficients of
+ *                     BrLTo3L, which mix into the semileptonic ones under
+ *                     the running (or no_leptonic).
+ * @param[in] in     Generation index for incoming lepton.
+ * @param[in] out    Generation index for outgoing lepton.
  * @param[in] model  Mass eigenstates.
  * @param[in] parameters Parameters for the observable calculation.
  * @param[in] qedqcd Reference to low-energy data.
@@ -306,7 +378,8 @@ Eigen::Array<std::complex<double>,10,1> fix_tensors_sign(
  * @return Set of (l to l conversion) process and Wilson coefficients.
  */
 template<class Lepton, class Up, class Down, class Photon,
-   ffv_function photon, npf_function npf_up, npf_function npf_down>
+   ffv_function photon, npf_function npf_up, npf_function npf_down,
+   leptonic_function leptonic>
 Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
    const @namespace@::Nucleus nucleus,
    const @ModelName@_mass_eigenstates& model_,
@@ -327,21 +400,39 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
 
    context_base context {model};
 
-   const auto form_factors = photon(in, out, model, false);
-   const auto photon_u = F4F(Up,   0);
-   const auto photon_d = F4F(Down, 0);
-   const auto photon_s = F4F(Down, 1);
+   const auto matching =
+      match_conversion<Lepton, Up, Down, Photon, photon, npf_up, npf_down>(in, out, model);
+   const auto& dipoles = matching.dipoles;
+   const auto& semileptonic = matching.semileptonic;
 
-   const auto npf_u = NPF(npf_up,   0);
-   const auto npf_d = NPF(npf_down, 0);
-   const auto npf_s = NPF(npf_down, 1);
+   // the four-lepton coefficients of BrLTo3L (l_in -> l_out with a lepton
+   // pair) mix into the semileptonic ones through closed lepton loops; the
+   // dipoles are those of this observable
+   auto leptonic_matching = leptonic(in, out, model);
+   leptonic_matching.DL = dipoles.DL;
+   leptonic_matching.DR = dipoles.DR;
+   leptonic_matching.mass = dipoles.mass;
 
-   // Matching
-   const auto DL = - 0.5 * form_factors[2];
-   const auto DR = - 0.5 * form_factors[3];
-   const auto CXYu = - photon_u - npf_u;
-   const auto CXYd = - photon_d - npf_d;
-   const auto CXYs = - photon_s - npf_s;
+   // run to the scale of the conversion (1 GeV, 3 flavours), see
+   // lfv_running::run_to_conversion_scale
+   const auto sector = lfv_running::get_sector(in, out);
+   const lfv_running::Coefficients coeffs_matching =
+      lfv_running::leptonic_to_jms(sector, leptonic_matching)
+      + lfv_running::semileptonic_to_jms(sector, semileptonic);
+   const auto running = lfv_running::run_to_conversion_scale(
+      coeffs_matching, model.get_scale(), qedqcd);
+
+   // coefficients at the scale of the conversion
+   const auto dipoles_low =
+      lfv_running::jms_to_dipoles(sector, running.low, dipoles.mass);
+   const auto DL = dipoles_low[0];
+   const auto DR = dipoles_low[1];
+   const auto at = [&sector](const lfv_running::Coefficients& c, lfv_running::Quark q) {
+      return lfv_running::jms_to_semileptonic(sector, q, c);
+   };
+   const auto CXYu = at(running.low, lfv_running::Quark::u);
+   const auto CXYd = at(running.low, lfv_running::Quark::d);
+   const auto CXYs = at(running.low, lfv_running::Quark::s);
 
    auto CSLu = ( CXYu[0] + CXYu[1] )/2.;
    auto CSRu = ( CXYu[2] + CXYu[3] )/2.;
@@ -366,7 +457,7 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
    auto gnRV = ( GV(n,u)*CVRu + GV(n,d)*CVRd );
 
    // Scalar contribution from scalar coefficients.
-   Mass<Lepton, Up, Down> m(context, in);
+   const Mass m(dipoles.mass, running);
    auto gpLS = ( GS(p,u)*CSLu + GS(p,d)*CSLd + GS(p,s)*CSLs );
    auto gpRS = ( GS(p,u)*CSRu + GS(p,d)*CSRd + GS(p,s)*CSRs );
    auto gnLS = ( GS(n,u)*CSLu + GS(n,d)*CSLd + GS(n,s)*CSLs );
@@ -380,9 +471,9 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
    }
 
    if (parameters.get(LToLConversion_settings::include_gluonic_contribution)) {
-      // Only scalar contributions is needed - no photon; minus from matching.
-      const auto CXYc = - NPF(npf_up,   1);
-      const auto CXYb = - NPF(npf_down, 2);
+      // scalar coefficients of the heavy quarks at their thresholds
+      const auto CXYc = at(running.at_m_c, lfv_running::Quark::c);
+      const auto CXYb = at(running.at_m_b, lfv_running::Quark::b);
 
       auto CSLc = ( CXYc[0] + CXYc[1] )/2.;
       auto CSRc = ( CXYc[2] + CXYc[3] )/2.;
@@ -418,11 +509,13 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
    const double conversion_rate = 4*(std::norm(left) + std::norm(right));
    const double capture_rate = get_capture_rate(nucleus);
    Eigen::Array<std::complex<double>,13,1> res;
+   // coefficients at the matching scale (SLHA output)
+   const auto& CXYu_matching = semileptonic.quarks[static_cast<int>(lfv_running::Quark::u)];
    res << conversion_rate/capture_rate,
-          DL,      DR,
-          CXYu[0], CXYu[1], CXYu[2], CXYu[3],
-          CXYu[4], CXYu[5], CXYu[6], CXYu[7],
-          CXYu[8], CXYu[9];
+          dipoles.DL, dipoles.DR,
+          CXYu_matching[0], CXYu_matching[1], CXYu_matching[2], CXYu_matching[3],
+          CXYu_matching[4], CXYu_matching[5], CXYu_matching[6], CXYu_matching[7],
+          CXYu_matching[8], CXYu_matching[9];
    return res;
 }
 
