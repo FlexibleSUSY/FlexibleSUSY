@@ -498,6 +498,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: GrimusNeufeld: the Higgs VEV v was fixed to
+  246.22 GeV at the low scale instead of being determined from M_Z and
+  the gauge couplings, as in the other models.  The calculated W and Z
+  pole masses therefore differed from their inputs by up to 1.5%
+  (e.g. M_Z = 90.0 GeV instead of 91.19 GeV with 1-loop threshold
+  corrections), and everything that depends on v was shifted too: the
+  Yukawa couplings, the Higgs masses (by up to 2%) and the lepton
+  flavour violating rates (by up to 4%).  With 1-loop threshold
+  corrections (``FlexibleSUSY[7] = 1``) the Z pole mass now agrees with
+  its input to better than 0.1%.
+
 * [commit XXXXXXXXX]: On Debian, Ubuntu and their derivatives without
   the ``lsb-release`` package (minimal installations, containers, WSL),
   ``configure`` didn't look for libraries in ``/usr/lib/<arch>-linux-gnu``,
