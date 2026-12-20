@@ -166,6 +166,27 @@ $translationFile = Once[Get["meta/generic_loop_decay_diagram_classes.m"]];
 GetPossibleDecayTopologies[2, 1] :=
     DeleteDuplicates[#[[2]] & /@ Select[$translationFile, (#[[-3]] =!= {})&]];
 
+(* the external field types {initial, sorted final} of an element of
+   meta/generic_loop_decay_diagram_classes.m *)
+GenericExternalTypes[genericDiagram_] :=
+    With[{types = {Field[1], Field[2], Field[3]} /. genericDiagram[[4]]},
+         {First[types], Sort[Rest[types]]}];
+
+(* the 1-loop topologies for which meta/generic_loop_decay_diagram_classes.m
+   has a generic diagram with the external field types of the decay
+   initialParticle -> finalParticles.  Not every topology exists for every
+   type of decay: the tadpoles T11 - T14 only for S -> V V, V -> V S and
+   V -> V V.  Without this selection, a loop-induced S -> S S decay with a
+   quartic scalar vertex (Ah -> Sv conj[Sv] in the CMSSM) got tadpole
+   diagrams without a generic diagram, and the code generation stopped. *)
+GetOneLoopDecayTopologies[initialParticle_, finalParticles:{_, _}] :=
+    With[{types = {GetFeynArtsTypeName[initialParticle], Sort[GetFeynArtsTypeName /@ finalParticles]}},
+         Select[GetPossibleDecayTopologies[2, 1],
+                Function[topology,
+                   AnyTrue[$translationFile,
+                           (#[[2]] === topology && #[[-3]] =!= {} && GenericExternalTypes[#] === types)&]]]
+    ];
+
 IsTreeLevelDecayTopology[t_] := MemberQ[GetPossibleDecayTopologies[2, 0], t];
 IsTreeLevelTwoBodyDecayTopology[t_] := IsTreeLevelDecayTopology[t];
 
@@ -610,7 +631,11 @@ GetAllContributingGraphsForDecay[initialParticle_, finalParticles_List, maxLoops
                  1,
                  0
               ];
-           topologies = Join[Table[{i, GetPossibleDecayTopologies[nFinalParticles, i]}, {i, minLoops, maxLoops}]];
+           topologies = Table[
+              {i, If[i === 1 && nFinalParticles === 2,
+                     GetOneLoopDecayTopologies[initialParticle, finalParticles],
+                     GetPossibleDecayTopologies[nFinalParticles, i]]},
+              {i, minLoops, maxLoops}];
            diagrams = {#[[1]], {#, GetContributingDiagramsForDecayGraph[initialParticle, TreeMasses`FSAntiField /@ finalParticles, #]}& /@ #[[2]]}&
                       /@ topologies;
            diagrams = {#[[1]], With[{toposAndDiags = #[[2]]}, Select[toposAndDiags, #[[2]] =!= {}&]]}& /@ diagrams;
