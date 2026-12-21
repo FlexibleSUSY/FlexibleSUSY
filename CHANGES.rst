@@ -495,6 +495,19 @@ Fixed bugs
   tan(beta) = 50) 71 MeV and 161 MeV.  With the default inputs (no
   neutrino mixing) nothing changes.
 
+* [commit XXXXXXXXX]: In models with the semi-analytic solver (e.g.
+  CMSSMSemiAnalytic, CE6SSM, SMSemiAnalytic,
+  THDMIIEWSBAtMZSemiAnalytic), the W pole mass in the output (``MASS``
+  entry 24, and the W mass in the Mathematica interface) was the input
+  value of ``SMINPUTS`` instead of the value predicted by the model,
+  which the two-scale solver gives and which is used in the calculation
+  of the weak mixing angle (e.g. 80.385 GeV instead of 80.354 GeV in
+  SMSemiAnalytic; 7-150 MeV at the test points of the shipped models).
+  The rest of the spectrum is not affected.  In models where the W mass
+  is an input (``FSWeakMixingAngleInput = FSMassW``), the output is now
+  the W pole mass recalculated from the model parameters, as with the
+  two-scale solver, instead of the input value.
+
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
   directory (``THDM`` and ``THDM-II`` with SARAH 4.15.5, used by
@@ -537,6 +550,16 @@ Fixed bugs
   instead of ``1113``, the pair e e of mu -> 3e as ``1313`` instead of
   ``1111``, and keys with tau leptons were malformed.  The values were
   right; the block ``FlexibleSUSYLowEnergy`` wasn't affected.
+
+* [commit XXXXXXXXX]: In models with coloured particles that couple to
+  leptons, such as leptoquark models (S3, ScalarLeptoquarks), the loops
+  of these particles in the vertex and box corrections to muon decay,
+  which enter the W mass and the electroweak couplings determined from
+  G_F, were a factor 3 (the number of colours) too small.  The W mass
+  of S3 with a top-muon leptoquark coupling of 1 changes by -0.045 GeV
+  for a leptoquark mass of 300 GeV, and by less for heavier
+  leptoquarks (the effect falls like m_t^2/M^2).  Models without such
+  couplings (e.g. SM, THDM, MSSM, NMSSM) are not affected.
 
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole
