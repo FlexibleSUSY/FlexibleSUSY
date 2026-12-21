@@ -34,7 +34,11 @@
 #include <limits>
 #include <cmath>
 
+@DeltaVBNPointFunctionsHeaders@
+
 namespace flexiblesusy {
+
+@DeltaVBNPointFunctions@
 
 #define CLASSNAME @ModelName@_weinberg_angle
 
@@ -130,7 +134,10 @@ std::pair<double,double> CLASSNAME::calculate(double sinThetaW_start)
    const double alphaDRbar = Sqr(eDRbar) / (4.0 * Pi);
    const double mw_pole    = parameters.mw_pole;
    const double mz_pole    = parameters.mz_pole;
-   const double gfermi     = parameters.fermi_constant;
+   // Fermi constant with the SM couplings of e and mu to the W, from the
+   // measured one (they differ if e or mu mix with other leptons)
+   const double gfermi     = parameters.fermi_constant /
+      Sqrt(calculate_tree_level_coupling_ratio());
 
    // the model's Z self-energy at mz_pole may be known from the DR-bar Z
    // mass, and its W self-energy at p = 0 enters the W pole mass too
@@ -397,6 +404,20 @@ double CLASSNAME::calculate_delta_vb_sm(double sinThetaW) const
 }
 
 /**
+ * Calculates the ratio \f$R = G_\mu^2/G_0^2\f$ of the squared tree-level
+ * muon decay amplitude to the one with the SM couplings \f$g_2/\sqrt{2}\f$
+ * of e and mu to the W, summed over the neutrinos the muon can decay into.
+ * It differs from 1 if e or mu mix with further charged leptons or
+ * neutrinos (e.g. vector-like leptons); otherwise it is 1.
+ *
+ * @return \f$R\f$
+ */
+double CLASSNAME::calculate_tree_level_coupling_ratio() const
+{
+@TreeLevelCouplingRatio@
+}
+
+/**
  * Calculates the index of the neutrino belonging to the charged lepton with
  * index FeIdx (in NoFV models there are no such indices since every lepton
  * has its own field)
@@ -415,16 +436,15 @@ int CLASSNAME::get_neutrino_index(int FeIdx) const
  * terms of \f$\delta_{\text{VB}}^{\text{BSM}}\f$, which depend on the
  * model only, not on sin(theta_W).
  *
- * @return box (a1), vertex (deltaV) and wave-function (deltaZ) terms
+ * @return box (a1), vertex (deltaV) and wave-function (deltaZ) terms, or,
+ *         if they are calculated with NPointFunctions, the boxes
+ *         (delta_box) and the vertex and wave-function terms (delta)
  */
 CLASSNAME::Delta_vb_bsm_terms CLASSNAME::calculate_delta_vb_bsm_terms() const
 {
-   const int FveIdx = get_neutrino_index(0);
-   const int FvmIdx = get_neutrino_index(1);
-
 @DeltaVBcalculation@
 
-   return {a1, deltaV, deltaZ};
+   return {a1, deltaV, deltaZ, delta, delta_box};
 }
 
 /**
@@ -449,9 +469,21 @@ double CLASSNAME::calculate_delta_vb_bsm(double sinThetaW, const Delta_vb_bsm_te
    const double eDRbar     = gY * g2 / Sqrt(Sqr(gY) + Sqr(g2));
    const double alphaDRbar = Sqr(eDRbar) / (4.0 * Pi);
 
+   // normalization of the boxes, 1/(2 sqrt(2) G_F) at tree level with
+   // the pole mass M_Z (hep-ph/9606211)
+   const double box_prefactor = sinThetaW2 * outcos2 / (2.0 * Pi * alphaDRbar) * Sqr(mz_pole);
+
+   // the NPointFunctions boxes are normalized to the tree level of the
+   // model, 2 M_W^2/g2^2 with the DR-bar M_W: renormalized to the same
+   // prefactor, as a1, they are equal to the analytic ones (the two
+   // normalizations differ at two-loop order by terms with
+   // log(M_heavy/M_Z), which don't decouple in DR-bar)
+   const double delta_box = terms.delta_box == 0. ? 0. :
+      terms.delta_box * box_prefactor * Sqr(g2) / (2.0 * Sqr(model->get_M@VectorW(0)@));
+
    const double deltaVbBSM = oneOver16PiSqr *
-      (- sinThetaW2 * outcos2 / (2.0 * Pi * alphaDRbar) * Sqr(mz_pole) * terms.a1.real() +
-       terms.deltaV.real() + 0.5 * terms.deltaZ.real());
+      (- box_prefactor * terms.a1.real() +
+       terms.deltaV.real() + 0.5 * terms.deltaZ.real()) + terms.delta + delta_box;
 
    return deltaVbBSM;
 }
@@ -765,6 +797,10 @@ double CLASSNAME::calculate_mw_pole(double sinThetaW, const Delta_vb_bsm_terms& 
    const double delta_alpha_hat_BSM =
       calculate_delta_alpha_hat_bsm(alphaDRbar);
    const double delta_rho_hat_tree = calculate_rho_hat_tree() - 1.0;
+   // G_mu = G_0 Sqrt(R): shift of Delta r from the tree-level change of
+   // the W couplings of e and mu
+   const double delta_r_tree =
+      1.0 / Sqrt(calculate_tree_level_coupling_ratio()) - 1.0;
 
    const auto sm_mw_dmw = flexiblesusy::sm_mw::calculate_mw_pole_SM_fit_MSbar(
       parameters.mh_pole, parameters.mt_pole,
@@ -775,7 +811,7 @@ double CLASSNAME::calculate_mw_pole(double sinThetaW, const Delta_vb_bsm_terms& 
    return mwSM * Sqrt(1.0 + sinThetaW2 / (cosThetaW2 - sinThetaW2) *
                     (cosThetaW2 / sinThetaW2 *
                      (delta_rho_hat_BSM + delta_rho_hat_tree)
-                     - delta_rw_hat_BSM - delta_alpha_hat_BSM));
+                     - delta_rw_hat_BSM + delta_r_tree - delta_alpha_hat_BSM));
 }
 
 /**

@@ -152,6 +152,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/mixings.hpp \
 		$(DIR)/model.hpp \
 		$(DIR)/multiindex.hpp \
+		$(DIR)/muon_decay_amplitudes.hpp \
 		$(wildcard $(DIR)/observables/*/*.hpp) \
 		$(DIR)/newton_fd.hpp \
 		$(DIR)/names.hpp \

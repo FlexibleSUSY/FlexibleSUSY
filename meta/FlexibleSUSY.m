@@ -359,6 +359,15 @@ FSWeakMixingAngleInput::usage = "Method to determine the weak mixing
  angle. Possible values = { Automatic, FSFermiConstant, FSMassW }.
  Default value: Automatic";
 
+FSDeltaVBNPointFunctions = Automatic;
+FSDeltaVBNPointFunctions::usage = "Whether the BSM vertex, box and
+ wave-function corrections of the muon decay in Delta r are calculated
+ with NPointFunctions (needs FeynArts and FormCalc) instead of the
+ analytic expressions for loops with fermions and scalars.  Possible
+ values = { Automatic, True, False }.  Automatic uses NPointFunctions
+ where the analytic expressions don't apply (more than 3 charged leptons
+ or neutrinos).  Default value: Automatic";
+
 FSWeakMixingAngleExpr = ArcSin[Sqrt[1 - Mass[SARAH`VectorW]^2/Mass[SARAH`VectorZ]^2]];
 FSWeakMixingAngleExpr::usage = "Expression to fix weak mixing angle.
  Default value: ArcSin[Sqrt[1 -
@@ -1409,13 +1418,19 @@ WriteConvergenceTesterClass[parameters_, files_List] :=
                  } ];
           ];
 
+(* returns the C++ vertices of the NPointFunctions amplitudes of the muon
+   decay, if they are used *)
 WriteWeinbergAngleClass[deltaVBcontributions_List, vertexRules_List, files_List] :=
    Module[{deltaVBprototypes = "", deltaVBfunctions = "", deltaVBcalculation = "",
+           npfVertices, npfHeaders, npfCode, replacements,
            scheme = GetRenormalizationScheme[]},
           {deltaVBprototypes, deltaVBfunctions} =
              WeinbergAngle`CreateDeltaVBContributions[deltaVBcontributions, vertexRules];
-          deltaVBcalculation = WeinbergAngle`CreateDeltaVBCalculation[deltaVBcontributions];
-          WriteOut`ReplaceInFiles[files,
+          (* evaluated before the NPointFunctions amplitudes and the
+             calculation that calls them: some of these (e.g. RhoHatTree)
+             find that Delta r can't be used and disable it, and then
+             neither is generated *)
+          replacements =
                  { "@DefSMhyperCoupling@" -> WeinbergAngle`DefSMhyperCoupling[],
                    "@DefSMleftCoupling@"  -> WeinbergAngle`DefSMleftCoupling[],
                    "@DeltaRhoHat2LoopSM@" -> IndentText[IndentText[WrapLines[WeinbergAngle`DeltaRhoHat2LoopSM[]]]],
@@ -1426,14 +1441,22 @@ WriteWeinbergAngleClass[deltaVBcontributions_List, vertexRules_List, files_List]
                    "@DefVZSelfEnergy@"    -> WeinbergAngle`DefVZSelfEnergy[],
                    "@DefVWSelfEnergy@"    -> WeinbergAngle`DefVWSelfEnergy[],
                    "@GetNeutrinoIndex@"   -> IndentText[WeinbergAngle`GetNeutrinoIndex[]],
+                   "@TreeLevelCouplingRatio@" -> IndentText[WeinbergAngle`TreeLevelCouplingRatio[]],
                    "@DeltaVBprototypes@"  -> IndentText[deltaVBprototypes],
                    "@DeltaVBfunctions@"   -> deltaVBfunctions,
-                   "@DeltaVBcalculation@" -> IndentText[deltaVBcalculation],
                    "@YukawaMatching@"     -> IndentText[WeinbergAngle`YukawaMatching[]],
                    "@DefVZVWSelfEnergies@" -> IndentText[WeinbergAngle`DefVZVWSelfEnergies[]],
                    "@DeltaAlphaHatBSM@"   -> IndentText[WrapLines[WeinbergAngle`DeltaAlphaHatBSM[scheme]]],
                    Sequence @@ GeneralReplacementRules[]
-                 } ];
+                 };
+          {npfVertices, npfHeaders, npfCode} = WeinbergAngle`CreateDeltaVBNPointFunctions[];
+          deltaVBcalculation = WeinbergAngle`CreateDeltaVBCalculation[deltaVBcontributions];
+          WriteOut`ReplaceInFiles[files,
+                 Join[replacements,
+                      { "@DeltaVBcalculation@" -> IndentText[deltaVBcalculation],
+                        "@DeltaVBNPointFunctionsHeaders@" -> npfHeaders,
+                        "@DeltaVBNPointFunctions@" -> npfCode }]];
+          npfVertices
           ];
 
 FindVEV[gauge_] :=
@@ -4893,6 +4916,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
             QToQGammaFields = {},
             FFMasslessVVertices = {},
             ObservablesExtraOutput, observablesExtraVertices = {},
+            deltaVBVertices = {},
             cxxQFTTemplateDir, cxxQFTOutputDir, cxxQFTFiles,
             cxxQFTVerticesTemplate, cxxQFTVerticesMakefileTemplates,
             susyBetaFunctions, susyBreakingBetaFunctions,
@@ -4909,7 +4933,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
             solverEwsbSolvers = {}, fixedParameters,
             lesHouchesInputParameters,
             extraSLHAOutputBlocks,
-            deltaVBwave, deltaVBvertex, deltaVBbox,
+            deltaVBwave, deltaVBvertex, deltaVBbox, deltaVBtree,
             vertexRules, vertexRuleFileName,
             vertexMassMatrices, spectrumGeneratorInputFile,
             semiAnalyticBCs, semiAnalyticSolns,
@@ -5255,6 +5279,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            deltaVBwave = SortCps @ WeinbergAngle`DeltaVBwave[];
            deltaVBvertex = SortCps @ WeinbergAngle`DeltaVBvertex[];
            deltaVBbox = SortCps @ WeinbergAngle`DeltaVBbox[];
+           deltaVBtree = SortCps @ WeinbergAngle`DeltaVBtree[];
 
            (* prepare decays calculation *)
            If[FlexibleSUSY`FSCalculateDecays,
@@ -5301,7 +5326,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            If[NeedToCalculateVertices[FSEigenstates],
               Put[vertexRules =
                       Vertices`VertexRules[Join[nPointFunctions,
-                                                deltaVBwave, deltaVBvertex, deltaVBbox],
+                                                deltaVBwave, deltaVBvertex, deltaVBbox, deltaVBtree],
                                            vertexMassMatrices],
                                            vertexRuleFileName];
               WriteMetaCodeStamp[GetVertexRulesStampFileName[$sarahCurrentOutputMainDir, FSEigenstates]],
@@ -5412,7 +5437,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                                    }];
 
            Utils`PrintHeadline["Creating Weinberg angle class ..."];
-           WriteWeinbergAngleClass[Join[deltaVBwave, deltaVBvertex, deltaVBbox], vertexRules,
+           deltaVBVertices = WriteWeinbergAngleClass[Join[deltaVBwave, deltaVBvertex, deltaVBbox, deltaVBtree], vertexRules,
                                    {{FileNameJoin[{$flexiblesusyTemplateDir, "weinberg_angle.hpp.in"}],
                                      FileNameJoin[{FSOutputDir, FlexibleSUSY`FSModelName <> "_weinberg_angle.hpp"}]},
                                     {FileNameJoin[{$flexiblesusyTemplateDir, "weinberg_angle.cpp.in"}],
@@ -6000,7 +6025,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
               CreateDirectory[cxxQFTOutputDir]];
 
            WriteCXXDiagramClass[
-              Join[aMMVertices, FFMasslessVVertices, decaysVertices, observablesExtraVertices],
+              Join[aMMVertices, FFMasslessVVertices, decaysVertices, observablesExtraVertices, deltaVBVertices],
               cxxQFTFiles,
               cxxQFTVerticesTemplate, cxxQFTOutputDir,
               cxxQFTVerticesMakefileTemplates

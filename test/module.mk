@@ -110,6 +110,7 @@ TEST_SRC := \
 		$(DIR)/test_string_conversion.cpp \
 		$(DIR)/test_string_format.cpp \
 		$(DIR)/test_index_table.cpp \
+		$(DIR)/test_muon_decay_amplitudes.cpp \
 		$(DIR)/test_sum.cpp \
 		$(DIR)/test_string_utils.cpp \
 		$(DIR)/test_threshold_corrections.cpp \

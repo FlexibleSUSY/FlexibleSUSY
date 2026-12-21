@@ -445,7 +445,8 @@ CreateCXXFunctions[
    functionName_String,
    colorProjector_?IsColorProjector,
    wilsonBasis:_?IsWilsonBasis:{"value"->"dummy string"},
-   skipSM:True|False:False] :=
+   skipSM:True|False:False,
+   skipGoldstones:True|False:False] :=
 Module[{GetFunctionPrototype, prototype, definition},
    GetFunctionPrototype = StringReplace[
       "std::array<std::complex<double>, L> name(arg)",
@@ -455,6 +456,7 @@ Module[{GetFunctionPrototype, prototype, definition},
    SetBasis@wilsonBasis;
    SetColorProjector@colorProjector;
    SetSkipSM@skipSM;
+   SetSkipGoldstones@skipGoldstones;
    prototype = GetFunctionPrototype@GetCXXArguments[npf, Default]<>";";
    definition = TextFormatting`ReplaceCXXTokens["
       @class_body@
@@ -495,7 +497,7 @@ TextFormatting`ReplaceCXXTokens["
 ];
 GetCXXArguments // secure;
 
-Module[{helperClassName, basis, projector, skipSM},
+Module[{helperClassName, basis, projector, skipSM, skipGoldstones},
 (* The function name makes the class name unique: the functions are defined
    in the same namespace, so their names are unique already. Unlike a time
    stamp, it keeps the generated code the same when it is regenerated. *)
@@ -519,6 +521,10 @@ GetColorProjector[] := projector;
 SetSkipSM[b:True|False] := (skipSM = b);
 SetSkipSM // secure;
 GetSkipSM[] := skipSM;
+
+SetSkipGoldstones[b:True|False] := (skipGoldstones = b);
+SetSkipGoldstones // secure;
+GetSkipGoldstones[] := skipGoldstones;
 ];
 
 CreateClassBody[npf_?IsNPointFunction] :=
@@ -1019,17 +1025,22 @@ CXXGenericSumBeginLevel[{genericField_?IsGenericParticle, rule_}] := {
 };
 CXXGenericSumBeginLevel // secure;
 
+(* skips the diagrams whose fields are all SM fields (option skipSM of
+   CreateCXXFunctions) and those with a Goldstone boson (skipGoldstones) *)
 CXXSkipSM[summation_?IsSummation] :=
-Module[{fields, indices, conditions},
-   If[GetSkipSM[] === False, Return@""];
+Module[{fields, indices, condition},
    fields = (CXXFullFieldName@First@#) &/@ summation;
    indices = (CXXIndex@First@#) &/@ summation;
-   conditions = MapThread["cxx_diagrams::isSMField<"<>#1<>">("<>#2<>")"&,
-      {fields, indices}
-   ];
-   "if (" <>
-   Utils`StringJoinWithSeparator[conditions, " &&\n   "] <>
-   ") continue;"
+   condition[test_String, separator_String] :=
+      "if (" <>
+      Utils`StringJoinWithSeparator[
+         MapThread["cxx_diagrams::" <> test <> "<"<>#1<>">("<>#2<>")"&, {fields, indices}],
+         separator] <>
+      ") continue;";
+   StringRiffle[DeleteCases[{
+      If[GetSkipSM[] === True, condition["isSMField", " &&\n   "], ""],
+      If[GetSkipGoldstones[] === True, condition["isGoldstone", " ||\n   "], ""]
+   }, ""], "\n"]
 ];
 CXXSkipSM // secure;
 

@@ -85,6 +85,8 @@ private:
       std::complex<double> a1{};     ///< box
       std::complex<double> deltaV{}; ///< vertex
       std::complex<double> deltaZ{}; ///< external wave-function renormalization
+      double delta{};                ///< vertices and legs, from NPointFunctions (includes 1/(16 pi^2))
+      double delta_box{};            ///< boxes, from NPointFunctions, normalized to the DR-bar tree level
    };
    Delta_vb_bsm_terms delta_vb_bsm_terms{}; ///< calculated once per calculate()
 
@@ -94,6 +96,7 @@ private:
    double calculate_delta_vb(double, double) const;
    double calculate_delta_vb_sm(double) const;
    int get_neutrino_index(int) const;
+   double calculate_tree_level_coupling_ratio() const;
    Delta_vb_bsm_terms calculate_delta_vb_bsm_terms() const;
    double calculate_delta_vb_bsm(double, const Delta_vb_bsm_terms&) const;
    double calculate_mw_pole(double, const Delta_vb_bsm_terms&, double) const;

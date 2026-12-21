@@ -37,6 +37,29 @@ New features
   of the model.  ``LToLConversion`` isn't run yet.  See
   ``doc/model_file.rst``.
 
+* Models whose charged leptons or neutrinos have more than 3
+  generations, e.g. with vector-like leptons, can now determine the
+  weak mixing angle from the Fermi constant (``FSWeakMixingAngleInput =
+  Automatic`` or ``FSFermiConstant``) and predict the W boson mass.
+  The tree-level change of the W couplings of the electron and the muon
+  by their mixing with the heavy leptons, which changes the muon decay,
+  is taken into account (e.g. +17 MeV in M_W for a mixing angle of 0.044
+  of the muon).  The BSM vertex, box and wave-function corrections of
+  the muon decay with fermions and scalars in the loop are calculated
+  with NPointFunctions in such models, if FeynArts and FormCalc are
+  available, and left out otherwise.  Before, these models fell back to
+  the W pole mass as input.  The shipped models with more leptons
+  (BLSM, GrimusNeufeld, U1xMSSM3G, ...) still take the W mass as input
+  (``FSWeakMixingAngleInput = FSMassW`` in their model files).
+
+* The new model file variable ``FSDeltaVBNPointFunctions`` chooses how
+  the BSM vertex, box and wave-function corrections of the muon decay
+  in :math:`\Delta r` are calculated: ``Automatic`` (default) uses
+  NPointFunctions where the analytic expressions don't apply, ``True``
+  always, ``False`` never.  NPointFunctions sums over the neutrinos, so
+  the result doesn't depend on their basis.  Where both calculations
+  apply, they give the same result.
+
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time
   (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
