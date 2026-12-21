@@ -226,6 +226,67 @@ BOOST_AUTO_TEST_CASE(test_basis_translation)
  * the results agree up to QCD corrections of the normalized dipole.  For
  * the dipole alone the result is 1 + (alpha_e/(4 pi)) 16 log(mu/mu0).
  */
+/**
+ * run_segment keeps the last few evolution matrices: running other
+ * coefficients over the same segment, or the same coefficients again
+ * after other segments (more than the cache holds), gives the same
+ * results, and a segment with other parameters a different one.
+ */
+BOOST_AUTO_TEST_CASE(test_segment_cache)
+{
+   struct Segment {
+      Sector sector;
+      int f;
+      Parameters p_in;
+      Parameters p_out;
+      Coefficients c_in;
+   };
+   std::vector<Segment> segments;
+   for (const auto& line : read_lines("segment")) {
+      std::istringstream is(line);
+      std::string kind;
+      std::string sector;
+      int f = 0;
+      double scale_in = 0;
+      double scale_out = 0;
+      is >> kind >> sector >> f >> scale_in >> scale_out;
+      expect_separator(is);
+      const auto p_in = read_parameters(is);
+      expect_separator(is);
+      const auto p_out = read_parameters(is);
+      expect_separator(is);
+      const auto c_in = read_coefficients(is);
+      segments.push_back({.sector = to_sector(sector),
+                          .f = f,
+                          .p_in = p_in,
+                          .p_out = p_out,
+                          .c_in = c_in});
+   }
+   BOOST_REQUIRE_GT(segments.size(), 6);
+
+   const auto run = [](const Segment& s, const Coefficients& c) {
+      return run_segment(s.sector, c, s.f, s.p_in, s.p_out);
+   };
+
+   std::vector<Coefficients> first;
+   first.reserve(segments.size());
+   for (const auto& s : segments) {
+      first.push_back(run(s, s.c_in));
+   }
+
+   const std::complex<double> factor(0.3, -1.7);
+   for (std::size_t k = 0; k < segments.size(); ++k) {
+      const auto& s = segments[k];
+      BOOST_CHECK(run(s, s.c_in) == first[k]);
+      check(run(s, (factor * s.c_in).eval()), (factor * first[k]).eval(),
+            1e-14);
+   }
+
+   auto other = segments.front();
+   other.p_out.alpha_s *= 1.01;
+   BOOST_CHECK(run(other, other.c_in) != first.front());
+}
+
 BOOST_AUTO_TEST_CASE(test_qed_leptonic)
 {
    const auto lines = read_lines("segment");

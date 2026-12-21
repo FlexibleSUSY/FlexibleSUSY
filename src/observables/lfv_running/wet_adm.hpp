@@ -50,6 +50,8 @@ struct Parameters {
    double m_e{}, m_mu{}, m_tau{};
 
    double mass(Mass m) const;
+
+   bool operator==(const Parameters&) const = default;
 };
 
 namespace detail

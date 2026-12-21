@@ -32,6 +32,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace flexiblesusy::lfv_running
@@ -175,26 +176,38 @@ double alpha_s_clock_log(int f, const Parameters& p_in, const Parameters& p_out)
    return 2 * std::numbers::pi / b0 * (1 / p_out.alpha_s - 1 / p_in.alpha_s);
 }
 
-Coefficients run_segment(Sector sector, const Coefficients& c, int f,
-                         const Parameters& p_in, const Parameters& p_out,
-                         double qed_factor)
+namespace
+{
+
+/// evolution matrix of one segment and the inputs it was computed for
+struct Evolution {
+   Sector sector{};
+   int f{};
+   Parameters p_in{};
+   Parameters p_out{};
+   double qed_factor{};
+   std::vector<int> perm; ///< operators that exist for f flavours
+   Eigen::MatrixXcd u;    ///< C_out(perm) = u C_in(perm)
+};
+
+/**
+ * Computes the evolution matrix of run_segment, including the
+ * normalization of the dipoles at both ends.
+ */
+Evolution compute_evolution(Sector sector, int f, const Parameters& p_in,
+                            const Parameters& p_out, double qed_factor)
 {
    using Cmatrix = Eigen::MatrixXcd;
    using Cvector = Eigen::VectorXcd;
 
    const auto& data = detail::get_sector_data(sector);
-   const auto perm = permissible(data, f);
+   auto perm = permissible(data, f);
    const auto n = static_cast<Eigen::Index>(perm.size());
 
-   Cvector c_scaled(n);
+   // index in perm of each operator, or -1
+   std::vector<Eigen::Index> position(n_operators, -1);
    for (Eigen::Index i = 0; i < n; ++i) {
-      c_scaled(i) = c(perm[i]) * scale_factor(data, perm[i], p_in);
-   }
-
-   Coefficients result = Coefficients::Zero(n_operators);
-
-   if (c_scaled.isZero(0.)) {
-      return result;
+      position[perm[i]] = i;
    }
 
    // QCD: U_s = V diag(eta^a) V^-1 with the eigen-decomposition of gamma_s^T
@@ -213,34 +226,109 @@ Coefficients run_segment(Sector sector, const Coefficients& c, int f,
    for (Eigen::Index i = 0; i < n; ++i) {
       eta_a(i) = std::pow(std::complex<double>(eta), a(i));
    }
-   const Cmatrix us = v * eta_a.asDiagonal() * v_inv;
 
-   // QED to first order in alpha_e (rge.getUe)
-   Matrix gamma_e = Matrix::Zero(n_operators, n_operators);
+   // QED to first order in alpha_e (rge.getUe):
+   // U_e = c_e V K V^-1 with K = (V^-1 gamma_e^T V) * F (element-wise).
+   // gamma_e^T V from the sparse entries of gamma_e
+   Cmatrix ge_v = Cmatrix::Zero(n, n);
    for (const auto& e : data.qed) {
-      gamma_e(e.i, e.j) = e.value;
+      const auto i = position[e.i];
+      const auto j = position[e.j];
+      if (i >= 0 && j >= 0) {
+         ge_v.row(j) += e.value * v.row(i);
+      }
    }
-   const Matrix ge = restrict(gamma_e, perm);
-
-   Cmatrix k = v_inv * ge.transpose() * v;
-   for (Eigen::Index i = 0; i < n; ++i) {
-      for (Eigen::Index j = 0; j < n; ++j) {
+   Cmatrix k = v_inv * ge_v;
+   const double log_inv_eta = std::log(1. / eta);
+   for (Eigen::Index j = 0; j < n; ++j) {
+      const auto eta_a1 = eta * eta_a(j); // eta^(a_j + 1)
+      for (Eigen::Index i = 0; i < n; ++i) {
          const auto d = a(i) - a(j) - 1.;
          if (std::abs(d) > 1e-10) {
-            k(i, j) *=
-               (std::pow(std::complex<double>(eta), a(j) + 1.) - eta_a(i)) / d;
+            k(i, j) *= (eta_a1 - eta_a(i)) / d;
          } else {
-            k(i, j) *= eta_a(i) * std::log(1. / eta);
+            k(i, j) *= eta_a(i) * log_inv_eta;
          }
       }
    }
-   const Cmatrix ue =
-      -qed_factor * p_in.alpha_e / (2 * b0 * p_in.alpha_s) * v * k * v_inv;
 
-   const Cvector c_out = (us + ue) * c_scaled;
+   // U_s + U_e = V (diag(eta^a) + c_e K) V^-1
+   k *= -qed_factor * p_in.alpha_e / (2 * b0 * p_in.alpha_s);
+   k.diagonal() += eta_a;
+   Cmatrix u = v * k * v_inv;
+
+   // normalization of the dipoles (wilson's rge.scale_C)
+   for (Eigen::Index i = 0; i < n; ++i) {
+      u.row(i) /= scale_factor(data, perm[i], p_out);
+      u.col(i) *= scale_factor(data, perm[i], p_in);
+   }
+
+   return {.sector = sector,
+           .f = f,
+           .p_in = p_in,
+           .p_out = p_out,
+           .qed_factor = qed_factor,
+           .perm = std::move(perm),
+           .u = std::move(u)};
+}
+
+/**
+ * Returns the evolution matrix of a segment.  The LFV observables of one
+ * point run the same sector over the same segments several times (each
+ * l -> l' conversion nucleus and loop order, l -> 3l', l -> l' gamma),
+ * so the last few matrices of each thread are kept.
+ */
+const Evolution& get_evolution(Sector sector, int f, const Parameters& p_in,
+                               const Parameters& p_out, double qed_factor)
+{
+   constexpr std::size_t cache_size = 6;
+   thread_local std::vector<Evolution> cache;
+   thread_local std::size_t next = 0;
+
+   for (const auto& e : cache) {
+      if (e.sector == sector && e.f == f && e.qed_factor == qed_factor &&
+          e.p_in == p_in && e.p_out == p_out) {
+         return e;
+      }
+   }
+
+   auto evolution = compute_evolution(sector, f, p_in, p_out, qed_factor);
+   if (cache.size() < cache_size) {
+      cache.push_back(std::move(evolution));
+      return cache.back();
+   }
+   auto& slot = cache[next];
+   next = (next + 1) % cache_size;
+   slot = std::move(evolution);
+   return slot;
+}
+
+} // anonymous namespace
+
+Coefficients run_segment(Sector sector, const Coefficients& c, int f,
+                         const Parameters& p_in, const Parameters& p_out,
+                         double qed_factor)
+{
+   const auto& data = detail::get_sector_data(sector);
+   const auto perm = permissible(data, f);
+   const auto n = static_cast<Eigen::Index>(perm.size());
+
+   Eigen::VectorXcd c_in(n);
+   for (Eigen::Index i = 0; i < n; ++i) {
+      c_in(i) = c(perm[i]);
+   }
+
+   Coefficients result = Coefficients::Zero(n_operators);
+
+   if (c_in.isZero(0.)) {
+      return result;
+   }
+
+   const auto& evolution = get_evolution(sector, f, p_in, p_out, qed_factor);
+   const Eigen::VectorXcd c_out = evolution.u * c_in;
 
    for (Eigen::Index i = 0; i < n; ++i) {
-      result(perm[i]) = c_out(i) / scale_factor(data, perm[i], p_out);
+      result(perm[i]) = c_out(i);
    }
 
    return result;
