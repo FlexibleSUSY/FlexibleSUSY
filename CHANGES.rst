@@ -495,6 +495,12 @@ New features
   now agrees with the GM2Calc embedded in FlexibleSUSY to 1e-8 instead
   of 1e-5.
 
+* The code generation stops with an error message when a self-energy
+  or tadpole of the model contains a colour factor that SARAH couldn't
+  compute (SARAH writes the number 999 in its place).  No shipped model
+  has one.  Before, the number would have entered the self-energy as a
+  factor 999 without a warning.
+
 Fixed bugs
 ----------
 
