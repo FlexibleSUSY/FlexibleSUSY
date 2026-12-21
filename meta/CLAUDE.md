@@ -29,7 +29,9 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `x_NumericQ` instead of `x_?NumericQ`. On the existing meta code it reports hundreds of
   low-confidence findings (`PatternRule`, `ImplicitTimesPseudoCall`), so look at
   Fatal/Error findings with `ConfidenceLevel >= 0.9` on the changed lines.
-  `utils/wl-check.sh [<base>]` does this (and reports syntax errors anywhere in a changed file); run it
+  `utils/wl-check.sh [<base>]` does this (and reports syntax errors anywhere in a changed file, and symbols
+  written as `SARAH`x` that live in `Susyno`LieGroups`, e.g. `SARAH`conj`, `SARAH`i1`: such a name creates a new
+  symbol that shadows SARAH's, so a pattern with it silently matches nothing); run it
   after changing `meta/*.m` or `test/*.m`, before generating code or committing. It takes one kernel
   licence for a few seconds and refuses to start when `WL_CHECK_MAX_KERNELS` (default 2) main kernels
   are running, so don't run it while code generations use the kernels.

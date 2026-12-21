@@ -81,7 +81,10 @@ uncommitted changes), since the existing code has many findings:
 ``utils/wl-check.sh [-a] [-c <confidence>] [<base>] [-- <file>...]``
    Runs CodeInspector on the changed Wolfram Language files and reports
    errors with a confidence of at least 0.9 on the changed lines, and
-   syntax errors anywhere in them.  It starts one kernel
+   syntax errors anywhere in them.  It also reports names written as
+   ``SARAH`x`` for symbols that SARAH defines as ``Susyno`LieGroups`x``
+   (e.g. ``SARAH`conj``): such a name creates a new symbol that shadows
+   SARAH's.  It starts one kernel
    (``WL_CHECK_KERNEL``, default ``wolfram``, else ``math``) for a few
    seconds and doesn't start if ``WL_CHECK_MAX_KERNELS`` (default 2)
    kernels already run, since common licences allow only two.
