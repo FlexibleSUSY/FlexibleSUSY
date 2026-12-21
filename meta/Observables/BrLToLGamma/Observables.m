@@ -9,7 +9,7 @@ DefineObservable[
    GetObservableType ->
       CConversion`ScalarType[CConversion`realScalarCType],
    CalculateObservable ->
-      "calculate_pIn_to_pOut_V(idxIn, idxOut, lfv_model, qedqcd, physical_input, lfv_run_to_msusy)",
+      "calculate_pIn_to_pOut_V(idxIn, idxOut, lfv_model, qedqcd, physical_input, lfv_run_to_msusy, &lfv_matching)",
    GetObservablePrototype -> "dummy()"
 ];
 
@@ -22,7 +22,7 @@ DefineObservable[
    GetObservableType ->
       CConversion`ScalarType[CConversion`realScalarCType],
    CalculateObservable ->
-      "calculate_pIn_to_pOut_V(lfv_model, qedqcd, physical_input, lfv_run_to_msusy)",
+      "calculate_pIn_to_pOut_V(lfv_model, qedqcd, physical_input, lfv_run_to_msusy, &lfv_matching)",
    GetObservablePrototype -> "dummy()"
 ];
 

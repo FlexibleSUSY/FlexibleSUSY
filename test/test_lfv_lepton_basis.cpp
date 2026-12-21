@@ -32,6 +32,7 @@
 
 #include "error.hpp"
 #include "observables/lfv_running/lepton_basis.hpp"
+#include "observables/lfv_running/matching_cache.hpp"
 #include "observables/lfv_running/running.hpp"
 #include "observables/lfv_running/wet_adm.hpp"
 
@@ -257,4 +258,52 @@ BOOST_AUTO_TEST_CASE(test_semileptonic_by_hand)
    check(Quark::b, 4, "VedLL_1233", false); // VLL
    check(Quark::b, 6, "VdeLR_3312", false); // VRL
    check(Quark::b, 8, "TedRR_2133", true);  // TLL
+}
+
+/**
+ * The matching shared between the LFV observables of a point is computed
+ * once for each function (id) and pair of generations, and every time
+ * without a cache.
+ */
+BOOST_AUTO_TEST_CASE(test_matching_cache)
+{
+   static constexpr char id_a{};
+   static constexpr char id_b{};
+   int calls = 0;
+   const auto leptonic = [&calls](double dl) {
+      return [&calls, dl] {
+         ++calls;
+         Leptonic_matching m;
+         m.DL = dl;
+         return m;
+      };
+   };
+
+   Matching_cache cache;
+   BOOST_CHECK_EQUAL(shared(&cache, &id_a, 1, 0, leptonic(1.)).DL, 1.);
+   BOOST_CHECK_EQUAL(shared(&cache, &id_a, 1, 0, leptonic(2.)).DL, 1.);
+   BOOST_CHECK_EQUAL(calls, 1);
+   BOOST_CHECK_EQUAL(shared(&cache, &id_b, 1, 0, leptonic(3.)).DL, 3.);
+   BOOST_CHECK_EQUAL(shared(&cache, &id_a, 2, 0, leptonic(4.)).DL, 4.);
+   BOOST_CHECK_EQUAL(shared(&cache, &id_a, 2, 1, leptonic(5.)).DL, 5.);
+   BOOST_CHECK_EQUAL(calls, 4);
+   BOOST_CHECK_EQUAL(shared(&cache, &id_b, 1, 0, leptonic(6.)).DL, 3.);
+   BOOST_CHECK_EQUAL(calls, 4);
+
+   // the other type has its own entries, also for the same key
+   const auto conversion = [&calls] {
+      ++calls;
+      Conversion_matching m;
+      m.semileptonic.quarks[0][4] = 7.;
+      return m;
+   };
+   BOOST_CHECK_EQUAL(
+      shared(&cache, &id_a, 1, 0, conversion).semileptonic.quarks[0][4], 7.);
+   BOOST_CHECK_EQUAL(calls, 5);
+   BOOST_CHECK_EQUAL(shared(&cache, &id_a, 1, 0, leptonic(8.)).DL, 1.);
+
+   // without a cache
+   BOOST_CHECK_EQUAL(shared(nullptr, &id_a, 1, 0, leptonic(9.)).DL, 9.);
+   BOOST_CHECK_EQUAL(shared(nullptr, &id_a, 1, 0, leptonic(9.)).DL, 9.);
+   BOOST_CHECK_EQUAL(calls, 7);
 }

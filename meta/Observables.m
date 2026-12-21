@@ -360,7 +360,9 @@ RunToAMMScale[obs_List] :=
                      "// LFV observables: the same model (if its running failed, they run\n" <>
                      "// the model themselves)\n" <>
                      "const " <> model <> "& lfv_model = amm_model_is_valid ? amm_model : MODEL;\n" <>
-                     "const bool lfv_run_to_msusy = !amm_model_is_valid;\n";
+                     "const bool lfv_run_to_msusy = !amm_model_is_valid;\n" <>
+                     "// their matching, computed once and shared between them\n" <>
+                     "lfv_running::Matching_cache lfv_matching;\n";
              ];
            code
           ];

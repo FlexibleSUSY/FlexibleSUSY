@@ -33,6 +33,7 @@
 #include "@ModelName@_FFV_form_factors.hpp"
 #include "observables/lfv_running/lepton_basis.hpp"
 #include "observables/lfv_running/low_energy.hpp"
+#include "observables/lfv_running/matching_cache.hpp"
 #include "observables/lfv_running/wet_adm.hpp"
 @lfv_includes@
 
@@ -276,19 +277,15 @@ Eigen::Array<std::complex<double>,10,1> fix_tensors_sign(
 
 /// four-lepton coefficients of BrLTo3L at the scale of the model
 using leptonic_function = lfv_running::Leptonic_matching (*)(
-   int, int, const @ModelName@_mass_eigenstates&);
+   int, int, const @ModelName@_mass_eigenstates&, lfv_running::Matching_cache*);
 
 /// no four-lepton coefficients (BrLTo3L isn't calculated)
 lfv_running::Leptonic_matching no_leptonic(
-   int, int, const @ModelName@_mass_eigenstates&) {
+   int, int, const @ModelName@_mass_eigenstates&, lfv_running::Matching_cache*) {
    return {};
 }
 
-/// coefficients of LToLConversion at the scale of the model
-struct Conversion_matching {
-   lfv_running::Leptonic_matching dipoles;          ///< dipoles only
-   lfv_running::Semileptonic_matching semileptonic; ///< u, c, d, s, b
-};
+using lfv_running::Conversion_matching;
 
 /**
  * Form factors are defined via the following formula (q = pj - pi > 0; see
@@ -326,7 +323,7 @@ struct Conversion_matching {
  */
 template<class Lepton, class Up, class Down, class Photon,
    ffv_function photon, npf_function npf_up, npf_function npf_down>
-Conversion_matching match_conversion(int in, int out,
+Conversion_matching compute_conversion_matching(int in, int out,
    const @ModelName@_mass_eigenstates& model) {
 
    context_base context {model};
@@ -357,6 +354,22 @@ Conversion_matching match_conversion(int in, int out,
 }
 
 /**
+ * compute_conversion_matching, taken from cache (the matching of the LFV
+ * observables of model, shared between them) if it isn't nullptr.
+ */
+template<class Lepton, class Up, class Down, class Photon,
+   ffv_function photon, npf_function npf_up, npf_function npf_down>
+Conversion_matching match_conversion(int in, int out,
+   const @ModelName@_mass_eigenstates& model, lfv_running::Matching_cache* cache) {
+   // a mutable object: constants could be merged (-fmerge-all-constants)
+   static char id = 0;
+   return lfv_running::shared(cache, &id, in, out, [&] {
+      return compute_conversion_matching<Lepton, Up, Down, Photon, photon, npf_up, npf_down>(
+         in, out, model);
+   });
+}
+
+/**
  * @tparam    Lepton   Type of a lepton fields.
  * @tparam    Up       Type of a up-quark fields.
  * @tparam    Down     Type of a down-quark fields.
@@ -375,6 +388,9 @@ Conversion_matching match_conversion(int in, int out,
  * @param[in] qedqcd Reference to low-energy data.
  * @param[in] run_to_msusy Whether to run the model to the scale of the
  *                         calculation first (false: model is already there).
+ * @param[in] cache  Matching of the LFV observables of model, shared with
+ *                   the other observables, or nullptr.  Not used if
+ *                   run_to_msusy, as the model is then another one.
  * @return Set of (l to l conversion) process and Wilson coefficients.
  */
 template<class Lepton, class Up, class Down, class Photon,
@@ -385,10 +401,11 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
    const @ModelName@_mass_eigenstates& model_,
    const LToLConversion_settings& parameters,
    const softsusy::QedQcd& qedqcd,
-   bool run_to_msusy) {
+   bool run_to_msusy, lfv_running::Matching_cache* cache) {
 
    @ModelName@_mass_eigenstates model(model_);
    if (run_to_msusy) {
+      cache = nullptr;
       try {
          run_to_MSUSY(model);
          model.get_physical().clear();
@@ -401,14 +418,14 @@ Eigen::Array<std::complex<double>, 13, 1> forge_conversion(int in, int out,
    context_base context {model};
 
    const auto matching =
-      match_conversion<Lepton, Up, Down, Photon, photon, npf_up, npf_down>(in, out, model);
+      match_conversion<Lepton, Up, Down, Photon, photon, npf_up, npf_down>(in, out, model, cache);
    const auto& dipoles = matching.dipoles;
    const auto& semileptonic = matching.semileptonic;
 
    // the four-lepton coefficients of BrLTo3L (l_in -> l_out with a lepton
    // pair) mix into the semileptonic ones through closed lepton loops; the
    // dipoles are those of this observable
-   auto leptonic_matching = leptonic(in, out, model);
+   auto leptonic_matching = leptonic(in, out, model, cache);
    leptonic_matching.DL = dipoles.DL;
    leptonic_matching.DR = dipoles.DR;
    leptonic_matching.mass = dipoles.mass;

@@ -90,7 +90,8 @@ leptonicCoefficients[slha_, lep_, loopN_Integer] :=
 Module[{obs = LeptonicCoefficientsObservable[slha, lep, loopN], scalars, vectors, boxes, prototype},
    {scalars, vectors, boxes} = Last@generate@obs;
    prototype = "lfv_running::Leptonic_matching " <> LeptonicCoefficientsFunction[lep, loopN] <>
-      "(int nI, int nO, const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model)";
+      "(int nI, int nO, const " <> FlexibleSUSY`FSModelName <>
+      "_mass_eigenstates& model, lfv_running::Matching_cache* cache)";
    {
       prototype <> ";",
       prototype <> " {\n" <>
@@ -101,7 +102,7 @@ Module[{obs = LeptonicCoefficientsObservable[slha, lep, loopN], scalars, vectors
             "_form_factors"&@CConversion`ToValidCSymbolString@lep,
          "zero"] <> ",\n" <>
       "      " <> scalars <> ", " <> vectors <> ", " <> boxes <> ", " <>
-         If[obs[[4]] === 0, "true", "false"] <> ">(nI, nO, model);\n}"
+         If[obs[[4]] === 0, "true", "false"] <> ">(nI, nO, model, cache);\n}"
    }
 ];
 
@@ -134,7 +135,7 @@ Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors,
             "@semileptonic@"  -> semileptonic
          }
       ]&,
-      StringReplace[prototype, " = true" -> ""] <> " {
+      StringReplace[prototype, {" = true" -> "", " = nullptr" -> ""}] <> " {
       return forge<
          fields::@L@, fields::@Ph@,
          @photon_penguin@,
@@ -143,7 +144,7 @@ Module[{npfVertices = {}, npfCode = "", prototype, definition, scalars, vectors,
          @class_boxes@,
          @tree_level@,
          @semileptonic@
-      >(nI, nO, nA, model, qedqcd, run_to_msusy);\n}"
+      >(nI, nO, nA, model, qedqcd, run_to_msusy, cache);\n}"
    ];
 
    {npfVertices, npfCode, prototype <> ";", definition}

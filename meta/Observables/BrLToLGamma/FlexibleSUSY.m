@@ -92,7 +92,7 @@ createBrLToLGamma[slha_, inFermion_ -> {outFermion_, spectator_}] :=
             "const auto sector = lfv_running::get_sector(generationIndex1, generationIndex2);\n" <>
             "lfv_running::Leptonic_matching leptonic" <>
                If[leptonic =!= "",
-                  " = " <> leptonic <> "(generationIndex1, generationIndex2, model)",
+                  " = " <> leptonic <> "(generationIndex1, generationIndex2, model, cache)",
                   ""] <> ";\n" <>
             "// the dipoles of this observable, normalized as the form factors by the mass\n" <>
             "// of the decaying lepton in the model (form factor = -2 dipole)\n" <>
@@ -103,7 +103,7 @@ createBrLToLGamma[slha_, inFermion_ -> {outFermion_, spectator_}] :=
             "   lfv_running::leptonic_to_jms(sector, leptonic)" <>
                If[semileptonic =!= "",
                   "\n   + lfv_running::semileptonic_to_jms(sector,\n" <>
-                  "        " <> semileptonic <> "(generationIndex1, generationIndex2, model))",
+                  "        " <> semileptonic <> "(generationIndex1, generationIndex2, model, cache))",
                   ""] <> ";\n" <>
             "const auto coeffs_low = lfv_running::run_to_lepton_mass(\n" <>
             "   sector, coeffs_matching, model.get_scale(), leptonInMassOS, qedqcd);\n" <>
@@ -124,7 +124,8 @@ createBrLToLGamma[slha_, inFermion_ -> {outFermion_, spectator_}] :=
                "int generationIndex2, \n",
                ""
             ] <>
-            "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Physical_input& physical_input, bool run_to_msusy = true);";
+            "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model, const softsusy::QedQcd& qedqcd, const Physical_input& physical_input, bool run_to_msusy = true,\n" <>
+            "lfv_running::Matching_cache* cache = nullptr);";
 
       definition =
             (* calculate observable using form factors *)
@@ -132,13 +133,16 @@ createBrLToLGamma[slha_, inFermion_ -> {outFermion_, spectator_}] :=
                IndentText[
                   If[TreeMasses`GetDimension[inFermion] =!= 1, "int generationIndex1, ", ""] <>
                   If[TreeMasses`GetDimension[outFermion] =!= 1, "int generationIndex2, ", ""] <> "\n" <>
-                  "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Physical_input& physical_input, bool run_to_msusy) {\n\n"
+                  "const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model_, const softsusy::QedQcd& qedqcd, const Physical_input& physical_input, bool run_to_msusy,\n" <>
+                  "lfv_running::Matching_cache* cache) {\n\n"
                ] <>
                (* write routine for mu to e gamma *)
                IndentText[
                   FlexibleSUSY`FSModelName<>"_mass_eigenstates model(model_);\n"<>
                   "if (run_to_msusy) {\n"<>
                   IndentText[
+                  "// the model is then another one than that of cache\n" <>
+                  "cache = nullptr;\n" <>
                   "try {\n"<>
                   IndentText[
                      "run_to_MSUSY(model);\n"<>

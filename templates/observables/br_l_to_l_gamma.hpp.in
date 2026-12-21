@@ -33,6 +33,9 @@ class QedQcd;
 namespace flexiblesusy {
 class Physical_input;
 class @ModelName@_mass_eigenstates;
+namespace lfv_running {
+class Matching_cache;
+} // namespace lfv_running
 
 namespace @namespace@ {
 template <typename FIn, typename FOut, typename T1, typename T2>

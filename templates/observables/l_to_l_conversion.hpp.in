@@ -35,6 +35,9 @@ namespace flexiblesusy {
 
 class @ModelName@_mass_eigenstates;
 class LToLConversion_settings;
+namespace lfv_running {
+class Matching_cache;
+} // namespace lfv_running
 namespace @namespace@ {
 
 enum class Nucleus { Au, Al, Ti };

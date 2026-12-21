@@ -116,7 +116,8 @@ Module[{obs = SemileptonicCoefficientsObservable[slha, lep, loopN]},
 semileptonicCoefficients[slha_, lep_, loopN_Integer] :=
 Module[{obs = SemileptonicCoefficientsObservable[slha, lep, loopN], prototype},
    prototype = "lfv_running::Semileptonic_matching " <> SemileptonicCoefficientsFunction[lep, loopN] <>
-      "(int in, int out, const " <> FlexibleSUSY`FSModelName <> "_mass_eigenstates& model)";
+      "(int in, int out, const " <> FlexibleSUSY`FSModelName <>
+      "_mass_eigenstates& model, lfv_running::Matching_cache* cache)";
    {
       prototype <> ";",
       conversionReplace[obs, prototype <> " {
@@ -125,7 +126,7 @@ Module[{obs = SemileptonicCoefficientsObservable[slha, lep, loopN], prototype},
       @photon_penguin@,
       npointfunctions::@classU@,
       npointfunctions::@classD@
-   >(in, out, model).semileptonic;\n}"]
+   >(in, out, model, cache).semileptonic;\n}"]
    }
 ];
 
@@ -159,14 +160,14 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype, leptonic},
 
    {calculateDefinition, npfDefinition} = conversionReplace[obs, #]&/@
       {
-         StringReplace[prototype, " = true" -> ""] <> " {
+         StringReplace[prototype, {" = true" -> "", " = nullptr" -> ""}] <> " {
          return forge_conversion<
             fields::@L@, fields::@U@, fields::@D@, fields::@Ph@,
             @photon_penguin@,
             npointfunctions::@classU@,
             npointfunctions::@classD@,
             " <> leptonic <> "
-         >(in, out, n, model, parameters, qedqcd, run_to_msusy);\n}",
+         >(in, out, n, model, parameters, qedqcd, run_to_msusy, cache);\n}",
          npfDefinition
       };
 
