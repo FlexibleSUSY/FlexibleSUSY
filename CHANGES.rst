@@ -56,8 +56,11 @@ New features
   together with those of ``LToLConversion`` and mix into them (+0.4% in the conversion rate at
   the MSSM point), and ``BrLTo3L`` and ``BrLToLGamma`` run their
   coefficients together with those of ``LToLConversion`` in turn
-  (-0.07% in ``BrLTo3L`` there).  The coefficients written to ``FWCOEF``
-  are still those at the scale of the model.
+  (-0.07% in ``BrLTo3L`` there, but -4% to -7% where Z penguins
+  dominate, as in the type-I seesaw of ``GrimusNeufeldLFV``, because the
+  Z couples only weakly to the vector current of the leptons).  The
+  coefficients written to ``FWCOEF`` are still those at the scale of the
+  model.
 
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time

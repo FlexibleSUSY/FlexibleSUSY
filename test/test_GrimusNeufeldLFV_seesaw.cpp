@@ -161,26 +161,32 @@ void check(const Observables& fs, const Observables& ref)
 
 } // anonymous namespace
 
-// The BRs of l -> 3l are those of FlexibleSUSY with the coefficients run
-// from the matching scale to the mass of the decaying lepton (#984); the
-// analytic one-loop results, without the running, are given in the
-// comments (the running lowers the BRs by 8-14%).
+// The BRs of l -> 3l and the CRs are those of FlexibleSUSY with the
+// coefficients run from the matching scale to the mass of the decaying
+// lepton or to 1 GeV (#984); the analytic one-loop results, without the
+// running, are given in the comments.  The running lowers the BRs of
+// l -> 3l by 8-14%, and by another 4-7% through the mixing of the
+// semileptonic coefficients (Z penguins and W boxes with quarks) into the
+// four-lepton ones, which the small vector coupling of the Z to leptons
+// makes large; it raises the CRs by 6-9% (-2% from the mixing of the
+// four-lepton coefficients).  flavio 2.6.1 agrees on the running of the
+// conversion to 1.6e-4.
 BOOST_AUTO_TEST_CASE(test_seesaw_M200)
 {
    // l -> 3l at one loop: 1.0184e-11, 7.6463e-13, 5.0500e-13, 5.9048e-13,
-   // 2.5856e-13
-   const Observables ref = {2.5144e-10, 1.1176e-11, 1.9869e-11, 8.7738e-12,
-                            7.0043e-13, 4.5908e-13, 5.3700e-13, 2.3771e-13,
-                            7.9571e-10, 1.2865e-09, 1.4050e-09};
+   // 2.5856e-13; CR at one loop: 7.9571e-10, 1.2865e-09, 1.4050e-09
+   const Observables ref = {2.5144e-10, 1.1176e-11, 1.9869e-11, 8.1681e-12,
+                            6.5179e-13, 4.3272e-13, 5.1671e-13, 2.2530e-13,
+                            8.3209e-10, 1.3552e-09, 1.4785e-09};
    check(calculate("test/data/GrimusNeufeldLFV/seesaw_M200.in.spc"), ref);
 }
 
 BOOST_AUTO_TEST_CASE(test_seesaw_M1000_complex)
 {
    // l -> 3l at one loop: 8.8569e-12, 5.3729e-13, 7.5651e-13, 4.4415e-13,
-   // 4.3942e-13
-   const Observables ref = {8.1285e-11, 6.6569e-12, 5.4357e-12, 7.7038e-12,
-                            4.9383e-13, 6.9326e-13, 4.0907e-13, 4.0663e-13,
-                            3.3037e-10, 5.2086e-10, 5.6974e-10};
+   // 4.3942e-13; CR at one loop: 3.3037e-10, 5.2086e-10, 5.6974e-10
+   const Observables ref = {8.1285e-11, 6.6569e-12, 5.4357e-12, 7.2687e-12,
+                            4.6639e-13, 6.5836e-13, 3.9473e-13, 3.9037e-13,
+                            3.5037e-10, 5.5784e-10, 6.0944e-10};
    check(calculate("test/data/GrimusNeufeldLFV/seesaw_M1000.in.spc"), ref);
 }

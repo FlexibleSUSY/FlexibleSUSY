@@ -30,6 +30,13 @@
  * titanium had no overlap integrals (an exception was thrown).  The
  * remaining differences of a few percent come from the different masses
  * and couplings of the two codes (BR(mu -> e gamma) differs by 10%).
+ *
+ * Since #984 FlexibleSUSY runs the Wilson coefficients from the matching
+ * scale to 1 GeV in the weak effective theory, which FlavorKit doesn't.
+ * The references are therefore the FlavorKit rates times the effect of
+ * this running on FlexibleSUSY's rate at each point (0.80-0.85: the
+ * leading QED logarithm of the dipole), calculated with FlexibleSUSY's
+ * coefficients; flavio 2.6.1 agrees on the running to 2e-4.
  */
 
 #define BOOST_TEST_DYN_LINK
@@ -124,10 +131,10 @@ BOOST_AUTO_TEST_CASE(test_mu_e_conversion)
    const std::array<const char*, 3> names{"Al", "Ti", "Au"};
 
    // mu and CR(mu -> e) in Al, Ti, Au from the SPheno/FlavorKit Wilson
-   // coefficients
+   // coefficients, times the effect of the running to 1 GeV
    const std::array<std::pair<double, std::array<double, 3>>, 2> points{{
-      {500., {1.92e-13, 2.95e-13, 2.34e-13}},
-      {800., {1.11e-13, 1.78e-13, 1.52e-13}},
+      {500., {1.92e-13 * 0.8148, 2.95e-13 * 0.8025, 2.34e-13 * 0.7959}},
+      {800., {1.11e-13 * 0.8472, 1.78e-13 * 0.8405, 1.52e-13 * 0.8386}},
    }};
 
    for (const auto& [mu, cr_ref] : points) {
