@@ -377,8 +377,22 @@ placeholder 999 for a colour factor it couldn't compute.  FlexibleSUSY \
 can't resolve it; please report the model at \
 https://github.com/FlexibleSUSY/FlexibleSUSY/issues.";
 
+(* true if field is a field for which test gives True, or such a field
+   with indices *)
+IsFieldWithOrWithoutIndices[field_, test_] :=
+    TrueQ[test[field]] || MatchQ[field, f_[_] /; TrueQ[test[f]]];
+
+(* the fermion self-energies of the fields that pass fieldTest (both
+   external fields), with the given head, to which removeLight is applied *)
+HeavySelfEnergies[selfEnergies_List, fieldTest_, head_, removeLight_] :=
+    removeLight /@ Cases[selfEnergies,
+                         SelfEnergies`FSSelfEnergy[{p1_, p2_}[lor_], expr__] /;
+                            IsFieldWithOrWithoutIndices[p1, fieldTest] &&
+                            IsFieldWithOrWithoutIndices[p2, fieldTest] :>
+                            head[{p1, p2}[lor], expr]];
+
 ConvertSarahSelfEnergies[selfEnergies_List] :=
-    Module[{result, heavySE,
+    Module[{result, noGluon, isBottomOrLepton, isTop,
             tQuark = TreeMasses`GetSMTopQuarkMultiplet[],
             bQuark = TreeMasses`GetSMBottomQuarkMultiplet[]
            },
@@ -389,48 +403,26 @@ ConvertSarahSelfEnergies[selfEnergies_List] :=
            result = AppendFieldIndices[result, SARAH`gO1, SARAH`gO2];
            result = SplitFermionSelfEnergies[result];
            result = Remove1DimensionalFieldIndices[result];
-           (* Create Bottom and lepton self-energy with only SUSY
-              particles and W and Z bosons in the loop *)
-           heavySE = Cases[result, SelfEnergies`FSSelfEnergy[
-                  {
-                     p1:bQuark|bQuark[_]|(particle_[_] /; TreeMasses`IsSMChargedLepton[particle])|(particle_ /; TreeMasses`IsSMChargedLepton[particle]),
-                     p2:bQuark|bQuark[_]|(particle_[_] /; TreeMasses`IsSMChargedLepton[particle])|(particle_ /; TreeMasses`IsSMChargedLepton[particle])
-                  }[lor_],
-                  expr__
-               ] :> SelfEnergies`FSHeavyRotatedSelfEnergy[{p1, p2}[lor], expr]];
-           result = Join[result,
-                         ReplaceUnrotatedFields /@ (RemoveSMParticles[#,False,{SARAH`VectorZ,SARAH`VectorW,SARAH`HiggsBoson}]& /@ heavySE)];
-           (* Create rotated Top self-energy with only SUSY
-              particles and W, Z and photon bosons in the loop *)
-           heavySE = Cases[result, SelfEnergies`FSSelfEnergy[
-                  {
-                     p1:tQuark|tQuark[_],
-                     p2:tQuark|tQuark[_]
-                  }[lor_],
-                  expr__
-               ] :> SelfEnergies`FSHeavyRotatedSelfEnergy[{p1, p2}[lor], expr]];
-           result = Join[result,
-                         ReplaceUnrotatedFields /@ (RemoveParticle[#,
-                                                                   If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
-                                                                      {SARAH`VectorG,SARAH`Gluino},
-                                                                      SARAH`VectorG
-                                                                     ]
-                                                                  ]& /@ heavySE)];
-           (* Create unrotated Top self-energy with only SUSY
-              particles and W, Z and photon bosons in the loop *)
-           heavySE = Cases[result, SelfEnergies`FSSelfEnergy[
-                  {
-                     p1:tQuark|tQuark[_],
-                     p2:tQuark|tQuark[_]
-                  }[lor_],
-                  expr__
-               ] :> SelfEnergies`FSHeavySelfEnergy[{p1, p2}[lor], expr]];
-           result = Join[result, RemoveParticle[#,
-                                                If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
-                                                   {SARAH`VectorG,SARAH`Gluino},
-                                                   SARAH`VectorG
-                                                  ]
-                                               ]& /@ heavySE];
+           (* the heavy self-energies of the SM fermions, from which the
+              low-scale thresholds of their masses are calculated:
+              bottom and charged leptons with the BSM particles, W, Z, Higgs
+              and Goldstone bosons in the loop; top without the gluon (and
+              without the gluino if the MSSM 2-loop corrections are used),
+              in the rotated and the unrotated basis *)
+           noGluon = If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
+                        {SARAH`VectorG, SARAH`Gluino},
+                        SARAH`VectorG];
+           isBottomOrLepton = (# === bQuark || TreeMasses`IsSMChargedLepton[#])&;
+           isTop = (# === tQuark)&;
+           result = Join[
+               result,
+               HeavySelfEnergies[result, isBottomOrLepton, SelfEnergies`FSHeavyRotatedSelfEnergy,
+                                 ReplaceUnrotatedFields[RemoveSMParticles[#, False, {SARAH`VectorZ, SARAH`VectorW, SARAH`HiggsBoson}]]&],
+               HeavySelfEnergies[result, isTop, SelfEnergies`FSHeavyRotatedSelfEnergy,
+                                 ReplaceUnrotatedFields[RemoveParticle[#, noGluon]]&],
+               HeavySelfEnergies[result, isTop, SelfEnergies`FSHeavySelfEnergy,
+                                 RemoveParticle[#, noGluon]&]
+           ];
            result /. SARAH`Mass -> FlexibleSUSY`M
           ];
 
