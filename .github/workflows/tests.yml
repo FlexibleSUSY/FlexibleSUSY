@@ -154,6 +154,11 @@ jobs:
           mkdir -p "$DEPS_DIR/src"
           cd "$DEPS_DIR/src"
           curl -sSfLO "https://collier.hepforge.org/downloads/collier-${COLLIER_VERSION}.tar.gz"
+          # hepforge.org may answer with a page that checks for a web browser
+          gzip -t "collier-${COLLIER_VERSION}.tar.gz" || {
+            echo "::error::hepforge.org sent no COLLIER tarball (browser check?); the job needs the cached build"
+            exit 1
+          }
           curl -sSfLO "https://www.feynarts.de/looptools/LoopTools-${LOOPTOOLS_VERSION}.tar.gz"
           tar -xzf "collier-${COLLIER_VERSION}.tar.gz"
           cmake -S "collier-COLLIER-${COLLIER_VERSION}" -B collier-build -Dstatic=ON \

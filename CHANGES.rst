@@ -19,6 +19,24 @@ New features
   wrong sign of :math:`\mu`) silently gave a wrong electroweak scale or
   wrong Higgs mass corrections.
 
+* ``BrLTo3L`` runs the dipole and four-lepton Wilson coefficients from
+  the scale of the model down to the mass of the decaying lepton in the
+  weak effective theory, with the one-loop QED and QCD anomalous
+  dimensions (as in ``wilson`` and ``flavio``), the b and c quarks
+  integrated out at their masses.  Before, the BR was calculated with
+  the coefficients at the scale of the model.  The running lowers the
+  BRs by about 10-25% where the dipole contributes much (the leading QED
+  logarithm of the dipole and alpha at the lepton mass), e.g. BR(mu ->
+  3e) by 20% at the MSSM point of ``test_MSSM_lfv_reference``, and
+  changes them by a few percent where the four-lepton vector operators
+  dominate.  In
+  models with ``BrLTo3L``, ``BrLToLGamma`` runs its dipoles in the same
+  way, together with the four-lepton coefficients that mix into them,
+  instead of the leading-logarithmic QED factor (+0.4% at that point).
+  The coefficients written to ``FWCOEF`` are still those at the scale
+  of the model.  ``LToLConversion`` isn't run yet.  See
+  ``doc/model_file.rst``.
+
 * The loop libraries Collier and LoopTools can change the UV divergence
   :math:`\Delta_{\text{UV}}` at run time
   (``Loop_library::get().set_delta_uv(delta)``, which returns ``false`` for
@@ -477,6 +495,12 @@ New features
   now agrees with the GM2Calc embedded in FlexibleSUSY to 1e-8 instead
   of 1e-5.
 
+* The code generation stops with an error message when a self-energy
+  or tadpole of the model contains a colour factor that SARAH couldn't
+  compute (SARAH writes the number 999 in its place).  No shipped model
+  has one.  Before, the number would have entered the self-energy as a
+  factor 999 without a warning.
+
 Fixed bugs
 ----------
 
@@ -491,6 +515,84 @@ Fixed bugs
   invisible width (Higgs decays into two lightest neutral BSM
   particles) to ``FS<Model>CallHiggsTools`` and ``FS<Model>CallLilith``,
   which counted it as undetected instead.
+
+* [commit XXXXXXXXX]: ``install-sarah`` failed with an unclear error
+  when hepforge.org sent a page that checks for a web browser instead
+  of the SARAH tarball.  It now says so, and the new option
+  ``--tarball=<file>`` installs a tarball downloaded in a browser.  It
+  also uses ``curl`` when ``wget`` is missing, and reuses an intact
+  tarball left from an earlier run.
+
+* [commit XXXXXXXXX]: The 1-loop self-energies of complex scalars
+  missed diagrams, or counted some of them with half their weight,
+  when a complex neutral scalar runs in the loop.  This concerns the
+  R-Higgs bosons of the models based on SARAH's MRSSM (MRSSM, MRSSM2,
+  MRSSM2CKM, MRSSMEFTHiggs): the pole masses of the right-handed
+  third-generation squarks and sleptons lacked the loop with the
+  R-Higgs, and those of the R-Higgs bosons had half the sfermion
+  loops.  At the MRSSM2 benchmark point (``LesHouches.in.MRSSM2``) the
+  right-handed stop moves by +0.65 GeV and an R-Higgs by -1.06 GeV;
+  the shifts grow with mu_u^2 and mu_d^2.
+
+* [commit XXXXXXXXX]: GrimusNeufeld: the Higgs VEV v was fixed to
+  246.22 GeV at the low scale instead of being determined from M_Z and
+  the gauge couplings, as in the other models.  The calculated W and Z
+  pole masses therefore differed from their inputs by up to 1.5%
+  (e.g. M_Z = 90.0 GeV instead of 91.19 GeV with 1-loop threshold
+  corrections), and everything that depends on v was shifted too: the
+  Yukawa couplings, the Higgs masses (by up to 2%) and the lepton
+  flavour violating rates (by up to 4%).  With 1-loop threshold
+  corrections (``FlexibleSUSY[7] = 1``) the Z pole mass now agrees with
+  its input to better than 0.1%.
+
+* [commit XXXXXXXXX]: On Debian, Ubuntu and their derivatives without
+  the ``lsb-release`` package (minimal installations, containers, WSL),
+  ``configure`` didn't look for libraries in ``/usr/lib/<arch>-linux-gnu``,
+  so it didn't find e.g. the Boost.Test library and the tests couldn't be
+  built unless ``--with-boost-libdir=`` was given.  It also stopped when
+  ``dpkg-dev`` wasn't installed.  Now it recognizes these systems from
+  ``/etc/os-release`` and takes the library directory from
+  ``dpkg-architecture`` or, without ``dpkg-dev``, from the compiler.
+
+* [commit XXXXXXXXX]: ``configure`` and ``--build-info`` showed
+  Eigen 5 as version 3.5.0 (Eigen 5 changed its version numbering).
+
+* [commit XXXXXXXXX]: ``install-sarah`` took a Mathematica kernel that
+  got no licence (all licensed kernels in use, e.g. by another session
+  or a code generation, or a kernel not activated yet) or that crashed
+  for "SARAH is not installed", and installed SARAH again, adding a
+  second entry to ``init.m``.  Now it stops with an error that says
+  why it couldn't check.
+
+* [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays of a scalar
+  into two vector bosons (e.g. ``H+ -> W+ gamma`` in two-Higgs-doublet
+  models), the coefficient of the metric tensor ``g^{mu nu}`` was wrong
+  and depended on the UV regulator, because the tadpole diagrams were
+  missing (the decays use the tree-level vacuum, where the 1-loop
+  tadpoles don't vanish).  Widths into a photon or a gluon don't use this
+  coefficient and are unchanged, but the Ward-identity check in
+  ``DCINFO`` does: in THDMII it reported ``Hm(2) -> VP VWm`` as violated
+  by a factor of about 6 even with tree-level masses; now it holds to
+  1e-14 there, and the warning remains only for the higher-order effect
+  of loop-level pole masses (11% at the default point).  Widths of
+  loop-induced decays into two massive vectors can change.  In models
+  with two U(1) factors (e.g. the B-L SM) the same coefficient of
+  ``h -> gamma Z`` was NaN (a vertex that vanishes by gauge invariance,
+  but not numerically, times a singular propagator); the width wasn't
+  affected.
+
+* [commit XXXXXXXXX]: In models with the semi-analytic solver (e.g.
+  CMSSMSemiAnalytic, CE6SSM, SMSemiAnalytic,
+  THDMIIEWSBAtMZSemiAnalytic), the W pole mass in the output (``MASS``
+  entry 24, and the W mass in the Mathematica interface) was the input
+  value of ``SMINPUTS`` instead of the value predicted by the model,
+  which the two-scale solver gives and which is used in the calculation
+  of the weak mixing angle (e.g. 80.385 GeV instead of 80.354 GeV in
+  SMSemiAnalytic; 7-150 MeV at the test points of the shipped models).
+  The rest of the spectrum is not affected.  In models where the W mass
+  is an input (``FSWeakMixingAngleInput = FSMassW``), the output is now
+  the W pole mass recalculated from the model parameters, as with the
+  two-scale solver, instead of the input value.
 
 * [commit XXXXXXXXX]: For SARAH models that exist both in
   FlexibleSUSY's ``sarah/`` directory and in SARAH's ``Models/``
@@ -534,6 +636,16 @@ Fixed bugs
   instead of ``1113``, the pair e e of mu -> 3e as ``1313`` instead of
   ``1111``, and keys with tau leptons were malformed.  The values were
   right; the block ``FlexibleSUSYLowEnergy`` wasn't affected.
+
+* [commit XXXXXXXXX]: In models with coloured particles that couple to
+  leptons, such as leptoquark models (S3, ScalarLeptoquarks), the loops
+  of these particles in the vertex and box corrections to muon decay,
+  which enter the W mass and the electroweak couplings determined from
+  G_F, were a factor 3 (the number of colours) too small.  The W mass
+  of S3 with a top-muon leptoquark coupling of 1 changes by -0.045 GeV
+  for a leptoquark mass of 300 GeV, and by less for heavier
+  leptoquarks (the effect falls like m_t^2/M^2).  Models without such
+  couplings (e.g. SM, THDM, MSSM, NMSSM) are not affected.
 
 * [commit XXXXXXXXX]: The contribution of the one-loop diagram with the
   photon emitted from a charged vector boson (e.g. the W) to the dipole

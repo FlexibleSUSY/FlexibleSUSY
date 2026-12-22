@@ -52,6 +52,8 @@ TEST_SRC := \
 		$(DIR)/test_newton_fd.cpp \
 		$(DIR)/test_amm_loop_functions.cpp \
 		$(DIR)/test_ffv_loop_functions.cpp \
+		$(DIR)/test_lfv_lepton_basis.cpp \
+		$(DIR)/test_lfv_wet_running.cpp \
 		$(DIR)/test_command_line_options.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
 		$(DIR)/test_decay_channel.cpp \
@@ -536,6 +538,13 @@ TEST_SRC += \
 		$(DIR)/test_S3LFV_lfv.cpp
 endif
 
+# leptoquark vertex and wave-function terms of Delta r vs an analytic
+# result (colour factor of the quark loops)
+ifeq ($(WITH_S3),yes)
+TEST_SRC += \
+		$(DIR)/test_S3_delta_vb.cpp
+endif
+
 # tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
 ifeq ($(WITH_InertLFV),yes)
 TEST_SRC += \
@@ -717,6 +726,16 @@ TEST_SRC += \
 		$(DIR)/test_MSSM_FlexibleDecay.cpp \
 		$(DIR)/test_MSSM_FlexibleDecay_ward.cpp
 endif
+endif
+
+ifeq ($(WITH_BLSMVectorDecays) $(FLEXIBLEDECAY_BLSMVectorDecays) $(ENABLE_COLLIER) $(ENABLE_LOOPTOOLS), yes yes yes yes)
+TEST_SRC += \
+		$(DIR)/test_BLSMVectorDecays_FlexibleDecay.cpp
+endif
+
+ifeq ($(WITH_LRLRVectorDecays) $(FLEXIBLEDECAY_LRLRVectorDecays) $(ENABLE_COLLIER) $(ENABLE_LOOPTOOLS), yes yes yes yes)
+TEST_SRC += \
+		$(DIR)/test_LRLRVectorDecays_FlexibleDecay.cpp
 endif
 
 ifeq ($(WITH_CMSSM),yes)
@@ -1492,6 +1511,8 @@ $(DIR)/test_MSSM_gluon_self_energy.x: $(LIBMSSM)
 $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
+$(DIR)/test_BLSMVectorDecays_FlexibleDecay.x: $(LIBBLSMVectorDecays)
+$(DIR)/test_LRLRVectorDecays_FlexibleDecay.x: $(LIBLRLRVectorDecays)
 
 $(DIR)/test_MSSMCPV_FlexibleDecay.x: $(LIBMSSMCPV)
 
@@ -1523,6 +1544,7 @@ $(DIR)/test_UMSSM_slha_gauge_blocks.x: $(LIBUMSSM)
 
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
+$(DIR)/test_S3_delta_vb.x: $(LIBS3)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
 $(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
 

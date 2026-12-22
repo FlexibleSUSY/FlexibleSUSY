@@ -39,6 +39,17 @@ Skills
 Skills are instructions for a particular task, which Claude Code loads
 when a request matches them (or when invoked as ``/<name>``):
 
+``install``
+   Install FlexibleSUSY and the packages it needs for the models and
+   features you choose (Mathematica kernel and SARAH, loop libraries,
+   FeynArts/FormCalc, TSIL, Himalaya, GM2Calc, HiggsTools, Lilith),
+   then configure, build and run a first model.  It starts with
+   ``.claude/skills/install/check_env.sh``, which reports what is
+   installed, and installs the newest releases of the dependencies,
+   which ``.claude/skills/install/latest_versions.sh`` looks up.  Both
+   scripts only read and can also be run by hand.  It asks before any command
+   that changes the system (package managers, ``sudo``).
+
 ``create-model``
    Create a new model from a physics description, see
    `Creating a model with Claude Code <create_model_with_claude.rst>`_.
@@ -46,6 +57,14 @@ when a request matches them (or when invoked as ``/<name>``):
 ``cross-check``
    Compare FlexibleSUSY's results with SARAH, SARAH's SPheno,
    CalcHEP/micrOMEGAs, NMSSMCALC or flavio, and explain the differences.
+
+``test-change``
+   Test a change of FlexibleSUSY (meta code, templates, ``src/``,
+   ``configure`` or build scripts) against the code before it: choose
+   the models that cover what the change touches, generate and build
+   both versions, compare the generated code
+   (``utils/compare_generated.py``) and the SLHA outputs, time them,
+   and list what was and wasn't tested.
 
 Checks
 ------
@@ -70,7 +89,10 @@ uncommitted changes), since the existing code has many findings:
 ``utils/wl-check.sh [-a] [-c <confidence>] [<base>] [-- <file>...]``
    Runs CodeInspector on the changed Wolfram Language files and reports
    errors with a confidence of at least 0.9 on the changed lines, and
-   syntax errors anywhere in them.  It starts one kernel
+   syntax errors anywhere in them.  It also reports names written as
+   ``SARAH`x`` for symbols that SARAH defines as ``Susyno`LieGroups`x``
+   (e.g. ``SARAH`conj``): such a name creates a new symbol that shadows
+   SARAH's.  It starts one kernel
    (``WL_CHECK_KERNEL``, default ``wolfram``, else ``math``) for a few
    seconds and doesn't start if ``WL_CHECK_MAX_KERNELS`` (default 2)
    kernels already run, since common licences allow only two.
@@ -93,6 +115,10 @@ Permissions
 ``.claude/settings.json`` also lets Claude Code run a few harmless
 commands without asking: read-only ``git`` commands (``status``,
 ``diff``, ``log``, ``show``), the three check scripts, building a test
-(``make test/...``) and ``./createmodel --name=...``.  Everything else
-still needs your confirmation.  Personal permissions belong in
+(``make test/...``), ``./createmodel --name=...``, and the two
+read-only scripts of the ``install`` skill: ``check_env.sh`` (only
+without options, with ``--no-math`` or with ``--math-cmd=math`` or
+``--math-cmd=wolfram``, as ``--math-cmd=`` runs the program it is given)
+and ``latest_versions.sh``.  Everything else still needs your
+confirmation.  Personal permissions belong in
 ``.claude/settings.local.json`` (not tracked) or ``~/.claude/settings.json``.
