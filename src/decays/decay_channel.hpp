@@ -113,6 +113,12 @@ constexpr bool is_off_shell_decay_allowed()
  *
  * If both final state fields are the same, (i, j) and (j, i) are the same
  * final state, so only the generations j >= i are calculated.
+ * A vector does not decay into two identical scalars (same field and
+ * generation, e.g. Z' -> h h): their state with J = 1 has orbital angular
+ * momentum L = 1, which is antisymmetric under the exchange of the two
+ * particles, while Bose symmetry requires a symmetric state.  The 1-loop
+ * amplitude vanishes only in the sum of the diagrams, so this channel is
+ * skipped rather than calculated as rounding noise.
  *
  * @param decays_calculator decays class of the model
  * @param context context of the model
@@ -131,6 +137,10 @@ void add_decay_channel(
    using cxx_diagrams::generation_indices;
 
    constexpr bool identical_final_states = std::is_same_v<FieldOut1, FieldOut2>;
+   constexpr bool vector_to_identical_scalars =
+      identical_final_states &&
+      cxx_diagrams::fields::is_vector<FieldIn>::value &&
+      cxx_diagrams::fields::is_scalar<FieldOut1>::value;
    constexpr bool check_threshold =
       !is_off_shell_decay_allowed<FieldIn, FieldOut1, FieldOut2>();
 
@@ -149,6 +159,11 @@ void add_decay_channel(
       for (int g2 = g2_start; g2 < FieldOut2::numberOfGenerations; ++g2) {
          if (detail::is_decaying_particle<FieldIn, FieldOut2>(index_in, g2)) {
             continue;
+         }
+         if constexpr (vector_to_identical_scalars) {
+            if (g2 == g1) {
+               continue;
+            }
          }
          const auto index_out2 = generation_indices<FieldOut2>(g2);
 

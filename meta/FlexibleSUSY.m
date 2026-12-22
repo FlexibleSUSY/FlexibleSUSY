@@ -3948,7 +3948,7 @@ FSCheckLoopCorrections[eigenstates_] :=
                NeedToCalculateUnrotatedParticles[eigenstates]
                                               ];
            If[needToCalculateLoopCorrections,
-              SARAH`CalcLoopCorrections[eigenstates];
+              SelfEnergies`CalcSARAHLoopCorrections[eigenstates];
               selfEnergies = Get[fileName];
               selfEnergies = {{#1, #1}, #2}& @@@ selfEnergies;
               Get["createVPVZ.m"];
@@ -5280,7 +5280,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                  If[treeLevelOnly =!= {},
                     Utils`FSFancyWarning[
                        "Only tree-level decays are calculated for ", treeLevelOnly,
-                       ": loop-induced decays are only supported for scalars."
+                       ": loop-induced decays are only supported for scalars, fermions and vectors."
                     ];
                  ];
               ];

@@ -29,7 +29,9 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `x_NumericQ` instead of `x_?NumericQ`. On the existing meta code it reports hundreds of
   low-confidence findings (`PatternRule`, `ImplicitTimesPseudoCall`), so look at
   Fatal/Error findings with `ConfidenceLevel >= 0.9` on the changed lines.
-  `utils/wl-check.sh [<base>]` does this (and reports syntax errors anywhere in a changed file); run it
+  `utils/wl-check.sh [<base>]` does this (and reports syntax errors anywhere in a changed file, and symbols
+  written as `SARAH`x` that live in `Susyno`LieGroups`, e.g. `SARAH`conj`, `SARAH`i1`: such a name creates a new
+  symbol that shadows SARAH's, so a pattern with it silently matches nothing); run it
   after changing `meta/*.m` or `test/*.m`, before generating code or committing. It takes one kernel
   licence for a few seconds and refuses to start when `WL_CHECK_MAX_KERNELS` (default 2) main kernels
   are running, so don't run it while code generations use the kernels.
@@ -47,7 +49,11 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
 - **`&` binds more loosely than `->`:** `"Opt" -> (body)&` is `("Opt" -> body)&`, a pure function, not a rule, so
   it doesn't match `OptionsPattern[]` and the call falls through to the `MakeUnknownInputDefinition` catch-all
   ("... is not supported"). Write `"Opt" -> ((body)&)` or `"Opt" -> Function[x, ...]`.
-- **SARAH:** `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
+- **SARAH:** `conj` is `Susyno`LieGroups`conj`, not `SARAH`conj` (`bar` is `SARAH`bar`). Writing `SARAH`conj`
+  in a package creates a new symbol that shadows SARAH's own (`conj::shdw` in the log), and SARAH's code then
+  silently computes wrong results: e.g. no fermion-scalar vertices, so all fermion loops of the self-energies
+  are missing. Write `Susyno`LieGroups`conj`.
+  `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
   `sum[i, 1, 2, a[i]]`.
   `conj` also evaluates patterns: `conj[m_Symbol]` and `conj[_]` become `m_Symbol` and `_`, so a rule
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
@@ -125,6 +131,10 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `Vertices`IsNonZeroVertex` (used by the decays, always with dependences) are built on this.
   `SARAH`Vertex[..., UseDependences -> True]` is slow for large vertices (seconds for 4-squark
   vertices).
+- **SARAH's colour placeholder 999:** where SARAH can't compute a colour factor of a loop it writes the number 999
+  (`CalculateColorFactor4` for contact terms, `ChargeFactor` in `Package/processes.m` for 3-point loops).
+  `SelfEnergies.m` replaces it in contact terms by `C` (resolved from the vertex) and stops the code generation if one
+  is left (`CheckColorPlaceholders`); a new SARAH case needs its own resolution there.
 - **NPointFunctions observables (`meta/Observables/<O>/NPointFunctions.m`):** the diagram filters
   decide which diagram classes are generated; the generated C++ sums then skip diagrams whose loop
   fields are all SM (`cxx_diagrams::isSMField`). Filtering out every vector boson in the loop also
