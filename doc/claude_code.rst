@@ -58,6 +58,14 @@ when a request matches them (or when invoked as ``/<name>``):
    Compare FlexibleSUSY's results with SARAH, SARAH's SPheno,
    CalcHEP/micrOMEGAs, NMSSMCALC or flavio, and explain the differences.
 
+``test-change``
+   Test a change of FlexibleSUSY (meta code, templates, ``src/``,
+   ``configure`` or build scripts) against the code before it: choose
+   the models that cover what the change touches, generate and build
+   both versions, compare the generated code
+   (``utils/compare_generated.py``) and the SLHA outputs, time them,
+   and list what was and wasn't tested.
+
 Checks
 ------
 
