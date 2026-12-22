@@ -144,5 +144,7 @@ Block EXTPAR
    settings.set(Spectrum_generator_settings::calculate_amm, 2.0);
 
    amu = CE6SSM_amm::calculate_amm<Fe>(std::get<0>(models), qedqcd, settings, 1);
-   BOOST_CHECK_CLOSE_FRACTION(amu, 4.7796576066458443e-11, 1e-7);
+   // updated after the inner iteration of the semi-analytic solver no
+   // longer restarted at a coarse RG running precision
+   BOOST_CHECK_CLOSE_FRACTION(amu, 4.7798745231740463e-11, 1e-7);
 }
