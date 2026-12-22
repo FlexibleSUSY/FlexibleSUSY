@@ -43,6 +43,9 @@ CreateParticleDecay::usage = "CreateParticleDecay[particle, finalState] returns 
 FSParticleDecay of particle -> finalState, or {} if no diagram contributes.  GetDecaysForParticle
 calls it for every final state; the code generation calls it in parallel, one task per decay.";
 GetVerticesForDecays::usage="gets required vertices for a list of decays";
+GetVerticesForEffectiveCouplings::usage="GetVerticesForEffectiveCouplings[particles] returns the
+vertices needed for the effective couplings of the given decaying particles that are passed to
+HiggsTools and Lilith (trilinear self-coupling and coupling to W bosons of the neutral Higgs bosons)";
 
 
 CallDecaysCalculationFunctions::usage="creates calls to functions calculating
@@ -1131,10 +1134,41 @@ CreateLocalScope[body_] := "{\n" <> TextFormatting`IndentText[body] <> "}\n";
 CreateCPProperty[particle_] :=
     "CP_property::" <> Switch[GetDefiniteCP[particle], 1, "even", -1, "odd", _, "undefined"];
 
+(* neutral Higgs bosons with effective couplings for HiggsTools and Lilith *)
+IsEffectiveCouplingsParticle[particle_] :=
+    MemberQ[{TreeMasses`GetHiggsBoson[], TreeMasses`GetPseudoscalarHiggsBoson[]}, particle];
+
+EffectiveCouplingsTrilinearVertex[particle_] := {particle, particle, particle};
+
+EffectiveCouplingsWVertex[particle_] :=
+    With[{Wm = TreeMasses`FieldWithNegativeCharge[TreeMasses`GetWBoson[]]},
+         {particle, Susyno`LieGroups`conj[Wm], Wm}];
+
+(* the trilinear self-coupling, and the coupling to W bosons that fixes its sign
+   (see set_neutral_higgs_effc in decays.cpp.in), if they are non-zero *)
+GetVerticesForEffectiveCouplings[particles_List] :=
+    Flatten[
+       Function[p,
+          If[Vertices`IsNonZeroVertex[EffectiveCouplingsTrilinearVertex[p], True],
+             Select[{EffectiveCouplingsTrilinearVertex[p], EffectiveCouplingsWVertex[p]},
+                    Vertices`IsNonZeroVertex[#, True]&],
+             {}
+          ]
+       ] /@ Select[particles, IsEffectiveCouplingsParticle],
+       1];
+
+Utils`MakeUnknownInputDefinition[GetVerticesForEffectiveCouplings];
+
 (* effective couplings of a neutral Higgs boson for HiggsTools, Lilith and the
-   normalized effective couplings, from the decays in the generation gI1 *)
+   normalized effective couplings, from the decays in the generation gI1; the
+   template arguments say whether the vertices of
+   GetVerticesForEffectiveCouplings exist *)
 CreateNeutralHiggsEffectiveCouplings[particle_] :=
-    "set_neutral_higgs_effc<Field>(gI1, context, " <> CreateCPProperty[particle] <> ");\n";
+    Module[{hasTrilinear = Vertices`IsNonZeroVertex[EffectiveCouplingsTrilinearVertex[particle], True], hasW},
+           hasW = hasTrilinear && Vertices`IsNonZeroVertex[EffectiveCouplingsWVertex[particle], True];
+           "set_neutral_higgs_effc<Field, " <> CConversion`CreateCBoolValue[hasTrilinear] <> ", " <>
+              CConversion`CreateCBoolValue[hasW] <> ">(gI1, context, " <> CreateCPProperty[particle] <> ");\n"
+          ];
 
 (* keepModel: keep the model of each state for its three-body decays,
    which are calculated after the two-body decays of all particles *)
