@@ -212,8 +212,13 @@ find_lib() { # find_lib <label> <pattern>...
     local p
     for p in "$@"; do expr+=(-o -name "$p"); done
     local hits
+    # Copies in lib, lib64, ... first: COLLIER's CMake also writes libcollier.a to the top of its
+    # source directory.  Copies elsewhere are still listed (TSIL is used from its source directory).
     hits=$(find "${search_dirs[@]}" -maxdepth "$depth" \( -path '*/.cache' -o -path '*/.local/share/Trash' \) -prune \
-              -o \( "${expr[@]:1}" \) -print 2> /dev/null | head -n 3)
+              -o \( "${expr[@]:1}" \) -print 2> /dev/null \
+           | awk '{ b = $0; sub(/.*\//, "", b); d = $0; sub(/\/[^\/]*$/, "", d); sub(/.*\//, "", d)
+                    print (b !~ /^lib/ || d ~ /^lib/ ? 0 : 1), $0 }' \
+           | sort -s -n -k1,1 | cut -d' ' -f2- | head -n 3)
     if [ -n "$hits" ]; then
         report ok "$label: $(echo "$hits" | tr '\n' ' ')"
     else
