@@ -71,6 +71,15 @@ modification, extension and reuse.
 Quick start
 ===========
 
+To see which of the required and optional packages are installed, run
+
+.. code-block:: shell
+
+    bash .claude/skills/install/check_env.sh
+
+With `Claude Code`_, you can ask it to install FlexibleSUSY instead
+(see `Installing with Claude Code`_).
+
 Install required libraries and packages (if not already done)
 
 .. code-block:: shell
@@ -134,6 +143,29 @@ Optional:
 * COLLIER_
 * Himalaya_ (version 2.0.0 or higher)
 * TSIL_
+
+The script ``.claude/skills/install/check_env.sh`` reports which of
+these are installed, with their versions, and whether the C++ compiler
+supports the C++20 features FlexibleSUSY uses.  It only reads and
+changes nothing.  With ``--no-math`` it doesn't start a Mathematica
+kernel; otherwise it starts one to check the Mathematica version, the
+licence limits, SARAH, FeynArts and FormCalc.  The script
+``.claude/skills/install/latest_versions.sh`` prints the newest release
+of each dependency with its download URL.
+
+Installing with Claude Code
+---------------------------
+
+The repository contains a `Claude Code`_ skill, ``install``, which
+guides the installation: it asks which models and features you need,
+runs the check above, proposes the commands for the missing packages
+(commands that change the system, such as ``sudo apt-get install``,
+only after your confirmation), builds the optional libraries you want
+in a directory you choose, configures and builds a first model and
+checks its output.  Start ``claude`` in the FlexibleSUSY directory and
+ask it to install FlexibleSUSY, or type ``/install``.  See `Working on
+FlexibleSUSY with Claude Code`_.  Mathematica or the Wolfram Engine
+must be installed and activated by you.
 
 Installation of required/optional libraries
 -------------------------------------------
@@ -954,12 +986,14 @@ configure FlexibleSUSY like this
        --with-tsil-incdir=$TSIL_DIR \
        --with-tsil-libdir=$TSIL_DIR
 
-Note also that TSIL must be compiled with ``-fPIC``, which can be
-achieved by setting in the TSIL ``Makefile``
+Note also that TSIL must be compiled with ``-fPIC``, and with GCC 15
+or newer with ``-std=gnu17``, as TSIL 1.46 doesn't compile in C23, the
+default of these compilers.  This can be achieved by setting in the
+TSIL ``Makefile``
 
 .. code-block:: shell
 
-    TSIL_OPT = -O3 -funroll-loops -fPIC
+    TSIL_OPT = -O3 -funroll-loops -fPIC -std=gnu17
 
 Linking with other external libraries
 -------------------------------------
@@ -1248,6 +1282,7 @@ References
 .. _`FlexibleSUSY model file`: doc/model_file.rst
 .. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
 .. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
+.. _`Working on FlexibleSUSY with Claude Code`: doc/claude_code.rst
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst

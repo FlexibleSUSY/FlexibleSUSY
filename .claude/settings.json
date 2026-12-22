@@ -9,7 +9,12 @@
       "Bash(utils/tidy-check.sh:*)",
       "Bash(utils/wl-leaks.sh:*)",
       "Bash(make test/:*)",
-      "Bash(./createmodel --name=:*)"
+      "Bash(./createmodel --name=:*)",
+      "Bash(bash .claude/skills/install/check_env.sh)",
+      "Bash(bash .claude/skills/install/check_env.sh --no-math)",
+      "Bash(bash .claude/skills/install/check_env.sh --math-cmd=math)",
+      "Bash(bash .claude/skills/install/check_env.sh --math-cmd=wolfram)",
+      "Bash(bash .claude/skills/install/latest_versions.sh)"
     ]
   },
   "hooks": {

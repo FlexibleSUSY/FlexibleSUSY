@@ -3948,7 +3948,7 @@ FSCheckLoopCorrections[eigenstates_] :=
                NeedToCalculateUnrotatedParticles[eigenstates]
                                               ];
            If[needToCalculateLoopCorrections,
-              SARAH`CalcLoopCorrections[eigenstates];
+              SelfEnergies`CalcSARAHLoopCorrections[eigenstates];
               selfEnergies = Get[fileName];
               selfEnergies = {{#1, #1}, #2}& @@@ selfEnergies;
               Get["createVPVZ.m"];

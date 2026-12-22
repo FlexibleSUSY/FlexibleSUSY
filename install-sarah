@@ -237,16 +237,43 @@ exists_in_path "${mathematica_kernel}" || {
     exit 1
 }
 printf "Checking for SARAH installation ... "
-printf "%s" "If[Needs[\"SARAH\`\"] === \$Failed || Not[StringQ[\$sarahDir]], Quit[1]]; Quit[0]" | ${mathematica_kernel} > /dev/null 2>&1
+kernel_log=$(mktemp) || exit 1
+trap 'rm -f "${kernel_log}"' EXIT
+printf "%s" "If[Needs[\"SARAH\`\"] === \$Failed || Not[StringQ[\$sarahDir]], Quit[1]]; Quit[0]" | ${mathematica_kernel} > "${kernel_log}" 2>&1
 sarah_is_installed="$?"
 
-if test "x${sarah_is_installed}" = "x0" ; then
-    printf "installed\n"
-    echo "Error: SARAH is already installed!"
+# A kernel without a licence (all licensed kernels in use, or not
+# activated) prints password errors and quits with a non-zero status,
+# which must not be taken for "SARAH not installed".
+if grep -q -i "valid password" "${kernel_log}" ; then
+    printf "unknown\n"
+    echo "Error: ${mathematica_kernel} got no licence, so it can't check whether SARAH is installed."
+    echo "   Either all licensed kernels are in use (e.g. by another Mathematica"
+    echo "   session or a code generation): try again when one of them has finished;"
+    echo "   or the kernel isn't activated yet: activate it (Wolfram Engine:"
+    echo "   run wolframscript once) and try again."
     exit 1
-else
-    printf "not installed\n"
 fi
+
+# The check quits with 0 if SARAH loads and 1 if it doesn't; any other
+# status means that the kernel itself failed (e.g. it crashed).
+case "${sarah_is_installed}" in
+    0)
+        printf "installed\n"
+        echo "Error: SARAH is already installed!"
+        exit 1
+        ;;
+    1)
+        printf "not installed\n"
+        ;;
+    *)
+        printf "unknown\n"
+        echo "Error: ${mathematica_kernel} failed with exit status ${sarah_is_installed}, so it can't check whether SARAH is installed."
+        echo "   Its last lines of output:"
+        tail -n 5 "${kernel_log}" | sed 's/^/   | /'
+        exit 1
+        ;;
+esac
 
 # download SARAH
 if test ! -d "${install_path}" ; then

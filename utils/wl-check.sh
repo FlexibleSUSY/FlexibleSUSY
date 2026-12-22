@@ -9,6 +9,9 @@
 # Files default to the .m/.wl/.wlt files changed relative to <base> (including
 # uncommitted and untracked ones). Untracked files are checked completely.
 # Reports Fatal and Error findings with confidence >= threshold. Exit code 1 if any.
+# Also reports symbols written in the SARAH` context that SARAH defines in
+# Susyno`LieGroups` (e.g. SARAH`conj, SARAH`i1): such a name creates a new symbol
+# that shadows SARAH's, so patterns with it silently match nothing.
 #
 # Run it from a FlexibleSUSY checkout, e.g. before committing changes to meta/*.m
 # or test/*.m.  Needs the Wolfram Engine or Mathematica (12.0 or later, with
@@ -72,6 +75,29 @@ for f in "${files[@]}"; do
 done
 [ -s "$ranges" ] || { echo "wl-check: nothing to check"; exit 0; }
 
+# Symbols of SARAH's Lie group package (context Susyno`LieGroups`, which has no
+# twin in SARAH`), from SARAH 4.15.5:
+#   Select[Names["Susyno`LieGroups`*"], !StringContainsQ[#, "$"]&]
+susyno='a|adjoint|Adjoint|b|b1|b2|b3|begin|c|cas|Casimir|col|CongruencyClass|conj|ConjugateIrrep|Conjugations|delta|dim|dim1|dim2|DimR|dims|down|dt|DynkinIndex|e|E6|el|end|ex|expr|f|f4|g2|group|groups|i|i1|index|input|Invariants|InvariantsBaseMethod|j|j1|j2|j3|k|l1|m|M|m2|matrix|max|n|n2|name|pos|r|r1|r2|ReduceRepProduct|rep|RepMatrices|reps|repsWithSizeN|res|res1|res2|result|s|sR|SU3|TriangularAnomalyValue|up|v|v1|v2|var1|var2|var3|vector|w|weight|weights|x|x1|x2|x3|y|y1'
+context_re='SARAH`('"$susyno"')([^A-Za-z0-9$`]|$)'
+context_findings=$(cut -f1 "$ranges" | sort -u | while read -r f; do
+   awk -v f="$f" -v re="$context_re" -F '\t' '
+      FNR == NR { if ($1 == f) { lo[++nr] = $2; hi[nr] = $3 } next }
+      {
+         for (i = 1; i <= nr; i++) if (lo[i] <= FNR && FNR <= hi[i]) break
+         if (i > nr) next
+         rest = $0; col = 0
+         while (match(rest, re)) {
+            sym = substr(rest, RSTART + 6, RLENGTH - 6); sub(/[^A-Za-z0-9]$/, "", sym)
+            printf "%s:%d:%d: Error SARAHContext: SARAH`%s lives in Susyno`LieGroups`; write %s or Susyno`LieGroups`%s\n",
+                   f, FNR, col + RSTART, sym, sym, sym
+            col += RSTART + 5 + length(sym); rest = substr(rest, RSTART + 6 + length(sym))
+         }
+      }' "$ranges" "$f"
+done)
+[ -n "$context_findings" ] && printf '%s\n' "$context_findings"
+n_context=$(printf '%s' "$context_findings" | grep -c . )
+
 RANGES="$ranges" CONF="$conf" "$kernel" -noprompt -run '
 Needs["CodeInspector`"];
 rows = StringSplit[#, "\t"]& /@ Select[ReadList[Environment["RANGES"], String], # =!= ""&];
@@ -97,3 +123,8 @@ KeyValueMap[Function[{f, rs},
          lints]]], byFile];
 WriteString["stdout", "wl-check: ", n, " finding(s) in ", Length[byFile], " file(s)\n"];
 Exit[If[n > 0, 1, 0]]' 2>&1
+status=$?
+[ "$n_context" -gt 0 ] && echo "wl-check: $n_context SARAH context finding(s)"
+[ "$status" -ne 0 ] && exit "$status"
+[ "$n_context" -gt 0 ] && exit 1
+exit 0

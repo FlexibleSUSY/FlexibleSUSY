@@ -495,6 +495,12 @@ New features
   now agrees with the GM2Calc embedded in FlexibleSUSY to 1e-8 instead
   of 1e-5.
 
+* The code generation stops with an error message when a self-energy
+  or tadpole of the model contains a colour factor that SARAH couldn't
+  compute (SARAH writes the number 999 in its place).  No shipped model
+  has one.  Before, the number would have entered the self-energy as a
+  factor 999 without a warning.
+
 Fixed bugs
 ----------
 
@@ -504,6 +510,28 @@ Fixed bugs
   ``--tarball=<file>`` installs a tarball downloaded in a browser.  It
   also uses ``curl`` when ``wget`` is missing, and reuses an intact
   tarball left from an earlier run.
+
+* [commit XXXXXXXXX]: The 1-loop self-energies of complex scalars
+  missed diagrams, or counted some of them with half their weight,
+  when a complex neutral scalar runs in the loop.  This concerns the
+  R-Higgs bosons of the models based on SARAH's MRSSM (MRSSM, MRSSM2,
+  MRSSM2CKM, MRSSMEFTHiggs): the pole masses of the right-handed
+  third-generation squarks and sleptons lacked the loop with the
+  R-Higgs, and those of the R-Higgs bosons had half the sfermion
+  loops.  At the MRSSM2 benchmark point (``LesHouches.in.MRSSM2``) the
+  right-handed stop moves by +0.65 GeV and an R-Higgs by -1.06 GeV;
+  the shifts grow with mu_u^2 and mu_d^2.
+
+* [commit XXXXXXXXX]: GrimusNeufeld: the Higgs VEV v was fixed to
+  246.22 GeV at the low scale instead of being determined from M_Z and
+  the gauge couplings, as in the other models.  The calculated W and Z
+  pole masses therefore differed from their inputs by up to 1.5%
+  (e.g. M_Z = 90.0 GeV instead of 91.19 GeV with 1-loop threshold
+  corrections), and everything that depends on v was shifted too: the
+  Yukawa couplings, the Higgs masses (by up to 2%) and the lepton
+  flavour violating rates (by up to 4%).  With 1-loop threshold
+  corrections (``FlexibleSUSY[7] = 1``) the Z pole mass now agrees with
+  its input to better than 0.1%.
 
 * [commit XXXXXXXXX]: On Debian, Ubuntu and their derivatives without
   the ``lsb-release`` package (minimal installations, containers, WSL),
@@ -516,6 +544,13 @@ Fixed bugs
 
 * [commit XXXXXXXXX]: ``configure`` and ``--build-info`` showed
   Eigen 5 as version 3.5.0 (Eigen 5 changed its version numbering).
+
+* [commit XXXXXXXXX]: ``install-sarah`` took a Mathematica kernel that
+  got no licence (all licensed kernels in use, e.g. by another session
+  or a code generation, or a kernel not activated yet) or that crashed
+  for "SARAH is not installed", and installed SARAH again, adding a
+  second entry to ``init.m``.  Now it stops with an error that says
+  why it couldn't check.
 
 * [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays of a scalar
   into two vector bosons (e.g. ``H+ -> W+ gamma`` in two-Higgs-doublet
