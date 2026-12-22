@@ -504,6 +504,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The coupling of a CP-even or CP-odd Higgs boson
+  lighter than twice a down-type quark mass (e.g. below 2 m_b) to that
+  quark was zero in HiggsTools and Lilith (and in
+  ``NORMALIZEDEFFHIGGSCOUPLINGS``).  It is now the tree-level coupling,
+  as for up-type quarks.
+
 * [commit XXXXXXXXX]: ``install-sarah`` failed with an unclear error
   when hepforge.org sent a page that checks for a web browser instead
   of the SARAH tarball.  It now says so, and the new option
