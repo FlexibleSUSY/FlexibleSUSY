@@ -58,8 +58,10 @@ double CLASSNAME::get_partial_width<Higgs, bar<ChargedLepton>::type, ChargedLept
             field_as_string<Higgs>(indexIn) + "-" +
                field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" +
                field_as_string<ChargedLepton>(indexOut2),
-            std::sqrt(res_S / (remove_normalization * betaOS2_S)) +
-               1i * std::sqrt(res_P / (remove_normalization * betaOS2_P))},
+            signed_effective_coupling(
+               std::sqrt(res_S / (remove_normalization * betaOS2_S)),
+               std::sqrt(res_P / (remove_normalization * betaOS2_P)),
+               HLLbarVertexDR_S, HLLbarVertexDR_P)},
          res_S + res_P);
    }
 

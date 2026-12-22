@@ -266,7 +266,7 @@ int fieldPDG(const typename field_indices<Field>::type indx) {
 
 @partialWidthSpecializationDefs@
 
-template <typename Field>
+template <typename Field, bool has_trilinear, bool has_w_coupling>
 void CLASSNAME::set_neutral_higgs_effc(int gI1, context_base const& context,
                                        CP_property cp)
 {
@@ -298,10 +298,28 @@ void CLASSNAME::set_neutral_higgs_effc(int gI1, context_base const& context,
    found->set_two_body_widths(decays);
    found->CP = cp;
    found->pdgid = Field::pdgids.at(gI1);
-   // quartic self-coupling
-   const auto indices = concatenate(in_idx, in_idx, in_idx, in_idx);
-   found->lam = std::real(
-      Vertex<Field, Field, Field, Field>::evaluate(indices, context).value());
+   // trilinear self-coupling (normalized to kappa_lambda for HiggsTools)
+   // and the sign of the coupling to W bosons, both in the field basis of
+   // the model.  The overall sign of a mass eigenstate is arbitrary, so
+   // get_normalized_effective_couplings uses hWW_sign to fix it before the
+   // signed couplings (lam and the Yukawa couplings) are normalized.
+   if constexpr (has_trilinear) {
+      found->lam = std::real(
+         Vertex<Field, Field, Field>::evaluate(
+            concatenate(in_idx, in_idx, in_idx), context).value());
+   } else {
+      found->lam = 0.;
+   }
+   if constexpr (has_w_coupling) {
+      found->set_hWW_sign(std::real(
+         Vertex<Field, WpBoson, WmBoson>::evaluate(
+            concatenate(in_idx,
+                        typename cxx_diagrams::field_indices<WpBoson>::type{},
+                        typename cxx_diagrams::field_indices<WmBoson>::type{}),
+            context).value()));
+   } else {
+      found->hWW_sign = 0;
+   }
 }
 
 @decaysCalculationFunctions@
