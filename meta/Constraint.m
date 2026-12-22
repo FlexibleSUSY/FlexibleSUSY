@@ -675,6 +675,9 @@ CalculateScale[expr_Equal, scaleName_String] :=
            result = result <> Parameters`CreateLocalConstRefs[expr];
            result = result <> Parameters`CreateLocalConstRefsForBetas[CreateBetasForParsIn[expr]];
            result = result <> "\n";
+           (* errno is global: clear it, so that an over- or underflow in
+              earlier, unrelated code doesn't reset the scale below *)
+           result = result <> "errno = 0;\n";
            result = result <> CalculateScaleFromExpr[expr, scaleName];
            scaleReset = "ERROR(\"Overflow error during calculation of scale: \"\n"
                         <> "      << strerror(errno) << '\\n'\n"
