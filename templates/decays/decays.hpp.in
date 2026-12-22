@@ -225,7 +225,8 @@ void @ModelName@_decays::check_ward_identity(
    typename cxx_diagrams::field_indices<FieldOut1>::type const& indexOut1,
    typename cxx_diagrams::field_indices<FieldOut2>::type const& indexOut2)
 {
-   if constexpr (std::is_same_v<Amplitude, Decay_amplitude_SVV>) {
+   if constexpr (std::is_same_v<Amplitude, Decay_amplitude_SVV> ||
+                 std::is_same_v<Amplitude, Decay_amplitude_VVS>) {
       const double violation = amplitude.ward_identity_violation();
       if (violation > ward_identity_tolerance) {
          std::ostringstream msg;

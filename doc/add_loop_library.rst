@@ -73,6 +73,12 @@ later in this manual to include this information.
   knowledge about used names. For example, ``.hpp`` file require extremely few
   modification thanks to ``boost/preprocessor`` macros.
 
+* Optionally override ``C3(C3coeff_t&, ...)``, which returns the rank-3
+  coefficients C001, C002, C111, C112, C122, C222 of the three-point
+  function. The 1-loop decays of vectors into two vectors need them. The
+  default implementation returns NaN, which is fine for a library that
+  isn't used for loop-induced decays (only COLLIER and LoopTools are).
+
 Make configure routines
 ```````````````````````
 

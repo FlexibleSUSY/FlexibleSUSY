@@ -100,6 +100,10 @@ GetAmplitudeCType[Rule[{F}, {F, S}]] := "Decay_amplitude_FFS";
 GetAmplitudeCType[Rule[{F}, {S, F}]] := "Decay_amplitude_FFS";
 GetAmplitudeCType[Rule[{F}, {F, V}]] := "Decay_amplitude_FFV";
 GetAmplitudeCType[Rule[{F}, {V, F}]] := "Decay_amplitude_FFV";
+GetAmplitudeCType[Rule[{V}, {S, S}]] := "Decay_amplitude_VSS";
+GetAmplitudeCType[Rule[{V}, {F, F}]] := "Decay_amplitude_VFF";
+GetAmplitudeCType[Rule[{V}, {V, S}]] := "Decay_amplitude_VVS";
+GetAmplitudeCType[Rule[{V}, {V, V}]] := "Decay_amplitude_VVV";
 
 GetFormFactorName[Rule[{S}, {S, S}], 1] := "form_factor";
 
@@ -137,6 +141,37 @@ GetFormFactorName[Rule[{F}, {F, V}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Ge
                                                     Spinor[k[1], Mass[F[Index[Generic, 1]]], 1]]] Pair[ec[3], k[1]]] := "form_factor_p_2";
 GetFormFactorName[Rule[{F}, {F, V}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7,
                                                     Spinor[k[1], Mass[F[Index[Generic, 1]]], 1]]] Pair[ec[3], k[1]]] := "form_factor_p_1";
+
+(* decays of vectors V(k1, e1) -> X(k2) Y(k3), with the structures of
+   CalcVectorDecayAmplitudes.m and calc_amplitudes_VFF.m (e1.k3 written
+   as -e1.k2) and the form factors of src/decays/decay_amplitudes.hpp *)
+GetFormFactorName[Rule[{V}, {S, S}], Pair[e[1], k[2]] - Pair[e[1], k[3]]] := "form_factor";
+
+GetFormFactorName[Rule[{V}, {V, S}], Pair[e[1], ec[2]]] := "form_factor";
+GetFormFactorName[Rule[{V}, {V, S}], Pair[e[1], k[2]] Pair[ec[2], k[3]]] := "form_factor_p";
+GetFormFactorName[Rule[{V}, {V, S}], Eps[e[1], ec[2], k[2], k[3]]] := "form_factor_eps";
+
+GetFormFactorName[Rule[{V}, {V, V}], Pair[e[1], ec[2]] Pair[ec[3], k[2]]] := "form_factor_g12";
+GetFormFactorName[Rule[{V}, {V, V}], Pair[e[1], ec[3]] Pair[ec[2], k[3]]] := "form_factor_g13";
+GetFormFactorName[Rule[{V}, {V, V}], Pair[ec[2], ec[3]] Pair[e[1], k[2]]] := "form_factor_g23";
+GetFormFactorName[Rule[{V}, {V, V}], Pair[e[1], k[2]] Pair[ec[2], k[3]] Pair[ec[3], k[2]]] := "form_factor_ppp";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[e[1], ec[2], ec[3], k[2]]] := "form_factor_eps_2";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[e[1], ec[2], ec[3], k[3]]] := "form_factor_eps_3";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[ec[2], ec[3], k[2], k[3]] Pair[e[1], k[2]]] := "form_factor_eps_23";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[e[1], ec[3], k[2], k[3]] Pair[ec[2], k[3]]] := "form_factor_eps_13";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[e[1], ec[2], k[2], k[3]] Pair[ec[3], k[2]]] := "form_factor_eps_12";
+
+(* V -> F F: ubar(k2) [gamma.e1 (form_factor_left PL + form_factor_right PR)
+                      + e1.k2 (form_factor_p_left PL + form_factor_p_right PR)] v(k3),
+   with 6 = omega_+ = PR written left of gamma^mu, as for F -> F V *)
+GetFormFactorName[Rule[{V}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 6, e[1],
+                                                    Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]]] := "form_factor_left";
+GetFormFactorName[Rule[{V}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7, e[1],
+                                                    Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]]] := "form_factor_right";
+GetFormFactorName[Rule[{V}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 6,
+                                                    Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]] Pair[e[1], k[2]]] := "form_factor_p_right";
+GetFormFactorName[Rule[{V}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7,
+                                                    Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]] Pair[e[1], k[2]]] := "form_factor_p_left";
 
 GetFormFactorName[process_, structure_] :=
     (Print["Error: unknown Lorentz structure ", InputForm[structure], " in process ", process]; Quit[1]);
@@ -489,6 +524,11 @@ FillAmplitudeMasses[Rule[{F}, {F, S}], diagram_, struct_:"result"] :=
 FillAmplitudeMasses[Rule[{F}, {F, V}], diagram_, struct_:"result"] :=
     FillFermionDecayAmplitudeMasses[diagram, V, "m_vector", struct];
 
+(* the members of the masses of the vector decay amplitudes have the same
+   names as those of the scalar decay amplitudes with the same final state *)
+FillAmplitudeMasses[Rule[{V}, finalState_], diagram_, struct_:"result"] :=
+    FillAmplitudeMasses[Rule[{S}, finalState /. {V, S} -> {S, V}], diagram, struct];
+
 CreateOneLoopDiagramDocString[process_, diagram_] :=
     Module[{idString, brief, externalMomenta, momentaInfo,
             loopMasses, massesInfo, couplings, couplingsInfo, docString = ""},
@@ -523,7 +563,18 @@ IsSARAHLoopFunction[SARAH`C00] := True;
 IsSARAHLoopFunction[SARAH`C11] := True;
 IsSARAHLoopFunction[SARAH`C12] := True;
 IsSARAHLoopFunction[SARAH`C22] := True;
+IsSARAHLoopFunction[SARAH`C001] := True;
+IsSARAHLoopFunction[SARAH`C002] := True;
+IsSARAHLoopFunction[SARAH`C111] := True;
+IsSARAHLoopFunction[SARAH`C112] := True;
+IsSARAHLoopFunction[SARAH`C122] := True;
+IsSARAHLoopFunction[SARAH`C222] := True;
 IsSARAHLoopFunction[f_] := False;
+
+(* rank-3 coefficients of the three-point function, which the loop
+   library returns with C3() instead of C() *)
+IsRankThreeLoopFunction[SARAH`C001|SARAH`C002|SARAH`C111|SARAH`C112|SARAH`C122|SARAH`C222] := True;
+IsRankThreeLoopFunction[_] := False;
 
 CreateSavedLoopFunctionName[SARAH`A0[args__]] := "a0tmp";
 CreateSavedLoopFunctionName[SARAH`B0[args__]] := "b0tmp";
@@ -536,6 +587,12 @@ CreateSavedLoopFunctionName[SARAH`C00[args__]] := "c00tmp";
 CreateSavedLoopFunctionName[SARAH`C11[args__]] := "c11tmp";
 CreateSavedLoopFunctionName[SARAH`C12[args__]] := "c12tmp";
 CreateSavedLoopFunctionName[SARAH`C22[args__]] := "c22tmp";
+CreateSavedLoopFunctionName[SARAH`C001[args__]] := "c001tmp";
+CreateSavedLoopFunctionName[SARAH`C002[args__]] := "c002tmp";
+CreateSavedLoopFunctionName[SARAH`C111[args__]] := "c111tmp";
+CreateSavedLoopFunctionName[SARAH`C112[args__]] := "c112tmp";
+CreateSavedLoopFunctionName[SARAH`C122[args__]] := "c122tmp";
+CreateSavedLoopFunctionName[SARAH`C222[args__]] := "c222tmp";
 
 CreateLoopFunctionArgumentName[Pair[ExternalMomentumSymbol[i_], ExternalMomentumSymbol[j_]]] :=
     CreateExternalMomentumCString[ExternalMomentumSymbol[i]] <> "*" <>
@@ -547,6 +604,13 @@ CreateLoopFunctionArgumentName[arg_^2 /; IsLoopMass[arg]] :=
 CreateLoopFunctionArgumentName[arg_ /; IsLoopMass[arg]] :=
     CreateLoopMassCString[arg];
 
+CallLoopFunction[fn_?IsRankThreeLoopFunction[args__], renScale_String] :=
+    Module[{argsStr},
+           argsStr = StringJoin[Riffle[CreateLoopFunctionArgumentName /@ List[args], ", "]];
+           "looplibrary::C3coeff_t C3_coeffs;\n" <>
+           "lib.C3(C3_coeffs, " <> argsStr <> ", " <> renScale <> "*" <> renScale <> ");\n\n"
+          ];
+
 CallLoopFunction[fn_[args__], renScale_String] :=
     Module[{argsStr, funcType = First@Characters@ToString[fn], returnType},
            argsStr = StringJoin[Riffle[CreateLoopFunctionArgumentName /@ List[args], ", "]];
@@ -554,6 +618,11 @@ CallLoopFunction[fn_[args__], renScale_String] :=
            returnType <> " "  <> funcType <> "_coeffs;\n" <>
            "lib." <> funcType <> "(" <> funcType <> "_coeffs, " <> argsStr <> ", " <> renScale <> "*" <> renScale <> ");\n\n"
           ];
+
+GetLoopFunctionFromCoefficient[fn_?IsRankThreeLoopFunction[args__]] :=
+    "C3_coeffs.at(" <>
+    ToString[Position[{SARAH`C001, SARAH`C002, SARAH`C111, SARAH`C112, SARAH`C122, SARAH`C222}, fn][[1, 1]] - 1] <>
+    ")";
 
 GetLoopFunctionFromCoefficient[fn_[args__]] :=
    Module[{funcType = First@Characters@ToString[fn], coeffIndexAsStr, coeffIndexAsInt},
@@ -782,7 +851,11 @@ genericProcesses = {
     {S} -> {S, V},
     {S} -> {F, F},
     {F} -> {F, S},
-    {F} -> {F, V}
+    {F} -> {F, V},
+    {V} -> {S, S},
+    {V} -> {V, S},
+    {V} -> {V, V},
+    {V} -> {F, F}
 };
 
 genericOneLoopDiagramEvaluatorDecls = "";
