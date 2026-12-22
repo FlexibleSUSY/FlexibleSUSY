@@ -5280,7 +5280,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                  If[treeLevelOnly =!= {},
                     Utils`FSFancyWarning[
                        "Only tree-level decays are calculated for ", treeLevelOnly,
-                       ": loop-induced decays are only supported for scalars."
+                       ": loop-induced decays are only supported for scalars, fermions and vectors."
                     ];
                  ];
               ];

@@ -419,6 +419,7 @@ ConvertSarahTadpoles[DeleteLightFieldContrubtions[tadpoles_,_,_]] :=
 ConvertSarahTadpoles[tadpoles_List] :=
     Module[{result},
            result = (SelfEnergies`Tadpole @@@ tadpoles) /. CreateMassEigenstateReplacements[];
+           result = CheckColorPlaceholders[result, "tadpoles"];
            result = AppendFieldIndices[result, SARAH`gO1];
            result /. SARAH`Mass -> FlexibleSUSY`M
           ];
@@ -451,6 +452,26 @@ ReplaceUnresolvedContactColorFactors[expr_] :=
              Numerator[n] === 999 && !FreeQ[{rest}, SARAH`Cp[_, _, _, _]] :>
              n/999 C Times[rest];
 
+(* SARAH writes the number 999 for a colour factor it couldn't compute:
+   CalculateColorFactor4 for contact terms (replaced above), and
+   ChargeFactor (Package/processes.m) for a 3-point loop without a
+   shared colour index.  A placeholder left after the conversion would
+   enter the generated code as a factor 999, so stop instead. *)
+ColorPlaceholderQ[n:(_Integer|_Rational)] := Abs[Numerator[n]] === 999;
+ColorPlaceholderQ[_] := False;
+
+CheckColorPlaceholders[expr_, what_String] :=
+    Module[{left = Cases[expr, (SelfEnergies`FSSelfEnergy|SelfEnergies`Tadpole)[f_, e__] /;
+                                  !FreeQ[{e}, _?ColorPlaceholderQ] :> f]},
+           Utils`AssertOrQuit[left === {}, CheckColorPlaceholders::left, what, left];
+           expr
+          ];
+
+CheckColorPlaceholders::left = "The `1` of `2` contain SARAH's \
+placeholder 999 for a colour factor it couldn't compute.  FlexibleSUSY \
+can't resolve it; please report the model at \
+https://github.com/FlexibleSUSY/FlexibleSUSY/issues.";
+
 ConvertSarahSelfEnergies[selfEnergies_List] :=
     Module[{result, heavySE,
             tQuark = TreeMasses`GetSMTopQuarkMultiplet[],
@@ -458,6 +479,7 @@ ConvertSarahSelfEnergies[selfEnergies_List] :=
            },
            result = (SelfEnergies`FSSelfEnergy @@@ selfEnergies) /. CreateMassEigenstateReplacements[];
            result = ReplaceUnresolvedContactColorFactors[result];
+           result = CheckColorPlaceholders[result, "self-energies"];
            result = SwapExternalIndicesOfContactTerms[result];
            result = AppendFieldIndices[result, SARAH`gO1, SARAH`gO2];
            result = SplitFermionSelfEnergies[result];
