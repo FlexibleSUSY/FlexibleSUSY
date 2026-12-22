@@ -504,6 +504,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``install-sarah`` failed with an unclear error
+  when hepforge.org sent a page that checks for a web browser instead
+  of the SARAH tarball.  It now says so, and the new option
+  ``--tarball=<file>`` installs a tarball downloaded in a browser.  It
+  also uses ``curl`` when ``wget`` is missing, and reuses an intact
+  tarball left from an earlier run.
+
 * [commit XXXXXXXXX]: The 1-loop self-energies of complex scalars
   missed diagrams, or counted some of them with half their weight,
   when a complex neutral scalar runs in the loop.  This concerns the
