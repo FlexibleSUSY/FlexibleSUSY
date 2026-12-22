@@ -80,6 +80,18 @@ function name for a given field";
 CreateHeavyRotatedSelfEnergyFunctionName::usage="creates heavy rotated
 self-energy function name for a given field";
 
+CalcSARAHLoopCorrections::usage = "CalcSARAHLoopCorrections[eigenstates]
+calls SARAH`CalcLoopCorrections[eigenstates] with the 1-loop self-energy
+diagrams of complex external fields corrected by
+FixDiagramsOfComplexField.";
+
+FixDiagramsOfComplexField::usage = "FixDiagramsOfComplexField[x, diagrams]
+corrects SARAH's list of 1-loop self-energy diagrams with two 3-point
+vertices (SARAH`ThreeParticleVertex2[x]) for a complex external field x:
+it adds the diagrams SARAH drops as complex conjugates of others, and sets
+the symmetry factor to 1/2 if the two fields at the vertex are identical
+and 1 otherwise.  A self-conjugate x is returned unchanged.";
+
 FillArrayWithLoopTadpoles::usage="add loop tadpoles to array"
 
 FillArrayWithTwoLoopTadpoles::usage="add two-loop tadpoles to array"
@@ -122,6 +134,89 @@ CreateCouplingSymbol::usage = "";
 ReplaceGhosts::usage="";
 
 Begin["`Private`"];
+
+(* SARAH (checked with 4.15.5) lists the 1-loop self-energy diagrams with
+   two 3-point vertices in ThreeParticleVertex2[x] as
+   {f1, f2, Cp[conj[x], f1, f2], type, colour factor, symmetry factor}.
+   Two of its rules are right only for a self-conjugate external field x,
+   whose result SARAH doubles later (AddLoopScalar, AddLoopVector):
+
+   1. It drops a diagram whose vertex is the complex conjugate of one
+      listed before.  For a complex x the conjugate of Cp[conj[x], x, Y]
+      is Cp[x, conj[x], conj[Y]], which is the vertex of the separate
+      diagram Cp[conj[x], x, conj[Y]] if Y is complex.  Example: the
+      self-energy of the stop in the MRSSM has the loop of (Su, Rh) but
+      not the one of (Su, conj[Rh]), which is the only one for the
+      right-handed stop.
+
+   2. Its symmetry factor (CalculateSymmetryFactor) is 1/2 for the
+      fields {conj[F], F} and 1/2 or 1/4 for self-conjugate fields.  For a
+      complex x it must be 1/2 if f1 and f2 are identical (e.g. hh, hh or
+      Chi, Chi at the vertex) and 1 otherwise.  Example: the sfermion
+      loops of the self-energy of the complex neutral R-Higgs of the
+      MRSSM got an extra 1/2. *)
+
+StripDiagramIndices[expr_] := expr /. f_[{__Symbol}] :> f;
+
+DiagramVertexKey[diagram_List] :=
+    Sort[List @@ StripDiagramIndices[diagram[[3]]]];
+
+DiagramSymmetryFactor[f1_, f2_] := If[f1 === f2, 1/2, 1];
+
+FixDiagramSymmetryFactor[diagram:{_, _, _SARAH`Cp, _, _, _}] :=
+    ReplacePart[diagram, 6 -> DiagramSymmetryFactor[diagram[[1]], diagram[[2]]]];
+
+FixDiagramSymmetryFactor[diagram_] := diagram;
+
+(* field with indices, f, conjugated; plain is f without indices *)
+ConjugateIndexedField[f_, plain_] :=
+    If[MatchQ[f, _Susyno`LieGroups`conj | _SARAH`bar],
+       First[f],
+       Head[SARAH`AntiField[plain]][f]
+      ];
+
+(* the diagram that SARAH drops as complex conjugate of diagram (rule 1
+   above), with the field in the loop at position pos (1 or 2) of the
+   vertex conjugated, or Nothing *)
+ConjugateDiagramPartner[x_, diagram:{_, _, _SARAH`Cp, _, _, _}, pos_Integer] :=
+    Module[{other = 3 - pos, partner},
+           If[diagram[[pos]] =!= x || SARAH`AntiField[diagram[[other]]] === diagram[[other]],
+              Return[Nothing]];
+           partner = ReplacePart[diagram, {
+               other -> SARAH`AntiField[diagram[[other]]],
+               {3, other + 1} -> ConjugateIndexedField[diagram[[3, other + 1]], diagram[[other]]]}];
+           FixDiagramSymmetryFactor[partner]
+          ];
+
+ConjugateDiagramPartner[_, _, _] := Nothing;
+
+FixDiagramsOfComplexField[x_, diagrams_] :=
+    Module[{fixed, keys, partners},
+           If[!ListQ[diagrams] || SARAH`AntiField[x] === x, Return[diagrams]];
+           fixed = FixDiagramSymmetryFactor /@ diagrams;
+           keys = DiagramVertexKey /@ fixed;
+           partners = Join @@ ({ConjugateDiagramPartner[x, #, 1],
+                                ConjugateDiagramPartner[x, #, 2]}& /@ fixed);
+           partners = DeleteDuplicatesBy[partners, DiagramVertexKey];
+           partners = Select[partners, !MemberQ[keys, DiagramVertexKey[#]]&];
+           Join[fixed, partners]
+          ];
+
+CalcSARAHLoopCorrections[eigenstates_] :=
+    Module[{sarahDiagrams},
+           If[DownValues[SARAH`ThreeParticleVertex2] === {},
+              Print["Warning: SARAH`ThreeParticleVertex2 is not defined in this SARAH version,",
+                    " so the 1-loop self-energies of complex fields may lack diagrams."];
+              Return[SARAH`CalcLoopCorrections[eigenstates]]];
+           DownValues[sarahDiagrams] =
+               DownValues[SARAH`ThreeParticleVertex2] /.
+                   HoldPattern[SARAH`ThreeParticleVertex2] -> sarahDiagrams;
+           Block[{SARAH`ThreeParticleVertex2},
+                 SARAH`ThreeParticleVertex2[x_] :=
+                     FixDiagramsOfComplexField[x, sarahDiagrams[x]];
+                 SARAH`CalcLoopCorrections[eigenstates]
+                ]
+          ];
 
 SetSystemOptions[
    "DifferentiationOptions" ->

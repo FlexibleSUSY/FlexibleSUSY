@@ -23,6 +23,65 @@
 Needs["TestSuite`", "TestSuite.m"];
 Needs["SelfEnergies`", "SelfEnergies.m"];
 
+Print["testing SARAH's 1-loop self-energy diagrams of complex external fields ..."];
+
+(* Fields of the MRSSM: hh is real, Chi a Dirac fermion, the others are
+   complex scalars.  The diagrams are written as SARAH's
+   ThreeParticleVertex2 returns them. *)
+With[{cj = Susyno`LieGroups`conj, cp = SARAH`Cp},
+Block[{SARAH`AntiField},
+      SARAH`AntiField[f_Susyno`LieGroups`conj] := First[f];
+      SARAH`AntiField[f_SARAH`bar] := First[f];
+      SARAH`AntiField[hh] := hh;
+      SARAH`AntiField[Chi] := SARAH`bar[Chi];
+      SARAH`AntiField[f_Symbol] := Susyno`LieGroups`conj[f];
+
+      (* the loop of (Su, conj[Rh]) is dropped by SARAH as complex
+         conjugate of (Su, Rh) *)
+      TestEquality[
+          FixDiagramsOfComplexField[Su, {
+              {Su, Rh, cp[cj[Su[{gO1}]], Su[{gI1}], Rh[{gI2}]], SSS, 1, 1},
+              {Su, hh, cp[cj[Su[{gO1}]], Su[{gI1}], hh[{gI2}]], SSS, 1, 1},
+              {Chi, Fu, cp[cj[Su[{gO1}]], Chi[{gI1}], Fu[{gI2}]], FFS, 1, 1}}],
+          {{Su, Rh, cp[cj[Su[{gO1}]], Su[{gI1}], Rh[{gI2}]], SSS, 1, 1},
+           {Su, hh, cp[cj[Su[{gO1}]], Su[{gI1}], hh[{gI2}]], SSS, 1, 1},
+           {Chi, Fu, cp[cj[Su[{gO1}]], Chi[{gI1}], Fu[{gI2}]], FFS, 1, 1},
+           {Su, cj[Rh], cp[cj[Su[{gO1}]], Su[{gI1}], cj[Rh[{gI2}]]], SSS, 1, 1}}];
+
+      (* the external field at the second position, and a field without
+         generation index *)
+      TestEquality[
+          FixDiagramsOfComplexField[Su, {
+              {Rh, Su, cp[cj[Su[{gO1}]], Rh[{gI1}], Su[{gI2}]], SSS, 1, 1},
+              {Su, SRdp, cp[cj[Su[{gO1}]], Su[{gI1}], SRdp], SSS, 1, 1}}],
+          {{Rh, Su, cp[cj[Su[{gO1}]], Rh[{gI1}], Su[{gI2}]], SSS, 1, 1},
+           {Su, SRdp, cp[cj[Su[{gO1}]], Su[{gI1}], SRdp], SSS, 1, 1},
+           {cj[Rh], Su, cp[cj[Su[{gO1}]], cj[Rh[{gI1}]], Su[{gI2}]], SSS, 1, 1},
+           {Su, cj[SRdp], cp[cj[Su[{gO1}]], Su[{gI1}], cj[SRdp]], SSS, 1, 1}}];
+
+      (* no diagram is added twice *)
+      TestEquality[
+          FixDiagramsOfComplexField[Su, {
+              {Su, Rh, cp[cj[Su[{gO1}]], Su[{gI1}], Rh[{gI2}]], SSS, 1, 1},
+              {Su, cj[Rh], cp[cj[Su[{gO1}]], Su[{gI1}], cj[Rh[{gI2}]]], SSS, 1, 1}}],
+          {{Su, Rh, cp[cj[Su[{gO1}]], Su[{gI1}], Rh[{gI2}]], SSS, 1, 1},
+           {Su, cj[Rh], cp[cj[Su[{gO1}]], Su[{gI1}], cj[Rh[{gI2}]]], SSS, 1, 1}}];
+
+      (* symmetry factor 1 for {conj[Su], Su}, 1/2 for identical fields *)
+      TestEquality[
+          FixDiagramsOfComplexField[Rh, {
+              {cj[Su], Su, cp[cj[Rh[{gO1}]], cj[Su[{gI1}]], Su[{gI2}]], SSS, 3, 1/2},
+              {Chi, Chi, cp[cj[Rh[{gO1}]], Chi[{gI1}], Chi[{gI2}]], FFS, 1, 1/2},
+              {hh, hh, cp[cj[Rh[{gO1}]], hh[{gI1}], hh[{gI2}]], SSS, 1, 1/4}}],
+          {{cj[Su], Su, cp[cj[Rh[{gO1}]], cj[Su[{gI1}]], Su[{gI2}]], SSS, 3, 1},
+           {Chi, Chi, cp[cj[Rh[{gO1}]], Chi[{gI1}], Chi[{gI2}]], FFS, 1, 1/2},
+           {hh, hh, cp[cj[Rh[{gO1}]], hh[{gI1}], hh[{gI2}]], SSS, 1, 1/2}}];
+
+      (* a self-conjugate external field is left to SARAH *)
+      With[{diagrams = {{cj[Su], Su, cp[hh[{gO1}], cj[Su[{gI1}]], Su[{gI2}]], SSS, 3, 1/2}}},
+           TestEquality[FixDiagramsOfComplexField[hh, diagrams], diagrams]];
+     ]];
+
 (* SARAH's colour placeholder 999 *)
 
 ColorPlaceholderQ = SelfEnergies`Private`ColorPlaceholderQ;

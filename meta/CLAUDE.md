@@ -49,7 +49,11 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
 - **`&` binds more loosely than `->`:** `"Opt" -> (body)&` is `("Opt" -> body)&`, a pure function, not a rule, so
   it doesn't match `OptionsPattern[]` and the call falls through to the `MakeUnknownInputDefinition` catch-all
   ("... is not supported"). Write `"Opt" -> ((body)&)` or `"Opt" -> Function[x, ...]`.
-- **SARAH:** `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
+- **SARAH:** `conj` is `Susyno`LieGroups`conj`, not `SARAH`conj` (`bar` is `SARAH`bar`). Writing `SARAH`conj`
+  in a package creates a new symbol that shadows SARAH's own (`conj::shdw` in the log), and SARAH's code then
+  silently computes wrong results: e.g. no fermion-scalar vertices, so all fermion loops of the self-energies
+  are missing. Write `Susyno`LieGroups`conj`.
+  `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
   `sum[i, 1, 2, a[i]]`.
   `conj` also evaluates patterns: `conj[m_Symbol]` and `conj[_]` become `m_Symbol` and `_`, so a rule
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
