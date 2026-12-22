@@ -504,6 +504,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
+  HiggsTools or Lilith switched on, models whose SM fermion fields
+  contain BSM particles (e.g. the charginos in munuSSM, vector-like
+  leptons) printed a warning "trying to add an unknown decay channel"
+  for every decay of a Higgs boson into such a particle (165 warnings
+  at the munuSSM example point).  These decays are counted as
+  undetected, as before, now without a warning.
+
 * [commit XXXXXXXXX]: ``install-sarah`` failed with an unclear error
   when hepforge.org sent a page that checks for a web browser instead
   of the SARAH tarball.  It now says so, and the new option

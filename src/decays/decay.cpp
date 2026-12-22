@@ -441,8 +441,24 @@ Member find_channel(std::array<Channel<Member>, N> const& channels,
    return nullptr;
 }
 
+/// whether the PDG code is that of an SM particle: a quark, a lepton, a
+/// gauge boson or the Higgs boson
+constexpr bool is_sm_pdg(int pdg)
+{
+   const int a = pdg < 0 ? -pdg : pdg;
+   return (a >= 1 && a <= 6) || (a >= 11 && a <= 16) || (a >= 21 && a <= 25);
+}
+
+/// Warns about a final state of SM particles that has no entry in the
+/// tables above.  A final state with a BSM particle (e.g. a heavy member of
+/// an SM fermion field, such as a vector-like lepton or a munuSSM chargino)
+/// has no coupling for HiggsTools and Lilith by construction: it stays in
+/// the undetected width without a warning.
 void warn_unknown_channel(std::array<int, 2> const& fs)
 {
+   if (!is_sm_pdg(fs[0]) || !is_sm_pdg(fs[1])) {
+      return;
+   }
    WARNING(
       "HiggsTools interface warning: trying to add an unknown decay channel {" +
       std::to_string(fs[0]) + ", " + std::to_string(fs[1]) + "}");

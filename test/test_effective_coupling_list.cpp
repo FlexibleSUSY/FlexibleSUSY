@@ -8,6 +8,9 @@
 #include <array>
 #include <complex>
 #include <cstddef>
+#include <iostream>
+#include <sstream>
+#include <streambuf>
 #include <string>
 #include <utility>
 
@@ -250,4 +253,37 @@ BOOST_AUTO_TEST_CASE(test_unknown_channel_changes_nothing)
    BOOST_CHECK(list[0].bb.first.empty());
    BOOST_CHECK(list[0].gg.first.empty());
    BOOST_CHECK(list[0].WW.first.empty());
+}
+
+namespace
+{
+
+/// returns what adding the final state fs writes to std::cerr
+std::string warning_for_final_state(std::array<int, 2> const& fs)
+{
+   std::ostringstream captured;
+   std::streambuf* const old = std::cerr.rdbuf(captured.rdbuf());
+   EffectiveCoupling_list list;
+   list.add_coupling("hh(1)", fs, coupling, 0.3);
+   list.add_coupling("hh(1)", fs, std::pair<std::string, double>{"x", 1.}, 0.3);
+   std::cerr.rdbuf(old);
+   return captured.str();
+}
+
+} // anonymous namespace
+
+/// A final state with a BSM particle (heavy member of an SM fermion field,
+/// e.g. a munuSSM chargino or a vector-like lepton) is silently left in the
+/// undetected width; an SM final state without an entry is reported.
+BOOST_AUTO_TEST_CASE(test_unknown_channel_warning_only_for_sm_final_states)
+{
+   BOOST_CHECK(warning_for_final_state({-15, -1000024}).empty());
+   BOOST_CHECK(warning_for_final_state({1000024, -1000037}).empty());
+   BOOST_CHECK(warning_for_final_state({-15, 17}).empty());
+   BOOST_CHECK(warning_for_final_state({-6, 8}).empty());
+   BOOST_CHECK(warning_for_final_state({-15, 9000011}).empty());
+   BOOST_CHECK(warning_for_final_state({35, 35}).empty());
+
+   const auto sm = warning_for_final_state({-5, 6});
+   BOOST_CHECK(sm.find("unknown decay channel {-5, 6}") != std::string::npos);
 }
