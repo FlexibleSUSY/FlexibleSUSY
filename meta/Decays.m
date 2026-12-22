@@ -32,7 +32,7 @@ where the topology is encoded as the relevant adjacency matrix.
 
 IsSupportedDecayParticle::usage="returns True if decays for the given particle are supported.";
 GetMaxLoopOrderForDecay::usage="returns the maximum loop order of the amplitudes generated for decays
-of the given particle: 1 for scalars and fermions, 0 (tree level only) otherwise.";
+of the given particle: 1 for scalars, fermions and vectors, 0 (tree level only) otherwise.";
 
 CreateCompleteParticleList::usage="";
 GetDecaysForParticle::usage = "Creates 'objects' FSParticleDecay";
@@ -168,6 +168,27 @@ $translationFile = Once[Get["meta/generic_loop_decay_diagram_classes.m"]];
    Some diagrams are 0 because of spin algebra yet they exist in the file - we filter them out *)
 GetPossibleDecayTopologies[2, 1] :=
     DeleteDuplicates[#[[2]] & /@ Select[$translationFile, (#[[-3]] =!= {})&]];
+
+(* the external field types {initial, sorted final} of an element of
+   meta/generic_loop_decay_diagram_classes.m *)
+GenericExternalTypes[genericDiagram_] :=
+    With[{types = {Field[1], Field[2], Field[3]} /. genericDiagram[[4]]},
+         {First[types], Sort[Rest[types]]}];
+
+(* the 1-loop topologies for which meta/generic_loop_decay_diagram_classes.m
+   has a generic diagram with the external field types of the decay
+   initialParticle -> finalParticles.  Not every topology exists for every
+   type of decay: the tadpoles T11 - T14 only for S -> V V, V -> V S and
+   V -> V V.  Without this selection, a loop-induced S -> S S decay with a
+   quartic scalar vertex (Ah -> Sv conj[Sv] in the CMSSM) got tadpole
+   diagrams without a generic diagram, and the code generation stopped. *)
+GetOneLoopDecayTopologies[initialParticle_, finalParticles:{_, _}] :=
+    With[{types = {GetFeynArtsTypeName[initialParticle], Sort[GetFeynArtsTypeName /@ finalParticles]}},
+         Select[GetPossibleDecayTopologies[2, 1],
+                Function[topology,
+                   AnyTrue[$translationFile,
+                           (#[[2]] === topology && #[[-3]] =!= {} && GenericExternalTypes[#] === types)&]]]
+    ];
 
 IsTreeLevelDecayTopology[t_] := MemberQ[GetPossibleDecayTopologies[2, 0], t];
 IsTreeLevelTwoBodyDecayTopology[t_] := IsTreeLevelDecayTopology[t];
@@ -314,6 +335,42 @@ IsScalarToScalarAndMasslessVector[initialParticle_, finalState_List] :=
     Count[finalState, _?TreeMasses`IsScalar] === 1 &&
     Count[finalState, _?(TreeMasses`IsVector[#] && TreeMasses`IsMassless[#]&)] === 1;
 
+(* Returns True for the decay of a vector into two identical massless
+   vectors, such as Z' -> gamma gamma or Z' -> g g.  Its width is 0 at
+   every order (Landau-Yang theorem): the two massless vectors have
+   helicities +-1, so along the decay axis J_z = lambda_1 - lambda_2 is 0
+   or +-2, and |J_z| <= 1 leaves lambda_1 = lambda_2.  A rotation by pi
+   about an axis perpendicular to the decay axis exchanges the two
+   particles and multiplies the J = 1 amplitude by -1, while Bose
+   symmetry requires +1 (for gluons in the colour-singlet state, which is
+   symmetric in colour).  Two different massless vectors (photon and
+   gluon) are already excluded by colour.  The 1-loop amplitude vanishes
+   only in the sum of the diagrams, so without this filter it would be
+   rounding noise. *)
+IsVectorToIdenticalMasslessVectors[initialParticle_, finalState:{v1_, v2_}] :=
+    TreeMasses`IsVector[initialParticle] &&
+    TreeMasses`IsVector[v1] && TreeMasses`IsMassless[v1] &&
+    (v1 === v2 || TreeMasses`FSAntiField[v1] === v2);
+
+IsVectorToIdenticalMasslessVectors[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsVectorToIdenticalMasslessVectors];
+
+(* Returns True for the decay of a vector into two identical scalars of a
+   field with one generation, such as Z -> h h in the SM.  Their J = 1
+   state has L = 1, antisymmetric under the exchange of the two particles,
+   which Bose symmetry forbids.  For fields with several generations the
+   channels with equal generations are skipped in the C++ code
+   (add_decay_channel in src/decays/decay_channel.hpp), the others are
+   allowed. *)
+IsVectorToIdenticalScalars[initialParticle_, finalState:{s1_, s2_}] :=
+    TreeMasses`IsVector[initialParticle] && TreeMasses`IsScalar[s1] &&
+    s1 === s2 && TreeMasses`GetDimension[s1] === 1;
+
+IsVectorToIdenticalScalars[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsVectorToIdenticalScalars];
+
 (* Returns "L" or "R" if the Dirac fermion has only a left- or only a
    right-handed component in SARAH's DiracSpinors definition of the
    eigenstates (e.g. Fv -> {vL, 0} in the SM), None otherwise (both
@@ -409,13 +466,53 @@ IsCPForbiddenScalarDecay[_, _List] := False;
 
 Utils`MakeUnknownInputDefinition[IsCPForbiddenScalarDecay];
 
+(* Returns True for a decay V -> S1 S2 of a neutral massive vector into
+   two scalars of the same definite CP, such as Z' -> h h' or Z -> A A,
+   if the model has no tree-level vertex for it.  A neutral gauge boson
+   is CP-even, and the final state has L = 1, so CP(S1 S2) =
+   -CP(S1) CP(S2) = -1.  As in IsCPForbiddenScalarDecay, this assumes
+   that the model conserves CP, and the 1-loop amplitude would cancel
+   only numerically.  V -> V' S isn't restricted: its final state can
+   have L = 0, 1, 2, so both CP-even and CP-odd scalars are allowed (e.g.
+   Z -> h gamma and Z -> A gamma). *)
+IsCPForbiddenVectorDecay[initialParticle_?IsNeutralMassiveVector, finalState:{s1_?TreeMasses`IsScalar, s2_?TreeMasses`IsScalar}] :=
+    Module[{cp = GetDefiniteCP[s1] GetDefiniteCP[s2]},
+           cp === 1 &&
+              !Vertices`IsNonZeroVertex[Join[{TreeMasses`FSAntiField[initialParticle]}, finalState]]
+          ];
+
+IsCPForbiddenVectorDecay[_, _List] := False;
+
+Utils`MakeUnknownInputDefinition[IsCPForbiddenVectorDecay];
+
 IsPossibleNonZeroVertex[fields_List, useDependences_:False] :=
     Vertices`IsNonZeroVertex[fields, useDependences];
+
+StripConjugation[field_] :=
+    Vertices`StripFieldIndices[field] /. {SARAH`bar[f_] :> f, Susyno`LieGroups`conj[f_] :> f};
+
+(* Returns True if the vertex vanishes by gauge invariance: the photon
+   couples only to electrically charged fields and the gluon only to
+   coloured fields, so a vertex of a photon (gluon) with only neutral
+   (colourless) other fields, such as Z'-gamma-h or gamma-h-h', is 0.
+   Its numerical value is of the size of rounding errors, which a
+   self-energy on an external leg can amplify (in loop-induced decays
+   with heavy fermions in the loop) or turn into NaN (with
+   Den(0, 0) of a massless line). *)
+IsGaugeZeroVertex[fields_List] :=
+    Module[{stripped = StripConjugation /@ fields, isGaugeZero},
+           isGaugeZero[gauge_, isCharged_] :=
+              MemberQ[stripped, gauge] &&
+                 !(Or @@ (isCharged /@ DeleteCases[stripped, gauge]));
+           isGaugeZero[TreeMasses`GetPhoton[], TreeMasses`IsElectricallyCharged] ||
+              isGaugeZero[TreeMasses`GetGluon[], TreeMasses`ColorChargedQ]
+          ];
 
 IsPossibleNonZeroDiagram[diagram_, useDependences_:False] :=
     Module[{vertices},
            vertices = CXXDiagrams`VerticesForDiagram[diagram];
-           And @@ (IsPossibleNonZeroVertex[#, useDependences]& /@ vertices)
+           And @@ (IsPossibleNonZeroVertex[#, useDependences]& /@ vertices) &&
+              !(Or @@ (IsGaugeZeroVertex /@ vertices))
           ];
 
 IsPossibleTreeLevelDecay[decay_FSParticleDecay, useDependences_:False] :=
@@ -477,6 +574,24 @@ WarnAboutDiscardedDiagrams[initialParticle_, finalParticles_List, oneLoopToposAn
              ];
           ];
 
+(* True if a propagator of the graph (adjacency matrix) starts and ends at
+   the same vertex *)
+HasLoopAtOneVertex[graph_List] := Or @@ ((# > 0)& /@ Diagonal[graph]);
+
+(* The external leg (1, 2 or 3) whose momentum flows through the line edge
+   of a 1-loop decay diagram, given by its lines {{v1, v2} -> Field[n], ...}:
+   the line is a tree propagator, cutting it off separates that external line
+   from the other two. Missing[] for lines of the loop and tadpole lines. *)
+ExternalLegOfPropagator[lines_List, edge_List] :=
+   Module[{others = DeleteCases[lines, edge -> _, {1}, 1], components},
+      components = ConnectedComponents[
+         Graph[Union[Flatten[Keys[lines]]], UndirectedEdge @@@ Keys[others]]];
+      SelectFirst[Range[3],
+         Function[leg, MemberQ[Select[components, MemberQ[#, leg]&],
+                               c_ /; Count[c, Alternatives @@ Range[3]] === 1]],
+         Missing[]]
+   ];
+
 GetContributingDiagramsForDecayGraph[initialField_, finalFields_List, graph_] :=
    Module[
       {
@@ -488,10 +603,11 @@ GetContributingDiagramsForDecayGraph[initialField_, finalFields_List, graph_] :=
          CXXDiagrams`FeynmanDiagramsOfType[
             graph,
             externalFields,
-            (* One loop decay topologies T2, T3 & T5 contain an A0 bubble on external leg.
-                  With below argument set to True, charged particles are inserted twice in
-               such bubble - once as particle and once as antiparticle. *)
-            If[IsOneLoopDecayTopology[graph], !MemberQ[{"T2","T3","T5"}, FeynArtsTopologyName[graph]], True]
+            (* In a loop that starts and ends at the same vertex (the A0
+               bubbles of T2, T3, T5 and the tadpoles of T11 - T14) a charged
+               field must be inserted once: with True it would be inserted
+               twice, as particle and as antiparticle. *)
+            !HasLoopAtOneVertex[graph]
          ];
       Select[diagrams, IsPossibleNonZeroDiagram[#, True]&]
    ];
@@ -518,7 +634,11 @@ GetAllContributingGraphsForDecay[initialParticle_, finalParticles_List, maxLoops
                  1,
                  0
               ];
-           topologies = Join[Table[{i, GetPossibleDecayTopologies[nFinalParticles, i]}, {i, minLoops, maxLoops}]];
+           topologies = Table[
+              {i, If[i === 1 && nFinalParticles === 2,
+                     GetOneLoopDecayTopologies[initialParticle, finalParticles],
+                     GetPossibleDecayTopologies[nFinalParticles, i]]},
+              {i, minLoops, maxLoops}];
            diagrams = {#[[1]], {#, GetContributingDiagramsForDecayGraph[initialParticle, TreeMasses`FSAntiField /@ finalParticles, #]}& /@ #[[2]]}&
                       /@ topologies;
            diagrams = {#[[1]], With[{toposAndDiags = #[[2]]}, Select[toposAndDiags, #[[2]] =!= {}&]]}& /@ diagrams;
@@ -535,14 +655,13 @@ RemoveUnsupportedDiagrams[graphs_List] :=
 
 (* The generic 1-loop decay diagrams in
    meta/generic_loop_decay_diagram_classes.m exist for decays of scalars
-   (S -> FF, SS, SV, VV) and of fermions (F -> FS, FV), so their channels
-   that exist only at the loop level (e.g. h -> gamma gamma,
-   Chi(2) -> Chi(1) gamma or Glu -> Chi VG) get a 1-loop amplitude.
-   Decays of vectors are calculated at tree level only: their channels
-   that exist only at the loop level (e.g. VZp -> VP hh) are not
-   generated. *)
+   (S -> FF, SS, SV, VV), fermions (F -> FS, FV) and vectors
+   (V -> FF, SS, VS, VV), so their channels that exist only at the loop
+   level (e.g. h -> gamma gamma, Chi(2) -> Chi(1) gamma, Glu -> Chi VG,
+   VZp -> VP hh or VZp -> VZ VP) get a 1-loop amplitude. *)
 GetMaxLoopOrderForDecay[initialParticle_] :=
-    If[TreeMasses`IsScalar[initialParticle] || TreeMasses`IsFermion[initialParticle], 1, 0];
+    If[TreeMasses`IsScalar[initialParticle] || TreeMasses`IsFermion[initialParticle] ||
+       TreeMasses`IsVector[initialParticle], 1, 0];
 
 GetContributingGraphsForDecay[initialParticle_, finalParticles_List] :=
     GetContributingGraphsForDecay[initialParticle, finalParticles, GetMaxLoopOrderForDecay[initialParticle]];
@@ -595,6 +714,19 @@ OrderFinalState[initialParticle_?TreeMasses`IsFermion, finalParticles_List] :=
       ];
       orderedFinalState
    ];
+
+(* V S (not S V), the order of the generic V -> V S diagrams and of
+   Decay_amplitude_VVS *)
+OrderFinalState[initialParticle_?TreeMasses`IsVector, finalParticles_List] :=
+    Module[{orderedFinalState},
+           orderedFinalState = First[Vertices`SortCp[SARAH`Cp[Join[{initialParticle}, finalParticles]]]];
+           orderedFinalState = Drop[orderedFinalState, First[Position[orderedFinalState, initialParticle]]];
+           If[Length[orderedFinalState] === 2 &&
+              TreeMasses`IsScalar[orderedFinalState[[1]]] && TreeMasses`IsVector[orderedFinalState[[2]]],
+              orderedFinalState = Reverse[orderedFinalState]
+             ];
+           orderedFinalState
+          ];
 
 OrderFinalState[initialParticle_, finalParticles_List] :=
     Module[{orderedFinalState},
@@ -672,8 +804,11 @@ GetFinalStatesForParticle[particle_, {exactNumberOfProducts_Integer}, allowedFin
                                             IsColorInvariantDecay[particle, finalState] &&
                                             !FinalStateContainsInitialState[particle, finalState] &&
                                             !IsScalarToScalarAndMasslessVector[particle, finalState] &&
+                                            !IsVectorToIdenticalMasslessVectors[particle, finalState] &&
+                                            !IsVectorToIdenticalScalars[particle, finalState] &&
                                             !IsScalarToMasslessChiralFermionPair[particle, finalState] &&
                                             !IsCPForbiddenScalarDecay[particle, finalState] &&
+                                            !IsCPForbiddenVectorDecay[particle, finalState] &&
                                             (* e.g. R-parity: skips searching diagrams that can't exist *)
                                             !Vertices`ViolatesGlobalSymmetryQ[Join[{TreeMasses`FSAntiField[particle]}, finalState]]);
            concreteFinalStates = Join @@ (GetParticleCombinationsOfType[#, allowedFinalStateParticles, isPossibleDecay]& /@ genericFinalStates);
@@ -1666,6 +1801,17 @@ FeynArtsTopologyName[topology_] :=
         0, 0, 1}, {0, 1, 0, 0, 0, 2}, {0, 0, 0, 1, 2, 0}}, "T9",
       {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 0, 1, 0}, {1, 0, 0,
         0, 0, 2}, {0, 1, 1, 0, 0, 1}, {0, 0, 0, 2, 1, 0}}, "T10",
+      (* tadpoles (only S -> V V, V -> V S, V -> V V), see
+         OneLoopDecayTopologies in utils/loop_decays: at the vertex of the
+         external lines, and on the external line 3, 2, 1 *)
+      {{0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}, {0, 0, 0, 1, 0}, {1, 1, 1, 0, 1},
+       {0, 0, 0, 1, 1}}, "T11",
+      {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {1, 1, 0,
+        0, 1, 0}, {0, 0, 1, 1, 0, 1}, {0, 0, 0, 0, 1, 1}}, "T12",
+      {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 1, 0, 0}, {1, 0, 1,
+        0, 1, 0}, {0, 1, 0, 1, 0, 1}, {0, 0, 0, 0, 1, 1}}, "T13",
+      {{0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 0, 1, 0}, {1, 0, 0,
+        0, 1, 1}, {0, 1, 1, 1, 0, 0}, {0, 0, 0, 1, 0, 1}}, "T14",
       _, Print["Error: Cannot map topology to FeynArts name"]; Quit[1]
    ];
 
@@ -1896,6 +2042,28 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
               " != " <>
               "vertex" <> ToString@indices[[positions[[2,1]]]] <> "::template indices_of_field<" <>
               ToString@Utils`MathIndexToCPP@positions[[2,2]] <> ">(index" <> ToString@indices[[positions[[2,1]]]] <> ")"
+        ]
+      ]& /@ Range[4, Length@fieldAssociation];
+
+      (* skip a self-energy on an external line whose tree propagator is the
+         external particle itself: it multiplies the tree-level vertex, zero
+         for a loop-induced decay, by the singular 1/(p^2 - m^2) at p^2 = m^2
+         (in an on-shell scheme it is a wave-function renormalization), and a
+         vertex that is zero only up to rounding would make it NaN *)
+      With[{
+        leg = ExternalLegOfPropagator[translation[[3]],
+                 FirstCase[translation[[3]], (e_ -> Field[#]) :> e]],
+        pos = internalFieldPositions[[# - 3]]
+        },
+        If[!MissingQ[leg] &&
+           StripConjugation[Field[#] /. fieldAssociation] ===
+              StripConjugation[Field[leg] /. fieldAssociation],
+           addIndexCheck[
+              First[pos],
+              "vertex" <> ToString@indices[[First[pos]]] <> "::template indices_of_field<" <>
+                 ToString@Utils`MathIndexToCPP@Last[pos] <> ">(index" <> ToString@indices[[First[pos]]] <> ")" <>
+                 " == idx_" <> ToString[leg]
+           ]
         ]
       ]& /@ Range[4, Length@fieldAssociation];
 

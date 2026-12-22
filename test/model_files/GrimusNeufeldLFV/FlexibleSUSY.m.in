@@ -60,7 +60,7 @@ LowScale = LowEnergyConstant[MZ];
 LowScaleFirstGuess = LowEnergyConstant[MZ];
 
 LowScaleInput = {
-  {v, LowEnergyConstant[vev]},
+  {v, 2 MZMSbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2]},
   {Yu1, Automatic},
   {Yd1, Automatic},
   {Ye1, Automatic},

@@ -71,15 +71,31 @@ modification, extension and reuse.
 Quick start
 ===========
 
+To see which of the required and optional packages are installed, run
+
+.. code-block:: shell
+
+    bash .claude/skills/install/check_env.sh
+
+With `Claude Code`_, you can ask it to install FlexibleSUSY instead
+(see `Installing with Claude Code`_).
+
 Install required libraries and packages (if not already done)
 
 .. code-block:: shell
 
-    pip install conan
+    sudo apt-get install g++ gfortran make cmake pipx libgsl-dev libeigen3-dev
+    pipx install conan     # elsewhere also: pip install conan
     conan profile detect
     conan install . --build=missing -pr:h ./conan_profile
-    sudo apt-get install libgsl-dev
     ./install-sarah
+
+If ``conan`` isn't found after ``pipx install``, run ``pipx
+ensurepath`` and open a new shell.
+
+The example below uses the 3-loop corrections from Himalaya_, which
+Conan doesn't provide; install it as described in `Installation of
+Himalaya (optional)`_, for example into ``~/Himalaya``.
 
 Build a spectrum generator (here: HSSUSY [1710.03760]_
 [1804.09410]_)
@@ -87,7 +103,9 @@ Build a spectrum generator (here: HSSUSY [1710.03760]_
 .. code-block:: shell
 
     ./createmodel --name=HSSUSY
-    ./configure --with-models=HSSUSY
+    ./configure --with-models=HSSUSY \
+       --with-himalaya-incdir=$HOME/Himalaya/include \
+       --with-himalaya-libdir=$HOME/Himalaya/lib
     make -j4
 
 Run the spectrum generator
@@ -125,6 +143,29 @@ Optional:
 * COLLIER_
 * Himalaya_ (version 2.0.0 or higher)
 * TSIL_
+
+The script ``.claude/skills/install/check_env.sh`` reports which of
+these are installed, with their versions, and whether the C++ compiler
+supports the C++20 features FlexibleSUSY uses.  It only reads and
+changes nothing.  With ``--no-math`` it doesn't start a Mathematica
+kernel; otherwise it starts one to check the Mathematica version, the
+licence limits, SARAH, FeynArts and FormCalc.  The script
+``.claude/skills/install/latest_versions.sh`` prints the newest release
+of each dependency with its download URL.
+
+Installing with Claude Code
+---------------------------
+
+The repository contains a `Claude Code`_ skill, ``install``, which
+guides the installation: it asks which models and features you need,
+runs the check above, proposes the commands for the missing packages
+(commands that change the system, such as ``sudo apt-get install``,
+only after your confirmation), builds the optional libraries you want
+in a directory you choose, configures and builds a first model and
+checks its output.  Start ``claude`` in the FlexibleSUSY directory and
+ask it to install FlexibleSUSY, or type ``/install``.  See `Working on
+FlexibleSUSY with Claude Code`_.  Mathematica or the Wolfram Engine
+must be installed and activated by you.
 
 Installation of required/optional libraries
 -------------------------------------------
@@ -197,13 +238,13 @@ Installation of SARAH
 
 FlexibleSUSY requires SARAH to be installed and to be loadable with
 the ``Needs["SARAH`"]`` command from inside Mathematica.  We recommend
-the following setup
+the following setup, after downloading ``SARAH-<version>.tar.gz`` from
+https://sarah.hepforge.org/downloads/ into ``~/.Mathematica/Applications/``
 
 .. code-block:: shell
 
     SARAH_VERSION=4.15.4
     cd ~/.Mathematica/Applications/
-    wget https://sarah.hepforge.org/downloads/SARAH-${SARAH_VERSION}.tar.gz
     tar -xf SARAH-${SARAH_VERSION}.tar.gz
     ln -s ${PWD}/SARAH-${SARAH_VERSION}/ SARAH
 
@@ -217,7 +258,15 @@ script
 
     ./install-sarah
 
-See ``./install-sarah --help`` for more options.
+See ``./install-sarah --help`` for more options.  hepforge.org may
+answer downloads by programs such as ``wget`` and ``curl`` with a page
+that checks for a web browser instead of the tarball; ``install-sarah``
+then stops with "not a gzip-compressed tarball".  In this case download
+the tarball in a web browser and pass it to the script:
+
+.. code-block:: shell
+
+    ./install-sarah --tarball=$HOME/Downloads/SARAH-4.15.4.tar.gz
 
 Installation of FeynArts/FormCalc (optional)
 --------------------------------------------
@@ -239,6 +288,41 @@ which will install the latest versions of FeynArts, FormCalc and
 LoopTools in the ``~/.local/`` directory as well as configure
 Mathematica to find these packages.  Note that running the
 ``FeynInstall`` script might require user intervention.
+
+Installation of Himalaya (optional)
+-----------------------------------
+
+Himalaya_ provides the 3-loop corrections to the Higgs mass in the
+MSSM and to the quartic Higgs coupling in high-scale MSSM models.  It is
+used by the models whose names contain ``Himalaya`` and, with its
+default input (``EXTPAR 100 = 3``), by HSSUSY: built without
+Himalaya, HSSUSY stops with "The 3-loop corrections to lambda require
+Himalaya".  Himalaya needs CMake, Eigen 3 and a Fortran compiler, and
+can be installed into ``~/Himalaya`` with (take the newest version
+from the Himalaya_ page)
+
+.. code-block:: shell
+
+    HIMALAYA_VERSION=4.3.1
+    cd /tmp
+    wget -O - https://github.com/Himalaya-Library/Himalaya/archive/refs/tags/${HIMALAYA_VERSION}.tar.gz | tar -xzf -
+    cmake -S Himalaya-${HIMALAYA_VERSION} -B Himalaya-build \
+       -DCMAKE_INSTALL_PREFIX=$HOME/Himalaya -DCMAKE_INSTALL_LIBDIR=lib \
+       -DCMAKE_INSTALL_RPATH=$HOME/Himalaya/lib \
+       -DBUILD_EXAMPLES=OFF -DENABLE_MATHEMATICA=OFF
+    cmake --build Himalaya-build -j4
+    cmake --install Himalaya-build
+    cd -
+
+(``CMAKE_INSTALL_RPATH`` lets ``libHimalaya.so`` find ``libDSZ.so`` at
+run time; without it, programs fail on Debian and Ubuntu with "error
+while loading shared libraries: libDSZ.so".)  Then pass its
+directories to FlexibleSUSY's ``configure``:
+
+.. code-block:: shell
+
+    ./configure --with-himalaya-incdir=$HOME/Himalaya/include \
+       --with-himalaya-libdir=$HOME/Himalaya/lib ...
 
 Building a FlexibleSUSY model
 -----------------------------
@@ -770,6 +854,9 @@ be used to set ``LDFLAGS`` and ``LDLIBS``.
 Support for alternative loop libraries
 --------------------------------------
 
+The `loop libraries documentation`_ describes the libraries, which
+one to use and how to switch between them at run time.
+
 FlexibleSUSY ships with its own implementation of the
 Passarino-Veltman 1-loop functions, which have been translated from
 SOFTSUSY_.  However, alternative implementations of the 1-loop
@@ -899,12 +986,14 @@ configure FlexibleSUSY like this
        --with-tsil-incdir=$TSIL_DIR \
        --with-tsil-libdir=$TSIL_DIR
 
-Note also that TSIL must be compiled with ``-fPIC``, which can be
-achieved by setting in the TSIL ``Makefile``
+Note also that TSIL must be compiled with ``-fPIC``, and with GCC 15
+or newer with ``-std=gnu17``, as TSIL 1.46 doesn't compile in C23, the
+default of these compilers.  This can be achieved by setting in the
+TSIL ``Makefile``
 
 .. code-block:: shell
 
-    TSIL_OPT = -O3 -funroll-loops -fPIC
+    TSIL_OPT = -O3 -funroll-loops -fPIC -std=gnu17
 
 Linking with other external libraries
 -------------------------------------
@@ -1193,9 +1282,11 @@ References
 .. _`FlexibleSUSY model file`: doc/model_file.rst
 .. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
 .. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
+.. _`Working on FlexibleSUSY with Claude Code`: doc/claude_code.rst
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst
+.. _`loop libraries documentation`: doc/loop_libraries.rst
 .. _`Observables`: doc/observables.rst
 .. _`Neutral gauge bosons in models with an extra U(1)`: doc/extra_u1_gauge_bosons.rst
 .. _`Running faster: settings for parameter scans`: doc/performance.rst
