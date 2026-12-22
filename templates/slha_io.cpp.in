@@ -478,31 +478,21 @@ void @ModelName@_slha_io::set_decay_block(const Decays_list& decays_list, Flexib
    slha_io.set_block(decay);
 }
 
-void @ModelName@_slha_io::set_effectivecouplings_block(const std::vector<std::tuple<int, int, int, double, std::string>>& effCouplings)
+void @ModelName@_slha_io::set_higgs_couplings_and_constraints(
+   const std::vector<std::tuple<int, int, int, double, std::string>>& effhiggscouplings,
+   const EffectiveCoupling_list& normalized_effc,
+   const std::optional<SignalResult>& higgssignals,
+   const std::vector<HiggsBoundsLimit>& higgsbounds,
+   const std::optional<SignalResult>& lilith,
+   const FlexibleDecay_settings& flexibledecay_settings)
 {
-   slha_io.set_effectivecouplings_block(effCouplings);
-}
-
-void @ModelName@_slha_io::set_normalized_effectivecouplings_block(const EffectiveCoupling_list& effCouplings) {
-   slha_io.set_normalized_effectivecouplings_block(effCouplings);
-}
-
-void @ModelName@_slha_io::set_imnormalized_effectivecouplings_block(const EffectiveCoupling_list& effCouplings) {
-   slha_io.set_imnormalized_effectivecouplings_block(effCouplings);
+   slha_io.set_higgs_couplings_and_constraints(
+      effhiggscouplings, normalized_effc, higgssignals, higgsbounds, lilith,
+      flexibledecay_settings);
 }
 
 @setDecaysFunctions@
 @fillDecaysDataFunctions@
-
-void @ModelName@_slha_io::set_hs_or_lilith(std::string const& block_name, SignalResult const& result)
-{
-   slha_io.set_hs_or_lilith(block_name, result);
-}
-
-void @ModelName@_slha_io::set_higgsbounds(std::vector<HiggsBoundsLimit> const& hb)
-{
-   slha_io.set_higgsbounds(hb);
-}
 
 /**
  * Stores the model (DR-bar) parameters, masses and mixing matrices in

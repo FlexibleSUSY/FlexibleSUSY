@@ -32,8 +32,10 @@
 #include "decays/flexibledecay_settings.hpp"
 
 #include <Eigen/Core>
+#include <optional>
 #include <string>
 #include <tuple>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -84,11 +86,7 @@ public:
    void set_dcinfo(const std::vector<std::string>&, const std::vector<std::string>&);
 @setDecaysPrototypes@
    void set_extra(const @ModelName@_slha&, const @ModelName@_scales&, const @ModelName@_observables&, const flexiblesusy::Spectrum_generator_settings&);
-   void set_hs_or_lilith(std::string const& /* block name */, SignalResult const&);
-   void set_higgsbounds(std::vector<HiggsBoundsLimit> const&);
-   void set_effectivecouplings_block(const std::vector<std::tuple<int, int, int, double, std::string>>& effCouplings);
-   void set_normalized_effectivecouplings_block(const EffectiveCoupling_list&);
-   void set_imnormalized_effectivecouplings_block(const EffectiveCoupling_list&);
+   void set_higgs_couplings_and_constraints(const std::vector<std::tuple<int, int, int, double, std::string>>&, const EffectiveCoupling_list&, const std::optional<SignalResult>&, const std::vector<HiggsBoundsLimit>&, const std::optional<SignalResult>&, const FlexibleDecay_settings&);
    void set_input(const @ModelName@_input_parameters&);
    void set_modsel(const SLHA_io::Modsel&);
    void set_physical_input(const Physical_input&);
