@@ -44,6 +44,11 @@
  * u-channel a second time (it is already contained in the tree-level
  * n-point functions), which gave twice these coefficients and 4 times
  * this width.
+ *
+ * Since BrLTo3L runs the coefficients from the scale of the model (here
+ * M_Z) down to m_mu (#984), this formula holds for the coefficients at the
+ * matching scale, which are compared with the analytic ones, while the BR
+ * is larger by the QED running of the scalar operators.
  */
 
 #define BOOST_TEST_DYN_LINK
@@ -118,8 +123,11 @@ BOOST_AUTO_TEST_CASE(test_mu_to_3e_tree_level_scalar_exchange)
    const double br = width / muon_width;
 
    BOOST_TEST_MESSAGE("BR(mu -> 3e): FS = " << res(0).real()
-                                            << ", ref = " << br);
-   BOOST_CHECK_CLOSE_FRACTION(res(0).real(), br, 1e-10);
+                                            << ", without running = " << br);
+   // The running from M_Z to m_mu raises the BR by 9.3%: flavio 2.6.1 gives
+   // +6.7% from M_Z to 1 GeV with the same coefficients, the rest is the QED
+   // running below 1 GeV, which flavio doesn't do.
+   BOOST_CHECK_CLOSE_FRACTION(res(0).real() / br, 1.0931946335, 1e-8);
 
    // Wilson coefficients after the Fierz rearrangement of BrLTo3L:
    // res(3 + i) = C[i], i = SLL, SLR, SRL, SRR, VLL, VLR, VRL, VRR, TLL, TRR;
