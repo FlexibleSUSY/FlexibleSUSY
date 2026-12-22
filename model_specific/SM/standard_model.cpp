@@ -4715,7 +4715,7 @@ void Standard_model::calculate_MFu_pole()
 
    double qcd_2l = 0.;
 
-   if (pole_mass_loop_order > 1 && TOP_POLE_QCD_CORRECTION > 0) {
+   if (TOP_POLE_QCD_CORRECTION > 0) {
       const double currentScale = get_scale();
       qcd_2l = -0.005284774766427138*Quad(g3) - 0.0032348537833770956*
          Log(Sqr(currentScale)/Sqr(MFu(2)))*Quad(g3) - 0.0008822328500119351*
@@ -4724,7 +4724,7 @@ void Standard_model::calculate_MFu_pole()
 
    double qcd_3l = 0.;
 
-   if (pole_mass_loop_order > 2 && TOP_POLE_QCD_CORRECTION > 1) {
+   if (TOP_POLE_QCD_CORRECTION > 1) {
       const double currentScale = get_scale();
       qcd_3l = -0.00003352082872926087*Power6(g3)*(35.702577217116016
          + 1.*Cube(Log(Sqr(currentScale)/Sqr(MFu(2)))) + 15.387410814884797*Log
@@ -4734,7 +4734,7 @@ void Standard_model::calculate_MFu_pole()
 
    double qcd_4l = 0.;
 
-   if (pole_mass_loop_order > 3 && TOP_POLE_QCD_CORRECTION > 2) {
+   if (TOP_POLE_QCD_CORRECTION > 2) {
       const double currentScale = get_scale();
       qcd_4l = -1.6081297554549208e-9*Power8(g3)*(211681.74421123447 - 5638.*
          Cube(Log(Sqr(MFu(2))/Sqr(currentScale))) - 104673.38261571848*Log(Sqr(
