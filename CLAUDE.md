@@ -17,6 +17,7 @@ these topics from elsewhere:
 | `templates/CLAUDE.md` | Pole masses, tadpoles and EWSB, SLHA conversion, CKM matrix and quark phases, RG running, FFV form factors, signs of the photon and gluon couplings |
 | `config/CLAUDE.md` | Build system: progress counter, dependency files, stale objects in static libraries |
 | `.claude/skills/cross-check/` | Cross-checks with SARAH, SPheno, CalcHEP, NMSSMCALC; flavour references (flavio, FlavorKit) |
+| `.claude/skills/install/` | Installing FlexibleSUSY and its dependencies for a user; `check_env.sh` reports what is installed (read-only, also documented in `README.rst`) |
 | `.claude/skills/create-model/` | Creating a new model (SARAH and FlexibleSUSY files) |
 | `.claude/skills/test-change/` | Testing a change against the previous version: models, two trees, comparing generated code (`utils/compare_generated.py`) and outputs, timing, report |
 
