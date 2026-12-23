@@ -220,6 +220,62 @@ New features
   distributions don't package. They use the script ``utils/numdiff.sh``
   instead, which needs only ``sh`` and ``awk``.
 
+* Python interface: the package ``flexiblesusy`` in ``python/`` runs the
+  spectrum generators from Python 3 (>= 3.8, numpy optional). Masses, mixing
+  matrices, running parameters, observables, decays and the results of
+  HiggsTools and Lilith are returned as Python objects. The calculations run in
+  a Python module for each model (``models/<M>/flexiblesusy_<M>*.so``, built
+  with pybind11 when FlexibleSUSY is configured with
+  ``--with-python=<interpreter>``). The spectrum stays in memory, so
+  observables, decays, HiggsTools and Lilith are calculated on demand, without
+  calculating the spectrum again, and the results are in double precision.
+
+  The model-specific information comes from ``models/<M>/<M>_metadata.json``,
+  which the code generation now writes.
+
+  Example::
+
+      ./createmodel --name=MSSM
+      ./configure --with-models=MSSM \
+         --with-loop-libraries=collier \
+         --with-collier-incdir=/path/to/COLLIER/include \
+         --with-collier-libdir=/path/to/COLLIER/lib \
+         --with-python=python3
+      make
+
+      PYTHONPATH=$PWD/python python3
+
+  .. code-block:: python
+
+      import dataclasses
+      import flexiblesusy as fs
+
+      fs.set_loop_library(fs.LoopLibrary.COLLIER)   # for all calculations
+      mssm = fs.Model("MSSM")
+      point = mssm.default_point()        # models/MSSM/LesHouches.in.MSSM
+      point = mssm.updated(point, TanBeta=20,
+                           settings=dataclasses.replace(point.settings,
+                                                        calculate_sm_masses=True),
+                           # decays on demand only (on by default)
+                           decay_settings=fs.DecaySettings(calculate_decays=False))
+      res = mssm.calculate(point)         # spectrum only
+      if res.ok and res.pole_masses["hh"][0] > 110:   # 0-based indices
+          obs = res.observables()         # e.g. obs["amm_Fe_1"]
+          dec = res.decays()              # e.g. dec["hh", 0].width
+          print(res.mixings["ZH"], res.parameters["Yu"])
+
+  All input parameters of the model are required (``mssm.input_parameters``
+  lists them); settings and SM inputs that aren't given keep the FlexibleSUSY
+  defaults. See ``doc/python.rst``.
+
+* The calculation part of the Mathematica interface is now shared with the
+  Python interface (``<M>_session``). ``FS<M>ToSLHA`` writes the problems of
+  the spectrum generator to Block ``SPINFO``, as ``run_<M>.x`` does, so it now
+  also reports problems of the boundary value problem solver (e.g. no
+  convergence).  The SLHA output of the Python module contains the blocks
+  ``HIGGSSIGNALS``, ``HIGGSBOUNDS`` and ``LILITH`` after HiggsTools or Lilith
+  were called, as ``FS<M>ToSLHA`` does.
+
 * ``configure`` stops each Mathematica kernel it starts (to check
   Mathematica, SARAH, FeynArts, FormCalc and the model files) after
   300 s, so that a hanging kernel no longer blocks it.  The time limit

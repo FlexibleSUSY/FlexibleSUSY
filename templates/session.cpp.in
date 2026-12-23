@@ -1,0 +1,1018 @@
+// ====================================================================
+// This file is part of FlexibleSUSY.
+//
+// FlexibleSUSY is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published
+// by the Free Software Foundation, either version 3 of the License,
+// or (at your option) any later version.
+//
+// FlexibleSUSY is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with FlexibleSUSY.  If not, see
+// <http://www.gnu.org/licenses/>.
+// ====================================================================
+
+#include "@ModelName@_session.hpp"
+#include "@ModelName@_session_impl.hpp"
+
+#include "config.h"
+
+#include "@ModelName@_amm.hpp"
+#include "cxx_qft/@ModelName@_fields.hpp"
+@sessionObservablesHeaders@
+#include "@ModelName@_edm.hpp"
+#include "@ModelName@_info.hpp"
+#include "@ModelName@_input_parameters.hpp"
+#include "@ModelName@_observables.hpp"
+#include "@ModelName@_slha_io.hpp"
+#include "@ModelName@_model_slha.hpp"
+#include "@ModelName@_unitarity.hpp"
+@solverIncludes@
+#include "error.hpp"
+#include "logger.hpp"
+#include "numerics2.hpp"
+#include "lowe.h"
+#include "observable_problems_format_slha.hpp"
+#include "physical_input.hpp"
+#include "slha_io.hpp"
+#include "spectrum_generator_problems.hpp"
+#include "spectrum_generator_settings.hpp"
+#include "standard_model_two_scale_model.hpp"
+#include "decays/decay.hpp"
+#include "decays/flexibledecay_settings.hpp"
+#include "decays/experimental_constraints.hpp"
+#include "loop_libraries/loop_library.hpp"
+@decaysIncludes@
+
+#include <algorithm>
+#include <complex>
+#include <filesystem>
+#include <initializer_list>
+#include <iterator>
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace flexiblesusy {
+namespace @ModelName@_session_impl {
+
+/******************************************************************/
+
+void Model_data::check_spectrum_pointer() const
+{
+   if (!spectrum) {
+      throw SetupError("No spectrum calculated yet.");
+   }
+}
+
+/******************************************************************/
+
+@ModelName@_slha_io Model_data::get_slha_io() const
+{
+   check_spectrum_pointer();
+   @ModelName@_slha_io slha_io;
+
+   slha_io.set_settings(settings);
+   slha_io.set_sminputs(qedqcd);
+   slha_io.set_physical_input(physical_input);
+   slha_io.set_modsel(modsel);
+   slha_io.set_FlexibleDecay_settings(flexibledecay_settings);
+   slha_io.set_input(input);
+   @LToLConversion_set_slha@
+   slha_io.set_print_imaginary_parts_of_majorana_mixings(
+      settings.get(Spectrum_generator_settings::force_positive_masses));
+
+   spectrum->fill_slha_io(slha_io, settings, flexibledecay_settings);
+
+   return slha_io;
+}
+
+/******************************************************************/
+
+template <typename Solver_type>
+void @ModelName@_spectrum_impl<Solver_type>::calculate_spectrum(
+   const Spectrum_generator_settings& settings,
+   const SLHA_io::Modsel& modsel,
+   const softsusy::QedQcd& qedqcd,
+   const @ModelName@_input_parameters& input
+)
+{
+   @ModelName@_spectrum_generator<Solver_type> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.set_parameter_output_scale(modsel.parameter_output_scale);
+   spectrum_generator.run(qedqcd, input);
+
+   models = spectrum_generator.get_models_slha();
+   problems = spectrum_generator.get_problems();
+   scales.HighScale = spectrum_generator.get_high_scale();
+   scales.SUSYScale = spectrum_generator.get_susy_scale();
+   scales.LowScale  = spectrum_generator.get_low_scale();
+   scales.pole_mass_scale = spectrum_generator.get_pole_mass_scale();
+}
+
+/******************************************************************/
+
+template <typename Solver_type>
+void @ModelName@_spectrum_impl<Solver_type>::calculate_model_observables(
+   const softsusy::QedQcd& qedqcd,
+   @LToLConversion_named_argument@
+   const Physical_input& physical_input,
+   const Spectrum_generator_settings& settings)
+{
+   observables = calculate_observables(
+      std::get<0>(models),
+      qedqcd,
+      @LToLConversion_class_name@
+      physical_input,
+      settings,
+      scales.pole_mass_scale);
+}
+namespace {
+
+template <typename Array>
+std::vector<std::complex<double>> to_vector(const Array& a)
+{
+   return std::vector<std::complex<double>>(a.data(), a.data() + a.size());
+}
+
+template <typename Nucleus>
+Nucleus to_nucleus(const std::string& name)
+{
+   if (name == "Al") {
+      return Nucleus::Al;
+   }
+   if (name == "Au") {
+      return Nucleus::Au;
+   }
+   if (name == "Ti") {
+      return Nucleus::Ti;
+   }
+   throw SetupError("Unknown nucleus " + name + " (Al, Au, Ti).");
+}
+
+} // anonymous namespace
+
+/// the BSM model at the scale of the observables (the pole mass scale),
+/// as in calculate_observables()
+template <typename Solver_type>
+const @ModelName@_mass_eigenstates& @ModelName@_spectrum_impl<Solver_type>::get_observables_model()
+{
+   if (!observables_model) {
+      @ModelName@_mass_eigenstates model(std::get<0>(models));
+      if (scales.pole_mass_scale > 0.) {
+         model.run_to(scales.pole_mass_scale);
+      }
+      observables_model = std::move(model);
+   }
+   return *observables_model;
+}
+
+/// the BSM model at the a_l scale, as in calculate_observables();
+/// nullptr if the running there failed
+template <typename Solver_type>
+const @ModelName@_mass_eigenstates* @ModelName@_spectrum_impl<Solver_type>::find_amm_model()
+{
+   if (!amm_model && !amm_model_failed) {
+      auto model = get_observables_model();
+      if (@ModelName@_amm::run_to_amm_scale(model)) {
+         amm_model = std::move(model);
+      } else {
+         amm_model_failed = true;
+      }
+   }
+   return amm_model ? &*amm_model : nullptr;
+}
+
+template <typename Solver_type>
+const @ModelName@_mass_eigenstates& @ModelName@_spectrum_impl<Solver_type>::get_amm_model()
+{
+   if (const auto* model = find_amm_model()) {
+      return *model;
+   }
+   throw std::runtime_error("The running to the scale of a_l failed.");
+}
+
+/// the model of the lepton flavour violating observables and whether
+/// they must run it to M_SUSY themselves, as in calculate_observables():
+/// the model at the a_l scale, or if the running there failed, the one
+/// at the scale of the observables
+template <typename Solver_type>
+std::pair<const @ModelName@_mass_eigenstates*, bool>
+@ModelName@_spectrum_impl<Solver_type>::get_lfv_model()
+{
+   if (const auto* model = find_amm_model()) {
+      return {model, false};
+   }
+   return {&get_observables_model(), true};
+}
+
+template <typename Solver_type>
+double @ModelName@_spectrum_impl<Solver_type>::calculate_amm(
+   const std::string& field, [[maybe_unused]] int idx, [[maybe_unused]] bool uncertainty,
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd,
+   [[maybe_unused]] const Spectrum_generator_settings& settings)
+{
+@sessionCalculateAMM@
+   throw SetupError("The model @ModelName@ has no a_l of " + field + " (AMM in the model file).");
+}
+
+template <typename Solver_type>
+double @ModelName@_spectrum_impl<Solver_type>::calculate_edm(
+   const std::string& field, [[maybe_unused]] int idx,
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd)
+{
+@sessionCalculateEDM@
+   throw SetupError("The model @ModelName@ has no EDM of " + field + " (EDM in the model file).");
+}
+template <typename Solver_type>
+double @ModelName@_spectrum_impl<Solver_type>::calculate_amu_gm2calc(
+   [[maybe_unused]] bool uncertainty,
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd,
+   [[maybe_unused]] const Physical_input& physical_input)
+{
+@sessionCalculateAMuGM2Calc@
+   throw SetupError("The model @ModelName@ has no a_mu with GM2Calc (aMuonGM2Calc in the model file).");
+}
+
+template <typename Solver_type>
+double @ModelName@_spectrum_impl<Solver_type>::calculate_br_l_to_l_gamma(
+   const std::string& field, [[maybe_unused]] int i, [[maybe_unused]] int j,
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd,
+   [[maybe_unused]] const Physical_input& physical_input)
+{
+@sessionCalculateBrLToLGamma@
+   throw SetupError("The model @ModelName@ has no BR(l -> l' gamma) of " + field + ".");
+}
+
+template <typename Solver_type>
+std::vector<std::complex<double>> @ModelName@_spectrum_impl<Solver_type>::calculate_br_l_to_3l(
+   const std::string& variant, [[maybe_unused]] int i, [[maybe_unused]] int j,
+   [[maybe_unused]] int k, [[maybe_unused]] const softsusy::QedQcd& qedqcd)
+{
+@sessionCalculateBrLTo3L@
+   throw SetupError("The model @ModelName@ has no BR(l -> 3l') of " + variant + ".");
+}
+
+template <typename Solver_type>
+std::vector<std::complex<double>> @ModelName@_spectrum_impl<Solver_type>::calculate_l_to_l_conversion(
+   const std::string& variant, [[maybe_unused]] int i, [[maybe_unused]] int j,
+   [[maybe_unused]] const std::string& nucleus,
+   @LToLConversion_named_argument@
+   [[maybe_unused]] const softsusy::QedQcd& qedqcd)
+{
+@sessionCalculateLToLConversion@
+   throw SetupError("The model @ModelName@ has no l -> l' conversion of " + variant + ".");
+}
+@calculateSpectrumDecaysFunction@
+@calculateSpectrumDecaysEffCFunction@
+/******************************************************************/
+
+template <typename Solver_type>
+void @ModelName@_spectrum_impl<Solver_type>::calculate_unitarity() {
+   unitarityData = @ModelName@_unitarity::max_scattering_eigenvalue_infinite_s(std::get<0>(models));
+}
+
+/******************************************************************/
+
+template <typename Solver_type>
+void @ModelName@_spectrum_impl<Solver_type>::fill_slha_io(@ModelName@_slha_io& slha_io,
+       const Spectrum_generator_settings& settings, const FlexibleDecay_settings& flexibledecay_settings) const
+{
+   // problems of the spectrum generator (as in run_@ModelName@.x), which
+   // include those of the boundary value problem solver
+   const auto force_output = std::get<0>(models).do_force_output();
+
+   slha_io.set_spinfo(problems);
+   if (!problems.have_problem() || force_output) {
+      slha_io.set_spectrum(models);
+      slha_io.set_extra(std::get<0>(models), scales, observables,
+                        settings);
+   }
+
+   @setUnitarity@
+@fillDecaysSLHA@
+}
+
+/******************************************************************/
+
+void Model_data::calculate_spectrum()
+{
+   const int solver_type = static_cast<int>(settings.get(
+                                               Spectrum_generator_settings::solver));
+   switch (solver_type) {
+   case 0:
+@runEnabledSolvers@
+   default:
+      if (solver_type != 0) {
+         throw SetupError("invalid solver type");
+      }
+   }
+}
+
+/******************************************************************/
+
+void Model_data::recalculate_spectrum_keeping_observables()
+{
+   check_spectrum_pointer();
+   const auto observables = spectrum->get_observables();
+   calculate_spectrum();
+   spectrum->set_observables(observables);
+}
+
+/******************************************************************/
+
+void Model_data::calculate_model_observables()
+{
+   check_spectrum_pointer();
+   spectrum->calculate_model_observables(qedqcd,
+      @LToLConversion_class_name@
+      physical_input,
+      settings);
+}
+@calculateModelDecaysFunction@
+@calculateModelDecaysEffCFunction@
+/******************************************************************/
+
+void Model_data::calculate_unitarity()
+{
+   check_spectrum_pointer();
+   spectrum->calculate_unitarity();
+}
+
+} // namespace @ModelName@_session_impl
+
+/******************************************************************/
+/* @ModelName@_session                                            */
+/******************************************************************/
+
+using @ModelName@_session_impl::Model_data;
+
+@ModelName@_session::@ModelName@_session()
+   : data(std::make_unique<Model_data>())
+{
+}
+
+@ModelName@_session::~@ModelName@_session() = default;
+@ModelName@_session::@ModelName@_session(@ModelName@_session&&) noexcept = default;
+@ModelName@_session& @ModelName@_session::operator=(@ModelName@_session&&) noexcept = default;
+
+void @ModelName@_session::read_slha_input(const std::string& slha_input)
+{
+   std::istringstream istr(slha_input);
+   @ModelName@_slha_io slha_io;
+   slha_io.read_from_stream(istr);
+
+   Spectrum_generator_settings settings;
+   FlexibleDecay_settings flexibledecay_settings;
+   softsusy::QedQcd qedqcd;
+   Physical_input physical_input;
+   @ModelName@_input_parameters input;
+   @LToLConversion_init@
+
+   slha_io.fill(settings);
+   slha_io.fill(flexibledecay_settings);
+   slha_io.fill(qedqcd);
+   slha_io.fill(physical_input);
+   slha_io.fill(input);
+   @LToLConversion_fill@
+
+   // as run_@ModelName@.x (templates/run.cpp.in)
+   if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) &&
+       @ModelName@_info::is_CP_violating_Higgs_sector) {
+      WARNING("Printing of EFFHIGGSCOUPLINGS block is disabled in models with CP-violating Higgs sector");
+      flexibledecay_settings.set(FlexibleDecay_settings::print_effc_block, 0.);
+   }
+
+   auto new_data = std::make_unique<Model_data>();
+   {
+      // named data, as the generated snippet @ LToLConversion_set_data @ expects
+      Model_data& data = *new_data;
+      data.set_settings(settings);
+      data.set_fd_settings(flexibledecay_settings);
+      data.set_sm_input_parameters(qedqcd);
+      data.set_physical_input(physical_input);
+      data.set_input_parameters(input);
+      data.set_modsel(slha_io.get_modsel());
+      @LToLConversion_set_data@
+   }
+   data = std::move(new_data);
+
+   spectrum_calculated = false;
+   observables_calculated = false;
+   decays_calculated = false;
+}
+
+void @ModelName@_session::check_spectrum() const
+{
+   if (!spectrum_calculated) {
+      throw SetupError("No spectrum calculated yet.");
+   }
+}
+
+void @ModelName@_session::calculate_spectrum()
+{
+   data->calculate_spectrum();
+   spectrum_calculated = true;
+   observables_calculated = false;
+   decays_calculated = false;
+   spectrum_loop_library = get_loop_library();
+   observables_loop_library = -1;
+   decays_loop_library = -1;
+}
+
+bool @ModelName@_session::have_spectrum() const
+{
+   return spectrum_calculated;
+}
+
+std::vector<std::string> @ModelName@_session::get_problem_strings() const
+{
+   check_spectrum();
+   return data->get_spectrum().get_problems().get_problem_strings();
+}
+
+std::vector<std::string> @ModelName@_session::get_warning_strings() const
+{
+   check_spectrum();
+   return data->get_spectrum().get_problems().get_warning_strings();
+}
+
+void @ModelName@_session::calculate_observables()
+{
+   check_spectrum();
+   data->calculate_model_observables();
+   // the SLHA output contains the observables (block FlexibleSUSYLowEnergy
+   // etc.) only with this flag, as in FS@ModelName@CalculateObservables
+   auto settings = data->get_settings();
+   settings.set(Spectrum_generator_settings::calculate_observables, 1.0);
+   data->set_settings(settings);
+   observables_calculated = true;
+   observables_loop_library = get_loop_library();
+}
+
+bool @ModelName@_session::have_observables() const
+{
+   return observables_calculated;
+}
+
+std::vector<std::string> @ModelName@_session::get_observable_names()
+{
+   return @ModelName@_observables::get_names();
+}
+
+std::vector<double> @ModelName@_session::get_observable_values() const
+{
+   check_spectrum();
+   const auto values = data->get_spectrum().get_observables().get();
+   return std::vector<double>(values.data(), values.data() + values.size());
+}
+
+std::vector<std::string> @ModelName@_session::get_observable_problem_strings() const
+{
+   check_spectrum();
+   std::vector<std::string> result;
+   slha_format_problems_and_warnings(data->get_spectrum().get_observables().problems,
+                                     std::back_inserter(result));
+   return result;
+}
+
+std::vector<std::string> @ModelName@_session::get_amm_fields()
+{
+   return {@sessionAMMFields@};
+}
+
+std::vector<std::string> @ModelName@_session::get_edm_fields()
+{
+   return {@sessionEDMFields@};
+}
+
+int @ModelName@_session::get_number_of_generations(const std::string& field)
+{
+   const auto& names = @ModelName@_info::particle_names;
+   const auto it = std::find(names.cbegin(), names.cend(), field);
+   if (it == names.cend()) {
+      throw SetupError("The model @ModelName@ has no field " + field + ".");
+   }
+   return @ModelName@_info::particle_multiplicities.at(std::distance(names.cbegin(), it));
+}
+
+std::vector<std::string> @ModelName@_session::get_br_l_to_l_gamma_fields()
+{
+   return {@sessionBrLToLGammaFields@};
+}
+
+std::vector<std::string> @ModelName@_session::get_br_l_to_3l_variants()
+{
+   return {@sessionBrLTo3LVariants@};
+}
+
+std::vector<std::string> @ModelName@_session::get_l_to_l_conversion_variants()
+{
+   return {@sessionLToLConversionVariants@};
+}
+
+namespace {
+
+void check_choice(const std::string& choice, const std::vector<std::string>& choices,
+                  const std::string& what)
+{
+   if (std::find(choices.cbegin(), choices.cend(), choice) == choices.cend()) {
+      std::string available;
+      for (const auto& c : choices) {
+         available += (available.empty() ? "" : ", ") + c;
+      }
+      throw SetupError("The model @ModelName@ has no " + what + " of " + choice +
+                       " in its model file (" + (available.empty() ? "none" : available) + ").");
+   }
+}
+
+void check_generation(const std::string& field, int idx)
+{
+   const int n = @ModelName@_session::get_number_of_generations(field);
+   if (idx < 0 || idx >= n) {
+      throw SetupError("Invalid generation index " + std::to_string(idx) + " of " + field +
+                       " (0, ..., " + std::to_string(n - 1) + ").");
+   }
+}
+
+/// lepton field of a variant "field,contributions,loops"
+std::string field_of_variant(const std::string& variant)
+{
+   return variant.substr(0, variant.find(','));
+}
+
+/// checks the generations of a lepton flavour violating decay l_i -> l_j ...:
+/// the decaying lepton must be heavier (mass eigenstates are ordered by mass)
+void check_lfv_generations(const std::string& field, int i, std::initializer_list<int> out)
+{
+   check_generation(field, i);
+   for (const int j : out) {
+      check_generation(field, j);
+      if (j >= i) {
+         throw SetupError("The decaying lepton " + field + "(" + std::to_string(i) +
+                          ") must be heavier than the leptons in the final state (generation "
+                          "indices below " + std::to_string(i) + ").");
+      }
+   }
+}
+
+} // anonymous namespace
+
+double @ModelName@_session::calculate_amm(const std::string& field, int idx, bool uncertainty)
+{
+   check_spectrum();
+   check_choice(field, get_amm_fields(), "a_l (AMM)");
+   check_generation(field, idx);
+   return data->calculate_amm(field, idx, uncertainty);
+}
+
+double @ModelName@_session::calculate_edm(const std::string& field, int idx)
+{
+   check_spectrum();
+   check_choice(field, get_edm_fields(), "EDM");
+   check_generation(field, idx);
+   return data->calculate_edm(field, idx);
+}
+
+bool @ModelName@_session::has_amu_gm2calc()
+{
+   return @sessionHasAMuGM2Calc@;
+}
+
+double @ModelName@_session::calculate_amu_gm2calc(bool uncertainty)
+{
+   check_spectrum();
+   return data->calculate_amu_gm2calc(uncertainty);
+}
+
+double @ModelName@_session::calculate_br_l_to_l_gamma(const std::string& field, int i, int j)
+{
+   check_spectrum();
+   check_choice(field, get_br_l_to_l_gamma_fields(), "BR(l -> l' gamma) (BrLToLGamma)");
+   check_lfv_generations(field, i, {j});
+   return data->calculate_br_l_to_l_gamma(field, i, j);
+}
+
+std::vector<std::complex<double>> @ModelName@_session::calculate_br_l_to_3l(
+   const std::string& variant, int i, int j, int k)
+{
+   check_spectrum();
+   check_choice(variant, get_br_l_to_3l_variants(), "BR(l -> 3l') (BrLTo3L)");
+   check_lfv_generations(field_of_variant(variant), i, {j, k});
+   return data->calculate_br_l_to_3l(variant, i, j, k);
+}
+
+std::vector<std::complex<double>> @ModelName@_session::calculate_l_to_l_conversion(
+   const std::string& variant, int i, int j, const std::string& nucleus)
+{
+   check_spectrum();
+   check_choice(variant, get_l_to_l_conversion_variants(), "l -> l' conversion (LToLConversion)");
+   check_choice(nucleus, {"Al", "Au", "Ti"}, "nucleus");
+   const auto field = field_of_variant(variant);
+   check_generation(field, i);
+   check_generation(field, j);
+   // the overlap integrals and capture rates are those of muonic atoms
+   if (i != 1 || j != 0) {
+      throw SetupError("The l -> l' conversion is calculated for mu -> e only "
+                       "(generation indices 1 and 0).");
+   }
+   return data->calculate_l_to_l_conversion(variant, i, j, nucleus);
+}
+
+bool @ModelName@_session::has_unitarity()
+{
+   return @sessionHasUnitarity@;
+}
+
+@ModelName@_session::Unitarity_result @ModelName@_session::calculate_unitarity(bool finite_s)
+{
+   check_spectrum();
+   if (!has_unitarity()) {
+      throw SetupError("The model @ModelName@ was generated without unitarity "
+                       "constraints (FSUnitarityConstraints = False).");
+   }
+   if (finite_s) {
+      throw SetupError("Unitarity constraints at finite s are not implemented yet.");
+   }
+   data->calculate_unitarity();
+   const auto& u = data->get_spectrum().get_unitarity();
+   Unitarity_result result;
+   if (u) {
+      result.allowed = u->allowed;
+      result.scale = u->renScale;
+      result.max_abs_re_eigenvalue = u->maxAbsReEigenval;
+      const auto& m = u->scatteringMatrix;
+      result.scattering_matrix.assign(m.rows(), std::vector<std::complex<double>>(m.cols()));
+      for (Eigen::Index i = 0; i < m.rows(); i++) {
+         for (Eigen::Index k = 0; k < m.cols(); k++) {
+            result.scattering_matrix[i][k] = m(i, k);
+         }
+      }
+   }
+   return result;
+}
+
+bool @ModelName@_session::has_decays()
+{
+   return @sessionHasDecays@;
+}
+
+bool @ModelName@_session::calculate_decays()
+{
+   check_spectrum();
+   if (!has_decays()) {
+      throw SetupError("The model @ModelName@ was generated without decays "
+                       "(FSCalculateDecays = False).");
+   }
+   const bool recalculate = recalculate_spectrum_with_all_pole_masses();
+   auto flexibledecay_settings = data->get_fd_settings();
+   flexibledecay_settings.set(FlexibleDecay_settings::calculate_decays, 1.0);
+   // as run_@ModelName@.x: without COLLIER or LoopTools the loop-induced
+   // decays are skipped (warning in DCINFO), and so are the effective
+   // couplings built from them.  Otherwise the decays fill the effective
+   // couplings of the neutral Higgs bosons (mass, width, CP, quartic
+   // coupling) only with this flag, and HiggsTools and Lilith, which may
+   // be called later, need them.
+   flexibledecay_settings.set(FlexibleDecay_settings::calculate_normalized_effc,
+                              loop_library_for_loop_decays() ? 1.0 : 0.0);
+   data->set_fd_settings(flexibledecay_settings);
+   @sessionCalculateDecays@
+   decays_calculated = true;
+   decays_loop_library = get_loop_library();
+   return recalculate;
+}
+
+/**
+ * The decays need SM and BSM pole masses.  If the spectrum was
+ * calculated without them (FlexibleSUSY[3] or [23] = 0), it is
+ * calculated again with them, as FS@ModelName@CalculateDecays does.
+ * The running parameters don't depend on these flags (only the pole
+ * masses at the end of the calculation do), so the observables
+ * calculated before are kept.  The spectrum is calculated with its
+ * loop library (FlexibleSUSY[31] of the settings); the current one is
+ * restored afterwards for the decays.
+ *
+ * @return whether the spectrum was calculated again
+ */
+bool @ModelName@_session::recalculate_spectrum_with_all_pole_masses()
+{
+   auto settings = data->get_settings();
+   if (settings.get(Spectrum_generator_settings::calculate_sm_masses) &&
+       settings.get(Spectrum_generator_settings::calculate_bsm_masses)) {
+      return false;
+   }
+   settings.set(Spectrum_generator_settings::calculate_sm_masses, 1.0);
+   settings.set(Spectrum_generator_settings::calculate_bsm_masses, 1.0);
+   data->set_settings(settings);
+   const int library = get_loop_library();
+   data->recalculate_spectrum_keeping_observables();
+   if (library >= 0) {
+      Loop_library::set(library);
+   }
+   return true;
+}
+
+bool @ModelName@_session::have_decays() const
+{
+   return decays_calculated;
+}
+
+std::vector<std::string> @ModelName@_session::get_decay_problem_strings() const
+{
+   check_spectrum();
+   @sessionDecayProblems@
+}
+
+std::vector<std::string> @ModelName@_session::get_decay_warning_strings() const
+{
+   check_spectrum();
+   @sessionDecayWarnings@
+}
+
+namespace {
+
+@ModelName@_session::Signal_result to_signal_result(const SignalResult& r)
+{
+   return {r.ndof, r.chi2BSM, r.chi2SM, r.mhRef, r.pval1d, r.pval2d};
+}
+
+} // anonymous namespace
+
+bool @ModelName@_session::has_higgstools()
+{
+#ifdef ENABLE_HIGGSTOOLS
+   return true;
+#else
+   return false;
+#endif
+}
+
+bool @ModelName@_session::has_lilith()
+{
+#ifdef ENABLE_LILITH
+   return true;
+#else
+   return false;
+#endif
+}
+
+/// The normalized effective couplings are calculated with the decays.
+/// They aren't recalculated here, as that would discard the stored
+/// result of an earlier call of HiggsTools or Lilith, which goes to the
+/// SLHA output.
+void @ModelName@_session::check_normalized_effc() const
+{
+   @sessionCheckEffC@
+   if (!decays_calculated) {
+      throw SetupError("HiggsTools and Lilith need the decays: calculate them first.");
+   }
+   // the library of the decays, which may differ from the current one
+   if (decays_loop_library != 1 && decays_loop_library != 2) {
+      throw SetupError("HiggsTools and Lilith need the loop-induced decays, which need "
+                       "COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2): calculate the "
+                       "decays with one of them.");
+   }
+}
+
+@ModelName@_session::HiggsTools_result @ModelName@_session::call_higgstools(
+   const std::string& higgsbounds_dataset, const std::string& higgssignals_dataset)
+{
+   HiggsTools_result result;
+   result.higgsbounds = call_higgsbounds(higgsbounds_dataset);
+   result.higgssignals = call_higgssignals(higgssignals_dataset);
+   result.have_higgssignals = true;
+   return result;
+}
+
+std::vector<@ModelName@_session::HiggsBounds_result> @ModelName@_session::call_higgsbounds(
+   const std::string& higgsbounds_dataset)
+{
+#ifdef ENABLE_HIGGSTOOLS
+   check_spectrum();
+   if (!std::filesystem::is_directory(higgsbounds_dataset)) {
+      throw SetupError("HiggsBounds dataset " + higgsbounds_dataset + " is not a directory.");
+   }
+   check_normalized_effc();
+   const auto hb = flexiblesusy::call_higgsbounds(
+      data->get_normalized_higgs_effc(), higgsbounds_dataset);
+   // written to the SLHA output, as in FS@ModelName@CallHiggsTools
+   data->set_higgsbounds_results(hb);
+   std::vector<HiggsBounds_result> result;
+   result.reserve(hb.size());
+   for (const auto& [pdg, obs_ratio, exp_ratio, analysis] : hb) {
+      result.push_back({pdg, obs_ratio, exp_ratio, analysis});
+   }
+   return result;
+#else
+   throw SetupError("FlexibleSUSY was configured without HiggsTools (--enable-higgstools).");
+#endif
+}
+
+@ModelName@_session::Signal_result @ModelName@_session::call_higgssignals(
+   const std::string& higgssignals_dataset)
+{
+#ifdef ENABLE_HIGGSTOOLS
+   check_spectrum();
+   if (!std::filesystem::is_directory(higgssignals_dataset)) {
+      throw SetupError("HiggsSignals dataset " + higgssignals_dataset + " is not a directory.");
+   }
+   check_normalized_effc();
+   const auto hs = flexiblesusy::call_higgssignals(
+      data->get_normalized_higgs_effc(), data->get_physical_input(), higgssignals_dataset);
+   // written to the SLHA output, as in FS@ModelName@CallHiggsTools
+   data->set_higgssignals_results(hs);
+   return to_signal_result(hs);
+#else
+   throw SetupError("FlexibleSUSY was configured without HiggsTools (--enable-higgstools).");
+#endif
+}
+
+std::pair<bool, @ModelName@_session::Signal_result> @ModelName@_session::call_lilith(
+   const std::string& database)
+{
+#ifdef ENABLE_LILITH
+   check_spectrum();
+   // Lilith exits the process if it can't read its database
+   if (!std::filesystem::is_regular_file(database)) {
+      throw SetupError("Lilith database " + database + " is not a file.");
+   }
+   check_normalized_effc();
+   const auto result = flexiblesusy::call_lilith(
+      data->get_normalized_higgs_effc(), data->get_physical_input(), database);
+   // written to the SLHA output, as in FS@ModelName@CallLilith
+   data->set_lilith_results(result);
+   if (!result.has_value()) {
+      return {false, {}};
+   }
+   return {true, to_signal_result(result.value())};
+#else
+   throw SetupError("FlexibleSUSY was configured without Lilith (--with-lilith).");
+#endif
+}
+
+namespace {
+
+using Value = @ModelName@_session::Value;
+
+Value to_value(double x) { return {{x}, {}}; }
+
+Value to_value(const std::complex<double>& z) { return {{z.real()}, {z.imag()}}; }
+
+/// elements of an Eigen vector or matrix in row-major order
+template <typename Derived>
+Value to_value(const Eigen::DenseBase<Derived>& m)
+{
+   constexpr bool is_complex_type =
+      std::is_same_v<typename Derived::Scalar, std::complex<double>>;
+   Value v;
+   v.re.reserve(m.size());
+   if constexpr (is_complex_type) {
+      v.im.reserve(m.size());
+   }
+   for (Eigen::Index i = 0; i < m.rows(); i++) {
+      for (Eigen::Index k = 0; k < m.cols(); k++) {
+         v.re.push_back(std::real(m(i, k)));
+         if constexpr (is_complex_type) {
+            v.im.push_back(std::imag(m(i, k)));
+         }
+      }
+   }
+   return v;
+}
+
+/// decays with the selection of the SLHA output (cf.
+/// @ModelName@_slha_io::set_decay_block)
+template <typename Decays>
+std::vector<@ModelName@_session::Particle_decays> to_particle_decays(
+   const Decays& decays, const FlexibleDecay_settings& flexibledecay_settings)
+{
+   std::vector<@ModelName@_session::Particle_decays> result;
+   if (decays.get_problems().have_problem()) {
+      return result;
+   }
+   const double min_br = flexibledecay_settings.get(FlexibleDecay_settings::min_br_to_print);
+   for (const auto& decays_list : decays.get_decay_table()) {
+      @ModelName@_session::Particle_decays particle;
+      particle.pdg = decays_list.get_particle_id();
+      particle.name = @ModelName@_info::get_particle_name_from_pdg(particle.pdg);
+      particle.width = decays_list.get_total_width();
+      if (!is_zero(particle.width, 1e-100)) {
+         for (const auto& channel : sort_decays_list(decays_list)) {
+            const double partial_width = channel.get_width();
+            if (has_unphysical_negative_width(channel, particle.width)) {
+               continue;
+            }
+            const double br = partial_width < 0 ? 0. : partial_width / particle.width;
+            if (br < min_br) {
+               continue;
+            }
+            @ModelName@_session::Decay_channel c;
+            c.pdg = channel.get_final_state_particle_ids();
+            for (const auto id : c.pdg) {
+               c.names.push_back(@ModelName@_info::get_particle_name_from_pdg(id));
+            }
+            c.br = br;
+            particle.channels.push_back(std::move(c));
+         }
+      }
+      result.push_back(std::move(particle));
+   }
+   return result;
+}
+
+} // anonymous namespace
+
+#define MODELPARAMETER(p) model.get_##p()
+
+@ModelName@_session::Spectrum @ModelName@_session::get_spectrum() const
+{
+   check_spectrum();
+   const auto& spectrum = data->get_spectrum();
+   // the SLHA output contains the BSM model only (the SM of
+   // FlexibleEFTHiggs goes to blocks of its own)
+   const auto& model = std::get<0>(spectrum.get_models());
+   Spectrum values;
+   // as in @ModelName@_spectrum_impl::fill_slha_io
+   if (spectrum.get_problems().have_problem() && !model.do_force_output()) {
+      return values;
+   }
+   const auto& physical = model.get_physical_slha();
+   const bool write_sm_masses = model.do_calculate_sm_pole_masses();
+   values.valid = true;
+   values.scale = model.get_scale();
+@sessionSpectrumValues@
+   return values;
+}
+
+#undef MODELPARAMETER
+
+std::vector<@ModelName@_session::Particle_decays> @ModelName@_session::get_decays() const
+{
+   check_spectrum();
+   if (!decays_calculated) {
+      return {};
+   }
+   @sessionDecays@
+}
+
+std::string @ModelName@_session::get_slha_output() const
+{
+   check_spectrum();
+   std::ostringstream ostr;
+   data->get_slha_io().write_to_stream(ostr);
+   return ostr.str();
+}
+
+int @ModelName@_session::get_loop_library()
+{
+   // as in FlexibleSUSY[31]; -1: not set yet
+   switch (Loop_library::get_type()) {
+   case Loop_library::Library::Softsusy: return 0;
+   case Loop_library::Library::Collier: return 1;
+   case Loop_library::Library::Looptools: return 2;
+   case Loop_library::Library::Fflite: return 3;
+   default: break;
+   }
+   return -1;
+}
+
+bool @ModelName@_session::has_loop_library(int library)
+{
+   switch (library) {
+   case 0: return true;
+#ifdef ENABLE_COLLIER
+   case 1: return true;
+#endif
+#ifdef ENABLE_LOOPTOOLS
+   case 2: return true;
+#endif
+#ifdef ENABLE_FFLITE
+   case 3: return true;
+#endif
+   default: break;
+   }
+   return false;
+}
+
+void @ModelName@_session::set_loop_library(int library)
+{
+   // checked here, as Loop_library::set() would only print an error
+   if (!has_loop_library(library)) {
+      throw SetupError("Loop library " + std::to_string(library) + " (FlexibleSUSY[31]) "
+                       "is invalid or FlexibleSUSY was configured without it "
+                       "(--with-loop-libraries).");
+   }
+   Loop_library::set(library);
+}
+
+} // namespace flexiblesusy

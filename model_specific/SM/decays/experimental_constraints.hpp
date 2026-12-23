@@ -65,10 +65,24 @@ double chi2_to_pval(double /* chi2BSM */, double /* chi2SM */, int /*dim*/);
 void fill_higgstools_predictions(Higgs::predictions::Predictions&,
                                  EffectiveCoupling_list const&);
 
+/// HiggsBounds and HiggsSignals; throws if the HiggsBounds dataset is
+/// empty, warns and leaves out the part whose dataset doesn't exist
 std::tuple<std::optional<SignalResult>, std::vector<HiggsBoundsLimit>>
 call_higgstools(EffectiveCoupling_list const&, Physical_input const&,
                 std::string const& higgsbounds_dataset,
                 std::string const& higgssignals_dataset);
+
+/// HiggsBounds alone: the most sensitive limit for each neutral Higgs
+/// boson; throws SetupError if the dataset doesn't exist
+std::vector<HiggsBoundsLimit>
+call_higgsbounds(EffectiveCoupling_list const&,
+                 std::string const& higgsbounds_dataset);
+
+/// HiggsSignals alone: chi^2 and p-values relative to the SM; throws
+/// SetupError if the dataset doesn't exist
+SignalResult call_higgssignals(EffectiveCoupling_list const&,
+                               Physical_input const&,
+                               std::string const& higgssignals_dataset);
 #endif
 
 #ifdef ENABLE_LILITH
