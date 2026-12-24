@@ -738,7 +738,7 @@ double CLASSNAME::calculate_mw_pole(double sinThetaW, const Delta_vb_bsm_terms& 
    sm.set_g3(model->get_@strongCoupling@() * @ModelName@_info::normalization_@strongCoupling@ /
              standard_model_info::normalization_g3);
    sm.set_v(SMvev);
-   sm.set_Lambdax(Sqr(model->get_M@HiggsBoson(higgs_idx)@ / SMvev));
+   sm.set_Lambdax(Sqr(@SMLikeHiggsMass@ / SMvev));
 
 @YukawaMatching@
 

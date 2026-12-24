@@ -30,8 +30,6 @@
 #include "numerics2.hpp"
 
 #include <cmath>
-#include <cerrno>
-#include <cstring>
 
 namespace flexiblesusy {
 

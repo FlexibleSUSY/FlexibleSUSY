@@ -41,6 +41,34 @@
 
 namespace flexiblesusy {
 
+namespace
+{
+
+/**
+ * Running precision of the inner two-scale iteration: the precision
+ * of a given calculator at the iteration number offset by the number
+ * of the current outer iteration.
+ */
+class Offset_running_precision : public Two_scale_running_precision
+{
+public:
+   explicit Offset_running_precision(Two_scale_running_precision* base_)
+      : base(base_)
+   {
+   }
+   void set_offset(int offset_) { offset = offset_; }
+   double get_precision(int it) override
+   {
+      return base->get_precision(it + offset);
+   }
+
+private:
+   Two_scale_running_precision* base{nullptr};
+   int offset{0};
+};
+
+} // anonymous namespace
+
 /**
  * Add a model constraint for the inner iteration
  *
@@ -178,13 +206,17 @@ void RGFlow<Semi_analytic>::solve()
 bool RGFlow<Semi_analytic>::iterate(int max_it, bool damped)
 {
    RGFlow<Two_scale> inner_solver;
+   Offset_running_precision inner_precision(running_precision_calculator);
+   Two_scale_running_precision* const inner_precision_calculator =
+      running_precision_calculator ? &inner_precision : nullptr;
 
    for (int it = 0; it < max_it; ++it) {
       update_running_precision();
       // reset problem flags on each iteration step
       clear_problems();
       bool no_conv_inner_iteration = false;
-      prepare_inner_iteration(inner_solver);
+      inner_precision.set_offset(iteration);
+      prepare_inner_iteration(inner_solver, inner_precision_calculator);
       try {
          inner_solver.solve();
       } catch (const NoConvergenceError&) {
@@ -233,14 +265,26 @@ void RGFlow<Semi_analytic>::clear_problems()
 
 /**
  * Initializes the two-scale solver used in the inner iteration.
+ *
+ * The running precision of the inner iteration should continue that
+ * of the outer one (its iteration i at the precision of outer
+ * iteration i + iteration, see iterate()).  If each inner iteration
+ * started at the coarse precision of iteration 0 instead, the soft
+ * parameters, which the inner constraints don't reset, would keep
+ * the error of that first pass, and the solution would miss the
+ * precision goal.
+ *
+ * @param solver two-scale solver of the inner iteration
+ * @param precision running precision calculator of the inner iteration
  */
-void RGFlow<Semi_analytic>::prepare_inner_iteration(RGFlow<Two_scale>& solver) const
+void RGFlow<Semi_analytic>::prepare_inner_iteration(
+   RGFlow<Two_scale>& solver, Two_scale_running_precision* precision) const
 {
    inner_convergence_tester->restart();
 
    solver.reset();
    solver.set_convergence_tester(inner_convergence_tester);
-   solver.set_running_precision(running_precision_calculator);
+   solver.set_running_precision(precision);
    // the outer iteration tolerates a non-converged inner iteration, so
    // don't spend iterations on a damped second attempt
    solver.set_damped_fallback(false);

@@ -478,13 +478,11 @@ GetParameter[par_, factor_:1] :=
 
 CalculateThetaWFromFermiConstant[] :=
     Module[{
-        mhStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[TreeMasses`GetHiggsBoson[]]],
-        mwStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[TreeMasses`GetWBoson[]]],
-        callStr = If[TreeMasses`GetDimension[TreeMasses`GetHiggsBoson[]] > 1, "(higgs_idx)", ""]
+        mwStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[TreeMasses`GetWBoson[]]]
         },
     "\
 const auto get_mh_pole = [&] () {
-   double mh_pole = MODEL->get_physical()." <> mhStr <> callStr <> ";
+   double mh_pole = " <> TreeMasses`CallSMLikeHiggsMassGetterFunction["MODEL->", "higgs_idx", "PHYSICAL"] <> ";
    if (mh_pole == 0) {
       mh_pole = Electroweak_constants::MH;
    }
