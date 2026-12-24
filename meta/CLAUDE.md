@@ -46,6 +46,10 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
 
 ## Pitfalls
 
+- **errno in generated code:** errno is global, so any earlier libm call in unrelated code (EWSB, pole masses) can leave
+  it set. The scale from a condition such as `g1 == g2` was reset to `HighScaleFirstGuess` by a stale `ERANGE` (bug 392,
+  #1124); since #1129 `Constraint`CalculateScale` checks the value (`!std::isnormal(scale) || scale < 0.`). Detect
+  failures of generated calculations by their result (`std::isfinite`, ranges), not by errno.
 - **`&` binds more loosely than `->`:** `"Opt" -> (body)&` is `("Opt" -> body)&`, a pure function, not a rule, so
   it doesn't match `OptionsPattern[]` and the call falls through to the `MakeUnknownInputDefinition` catch-all
   ("... is not supported"). Write `"Opt" -> ((body)&)` or `"Opt" -> Function[x, ...]`.
@@ -59,6 +63,15 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
   `bar` evaluates unnamed patterns too: `SARAH`bar[_]` is `_` and `bar[_Symbol]` is `_Symbol` (`bar[f_]` stays), so
   `Count[{bar[Fv], Fv}, bar[_]]` is 2. Wrap such patterns in `HoldPattern` as well.
+- **CP violation needs a CP-violating SARAH model:** SARAH flags a CP-violating Higgs sector
+  (``SA`CPViolationHiggsSector``, `info::is_CP_violating_Higgs_sector`) only for complex VEVs: a phase of a VEV field
+  (`DEFINITION[GaugeES][Phases]`, e.g. `{SHu0, Exp[I eta]}` in MSSM/CPV), a VEV definition with a phase entry, or a VEV
+  parameter that isn't `Real`. Phases of other parameters don't set it, and the CP labels of the eigenstates
+  (``SA`ScalarsCPeven/odd``, `CP_property` of the effective couplings) only say whether an eigenstate is a rotation of the
+  real or the imaginary VEV components. Making parameters of the Higgs potential complex in a SARAH model with separate
+  CP-even and CP-odd states (`hh`, `Ah`) silently drops the CP violation: the generated mass matrices take `Re(...)`, and
+  FlexibleDecay sets the pseudoscalar part of the Higgs couplings to SM fermions to zero (the
+  shipped models aren't affected at tree level). Use a SARAH model whose neutral scalars mix (MSSM/CPV, NMSSM/CPV).
 - **Symbols that clash with FeynArts:** SARAH writes the FeynArts field classes with its own symbols `S`, `F`, `V`, `U`,
   `T`, so a model symbol with such a name is the same symbol. A real field `S` (ScalarLeptoquarks) is in `SARAH`realVar`,
   and since `conj[x]` is `x` when `x` or its head is in `realVar`, SARAH dropped the conjugation of every FeynArts scalar
