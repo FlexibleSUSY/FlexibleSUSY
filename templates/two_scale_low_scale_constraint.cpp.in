@@ -84,6 +84,8 @@ void @ModelName@_low_scale_constraint<Two_scale>::apply()
 @initialSetting@
 
    model->calculate_DRbar_masses();
+   // the threshold corrections skip the Goldstone bosons by their index
+   model->reorder_DRbar_masses();
    update_scale();
    qedqcd.run_to(scale, 1.0e-5);
    calculate_DRbar_gauge_couplings();

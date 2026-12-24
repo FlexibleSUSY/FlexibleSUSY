@@ -1432,6 +1432,7 @@ WriteWeinbergAngleClass[deltaVBcontributions_List, vertexRules_List, files_List]
                    "@YukawaMatching@"     -> IndentText[WeinbergAngle`YukawaMatching[]],
                    "@DefVZVWSelfEnergies@" -> IndentText[WeinbergAngle`DefVZVWSelfEnergies[]],
                    "@DeltaAlphaHatBSM@"   -> IndentText[WrapLines[WeinbergAngle`DeltaAlphaHatBSM[scheme]]],
+                   "@SMLikeHiggsMass@"    -> TreeMasses`CallSMLikeHiggsMassGetterFunction["model->", "higgs_idx"],
                    Sequence @@ GeneralReplacementRules[]
                  } ];
           ];
@@ -1941,6 +1942,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
            higgsMassGetters =
                Utils`StringZipWithSeparator[
                    TreeMasses`CreateHiggsMassGetters[SARAH`HiggsBoson,""],
+                   TreeMasses`CreateHiggsMassGetters[SARAH`HiggsBoson,"PHYSICAL"],
                    TreeMasses`CreateHiggsMassGetters[SARAH`ChargedHiggs,""],
                    TreeMasses`CreateHiggsMassGetters[SARAH`PseudoScalar,""],
                    "\n"
