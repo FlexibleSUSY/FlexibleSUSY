@@ -58,12 +58,14 @@ representing the coefficients in the semi-analytic solutions.";
 CreateSemiAnalyticSolutionsDefinitions::usage="";
 CreateLocalBoundaryValuesDefinitions::usage="";
 CreateSemiAnalyticCoefficientGetters::usage="";
-ConstructTrialDatasets::usage="Returns a list of datasets of the form
-{integer id, {pars}, {input values}}";
+ConstructTrialDatasets::usage="Returns a list of datasets, one for each
+group of parameters with the same basis functions, as associations
+<|\"Id\" -> integer id, \"Parameters\" -> {pars}, \"Basis\" -> {basis
+functions}, \"Inputs\" -> {trial values of the boundary values}|>";
 InitializeTrialInputValues::usage="Returns {number of trial points,
-C++ code that initializes their boundary values}.  With the semi-analytic
-solutions as second argument, points of different datasets are merged
-where that leaves the linear systems for the coefficients unchanged.";
+C++ code that initializes their boundary values}.  Points of different
+datasets are merged where that leaves the linear systems for the
+coefficients unchanged.";
 CreateBasisEvaluators::usage="";
 CreateLinearSystemSolvers::usage="";
 CalculateCoefficients::usage="";
@@ -885,7 +887,10 @@ ConstructTrialDatasets[solutions_List, trialValues_List:{}] :=
            defaultSettings = GetDefaultSettings[boundaryValues];
            requiredBases = GetRequiredBasisPoints[#, defaultSettings]& /@ solutions;
            datasets = Gather[requiredBases, RequireSameInput];
-           MapIndexed[{First[#2], (#[[1]]) & /@ #1, First[(#[[2]]) & /@ #1]} &, datasets]
+           MapIndexed[With[{pars = (#[[1]]) & /@ #1},
+                           <|"Id" -> First[#2], "Parameters" -> pars,
+                             "Basis" -> GetDatasetBasis[pars, solutions],
+                             "Inputs" -> First[(#[[2]]) & /@ #1]|>]&, datasets]
           ];
 
 InitializeTrialInput[index_, basisValues_List, keys_List, struct_String:"trial_data"] :=
@@ -911,18 +916,14 @@ CollectDatasetIndices[equivalentInputs_List] :=
    boundary values of one subset of the basis are non-zero *)
 GetSeparateTrialInputs[datasets_List] :=
     Module[{distinctInputs},
-           distinctInputs = Flatten[With[{index = #[[1]], inputsList = #[[3]]}, {#, index} & /@
+           distinctInputs = Flatten[With[{index = #["Id"], inputsList = #["Inputs"]}, {#, index} & /@
                                          inputsList] & /@ datasets, 1];
            CollectDatasetIndices /@ Gather[distinctInputs, AreEquivalentInputSets[#1[[1]], #2[[1]]]&]
           ];
 
-(* basis functions of the parameters of a dataset *)
-GetDatasetBasis[dataset_List, solutions_List] :=
-    Flatten[DeleteDuplicates[GetBasis /@ Select[solutions, MemberQ[dataset[[2]], GetName[#]]&]]];
-
-(* basis functions of a dataset, keyed by the dataset id *)
-GetDatasetBases[datasets_List, solutions_List] :=
-    Association[(#[[1]] -> GetDatasetBasis[#, solutions])& /@ datasets];
+(* basis functions of a group of parameters with the same basis *)
+GetDatasetBasis[pars_List, solutions_List] :=
+    Flatten[DeleteDuplicates[GetBasis /@ Select[solutions, MemberQ[pars, GetName[#]]&]]];
 
 EvaluateBasisExactly[basis_List, input_List] :=
     (basis /. ((Rule @@ #)& /@ input)) /. (SARAH`Conj | Susyno`LieGroups`conj | Conjugate)[x_] :> Conjugate[x];
@@ -952,16 +953,17 @@ MergeTrialInputs[{inputOne_List, idsOne_List}, {inputTwo_List, idsTwo_List}, bas
    boundary values of one dataset don't enter the basis of the other.
    Searches for the smallest set of merged points (depth-first search,
    with a limit on the number of steps). *)
-GetSharedTrialInputs[datasets_List, solutions_List] :=
-    Module[{points, bases, n, best, bestLength, lowerBound, steps = 0, maxSteps = 100000, search},
-           bases = GetDatasetBases[datasets, solutions];
+GetSharedTrialInputs[datasets_List] :=
+    Module[{points, bases, sizes, n, best, bestLength, lowerBound, steps = 0, maxSteps = 100000, search},
+           bases = Association[(#["Id"] -> #["Basis"])& /@ datasets];
+           sizes = Association[(#["Id"] -> Length[#["Inputs"]])& /@ datasets];
            points = GetSeparateTrialInputs[datasets];
            (* points of the largest datasets first: points of the same dataset can't be merged *)
-           points = SortBy[points, -Max[Length[#[[3]]]& /@ Select[datasets, Function[d, MemberQ[#[[2]], d[[1]]]]]]&];
+           points = SortBy[points, -Max[sizes /@ #[[2]]]&];
            n = Length[points];
            best = points;
            bestLength = n;
-           lowerBound = Max[Length[#[[3]]]& /@ datasets];
+           lowerBound = Max[Values[sizes]];
            search[i_, groups_List] :=
                Module[{j, merged},
                       steps++;
@@ -977,12 +979,9 @@ GetSharedTrialInputs[datasets_List, solutions_List] :=
            best
           ];
 
-InitializeTrialInputValues[datasets_List, solutions_List:{}] :=
-    Module[{trialInputs = {}, initialization = ""},
-           trialInputs = If[solutions === {},
-                            GetSeparateTrialInputs[datasets],
-                            GetSharedTrialInputs[datasets, solutions]
-                           ];
+InitializeTrialInputValues[datasets_List] :=
+    Module[{trialInputs, initialization = ""},
+           trialInputs = GetSharedTrialInputs[datasets];
            initialization = MapIndexed[InitializeTrialInput[First[#2], #1[[1]], #1[[2]]]&, trialInputs];
            {Length[trialInputs], Utils`StringJoinWithSeparator[initialization, "\n"]}
           ];
@@ -1007,21 +1006,18 @@ CreateBasisEvaluator[name_String, parameters_List, basis_List] :=
            result <> IndentText[body] <> "};\n"
           ];
 
-CreateBasisEvaluators[solutions_List] :=
-    Module[{basisSets, bases, evaluators = ""},
-           basisSets = Gather[{GetName[#], GetBasis[#]}& /@ solutions, RequireSameInput];
-           bases = With[{equivalentBases = #}, {#[[1]]& /@ equivalentBases,
-                                                Flatten[DeleteDuplicates[#[[2]]& /@ equivalentBases]]}]& /@ basisSets;
-           evaluators = MapIndexed[CreateBasisEvaluator["basis_" <> ToString[First[#2]], #1[[1]], #1[[2]]]&, bases];
+CreateBasisEvaluators[datasets_List] :=
+    Module[{evaluators},
+           evaluators = CreateBasisEvaluator["basis_" <> ToString[#["Id"]], #["Parameters"], #["Basis"]]& /@ datasets;
            Utils`StringJoinWithSeparator[evaluators, "\n"] <> "\n"
           ];
 
 CreateLinearSystemSolver[dataset_, solutions_List] :=
     Module[{idx, inputs, pars, parTypes, matrixType, basisLengths, basisSize,
             solverName, evaluatorName, result = ""},
-           idx = ToString[dataset[[1]]];
-           pars = dataset[[2]];
-           parTypes = CConversion`GetScalarElementType[Parameters`GetType[#]]& /@ dataset[[2]];
+           idx = ToString[dataset["Id"]];
+           pars = dataset["Parameters"];
+           parTypes = CConversion`GetScalarElementType[Parameters`GetType[#]]& /@ pars;
            If[MemberQ[parTypes, CConversion`ScalarType[CConversion`complexScalarCType]],
               matrixType = "Eigen::MatrixXcd",
               matrixType = "Eigen::MatrixXd"
@@ -1049,9 +1045,9 @@ CalculateCoefficients[datasets_List] :=
            For[i = 1, i <= Length[datasets], i++,
                (result = result <> "calculate_"
                          <> CConversion`ToValidCSymbolString[#]
-                         <> "_coefficients(solver_" <> ToString[datasets[[i,1]]]
-                         <> ", datasets[" <> ToString[datasets[[i,1]]]
-                         <> "]);\n")& /@ datasets[[i,2]];
+                         <> "_coefficients(solver_" <> ToString[datasets[[i]]["Id"]]
+                         <> ", datasets[" <> ToString[datasets[[i]]["Id"]]
+                         <> "]);\n")& /@ datasets[[i]]["Parameters"];
               ];
            Return[result];
           ];
