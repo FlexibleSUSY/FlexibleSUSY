@@ -2371,7 +2371,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
               If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the decay lists"],
                  Vertices`LoadVerticesIfNecessary[];
                  DistributeDefinitions[contentOfPath, modelName];
-                 ParallelEvaluate[
+                 Utils`ParallelEvaluateOrQuit[
                     (* subkernels have different $Path variable than the main kernel
                        https://mathematica.stackexchange.com/questions/11595/package-found-with-needs-but-not-with-parallelneeds *)
                     $Path = contentOfPath;
@@ -2402,6 +2402,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                        On[FileByteCount::fdnfnd];
                        On[Superpotential::ViolationGlobal];
                     ];,
+                    "loading the model on the subkernels for the decay lists",
                     DistributedContexts -> None
                  ];
                  DistributeDefinitions[SARAH`VertexList3, SARAH`VertexList4];

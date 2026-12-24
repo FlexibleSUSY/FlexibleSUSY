@@ -2385,8 +2385,10 @@ CreateTotalAmplitudeSpecializations[particleDecays_List, modelName_] :=
                     known clash is silenced: other General::shdw messages can
                     point to a real problem, e.g. a model symbol created in
                     Global` on a subkernel but in SARAH` on the main kernel. *)
-                 ParallelEvaluate[Off[Susyno`LieGroups`M::shdw, FlexibleSUSY`M::shdw], DistributedContexts->None];
-                 ParallelEvaluate[(BeginPackage[#];EndPackage[];)& /@ contextsToDistribute, DistributedContexts->All];
+                 Utils`ParallelEvaluateOrQuit[Off[Susyno`LieGroups`M::shdw, FlexibleSUSY`M::shdw],
+                    "the set-up of the subkernels for the decay amplitudes", DistributedContexts->None];
+                 Utils`ParallelEvaluateOrQuit[(BeginPackage[#];EndPackage[];)& /@ contextsToDistribute,
+                    "the set-up of the subkernels for the decay amplitudes", DistributedContexts->All];
                  (* ParallelMap would distribute the definitions that the decays
                     depend on itself.  Among them are SARAH's
                     InvMat[n][a__Integer] = result[[a]], defined with Set, so

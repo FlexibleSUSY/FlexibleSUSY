@@ -525,7 +525,11 @@ Fixed bugs
   C++ vertices), it didn't end but repeated that step on new subkernels
   without end, printing licence errors ("Invalid password") once all
   subkernel licences were taken.  It now stops with the error message
-  and a message naming the failed step.
+  and a message naming the failed step.  An error while the subkernels
+  were set up, or in the subkernel that runs FeynArts and FormCalc for
+  the ``BrLTo3L``, ``LToLConversion`` and ``BrDLToDL`` observables, was
+  ignored, and the code generation went on without the result of that
+  step; it now stops in the same way.
 
 * [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
   HiggsTools or Lilith switched on, models whose SM fermion fields

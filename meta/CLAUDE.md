@@ -205,7 +205,9 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   loops without end, printing "Invalid password" once no licence is free (bug 329). An `Abort[]` on a subkernel aborts
   the whole `ParallelMap`, and `Quit` on the main kernel inside `ParallelMap` (its sequential fallback) doesn't quit.
   Map in parallel with `Utils`ParallelMapOrQuit` or `Utils`ParallelOrSequentialMap`, which turn `Quit`/`Exit` on the
-  subkernel into an abort and quit the main kernel with the error.
+  subkernel into an abort and quit the main kernel with the error. `ParallelEvaluate` doesn't retry, but it returns `$Failed`
+  for a subkernel that died (`$Aborted` for one that aborted) and the main kernel goes on: use
+  `Utils`ParallelEvaluateOrQuit[expr, step, kernels, opts]`, which quits then.
 
 ## Unitarity constraints
 
