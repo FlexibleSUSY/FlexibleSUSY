@@ -270,12 +270,7 @@ template <typename Field>
 void CLASSNAME::set_neutral_higgs_effc(int gI1, context_base const& context,
                                        CP_property cp)
 {
-   using Settings = FlexibleDecay_settings;
-   const auto& settings = flexibledecay_settings;
-   const bool needed = settings.get(Settings::call_higgstools) != 0. ||
-                       settings.get(Settings::call_lilith) != 0. ||
-                       settings.get(Settings::calculate_normalized_effc) != 0.;
-   if (!needed) {
+   if (!flexibledecay_settings.effective_couplings_needed()) {
       return;
    }
 

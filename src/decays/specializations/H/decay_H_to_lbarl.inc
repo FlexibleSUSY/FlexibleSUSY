@@ -45,11 +45,7 @@ double CLASSNAME::get_partial_width<Higgs, bar<ChargedLepton>::type, ChargedLept
 
    if (is_effective_coupling_channel<ChargedLepton>(indexOut1, indexOut2,
                                                     true) &&
-       (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) !=
-           0 ||
-        flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-        flexibledecay_settings.get(
-           FlexibleDecay_settings::calculate_normalized_effc) != 0)) {
+       flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*ps*2*Sqr(mHOS);
       // for lepton flavour violating final states add_coupling uses only
       // the partial width (last argument), not the coupling

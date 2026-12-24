@@ -179,11 +179,7 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
 
    if (is_effective_coupling_channel<DownTypeQuark>(indexOut1, indexOut2,
                                                     false) &&
-       (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) !=
-           0 ||
-        flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-        flexibledecay_settings.get(
-           FlexibleDecay_settings::calculate_normalized_effc) != 0)) {
+       flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*phase_spaceOS*2*Sqr(mHOS);
       neutral_higgs_effc.add_coupling(
          field_as_string<Higgs>(indexIn),

@@ -47,7 +47,7 @@ public:
       double alpha_s{0.};        ///< strong coupling at Q = mt_pole
       double alpha_s_mz{0.};     ///< strong coupling at Q = mz_pole
       double dalpha_s_5_had{Electroweak_constants::delta_alpha_s_5_had}; ///< 5-flavour hadronic contributions
-      int higgs_index{0};        ///< index of SM-like Higgs
+      int higgs_index{0};        ///< index of SM-like Higgs (Goldstone bosons not counted)
       /// real part of the model's 1-loop transverse Z self-energy at
       /// p = mz_pole (without the top pole mass correction), if the
       /// caller has calculated it already; calculated otherwise
