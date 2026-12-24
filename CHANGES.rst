@@ -520,6 +520,18 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: With ``FlexibleDecay[6] = 1`` (normalized
+  effective couplings) and ``FlexibleDecay[5] = 0`` (no
+  ``EFFHIGGSCOUPLINGS`` block), and neither HiggsTools nor Lilith
+  called, the SM Higgs width in the block
+  ``NORMALIZEDEFFHIGGSCOUPLINGS`` (entry ``25 0 0``) was written as 0.
+  The normalized couplings themselves were right.  In the Mathematica
+  interface, a handle opened with ``calcNormalizedEffC -> 1`` but
+  without ``callHiggsTools -> 1`` or ``callLilith -> 1`` passed no
+  invisible width (Higgs decays into two lightest neutral BSM
+  particles) to ``FS<Model>CallHiggsTools`` and ``FS<Model>CallLilith``,
+  which counted it as undetected instead.
+
 * [commit XXXXXXXXX]: A scale determined by a condition in the model
   file (e.g. the GUT scale from ``g1 == g2`` in ``HighScale``) could
   be reset to its first guess (``HighScaleFirstGuess``) when an
