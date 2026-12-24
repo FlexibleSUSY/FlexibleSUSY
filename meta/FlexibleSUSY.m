@@ -2544,7 +2544,7 @@ WriteSemiAnalyticSolutionsClass[semiAnalyticBCs_List, semiAnalyticSolns_List, fi
            createBasisEvaluators = SemiAnalytic`CreateBasisEvaluators[semiAnalyticSolns];
            datasets = SemiAnalytic`ConstructTrialDatasets[semiAnalyticSolns];
            createLinearSystemSolvers = SemiAnalytic`CreateLinearSystemSolvers[datasets, semiAnalyticSolns];
-           {numberOfTrialPoints, initializeTrialBoundaryValues} = SemiAnalytic`InitializeTrialInputValues[datasets];
+           {numberOfTrialPoints, initializeTrialBoundaryValues} = SemiAnalytic`InitializeTrialInputValues[datasets, semiAnalyticSolns];
            applyBoundaryConditions = SemiAnalytic`ApplySemiAnalyticBoundaryConditions[semiAnalyticBCs, semiAnalyticSolns];
            evaluateSemiAnalyticSolns = SemiAnalytic`EvaluateSemiAnalyticSolutions[semiAnalyticSolns];
            calculateCoefficients = SemiAnalytic`CalculateCoefficients[datasets];
