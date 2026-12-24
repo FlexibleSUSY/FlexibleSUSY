@@ -675,19 +675,18 @@ CalculateScale[expr_Equal, scaleName_String] :=
            result = result <> Parameters`CreateLocalConstRefs[expr];
            result = result <> Parameters`CreateLocalConstRefsForBetas[CreateBetasForParsIn[expr]];
            result = result <> "\n";
-           (* errno is global: clear it, so that an over- or underflow in
-              earlier, unrelated code doesn't reset the scale below *)
-           result = result <> "errno = 0;\n";
            result = result <> CalculateScaleFromExpr[expr, scaleName];
-           scaleReset = "ERROR(\"Overflow error during calculation of scale: \"\n"
-                        <> "      << strerror(errno) << '\\n'\n"
+           (* an over- or underflow gives an infinite, zero or subnormal
+              scale, a division by zero an infinite or NaN one.  Check the
+              value, not errno: errno is global and can be set by earlier,
+              unrelated code. *)
+           scaleReset = "ERROR(\"Invalid scale (over- or underflow) during calculation of scale:\\n\"\n"
                         <> "      << \"   current scale = \" << currentScale << '\\n'\n"
                         <> "      << \"   new scale = \" << scale << '\\n'\n"
                         <> "      << \"   resetting scale to \" << get_initial_scale_guess());\n";
            scaleReset = "#ifdef ENABLE_VERBOSE\n" <> IndentText[scaleReset] <> "#endif\n";
-           scaleReset = scaleReset <> IndentText["scale = get_initial_scale_guess();\n"]
-                        <> IndentText["errno = 0;\n"];
-           result = result <> "if (errno == ERANGE) {\n" <> scaleReset <> "}\n";
+           scaleReset = scaleReset <> IndentText["scale = get_initial_scale_guess();\n"];
+           result = result <> "if (!std::isnormal(scale) || scale < 0.) {\n" <> scaleReset <> "}\n";
            Return[result];
           ];
 

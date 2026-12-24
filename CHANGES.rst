@@ -530,7 +530,9 @@ Fixed bugs
   ``CMSSMSemiAnalytic`` example point with precision 1e-8 the GUT scale
   was 2e16 GeV instead of 1.998e16 GeV, and the soft mass
   :math:`m_0^2` 1% too large; at precision 1e-4 the outputs changed by
-  up to 0.1% in a scan.
+  up to 0.1% in a scan.  A scale that comes out as not-a-number (e.g.
+  for equal beta functions in the condition) is now also reset to the
+  first guess.
 
 * [commit XXXXXXXXX]: Models with the semi-analytic solver
   (``CMSSMSemiAnalytic``, ``CE6SSM``, ...) converged to a slightly

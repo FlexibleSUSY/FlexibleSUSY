@@ -172,7 +172,7 @@ BOOST_AUTO_TEST_CASE(test_mx_calculation_ignores_stale_errno)
                  1.0e-3);
 
    // an over- or underflow in earlier, unrelated code must not reset
-   // the scale to its initial guess (bug 388)
+   // the scale to its initial guess
    errno = ERANGE;
    constraint.update_scale();
 

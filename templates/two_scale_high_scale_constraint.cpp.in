@@ -37,8 +37,6 @@
 #endif
 
 #include <cmath>
-#include <cerrno>
-#include <cstring>
 
 namespace flexiblesusy {
 
