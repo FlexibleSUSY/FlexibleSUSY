@@ -504,6 +504,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Models with the semi-analytic solver
+  (``CMSSMSemiAnalytic``, ``CE6SSM``, ...) converged to a slightly
+  wrong solution: in every iteration the soft-breaking parameters
+  started from an RG running at a precision of only 10%, and the
+  final result kept part of that error, whatever the precision goal
+  (``FlexibleSUSY[0]``).  At the shipped points of CMSSMSemiAnalytic
+  and CE6SSM, masses and the boundary values determined by the EWSB
+  conditions were off by up to 5e-4 and 7e-4 (CE6SSM: a_mu by
+  1e-4).  They now converge to the solution within the precision
+  goal, and the solver is about 20% faster.
+
 * [commit XXXXXXXXX]: Models with CP violation in the Higgs sector
   (CMSSMCPV, CMSSMCPVSemiAnalytic, MSSMCPV, NMSSMCPV): the neutral
   Goldstone boson was used in place of the lightest Higgs boson in the
