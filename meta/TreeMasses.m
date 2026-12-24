@@ -277,6 +277,11 @@ ReorderGoldstoneBosons::usage="";
 CheckPoleMassesForTachyons::usage="";
 CreateHiggsMassGetters::usage="";
 CallPseudoscalarHiggsMassGetterFunction::usage="";
+CallSMLikeHiggsMassGetterFunction::usage="returns a call of the getter
+of the running (macro = \"\") or pole (macro = \"PHYSICAL\") mass of
+the Higgs boson with the given index.  The index counts the physical
+Higgs bosons (0 = lightest), without the Goldstone bosons in the
+multiplet.";
 
 GetCorrespondingVectorBosons::usage="returns list of vector bosons
 corresponding to a given goldstone boson";
@@ -1566,6 +1571,27 @@ CallHiggsMassGetterFunction[name_String] :=
 CallPseudoscalarHiggsMassGetterFunction[] :=
     CallHiggsMassGetterFunction[GetHiggsName[SARAH`PseudoScalar]];
 
+(* vector bosons whose Goldstone bosons are members of the multiplet *)
+GetVectorsOfGoldstonesIn[particle_] :=
+    Cases[SARAH`GoldstoneGhost, {vector_, particle[{_}]} :> vector];
+
+GetHiggsGetterSuffix[""] := "";
+GetHiggsGetterSuffix["PHYSICAL"] := "_pole";
+
+CallSMLikeHiggsMassGetterFunction[obj_String, idx_String, macro_String:""] :=
+    Module[{higgs = GetHiggsBoson[], massStr},
+           massStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[higgs]];
+           Which[
+               GetVectorsOfGoldstonesIn[higgs] =!= {} && GetDimensionWithoutGoldstones[higgs] > 0,
+                  obj <> CallHiggsMassGetterFunction[GetHiggsName[higgs] <> GetHiggsGetterSuffix[macro]] <>
+                  "(" <> idx <> ")",
+               macro === "",
+                  obj <> "get_" <> massStr <> "(" <> If[GetDimension[higgs] > 1, idx, ""] <> ")",
+               True,
+                  obj <> "get_physical()." <> massStr <> If[GetDimension[higgs] > 1, "(" <> idx <> ")", ""]
+           ]
+          ];
+
 (* function that fills array with vector boson masses *)
 FillGoldstoneMassVector[targetVector_String, vectorList_List] :=
     Module[{i, result = ""},
@@ -1585,12 +1611,11 @@ CreateHiggsMassGetters[particle_, macro_String] :=
             particleHiggsStr, particleGoldstoneStr,
             typeHiggs, typeGoldstone, body, name,
             dim, dimGoldstone, dimHiggs},
-           name                 = GetHiggsName[particle];
+           name                 = GetHiggsName[particle] <> GetHiggsGetterSuffix[macro];
            particleStr          = CConversion`ToValidCSymbolString[FlexibleSUSY`M[particle]];
            particleHiggsStr     = particleStr <> "_" <> name;
            particleGoldstoneStr = particleStr <> "_goldstone";
-           vectorList = Cases[SARAH`GoldstoneGhost,
-                                 {vector_, particle[{_}]} :> vector];
+           vectorList   = GetVectorsOfGoldstonesIn[particle];
            dim          = GetDimension[particle];
            dimGoldstone = Length[vectorList];
            (* number of physical (non-goldstone) particles *)
@@ -1621,7 +1646,7 @@ CreateHiggsMassGetters[particle_, macro_String] :=
                typeGoldstone <> " " <> particleGoldstoneStr <> ";\n" <>
                FillGoldstoneMassVector[particleGoldstoneStr, vectorList] <>
                "\n" <>
-               "return remove_if_equal(" <> particleStr <> ", " <>
+               "return remove_if_equal(" <> WrapMacro[particleStr, macro] <> ", " <>
                                        particleGoldstoneStr <> ");\n";
            def = typeHiggs <> " CLASSNAME::get_M" <> name <> "() const\n{\n" <>
                IndentText[body] <>

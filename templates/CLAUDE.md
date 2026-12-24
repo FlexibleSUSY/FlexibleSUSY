@@ -37,6 +37,13 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
 
 ## Conventions and pitfalls
 
+- **Goldstones in a Higgs multiplet (`Ah`, `Hpm`, and `hh` in models with CP violation):** `calculate_DRbar_masses()` and
+  the pole mass functions sort by mass, and only `reorder_DRbar_masses()` / `reorder_pole_masses()` move the Goldstones to
+  the front. Generated code that skips Goldstones by index (`GetDimensionStartSkippingGoldstones`) needs the reordered
+  masses. At tree level m_h < M_Z in the MSSM, so without it `hh(0)` is h and h is skipped (bug in the CPV models' M_W and
+  weak mixing angle, fixed 2026-12). `FlexibleSUSY[22]` (`higgs_idx`) counts physical Higgs bosons: read their masses with
+  `TreeMasses`CallSMLikeHiggsMassGetterFunction` (`get_MHiggs()`, `get_MHiggs_pole()`), which don't depend on the order.
+  The FlexibleEFTHiggs matching still uses `Mhh(idx)` directly (no shipped EFT model has a Goldstone in `hh`).
 - **SLHA conversion (`<M>_slha` class, `templates/model_slha.cpp.in`):** the Yukawas, trilinears
   and soft masses are rotated to the super-CKM basis with `ZDL_slha`, `ZDR_slha`, ... (fermions
   f_L -> vL f_L, f_R -> vR^* f_R, e.g. `md2_slha = ZDR^* md2 ZDR^T`; SARAH's right-handed sfermion

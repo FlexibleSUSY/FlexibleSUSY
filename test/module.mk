@@ -897,6 +897,7 @@ endif
 
 ifeq ($(WITH_CMSSMCPV) $(WITH_CMSSM),yes yes)
 TEST_SRC += \
+		$(DIR)/test_CMSSMCPV_mw_calculation.cpp \
 		$(DIR)/test_CMSSMCPV_tree_level_spectrum.cpp
 TEST_SH += \
 		$(DIR)/test_CMSSMCPV_spectrum.sh
@@ -905,6 +906,11 @@ endif
 ifeq ($(WITH_MSSMNoFV),yes)
 TEST_META += \
 		$(DIR)/test_MSSMNoFV_TreeMasses.m
+endif
+
+ifeq ($(WITH_MSSMCPVEFTHiggs),yes)
+TEST_SRC += \
+		$(DIR)/test_MSSMCPVEFTHiggs_rephasing_invariance.cpp
 endif
 
 ifeq ($(WITH_MSSMCPV),yes)
@@ -1522,6 +1528,8 @@ $(DIR)/test_MSSMCPV_amm_complex.x: $(LIBMSSMCPV)
 
 $(DIR)/test_MSSMCPV_rephasing_invariance.x: $(LIBMSSMCPV)
 
+$(DIR)/test_MSSMCPVEFTHiggs_rephasing_invariance.x: $(LIBMSSMCPVEFTHiggs)
+
 $(DIR)/test_MSSMCPV_unitarity.x: $(LIBMSSMCPV)
 
 $(DIR)/test_MSSMCPV_rephasing_observables.x: $(LIBMSSMCPV)
@@ -1624,6 +1632,8 @@ $(DIR)/test_CMSSMCPV_ewsb.x: $(LIBCMSSMCPV)
 $(DIR)/test_CMSSMCPV_edm.x: $(LIBCMSSMCPV)
 
 $(DIR)/test_CMSSMCPV_hermitian_beta.x: $(LIBCMSSMCPV)
+
+$(DIR)/test_CMSSMCPV_mw_calculation.x: $(LIBCMSSM) $(LIBCMSSMCPV)
 
 $(DIR)/test_CMSSMCPV_tree_level_spectrum.x: $(LIBCMSSM) $(LIBCMSSMCPV)
 
