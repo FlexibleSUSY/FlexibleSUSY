@@ -1207,13 +1207,14 @@ Module[{cxxVertices, vertexPartition,
          (* without this CForm includes context in name of symbols
             such that we get for example SARAH_g1 instead of g1 in
             generated C++ code *)
-         ParallelEvaluate[
+         Utils`ParallelEvaluateOrQuit[
             (BeginPackage[#];EndPackage[];)& /@ contextsToDistribute,
+            "the set-up of the subkernels for the C++ vertices",
             DistributedContexts->Automatic
          ];
          (* without this CForm converts complex numbers using
             Complex wrapper *)
-         ParallelEvaluate[
+         Utils`ParallelEvaluateOrQuit[
             Unprotect[Complex];
             Format[Complex[r_,i_],CForm] :=
                Format[CreateCType[CConversion`ScalarType[complexScalarCType]] <>
@@ -1240,6 +1241,7 @@ Module[{cxxVertices, vertexPartition,
                Format["Power5(Sqrt(Sqrt(" <> ToString[CForm[b]] <> ")))", OutputForm];
             Protect[Power];
             ,
+            "the set-up of the subkernels for the C++ vertices",
             DistributedContexts->None
          ]
       )

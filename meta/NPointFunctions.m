@@ -256,10 +256,11 @@ Module[{
          },
          meta = FlexibleSUSY`$flexiblesusyMetaDir
       },
-      npf = DeleteZeroGenericSum@ParallelEvaluate[
+      npf = DeleteZeroGenericSum@Utils`ParallelEvaluateOrQuit[
          $Path = path;
          Get@FileNameJoin@{meta, "NPointFunctions", "NPointFunction.m"};
          NPointFunction[data, options],
+         "the calculation of the n-point function with FeynArts and FormCalc",
          kernel,
          DistributedContexts -> None
       ];
@@ -363,13 +364,14 @@ With[{currentPath = $Path,
    },
    Print["Generating FeynArts model file ..."];
    SetSharedFunction[Print];
-   ParallelEvaluate[
+   Utils`ParallelEvaluateOrQuit[
       $Path = currentPath;
       SetDirectory@currentDir;
       Block[{Print}, (* SARAH's banner *)
          Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"}
       ];
       NPointFunctions`MakeModelFile[sarahInputDirs,sarahOutputDir, sarahStartArguments, eigenstates];,
+      "the generation of the FeynArts model file",
       kernel,
       DistributedContexts -> None
    ];

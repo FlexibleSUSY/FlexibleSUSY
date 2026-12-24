@@ -163,6 +163,15 @@ failed, closes the subkernels and quits with status 1.  (Mathematica would give 
 evaluation of a killed subkernel to another one, which fails in the same way, and launch
 new subkernels for the killed ones, without end.)";
 
+ParallelEvaluateOrQuit::usage = "ParallelEvaluateOrQuit[expr, step, kernels, opts] is
+ParallelEvaluate[expr, kernels, opts] (kernels optional) for the code generation step
+`step`, except that an error on a subkernel stops the code generation: a Quit[] or
+Exit[] in expr (e.g. from AssertOrQuit) aborts expr on that subkernel instead of
+killing it, and if the result of a subkernel is $Aborted or $Failed (a subkernel that
+died), the main kernel prints which step failed, closes the subkernels and quits with
+status 1.  (ParallelEvaluate would return $Failed for a dead subkernel and the code
+generation would go on.)  Returns the result of ParallelEvaluate.";
+
 CloseSubkernels::usage = "CloseSubkernels[] clears the definitions distributed to the
 parallel subkernels and closes them.";
 
@@ -536,6 +545,29 @@ ParallelMapOrQuit[f_, list_List, step_String, opts___] :=
     ];
 
 ParallelMapOrQuit // MakeUnknownInputDefinition;
+
+(* ParallelEvaluate doesn't repeat the evaluation of a subkernel that died: it
+   returns $Failed for it, and $Aborted for one that aborted, without aborting
+   the main kernel. *)
+SetAttributes[ParallelEvaluateOrQuit, HoldFirst];
+
+ParallelEvaluateOrQuit[expr_, step_String, rest___] :=
+    Module[{result},
+       result = With[{abortOnQuit = Function[Null, Abort[], HoldAll]},
+          CheckAbort[
+             ParallelEvaluate[Block[{Quit = abortOnQuit, Exit = abortOnQuit}, expr], rest],
+             $Aborted
+          ]
+       ];
+       (* result of one kernel, or the list of the results of several *)
+       If[MemberQ[Flatten[{result}, 1], $Aborted | $Failed],
+          CloseSubkernels[];
+          AssertOrQuit[False, ParallelMapOrQuit::failed, step];
+       ];
+       result
+    ];
+
+ParallelEvaluateOrQuit // MakeUnknownInputDefinition;
 
 ParallelOrSequentialMap::errFlag = "FlexibleSUSY`FSEnableParallelism must be True or False, not `1`.";
 
