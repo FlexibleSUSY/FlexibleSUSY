@@ -520,6 +520,18 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: A scale determined by a condition in the model
+  file (e.g. the GUT scale from ``g1 == g2`` in ``HighScale``) could
+  be reset to its first guess (``HighScaleFirstGuess``) when an
+  unrelated numerical over- or underflow had happened earlier in the
+  calculation.  The spectrum was then calculated with the boundary
+  conditions at the first guess instead of at the scale defined in the
+  model file.  This was seen in the semi-analytic solver: at the
+  ``CMSSMSemiAnalytic`` example point with precision 1e-8 the GUT scale
+  was 2e16 GeV instead of 1.998e16 GeV, and the soft mass
+  :math:`m_0^2` 1% too large; at precision 1e-4 the outputs changed by
+  up to 0.1% in a scan.
+
 * [commit XXXXXXXXX]: Models with the semi-analytic solver
   (``CMSSMSemiAnalytic``, ``CE6SSM``, ...) converged to a slightly
   wrong solution: in every iteration the soft-breaking parameters
