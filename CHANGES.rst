@@ -304,6 +304,14 @@ New features
   faster in CE6SSM, CMSSMCPVSemiAnalytic and CMSSMSemiAnalytic.  The
   results change within the requested precision.
 
+* Faster semi-analytic solver: the coefficients of the semi-analytic
+  solutions are determined from fewer RG runs, as one trial point now
+  serves several groups of parameters (e.g. the soft masses and B mu).
+  A spectrum point (without decays) is calculated about 1.1-1.5 times
+  faster in CE6SSM, CMSSMCPVSemiAnalytic, CMSSMSemiAnalytic and
+  lowNUHMSSMSemiAnalytic.  The results change within the requested
+  precision.
+
 * Faster calculation of the pole masses: the 1-loop self-energy matrices
   now calculate each loop function and each coupling once per matrix
   instead of once per matrix element.  A spectrum point (without decays)
