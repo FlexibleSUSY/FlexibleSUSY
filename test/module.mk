@@ -897,6 +897,7 @@ endif
 
 ifeq ($(WITH_CMSSMCPV) $(WITH_CMSSM),yes yes)
 TEST_SRC += \
+		$(DIR)/test_CMSSMCPV_mw_calculation.cpp \
 		$(DIR)/test_CMSSMCPV_tree_level_spectrum.cpp
 TEST_SH += \
 		$(DIR)/test_CMSSMCPV_spectrum.sh
@@ -1624,6 +1625,8 @@ $(DIR)/test_CMSSMCPV_ewsb.x: $(LIBCMSSMCPV)
 $(DIR)/test_CMSSMCPV_edm.x: $(LIBCMSSMCPV)
 
 $(DIR)/test_CMSSMCPV_hermitian_beta.x: $(LIBCMSSMCPV)
+
+$(DIR)/test_CMSSMCPV_mw_calculation.x: $(LIBCMSSM) $(LIBCMSSMCPV)
 
 $(DIR)/test_CMSSMCPV_tree_level_spectrum.x: $(LIBCMSSM) $(LIBCMSSMCPV)
 

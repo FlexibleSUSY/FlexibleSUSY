@@ -504,6 +504,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Models with CP violation in the Higgs sector
+  (CMSSMCPV, CMSSMCPVSemiAnalytic, MSSMCPV, NMSSMCPV): the neutral
+  Goldstone boson was used in place of the lightest Higgs boson in the
+  calculation of the weak mixing angle and of the W boson pole mass.
+  The predicted M_W was about 13 MeV too large (CMSSMCPV with m_h = 111
+  GeV), g_2 changes by 0.02% and m_h by about -8 MeV.  Without CP
+  violating phases the CMSSMCPV now gives the same M_W, gauge couplings
+  and Higgs mass as the CMSSM.
+
 * [commit XXXXXXXXX]: ``install-sarah`` failed with an unclear error
   when hepforge.org sent a page that checks for a web browser instead
   of the SARAH tarball.  It now says so, and the new option

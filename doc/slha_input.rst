@@ -482,12 +482,17 @@ If unspecified, the loop order is set to ``1``.
 EFT index of SM-like Higgs (``FlexibleSUSY[22]``)
 `````````````````````````````````````````````````
 
-.. note:: Only used if ``FlexibleEFTHiggs == True``
-
 Using ``FlexibleSUSY[22]``, the user can specify which Higgs in the BSM
 model should be interpreted to be the SM-like one.  If unspecified,
 the index is set to ``0``, i.e. the lightest Higgs eigenstate in the BSM
 model is interpreted as the SM-like Higgs.
+
+The index is used in the matching to the SM if
+``FlexibleEFTHiggs == True``, and in the prediction of the W boson pole
+mass from the Fermi constant (``FSWeakMixingAngleInput =
+FSFermiConstant``).  In the W mass prediction it doesn't count the
+neutral Goldstone boson, which is a member of the Higgs multiplet in
+models with CP violation in the Higgs sector (e.g. MSSMCPV).
 
 Calculate pole masses of BSM particles (``FlexibleSUSY[23]``)
 `````````````````````````````````````````````````````````````
