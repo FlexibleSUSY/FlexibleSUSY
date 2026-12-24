@@ -520,6 +520,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
+  HiggsTools or Lilith switched on, models whose SM fermion fields
+  contain BSM particles (e.g. the charginos in munuSSM, vector-like
+  leptons) printed a warning "trying to add an unknown decay channel"
+  for every decay of a Higgs boson into such a particle (165 warnings
+  at the munuSSM example point), and so did quark flavour violating
+  decays such as h -> b s.  These decays are counted as undetected, as
+  before, now without a warning.  The warning remains for any other
+  channel, as it points to an error in FlexibleSUSY.
+
 * [commit XXXXXXXXX]: With ``FlexibleDecay[6] = 1`` (normalized
   effective couplings) and ``FlexibleDecay[5] = 0`` (no
   ``EFFHIGGSCOUPLINGS`` block), and neither HiggsTools nor Lilith

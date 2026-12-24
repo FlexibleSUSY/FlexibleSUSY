@@ -46,7 +46,9 @@ double CLASSNAME::get_partial_width<Higgs, bar<UpTypeQuark>::type, UpTypeQuark>(
    double result_P = 0;
 
    if (4.*std::max(xDR, xOS) > 1.) {
-      if (flexibledecay_settings.effective_couplings_needed()) {
+      if (is_effective_coupling_channel<UpTypeQuark>(indexOut1, indexOut2,
+                                                     false) &&
+          flexibledecay_settings.effective_couplings_needed()) {
          neutral_higgs_effc.add_coupling(
             field_as_string<Higgs>(indexIn),
             {bar<UpTypeQuark>::pdgids.at(indexOut1.at(0)),
@@ -194,7 +196,9 @@ double CLASSNAME::get_partial_width<Higgs, bar<UpTypeQuark>::type, UpTypeQuark>(
       result_S = (1-4.*xOS)*result_DR_S + 4*xOS*result_OS_S;
       result_P = (1-4.*xOS)*result_DR_P + 4*xOS*result_OS_P;
 
-      if (flexibledecay_settings.effective_couplings_needed()) {
+      if (is_effective_coupling_channel<UpTypeQuark>(indexOut1, indexOut2,
+                                                     false) &&
+          flexibledecay_settings.effective_couplings_needed()) {
          const double remove_normalization = flux*phase_spaceOS*2*Sqr(mHOS);
          neutral_higgs_effc.add_coupling(
             field_as_string<Higgs>(indexIn),

@@ -143,7 +143,9 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
       result = (1-4.*xOS)*result_DR + 4*xOS*result_OS;
    }
 
-   if (flexibledecay_settings.effective_couplings_needed()) {
+   if (is_effective_coupling_channel<UpTypeQuark>(indexOut1, indexOut2,
+                                                  false) &&
+       flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*phase_spaceOS*2*Sqr(mAhOS);
       neutral_higgs_effc.add_coupling(
          field_as_string<PseudoscalarHiggs>(indexIn),

@@ -36,7 +36,9 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<ChargedLepton>::type,
       res *= 1. + get_alpha(context)/Pi*17./4.;
    }
 
-   if (flexibledecay_settings.effective_couplings_needed()) {
+   if (is_effective_coupling_channel<ChargedLepton>(indexOut1, indexOut2,
+                                                    true) &&
+       flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*ps*2*Sqr(mAhOS);
       // for lepton flavour violating final states add_coupling uses only
       // the partial width (last argument), not the coupling
