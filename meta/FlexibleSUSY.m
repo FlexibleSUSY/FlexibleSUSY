@@ -1201,7 +1201,8 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
 
 WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings_List,
                                  scaleFirstGuess_, {minimumScale_, maximumScale_},
-                                 isBoundaryConstraint_, isSemiAnalyticConstraint_, semiAnalyticSolns_List, files_List] :=
+                                 isBoundaryConstraint_, isSemiAnalyticConstraint_, isSUSYScaleConstraint_,
+                                 semiAnalyticSolns_List, files_List] :=
    Module[{innerSettings = {}, outerSettings = {}, innerInitialGuessSettings = {},
            applyConstraint = "", applyOuterConstraint = "", calculateScale, scaleGuess,
            restrictScale, calculateOuterScale, outerScaleGuess, restrictOuterScale,
@@ -1210,7 +1211,7 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
            calculateDRbarMasses,
            calculateDeltaAlphaEm, calculateDeltaAlphaS,
            calculateGaugeCouplings,
-           calculateThetaW, calculateSMHiggsPoleMass,
+           calculateThetaW, calculateSMHiggsPoleMass, calculateOuterSMHiggsPoleMass = "",
            checkPerturbativityForDimensionlessParameters = "",
            saveBoundaryValueParameters = "",
            usingSemiAnalyticScaleGetter = "",
@@ -1286,6 +1287,13 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
              Constraint`IsHiggsPoleMassCalculatedLast[innerSettings],
              calculateSMHiggsPoleMass = "// SM-like Higgs pole mass calculated by the last constraint setting\n";
             ];
+          (* The SM-like Higgs pole mass for the W mass depends on the soft parameters, which change
+             only in the outer iteration: if the outer (EWSB) constraint is at the SUSY scale, calculate
+             it there, once per outer iteration, instead of in every inner iteration. *)
+          If[isSemiAnalyticConstraint && isSUSYScaleConstraint,
+             calculateOuterSMHiggsPoleMass = calculateSMHiggsPoleMass;
+             calculateSMHiggsPoleMass = "";
+            ];
           If[isBoundaryConstraint,
              saveBoundaryValueParameters = SemiAnalytic`SaveBoundaryValueParameters[semiAnalyticSolns];
             ];
@@ -1320,6 +1328,7 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
                    "@calculateDeltaAlphaS@"  -> IndentText[WrapLines[calculateDeltaAlphaS]],
                    "@calculateThetaW@"       -> IndentText[WrapLines[calculateThetaW]],
                    "@calculateSMHiggsPoleMass@" -> IndentText[WrapLines[calculateSMHiggsPoleMass]],
+                   "@calculateOuterSMHiggsPoleMass@" -> IndentText[WrapLines[calculateOuterSMHiggsPoleMass]],
                    "@calculateDRbarMassUp@"      -> IndentText[IndentText[calculateDRbarMasses[[1]]]],
                    "@calculateDRbarMassCharm@"   -> IndentText[IndentText[calculateDRbarMasses[[2]]]],
                    "@calculateDRbarMassTop@"     -> IndentText[IndentText[calculateDRbarMasses[[3]]]],
@@ -2537,7 +2546,7 @@ WriteSemiAnalyticSolutionsClass[semiAnalyticBCs_List, semiAnalyticSolns_List, fi
            createBasisEvaluators = SemiAnalytic`CreateBasisEvaluators[semiAnalyticSolns];
            datasets = SemiAnalytic`ConstructTrialDatasets[semiAnalyticSolns];
            createLinearSystemSolvers = SemiAnalytic`CreateLinearSystemSolvers[datasets, semiAnalyticSolns];
-           {numberOfTrialPoints, initializeTrialBoundaryValues} = SemiAnalytic`InitializeTrialInputValues[datasets];
+           {numberOfTrialPoints, initializeTrialBoundaryValues} = SemiAnalytic`InitializeTrialInputValues[datasets, semiAnalyticSolns];
            applyBoundaryConditions = SemiAnalytic`ApplySemiAnalyticBoundaryConditions[semiAnalyticBCs, semiAnalyticSolns];
            evaluateSemiAnalyticSolns = SemiAnalytic`EvaluateSemiAnalyticSolutions[semiAnalyticSolns];
            calculateCoefficients = SemiAnalytic`CalculateCoefficients[datasets];
@@ -5607,7 +5616,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                                                {FlexibleSUSY`HighScaleMinimum, FlexibleSUSY`HighScaleMaximum},
                                                SemiAnalytic`IsBoundaryConstraint[FlexibleSUSY`HighScaleInput],
                                                SemiAnalytic`IsSemiAnalyticConstraint[FlexibleSUSY`HighScaleInput],
-                                               semiAnalyticSolns, semiAnalyticHighScaleFiles];
+                                               False, semiAnalyticSolns, semiAnalyticHighScaleFiles];
 
               Print["Creating class for susy-scale constraint ..."];
               WriteSemiAnalyticConstraintClass[FlexibleSUSY`SUSYScale, FlexibleSUSY`SUSYScaleInput, {},
@@ -5615,7 +5624,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                                                {FlexibleSUSY`SUSYScaleMinimum, FlexibleSUSY`SUSYScaleMaximum},
                                                SemiAnalytic`IsBoundaryConstraint[FlexibleSUSY`SUSYScaleInput],
                                                SemiAnalytic`IsSemiAnalyticConstraint[FlexibleSUSY`SUSYScaleInput],
-                                               semiAnalyticSolns, semiAnalyticSUSYScaleFiles];
+                                               True, semiAnalyticSolns, semiAnalyticSUSYScaleFiles];
 
               Print["Creating class for low-scale constraint ..."];
               WriteSemiAnalyticConstraintClass[FlexibleSUSY`LowScale, FlexibleSUSY`LowScaleInput,
@@ -5624,7 +5633,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                                                {FlexibleSUSY`LowScaleMinimum, FlexibleSUSY`LowScaleMaximum},
                                                SemiAnalytic`IsBoundaryConstraint[FlexibleSUSY`LowScaleInput],
                                                SemiAnalytic`IsSemiAnalyticConstraint[FlexibleSUSY`LowScaleInput],
-                                               semiAnalyticSolns, semiAnalyticLowScaleFiles];
+                                               False, semiAnalyticSolns, semiAnalyticLowScaleFiles];
 
               Print["Creating class for initial guesser ..."];
               If[FlexibleSUSY`OnlyLowEnergyFlexibleSUSY,

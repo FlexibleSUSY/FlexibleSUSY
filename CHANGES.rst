@@ -296,6 +296,22 @@ New features
   point with decays is calculated about 15% faster in the SM and 10%
   faster in the THDMII.  The results don't change.
 
+* Faster semi-analytic solver: the SM-like Higgs pole mass that enters
+  the W mass (and so the weak mixing angle) is calculated once per
+  iteration of the boundary-value parameters instead of in every inner
+  iteration, when the EWSB conditions are imposed at the SUSY scale.  A
+  spectrum point (without decays) is calculated about 1.3-1.7 times
+  faster in CE6SSM, CMSSMCPVSemiAnalytic and CMSSMSemiAnalytic.  The
+  results change within the requested precision.
+
+* Faster semi-analytic solver: the coefficients of the semi-analytic
+  solutions are determined from fewer RG runs, as one trial point now
+  serves several groups of parameters (e.g. the soft masses and B mu).
+  A spectrum point (without decays) is calculated about 1.1-1.5 times
+  faster in CE6SSM, CMSSMCPVSemiAnalytic, CMSSMSemiAnalytic and
+  lowNUHMSSMSemiAnalytic.  The results change within the requested
+  precision.
+
 * Faster calculation of the pole masses: the 1-loop self-energy matrices
   now calculate each loop function and each coupling once per matrix
   instead of once per matrix element.  A spectrum point (without decays)
