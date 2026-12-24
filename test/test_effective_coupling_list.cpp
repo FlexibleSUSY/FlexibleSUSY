@@ -272,18 +272,57 @@ std::string warning_for_final_state(std::array<int, 2> const& fs)
 
 } // anonymous namespace
 
-/// A final state with a BSM particle (heavy member of an SM fermion field,
-/// e.g. a munuSSM chargino or a vector-like lepton) is silently left in the
-/// undetected width; an SM final state without an entry is reported.
-BOOST_AUTO_TEST_CASE(test_unknown_channel_warning_only_for_sm_final_states)
+/// Every final state without an entry is reported, also one with a BSM
+/// particle: callers must pass only channels for which
+/// is_effective_coupling_channel() holds.
+BOOST_AUTO_TEST_CASE(test_unknown_channel_warns)
 {
-   BOOST_CHECK(warning_for_final_state({-15, -1000024}).empty());
-   BOOST_CHECK(warning_for_final_state({1000024, -1000037}).empty());
-   BOOST_CHECK(warning_for_final_state({-15, 17}).empty());
-   BOOST_CHECK(warning_for_final_state({-6, 8}).empty());
-   BOOST_CHECK(warning_for_final_state({-15, 9000011}).empty());
-   BOOST_CHECK(warning_for_final_state({35, 35}).empty());
+   for (auto const& fs : std::array<std::array<int, 2>, 5>{
+           {{-15, -1000024}, {-15, 17}, {-15, 9000011}, {-3, 5}, {35, 35}}}) {
+      const auto warning = warning_for_final_state(fs);
+      BOOST_CHECK_MESSAGE(
+         warning.find("unknown decay channel {" + std::to_string(fs[0]) + ", " +
+                      std::to_string(fs[1]) + "}") != std::string::npos,
+         "no warning for {" << fs[0] << ", " << fs[1] << "}");
+   }
+}
 
-   const auto sm = warning_for_final_state({-5, 6});
-   BOOST_CHECK(sm.find("unknown decay channel {-5, 6}") != std::string::npos);
+namespace
+{
+
+/// a fermion field with 5 members, the first 3 of them SM (as Fe in SMVLL)
+struct Field_with_bsm_members {
+   static constexpr int numberOfGenerations = 5;
+   static constexpr int numberOfFieldIndices = 1;
+   static constexpr std::array<bool, 5> sm_flags{true, true, true, false,
+                                                 false};
+};
+
+bool is_channel(int i1, int i2, bool flavour_violation_allowed)
+{
+   return is_effective_coupling_channel<Field_with_bsm_members>(
+      std::array<int, 1>{i1}, std::array<int, 1>{i2},
+      flavour_violation_allowed);
+}
+
+} // anonymous namespace
+
+/// Only SM members (1-3) of an SM fermion field are channels of
+/// EffectiveCoupling_list; flavour violating ones only where allowed (leptons).
+BOOST_AUTO_TEST_CASE(test_is_effective_coupling_channel)
+{
+   for (int i = 0; i < 3; ++i) {
+      for (int k = 0; k < 3; ++k) {
+         BOOST_CHECK(is_channel(i, k, true));
+         BOOST_CHECK_EQUAL(is_channel(i, k, false), i == k);
+      }
+   }
+   for (int i = 0; i < 5; ++i) {
+      for (int k = 3; k < 5; ++k) {
+         for (const bool fv : {true, false}) {
+            BOOST_CHECK(!is_channel(i, k, fv));
+            BOOST_CHECK(!is_channel(k, i, fv));
+         }
+      }
+   }
 }
