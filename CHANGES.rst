@@ -535,6 +535,35 @@ Fixed bugs
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
 
+* [commit XXXXXXXXX]: When the code generation stopped with an error in
+  a step that runs on parallel Wolfram subkernels (the decays and the
+  C++ vertices), it didn't end but repeated that step on new subkernels
+  without end, printing licence errors ("Invalid password") once all
+  subkernel licences were taken.  It now stops with the error message
+  and a message naming the failed step.
+
+* [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
+  HiggsTools or Lilith switched on, models whose SM fermion fields
+  contain BSM particles (e.g. the charginos in munuSSM, vector-like
+  leptons) printed a warning "trying to add an unknown decay channel"
+  for every decay of a Higgs boson into such a particle (165 warnings
+  at the munuSSM example point), and so did quark flavour violating
+  decays such as h -> b s.  These decays are counted as undetected, as
+  before, now without a warning.  The warning remains for any other
+  channel, as it points to an error in FlexibleSUSY.
+
+* [commit XXXXXXXXX]: With ``FlexibleDecay[6] = 1`` (normalized
+  effective couplings) and ``FlexibleDecay[5] = 0`` (no
+  ``EFFHIGGSCOUPLINGS`` block), and neither HiggsTools nor Lilith
+  called, the SM Higgs width in the block
+  ``NORMALIZEDEFFHIGGSCOUPLINGS`` (entry ``25 0 0``) was written as 0.
+  The normalized couplings themselves were right.  In the Mathematica
+  interface, a handle opened with ``calcNormalizedEffC -> 1`` but
+  without ``callHiggsTools -> 1`` or ``callLilith -> 1`` passed no
+  invisible width (Higgs decays into two lightest neutral BSM
+  particles) to ``FS<Model>CallHiggsTools`` and ``FS<Model>CallLilith``,
+  which counted it as undetected instead.
+
 * [commit XXXXXXXXX]: A scale determined by a condition in the model
   file (e.g. the GUT scale from ``g1 == g2`` in ``HighScale``) could
   be reset to its first guess (``HighScaleFirstGuess``) when an

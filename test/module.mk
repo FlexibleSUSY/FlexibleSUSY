@@ -137,6 +137,7 @@ TEST_SH := \
 # needs a working (activated) Wolfram Engine
 ifeq ($(ENABLE_META),yes)
 TEST_SH += \
+		$(DIR)/test_parallel_map_or_quit.sh \
 		$(DIR)/test_wolframscript.sh
 endif
 

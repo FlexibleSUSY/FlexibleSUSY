@@ -308,10 +308,8 @@ CreateSpectrumDecaysEffCCalculation[modelName_] :=
            body = "if (!decays_settings) {\n" <>
                   TextFormatting`IndentText["throw SetupError(\"The normalized effective Higgs couplings need the decays: call FS" <> modelName <> "CalculateDecays first\");\n"] <>
                   "}\n" <>
-                  "// the decays collect the effective couplings only if one of these is set\n" <>
-                  "if (decays_settings->get(FlexibleDecay_settings::calculate_normalized_effc) == 0. &&\n" <>
-                  "    decays_settings->get(FlexibleDecay_settings::call_higgstools) == 0. &&\n" <>
-                  "    decays_settings->get(FlexibleDecay_settings::call_lilith) == 0.) {\n" <>
+                  "// the decays collect the effective couplings only when they are needed\n" <>
+                  "if (!decays_settings->effective_couplings_needed()) {\n" <>
                   TextFormatting`IndentText["throw SetupError(\"The decays were calculated without effective couplings: \"\n" <>
                      "\"set fdSettings -> {calcNormalizedEffC -> 1} and call FS" <> modelName <> "CalculateDecays again\");\n"] <>
                   "}\n" <>
