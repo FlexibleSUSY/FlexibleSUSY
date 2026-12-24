@@ -131,6 +131,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/gsl_utils.hpp \
 		$(DIR)/gsl_vector.hpp \
 		$(DIR)/harmonic.hpp \
+		$(DIR)/himalaya_gluino_sign.hpp \
 		$(DIR)/horner.hpp \
 		$(DIR)/index_table.hpp \
 		$(DIR)/loop_corrections.hpp \

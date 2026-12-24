@@ -277,6 +277,14 @@ ReorderGoldstoneBosons::usage="";
 CheckPoleMassesForTachyons::usage="";
 CreateHiggsMassGetters::usage="";
 CallPseudoscalarHiggsMassGetterFunction::usage="";
+CallSignedGluinoMass::usage="returns a C++ expression for the running
+gluino mass with the sign of the gluino mass parameter.  The mass
+eigenvalue M[Gluino] is always positive (the sign is in the gluino
+phase), but the SQCD corrections from the literature contain terms odd
+in the gluino mass (times the squark mixing) and expect the signed
+parameter.  For a complex gluino mass parameter the sign is the one of
+its real part.  The argument is the prefix of the function calls,
+e.g. \"model->\".";
 CallSMLikeHiggsMassGetterFunction::usage="returns a call of the getter
 of the running (macro = \"\") or pole (macro = \"PHYSICAL\") mass of
 the Higgs boson with the given index.  The index counts the physical
@@ -1567,6 +1575,13 @@ GetHiggsName[sym_] :=
 
 CallHiggsMassGetterFunction[name_String] :=
     "get_M" <> name <> "()";
+
+CallSignedGluinoMass[prefix_String:""] :=
+    Module[{gluino = CConversion`ToValidCSymbolString[SARAH`Gluino]},
+           "std::copysign(" <>
+           prefix <> "get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`Gluino]] <> "(), " <>
+           "Re(" <> prefix <> "get_mass_matrix_" <> gluino <> "()))"
+          ];
 
 CallPseudoscalarHiggsMassGetterFunction[] :=
     CallHiggsMassGetterFunction[GetHiggsName[SARAH`PseudoScalar]];

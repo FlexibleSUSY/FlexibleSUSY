@@ -1622,6 +1622,14 @@ variable::
                 UseMSSMAlphaS2Loop = True; (* use 2-loop SQCD corrections to alpha_s *)
                 UseMSSM3LoopRGEs = True;   (* use 3-loop RGEs *)
 
+.. note:: These SUSY-QCD corrections, and the ones to :math:`y_t`,
+          :math:`y_b` and :math:`\alpha_s` below, depend on the sign
+          of the gluino mass parameter :math:`M_3` relative to
+          :math:`\mu` and the trilinear couplings.  They are only known
+          for real parameters: in models with a complex :math:`M_3`,
+          the sign of its real part is used, together with the absolute
+          value of the gluino mass.
+
 NMSSM
 '''''
 
