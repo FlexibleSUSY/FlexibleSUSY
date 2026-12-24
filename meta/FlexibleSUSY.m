@@ -2422,9 +2422,10 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                     {Part::pkspec1}
                  ];
                  decaysLists =
-                    AbsoluteTiming @ ParallelMap[
+                    AbsoluteTiming @ Utils`ParallelMapOrQuit[
                        Decays`CreateParticleDecay @@ #&,
                        decayTasks,
+                       "the creation of the decay lists",
                        DistributedContexts -> All,
                        Method -> "FinestGrained"
                     ];

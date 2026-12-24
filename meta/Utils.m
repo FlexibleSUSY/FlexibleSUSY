@@ -155,6 +155,14 @@ before ParallelMap (e.g. ParallelEvaluate, DistributeDefinitions);
 \"SequentialFunction\" -> g is mapped instead of f in the sequential case (Automatic: f);
 \"ParallelMapOptions\" -> {...} are passed to ParallelMap.";
 
+ParallelMapOrQuit::usage = "ParallelMapOrQuit[f, list, step, opts] is ParallelMap[f,
+list, opts] for the code generation step `step`, except that an error on a subkernel
+stops the code generation: a Quit[] or Exit[] in f (e.g. from AssertOrQuit) aborts the
+ParallelMap instead of killing the subkernel, and the main kernel then prints which step
+failed, closes the subkernels and quits with status 1.  (Mathematica would give the
+evaluation of a killed subkernel to another one, which fails in the same way, and launch
+new subkernels for the killed ones, without end.)";
+
 CloseSubkernels::usage = "CloseSubkernels[] clears the definitions distributed to the
 parallel subkernels and closes them.";
 
@@ -464,6 +472,9 @@ MakeUnknownInputDefinition // Protect;
 LaunchSubkernels[step_String] :=
     (
        Quiet[LaunchKernels[]];
+       (* don't replace a subkernel that dies (see ParallelMapOrQuit); set
+          after LaunchKernels[], as loading the Parallel package resets it *)
+       SetSystemOptions["ParallelOptions" -> "RelaunchFailedKernels" -> False];
        If[$KernelCount > 0,
           True,
           FSFancyWarning["No Wolfram subkernel could be started (the ",
@@ -486,6 +497,46 @@ CloseSubkernels[] :=
 
 CloseSubkernels // MakeUnknownInputDefinition;
 
+(* When a subkernel dies, e.g. by the Quit[1] of a failed AssertOrQuit, the
+   Parallel package gives its evaluation to another subkernel ("Retry"; ParallelMap
+   ignores the setting "RecoveryMode" -> "Abandon") and launches a new subkernel
+   for the dead one.  As the error is the same everywhere, this goes on without end,
+   and once no subkernel licence is free, it only prints licence errors (bug 329).
+   An Abort[] on a subkernel, in contrast, aborts the whole ParallelMap.  So Quit
+   and Exit are made to abort while f runs on a subkernel, and the main kernel
+   quits.  LaunchSubkernels also switches off the relaunching of dead subkernels,
+   for subkernels that die otherwise (a crash, lack of memory, a Quit outside f):
+   then their evaluation goes to the remaining ones and, once all are dead, to the
+   main kernel, so the ParallelMap ends, and ParallelMapOrQuit quits when fewer
+   subkernels are left than before. *)
+ParallelMapOrQuit::failed = "`1` failed on a parallel subkernel (see the messages above).";
+
+ParallelMapOrQuit[f_, list_List, step_String, opts___] :=
+    Module[{result, nKernels = $KernelCount},
+       (* the function is inserted literally, as the subkernels needn't know
+          the definitions of Utils` *)
+       result = With[{abortOnQuit = Function[Null, Abort[], HoldAll]},
+          CheckAbort[
+             ParallelMap[
+                Function[x, Block[{Quit = abortOnQuit, Exit = abortOnQuit}, f[x]]],
+                list,
+                opts
+             ],
+             $Aborted
+          ]
+       ];
+       (* a subkernel that died anyway: its evaluation was repeated on the
+          others and, once they had died too, on the main kernel, where Quit
+          inside ParallelMap doesn't quit, so the result can't be trusted *)
+       If[result === $Aborted || $KernelCount < nKernels,
+          CloseSubkernels[];
+          AssertOrQuit[False, ParallelMapOrQuit::failed, step];
+       ];
+       result
+    ];
+
+ParallelMapOrQuit // MakeUnknownInputDefinition;
+
 ParallelOrSequentialMap::errFlag = "FlexibleSUSY`FSEnableParallelism must be True or False, not `1`.";
 
 Options[ParallelOrSequentialMap] = {"Setup" :> Null, "SequentialFunction" -> Automatic, "ParallelMapOptions" -> {}};
@@ -496,7 +547,7 @@ ParallelOrSequentialMap[f_, list_List, step_String, opts:OptionsPattern[]] :=
                     ParallelOrSequentialMap::errFlag, FlexibleSUSY`FSEnableParallelism];
        If[FlexibleSUSY`FSEnableParallelism && LaunchSubkernels[step],
           OptionValue["Setup"];
-          result = AbsoluteTiming[ParallelMap[f, list, Sequence @@ OptionValue["ParallelMapOptions"]]];
+          result = AbsoluteTiming[ParallelMapOrQuit[f, list, step, Sequence @@ OptionValue["ParallelMapOptions"]]];
           CloseSubkernels[];
           result
           ,
