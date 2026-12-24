@@ -165,7 +165,9 @@ private:
    bool accuracy_goal_reached() const; ///< check if accuracy goal is reached
    void check_setup() const;           ///< check the setup
    void clear_problems();              ///< clear model problems
-   void prepare_inner_iteration(RGFlow<Two_scale>& solver) const; ///< set-up inner two-scale iteration
+   void prepare_inner_iteration(
+      RGFlow<Two_scale>&,
+      Two_scale_running_precision*) const; ///< set-up inner two-scale iteration
    int get_max_iterations() const; ///< returns max. number of iterations
    Model* get_model(double) const;     ///< returns model at given scale
    void initial_guess();               ///< initial guess

@@ -296,6 +296,22 @@ New features
   point with decays is calculated about 15% faster in the SM and 10%
   faster in the THDMII.  The results don't change.
 
+* Faster semi-analytic solver: the SM-like Higgs pole mass that enters
+  the W mass (and so the weak mixing angle) is calculated once per
+  iteration of the boundary-value parameters instead of in every inner
+  iteration, when the EWSB conditions are imposed at the SUSY scale.  A
+  spectrum point (without decays) is calculated about 1.3-1.7 times
+  faster in CE6SSM, CMSSMCPVSemiAnalytic and CMSSMSemiAnalytic.  The
+  results change within the requested precision.
+
+* Faster semi-analytic solver: the coefficients of the semi-analytic
+  solutions are determined from fewer RG runs, as one trial point now
+  serves several groups of parameters (e.g. the soft masses and B mu).
+  A spectrum point (without decays) is calculated about 1.1-1.5 times
+  faster in CE6SSM, CMSSMCPVSemiAnalytic, CMSSMSemiAnalytic and
+  lowNUHMSSMSemiAnalytic.  The results change within the requested
+  precision.
+
 * Faster calculation of the pole masses: the 1-loop self-energy matrices
   now calculate each loop function and each coupling once per matrix
   instead of once per matrix element.  A spectrum point (without decays)
@@ -515,6 +531,26 @@ Fixed bugs
   was 2e16 GeV instead of 1.998e16 GeV, and the soft mass
   :math:`m_0^2` 1% too large; at precision 1e-4 the outputs changed by
   up to 0.1% in a scan.
+
+* [commit XXXXXXXXX]: Models with the semi-analytic solver
+  (``CMSSMSemiAnalytic``, ``CE6SSM``, ...) converged to a slightly
+  wrong solution: in every iteration the soft-breaking parameters
+  started from an RG running at a precision of only 10%, and the
+  final result kept part of that error, whatever the precision goal
+  (``FlexibleSUSY[0]``).  At the shipped points of CMSSMSemiAnalytic
+  and CE6SSM, masses and the boundary values determined by the EWSB
+  conditions were off by up to 5e-4 and 7e-4 (CE6SSM: a_mu by
+  1e-4).  They now converge to the solution within the precision
+  goal, and the solver is about 20% faster.
+
+* [commit XXXXXXXXX]: Models with CP violation in the Higgs sector
+  (CMSSMCPV, CMSSMCPVSemiAnalytic, MSSMCPV, NMSSMCPV): the neutral
+  Goldstone boson was used in place of the lightest Higgs boson in the
+  calculation of the weak mixing angle and of the W boson pole mass.
+  The predicted M_W was about 13 MeV too large (CMSSMCPV with m_h = 111
+  GeV), g_2 changes by 0.02% and m_h by about -8 MeV.  Without CP
+  violating phases the CMSSMCPV now gives the same M_W, gauge couplings
+  and Higgs mass as the CMSSM.
 
 * [commit XXXXXXXXX]: ``install-sarah`` failed with an unclear error
   when hepforge.org sent a page that checks for a web browser instead

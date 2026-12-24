@@ -60,7 +60,10 @@ CreateLocalBoundaryValuesDefinitions::usage="";
 CreateSemiAnalyticCoefficientGetters::usage="";
 ConstructTrialDatasets::usage="Returns a list of datasets of the form
 {integer id, {pars}, {input values}}";
-InitializeTrialInputValues::usage="";
+InitializeTrialInputValues::usage="Returns {number of trial points,
+C++ code that initializes their boundary values}.  With the semi-analytic
+solutions as second argument, points of different datasets are merged
+where that leaves the linear systems for the coefficients unchanged.";
 CreateBasisEvaluators::usage="";
 CreateLinearSystemSolvers::usage="";
 CalculateCoefficients::usage="";
@@ -904,13 +907,84 @@ CollectDatasetIndices[equivalentInputs_List] :=
            {inputValues, indices}
           ];
 
-InitializeTrialInputValues[datasets_List] :=
-    Module[{distinctInputs, numPoints, initialization = ""},
+(* separate trial points for each dataset: in each point only the
+   boundary values of one subset of the basis are non-zero *)
+GetSeparateTrialInputs[datasets_List] :=
+    Module[{distinctInputs},
            distinctInputs = Flatten[With[{index = #[[1]], inputsList = #[[3]]}, {#, index} & /@
                                          inputsList] & /@ datasets, 1];
-           distinctInputs = CollectDatasetIndices /@ Gather[distinctInputs, AreEquivalentInputSets[#1[[1]], #2[[1]]]&];
-           initialization = MapIndexed[InitializeTrialInput[First[#2], #1[[1]], #1[[2]]]&, distinctInputs];
-           {Length[distinctInputs], Utils`StringJoinWithSeparator[initialization, "\n"]}
+           CollectDatasetIndices /@ Gather[distinctInputs, AreEquivalentInputSets[#1[[1]], #2[[1]]]&]
+          ];
+
+(* basis functions of the parameters of a dataset *)
+GetDatasetBasis[dataset_List, solutions_List] :=
+    Flatten[DeleteDuplicates[GetBasis /@ Select[solutions, MemberQ[dataset[[2]], GetName[#]]&]]];
+
+(* basis functions of a dataset, keyed by the dataset id *)
+GetDatasetBases[datasets_List, solutions_List] :=
+    Association[(#[[1]] -> GetDatasetBasis[#, solutions])& /@ datasets];
+
+EvaluateBasisExactly[basis_List, input_List] :=
+    (basis /. ((Rule @@ #)& /@ input)) /. (SARAH`Conj | Susyno`LieGroups`conj | Conjugate)[x_] :> Conjugate[x];
+
+(* Merges two trial points {input, dataset ids}: the merged point takes
+   the non-zero boundary values of both.  It is accepted only if it gives
+   the same basis values as each original point for each of its datasets,
+   so that the linear systems for the coefficients don't change.  Returns
+   $Failed otherwise. *)
+MergeTrialInputs[{inputOne_List, idsOne_List}, {inputTwo_List, idsTwo_List}, bases_Association] :=
+    Module[{conflicts, merged, sameRows},
+           conflicts = MapThread[#1[[2]] =!= 0 && #2[[2]] =!= 0 && #1[[2]] =!= #2[[2]]&, {inputOne, inputTwo}];
+           If[Or @@ conflicts, Return[$Failed]];
+           merged = MapThread[If[#1[[2]] === 0, #2, #1]&, {inputOne, inputTwo}];
+           sameRows[input_, ids_] :=
+               And @@ Flatten[PossibleZeroQ[EvaluateBasisExactly[bases[#], merged] -
+                                             EvaluateBasisExactly[bases[#], input]]& /@ ids];
+           If[sameRows[inputOne, idsOne] && sameRows[inputTwo, idsTwo],
+              {merged, Union[idsOne, idsTwo]},
+              $Failed
+             ]
+          ];
+
+(* Each trial point costs one RG run per calculation of the coefficients.
+   The separate points of different datasets can often be merged into one
+   point (e.g. a point for the soft masses and one for B mu), because the
+   boundary values of one dataset don't enter the basis of the other.
+   Searches for the smallest set of merged points (depth-first search,
+   with a limit on the number of steps). *)
+GetSharedTrialInputs[datasets_List, solutions_List] :=
+    Module[{points, bases, n, best, bestLength, lowerBound, steps = 0, maxSteps = 100000, search},
+           bases = GetDatasetBases[datasets, solutions];
+           points = GetSeparateTrialInputs[datasets];
+           (* points of the largest datasets first: points of the same dataset can't be merged *)
+           points = SortBy[points, -Max[Length[#[[3]]]& /@ Select[datasets, Function[d, MemberQ[#[[2]], d[[1]]]]]]&];
+           n = Length[points];
+           best = points;
+           bestLength = n;
+           lowerBound = Max[Length[#[[3]]]& /@ datasets];
+           search[i_, groups_List] :=
+               Module[{j, merged},
+                      steps++;
+                      If[Length[groups] >= bestLength || bestLength <= lowerBound || steps > maxSteps, Return[]];
+                      If[i > n, best = groups; bestLength = Length[groups]; Return[]];
+                      For[j = 1, j <= Length[groups], j++,
+                          merged = MergeTrialInputs[groups[[j]], points[[i]], bases];
+                          If[merged =!= $Failed, search[i + 1, ReplacePart[groups, j -> merged]]];
+                         ];
+                      search[i + 1, Append[groups, points[[i]]]];
+                     ];
+           search[1, {}];
+           best
+          ];
+
+InitializeTrialInputValues[datasets_List, solutions_List:{}] :=
+    Module[{trialInputs = {}, initialization = ""},
+           trialInputs = If[solutions === {},
+                            GetSeparateTrialInputs[datasets],
+                            GetSharedTrialInputs[datasets, solutions]
+                           ];
+           initialization = MapIndexed[InitializeTrialInput[First[#2], #1[[1]], #1[[2]]]&, trialInputs];
+           {Length[trialInputs], Utils`StringJoinWithSeparator[initialization, "\n"]}
           ];
 
 CreateBasisEvaluator[name_String, parameters_List, basis_List] :=
