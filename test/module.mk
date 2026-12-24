@@ -909,6 +909,11 @@ TEST_META += \
 		$(DIR)/test_MSSMNoFV_TreeMasses.m
 endif
 
+ifeq ($(WITH_MSSMCPVEFTHiggs),yes)
+TEST_SRC += \
+		$(DIR)/test_MSSMCPVEFTHiggs_rephasing_invariance.cpp
+endif
+
 ifeq ($(WITH_MSSMCPV),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSMCPV_rephasing_invariance.cpp \
@@ -1523,6 +1528,8 @@ $(DIR)/test_MSSMCPV_gluino_phase.x: $(LIBMSSMCPV)
 $(DIR)/test_MSSMCPV_amm_complex.x: $(LIBMSSMCPV)
 
 $(DIR)/test_MSSMCPV_rephasing_invariance.x: $(LIBMSSMCPV)
+
+$(DIR)/test_MSSMCPVEFTHiggs_rephasing_invariance.x: $(LIBMSSMCPVEFTHiggs)
 
 $(DIR)/test_MSSMCPV_unitarity.x: $(LIBMSSMCPV)
 

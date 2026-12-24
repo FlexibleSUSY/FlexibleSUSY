@@ -130,6 +130,27 @@ public:
    void calculate_undetected_br();
 };
 
+/// Whether a decay of a neutral Higgs boson into the fermions bar(F)[i1]
+/// F[i2] is a channel of EffectiveCoupling_list (HiggsTools, Lilith): both
+/// fermions must be SM members of F (members 1-3 of an SM fermion field;
+/// heavier members, such as vector-like leptons or the munuSSM charginos,
+/// are BSM), and of the same flavour unless flavour_violation_allowed (lepton
+/// flavour violating channels are passed as widths). Other channels have no
+/// entry and are counted as undetected.
+template <typename F, typename Indices1, typename Indices2>
+bool is_effective_coupling_channel(Indices1 const& i1, Indices2 const& i2,
+                                   bool flavour_violation_allowed)
+{
+   if (!cxx_diagrams::isSMField<F>(i1) || !cxx_diagrams::isSMField<F>(i2)) {
+      return false;
+   }
+   if constexpr (F::numberOfGenerations > 1) {
+      // the first field index is the generation
+      return flavour_violation_allowed || i1.at(0) == i2.at(0);
+   }
+   return true;
+}
+
 class EffectiveCoupling_list {
 public:
    EffectiveCoupling_list() = default;
@@ -150,7 +171,8 @@ public:
    /// particle p into the final state fs (PDG codes); for the lepton
    /// flavour violating final states (e mu, e tau, mu tau) only the
    /// partial width is used, as HiggsTools takes widths for them; an
-   /// unknown final state only gives a warning
+   /// unknown final state gives a warning, as callers pass only channels
+   /// for which is_effective_coupling_channel() holds
    void add_coupling(std::string const& p, std::array<int, 2> const& fs,
                      std::pair<std::string, double> const&, double partialW);
    void add_coupling(std::string const& p, std::array<int, 2> const& fs,

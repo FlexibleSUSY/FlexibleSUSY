@@ -296,6 +296,22 @@ New features
   point with decays is calculated about 15% faster in the SM and 10%
   faster in the THDMII.  The results don't change.
 
+* Faster semi-analytic solver: the SM-like Higgs pole mass that enters
+  the W mass (and so the weak mixing angle) is calculated once per
+  iteration of the boundary-value parameters instead of in every inner
+  iteration, when the EWSB conditions are imposed at the SUSY scale.  A
+  spectrum point (without decays) is calculated about 1.3-1.7 times
+  faster in CE6SSM, CMSSMCPVSemiAnalytic and CMSSMSemiAnalytic.  The
+  results change within the requested precision.
+
+* Faster semi-analytic solver: the coefficients of the semi-analytic
+  solutions are determined from fewer RG runs, as one trial point now
+  serves several groups of parameters (e.g. the soft masses and B mu).
+  A spectrum point (without decays) is calculated about 1.1-1.5 times
+  faster in CE6SSM, CMSSMCPVSemiAnalytic, CMSSMSemiAnalytic and
+  lowNUHMSSMSemiAnalytic.  The results change within the requested
+  precision.
+
 * Faster calculation of the pole masses: the 1-loop self-energy matrices
   now calculate each loop function and each coupling once per matrix
   instead of once per matrix element.  A spectrum point (without decays)
@@ -510,6 +526,53 @@ Fixed bugs
   without end, printing licence errors ("Invalid password") once all
   subkernel licences were taken.  It now stops with the error message
   and a message naming the failed step.
+
+* [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
+  HiggsTools or Lilith switched on, models whose SM fermion fields
+  contain BSM particles (e.g. the charginos in munuSSM, vector-like
+  leptons) printed a warning "trying to add an unknown decay channel"
+  for every decay of a Higgs boson into such a particle (165 warnings
+  at the munuSSM example point), and so did quark flavour violating
+  decays such as h -> b s.  These decays are counted as undetected, as
+  before, now without a warning.  The warning remains for any other
+  channel, as it points to an error in FlexibleSUSY.
+
+* [commit XXXXXXXXX]: With ``FlexibleDecay[6] = 1`` (normalized
+  effective couplings) and ``FlexibleDecay[5] = 0`` (no
+  ``EFFHIGGSCOUPLINGS`` block), and neither HiggsTools nor Lilith
+  called, the SM Higgs width in the block
+  ``NORMALIZEDEFFHIGGSCOUPLINGS`` (entry ``25 0 0``) was written as 0.
+  The normalized couplings themselves were right.  In the Mathematica
+  interface, a handle opened with ``calcNormalizedEffC -> 1`` but
+  without ``callHiggsTools -> 1`` or ``callLilith -> 1`` passed no
+  invisible width (Higgs decays into two lightest neutral BSM
+  particles) to ``FS<Model>CallHiggsTools`` and ``FS<Model>CallLilith``,
+  which counted it as undetected instead.
+
+* [commit XXXXXXXXX]: A scale determined by a condition in the model
+  file (e.g. the GUT scale from ``g1 == g2`` in ``HighScale``) could
+  be reset to its first guess (``HighScaleFirstGuess``) when an
+  unrelated numerical over- or underflow had happened earlier in the
+  calculation.  The spectrum was then calculated with the boundary
+  conditions at the first guess instead of at the scale defined in the
+  model file.  This was seen in the semi-analytic solver: at the
+  ``CMSSMSemiAnalytic`` example point with precision 1e-8 the GUT scale
+  was 2e16 GeV instead of 1.998e16 GeV, and the soft mass
+  :math:`m_0^2` 1% too large; at precision 1e-4 the outputs changed by
+  up to 0.1% in a scan.  A scale that comes out as not-a-number (e.g.
+  for equal beta functions in the condition) is now also reset to the
+  first guess.
+
+* [commit XXXXXXXXX]: Models with the semi-analytic solver
+  (``CMSSMSemiAnalytic``, ``CE6SSM``, ...) converged to a slightly
+  wrong solution: in every iteration the soft-breaking parameters
+  started from an RG running at a precision of only 10%, and the
+  final result kept part of that error, whatever the precision goal
+  (``FlexibleSUSY[0]``).  At the shipped points of CMSSMSemiAnalytic
+  and CE6SSM, masses and the boundary values determined by the EWSB
+  conditions were off by up to 5e-4 and 7e-4 (CE6SSM: a_mu by
+  1e-4).  They now converge to the solution within the precision
+  goal, and the solver is about 20% faster.
 
 * [commit XXXXXXXXX]: Models with CP violation in the Higgs sector
   (CMSSMCPV, CMSSMCPVSemiAnalytic, MSSMCPV, NMSSMCPV): the neutral

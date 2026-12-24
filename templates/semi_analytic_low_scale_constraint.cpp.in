@@ -191,7 +191,7 @@ void @ModelName@_low_scale_constraint<Semi_analytic>::calculate_threshold_correc
    // interface variables
    mZ_run = mz_pole;
    mW_run = mw_pole;
-   self_energy_Z_mz_pole.reset();
+   std::optional<double> self_energy_Z_mz_pole;
 
    if (model->get_thresholds() && model->get_threshold_corrections().mz > 0) {
       self_energy_Z_mz_pole = Re(model->self_energy_@VectorZ@_1loop(mz_pole));
@@ -203,10 +203,11 @@ void @ModelName@_low_scale_constraint<Semi_analytic>::calculate_threshold_correc
 
    AlphaS = alpha_s_drbar;
    e_run = e_drbar;
-   ThetaWDRbar = calculate_theta_w();
+   ThetaWDRbar = calculate_theta_w(self_energy_Z_mz_pole);
 }
 
-double @ModelName@_low_scale_constraint<Semi_analytic>::calculate_theta_w()
+double @ModelName@_low_scale_constraint<Semi_analytic>::calculate_theta_w(
+   [[maybe_unused]] std::optional<double> self_energy_Z_mz_pole)
 {
    check_model_ptr();
 
