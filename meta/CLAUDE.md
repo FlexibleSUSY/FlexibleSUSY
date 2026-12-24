@@ -186,6 +186,13 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
 - **Index literals of masses:** `Parameters`DecreaseIndexLiterals` lowers `Yu[3,3]` to `Yu[2,2]` (C++
   indices), but not the index of a mass `M[X][i]` (it matches `M[X]` only by the stripped head `X`), so
   `M[Ah][2]` becomes `MAh(2)`, not `MAh(1)`.
+- **Errors on parallel subkernels:** a `Quit[]` on a subkernel (e.g. from `Utils`AssertOrQuit`) kills it, and the Parallel
+  package gives its evaluation to another subkernel (`ParallelMap` always retries, whatever "RecoveryMode" says) and
+  relaunches the dead one (`RelaunchFailedKernels`, which loading the package resets to True), so the code generation
+  loops without end, printing "Invalid password" once no licence is free (bug 329). An `Abort[]` on a subkernel aborts
+  the whole `ParallelMap`, and `Quit` on the main kernel inside `ParallelMap` (its sequential fallback) doesn't quit.
+  Map in parallel with `Utils`ParallelMapOrQuit` or `Utils`ParallelOrSequentialMap`, which turn `Quit`/`Exit` on the
+  subkernel into an abort and quit the main kernel with the error.
 
 ## Unitarity constraints
 

@@ -504,6 +504,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: When the code generation stopped with an error in
+  a step that runs on parallel Wolfram subkernels (the decays and the
+  C++ vertices), it didn't end but repeated that step on new subkernels
+  without end, printing licence errors ("Invalid password") once all
+  subkernel licences were taken.  It now stops with the error message
+  and a message naming the failed step.
+
 * [commit XXXXXXXXX]: Models with CP violation in the Higgs sector
   (CMSSMCPV, CMSSMCPVSemiAnalytic, MSSMCPV, NMSSMCPV): the neutral
   Goldstone boson was used in place of the lightest Higgs boson in the
