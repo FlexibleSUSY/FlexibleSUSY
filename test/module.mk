@@ -998,6 +998,8 @@ endif
 ifeq ($(WITH_MSSMEFTHiggs),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSMEFTHiggs_lambda_threshold_correction.cpp
+TEST_SH += \
+		$(DIR)/test_MSSMEFTHiggs_no_bsm_masses.sh
 endif
 ifeq ($(WITH_MSSMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
@@ -1350,6 +1352,7 @@ $(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_
 $(DIR)/test_MSSM_lfv_reference.x.xml: $(EXEMSSM_EXE)
 $(DIR)/test_MSSMEFTHiggs.sh.xml: $(EXEMSSMEFTHiggs_EXE) $(EXEHSSUSY_EXE) $(EXEMSSMMuBMu_EXE)
 $(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(EXEMSSMEFTHiggs_EXE)
+$(DIR)/test_MSSMEFTHiggs_no_bsm_masses.sh.xml: $(EXEMSSMEFTHiggs_EXE)
 $(DIR)/test_MSSMNoFVEFTHiggs.sh.xml: $(EXEMSSMNoFVEFTHiggs_EXE) $(EXEMSSMEFTHiggs_EXE)
 $(DIR)/test_munuSSMSemiAnalytic_spectrum.sh.xml: $(EXEmunuSSMSemiAnalytic_EXE) $(EXEmunuSSM_EXE)
 $(DIR)/test_NMSSM_slha_output.x.xml: $(EXENMSSM_EXE)

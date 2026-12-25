@@ -839,6 +839,18 @@ Fixed bugs
   before, now without a warning.  The warning remains for any other
   channel, as it points to an error in FlexibleSUSY.
 
+* [commit XXXXXXXXX]: With ``FlexibleSUSY[23] = 0`` (no pole masses of the
+  BSM particles, as in the example inputs of the FlexibleEFTHiggs models)
+  and the decays switched off, the SLHA output listed the BSM particles
+  with a mass of zero and mixing matrices filled with zeros.  They are
+  now left out, as those of the SM particles with ``FlexibleSUSY[3] =
+  0``.  The mass of the W boson is still written, and so are the Higgs
+  masses that are calculated nevertheless (the SM-like one in
+  FlexibleEFTHiggs models, and all of them for the W mass prediction).
+  In models with a Z' boson that mixes with the photon and the Z boson,
+  the masses of the photon and the Z boson are now written only with
+  ``FlexibleSUSY[3] = 1``.
+
 * [commit XXXXXXXXX]: With ``FlexibleDecay[6] = 1`` (normalized
   effective couplings) and ``FlexibleDecay[5] = 0`` (no
   ``EFFHIGGSCOUPLINGS`` block), and neither HiggsTools nor Lilith
