@@ -135,7 +135,8 @@ TEST_SH := \
 		$(DIR)/test_space_dir.sh \
 		$(DIR)/test_check_equal_fraction.sh \
 		$(DIR)/test_looplibrary_environment.sh \
-		$(DIR)/test_numdiff.sh
+		$(DIR)/test_numdiff.sh \
+		$(DIR)/test_shell_helpers.sh
 
 # needs a working (activated) Wolfram Engine
 ifeq ($(ENABLE_META),yes)
