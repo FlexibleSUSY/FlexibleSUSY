@@ -26,44 +26,22 @@ CHECK_EQUAL_FRACTION() {
         exit 1
     }
 
-    local num1="$(echo "$1" | sed -e 's/[eE]+*/*10^/')"
-    local num2="$(echo "$2" | sed -e 's/[eE]+*/*10^/')"
-    local frac="$(echo "$3" | sed -e 's/[eE]+*/*10^/')"
-
-    local scale=15
-
-    local error=$(cat <<EOF | bc
-define abs(i) {
-    if (i < 0) return (-i)
-    return (i)
-}
-
-define min(i,j) {
-    if (i < j) return i
-    return j
-}
-
-define max(i,j) {
-    if (i > j) return i
-    return j
-}
-
-# precision of calculation
-scale=${scale}
-
-mmin=min($num1,$num2)
-mmax=max($num1,$num2)
-amax=max(abs($num1),abs($num2))
-
-(mmax - mmin) > $frac * amax
-EOF
-    )
-
-    if test "x$error" != "x0" ; then
-        echo "Test failed: $num1 =r= $num2 with fraction $frac"
-    fi
-
-    return $error
+    # awk instead of bc, because bc calculates with a fixed number of
+    # decimals, i.e. without any significant digit for small numbers
+    awk -v num1="$1" -v num2="$2" -v frac="$3" '
+        function abs(x) { return x < 0 ? -x : x }
+        function is_number(x) {
+            return x ~ /^[-+]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?$/
+        }
+        BEGIN {
+            if (!is_number(num1) || !is_number(num2) || !is_number(frac)) exit 1
+            num1 += 0; num2 += 0; frac += 0
+            amax = abs(num1) > abs(num2) ? abs(num1) : abs(num2)
+            exit !(abs(num1 - num2) <= frac * amax)
+        }' || {
+        echo "Test failed: $1 =r= $2 with fraction $3"
+        return 1
+    }
 }
 
 # returns minimum of two numbers
