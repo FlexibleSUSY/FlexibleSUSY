@@ -137,6 +137,10 @@ Calculate pole masses of Standard Model particles: 0 = do not
 calculate Standard Model pole masses, 1 = calculate the Standard Model
 pole masses.
 
+The mixing matrices of the Standard Model particles (real and imaginary
+parts, e.g. ``UELMIX`` or the neutrino mixing matrix) are only written to
+the SLHA output if this option is set to 1.
+
 Pole mass loop order (``FlexibleSUSY[4]``)
 ``````````````````````````````````````````
 
