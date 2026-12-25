@@ -171,6 +171,12 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   (3..1)(4..2) only if every box topology is calculated in D dimensions (`regularization[1] = {boxAll -> D}`, with
   `momenta[1] = {boxAll -> 2}`); in 4 dimensions `WilsonCoeffs` stops with "missing basis element for fermionic
   chain" or the result is wrong (checked: S3 B_s-mixing boxes = 5 (Y Y^*)^2/(128 Pi^2 m^2) to 0.1%).
+  `NPointFunction` accepts only an `Observable` whose head is in the context `FlexibleSUSYObservable``
+  ("errUnknownInput ... NPointFunction[...] is not supported" otherwise), also for internal users such as the
+  muon decay of `WeinbergAngle.m` (`FlexibleSUSYObservable`MuonDecay[]`). The settings `chains[n]` are looked up by
+  the value of the option `ZeroExternalMomenta` (`True`, `False`, `ExceptLoops`): give an entry (`{}` if no rules) for
+  every value the observable uses, or `MakeChainsUnique` stops with "ReplaceRepeated::reps: {True} is neither a list
+  of replacement rules".
 - **SARAH-real mixing matrices of complex scalars:** SARAH's global `Models/parameters.m` declares the charged Higgs
   mixing `ZP` real (`Real -> True`; the CPV models override it), and its vertices contain `ZP` without `conj`. In a model
   with complex parameters FS therefore stores such a matrix as real (`TreeMasses`IsMixingMatrixAssumedReal`), diagonalizes

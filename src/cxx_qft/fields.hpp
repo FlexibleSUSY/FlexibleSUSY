@@ -101,6 +101,20 @@ namespace flexiblesusy::cxx_diagrams {
       }
    }
 
+   /// whether the field with the given indices is a Goldstone boson (the
+   /// Goldstone bosons are the first generations of a field)
+   template <class Field>
+   bool isGoldstone(const typename field_indices<Field>::type& indices)
+   {
+      if constexpr (Field::numberOfGoldstones == 0) {
+         return false;
+      } else if constexpr (Field::numberOfGenerations == 1) {
+         return true;
+      } else {
+         return indices.front() < Field::numberOfGoldstones;
+      }
+   }
+
    namespace fields
    {
    enum class ParticleType {

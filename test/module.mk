@@ -112,6 +112,7 @@ TEST_SRC := \
 		$(DIR)/test_string_format.cpp \
 		$(DIR)/test_himalaya_gluino_sign.cpp \
 		$(DIR)/test_index_table.cpp \
+		$(DIR)/test_muon_decay_amplitudes.cpp \
 		$(DIR)/test_sum.cpp \
 		$(DIR)/test_string_utils.cpp \
 		$(DIR)/test_threshold_corrections.cpp \
@@ -552,6 +553,16 @@ endif
 ifeq ($(WITH_S3),yes)
 TEST_SRC += \
 		$(DIR)/test_S3_delta_vb.cpp
+endif
+
+# BSM muon-decay corrections of Delta r: NPointFunctions (MSSMNPF) vs the
+# analytic expressions (MSSM); needs Collier.  Both models use the same
+# SARAH model, so generate them one after the other (make -j1)
+ifeq ($(WITH_MSSM) $(WITH_MSSMNPF) $(ENABLE_COLLIER),yes yes yes)
+ifeq ($(ENABLE_FEYNARTS) $(ENABLE_FORMCALC),yes yes)
+TEST_SRC += \
+		$(DIR)/test_MSSM_delta_vb_npf.cpp
+endif
 endif
 
 # tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
@@ -1566,6 +1577,7 @@ $(DIR)/test_UMSSM_slha_gauge_blocks.x: $(LIBUMSSM)
 $(DIR)/test_GrimusNeufeldLFV_seesaw.x: $(LIBGrimusNeufeldLFV)
 $(DIR)/test_S3LFV_lfv.x: $(LIBS3LFV)
 $(DIR)/test_S3_delta_vb.x: $(LIBS3)
+$(DIR)/test_MSSM_delta_vb_npf.x: $(LIBMSSM) $(LIBMSSMNPF)
 $(DIR)/test_ScalarLeptoquarksLFV_lfv.x: $(LIBScalarLeptoquarksLFV)
 $(DIR)/test_InertLFV_br_l_to_3l_tree.x: $(LIBInertLFV)
 
