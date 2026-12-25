@@ -14,6 +14,13 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
   `calculate_DRbar_masses()`, which re-solves the EWSB at tree level and restores the
   loop-level values afterwards. W, Z, gluino and top start from those stored running masses.
   This is consistent at one loop; other choices differ at two loops.
+- **QCD corrections to the top pole mass (`calculate_MFu_pole()`, `meta/LoopMasses.m`):** the 1-loop
+  gluon (with `UseMSSMYukawa2Loop` also gluino) self-energy of the top is replaced by the analytic
+  1- to 4-loop (S)QCD corrections `qcd_1l` ... `qcd_4l`. In a 3x3 up-quark mass matrix this is done in
+  the tree-level mass eigenstate basis (`fermion_mass_eigenstate_part`, `src/mixings.hpp`), because with
+  flavour mixing in Yu (CKM models: CMSSMCKM, MRSSM2CKM, S3) the top isn't element (2,2) of the
+  interaction basis. The other elements keep the full 1-loop self-energy, so at 1 loop the result equals
+  the full 1-loop self-energy (checked in CMSSMCKM).
 - **Small VEVs:** if an EWSB output multiplies a small VEV (e.g. the singlet and triplet of the
   MRSSM, vS, vT ~ 1 GeV), the tadpoles enter as t/v and the two-loop differences between codes
   that solve for different parameters (SPheno: mS2, mT2; FS: vS, vT) can be large. Compare at

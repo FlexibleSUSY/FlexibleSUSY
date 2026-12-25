@@ -296,6 +296,17 @@ public:
 };
 
 /**
+ * @class WriteError
+ * @brief Output could not be written
+ */
+class WriteError : public Error
+{
+public:
+   explicit WriteError(const std::string& message_) : Error(message_) {}
+   explicit WriteError(const char* message_) : Error(message_) {}
+};
+
+/**
  * @class PhysicalError
  * @brief Exception class to be used in the FlexibleSUSY model file
  */

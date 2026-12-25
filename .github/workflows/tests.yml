@@ -204,27 +204,46 @@ jobs:
 
       - name: Run compiled and shell script (Softsusy)
         # -k: run all tests, so that one failure doesn't hide others
+        # The logs are cleaned before each run, as the steps for the other loop
+        # libraries also run after a failure, and would skip the tests that
+        # passed.  The logs of a failed run are kept in test-logs/.
         run: |
-          FLEXIBLESUSY_LOOP_LIBRARY=0 make -k -j3 execute-compiled-tests execute-shell-tests
           make clean-test-log
+          FLEXIBLESUSY_LOOP_LIBRARY=0 make -k -j3 execute-compiled-tests execute-shell-tests || {
+            mkdir -p test-logs/softsusy
+            cp test/test_*.log test-logs/softsusy/
+            exit 1
+          }
 
       - name: Run compiled and shell script (Collier)
         if: ${{ !cancelled() }}
         run: |
-          FLEXIBLESUSY_LOOP_LIBRARY=1 make -k -j3 execute-compiled-tests execute-shell-tests
           make clean-test-log
+          FLEXIBLESUSY_LOOP_LIBRARY=1 make -k -j3 execute-compiled-tests execute-shell-tests || {
+            mkdir -p test-logs/collier
+            cp test/test_*.log test-logs/collier/
+            exit 1
+          }
 
       - name: Run compiled and shell script (LoopTools)
         if: ${{ !cancelled() }}
         run: |
-          FLEXIBLESUSY_LOOP_LIBRARY=2 make -k -j3 execute-compiled-tests execute-shell-tests
           make clean-test-log
+          FLEXIBLESUSY_LOOP_LIBRARY=2 make -k -j3 execute-compiled-tests execute-shell-tests || {
+            mkdir -p test-logs/looptools
+            cp test/test_*.log test-logs/looptools/
+            exit 1
+          }
 
       - name: Run compiled and shell script (fflite)
         if: ${{ !cancelled() }}
         run: |
-          FLEXIBLESUSY_LOOP_LIBRARY=3 make -k -j3 execute-compiled-tests execute-shell-tests
           make clean-test-log
+          FLEXIBLESUSY_LOOP_LIBRARY=3 make -k -j3 execute-compiled-tests execute-shell-tests || {
+            mkdir -p test-logs/fflite
+            cp test/test_*.log test-logs/fflite/
+            exit 1
+          }
 
       - name: (Optional) Save logs in case of an error
         uses: actions/upload-artifact@v7
@@ -233,7 +252,7 @@ jobs:
           name: no-meta-macos_test-logs
           path: |
             config.*
-            test/test_*.log
+            test-logs/
 
   with-meta:
 
