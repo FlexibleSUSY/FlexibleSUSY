@@ -70,7 +70,6 @@ void @ModelName@_soft_parameters_constraint<Semi_analytic>::apply()
    // apply user-defined constraints
 @applyOuterConstraint@
 @calculateOuterSMHiggsPoleMass@
-@temporaryResetting@
 }
 
    const @ModelName@_input_parameters& @ModelName@_soft_parameters_constraint<Semi_analytic>::get_input_parameters() const

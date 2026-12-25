@@ -610,7 +610,8 @@ GetTwoLoopThresholdHeaders[] :=
               result = result <> "#include \"sm_twoloop_mt.hpp\"\n";
              ];
            If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
-              result = "#include \"mssm_twoloop_mb.hpp\"\n" <>
+              result = result <>
+                       "#include \"mssm_twoloop_mb.hpp\"\n" <>
                        "#include \"mssm_twoloop_mt.hpp\"\n" <>
                        "#include \"mssm_twoloop_mtau.hpp\"\n";
              ];

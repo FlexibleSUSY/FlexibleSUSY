@@ -907,7 +907,7 @@ DoSlowDiagonalization[particle_Symbol, tadpole_] :=
 } while (diff > precision
          && iteration < number_of_mass_iterations);
 
-if (diff > precision)
+if (!(diff <= precision)) // true for NaN
    problems.flag_no_pole_mass_convergence(" <> FlexibleSUSY`FSModelName <> "_info::" <> particleStr <> ");
 else
    problems.unflag_no_pole_mass_convergence(" <> FlexibleSUSY`FSModelName <> "_info::" <> particleStr <> ");
