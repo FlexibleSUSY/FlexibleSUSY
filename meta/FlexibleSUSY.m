@@ -1328,18 +1328,6 @@ FindVEV[gauge_] :=
            First[vev]
           ];
 
-(* returns VEV normalization w.r.t. the corresponding gauge eigenstate *)
-FindVEVNormalization[gauge_] :=
-    Module[{vev},
-           vev = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`VEVs],
-                       {_,{v_,n_},{gauge,m_},{p_,_},___} | {_,{v_,n_},{s_,_},{gauge,m_},___} :> Abs[n/m]];
-           If[vev === {},
-              Print["Error: could not find VEV for gauge eigenstate ", gauge];
-              Quit[1];
-             ];
-           First[vev]
-          ];
-
 GetDimOfVEV[vev_] :=
     Switch[SARAH`getDimParameters[vev],
            {}                         , 1,
@@ -1355,9 +1343,6 @@ ExpandIndices[sym_, number_] :=
 
 ExpandGaugeIndices[gauge_List] :=
     Flatten[ExpandIndices[#, GetDimOfVEV[FindVEV[#]]]& /@ gauge];
-
-ExpandVEVIndices[vev_] :=
-    ExpandIndices[vev, GetDimOfVEV[vev]];
 
 (* Returns a list of three-component lists where the information is
    stored which Higgs corresponds to which EWSB eq. and whether the
@@ -1452,30 +1437,6 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
                             "@calculatePMNSMatrix@"             -> IndentText[calculatePMNSMatrix],
                             Sequence @@ GeneralReplacementRules[]
                           } ];
-          ];
-
-(* Returns a list of four-component lists where the information is
-   stored which VEV corresponds to which Tadpole eq. and the
-   normalization w.r.t. the corresponding scalar field (last element).
-
-   Example: MRSSM
-   In[] := CreateVEVToTadpoleAssociation[]
-   Out[] = {{hh, 1, vd, 1}, {hh, 2, vu, 1}, {hh, 4, vS, 1}, {hh, 3, vT, 1}}
- *)
-CreateVEVToTadpoleAssociation[] :=
-    Module[{association, vs, vevs, norms, i},
-           vs = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`VEVs],
-                      {_,{v_,_},{s_,_},{p_,_},___} :> {v,s,p}];
-           (* find VEVs associtated to the scalar/pseudoscalar gauge eigenstates *)
-           vevs = Flatten @
-                  Join[ExpandVEVIndices[FindVEV[#]]& /@ Transpose[vs][[3]],
-                       ExpandVEVIndices[FindVEV[#]]& /@ Transpose[vs][[2]]];
-           (* find corresponding norms *)
-           norms = Flatten @
-                  Join[Table[FindVEVNormalization[#], {i,GetDimOfVEV[FindVEV[#]]}]& /@ Transpose[vs][[3]],
-                       Table[FindVEVNormalization[#], {i,GetDimOfVEV[FindVEV[#]]}]& /@ Transpose[vs][[2]]];
-           association = CreateHiggsToEWSBEqAssociation[];
-           {#[[1]], #[[2]], vevs[[#[[2]]]], norms[[#[[2]]]]}& /@ association
           ];
 
 GetRenormalizationScheme[] :=
@@ -1758,7 +1719,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
             slhaPoleMassGetters = "", slhaPoleMixingMatrixGetters = "",
             higgsMassGetters = "", higgsToEWSBEqAssociation,
             tadpoleEqPrototypes = "", tadpoleEqFunctions = "",
-            calculateTreeLevelTadpoles = "", divideTadpoleByVEV = "",
+            calculateTreeLevelTadpoles = "",
             calculateOneLoopTadpoles = "", calculateTwoLoopTadpoles = "",
             physicalMassesDef = "", mixingMatricesDef = "",
             massCalculationPrototypes = "", massCalculationFunctions = "",
@@ -1843,7 +1804,6 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
            higgsToEWSBEqAssociation     = CreateHiggsToEWSBEqAssociation[];
            calculateTreeLevelTadpoles   = EWSB`FillArrayWithEWSBEqs[SARAH`HiggsBoson, "tadpole"];
            calculateOneLoopTadpoles     = SelfEnergies`FillArrayWithLoopTadpoles[1, higgsToEWSBEqAssociation, "tadpole", "-"];
-           divideTadpoleByVEV           = SelfEnergies`DivideTadpoleByVEV[Parameters`DecreaseIndexLiterals @ CreateVEVToTadpoleAssociation[], "tadpole"];
            If[SARAH`UseHiggs2LoopMSSM === True || FlexibleSUSY`UseHiggs2LoopNMSSM === True,
               calculateTwoLoopTadpoles  = SelfEnergies`FillArrayWithTwoLoopTadpoles[SARAH`HiggsBoson, "tadpole", "-"];
              ];
@@ -2043,7 +2003,6 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                             "@calculateTreeLevelTadpoles@" -> IndentText[calculateTreeLevelTadpoles],
                             "@calculateOneLoopTadpoles@"   -> IndentText @ IndentText[calculateOneLoopTadpoles],
                             "@calculateTwoLoopTadpoles@"   -> IndentText @ IndentText @ IndentText[calculateTwoLoopTadpoles],
-                            "@divideTadpoleByVEV@"     -> IndentText[divideTadpoleByVEV],
                             "@clearOutputParameters@"  -> IndentText[clearOutputParameters],
                             "@clearPhases@"            -> IndentText[clearPhases],
                             "@copyDRbarMassesToPoleMasses@" -> IndentText[copyDRbarMassesToPoleMasses],
