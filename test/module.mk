@@ -1093,6 +1093,11 @@ TEST_META += \
 		$(DIR)/test_SM_TreeMasses.m
 endif
 
+ifeq ($(WITH_SM) $(WITH_SMNoFV),yes yes)
+TEST_SRC += \
+		$(DIR)/test_SMNoFV_top_pole_mass.cpp
+endif
+
 ifeq ($(WITH_SMnoGUT),yes)
 TEST_SRC += \
 		$(DIR)/test_SMnoGUT_initial_guesser.cpp
@@ -1739,6 +1744,8 @@ $(DIR)/test_SM_higgs_loop_corrections.x: $(LIBSM)
 $(DIR)/test_SM_low_scale_constraint.x: $(LIBSM)
 
 $(DIR)/test_SMnoGUT_initial_guesser.x: $(LIBSMnoGUT)
+
+$(DIR)/test_SMNoFV_top_pole_mass.x: $(LIBSM) $(LIBSMNoFV)
 
 $(DIR)/test_SM_mass_eigenstates_interface.x: $(LIBSM)
 
