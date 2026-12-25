@@ -300,9 +300,17 @@ channels exist, so a wrong one (e.g. a charged Goldstone without ElectricCharge 
 drops physical channels.";
 
 (* exported for the use in LoopMasses.m *)
-CallSVDFunction::usage="";
-CallDiagonalizeSymmetricFunction::usage="";
-CallDiagonalizeHermitianFunction::usage="";
+CallSVDFunction::usage="Creates a call of the singular value
+decomposition.  If the last (optional) argument is True, an imprecise
+mass is only flagged, but a flag which is already set is not cleared.
+This is needed when the matrix is diagonalized several times for the
+same particle (once for each pole mass).";
+CallDiagonalizeSymmetricFunction::usage="Creates a call of the Takagi
+diagonalization.  For the last (optional) argument see
+CallSVDFunction.";
+CallDiagonalizeHermitianFunction::usage="Creates a call of the
+diagonalization of a hermitian matrix.  For the last (optional)
+argument see CallSVDFunction.";
 GetDiagonalizationMethod::usage="GetDiagonalizationMethod[massMatrix]
 returns how the tree-level mass matrix is diagonalized: \"svd\",
 \"symmetric\" or \"hermitian\"";
@@ -1690,23 +1698,30 @@ CheckRunningTachyon[particle_, eigenvector_String] :=
     IndentText[FlagRunningTachyon[particle]] <>
     "\n}\n";
 
-FlagBadMass[particle_String, eigenvalue_String] :=
-    "problems.flag_bad_mass(" <> FlexibleSUSY`FSModelName <> "_info::" <> particle <>
-    ", eigenvalue_error > precision * Abs(" <> eigenvalue <> "(0)));\n";
+(* keepFlag === True: do not clear a flag which is already set *)
+FlagBadMass[particle_String, eigenvalue_String, keepFlag_] :=
+    Module[{particleEnum = FlexibleSUSY`FSModelName <> "_info::" <> particle,
+            condition = "eigenvalue_error > precision * Abs(" <> eigenvalue <> "(0))"},
+           If[keepFlag,
+              "if (" <> condition <> ") {\n" <>
+              IndentText["problems.flag_bad_mass(" <> particleEnum <> ");"] <> "\n}\n",
+              "problems.flag_bad_mass(" <> particleEnum <> ", " <> condition <> ");\n"
+             ]
+          ];
 
-FlagBadMass[particles_List, eigenvalue_String] :=
-    StringJoin[FlagBadMass[#,eigenvalue]& /@ particles];
+FlagBadMass[particles_List, eigenvalue_String, keepFlag_] :=
+    StringJoin[FlagBadMass[#, eigenvalue, keepFlag]& /@ particles];
 
-FlagBadMass[particle_, eigenvalue_String] :=
-    FlagBadMass[CConversion`ToValidCSymbolString[CConversion`GetHead[particle]], eigenvalue];
+FlagBadMass[particle_, eigenvalue_String, keepFlag_] :=
+    FlagBadMass[CConversion`ToValidCSymbolString[CConversion`GetHead[particle]], eigenvalue, keepFlag];
 
-CallSVDFunction[particle_, matrix_String, eigenvalue_String, U_String, V_String] :=
+CallSVDFunction[particle_, matrix_String, eigenvalue_String, U_String, V_String, keepFlag_:False] :=
     "\
 #ifdef CHECK_EIGENVALUE_ERROR
 " <> IndentText[
 "double eigenvalue_error;
 fs_svd(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ", " <> V <> ", eigenvalue_error);\n" <>
-    If[ContainsMassless[particle],"",FlagBadMass[particle, eigenvalue]]
+    If[ContainsMassless[particle],"",FlagBadMass[particle, eigenvalue, keepFlag]]
 ] <> "#else
 " <> IndentText["\
 fs_svd(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ", " <> V <> ");"] <> "
@@ -1737,14 +1752,14 @@ FlagLargeImaginaryPart[particle_, matrix_String] :=
                CConversion`ToValidCSymbolString[CConversion`GetHead[particle]] <> ");"] <>
     "\n}\n";
 
-CallDiagonalizationFunction[particle_, matrixArg_String, eigenvalue_String, U_String, function_String] :=
+CallDiagonalizationFunction[particle_, matrixArg_String, eigenvalue_String, U_String, function_String, keepFlag_] :=
 Module[{assumedReal = IsMixingMatrixAssumedReal[particle], matrix = matrixArg},
 If[assumedReal, matrix = "Re(" <> matrixArg <> ")"];
 "#ifdef CHECK_EIGENVALUE_ERROR
 " <> IndentText[
 "double eigenvalue_error;
 " <> function <> "(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ", eigenvalue_error);\n" <>
-    If[ContainsMassless[particle],"",FlagBadMass[particle, eigenvalue]]
+    If[ContainsMassless[particle],"",FlagBadMass[particle, eigenvalue, keepFlag]]
 ] <> "#else
 " <> IndentText["\n" <> function <> "(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ");\n"
 ] <> "#endif\n" <>
@@ -1755,11 +1770,11 @@ IndentText[
 ] <> "\n"
 ];
 
-CallDiagonalizeSymmetricFunction[particle_, matrix_String, eigenvector_String, U_String] :=
-    CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_symmetric"];
+CallDiagonalizeSymmetricFunction[particle_, matrix_String, eigenvector_String, U_String, keepFlag_:False] :=
+    CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_symmetric", keepFlag];
 
-CallDiagonalizeHermitianFunction[particle_, matrix_String, eigenvector_String, U_String] :=
-    CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_hermitian"];
+CallDiagonalizeHermitianFunction[particle_, matrix_String, eigenvector_String, U_String, keepFlag_:False] :=
+    CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_hermitian", keepFlag];
 
 AssignVectorBosonMassesFrom[eigenVector_List] :=
     Module[{i, ev, result = ""},

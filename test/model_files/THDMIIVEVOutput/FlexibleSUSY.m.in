@@ -1,0 +1,77 @@
+(* Test model: 2HDM where the EWSB equations are solved for the VEVs.
+   The cubic equations are solved only numerically (no analytic
+   solution), and there are no soft masses to solve the tree-level EWSB
+   equations for (M112, M222 are complex), so calculate_DRbar_masses()
+   solves them iteratively. *)
+
+FSModelName = "@CLASSNAME@";
+FSEigenstates = SARAH`EWSB;
+FSDefaultSARAHModel = "THDM-II";
+RealParameters = {};
+
+OnlyLowEnergyFlexibleSUSY = True;
+
+(* input parameters *)
+
+MINPAR = {
+    {1, Lambda1IN},
+    {2, Lambda2IN},
+    {3, Lambda3IN},
+    {4, Lambda4IN},
+    {5, Lambda5IN},
+    {6, Lambda6IN},
+    {7, Lambda7IN},
+    {8, M122IN},
+    {9, M112IN},
+    {10, TanBeta},
+    {11, M222IN}
+};
+
+EXTPAR = {
+    {0, Qin}
+};
+
+EWSBOutputParameters = { v1, v2 };
+
+SUSYScale = Qin;
+
+SUSYScaleFirstGuess = Qin;
+
+SUSYScaleInput = {
+    {Lambda1, Lambda1IN},
+    {Lambda2, Lambda2IN},
+    {Lambda3, Lambda3IN},
+    {Lambda4, Lambda4IN},
+    {Lambda5, Lambda5IN},
+    {Lambda6, Lambda6IN},
+    {Lambda7, Lambda7IN},
+    {M112   , M112IN},
+    {M122   , M122IN},
+    {M222   , M222IN}
+};
+
+LowScale = LowEnergyConstant[MZ];
+
+LowScaleFirstGuess = LowEnergyConstant[MZ];
+
+LowScaleInput = {
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+InitialGuessAtLowScale = {
+   {v1, LowEnergyConstant[vev] Cos[ArcTan[TanBeta]]},
+   {v2, LowEnergyConstant[vev] Sin[ArcTan[TanBeta]]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+DefaultPoleMassPrecision = MediumPrecision;
+HighPoleMassPrecision    = {hh, Ah, Hm};
+MediumPoleMassPrecision  = {};
+LowPoleMassPrecision     = {};
+
+FSCalculateDecays = False;
+FSUnitarityConstraints = False;

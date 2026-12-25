@@ -1409,12 +1409,18 @@ double B0(double m1, double m2, double scale) noexcept
 }
 
 /**
- * B0' function for zero momentum, arxiv:0901.2065 Eq (130)
+ * B0' function for zero momentum, Eqs. (B16)-(B17) of
+ * Phys. Rev. D 84 (2011) 034030
+ *
+ * @note The sign is the one of the published version, which the
+ * formulas for the THDM threshold corrections assume (see
+ * meta/THDM/Thresholds_1L_full.m).  It is opposite to Eq (130) of
+ * arxiv:0901.2065v1 and to the derivative of B0 w.r.t. \f$p^2\f$.
  *
  * @param m1 \f$m_1\f$ (not squared)
  * @param m2 \f$m_2\f$ (not squared)
  *
- * @return \f$B_0'(p=0,m_1,m_2)\f$
+ * @return \f$B_0'(p=0,m_1,m_2) = -\partial B_0/\partial p^2\f$
  */
 double DB0(double m1, double m2) noexcept
 {
@@ -1429,11 +1435,11 @@ double DB0(double m1, double m2) noexcept
    }
 
    if (is_equal_rel(m12, m22, 1e-3)) {
-      return 1./(6. * m22);
+      return -1. / (6. * m22);
    }
 
-   return (m14 - m24 + 2*m12*m22*std::log(m22/m12))/
-      (2*cube(m12 - m22));
+   return -(m14 - m24 + 2 * m12 * m22 * std::log(m22 / m12)) /
+          (2 * cube(m12 - m22));
 }
 
 /**
@@ -1490,7 +1496,11 @@ double D4t(double m1, double m2, double m3, double m4, double scale) noexcept
 }
 
 /**
- * \f$W\f$ for zero momentum, arxiv:0901.2065 Eq (130)
+ * \f$W\f$ for zero momentum, Eqs. (B16)-(B17) of
+ * Phys. Rev. D 84 (2011) 034030
+ *
+ * @note The sign is the one of the published version, opposite to
+ * Eq (130) of arxiv:0901.2065v1, see DB0().
  *
  * @param m1 \f$m_1\f$ (not squared)
  * @param m2 \f$m_2\f$ (not squared)
@@ -1513,12 +1523,12 @@ double W(double m1, double m2, double scale) noexcept
    }
 
    if (is_equal_rel(m12, m22, 1e-3)) {
-      return 2./3. - 2. * std::log(Q2/m22);
+      return -2. / 3. + 2. * std::log(Q2 / m22);
    }
 
-   return (- 2*std::log(Q2/m12)
-           - std::log(m22/m12)*(2*m26 - 6*m12*m24)/cube(m12 - m22)
-           - (m14 - 6*m22*m12 + m24)/sqr(m12 - m22));
+   return 2 * std::log(Q2 / m12) +
+          std::log(m22 / m12) * (2 * m26 - 6 * m12 * m24) / cube(m12 - m22) +
+          (m14 - 6 * m22 * m12 + m24) / sqr(m12 - m22);
 }
 
 } // namespace threshold_loop_functions

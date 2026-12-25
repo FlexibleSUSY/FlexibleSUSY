@@ -20,6 +20,7 @@
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,9 @@ const char PATH_SEPARATOR =
  * @tparam T data type
  *
  * @return vector of vectors of doubles.
+ *
+ * @throws std::runtime_error if the file can't be read or has no data, as a
+ * test looping over the data would otherwise pass without checking anything
  */
 template <typename T>
 std::vector<std::vector<T>>
@@ -49,10 +53,18 @@ read_from_file(const std::string& filename)
    std::string line;
    std::ifstream fstr(filename);
 
+   if (!fstr) {
+      throw std::runtime_error("cannot open file " + filename);
+   }
+
    while (std::getline(fstr, line)) {
       std::istringstream iss(line);
       data.emplace_back(std::vector<T>{std::istream_iterator<T>(iss),
                                        std::istream_iterator<T>()});
+   }
+
+   if (data.empty()) {
+      throw std::runtime_error("no data in file " + filename);
    }
 
    return data;

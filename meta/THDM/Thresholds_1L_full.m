@@ -705,7 +705,7 @@ lamSferm67[n_] := Module[{i,j,k,l},
     + Summation[
      +d1[n][i, j, k, l] D0[mse[i], mse[j], msl[k], msl[l]]
       + d2[n][i, j, k, l] D0[msd[i], msd[j], msq[k], msq[l]]
-      + d3[n][i, j, k, l] D0[msq[i], msq[j], msq[k], msq[l]]
+      + d3[n][i, j, k, l] D0[msq[i], msq[j], msu[k], msu[l]]
      , {l, 1, 3}], {j, 1, 3}, {k, 1, 3}, {i, 1, 3}]];
 
 lamSquark = {Undef, Undef, Undef, Undef};

@@ -200,6 +200,11 @@ catch (std::exception& e) {
          problems.add_warning(warning);
       }
    }
+
+   // after the three-body decays and the removal of the unphysical widths,
+   // so that the widths passed to HiggsTools and Lilith add up to the total
+   // width in the decay table
+   neutral_higgs_effc.set_widths(decay_table);
 }
 
 double CLASSNAME::get_alphas(@ModelName@_cxx_diagrams::context_base const&  context) const
@@ -286,11 +291,7 @@ void CLASSNAME::set_neutral_higgs_effc(int gI1, context_base const& context,
       return;
    }
 
-   const auto& decays = decay_table.get_decays<Field>(in_idx);
-   found->width = decays.get_total_width();
    found->mass = context.physical_mass<Field>(in_idx);
-   found->calculate_undetected_br();
-   found->set_two_body_widths(decays);
    found->CP = cp;
    found->pdgid = Field::pdgids.at(gI1);
    // quartic self-coupling

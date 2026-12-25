@@ -390,3 +390,14 @@ BOOST_AUTO_TEST_CASE( test_release )
 
    gsl_vector_free(vp);
 }
+
+BOOST_AUTO_TEST_CASE(test_copy_empty)
+{
+   const GSL_vector empty;
+   const GSL_vector copy(empty);
+   BOOST_CHECK(copy.empty());
+
+   GSL_vector assigned(3);
+   assigned = empty;
+   BOOST_CHECK(assigned.empty());
+}
