@@ -520,6 +520,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleEFTHiggs models with the shooting solver
+  (NMSSMEFTHiggs, NUHMSSMNoFVHimalayaEFTHiggs): if a matching scale was
+  set in ``FlexibleSUSY[19]``, the pole masses of the BSM particles were
+  calculated at the matching scale instead of the SUSY scale, and the
+  matching scale was written to the output as ``SUSYScale``.
+
 * [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
   interface (all except ``FS<model>CallHiggsTools`` and
   ``FS<model>CallLilith``) terminated the Mathematica kernel.  Now every
