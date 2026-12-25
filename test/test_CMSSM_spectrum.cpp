@@ -183,9 +183,11 @@ public:
       solver.solve();
       mssm.run_to(low_constraint->get_scale());
       low_constraint->apply();
+      mssm.do_calculate_sm_pole_masses(true);
+      // as the spectrum generator: W and Z pole masses at the low scale
+      mssm.calculate_sm_vector_boson_pole_masses();
       mssm.run_to(susy_constraint->get_scale());
       mssm.solve_ewsb();
-      mssm.do_calculate_sm_pole_masses(true);
       mssm.calculate_spectrum();
       mssm.run_to(Electroweak_constants::MZ);
 

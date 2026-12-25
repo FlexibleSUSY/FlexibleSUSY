@@ -72,6 +72,7 @@ public:
 
    void calculate_DRbar_masses();
    void calculate_pole_masses();
+   void calculate_sm_vector_boson_pole_masses();
    void check_pole_masses_for_tachyons();
    virtual void clear() override;
    void clear_DRbar_parameters();

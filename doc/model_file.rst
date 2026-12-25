@@ -1232,7 +1232,13 @@ refer to Section 6.5 of Ref. [1406.2319]_ for details.
 By default, the pole masses of all particles are calculated with
 ``MediumPrecision``, except for the CP-even, CP-odd and charged Higgs
 bosons, which are calculated with ``HighPrecision`` in order to include
-some momentum-dependent 2-loop corrections.
+some momentum-dependent 2-loop corrections.  For massive vector bosons
+(Z, W, Z', ...) ``MediumPrecision`` is the same as ``HighPrecision``:
+the self-energy is evaluated at the pole mass by iterating the
+momentum, as in the matching of M_Z (and of M_W in models with M_W as
+input) at the low scale.  Only ``LowPrecision`` evaluates it at the
+running mass.  The W and Z pole masses are calculated at the low scale
+(see ``FlexibleSUSY[17]`` in ``doc/slha_input.rst``).
 
 Example::
 

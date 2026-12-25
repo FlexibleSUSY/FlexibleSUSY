@@ -517,6 +517,25 @@ New features
   has one.  Before, the number would have entered the self-energy as a
   factor 999 without a warning.
 
+* The W and Z pole masses in the output (``MASS`` 23 and 24) now
+  reproduce the input M_Z (``SMINPUTS`` 4) and, in models with M_W as an
+  input, the input M_W.  They are calculated at the low scale, where
+  these inputs are matched, and with the self-energy at the pole mass.
+  Before, they were calculated at the scale of the other pole masses
+  (e.g. the SUSY scale) with the self-energy at the running mass, and
+  differed from the input by two-loop terms: with the shipped inputs,
+  M_Z by +72 MeV in the SM, -58 MeV in the MSSM and CMSSM and -534 MeV
+  in the UMSSM, and M_W by -114 MeV in CMSSMMassWInput.  Now M_Z agrees
+  with its input to 0.3 MeV (5 MeV in the UMSSM, from Z-Z' mixing) and
+  M_W to 0.2 MeV.  In models with G_F as input, M_W is the M_W
+  prediction as before.  Decays that depend on M_Z or M_W through the
+  electroweak couplings or the phase space change accordingly, by up to
+  0.3% in the CMSSM and 2.6% in the UMSSM (e.g. the three-body decays
+  through a top pair) and 2% for h -> WW* in CMSSMMassWInput.  For other
+  massive vector bosons (Z', ...) ``MediumPrecision`` now iterates the
+  momentum too.  The SM pole masses of FlexibleEFTHiggs are not
+  affected.
+
 Fixed bugs
 ----------
 

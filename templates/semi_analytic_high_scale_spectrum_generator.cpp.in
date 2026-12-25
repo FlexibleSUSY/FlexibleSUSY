@@ -152,6 +152,9 @@ void @ModelName@_spectrum_generator<Semi_analytic>::run_except(const softsusy::Q
    model.run_to(low_scale_constraint.get_scale());
    low_scale_constraint.apply();
 
+   // W and Z pole masses at the low scale, where M_Z (and M_W) are matched
+   model.calculate_sm_vector_boson_pole_masses();
+
    high_scale = high_scale_constraint.get_scale();
    susy_scale = susy_scale_constraint.get_scale();
    low_scale  = low_scale_constraint.get_scale();
