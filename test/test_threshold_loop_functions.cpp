@@ -28,6 +28,7 @@
 #include "logger.hpp"
 #include "benchmark.hpp"
 
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -1529,6 +1530,37 @@ BOOST_AUTO_TEST_CASE(test_DB0_W_signs)
    BOOST_CHECK_CLOSE_FRACTION(W(1., 2., 3.), 1.9736558377896054, eps);
    BOOST_CHECK_CLOSE_FRACTION(W(2., 1., 3.), 1.9736558377896054, eps);
    BOOST_CHECK_CLOSE_FRACTION(W(500., 2000., 1000.), -1.9798114363462881, eps);
+}
+
+BOOST_AUTO_TEST_CASE(test_separate_masses)
+{
+   using flexiblesusy::threshold_loop_functions::separate_masses;
+
+   const double d = 0.05;
+   const std::array<double, 3> distinct{5., 4., 6.};
+
+   // masses that are not close to each other are not changed
+   BOOST_CHECK(separate_masses(distinct, d) == distinct);
+
+   const std::vector<std::array<double, 3>> close{
+      {4., 4., 4.},    {4., 4.02, 9.},  {9., 4., 4.},
+      {4.1, 4., 4.05}, {4., 4.21, 4.2}, {4.2, 4.0, 4.19}};
+
+   for (const auto& m : close) {
+      const auto r = separate_masses(m, d);
+      for (int i = 0; i < 3; i++) {
+         for (int j = 0; j < 3; j++) {
+            if (i == j) {
+               continue;
+            }
+            BOOST_CHECK_GE(std::abs(std::log(r[i] / r[j])), d * (1 - 1e-10));
+            if (m[i] < m[j]) {
+               BOOST_CHECK_LT(r[i], r[j]);
+            }
+         }
+      }
+      BOOST_CHECK_CLOSE_FRACTION(r[0] * r[1] * r[2], m[0] * m[1] * m[2], 1e-14);
+   }
 }
 
 BOOST_AUTO_TEST_CASE(test_phixyz)
