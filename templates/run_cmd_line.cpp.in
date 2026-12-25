@@ -104,10 +104,11 @@ int run_solver(int loop_library, const @ModelName@_input_parameters& input)
    scales.pole_mass_scale = spectrum_generator.get_pole_mass_scale();
 
    auto models = spectrum_generator.get_models_slha();
+   const auto& problems = spectrum_generator.get_problems();
 
    // slha_io.fill() writes the observables under the same condition
    @ModelName@_observables observables;
-   if (!std::get<0>(models).get_problems().have_problem()) {
+   if (!problems.have_problem()) {
       observables = calculate_observables(
          std::get<0>(models), qedqcd,
          @LToLConversion_class_name@
@@ -121,8 +122,6 @@ int run_solver(int loop_library, const @ModelName@_input_parameters& input)
    @ModelName@_slha_io slha_io;
    @fillSLHAIO@
    @LToLConversion_fill@
-   // includes the problems of the solver, e.g. no convergence
-   slha_io.set_spinfo(spectrum_generator.get_problems());
    slha_io.write_to_stream(std::cout);
 
    return spectrum_generator.get_exit_code();

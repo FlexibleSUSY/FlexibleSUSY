@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``FS<model>ToSLHA`` of the Mathematica interface
+  and ``run_cmd_line_<model>.x`` wrote the masses, mixings and running
+  parameters of points where the solver didn't converge as if they were
+  valid, and ``FS<model>ToSLHA`` didn't list the missing convergence in
+  the ``SPINFO`` block (in models with FlexibleEFTHiggs also the
+  problems of the effective theory).  Now the problem is listed
+  (``SPINFO`` entry 4) and the spectrum is only written if the output is
+  forced (``FlexibleSUSY[12] = 1``), as ``run_<model>.x`` does.
+
 * [commit XXXXXXXXX]: Several small defects of the spectrum generators:
 
   - ``FS<model>GetWarnings`` listed ``NoConvergence`` of the solver,

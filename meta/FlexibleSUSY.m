@@ -3147,7 +3147,7 @@ WriteUserExample[inputParameters_List, files_List] :=
               calculateDecaysForModel = ExampleCalculateDecaysForModel[];
               setDecaysSLHAOutput = ExampleSetDecaysSLHAOutput[];
               calculateCmdLineDecays = ExampleCalculateCmdLineDecays[];
-              fillSLHAIO = "slha_io.fill(models, qedqcd, scales, observables, settings, flexibledecay_settings, &decays);";
+              fillSLHAIO = "slha_io.fill(problems, models, qedqcd, scales, observables, settings, flexibledecay_settings, &decays);";
               decaySetttingsOverride =
 "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
    if (!spectrum_generator_settings.get(Spectrum_generator_settings::calculate_sm_masses)) {
@@ -3165,7 +3165,7 @@ WriteUserExample[inputParameters_List, files_List] :=
       flexibledecay_settings.set(FlexibleDecay_settings::print_effc_block, 0.);
    }
 }",
-              fillSLHAIO = "slha_io.fill(models, qedqcd, scales, observables, settings, flexibledecay_settings);"
+              fillSLHAIO = "slha_io.fill(problems, models, qedqcd, scales, observables, settings, flexibledecay_settings);"
              ];
            writeCmdLineOutput = WriteExampleCmdLineOutput[FlexibleSUSY`FSCalculateDecays];
            WriteOut`ReplaceInFiles[files,
