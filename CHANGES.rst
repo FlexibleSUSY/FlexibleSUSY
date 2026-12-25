@@ -520,6 +520,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
+  interface (all except ``FS<model>CallHiggsTools`` and
+  ``FS<model>CallLilith``) terminated the Mathematica kernel.  Now every
+  error gives a message ``FS<model><function>::error`` and the result
+  ``$Failed``.  ``FS<model>CalculateSpectrum``, ``FS<model>ToSLHA`` and
+  the ``FS<model>Get...`` functions gave ``$Failed`` without a message
+  in the notebook before, e.g. for an unknown handle.  This holds also
+  for an argument of the wrong type, e.g. ``FS<model>ToSLHA[foo]``,
+  which gave a ``LibraryFunctionError`` before; a real number was
+  rounded and used as handle.
+
 * [commit XXXXXXXXX]: The SQLite database output
   (``--database-output-file=``, ``utils/scan-database.sh``) left out
   parameter points for which one of the values was not a number (NaN),
