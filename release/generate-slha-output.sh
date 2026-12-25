@@ -8,7 +8,7 @@
 
 # directory of this script
 BASEDIR=$(dirname $0)
-HOMEDIR=$(readlink -f "${BASEDIR}/../")
+HOMEDIR=$(cd "${BASEDIR}/.." && pwd -P)
 FSCONFIG="${HOMEDIR}/flexiblesusy-config"
 model_file_dir="$BASEDIR/../model_files"
 directory=.

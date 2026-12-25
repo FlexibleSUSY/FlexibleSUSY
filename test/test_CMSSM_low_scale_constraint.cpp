@@ -2,10 +2,11 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_CMSSM_low_scale_constraint
 
-#include <boost/test/unit_test.hpp>
+#include "error_count.hpp"
 #include "test_CMSSM.hpp"
-#include <functional>
 #include <Eigen/Dense>
+#include <boost/test/unit_test.hpp>
+#include <functional>
 
 #define private public
 
@@ -86,6 +87,8 @@ BOOST_AUTO_TEST_CASE( test_threshold_corrections )
    // BOOST_CHECK_CLOSE_FRACTION(beta_numeric(1), beta_CMSSM(1) - beta_SM(1), 0.04);
    // BOOST_CHECK_CLOSE_FRACTION(beta_numeric(2), beta_CMSSM(2) - beta_SM(2), 0.05);
    BOOST_CHECK_CLOSE_FRACTION(beta_numeric(3), beta_CMSSM(3) - beta_SM(3), 0.075);
+
+   BOOST_CHECK_EQUAL(get_errors(), 0);
 }
 
 BOOST_AUTO_TEST_CASE( test_delta_alpha )
@@ -110,6 +113,8 @@ BOOST_AUTO_TEST_CASE( test_delta_alpha )
 
    BOOST_CHECK_CLOSE_FRACTION(delta_alpha_em_fs, delta_alpha_em_ss, 1.0e-12);
    BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_fs , delta_alpha_s_ss , 1.0e-12);
+
+   BOOST_CHECK_EQUAL(get_errors(), 0);
 }
 
 BOOST_AUTO_TEST_CASE( test_low_energy_constraint )
@@ -198,4 +203,6 @@ BOOST_AUTO_TEST_CASE( test_low_energy_constraint )
    BOOST_TEST_MESSAGE("testing running VEV");
    const double running_vev = Sqrt(Sqr(m.get_vu()) +  Sqr(m.get_vd()));
    BOOST_CHECK_CLOSE_FRACTION(running_vev, s.displayHvev(), 1.0e-9);
+
+   BOOST_CHECK_EQUAL(get_errors(), 0);
 }

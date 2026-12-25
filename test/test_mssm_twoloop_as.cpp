@@ -1,9 +1,10 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_mssm_twoloop_as
 
-#include <boost/test/unit_test.hpp>
 #include "mssm_twoloop_as.hpp"
+#include <boost/test/unit_test.hpp>
 #include <cmath>
+#include <vector>
 
 using namespace flexiblesusy;
 using namespace flexiblesusy::mssm_twoloop_as;
@@ -57,7 +58,9 @@ BOOST_AUTO_TEST_CASE(test_points)
       const Real das_at_as = delta_alpha_s_2loop_at_as(r.pars);
       const Real das_ab_as = delta_alpha_s_2loop_ab_as(r.pars);
 
-      BOOST_CHECK_CLOSE_FRACTION(das_as_as, r.das_as_as, 1.0e-6l);
+      // mg is close to the pole of the formula at mst2 - mt, where it is
+      // interpolated
+      BOOST_CHECK_CLOSE_FRACTION(das_as_as, r.das_as_as, 1.0e-5l);
       BOOST_CHECK_CLOSE_FRACTION(das_at_as, r.das_at_as, 1.0e-10l);
       BOOST_CHECK_CLOSE_FRACTION(das_ab_as, r.das_ab_as, 1.0e-10l);
    }
@@ -92,6 +95,84 @@ BOOST_AUTO_TEST_CASE(test_sign_of_gluino_mass)
                                     delta_alpha_s_2loop_as_as(pars) -
                                  1),
                         1e-3l);
+      }
+   }
+}
+
+// Points with equal masses, where the formulas are 0/0.  The reference
+// values were calculated with the same formulas with 100 digits, at a
+// relative distance of 1e-13 from these points.
+BOOST_AUTO_TEST_CASE(test_equal_masses)
+{
+   struct Data {
+      Real mg, mst1, mst2, msb1, msb2, msd1, msd2, xt, xb, mu;
+      Real das_as_as, das_at_as, das_ab_as;
+   };
+
+   const std::vector<Data> data = {
+      {2500, 2000, 2000, 1900, 2200, 2300, 2350, 0, 5000, 800,
+       -0.0002391042703201l, 5.153677243853e-05l, 3.744585566588e-06l},
+      {2500, 2000, 2100, 1900, 1900, 2300, 2350, 400, 0, 800,
+       -0.000253734014199l, 5.131437899776e-05l, 9.904462155407e-07l},
+      {2000, 2000, 2100, 1900, 2200, 2300, 2350, 400, 5000, 800,
+       -0.000121798798172l, 5.131442191452e-05l, 3.747012472995e-06l},
+      // mg = mst1 + mt
+      {2160, 2000, 2100, 1900, 2200, 2300, 2350, 400, 5000, 800,
+       -0.0001569048570283l, 5.131442191452e-05l, 3.747012472995e-06l},
+      {1900, 2000, 2100, 1900, 2200, 2300, 2350, 400, 5000, 800,
+       -0.0001010699093124l, 5.131442191452e-05l, 3.747012472995e-06l},
+      {2300, 2000, 2100, 1900, 2200, 2300, 2350, 400, 5000, 800,
+       -0.0001902966807695l, 5.131442191452e-05l, 3.747012472995e-06l},
+      {2500, 2000, 2100, 1900, 2200, 2300, 2350, 400, 5000, 2000,
+       -0.0002435495332665l, 5.339452880701e-05l, 1.389425749692e-05l},
+      {2500, 2000, 2100, 1900, 2200, 2300, 2350, 400, 5000, 1900,
+       -0.0002435495332665l, 5.40064711752e-05l, 1.282622114689e-05l},
+      // mu = msb1 + mt
+      {2500, 2000, 2100, 1900, 2200, 2300, 2350, 400, 5000, 2060,
+       -0.0002435495332665l, 5.293210693892e-05l, 1.455375312989e-05l},
+      {2000, 2000, 2000, 2000, 2000, 2000, 2000, 0, 0, 2000,
+       -0.0001673001763104l, 5.355052258157e-05l, 7.585231048811e-06l}};
+
+   for (const auto& d : data) {
+      for (const Real eps : {0.l, 1e-15l, 1e-12l, 1e-9l}) {
+         Parameters pars;
+         pars.g3 = 1.05l;
+         pars.yt = 0.85l;
+         pars.yb = 0.15l;
+         pars.mt = 160;
+         pars.mb = 2.6l;
+         pars.mg = d.mg * (1 + 3 * eps);
+         pars.mst1 = d.mst1 * (1 + 11 * eps);
+         pars.mst2 = d.mst2 * (1 + 17 * eps);
+         pars.msb1 = d.msb1 * (1 - eps);
+         pars.msb2 = d.msb2 * (1 + eps);
+         pars.msd1 = d.msd1 * (1 + 23 * eps);
+         pars.msd2 = d.msd2 * (1 + 31 * eps);
+         pars.xt = d.xt;
+         pars.xb = d.xb;
+         pars.mw = 80;
+         pars.mz = 91;
+         pars.mh = 120;
+         pars.mH = 1500;
+         pars.mC = 1502;
+         pars.mA = 1501;
+         pars.mu = d.mu * (1 + 43 * eps);
+         pars.tb = 10;
+         pars.Q = 1800;
+
+         BOOST_TEST_CONTEXT("mg = " << d.mg << ", mst1 = " << d.mst1
+                                    << ", mst2 = " << d.mst2 << ", msb1 = "
+                                    << d.msb1 << ", msb2 = " << d.msb2
+                                    << ", msd1 = " << d.msd1
+                                    << ", mu = " << d.mu << ", eps = " << eps)
+         {
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_as_as(pars),
+                                       d.das_as_as, 2e-3l);
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_at_as(pars),
+                                       d.das_at_as, 1e-4l);
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_ab_as(pars),
+                                       d.das_ab_as, 1e-4l);
+         }
       }
    }
 }

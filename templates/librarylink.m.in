@@ -26,6 +26,13 @@ FS@ModelName@CalculateObservables = LibraryFunctionLoad[lib@ModelName@, "FS@Mode
 @loadCallLilithFunction@
 
 @loadCalculateUnitarityFunction@
+FS@ModelName@GetSettings::error = "`1`";
+FS@ModelName@GetSMInputParameters::error = "`1`";
+FS@ModelName@GetInputParameters::error = "`1`";
+FS@ModelName@GetProblems::error = "`1`";
+FS@ModelName@GetWarnings::error = "`1`";
+FS@ModelName@ToSLHA::error = "`1`";
+
 FS@ModelName@CalculateSpectrum::error = "`1`";
 FS@ModelName@CalculateSpectrum::warning = "`1`";
 
