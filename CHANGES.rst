@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``configure`` recognized the Fortran compiler only
+  if ``--with-fc`` was literally ``gfortran...`` or ``ifort...``. With a
+  path (``/usr/bin/gfortran``), a prefixed name or a wrapper
+  (``mpifort``) the flags for thread-safe code and the Fortran run-time
+  libraries were missing. The compiler is now identified by its version
+  message, and Intel's ifx and LLVM's flang are recognized too.
+  ``-fPIC`` is now also added to ``CXXFLAGS`` for shared libraries if
+  the C++ compiler is given with its path.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
