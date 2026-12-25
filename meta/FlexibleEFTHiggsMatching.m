@@ -280,8 +280,6 @@ smStr <> "set_Yu(2, 2, calculate_yt_sm_2l(sm_0l, sm_1l, model));"
 CreateSMMtop2LoopFunction[] :=
 Module[{g3str = ToString[TreeMasses`GetStrongCoupling[]], 
         mglustr = TreeMasses`CallSignedGluinoMass["model."],
-        md2str = CConversion`RValueToCFormString[SARAH`SoftDown],
-        mq2str = CConversion`RValueToCFormString[SARAH`SoftSquark],
         mtstr = CConversion`RValueToCFormString[TreeMasses`GetMass[TreeMasses`GetUpQuark[3,True]]]},
 "/**
  * Calculates SM top quark masses at tree-level and 2-loop level.
@@ -377,14 +375,13 @@ double calculate_MFt_MSbar_sm_2l(
 
    const auto [mst_1, mst_2, theta_t] = calculate_mstop(model);
 
+   // used at 1-loop only (msusy enters at 2-loop order)
    const mssm_twoloop_mt::Parameters pars{
       .g3 = g3,
       .mt = mt,
       .mg = " <> mglustr <> ",
       .mst1 = mst_1,
       .mst2 = mst_2,
-      .msusy = Sqrt(Sqrt(Abs(model.get_" <> md2str <> "(2, 2)))) *
-               Sqrt(Sqrt(Abs(model.get_" <> mq2str <> "(2, 2)))),
       .xt = Sin(2*theta_t)*(Sqr(mst_1) - Sqr(mst_2))/(2*mt),
       .Q = Q
    };
