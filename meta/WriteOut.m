@@ -689,6 +689,7 @@ WriteExtraSLHAOutputBlock[outputBlocks_List] :=
            ReformeBlocks[{expr_}]               := {expr};
            ReformeBlocks[{idx_, expr_}]         := {expr, idx};
            ReformeBlocks[{idx1_, idx2_, expr_}] := {expr, idx1, idx2};
+           ReformeBlocks[{idx1_, idx2_, idx3_, expr_}] := {expr, idx1, idx2, idx3};
            reformed = ReformeBlocks /@ outputBlocks;
            (
               result = result
