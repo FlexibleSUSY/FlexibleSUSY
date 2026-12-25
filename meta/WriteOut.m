@@ -391,6 +391,17 @@ WriteSLHAMatrixImagPart[{mixingMatrix_, lesHouchesName_}] :=
                         "LOCALPHYSICAL", "", "set_block_imag"]] <>
     "}\n";
 
+(* imaginary part of the mixing matrix of a Majorana fermion: always
+   written with positive masses, otherwise if the mixing matrix can't be
+   made real (CP violation) *)
+WriteSLHAMajoranaMatrixImagPart[{mixingMatrix_, lesHouchesName_}] :=
+    "if (print_imaginary_parts_of_majorana_mixings || has_imaginary_part(LOCALPHYSICAL(" <>
+    CConversion`ToValidCSymbolString[mixingMatrix] <> "))) {\n" <>
+    TextFormatting`IndentText[
+        WriteSLHAMatrix[{mixingMatrix, Symbol["IM" <> ToString[lesHouchesName]]},
+                        "LOCALPHYSICAL", "", "set_block_imag"]] <>
+    "}\n";
+
 WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :=
     Module[{result, mixingMatrices, smMix, susyMix, majoranaMix, complexMix,
             smMixStr = "", susyMixStr = "", majoranaMixStr = ""},
@@ -400,7 +411,6 @@ WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :
            majoranaMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@
                                  Select[TreeMasses`GetParticles[], TreeMasses`IsMajoranaFermion]];
            majoranaMix = Select[mixingMatrices, MemberQ[majoranaMix,#[[1]]]&];
-           majoranaMix = {#[[1]], Symbol["IM" <> ToString[#[[2]]]]}& /@ majoranaMix;
            susyMix = Complement[mixingMatrices, smMix];
            (smMixStr = smMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL",""])& /@ smMix;
            (susyMixStr = susyMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL",""])& /@ susyMix;
@@ -408,17 +418,18 @@ WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :
               IMUSQMIX, IMUMIX, ...), written if they can't be made real *)
            complexMix = GetComplexMixingMatrices[massMatrices];
            (smMixStr = smMixStr <> WriteSLHAMatrixImagPart[#])& /@
-               Select[smMix, MemberQ[complexMix, #[[1]]]&];
+               Select[smMix, (MemberQ[complexMix, #[[1]]] &&
+                              FreeQ[majoranaMix, #[[1]]])&];
            (susyMixStr = susyMixStr <> WriteSLHAMatrixImagPart[#])& /@
                Select[susyMix, (MemberQ[complexMix, #[[1]]] &&
                                 FreeQ[majoranaMix, #[[1]]])&];
-           (* imaginary parts: always with positive masses, otherwise if the
-              mixing matrix can't be made real (CP violation) *)
-           (majoranaMixStr = majoranaMixStr <>
-               "if (print_imaginary_parts_of_majorana_mixings || has_imaginary_part(LOCALPHYSICAL(" <>
-               CConversion`ToValidCSymbolString[#[[1]]] <> "))) {\n" <>
-               TextFormatting`IndentText[WriteSLHAMatrix[#,"LOCALPHYSICAL","","set_block_imag"]] <>
-               "}\n")& /@ majoranaMix;
+           (* the imaginary part is written under the same condition as the
+              real part: with the SM mixing matrices for SM multiplets
+              (Majorana neutrinos) *)
+           (smMixStr = smMixStr <> WriteSLHAMajoranaMatrixImagPart[#])& /@
+               Select[majoranaMix, MemberQ[smMix, #]&];
+           (majoranaMixStr = majoranaMixStr <> WriteSLHAMajoranaMatrixImagPart[#])& /@
+               Select[majoranaMix, FreeQ[smMix, #]&];
            result = susyMixStr <> "\n" <>
                     "if (write_sm_mixing_matrics) {\n" <>
                     TextFormatting`IndentText[smMixStr] <> "}\n\n" <>
@@ -689,6 +700,7 @@ WriteExtraSLHAOutputBlock[outputBlocks_List] :=
            ReformeBlocks[{expr_}]               := {expr};
            ReformeBlocks[{idx_, expr_}]         := {expr, idx};
            ReformeBlocks[{idx1_, idx2_, expr_}] := {expr, idx1, idx2};
+           ReformeBlocks[{idx1_, idx2_, idx3_, expr_}] := {expr, idx1, idx2, idx3};
            reformed = ReformeBlocks /@ outputBlocks;
            (
               result = result

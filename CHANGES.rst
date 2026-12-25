@@ -524,6 +524,76 @@ Fixed bugs
   together with LoopTools, which fails on platforms without this
   library. It is now only linked if LoopTools uses it.
 
+* [commit XXXXXXXXX]: In models with Majorana neutrinos (e.g.
+  ``GrimusNeufeld``, ``BLSM``, ``MSSMRHN``) the SLHA output contained the
+  imaginary part of the neutrino mixing matrix (e.g. ``IMUn``) without
+  its real part (``Un``) when the SM masses weren't calculated
+  (``FlexibleSUSY[3] = 0``) and the Majorana masses were forced to be
+  positive (``FlexibleSUSY[16] = 1``) or the mixing was complex.  Now
+  both blocks are written only if the SM masses are calculated, as for
+  the other SM mixing matrices.
+
+* [commit XXXXXXXXX]: Several model file settings that no shipped model
+  uses gave wrong code, code that doesn't compile, or were ignored:
+
+  - Elements of vectors and matrices (e.g. ``Yu[3,3]``) in
+    ``MatchingScaleInput``, ``EWSBInitialGuess`` and
+    ``TreeLevelEWSBSolution``, and those of input parameters in
+    ``EWSBSubstitutions``, ``ExtraSLHAOutputBlocks`` and the boundary
+    conditions of the semi-analytic solver referred to the next element
+    (index too large by 1, for the last one outside of the matrix), or
+    the code generation stopped.
+  - ``LHInput[p]`` didn't work in ``MatchingScaleInput``, nor in
+    ``InitialGuessAtSUSYScale`` for parameters that aren't read with
+    ``LHInput`` elsewhere.
+  - With the semi-analytic solver, soft-breaking parameters fixed in
+    ``LowScaleInput`` gave code that doesn't compile.
+  - In the Mathematica interface, input parameters with three indices
+    were filled with wrong elements (``[[i,j,i]]`` instead of
+    ``[[i,j,k]]``).
+  - Entries with three indices in ``ExtraSLHAOutputBlocks`` were left out
+    of the output.
+  - ``UseSMYukawa2Loop`` and ``UseMSSMYukawa2Loop`` switched on together
+    gave code that doesn't compile.
+
+  The code generation now stops with an error if
+  ``FSAuxiliaryParameterInfo`` has a wrong format, or if both
+  ``TwoScaleSolver`` and ``ShootingSolver`` are chosen for a
+  ``FlexibleEFTHiggs`` model (one silently overwrote the matching code of
+  the other).
+
+* [commit XXXXXXXXX]: ``RGIntegrate`` (``meta/RGIntegrator.m``) lost the
+  factor :math:`\log(Q_1/Q_2)` of terms with a constant logarithm in the
+  beta function, and terms of higher order if the beta functions were
+  given at different loop orders.
+
+* [commit XXXXXXXXX]: ``flexiblesusy-config`` didn't know the options
+  ``--gm2calcflags`` and ``--gm2calclibs`` listed in its help, and
+  ``--cppflags`` and ``--compile-cmd`` lacked the include directories of
+  COLLIER and LoopTools. New options: ``--enable-collier``,
+  ``--enable-lilith``, ``--lilithflags``, ``--pythonflags`` and
+  ``--pythonlibs``.
+
+* [commit XXXXXXXXX]: Fixes in the helper scripts:
+  ``utils/scan-slha.sh`` and ``utils/scan-database.sh`` accept matrix
+  elements in the scan range (``--scan-range=Yu[3:3]=1~2:10``) and 0
+  steps, and report an invalid scan range;
+  ``utils/print_slha_block.awk`` and ``utils/scan-slha.sh`` no longer
+  take decay tables for a part of the block before them;
+  ``utils/slha_sort_blocks.sh`` prints blocks that occur several times
+  only once, and the decay tables at the end; ``install-sarah --force``
+  works if SARAH is already installed, and the default version is SARAH
+  4.15.5; ``examples/new-observable/make-observable`` with an unknown
+  argument prints its usage instead of changing files, which triggered
+  the code generation of all models; ``make install-src`` stops if a
+  file can't be installed.
+
+* [commit XXXXXXXXX]: ``configure`` failed with ``sed: unterminated `s'
+  command`` if ``python3-config`` returned two different include
+  directories. ``configure`` now also prefers ``python3-config`` to the
+  ``python3.x-config`` it finds first, and searches only the directories
+  in ``$PATH``, not their subdirectories.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

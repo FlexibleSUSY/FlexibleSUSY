@@ -66,7 +66,7 @@ The semi-analytic solver can't be used with ``FlexibleEFTHiggs = True``.
 The shooting solver can only be used with ``FlexibleEFTHiggs = True``
 and ``OnlyLowEnergyFlexibleSUSY = True`` (for example in
 ``NMSSMEFTHiggs``); for other models the code generation stops with an
-error.
+error.  It can't be combined with ``TwoScaleSolver`` in the same model.
 
 Input parameters
 ----------------
@@ -1519,6 +1519,9 @@ The fields inside the block are specified in form of a list of
 2-component lists, where the first entry is an integer number
 representing the field index.  The second entry is an expression to be
 evaluated and whose numeric result is written to the field value.
+Blocks of matrices and rank-3 tensors have two or three indices per
+entry (``{i, j, <expression>}``, ``{i, j, k, <expression>}``), and a
+block with a single number has the entry ``{<expression>}``.
 
 Example: In the MSSM mode file the following additional output blocks
 are defined::
