@@ -55,6 +55,7 @@ TEST_SRC := \
 		$(DIR)/test_lfv_lepton_basis.cpp \
 		$(DIR)/test_lfv_wet_running.cpp \
 		$(DIR)/test_command_line_options.cpp \
+		$(DIR)/test_database.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
 		$(DIR)/test_decay_channel.cpp \
 		$(DIR)/test_decay_functions.cpp \
