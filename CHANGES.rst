@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays, diagrams
+  with a loop of two identical charged particles that run in the same
+  direction, as in ``H-- -> (H- H-) -> H--``, were counted twice.  Such
+  loops need a particle that couples to two identical charged particles,
+  e.g. a doubly charged Higgs boson.  Of the shipped models checked,
+  only ``LRLR`` has such diagrams, and its decay widths don't change,
+  because there these loops vanish or cancel.  Widths in other models
+  with doubly charged particles can change.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
