@@ -126,9 +126,9 @@ private:
    void set_imminpar(const @ModelName@_input_parameters&);
    void set_imextpar(const @ModelName@_input_parameters&);
    void set_minpar(const @ModelName@_input_parameters&);
-   void set_mass(const @ModelName@_physical&, bool);
+   void set_mass(const @ModelName@_physical&, bool, bool);
    void set_mass(const standard_model::Standard_model_physical&);
-   void set_mixing_matrices(const @ModelName@_physical&, bool);
+   void set_mixing_matrices(const @ModelName@_physical&, bool, bool);
    void set_mixing_matrices(const standard_model::Standard_model_physical&);
    void set_model_parameters(const @ModelName@_slha&);
    void set_model_parameters(const standard_model::Standard_model&);

@@ -520,6 +520,18 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: With ``FlexibleSUSY[23] = 0`` (no pole masses of the
+  BSM particles, as in the example inputs of the FlexibleEFTHiggs models)
+  and the decays switched off, the SLHA output listed the BSM particles
+  with a mass of zero and mixing matrices filled with zeros.  They are
+  now left out, as those of the SM particles with ``FlexibleSUSY[3] =
+  0``.  The mass of the W boson is still written, and so are the Higgs
+  masses that are calculated nevertheless (the SM-like one in
+  FlexibleEFTHiggs models, and all of them for the W mass prediction).
+  In models with a Z' boson that mixes with the photon and the Z boson,
+  the masses of the photon and the Z boson are now written only with
+  ``FlexibleSUSY[3] = 1``.
+
 * [commit XXXXXXXXX]: The SQLite database output
   (``--database-output-file=``, ``utils/scan-database.sh``) left out
   parameter points for which one of the values was not a number (NaN),
