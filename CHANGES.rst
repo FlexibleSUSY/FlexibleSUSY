@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with Majorana neutrinos (e.g.
+  ``GrimusNeufeld``, ``BLSM``, ``MSSMRHN``) the SLHA output contained the
+  imaginary part of the neutrino mixing matrix (e.g. ``IMUn``) without
+  its real part (``Un``) when the SM masses weren't calculated
+  (``FlexibleSUSY[3] = 0``) and the Majorana masses were forced to be
+  positive (``FlexibleSUSY[16] = 1``) or the mixing was complex.  Now
+  both blocks are written only if the SM masses are calculated, as for
+  the other SM mixing matrices.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

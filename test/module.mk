@@ -518,7 +518,8 @@ endif
 ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
 		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
-		$(DIR)/test_GrimusNeufeld_ewsb.cpp
+		$(DIR)/test_GrimusNeufeld_ewsb.cpp \
+		$(DIR)/test_GrimusNeufeld_slha_mixing_blocks.cpp
 endif
 
 ifeq ($(WITH_UMSSM), yes)
@@ -1547,6 +1548,8 @@ $(DIR)/test_MRSSM2_FlexibleDecay.x: $(LIBMRSSM2)
 $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_GrimusNeufeld_slha_mixing_blocks.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
