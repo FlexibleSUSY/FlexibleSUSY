@@ -535,6 +535,15 @@ Fixed bugs
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
 
+* [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``) with the matching
+  scale ``Qmatch`` set and ``LambdaLoopOrder = 1`` found no spectrum when
+  :math:`M_1 = -\mu` or :math:`M_2 = -\mu`, e.g. for :math:`M_1 = M_2 =
+  -\mu`: derivatives of the threshold loop functions were infinite or not
+  a number there.  For :math:`M_1`, :math:`M_2` and :math:`\mu` within a
+  few per mille of each other they were inaccurate (up to about 0.1 MeV
+  in the Higgs mass at a 2 TeV point).  Results without ``Qmatch`` don't
+  change.
+
 * [commit XXXXXXXXX]: When the code generation stopped with an error in
   a step that runs on parallel Wolfram subkernels (the decays and the
   C++ vertices), it didn't end but repeated that step on new subkernels
