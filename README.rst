@@ -258,6 +258,14 @@ script
 
     ./install-sarah
 
+These paths are for Mathematica up to version 14.0 on Linux.  In
+general the directory is Mathematica's ``$UserBaseDirectory``, e.g.
+``~/.Wolfram`` for Mathematica 14.1 or newer and ``~/.WolframEngine``
+for the Wolfram Engine (on macOS ``~/Library/Mathematica``,
+``~/Library/Wolfram`` and ``~/Library/WolframEngine``).  Print it with
+``$UserBaseDirectory`` in a Mathematica session, and choose it in the
+script with ``--flavour=Wolfram`` or ``--flavour=WolframEngine``.
+
 See ``./install-sarah --help`` for more options.  hepforge.org may
 answer downloads by programs such as ``wget`` and ``curl`` with a page
 that checks for a web browser instead of the tarball; ``install-sarah``
@@ -638,7 +646,9 @@ or
          --database-output-file=scan.db
 
 The name of the database file must be set using the
-``--database-output-file=`` option.
+``--database-output-file=`` option.  Each parameter point is one row of
+the table ``Point``.  Values that are not a number (NaN) are stored as
+``NULL``.
 
 Convert SPheno to FlexibleSUSY model file
 -----------------------------------------
@@ -745,9 +755,10 @@ Afterwards
 
 must be executed, which will copy the generated C++ source code for
 all ``<models>`` to ``/path/to/export/directory``, together with the
-non-model specific source code from ``config/``, ``doc/``, ``slhaea/``
-and ``src/``.  Afterwards, the standalone package can be build like
-this
+non-model specific source code from ``config/``, ``doc/``, ``fflite/``,
+``nlohmann/``, ``slhaea/`` and ``src/``, and the modules from
+``model_specific/`` that the models use.  Afterwards, the standalone
+package can be built like this
 
 .. code-block:: shell
 
@@ -928,7 +939,7 @@ directory, run ``configure`` via
 
 .. code-block:: shell
 
-    LOOPTOOL_DIR=/path/to/looptools/build
+    LOOPTOOLS_DIR=/path/to/looptools/build
 
     ./configure --enable-looptools \
        --with-looptools-incdir=$LOOPTOOLS_DIR \

@@ -535,6 +535,145 @@ Fixed bugs
   beta functions are added to a model with fields beyond the SM, whose
   contributions are then missing beyond 2 loops.
 
+* [commit XXXXXXXXX]: After a failed test, repeating ``make
+  execute-tests`` (or ``execute-compiled-tests``, ``execute-meta-tests``,
+  ``execute-shell-tests``) didn't run the failed test again and reported
+  that all tests passed.  Failed tests are now repeated until they pass.
+  With ``--disable-meta``, ``make execute-meta-tests`` now says that no
+  tests were run, instead of that all passed.
+
+* [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays, diagrams
+  with a loop of two identical charged particles that run in the same
+  direction, as in ``H-- -> (H- H-) -> H--``, were counted twice.  Such
+  loops need a particle that couples to two identical charged particles,
+  e.g. a doubly charged Higgs boson.  Of the shipped models checked,
+  only ``LRLR`` has such diagrams, and its decay widths don't change,
+  because there these loops vanish or cancel.  Widths in other models
+  with doubly charged particles can change.
+
+* [commit XXXXXXXXX]: Several smaller problems were fixed:
+
+  - If the SLHA output file couldn't be written (e.g. the directory
+    doesn't exist or the disk is full), the spectrum generator returned
+    the exit status 0.  It now prints an error with the file name and
+    returns a non-zero exit status.
+  - The scale of an SLHA block written without a space after the equal
+    sign (``Block MSOFT Q=1000``) was silently read as 0.
+  - Numbers in the SLHA input that are too small for double precision
+    (e.g. ``1e-320``) stopped the program with an error; they are now
+    read as (almost) zero.  Settings in the blocks ``FlexibleSUSY`` and
+    ``FlexibleDecay`` that are ``nan`` or ``inf`` are now rejected.
+  - Masses or parameters that became NaN counted as converged in the
+    iteration of the spectrum generator and of the pole masses, unless
+    another problem was found.  Such points are now reported as not
+    converged.
+  - The convergence test skips the comparison of the parameters when the
+    scale has changed too much since the last iteration, but it did so
+    only when the scale had increased.  With a precision goal of 0.8 or
+    larger (``FlexibleSUSY[0]``) no iteration was done at all.
+  - The RG running to higher scales didn't stop at the minimum step size
+    when it approached a Landau pole, in contrast to the running to lower
+    scales.
+  - The momentum derivative of the B0 function in the loop library
+    ``softsusy`` was wrong for particles lighter than 10 MeV.  It is used
+    in the FlexibleEFTHiggs matching, where the effect is negligible
+    because of the small Yukawa couplings.
+  - The Fermi constant calculated in the SM was reported as not converged
+    if it converged in the last allowed iteration.
+
+* [commit XXXXXXXXX]: ``./configure --enable-higgstools`` without
+  ``--with-higgstools-libdir=`` wrote broken linker flags
+  (``-L -lHiggsTools``) when it found the HiggsTools library in a default
+  path or in ``LD_LIBRARY_PATH``, so the executables didn't link.  Now the
+  directory in which the library was found is used.
+
+* [commit XXXXXXXXX]: After a change of a SARAH model (e.g. a new field or
+  coupling), the code generation continued to use the amplitudes of
+  ``BrLTo3L``, ``LToLConversion`` and ``BrDLToDL`` that were stored in
+  ``Output/`` for the model before the change, so the contributions of new
+  fields to these observables were silently missing.  They are now
+  recalculated when the SARAH model files or the SARAH version change.
+  If you changed a SARAH model without deleting its directory in
+  ``Output/``, generate its code again.
+
+* [commit XXXXXXXXX]: Packages exported with ``make install-src`` can be
+  configured with any loop library. Before, the source files for
+  COLLIER, LoopTools and fflite were only exported if the library was
+  enabled during the export. The packages also contain the documentation
+  of the observables and of the loop libraries now.
+
+* [commit XXXXXXXXX]: After an upgrade of FeynArts or FormCalc,
+  ``configure`` didn't remove the amplitudes calculated with the old
+  version from ``Output/`` if the name of the FlexibleSUSY model differs
+  from the one of its SARAH model (e.g. ``CMSSM``, ``MSSMNoFV``,
+  ``THDMII``), and after an upgrade of FormCalc for no model. The
+  observables calculated with them (``BrLTo3L``, ``LToLConversion``,
+  ``BrDLToDL``) were then generated from the old amplitudes. Now all
+  cached amplitudes are removed when one of the versions changes or is
+  unknown (as in the first ``configure`` run or after ``make
+  distclean``); they are recalculated in the next code generation.
+
+* [commit XXXXXXXXX]: ``configure`` didn't report that Himalaya is
+  required for models which enable the 3-loop corrections only with
+  ``UseHiggs3LoopMSSM`` or ``UseHiggs3LoopNMSSM``
+  (``CMSSMSemiAnalyticHimalaya``, ``NMSSMEFTHiggs``,
+  ``NUHNMSSMHimalaya``). Without Himalaya these models were built, but
+  the calculation failed at run time. ``configure`` now stops with an
+  error message in this case.
+
+* [commit XXXXXXXXX]: Fixed wrong 2-loop corrections in the MSSM and its
+  extensions at points with (nearly) equal SUSY masses.  Affected were
+  the 2-loop corrections to the Higgs masses and the electroweak symmetry
+  breaking conditions of :math:`O(\alpha_t\alpha_s)`,
+  :math:`O(\alpha_b\alpha_s)` and :math:`O(\alpha_\tau^2)` for equal stop,
+  sbottom or stau masses, and the corrections to the top and bottom Yukawa
+  couplings and to :math:`\alpha_s` (``UseMSSMYukawa2Loop``,
+  ``UseMSSMAlphaS2Loop``) if two of the gluino, squark and higgsino masses
+  coincide.  Close to such points the corrections lost all their digits,
+  and exactly on them they could be NaN or silently 0.  In
+  ``NUHMSSMNoFVHimalaya`` with all SUSY masses at 2 TeV, for example,
+  :math:`M_3 = 2008` GeV gave no spectrum ("non-perturbative Yd").  The
+  2-loop correction to :math:`\alpha_s` was also off by up to 6% for a
+  gluino within 1% of a stop mass.  Such points now take slightly
+  longer, as the corrections are interpolated there.  Also fixed: NaN in
+  the 2-loop Higgs mass corrections for :math:`\lambda = 0` in the NMSSM
+  and for a massless bottom quark in the SM.
+
+* [commit XXXXXXXXX]: ``THDMIIMSSMBC`` and ``HGTHDMIIMSSMBC`` (2HDM
+  matched to the MSSM) had two errors in the 1-loop threshold
+  corrections of the quartic Higgs couplings.  For different left- and
+  right-handed stop masses and a non-zero stop mixing, the corrections
+  of :math:`\lambda_6` and :math:`\lambda_7` were wrong, which changed
+  the light Higgs mass by up to about 13 GeV (``THDMIIMSSMBC`` with
+  :math:`\tan\beta = 5`, :math:`m_{Q_3} = 1` TeV, :math:`m_{U_3} = 2` TeV,
+  :math:`A_t = 3` TeV).  The
+  contributions of the Higgs field renormalization to
+  :math:`\lambda_1,\ldots,\lambda_4` had the wrong sign, also for equal
+  masses, which changed the light Higgs mass by about 1-2 GeV for
+  large stop mixing or for gauginos and higgsinos much lighter than the
+  sfermions.
+
+* [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
+  interface (all except ``FS<model>CallHiggsTools`` and
+  ``FS<model>CallLilith``) terminated the Mathematica kernel.  Now every
+  error gives a message ``FS<model><function>::error`` and the result
+  ``$Failed``.  ``FS<model>CalculateSpectrum``, ``FS<model>ToSLHA`` and
+  the ``FS<model>Get...`` functions gave ``$Failed`` without a message
+  in the notebook before, e.g. for an unknown handle.  This holds also
+  for an argument of the wrong type, e.g. ``FS<model>ToSLHA[foo]``,
+  which gave a ``LibraryFunctionError`` before; a real number was
+  rounded and used as handle.
+
+* [commit XXXXXXXXX]: The SQLite database output
+  (``--database-output-file=``, ``utils/scan-database.sh``) left out
+  parameter points for which one of the values was not a number (NaN),
+  with only an SQL error message on the screen.  These points are now
+  written, with ``NULL`` for such values.  If the database file could not
+  be opened (e.g. for lack of write permission), or if FlexibleSUSY was
+  configured without SQLite, the spectrum generator crashed; it now
+  prints an error message and continues.  Values read back from a
+  database are no longer rounded to 15 digits.
+
 * [commit XXXXXXXXX]: ``configure`` recognized the Fortran compiler only
   if ``--with-fc`` was literally ``gfortran...`` or ``ifort...``. With a
   path (``/usr/bin/gfortran``), a prefixed name or a wrapper
@@ -1957,6 +2096,30 @@ Fixed bugs
   "Message text not found". All errors of ``FS<M>CallHiggsTools`` and
   ``FS<M>CallLilith`` now give a message and ``$Failed``, and a missing
   HiggsSignals or HiggsBounds database gives a warning.
+
+* Fixed ``configure`` with BSD ``sed`` (e.g. on macOS): when a model was
+  configured again with other options (loop libraries, FeynArts, FormCalc,
+  colors, ``--disable-compile``), the changed settings were appended to
+  ``models/<M>/FlexibleSUSY.m`` again at each call, with error messages of
+  ``sed``, instead of being replaced.
+
+* Fixed the test result files ``test/*.xml``, which contained the characters
+  ``\n`` and ``\t`` instead of line breaks and tabs if ``/bin/sh`` is ``bash``
+  (e.g. on openSUSE and Fedora).
+
+* [commit XXXXXXXXX]: in models where FlexibleSUSY finds no soft
+  scalar masses to solve the tree-level EWSB equations for (e.g. a
+  two-Higgs-doublet model with complex ``M112`` and ``M222``), a failed
+  EWSB at loop level was also reported as a failed EWSB at tree level,
+  and a real failure at tree level could be missing in the list of
+  problems.  Masses and other results don't change.
+
+* [commit XXXXXXXXX]: the spectrum generators of models that have
+  neither an analytic solution of the EWSB equations nor soft scalar
+  masses to solve them for at tree level (e.g. a two-Higgs-doublet
+  model with complex ``M112`` and ``M222`` and the VEVs as
+  ``EWSBOutputParameters``) crashed with a segmentation fault.  None
+  of the shipped models is affected.
 
 FlexibleSUSY 2.9.0 [April, 06 2025]
 ===================================

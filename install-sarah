@@ -106,7 +106,12 @@ cat <<EOF
 Usage: ./`basename $0` [options]
 
 Options:
-  --flavour=         Mathematica or WolframEngine .
+  --flavour=         Name of the Mathematica user directory (default: Mathematica):
+                     Mathematica   (Mathematica 14.0 or older),
+                     Wolfram       (Mathematica 14.1 or newer) or
+                     WolframEngine (Wolfram Engine).
+                     It must match \$UserBaseDirectory of the kernel.
+                     Example: --flavour=Wolfram
 
   --force,-f         Overwrite an already existing SARAH link.
 
