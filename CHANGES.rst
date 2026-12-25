@@ -520,6 +520,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: After an upgrade of FeynArts or FormCalc,
+  ``configure`` didn't remove the amplitudes calculated with the old
+  version from ``Output/`` if the name of the FlexibleSUSY model differs
+  from the one of its SARAH model (e.g. ``CMSSM``, ``MSSMNoFV``,
+  ``THDMII``), and after an upgrade of FormCalc for no model. The
+  observables calculated with them (``BrLTo3L``, ``LToLConversion``,
+  ``BrDLToDL``) were then generated from the old amplitudes. Now all
+  cached amplitudes are removed when one of the versions changes or is
+  unknown (as in the first ``configure`` run or after ``make
+  distclean``); they are recalculated in the next code generation.
+
 * [commit XXXXXXXXX]: ``configure`` didn't report that Himalaya is
   required for models which enable the 3-loop corrections only with
   ``UseHiggs3LoopMSSM`` or ``UseHiggs3LoopNMSSM``
