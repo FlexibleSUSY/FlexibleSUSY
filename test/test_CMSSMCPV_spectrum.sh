@@ -3,8 +3,8 @@
 # spectrums are the same.
 
 BASEDIR=$(dirname $0)
-print_block="$BASEDIR/../utils/print_slha_block.awk"
-print_block_entry="$BASEDIR/../utils/print_slha_block_entry.awk"
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 
 cmssmcpv_input="$BASEDIR/test_CMSSMCPV_wrong_higgs_state.in.spc"
 cmssmcpv_output="$BASEDIR/test_CMSSMCPV_wrong_higgs_state.out.spc"
@@ -25,39 +25,25 @@ if test ! -x "$cmssm_exe"; then
 fi
 
 echo -n "running CMSSMCPV point ... "
-$cmssmcpv_exe --slha-input-file=$cmssmcpv_input --slha-output-file=$cmssmcpv_output > /dev/null 2>&1
+run_sg "$cmssmcpv_exe" "$cmssmcpv_input" "$cmssmcpv_output" || exit 1
 echo "done"
 echo "CMSSMCPV SLHA input file:  $cmssmcpv_input"
 echo "CMSSMCPV SLHA output file: $cmssmcpv_output"
 
 echo -n "running CMSSMCPV point ... "
-$cmssm_exe --slha-input-file=$cmssmcpv_input --slha-output-file=$cmssm_output > /dev/null 2>&1
+run_sg "$cmssm_exe" "$cmssmcpv_input" "$cmssm_output" || exit 1
 echo "done"
 echo "CMSSM SLHA input file:  $cmssmcpv_input"
 echo "CMSSM SLHA output file: $cmssm_output"
 
-mh_cmssmcpv=$(awk -f "$print_block" -v block="MASS" $cmssmcpv_output | \
-              awk -f "$print_block_entry" -v entries="25")
-mh_cmssm=$(awk -f "$print_block" -v block="MASS" $cmssm_output | \
-           awk -f "$print_block_entry" -v entries="25")
+mh_cmssmcpv=$(slha_entry "$cmssmcpv_output" MASS 25)
+mh_cmssm=$(slha_entry "$cmssm_output" MASS 25)
 
-# convert scientific notation to bc friendly notation
-mh_cmssmcpv="`echo ${mh_cmssmcpv} | sed -e 's/[eE]+*/\\*10\\^/'`"
-mh_cmssm="`echo ${mh_cmssm} | sed -e 's/[eE]+*/\\*10\\^/'`"
-
-diff=$(cat <<EOF | bc $BASEDIR/abs.bc
-scale=10
-abs($mh_cmssm - $mh_cmssmcpv) / ($mh_cmssm) < $rel_error
-EOF
-    )
-
-if test $diff -ne 1 ; then
-    echo "Error: relative difference between"
-    echo " $mh_cmssmcpv and $mh_cmssm is larger than $rel_error"
+if check_close "Mh in the CMSSM and the CMSSMCPV" "$mh_cmssm" "$mh_cmssmcpv" "$rel_error"; then
+    echo "Test status: OK"
+else
     echo "Test status: FAIL"
     exit 1
-else
-    echo "Test status: OK"
 fi
 
 exit 0

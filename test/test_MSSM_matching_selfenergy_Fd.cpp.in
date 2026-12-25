@@ -58,6 +58,7 @@ using cxx_diagrams::bar;
 namespace
 {
 static constexpr int number_of_random_samples = 50;
+Point_counter counter;
 }
 
 BOOST_AUTO_TEST_SUITE( selfenergy_test_suite,
@@ -79,6 +80,8 @@ BOOST_DATA_TEST_CASE( test_selfenergies,
 
     if( problems.have_problem() == false )
 	{
+		counter.add();
+
 		auto fs_selfenergy_Fd_1 = model.self_energy_Fd_1loop_1(0, 2, 2);
 		auto np_selfenergy_Fd_1 =
 			MSSM_cxx_diagrams::npointfunctions::selfenergy_Fd_1loop(
@@ -91,6 +94,12 @@ BOOST_DATA_TEST_CASE( test_selfenergies,
 
 	} else
 		BOOST_TEST( true );
+}
+
+// must be the last test case
+BOOST_AUTO_TEST_CASE( test_number_of_checked_points )
+{
+	counter.check( number_of_random_samples );
 }
 
 BOOST_AUTO_TEST_SUITE_END()

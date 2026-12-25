@@ -61,6 +61,62 @@ TestEquality[
    CXXDiagrams`QuadrupleVectorVertex
 ];
 
+Print["testing quartic vector vertices with missing Lorentz structures ..."];
+
+(* a missing g g structure has the coefficient 0, the others are kept *)
+metricParts = {
+   {c1, colour, CXXDiagrams`Private`TwoMetricVertex[lt1, lt2, lt3, lt4]},
+   {c2, colour, CXXDiagrams`Private`TwoMetricVertex[lt1, lt3, lt2, lt4]},
+   {c3, colour, CXXDiagrams`Private`TwoMetricVertex[lt1, lt4, lt2, lt3]}
+};
+
+Function[present,
+   TestEquality[
+      CXXDiagrams`Private`CombineQuadrupleVectorParts[metricParts[[present]]],
+      {{ReplacePart[{0, 0, 0}, (# -> {c1, c2, c3}[[#]])& /@ present],
+        colour,
+        CXXDiagrams`QuadrupleVectorVertex[lt1, lt2, lt3, lt4]}}
+   ]
+] /@ Join[Subsets[{1, 2, 3}, {1, 3}], {{3, 2, 1}}];
+
+Print["testing a sum of products of Gell-Mann matrices ..."];
+
+(* the two sums may have different summation indices *)
+Function[secondIndex,
+   TestEquality[
+      CXXDiagrams`Private`GaugeStructureOfVertexLorentzPart[
+         {coeff sum[j1, 1, 3, SARAH`Lam[ct1, ct3, j1] SARAH`Lam[ct2, j1, ct4]] +
+          coeff sum[secondIndex, 1, 3, SARAH`Lam[ct2, ct3, secondIndex] SARAH`Lam[ct1, secondIndex, ct4]],
+          CXXDiagrams`InverseMetricVertex}][[{1, 3}]],
+      {coeff, CXXDiagrams`InverseMetricVertex}
+   ]
+] /@ {j1, j2};
+
+Print["testing the independence of SA`CheckSameVertices ..."];
+
+(* h -> gamma gamma, triangle with both loop orientations or only one *)
+triangle = {{0,0,0,1,0,0}, {0,0,0,0,1,0}, {0,0,0,0,0,1},
+            {1,0,0,0,1,1}, {0,1,0,1,0,1}, {0,0,1,1,1,0}};
+trianglesWithFlag[flag_, bothLoopOrientations_] :=
+   Block[{SA`CheckSameVertices = flag},
+      {CXXDiagrams`FeynmanDiagramsOfType[
+          triangle, {1 -> hh, 2 -> VP, 3 -> VP}, bothLoopOrientations],
+       SA`CheckSameVertices}];
+
+Function[bothLoopOrientations,
+   TestEquality[
+      trianglesWithFlag[True, bothLoopOrientations][[1]],
+      trianglesWithFlag[False, bothLoopOrientations][[1]]
+   ];
+   (* the flag isn't changed for the caller *)
+   TestEquality[Last[trianglesWithFlag[#, bothLoopOrientations]], #]& /@ {True, False};
+] /@ {True, False};
+
+TestEquality[
+   Length[trianglesWithFlag[True, True][[1]]] > Length[trianglesWithFlag[True, False][[1]]],
+   True
+];
+
 Print["testing the warning about discarded diagrams ..."];
 
 (* Su -> Su VG is skipped by GetFinalStatesForParticle (it vanishes),

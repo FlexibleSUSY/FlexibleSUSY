@@ -4642,7 +4642,7 @@ void Standard_model::calculate_Mhh_pole()
    } while (diff > precision
             && iteration < number_of_mass_iterations);
 
-   if (diff > precision)
+   if (!(diff <= precision)) // true for NaN
       problems.flag_no_pole_mass_convergence(standard_model_info::hh);
    else
       problems.unflag_no_pole_mass_convergence(standard_model_info::hh);
