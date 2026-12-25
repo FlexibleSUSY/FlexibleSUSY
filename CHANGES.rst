@@ -1953,6 +1953,13 @@ Fixed bugs
   ``FS<M>CallLilith`` now give a message and ``$Failed``, and a missing
   HiggsSignals or HiggsBounds database gives a warning.
 
+* [commit XXXXXXXXX]: in models where FlexibleSUSY finds no soft
+  scalar masses to solve the tree-level EWSB equations for (e.g. a
+  two-Higgs-doublet model with complex ``M112`` and ``M222``), a failed
+  EWSB at loop level was also reported as a failed EWSB at tree level,
+  and a real failure at tree level could be missing in the list of
+  problems.  Masses and other results don't change.
+
 FlexibleSUSY 2.9.0 [April, 06 2025]
 ===================================
 
