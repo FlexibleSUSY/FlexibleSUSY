@@ -107,7 +107,7 @@ c     now build up the results
      $     - ht*l*mt**2*s2t/tanb*F2t - ht*l*mt*At/(T1-T2)/tanb*Ft
 
       DMS(2,2) = .5d0*l**2*s2t**2*mt**2/tanb**2*F3t
-     $     +l**2*mt**2/tanb*At/mu/(T1-T2)*Ft
+     $     +l*mt**2/tanb*At/xx/(T1-T2)*Ft
       
       DMS(2,1) = DMS(1,2)
       DMS(1,0) = DMS(0,1)
@@ -123,7 +123,8 @@ c     now build up the results
       
       DMP(1,2) = l*ht*mt*At/(T1-T2)*FA/tanb
       
-      DMP(2,2) = l**2*mt**2*At/mu/(T1-T2)*FA/tanb
+c     l/xx = l**2/mu, which is 0/0 for l = 0
+      DMP(2,2) = l*mt**2*At/xx/(T1-T2)*FA/tanb
 
       DMP(1,0) = DMP(0,1)
       DMP(2,0) = DMP(0,2)

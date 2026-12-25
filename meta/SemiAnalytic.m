@@ -275,7 +275,7 @@ GetBoundaryValueFromSetting[par_, value_] :=
            If[dims =!= {1},
               (* check dimensions are consistent *)
               If[Dimensions[rhs] =!= dims,
-                 Print["Error: dimensions do not match in setting: " {par, value}];
+                 Print["Error: dimensions do not match in setting: ", {par, value}];
                  Quit[1];
                 ];
               numDims = Length[dims];
