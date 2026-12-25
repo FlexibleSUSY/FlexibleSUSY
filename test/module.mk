@@ -128,6 +128,7 @@ TEST_SRC := \
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
+		$(DIR)/test_flexiblesusy-config_options.sh \
 		$(DIR)/test_run_all_spectrum_generators.sh \
 		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_space_dir.sh \

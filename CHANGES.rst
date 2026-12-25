@@ -520,6 +520,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``flexiblesusy-config`` didn't know the options
+  ``--gm2calcflags`` and ``--gm2calclibs`` listed in its help, and
+  ``--cppflags`` and ``--compile-cmd`` lacked the include directories of
+  COLLIER and LoopTools. New options: ``--enable-collier``,
+  ``--enable-lilith``, ``--lilithflags``, ``--pythonflags`` and
+  ``--pythonlibs``.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
