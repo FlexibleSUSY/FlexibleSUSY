@@ -2466,8 +2466,11 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
            decaysVertices = Join[decaysVertices,
               ThreeBodyDecays`GetVerticesForThreeBodyDecays[Join @@ (Last /@ threeBodyDecays)]];
            decaysVertices = SortFieldsInCp /@ decaysVertices;
-           With[{Wm = TreeMasses`FieldWithNegativeCharge[TreeMasses`GetWBoson[]]},
-              AppendTo[decaysVertices, {TreeMasses`GetHiggsBoson[], Susyno`LieGroups`conj[Wm], Wm}]
+           With[{higgs = TreeMasses`GetHiggsBoson[],
+                 Wm = TreeMasses`FieldWithNegativeCharge[TreeMasses`GetWBoson[]]},
+              If[higgs =!= Null && Wm =!= Null,
+                 AppendTo[decaysVertices, {higgs, Susyno`LieGroups`conj[Wm], Wm}]
+              ]
            ];
 
            enableDecaysCalculationThreads = False;
