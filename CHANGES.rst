@@ -520,6 +520,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: After a failed test, repeating ``make
+  execute-tests`` (or ``execute-compiled-tests``, ``execute-meta-tests``,
+  ``execute-shell-tests``) didn't run the failed test again and reported
+  that all tests passed.  Failed tests are now repeated until they pass.
+  With ``--disable-meta``, ``make execute-meta-tests`` now says that no
+  tests were run, instead of that all passed.
+
 * [commit XXXXXXXXX]: FlexibleDecay: in loop-induced decays, diagrams
   with a loop of two identical charged particles that run in the same
   direction, as in ``H-- -> (H- H-) -> H--``, were counted twice.  Such

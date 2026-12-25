@@ -1231,7 +1231,7 @@ execute-meta-tests: $(TEST_META_XML)
 		@printf "%s\n" "All meta tests passed."
 else
 execute-meta-tests:
-		@printf "%s\n" "All meta tests passed."
+		@printf "%s\n" "No meta tests run (the meta code is disabled)."
 endif
 
 execute-compiled-tests: $(TEST_EXE_XML)
@@ -1240,7 +1240,9 @@ execute-compiled-tests: $(TEST_EXE_XML)
 execute-shell-tests: $(TEST_SH_XML)
 		@printf "%s\n" "All shell script tests passed."
 
-# creates .xml file with test result
+# Creates .xml file with test result.  The file of a failed test is removed
+# again: it is the target of the rule, so if it stayed, the next `make
+# execute-tests' would take the test as passed and not run it.
 PTR = write_test_result_file() { \
 	{ \
 		printf "<test>\n"; \
@@ -1255,6 +1257,7 @@ PTR = write_test_result_file() { \
 		printf "%-66s %4s\n" "$$2" "OK"; \
 	else \
 		printf "%-66s %4s\n" "$$2" "FAILED"; \
+		rm -f "$$3"; \
 	fi; \
 	return $$1; \
 }
@@ -1274,7 +1277,7 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		Print[\"Error: syntax error in the test file\"]; Quit[1], \
 		{Syntax::sntx, Syntax::sntxf, Syntax::sntxi, Syntax::tsntxi, \
 		Syntax::bktmcp, Syntax::sntue}]; \
-		Quit[TestSuite\`GetNumberOfFailedTests[]], \
+		Quit[If[TrueQ[TestSuite\`GetNumberOfFailedTests[] == 0], 0, 1]], \
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
 
