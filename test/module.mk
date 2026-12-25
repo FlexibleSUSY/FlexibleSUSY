@@ -149,6 +149,7 @@ TEST_META := \
 		$(DIR)/test_EWSB.m \
 		$(DIR)/test_ModelFileChecks.m \
 		$(DIR)/test_FFV_form_factors_analytic.m \
+		$(DIR)/test_FlexibleSUSY_user_input.m \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_MSSM_2L_analytic.m \

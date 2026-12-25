@@ -520,6 +520,40 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Several model file settings that no shipped model
+  uses gave wrong code, code that doesn't compile, or were ignored:
+
+  - Elements of vectors and matrices (e.g. ``Yu[3,3]``) in
+    ``MatchingScaleInput``, ``EWSBInitialGuess`` and
+    ``TreeLevelEWSBSolution``, and those of input parameters in
+    ``EWSBSubstitutions``, ``ExtraSLHAOutputBlocks`` and the boundary
+    conditions of the semi-analytic solver referred to the next element
+    (index too large by 1, for the last one outside of the matrix), or
+    the code generation stopped.
+  - ``LHInput[p]`` didn't work in ``MatchingScaleInput``, nor in
+    ``InitialGuessAtSUSYScale`` for parameters that aren't read with
+    ``LHInput`` elsewhere.
+  - With the semi-analytic solver, soft-breaking parameters fixed in
+    ``LowScaleInput`` gave code that doesn't compile.
+  - In the Mathematica interface, input parameters with three indices
+    were filled with wrong elements (``[[i,j,i]]`` instead of
+    ``[[i,j,k]]``).
+  - Entries with three indices in ``ExtraSLHAOutputBlocks`` were left out
+    of the output.
+  - ``UseSMYukawa2Loop`` and ``UseMSSMYukawa2Loop`` switched on together
+    gave code that doesn't compile.
+
+  The code generation now stops with an error if
+  ``FSAuxiliaryParameterInfo`` has a wrong format, or if both
+  ``TwoScaleSolver`` and ``ShootingSolver`` are chosen for a
+  ``FlexibleEFTHiggs`` model (one silently overwrote the matching code of
+  the other).
+
+* [commit XXXXXXXXX]: ``RGIntegrate`` (``meta/RGIntegrator.m``) lost the
+  factor :math:`\log(Q_1/Q_2)` of terms with a constant logarithm in the
+  beta function, and terms of higher order if the beta functions were
+  given at different loop orders.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
