@@ -76,6 +76,17 @@ using Ft = Field<6, ParticleType::fermion, false, 1, 0, 6>; // top only
 using VZ = Field<7, ParticleType::vector, true, 1, 0, 23>;
 using VW = Field<8, ParticleType::vector, false, 1, 0, -24>;
 
+/// a complex scalar with the given colour representation
+template <ParticleColorRep Rep>
+struct Coloured : Field<9, ParticleType::scalar, false, 1, 0, 9000001> {
+   static constexpr auto colorRep = Rep;
+};
+
+using C1 = Coloured<ParticleColorRep::singlet>;
+using C3 = Coloured<ParticleColorRep::triplet>;
+using C3b = Coloured<ParticleColorRep::anti_triplet>;
+using C8 = Coloured<ParticleColorRep::octet>;
+
 /// input pole mass of the Z boson, as the physical mass of VZ
 constexpr double mz_pole = 91.;
 
@@ -149,6 +160,19 @@ static_assert(!is_off_shell_decay_allowed<H, Chi, Chi>());
 static_assert(!is_off_shell_decay_allowed<H, Fu, Fu>());
 static_assert(!is_off_shell_decay_allowed<H, bar<Ft>, Ft>());
 static_assert(!is_off_shell_decay_allowed<H, S, conj<S>>());
+
+// squared colour factors, averaged over the initial colours, in both orders
+// of the final state; other combinations, e.g. 3 -> 1 8, don't compile
+static_assert(squared_color_generator<C1, C1, C1>() == 1.);
+static_assert(squared_color_generator<C1, C3, C3b>() == 3.);
+static_assert(squared_color_generator<C1, C8, C8>() == 8.);
+static_assert(squared_color_generator<C3, C3, C1>() == 1.);
+static_assert(squared_color_generator<C3, C3, C8>() == 16 / 3.);
+static_assert(squared_color_generator<C3, C8, C3>() == 16 / 3.);
+static_assert(squared_color_generator<C3b, C1, C3b>() == 1.);
+static_assert(squared_color_generator<C3b, C3b, C8>() == 16 / 3.);
+static_assert(squared_color_generator<C3b, C8, C3b>() == 16 / 3.);
+static_assert(squared_color_generator<C8, C3, C3b>() == 2.);
 
 /// identical final state fields: (i, j) and (j, i) are calculated once
 BOOST_AUTO_TEST_CASE(test_identical_final_states)

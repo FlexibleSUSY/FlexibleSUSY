@@ -520,6 +520,23 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleDecay:
+
+  - The program ``run_decays_<M>.x`` ignored the block
+    ``FlexibleSUSYInput`` (e.g. :math:`\alpha_\text{em}(0)` in
+    h -> gamma gamma), calculated decays for a spectrum with problems
+    (e.g. tachyons) and always asked for COLLIER, also if another loop
+    library was chosen or COLLIER wasn't configured.  It now gives the
+    same decays as ``run_<M>.x``, reports problems of the spectrum in
+    ``SPINFO`` and in its exit status, and stops with a message if the
+    input can't be read.  If the chosen loop library can't calculate the
+    loop-induced decays, it uses COLLIER or LoopTools if available.
+  - ``FlexibleDecay[2]`` accepted values above 99 (e.g. 141), of which
+    only the last two digits were used.  They are now an error.
+  - In models with BSM down-type quarks in the same field as the SM ones,
+    the top-induced correction to H, A -> q qbar was also applied to the
+    BSM quarks, for which it isn't valid.  No shipped model is affected.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

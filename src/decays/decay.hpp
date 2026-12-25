@@ -408,7 +408,8 @@ constexpr double squared_color_generator() noexcept {
          return 8.;
       }
       else {
-         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>, "Unknow colour structure in decay");
+         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>,
+                       "Unknown colour structure in decay");
       }
    }
    else if constexpr (cxx_diagrams::fields::is_triplet<FieldIn>) {
@@ -420,14 +421,14 @@ constexpr double squared_color_generator() noexcept {
          return 1.;
       }
       // 3 -> 3, 8
-      else if constexpr (
-         (cxx_diagrams::fields::is_triplet<FieldIn> && cxx_diagrams::fields::is_octet<FieldOut2>)
-         || (cxx_diagrams::fields::is_octet<FieldOut1> && cxx_diagrams::fields::is_triplet<FieldOut2>)
-      ) {
+      else if constexpr ((cxx_diagrams::fields::is_triplet<FieldOut1> &&
+                          cxx_diagrams::fields::is_octet<FieldOut2>) ||
+                         (cxx_diagrams::fields::is_octet<FieldOut1> &&
+                          cxx_diagrams::fields::is_triplet<FieldOut2>)) {
          return 16/3.;
-      }
-      else {
-         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>, "Unknow colour structure in decay");
+      } else {
+         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>,
+                       "Unknown colour structure in decay");
       }
    }
    else if constexpr (cxx_diagrams::fields::is_anti_triplet<FieldIn>) {
@@ -439,14 +440,14 @@ constexpr double squared_color_generator() noexcept {
          return 1.;
       }
       // -3 -> -3, 8
-      else if constexpr (
-         (cxx_diagrams::fields::is_anti_triplet<FieldIn> && cxx_diagrams::fields::is_octet<FieldOut2>)
-         || (cxx_diagrams::fields::is_octet<FieldOut1> && cxx_diagrams::fields::is_anti_triplet<FieldOut2>)
-      ) {
+      else if constexpr ((cxx_diagrams::fields::is_anti_triplet<FieldOut1> &&
+                          cxx_diagrams::fields::is_octet<FieldOut2>) ||
+                         (cxx_diagrams::fields::is_octet<FieldOut1> &&
+                          cxx_diagrams::fields::is_anti_triplet<FieldOut2>)) {
          return 16/3.;
-      }
-      else {
-         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>, "Unknow colour structure in decay");
+      } else {
+         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>,
+                       "Unknown colour structure in decay");
       }
    }
    else if constexpr (cxx_diagrams::fields::is_octet<FieldIn>) {
@@ -483,7 +484,8 @@ constexpr double squared_color_generator() noexcept {
          return 3.;
       }
       else {
-         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>, "Unknow colour structure in decay");
+         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>,
+                       "Unknown colour structure in decay");
       }
    }
 }

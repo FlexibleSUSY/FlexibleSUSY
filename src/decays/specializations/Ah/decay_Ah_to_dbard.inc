@@ -114,7 +114,10 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
          if (flexibledecay_settings.get_decay_corrections().sm > 1) {
             deltaqq_QCDxQED_DR =
                deltaqq_QCDxQED*Sqr(DownTypeQuark::electricCharge)*alpha_red*alpha_s_red;
-            if (!is_zero(gbHoVEV_P)) {
+            // the top-induced term holds for quarks much lighter than the top:
+            // members 4.. of the field are BSM quarks
+            if (cxx_diagrams::isSMField<DownTypeQuark>(indexOut1) &&
+                !is_zero(gbHoVEV_P)) {
                const double mtpole = qedqcd.displayPoleMt();
                const double lt = std::log(Sqr(mAOS/mtpole));
                const double lq = std::log(xDR);

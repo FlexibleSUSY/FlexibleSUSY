@@ -812,7 +812,8 @@ TEST_SRC += \
 endif
 ifeq ($(ENABLE_COLLIER),yes)
 TEST_SH += \
-		$(DIR)/test_SM_decays_without_loop_library.sh
+		$(DIR)/test_SM_decays_without_loop_library.sh \
+		$(DIR)/test_SM_run_decays.sh
 endif
 endif
 
@@ -1347,6 +1348,7 @@ $(DIR)/test_NUHMSSMaltEFTHiggs.sh.xml: $(EXENUHMSSMaltEFTHiggs_EXE) $(EXENUHMSSM
 $(DIR)/test_NUTNMSSM.sh.xml: $(EXENUTNMSSM_EXE)
 $(DIR)/test_SM_decays_without_loop_library.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SM_observable_problems.sh.xml: $(EXESM_EXE)
+$(DIR)/test_SM_run_decays.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SMEFTHiggs.sh.xml: $(EXESMEFTHiggs_EXE) $(EXESMHighPrecision_EXE)
 $(DIR)/test_SMEFTHiggs_problems_once.sh.xml: $(EXESMEFTHiggs_EXE)
 $(DIR)/test_SMEFTHiggs_sm_input_error.sh.xml: $(EXESMEFTHiggs_EXE)

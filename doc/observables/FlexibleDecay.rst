@@ -351,6 +351,7 @@ The entries are:
    corrections (0 or 1).
    For example, 41 means SM corrections up to N\ :sup:`4`\ LO and NLO BSM
    corrections, 10 means NLO SM corrections only, and 0 means leading order.
+   Other values (e.g. 141 or 42) are an error.
    Not every process has corrections up to every order.
    The BSM corrections are currently the two-loop QCD corrections to the
    colored scalar loops in :math:`h \to \gamma\gamma`.
@@ -380,6 +381,11 @@ The entries are:
    same mass, and print them in the blocks ``NORMALIZEDEFFHIGGSCOUPLINGS`` and
    ``IMNORMALIZEDEFFHIGGSCOUPLINGS`` (0 = no, 1 = yes; default 0).
    They are calculated anyway when HiggsTools or Lilith is called.
+   Higgs bosons lighter than 1 GeV or heavier than 650 GeV are left out, and so
+   are not passed to HiggsTools and Lilith either: below 1 GeV the SM Higgs boson
+   of the same mass, which defines the normalization, can't be found reliably,
+   and above 650 GeV its quartic coupling :math:`\lambda = m_h^2/(2 v^2)` with
+   :math:`v \approx 246` GeV would be larger than about 3.5.
 #. Call HiggsTools (0 = no, 1 = yes; default 0).
    The results are printed in the blocks ``HIGGSBOUNDS`` and ``HIGGSSIGNALS``.
    The HiggsBounds and HiggsSignals datasets are given on the command line with
@@ -431,6 +437,19 @@ For example:
 .. code-block::
 
    31    1    # loop library (1 = COLLIER, 2 = LoopTools)
+
+The decays are part of the output of ``run_<M>.x``.  The separate program
+``run_decays_<M>.x`` calculates only the decays, for the input parameters in an
+SLHA file (an input file or the output of ``run_<M>.x``), and writes the file
+with the decays added:
+
+.. code-block:: sh
+
+   models/SM/run_decays_SM.x spectrum.spc spectrum_with_decays.spc
+
+It recalculates the spectrum from the input parameters.  If the chosen loop
+library can't calculate the loop-induced decays, it uses COLLIER or LoopTools
+if available.
 
 LibraryLink interface
 ~~~~~~~~~~~~~~~~~~~~~
