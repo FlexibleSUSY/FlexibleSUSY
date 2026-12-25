@@ -15,7 +15,7 @@ FlexibleSUSY configuration block (FlexibleSUSY)
     Block FlexibleSUSY
         0   1.0e-04   # precision goal
         1   0         # max. iterations (0 = automatic)
-        2   0         # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic)
+        2   0         # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic, 4 = shooting)
         3   0         # calculate SM pole masses
         4   4         # pole mass loop order
         5   4         # EWSB loop order
@@ -44,7 +44,7 @@ FlexibleSUSY configuration block (FlexibleSUSY)
        28   1         # Higgs 3-loop corrections O(alpha_t^2 alpha_s)
        29   1         # Higgs 3-loop corrections O(alpha_t^3)
        30   1         # Higgs 4-loop corrections O(alpha_t alpha_s^3)
-       31   0         # Loop library to use (0 = softsusy, 1 = COLLIER, 2 = LoopTools, 3 = fflite)
+       31  -1         # Loop library to use (-1 = environment, 0 = softsusy, 1 = COLLIER, 2 = LoopTools, 3 = fflite)
        32   2         # anomalous magnetic moments (0 = no, 1 = 1L, 1.5 = 1L + 2L QED logs, 2 = 1L + 2L QED logs + 2L Barr-Zee)
 
 **Description**:
@@ -58,8 +58,8 @@ or the loop order of the pole mass calculation can be selected.
  index   description                              possible values                                       default value
 ======= ======================================== ===================================================== ======================================
   0      precision goal                           any positive double                                   1.0e-4
-  1      max. number of iterations                any positive double                                   0 (= automatic)
-  2      BC solver                                0 (all), 1 (two-scale) or 2 (semi-analytic)           0 (= all)
+  1      max. number of iterations                any integer >= 0                                      0 (= automatic)
+  2      BC solver                                0 (all), 1 (two-scale), 2 (semi-an.), 4 (shooting)    0 (= all)
   3      calculate SM pole masses                 0 (no) or 1 (yes)                                     0 (= no)
   4      pole mass loop order                     0, 1, 2, 3, 4                                         4 (= 4-loop)
   5      EWSB loop order                          0, 1, 2, 3, 4                                         4 (= 4-loop)
@@ -71,24 +71,24 @@ or the loop order of the pole mass calculation can be selected.
  11      higgs 2-loop correction O(atau atau)     0, 1                                                  1 (= enabled)
  12      force output                             0 (no) or 1 (yes)                                     0 (= no)
  13      top quark pole QCD corrections           0 (1L), 1 (2L), 2 (3L), 3 (4L)                        3 (= 4L QCD)
- 14      beta function zero threshold             any positive double                                   1.0e-11
+ 14      beta function zero threshold             any double >= 0                                       1.0e-11
  15      calculate observables                    0 (no) or 1 (yes)                                     0 (= no)
  16      force positive Majorana masses           0 (no) or 1 (yes)                                     0 (= no)
- 17      pole mass scale                          any positive double                                   0 (= SUSY scale)
- 18      EFT pole mass scale                      any positive double                                   0 (= minimum of {Mt, SUSY scale})
- 19      EFT matching scale                       any positive double                                   0 (= SUSY scale)
+ 17      pole mass scale                          any double >= 0                                       0 (= SUSY scale)
+ 18      EFT pole mass scale                      any double >= 0                                       0 (= minimum of {Mt, SUSY scale})
+ 19      EFT matching scale                       any double >= 0                                       0 (= SUSY scale)
  20      EFT loop order for upwards matching      0, 1, 2                                               2 (= 2-loop)
  21      EFT loop order for downwards matching    0, 1                                                  1 (= 1-loop)
  22      EFT Higgs index                          any integer >= 0                                      0 (= lightest)
  23      calculate pole masses of BSM particles   0 (no) or 1 (yes)                                     1 (= yes)
- 24      individual threshold corrections         positive integer                                      124111421
+ 24      individual threshold corrections         any integer >= 0                                      124111421
  25      ren. scheme for higgs 3L corrections     0 (DR'), 1 (MDR'), 2 (H3m)                            0 (= DR')
  26      higgs 3-loop correction O(at as^2)       0, 1                                                  1 (= enabled)
  27      higgs 3-loop correction O(ab as^2)       0, 1                                                  1 (= enabled)
  28      higgs 3-loop correction O(at^2 as)       0, 1                                                  1 (= enabled)
  29      higgs 3-loop correction O(at^3)          0, 1                                                  1 (= enabled)
  30      higgs 4-loop correction O(at as^3)       0, 1                                                  1 (= enabled)
- 31      Loop library to use                      0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite)  -1 (= environment, else 0)
+ 31      Loop library to use                      -1, 0 (softsusy), 1 (COLLIER), 2 (LT), 3 (fflite)     -1 (= environment, else 0)
  32      anomalous magnetic moments               0 (no), 1 (1L), 1.5 (+ 2L QED), 2 (+ 2L Barr-Zee)     2 (= 1L + 2L QED + 2L Barr-Zee)
 ======= ======================================== ===================================================== ======================================
 
@@ -126,9 +126,19 @@ where :math:`p` is the precision goal specified in
 BVP solver (``FlexibleSUSY[2]``)
 ````````````````````````````````
 
-Choses the boundary value problem (BVP) solver: 0 = all that are
-enabled (starting with the two-scale solver, if present), 1 =
-two-scale solver (if present), 2 = semi-analytic solver (if present).
+Chooses the boundary value problem (BVP) solver:
+
+- 0 = all solvers of the model, in the order in which they are given in
+  ``FSBVPSolvers`` in the `FlexibleSUSY model file`_.  The next solver
+  is only tried if the previous one fails.
+- 1 = two-scale solver
+- 2 = semi-analytic solver
+- 4 = shooting solver (some ``FlexibleEFTHiggs`` models, e.g.
+  ``NMSSMEFTHiggs``)
+
+A solver can only be chosen if the model was generated with it
+(``FSBVPSolvers``, by default only the two-scale solver); otherwise the
+spectrum generator stops with "unknown solver type".
 
 Calculate pole masses of Standard Model particles (``FlexibleSUSY[3]``)
 ```````````````````````````````````````````````````````````````````````
