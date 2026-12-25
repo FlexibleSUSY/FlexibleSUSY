@@ -270,27 +270,29 @@ Eigen::Matrix<double,CLASSNAME::number_of_ewsb_equations,1> CLASSNAME::tadpole_e
    return tadpole;
 }
 
-/**
- * This function returns the vector of tadpoles, each divided by the
- * corresponding VEV.  Thus, the returned tadpoles have the dimension
- * GeV^2 each.
- *
- * @return vector of tadpoles
- */
-Eigen::Matrix<double,CLASSNAME::number_of_ewsb_equations,1> CLASSNAME::tadpole_equations_over_vevs() const
-{
-   auto tadpole = tadpole_equations();
-
-@divideTadpoleByVEV@
-
-   return tadpole;
-}
-
 int CLASSNAME::solve_ewsb_tree_level_custom()
 {
    int error = EWSB_solver::SUCCESS;
 
 @solveTreeLevelEWSBviaSoftHiggsMasses@
+
+   return error;
+}
+
+/**
+ * Solves the EWSB equations, with the given loop tadpoles, at tree level
+ * for the same parameters as solve_ewsb_tree_level_custom().  The
+ * tadpoles are those of tadpole_equations() (not divided by the VEVs):
+ * the equations solved are tree-level equation(i) - tadpole(i) = 0.
+ *
+ * @param tadpole loop tadpoles
+ * @return error code
+ */
+int CLASSNAME::solve_ewsb_tree_level_custom(const Eigen::Matrix<double,number_of_ewsb_equations,1>& tadpole)
+{
+   int error = EWSB_solver::SUCCESS;
+
+@solveTreeLevelEWSBWithTadpoles@
 
    return error;
 }

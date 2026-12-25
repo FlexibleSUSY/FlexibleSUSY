@@ -1471,18 +1471,6 @@ FindVEV[gauge_] :=
            First[vev]
           ];
 
-(* returns VEV normalization w.r.t. the corresponding gauge eigenstate *)
-FindVEVNormalization[gauge_] :=
-    Module[{vev},
-           vev = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`VEVs],
-                       {_,{v_,n_},{gauge,m_},{p_,_},___} | {_,{v_,n_},{s_,_},{gauge,m_},___} :> Abs[n/m]];
-           If[vev === {},
-              Print["Error: could not find VEV for gauge eigenstate ", gauge];
-              Quit[1];
-             ];
-           First[vev]
-          ];
-
 GetDimOfVEV[vev_] :=
     Switch[SARAH`getDimParameters[vev],
            {}                         , 1,
@@ -1498,9 +1486,6 @@ ExpandIndices[sym_, number_] :=
 
 ExpandGaugeIndices[gauge_List] :=
     Flatten[ExpandIndices[#, GetDimOfVEV[FindVEV[#]]]& /@ gauge];
-
-ExpandVEVIndices[vev_] :=
-    ExpandIndices[vev, GetDimOfVEV[vev]];
 
 (* Returns a list of three-component lists where the information is
    stored which Higgs corresponds to which EWSB eq. and whether the
@@ -1595,30 +1580,6 @@ WriteModelSLHAClass[massMatrices_List, files_List] :=
                             "@calculatePMNSMatrix@"             -> IndentText[calculatePMNSMatrix],
                             Sequence @@ GeneralReplacementRules[]
                           } ];
-          ];
-
-(* Returns a list of four-component lists where the information is
-   stored which VEV corresponds to which Tadpole eq. and the
-   normalization w.r.t. the corresponding scalar field (last element).
-
-   Example: MRSSM
-   In[] := CreateVEVToTadpoleAssociation[]
-   Out[] = {{hh, 1, vd, 1}, {hh, 2, vu, 1}, {hh, 4, vS, 1}, {hh, 3, vT, 1}}
- *)
-CreateVEVToTadpoleAssociation[] :=
-    Module[{association, vs, vevs, norms, i},
-           vs = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`VEVs],
-                      {_,{v_,_},{s_,_},{p_,_},___} :> {v,s,p}];
-           (* find VEVs associtated to the scalar/pseudoscalar gauge eigenstates *)
-           vevs = Flatten @
-                  Join[ExpandVEVIndices[FindVEV[#]]& /@ Transpose[vs][[3]],
-                       ExpandVEVIndices[FindVEV[#]]& /@ Transpose[vs][[2]]];
-           (* find corresponding norms *)
-           norms = Flatten @
-                  Join[Table[FindVEVNormalization[#], {i,GetDimOfVEV[FindVEV[#]]}]& /@ Transpose[vs][[3]],
-                       Table[FindVEVNormalization[#], {i,GetDimOfVEV[FindVEV[#]]}]& /@ Transpose[vs][[2]]];
-           association = CreateHiggsToEWSBEqAssociation[];
-           {#[[1]], #[[2]], vevs[[#[[2]]]], norms[[#[[2]]]]}& /@ association
           ];
 
 GetRenormalizationScheme[] :=
@@ -1879,6 +1840,32 @@ CreateDefaultEWSBSolverConstructor[solvers_List] :=
 ParameterAppearsExactlyOnceIn[eqs_List, par_] :=
     Length[Select[eqs, (!FreeQ[#, par])&]] === 1;
 
+(* Creates the body of solve_ewsb_tree_level_custom(tadpole), which
+   solves the EWSB equations with given loop tadpoles analytically for
+   the parameters that solve_ewsb_tree_level_custom() fixes at tree
+   level.  FlexibleEFTHiggs uses it to put the loop tadpoles into the
+   tree-level Higgs mass matrix: the tadpoles shift these parameters,
+   which shifts the mass matrix in whatever way the parameters enter it
+   (issue #287). *)
+CreateTreeLevelEWSBSolverWithTadpoles[equations_List, parameters_List] :=
+    Module[{solution},
+           Utils`AssertOrQuit[parameters =!= {}, CreateTreeLevelEWSBSolverWithTadpoles::noewsbpars];
+           solution = First @ EWSB`FindSolutionAndFreePhases[equations, parameters];
+           Utils`AssertOrQuit[solution =!= {}, CreateTreeLevelEWSBSolverWithTadpoles::nosolution, parameters];
+           solution = solution /. FlexibleSUSY`tadpole[p_Integer] :>
+               CConversion`ReleaseHoldAt[HoldForm[FlexibleSUSY`tadpole[[p-1]]], {1,2}];
+           EWSB`CreateMemberTreeLevelEwsbSolver[solution]
+          ];
+
+CreateTreeLevelEWSBSolverWithTadpoles[args___] :=
+    Utils`AssertOrQuit[False, CreateTreeLevelEWSBSolverWithTadpoles::wrongargs, {args}];
+
+CreateTreeLevelEWSBSolverWithTadpoles::noewsbpars = "FlexibleEFTHiggs needs parameters that the EWSB equations are solved for.";
+CreateTreeLevelEWSBSolverWithTadpoles::nosolution = "FlexibleEFTHiggs: could not find an analytic solution of the \
+EWSB equations with loop tadpoles for the parameters `1`.  Please choose other parameters with \
+FSSolveEWSBTreeLevelFor.";
+CreateTreeLevelEWSBSolverWithTadpoles::wrongargs = "Wrong arguments: `1`";
+
 WriteModelClass[massMatrices_List, ewsbEquations_List,
                 parametersFixedByEWSB_List, ewsbSubstitutions_List,
                 nPointFunctions_List, vertexRules_List, phases_List,
@@ -1890,7 +1877,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
             slhaPoleMassGetters = "", slhaPoleMixingMatrixGetters = "",
             higgsMassGetters = "", higgsToEWSBEqAssociation,
             tadpoleEqPrototypes = "", tadpoleEqFunctions = "",
-            calculateTreeLevelTadpoles = "", divideTadpoleByVEV = "",
+            calculateTreeLevelTadpoles = "",
             calculateOneLoopTadpoles = "", calculateTwoLoopTadpoles = "",
             physicalMassesDef = "", mixingMatricesDef = "",
             massCalculationPrototypes = "", massCalculationFunctions = "",
@@ -1921,6 +1908,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
             softScalarMasses, treeLevelEWSBOutputParameters,
             parametersToSave, saveEWSBOutputParameters,
             solveTreeLevelEWSBviaSoftHiggsMasses,
+            solveTreeLevelEWSBWithTadpoles,
             solveEWSBTemporarily,
             copyDRbarMassesToPoleMasses = "",
             copyRunningBSMMassesToDecouplingMasses = "",
@@ -1978,7 +1966,6 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
            higgsToEWSBEqAssociation     = CreateHiggsToEWSBEqAssociation[];
            calculateTreeLevelTadpoles   = EWSB`FillArrayWithEWSBEqs[SARAH`HiggsBoson, "tadpole"];
            calculateOneLoopTadpoles     = SelfEnergies`FillArrayWithLoopTadpoles[1, higgsToEWSBEqAssociation, "tadpole", "-"];
-           divideTadpoleByVEV           = SelfEnergies`DivideTadpoleByVEV[Parameters`DecreaseIndexLiterals @ CreateVEVToTadpoleAssociation[], "tadpole"];
            If[SARAH`UseHiggs2LoopMSSM === True || FlexibleSUSY`UseHiggs2LoopNMSSM === True,
               calculateTwoLoopTadpoles  = SelfEnergies`FillArrayWithTwoLoopTadpoles[SARAH`HiggsBoson, "tadpole", "-"];
              ];
@@ -2117,6 +2104,17 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
               solveTreeLevelEWSBviaSoftHiggsMasses = "";
               solveEWSBTemporarily = EWSB`SolveEWSBIgnoringFailures[0];
              ];
+           solveTreeLevelEWSBWithTadpoles =
+               If[FlexibleSUSY`FlexibleEFTHiggs === True,
+                  CreateTreeLevelEWSBSolverWithTadpoles[
+                      independentEwsbEquations,
+                      If[MatchQ[treeLevelEWSBOutputParameters, {__}],
+                         treeLevelEWSBOutputParameters,
+                         parametersFixedByEWSB
+                        ]
+                  ],
+                  "(void)tadpole;\nthrow SetupError(\"solve_ewsb_tree_level_custom(tadpole) is only available in FlexibleEFTHiggs models\");\n"
+                 ];
            parametersToSave = Join[parametersToSave,
                                    #[[1]]& /@ (Select[ewsbSubstitutions,
                                                       Function[sub, Or @@ (!FreeQ[sub[[2]], #]& /@ parametersToSave)]])];
@@ -2169,7 +2167,6 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                             "@calculateTreeLevelTadpoles@" -> IndentText[calculateTreeLevelTadpoles],
                             "@calculateOneLoopTadpoles@"   -> IndentText @ IndentText[calculateOneLoopTadpoles],
                             "@calculateTwoLoopTadpoles@"   -> IndentText @ IndentText @ IndentText[calculateTwoLoopTadpoles],
-                            "@divideTadpoleByVEV@"     -> IndentText[divideTadpoleByVEV],
                             "@clearOutputParameters@"  -> IndentText[clearOutputParameters],
                             "@clearPhases@"            -> IndentText[clearPhases],
                             "@copyDRbarMassesToPoleMasses@" -> IndentText[copyDRbarMassesToPoleMasses],
@@ -2287,6 +2284,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                             "@dependenceFunctions@"          -> WrapLines[dependenceFunctions],
                             "@saveEWSBOutputParameters@"     -> IndentText[saveEWSBOutputParameters],
                             "@solveTreeLevelEWSBviaSoftHiggsMasses@" -> IndentText[WrapLines[solveTreeLevelEWSBviaSoftHiggsMasses]],
+                            "@solveTreeLevelEWSBWithTadpoles@" -> IndentText[WrapLines[solveTreeLevelEWSBWithTadpoles]],
                             "@solveEWSBTemporarily@"         -> solveEWSBTemporarily,
                             "@convertMixingsToSLHAConvention@" -> IndentText[convertMixingsToSLHAConvention],
                             "@convertMixingsToHKConvention@"   -> IndentText[convertMixingsToHKConvention],

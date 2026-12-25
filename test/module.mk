@@ -252,6 +252,11 @@ TEST_SRC += \
 		$(DIR)/test_NUHMSSMNoFVHimalayaEFTHiggs.cpp
 endif
 
+ifeq ($(WITH_MRSSMEFTHiggs),yes)
+TEST_SRC += \
+		$(DIR)/test_MRSSMEFTHiggs_tadpoles.cpp
+endif
+
 ifeq ($(WITH_NUHNMSSMHimalaya),yes)
 TEST_SRC += \
 		$(DIR)/test_NUHNMSSMHimalaya.cpp
@@ -1650,6 +1655,8 @@ $(DIR)/test_NMSSMEFTHiggs_NUHNMSSMHimalaya_HSSUSY.x: $(LIBHSSUSY) $(LIBNMSSMEFTH
 $(DIR)/test_NUHMSSMNoFVHimalaya.x: $(LIBNUHMSSMNoFVHimalaya)
 
 $(DIR)/test_NUHMSSMNoFVHimalayaEFTHiggs.x: $(LIBNUHMSSMNoFVHimalayaEFTHiggs)
+
+$(DIR)/test_MRSSMEFTHiggs_tadpoles.x: $(LIBMRSSMEFTHiggs)
 
 $(DIR)/test_NUHMSSMNoFVHimalaya_NUHNMSSMHimalaya.x: $(LIBNUHMSSMNoFVHimalaya) $(LIBNUHNMSSMHimalaya)
 

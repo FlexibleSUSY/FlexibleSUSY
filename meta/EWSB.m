@@ -100,9 +100,6 @@ tree-level solution";
 
 FillArrayWithParameters::usage="fill an array with parameters";
 
-DivideTadpolesByVEV::usage="Divides an array of tadpoles by their
-corresponding VEV";
-
 CreateEwsbSolverWithTadpoles::usage="Solve EWSB eqs. including
 tadpoles (one step, no iteration)";
 
@@ -1170,18 +1167,6 @@ FillArrayWithParameters[arrayName_String, parameters_List] :=
     Module[{result = "", i},
            For[i = 1, i <= Length[parameters], i++,
                result = result <> FillArrayEntryWithParameter[arrayName, parameters[[i]], i];
-              ];
-           result
-          ];
-
-DivideArrayEntryByParameter[arrayName_String, par_, idx_] :=
-    arrayName <> "[" <> ToString[idx-1] <> "] /= " <> CConversion`ToValidCSymbolString[par] <> ";\n";
-
-DivideTadpolesByVEV[arrayName_String, vevToTadpoleAssociation_List] :=
-    Module[{result = "", i, vevs},
-           vevs = #[[3]]& /@ vevToTadpoleAssociation;
-           For[i = 1, i <= Length[vevs], i++,
-               result = result <> DivideArrayEntryByParameter[arrayName, vevs[[i]], i];
               ];
            result
           ];
