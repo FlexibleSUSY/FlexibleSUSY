@@ -244,6 +244,9 @@ LOOP_LIBRARIES=""
 cxx_compiler_type="unknown"
 cxx_compiler_version="unknown"
 
+# Fortran compiler type
+fc_compiler_type="unknown"
+
 # required C++ compiler versions
 required_cxx_compiler_version="unknown"
 required_gpp_compiler_version="10.1.0"
@@ -1792,8 +1795,8 @@ check_cxxflags() {
 
     if [ "x$enable_shared_libs" = "xyes" ] || [ "x$enable_librarylink" = "xyes" ] ; then
         # check if -fPIC is in CXXFLAGS
-        case "${CXX}" in
-            g++*|clang++*|icpc*)
+        case "${cxx_compiler_type}" in
+            gnu|clang|intel)
                 if contains_not "${CXXFLAGS}" "-fPIC" ; then
                     message "   Warning: could not find -fPIC in CXXFLAGS, appending it"
                     CXXFLAGS="${CXXFLAGS} -fPIC"
@@ -1931,39 +1934,63 @@ check_fc() {
 }
 
 #_____________________________________________________________________
+check_fc_compiler_type() {
+    # Identifies the Fortran compiler by its version message, because the
+    # name of the command doesn't tell it for paths, versioned names and
+    # wrappers (/usr/bin/gfortran-14, x86_64-linux-gnu-gfortran, mpifort).
+    checking_msg "type of Fortran compiler ${FC}"
+
+    case "$(${FC} --version 2>&1)" in
+        *"GNU Fortran"*)           fc_compiler_type=gnu ;;
+        *"(IFORT)"*|*"(IFX)"*)     fc_compiler_type=intel ;;
+        *flang*version*)           fc_compiler_type=flang ;;
+        *)                         fc_compiler_type=unknown ;;
+    esac
+
+    case "$fc_compiler_type" in
+        gnu)   result "GNU" ;;
+        intel) result "Intel" ;;
+        flang) result "Flang" ;;
+        *)
+            result "unknown"
+            message "Warning: the type of the Fortran compiler ${FC} is unknown."
+            message "   Known compilers are gfortran, ifort, ifx and flang.  You may"
+            message "   need to set the flags for thread-safe (recursive) code with"
+            message "   --with-fflags= and the Fortran run-time libraries with"
+            message "   --with-flibs= ."
+            ;;
+    esac
+}
+
+#_____________________________________________________________________
 check_fmod() {
-   case "${FC}" in
-      gfortran*)
-         FMOD='-J'
-         ;;
-      ifort*)
-         FMOD='-module'
-         ;;
-   esac
+    case "${fc_compiler_type}" in
+        intel) FMOD='-module' ;;
+        # -J is used by most other compilers
+        *)     FMOD='-J' ;;
+    esac
 }
 
 #_____________________________________________________________________
 check_fstd() {
-   case "${FC}" in
-      gfortran*)
-         FSTD='-std=f2008'
-         ;;
-      ifort*)
-         FSTD='-std08'
-         ;;
-   esac
+    case "${fc_compiler_type}" in
+        gnu)   FSTD='-std=f2008' ;;
+        intel) FSTD='-std08' ;;
+        # flang only knows -std=f2018
+        flang) FSTD='-std=f2018' ;;
+    esac
 }
 
 #_____________________________________________________________________
 check_fflags() {
-    case "${FC}" in
-        gfortran*)
+    case "${fc_compiler_type}" in
+        gnu)
             if contains_not "${FFLAGS}" "-frecursive" ; then
                 logmsg "Note: Adding -frecursive to FFLAGS for thread safety."
                 FFLAGS="${FFLAGS} -frecursive"
             fi
             ;;
-        ifort*)
+        intel)
             if contains_not "${FFLAGS}" "-recursive" ; then
                 logmsg "Note: Adding -recursive to FFLAGS for thread safety."
                 FFLAGS="${FFLAGS} -recursive"
@@ -1973,8 +2000,8 @@ check_fflags() {
 
     # check if -fPIC is in FFLAGS
     if [ "x$enable_shared_libs" = "xyes" ] || [ "x$enable_librarylink" = "xyes" ] ; then
-        case "${FC}" in
-            gfortran*|ifort*)
+        case "${fc_compiler_type}" in
+            gnu|intel|flang)
                 if contains_not "${FFLAGS}" "-fPIC" ; then
                     message "   Warning: could not find -fPIC in FFLAGS, appending it"
                     FFLAGS="${FFLAGS} -fPIC"
@@ -1989,8 +2016,8 @@ check_fortran_libs() {
         return
     fi
 
-    case "$FC" in
-        gfortran*)
+    case "${fc_compiler_type}" in
+        gnu)
             gfortran_lib_search_paths=$(${FC} -print-search-dirs | sed -n -e '/libraries:/s/libraries: *=//p')
             check_library "libgfortran" "$gfortran_lib_search_paths" "$default_lib_paths"
             if test "x$found_lib" = "x" ; then
@@ -1999,10 +2026,17 @@ check_fortran_libs() {
             else
                 FLIBS="-L$found_dir -lgfortran -lm"
             fi ;;
-        g77|f77)
-            FLIBS="-lg2c -lm" ;;
-        ifort*)
+        intel)
             FLIBS="-lifcore -lifport -limf -ldl -lintlc -lsvml" ;;
+        flang)
+            local _flang_rt
+            _flang_rt=$(${FC} -print-file-name=libflang_rt.runtime.a)
+            if test -f "${_flang_rt}" ; then
+                FLIBS="-L$(dirname "${_flang_rt}") -lflang_rt.runtime -lm"
+            else
+                # LLVM < 21
+                FLIBS="-lFortranRuntime -lFortranDecimal -lm"
+            fi ;;
     esac
 }
 
@@ -2279,20 +2313,34 @@ check_higgstools() {
 
 check_python() {
     checking_msg "C++ python embedding"
-    path_split=$(echo "$PATH" | sed -e 's/:/ /g')
-    python3config_cmd=$(find $path_split -name "python3*-config" 2>/dev/null)
+    # prefer python3-config, which belongs to the default Python 3;
+    # otherwise take the first python3.<n>-config in $PATH
+    exists_in_path "python3-config"
+    local python3config_cmd="$cmd"
+    if test -z "$python3config_cmd" ; then
+        local _dir _file
+        IFS=":"
+        for _dir in $PATH ; do
+            for _file in "$_dir"/python3*-config ; do
+                if test -x "$_file" ; then
+                    python3config_cmd="$_file"
+                    break 2
+                fi
+            done
+        done
+        unset IFS
+    fi
     if test -z "$python3config_cmd" ; then
         result "no"
         message "Warning! Cannot find python3*-config. Some features (like the Lilith interface)"
         message "         will be disabled."
         enable_lilith=no
     else
-        # pick 1st one that was found
-        python3config_cmd=$(echo $python3config_cmd | cut -d ' ' -f 1)
-        # on my system python3-includes returns -I/usr/include/python3.11 -I/usr/include/python3.11
-        # remove duplicates
-        PYTHONFLAGS=$(echo "$(${python3config_cmd} --includes)" | xargs -n1 | sort -u)
-        PYTHONLIBS="$(${python3config_cmd} --ldflags --embed)"
+        # python3-config --includes can return the same path twice, or
+        # different paths for pyconfig.h and Python.h.  Remove duplicates
+        # and put the rest on one line, as replace_markers needs it.
+        PYTHONFLAGS=$("${python3config_cmd}" --includes | xargs -n1 | awk '!seen[$0]++' | xargs)
+        PYTHONLIBS=$("${python3config_cmd}" --ldflags --embed)
         result "found $python3config_cmd"
     fi
 }
@@ -2487,7 +2535,7 @@ check_required_libs() {
 
             # early continue to skip expensive Mathematica kernel
             # calls, if possible
-            grep 'UseSMYukawa2Loop\|aMuonGM2Calc\|aMuonGM2CalcUncertainty\|FSHimalayaMh23L' "${model_file}" > /dev/null 2>&1 || continue
+            grep 'UseSMYukawa2Loop\|aMuonGM2Calc\|aMuonGM2CalcUncertainty\|FSHimalayaMh23L\|UseHiggs3LoopMSSM\|UseHiggs3LoopNMSSM' "${model_file}" > /dev/null 2>&1 || continue
 
             mma_symbol_is "${model_file}" "${MATH}" "UseSMYukawa2Loop" "True" && {
                 message "   TSIL is required to build $model_name"
@@ -2565,7 +2613,7 @@ check_looptools_libs() {
 
       # check dependency on libquadmath by searching for cabsq in liblooptools
       check_symbol "cabsq" "$found_lib" "$found_dir"
-      if test -n "$found_lib" ; then
+      if test "$found_symbol" -eq 1 ; then
          LOOPTOOLSLIBS="$LOOPTOOLSLIBS -lquadmath"
       fi
    fi
@@ -3172,6 +3220,27 @@ If[Needs[\"SARAH\`\"] === \$Failed,
 }
 
 #_____________________________________________________________________
+remove_amplitude_cache() {
+    # Removes the FeynArts and FormCalc output that the code generation
+    # caches in Output/<SARAH model>/[<submodel>/]<eigenstates>/, after
+    # the version of the package $1 has changed.
+    local _package="$1"
+    local _output="$BASEDIR/Output"
+    local _dirs=""
+
+    [ -d "${_output}" ] || return 0
+
+    _dirs=$(find "${_output}/" -type d \
+        \( -name FeynArts -o -name FormCalc -o -name NPointFunctions \) -prune)
+    [ -n "${_dirs}" ] || return 0
+
+    message "   The ${_package} version has changed: removing the cached amplitudes in Output/"
+    find "${_output}/" -type d \
+        \( -name FeynArts -o -name FormCalc -o -name NPointFunctions \) -prune \
+        -exec rm -rf {} +
+}
+
+#_____________________________________________________________________
 check_feynarts() {
     if test "x$enable_feynarts" = "xno"; then return; fi
 
@@ -3189,6 +3258,10 @@ If[Head[FeynArts\`\$FeynArts] === List,
 Quit[0];
 EOF
     local _feynarts_is_available="$?"
+    # keep the recorded version if the check fails (e.g. for lack of a
+    # licence), so that the next configure can compare with it
+    [ "x${_feynarts_is_available}" != "x0" ] && [ -n "${oldVersion}" ] && \
+        printf "%s" "${oldVersion}" > "${feynartsconfig}"
     if test "x${_feynarts_is_available}" = "x124" ; then
         if test "x$enable_feynarts" = "xautomatic"; then
             enable_feynarts="no"
@@ -3234,29 +3307,11 @@ EOF
         exit 1
     fi
 
-   # Removing NPointFunctions, FormCalc, FeynArts output folders
-   [ "${enable_feynarts}" = "yes" ] && {
-      [ "${FEYNARTS_VERSION}" = "${oldVersion}" ] || {
-         for m in "models"/*; do
-            [ -e "$m/FlexibleSUSY.m" ] || continue
-            [ -e "$m/start.m" ] || continue
-            local eigenstate output dir
-            eigenstate=$(grep 'FSEigenstates' "$m/FlexibleSUSY.m" \
-                       | sed 's/ //g' \
-                       | sed 's/.*`\(.*\);/\1/')
-            output=$(grep -m1 'OutputDirectory' "$m/start.m" \
-                        | sed 's/ //g' \
-                        | sed 's/.*\"\(.*\)\".*/\1/')
-            output=$(echo $m | sed "s/models/${output}/")
-            dir="${output}/${eigenstate}/FeynArts"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/${eigenstate}/FormCalc"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/${eigenstate}/NPointFunctions"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-         done
-      }
-   }
+    # amplitudes calculated with another version must not be reused
+    test "x$enable_feynarts" = "xyes" && \
+        test "x${FEYNARTS_VERSION}" != "x${oldVersion}" && \
+        remove_amplitude_cache "FeynArts"
+    return 0
 }
 
 #_____________________________________________________________________
@@ -3277,6 +3332,10 @@ If[Head[FormCalc\`\$FormCalc] === List,
 Quit[0];
 EOF
     local _formcalc_is_available="$?"
+    # keep the recorded version if the check fails (e.g. for lack of a
+    # licence), so that the next configure can compare with it
+    [ "x${_formcalc_is_available}" != "x0" ] && [ -n "${oldVersion}" ] && \
+        printf "%s" "${oldVersion}" > "${formcalcconfig}"
     if test "x${_formcalc_is_available}" = "x124" ; then
         if test "x$enable_formcalc" = "xautomatic"; then
             enable_formcalc="no"
@@ -3321,28 +3380,11 @@ EOF
         exit 1
     fi
 
-   # Removing NPointFunctions, FormCalc output folders
-
-   [ "${enable_formcalc}" = "yes" ] && {
-      [ "${FORMCALC_VERSION}" = "${oldVersion}" ] || {
-         for m in "models"/*; do
-            [ -e "$m/FlexibleSUSY.m" ] || continue
-            [ -e "$m/start.m" ] || continue
-            local eigenstate output dir
-            eigenstate=$(grep 'FSEigenstates' "models/$m/FlexibleSUSY.m" \
-                         | sed 's/ //g' \
-                         | sed 's/.*`\(.*\);/\1/')
-            output=$(grep -m1 'OutputDirectory' "models/$m/start.m" \
-                     | sed 's/ //g' \
-                     | sed 's/.*\"\(.*\)\".*/\1/')
-            output=$(echo $m | sed "s/models/${output}/")
-            dir="${output}/$m/${eigenstate}/FormCalc"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/$m/${eigenstate}/NPointFunctions"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-         done
-      }
-   }
+    # amplitudes calculated with another version must not be reused
+    # (enable_formcalc can still be "automatic" here)
+    test "x$enable_formcalc" != "xno" && \
+        test "x${FORMCALC_VERSION}" != "x${oldVersion}" && \
+        remove_amplitude_cache "FormCalc"
 
     if test "x$enable_formcalc" != "xno"; then
         checking_msg "working FormCalc"
@@ -4190,6 +4232,7 @@ if test "x${enable_compile}" = "xyes"; then
     check_cxxflags
     check_cxx_std_library
     check_fc
+    check_fc_compiler_type
     check_fflags
     check_fmod
     check_fstd

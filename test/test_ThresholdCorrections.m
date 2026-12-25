@@ -125,5 +125,13 @@ TestEquality[ThresholdCorrections`Private`ToMatrixExpression[{{SARAH`sum[i,1,2,S
              SARAH`MatMul[V,Y,U]
             ];
 
+Print["testing GetTwoLoopThresholdHeaders[] ..."];
+
+Block[{FlexibleSUSY`UseSMYukawa2Loop = True, FlexibleSUSY`UseMSSMYukawa2Loop = True},
+      headers = ThresholdCorrections`GetTwoLoopThresholdHeaders[];
+      TestEquality[StringContainsQ[headers, #], True]& /@
+          {"\"sm_twoloop_mt.hpp\"", "\"mssm_twoloop_mb.hpp\"",
+           "\"mssm_twoloop_mt.hpp\"", "\"mssm_twoloop_mtau.hpp\""};
+     ];
 
 PrintTestSummary[];
