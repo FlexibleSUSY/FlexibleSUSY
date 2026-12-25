@@ -123,6 +123,7 @@ TEST_SRC := \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_hh_deriv.cpp \
+		$(DIR)/test_standard_model_input_convergence.cpp \
 		$(DIR)/test_which.cpp \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
