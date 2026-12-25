@@ -520,6 +520,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Charged or coloured massive BSM vector bosons
+  (e.g. a :math:`W_R`) entered the 1-loop threshold corrections of
+  :math:`\alpha_{\text{em}}` and :math:`\alpha_s` like a Dirac fermion,
+  i.e. with the wrong sign and size (4/3 instead of -22/3 times the
+  squared charge or the Dynkin index).  For a vector boson of charge 1
+  with a mass of 0.6-3.4 TeV this shifted
+  :math:`\alpha_{\text{em}}(M_Z)` by 2-4%.  The results of the shipped
+  models don't change: only LRLR has such a vector boson, and its model
+  file sets the gauge couplings without these corrections.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

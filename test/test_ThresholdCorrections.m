@@ -125,5 +125,54 @@ TestEquality[ThresholdCorrections`Private`ToMatrixExpression[{{SARAH`sum[i,1,2,S
              SARAH`MatMul[V,Y,U]
             ];
 
+Print["testing threshold corrections of massive vector bosons ..."];
+
+(* BSM particles of a toy model: a charged vector boson VX (Q = 2) with its
+   Goldstone boson GX, a coloured real vector octet VO, a Dirac fermion FX *)
+Block[{TreeMasses`GetSusyParticles, TreeMasses`GetDimension,
+       TreeMasses`GetDimensionStartSkippingSMGoldstones,
+       TreeMasses`GetElectricCharge, TreeMasses`IsMajoranaFermion,
+       TreeMasses`IsDiracFermion, TreeMasses`IsRealScalar,
+       TreeMasses`IsComplexScalar, TreeMasses`IsRealVector,
+       TreeMasses`IsVector, SARAH`getIndizesWI, SARAH`Gauge, SA`Dynkin,
+       Global`FiniteLog, logs, em, strong},
+      TreeMasses`GetDimension[_] := 1;
+      TreeMasses`GetDimensionStartSkippingSMGoldstones[_] := 1;
+      TreeMasses`GetElectricCharge[p_] := If[p === VO, 0, 2];
+      TreeMasses`IsMajoranaFermion[_] := False;
+      TreeMasses`IsDiracFermion[p_] := p === FX;
+      TreeMasses`IsRealScalar[_] := False;
+      TreeMasses`IsComplexScalar[p_] := p === GX;
+      TreeMasses`IsRealVector[p_] := p === VO;
+      TreeMasses`IsVector[p_] := MemberQ[{VX, VO}, p];
+      SARAH`getIndizesWI[VX] = {{SARAH`lorentz, 4}};
+      SARAH`getIndizesWI[VO] = {{SARAH`color, 8}, {SARAH`lorentz, 4}};
+      SARAH`getIndizesWI[GX | FX] = {};
+      SARAH`Gauge = {{G, SARAH`SU[3], SARAH`color, g3}};
+      SA`Dynkin[VO, 1] = 3;
+      SA`Dynkin[__] := 0;
+      Global`FiniteLog[Abs[m_/Global`currentScale]] := L[m];
+      logs[particles_List, coupling_, scheme_] := (
+          TreeMasses`GetSusyParticles[] = particles;
+          Expand[ThresholdCorrections`Private`CalculateCoupling[coupling, scheme]]);
+      em = {SARAH`electricCharge, SARAH`electricCharge, SARAH`U[1]};
+      strong = {g3, SARAH`color, SARAH`SU[3]};
+      (* opposite sign for a vector boson and a fermion *)
+      TestEquality[logs[{FX}, em, FlexibleSUSY`DRbar], -4 4/3 L[FlexibleSUSY`M[FX]]];
+      TestEquality[logs[{VX}, em, FlexibleSUSY`DRbar], 4 22/3 L[FlexibleSUSY`M[VX]]];
+      (* -7 Q^2 with the Goldstone boson, as for the W boson *)
+      TestEquality[logs[{VX, GX}, em, FlexibleSUSY`DRbar] /. L[_] :> l, 4 7 l];
+      (* MS-bar scheme: constant -1/3 Q^2 *)
+      TestEquality[logs[{VX}, em, FlexibleSUSY`MSbar],
+                   Expand[4 (22/3 L[FlexibleSUSY`M[VX]] - 1/3)]];
+      (* real vector boson in the adjoint representation of SU(3) (C_A = 3):
+         11/3 C_A as in the beta function.  The schemes differ by C_A/6 for
+         the massive vector and by C_A/6 for the gluon. *)
+      TestEquality[logs[{VO}, strong, FlexibleSUSY`DRbar],
+                   11 L[FlexibleSUSY`M[VO]] + 1/2];
+      TestEquality[logs[{VO}, strong, FlexibleSUSY`MSbar],
+                   11 L[FlexibleSUSY`M[VO]] - 1/2];
+     ];
+
 
 PrintTestSummary[];

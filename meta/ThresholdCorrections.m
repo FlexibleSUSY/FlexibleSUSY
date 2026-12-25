@@ -63,16 +63,32 @@ CalculateElectromagneticCoupling[scheme_] :=
 CalculateCoupling::UnknownRenormalizationScheme = "Unknown\
  renormalization scheme `1`.";
 
+(* Factor of the log of the mass in Eq.(11) and (13) of arXiv:1406.2319.
+   A massive vector boson contributes with the opposite sign: -22/3 for
+   the transverse and longitudinal modes and the ghosts, in Feynman gauge
+   without the Goldstone boson (1/3 if complex), which is in the list of
+   scalars.  The sum, -7, is the factor of the W boson. *)
 GetLorentzRepresentationFactor[particle_] :=
     Which[IsMajoranaFermion[particle], 2/3,
           IsDiracFermion[   particle], 4/3,
           IsRealScalar[     particle], 1/6,
           IsComplexScalar[  particle], 1/3,
-          IsVector[         particle], 1/3,
+          IsRealVector[     particle], -11/3,
+          IsVector[         particle], -22/3,
           True                       , 1];
 
+(* The mass-independent term of a massive vector boson in the MS-bar
+   scheme, relative to the factor of the log: -1/3 (complex) or -1/6
+   (real), see L. Hall, Nucl. Phys. B178 (1981) 75.  It vanishes in the
+   DR-bar scheme and for scalars and fermions. *)
+GetVectorConstantRatio[particle_, FlexibleSUSY`MSbar] := 1/22 /; IsVector[particle];
+
+GetVectorConstantRatio[_, _] := 0;
+
+(* the Lorentz index of a vector boson is accounted for in
+   GetLorentzRepresentationFactor[] *)
 GetMultiplicityForUnbrokenGroups[particle_, group_] :=
-    Times @@ Cases[SARAH`getIndizesWI[particle], {Except[SARAH`generation | group], i_} :> i];
+    Times @@ Cases[SARAH`getIndizesWI[particle], {Except[SARAH`generation | SARAH`lorentz | group], i_} :> i];
 
 (* Calculate threshold correction for a gauge coupling from SM
    (MS-bar) to a given renormalization scheme in the given model. *)
@@ -91,6 +107,7 @@ CalculateCoupling[{coupling_, name_, group_}, scheme_] :=
                      SA`Dynkin[particle, Position[SARAH`Gauge, name][[1, 1]]]
                     ];
                If[!NumericQ[prefactor], prefactor = 0];
+               result += GetVectorConstantRatio[particle, scheme] prefactor GetDimension[particle];
                (* sum over generations *)
                If[GetDimension[particle] == 1,
                   result -= prefactor Global`FiniteLog[Abs[FlexibleSUSY`M[particle]/Global`currentScale]];,
