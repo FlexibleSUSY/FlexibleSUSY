@@ -520,6 +520,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``flexiblesusy-config`` didn't know the options
+  ``--gm2calcflags`` and ``--gm2calclibs`` listed in its help, and
+  ``--cppflags`` and ``--compile-cmd`` lacked the include directories of
+  COLLIER and LoopTools. New options: ``--enable-collier``,
+  ``--enable-lilith``, ``--lilithflags``, ``--pythonflags`` and
+  ``--pythonlibs``.
+
 * [commit XXXXXXXXX]: Fixes in the helper scripts:
   ``utils/scan-slha.sh`` and ``utils/scan-database.sh`` accept matrix
   elements in the scan range (``--scan-range=Yu[3:3]=1~2:10``) and 0
