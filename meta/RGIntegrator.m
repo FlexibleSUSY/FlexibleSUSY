@@ -93,8 +93,8 @@ PerformIntegrals[expr_] :=
     expr /.
     Integral[ex_, rest__] :> Distribute[Integral[Expand[ex], rest]] /.
     {
-        (* Log[]^0 *)
-        Integral[ex_ /; FreeQ[ex,Log], {Log[Qp_], Log[Q1_], Log[Q2_]}, ___] :>
+        (* no Log[Qp/Q1]; other logarithms are constants *)
+        Integral[ex_, {Log[Qp_], Log[Q1_], Log[Q2_]}, ___] /; FreeQ[ex, Qp] :>
         (ex Log[Q2/Q1]),
         (* Log[]^n *)
         Integral[ex_, {Log[Qp_], Log[Q1_], Log[Q2_]}, ___] :>
@@ -144,6 +144,10 @@ Options[RGIntegrate] = {
 RGIntegrate[beta_List, Q1_, Q2_, OptionsPattern[]] :=
     Module[{lbeta, lo = OptionValue[loopOrder]},
            lbeta = MultiplyLoopFactor[#, RGIntegrator`Private`h]& /@ beta;
+           (* fill all beta functions to the same loop order *)
+           If[!IntegerQ[lo] && lbeta =!= {},
+              lo = Max[Length /@ lbeta] - 1;
+             ];
            If[IntegerQ[lo],
               (* chop or fill beta functions with zeros *)
               lbeta = PadRight[#, lo + 1]& /@ lbeta;
