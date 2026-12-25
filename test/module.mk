@@ -784,6 +784,7 @@ TEST_SRC += \
 		$(DIR)/test_SM_mass_eigenstates_interface.cpp \
 		$(DIR)/test_SM_mass_eigenstates_decoupling_scheme.cpp \
 		$(DIR)/test_SM_one_loop_spectrum.cpp \
+		$(DIR)/test_SM_no_convergence_output.cpp \
 		$(DIR)/test_SM_observable_problems.cpp \
 		$(DIR)/test_SM_higgs_loop_corrections.cpp \
 		$(DIR)/test_SM_tree_level_spectrum.cpp \
@@ -1052,6 +1053,7 @@ TEST_META += \
 		$(DIR)/test_SM_librarylink_errors.m \
 		$(DIR)/test_SM_librarylink_higgs_constraints.m \
 		$(DIR)/test_SM_librarylink_invalid_paths.m \
+		$(DIR)/test_SM_librarylink_no_convergence.m \
 		$(DIR)/test_SM_observable_problems.m
 endif
 
@@ -1384,6 +1386,7 @@ $(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: $(LLNUHMSSMNoFVHimalaya_LIB)
 $(DIR)/test_SM_librarylink_errors.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_higgs_constraints.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_invalid_paths.m.xml: $(LLSM_LIB)
+$(DIR)/test_SM_librarylink_no_convergence.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_observable_problems.m.xml: $(LLSM_LIB)
 endif
 
@@ -1735,6 +1738,8 @@ $(DIR)/test_SM_tree_level_spectrum.x: $(LIBSM)
 $(DIR)/test_SM_FlexibleDecay.x: $(LIBSM)
 
 $(DIR)/test_SM_one_loop_spectrum.x: $(LIBSM)
+
+$(DIR)/test_SM_no_convergence_output.x: $(LIBSM)
 
 $(DIR)/test_SM_observable_problems.x: $(LIBSM)
 
