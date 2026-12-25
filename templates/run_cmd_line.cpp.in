@@ -45,7 +45,12 @@ void print_usage()
       "Options:\n"
 @printCommandLineOptions@
       "  --solver-type=<value>             an integer corresponding\n"
-      "                                    to the solver type to use\n"
+      "                                    to the solver type to use:\n"
+      "                                    0 = all enabled solvers,\n"
+      "                                    1 = two-scale,\n"
+      "                                    2 = semi-analytic,\n"
+      "                                    4 = shooting\n"
+      "                                    (default: 0)\n"
       "  --loop-library=<value>            an integer corresponding to the used\n"
       "                                    realization of loop library\n"
       "  --help,-h                         print this help message"
