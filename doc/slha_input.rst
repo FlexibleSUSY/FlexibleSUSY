@@ -54,43 +54,43 @@ calculation at run-time.  For example, in the ``FlexibleSUSY`` block the
 renormalization group running precsision, the beta function loop order
 or the loop order of the pole mass calculation can be selected.
 
-======= ======================================== ===================================================== ======================================
- index   description                              possible values                                       default value
-======= ======================================== ===================================================== ======================================
-  0      precision goal                           any positive double                                   1.0e-4
-  1      max. number of iterations                any integer >= 0                                      0 (= automatic)
-  2      BC solver                                0 (all), 1 (two-scale), 2 (semi-an.), 4 (shooting)    0 (= all)
-  3      calculate SM pole masses                 0 (no) or 1 (yes)                                     0 (= no)
-  4      pole mass loop order                     0, 1, 2, 3, 4                                         4 (= 4-loop)
-  5      EWSB loop order                          0, 1, 2, 3, 4                                         4 (= 4-loop)
-  6      beta function loop order                 0, 1, 2, 3, 4, 5                                      4 (= 4-loop)
-  7      threshold corrections loop order         0, 1, 2, 3, 4                                         4 (= 4-loop)
-  8      higgs 2-loop correction O(at as)         0, 1                                                  1 (= enabled)
-  9      higgs 2-loop correction O(ab as)         0, 1                                                  1 (= enabled)
- 10      higgs 2-loop correction O(at at)         0, 1                                                  1 (= enabled)
- 11      higgs 2-loop correction O(atau atau)     0, 1                                                  1 (= enabled)
- 12      force output                             0 (no) or 1 (yes)                                     0 (= no)
- 13      top quark pole QCD corrections           0 (1L), 1 (2L), 2 (3L), 3 (4L)                        3 (= 4L QCD)
- 14      beta function zero threshold             any double >= 0                                       1.0e-11
- 15      calculate observables                    0 (no) or 1 (yes)                                     0 (= no)
- 16      force positive Majorana masses           0 (no) or 1 (yes)                                     0 (= no)
- 17      pole mass scale                          any double >= 0                                       0 (= SUSY scale)
- 18      EFT pole mass scale                      any double >= 0                                       0 (= minimum of {Mt, SUSY scale})
- 19      EFT matching scale                       any double >= 0                                       0 (= SUSY scale)
- 20      EFT loop order for upwards matching      0, 1, 2                                               2 (= 2-loop)
- 21      EFT loop order for downwards matching    0, 1                                                  1 (= 1-loop)
- 22      EFT Higgs index                          any integer >= 0                                      0 (= lightest)
- 23      calculate pole masses of BSM particles   0 (no) or 1 (yes)                                     1 (= yes)
- 24      individual threshold corrections         any integer >= 0                                      124111421
- 25      ren. scheme for higgs 3L corrections     0 (DR'), 1 (MDR'), 2 (H3m)                            0 (= DR')
- 26      higgs 3-loop correction O(at as^2)       0, 1                                                  1 (= enabled)
- 27      higgs 3-loop correction O(ab as^2)       0, 1                                                  1 (= enabled)
- 28      higgs 3-loop correction O(at^2 as)       0, 1                                                  1 (= enabled)
- 29      higgs 3-loop correction O(at^3)          0, 1                                                  1 (= enabled)
- 30      higgs 4-loop correction O(at as^3)       0, 1                                                  1 (= enabled)
- 31      Loop library to use                      -1, 0 (softsusy), 1 (COLLIER), 2 (LT), 3 (fflite)     -1 (= environment, else 0)
- 32      anomalous magnetic moments               0 (no), 1 (1L), 1.5 (+ 2L QED), 2 (+ 2L Barr-Zee)     2 (= 1L + 2L QED + 2L Barr-Zee)
-======= ======================================== ===================================================== ======================================
+======= ======================================== ========================================================= ======================================
+ index   description                              possible values                                           default value
+======= ======================================== ========================================================= ======================================
+  0      precision goal                           any positive double                                       1.0e-4
+  1      max. number of iterations                any integer >= 0                                          0 (= automatic)
+  2      BC solver                                0 (all), 1 (two-scale), 2 (semi-an.), 4 (shooting)        0 (= all)
+  3      calculate SM pole masses                 0 (no) or 1 (yes)                                         0 (= no)
+  4      pole mass loop order                     0, 1, 2, 3, 4                                             4 (= 4-loop)
+  5      EWSB loop order                          0, 1, 2, 3, 4                                             4 (= 4-loop)
+  6      beta function loop order                 0, 1, 2, 3, 4, 5                                          4 (= 4-loop)
+  7      threshold corrections loop order         0, 1, 2, 3, 4                                             4 (= 4-loop)
+  8      higgs 2-loop correction O(at as)         0, 1                                                      1 (= enabled)
+  9      higgs 2-loop correction O(ab as)         0, 1                                                      1 (= enabled)
+ 10      higgs 2-loop correction O(at at)         0, 1                                                      1 (= enabled)
+ 11      higgs 2-loop correction O(atau atau)     0, 1                                                      1 (= enabled)
+ 12      force output                             0 (no) or 1 (yes)                                         0 (= no)
+ 13      top quark pole QCD corrections           0 (1L), 1 (2L), 2 (3L), 3 (4L)                            3 (= 4L QCD)
+ 14      beta function zero threshold             any double >= 0                                           1.0e-11
+ 15      calculate observables                    0 (no) or 1 (yes)                                         0 (= no)
+ 16      force positive Majorana masses           0 (no) or 1 (yes)                                         0 (= no)
+ 17      pole mass scale                          any double >= 0                                           0 (= SUSY scale)
+ 18      EFT pole mass scale                      any double >= 0                                           0 (= minimum of {Mt, SUSY scale})
+ 19      EFT matching scale                       any double >= 0                                           0 (= SUSY scale)
+ 20      EFT loop order for upwards matching      0, 1, 2                                                   2 (= 2-loop)
+ 21      EFT loop order for downwards matching    0, 1                                                      1 (= 1-loop)
+ 22      EFT Higgs index                          any integer >= 0                                          0 (= lightest)
+ 23      calculate pole masses of BSM particles   0 (no) or 1 (yes)                                         1 (= yes)
+ 24      individual threshold corrections         any integer >= 0                                          124111421
+ 25      ren. scheme for higgs 3L corrections     0 (DR'), 1 (MDR'), 2 (H3m)                                0 (= DR')
+ 26      higgs 3-loop correction O(at as^2)       0, 1                                                      1 (= enabled)
+ 27      higgs 3-loop correction O(ab as^2)       0, 1                                                      1 (= enabled)
+ 28      higgs 3-loop correction O(at^2 as)       0, 1                                                      1 (= enabled)
+ 29      higgs 3-loop correction O(at^3)          0, 1                                                      1 (= enabled)
+ 30      higgs 4-loop correction O(at as^3)       0, 1                                                      1 (= enabled)
+ 31      Loop library to use                      -1, 0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite)  -1 (= environment, else 0)
+ 32      anomalous magnetic moments               0 (no), 1 (1L), 1.5 (+ 2L QED), 2 (+ 2L Barr-Zee)         2 (= 1L + 2L QED + 2L Barr-Zee)
+======= ======================================== ========================================================= ======================================
 
 Precision goal (``FlexibleSUSY[0]``)
 ````````````````````````````````````
