@@ -520,6 +520,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The SQLite database output
+  (``--database-output-file=``, ``utils/scan-database.sh``) left out
+  parameter points for which one of the values was not a number (NaN),
+  with only an SQL error message on the screen.  These points are now
+  written, with ``NULL`` for such values.  If the database file could not
+  be opened (e.g. for lack of write permission), or if FlexibleSUSY was
+  configured without SQLite, the spectrum generator crashed; it now
+  prints an error message and continues.  Values read back from a
+  database are no longer rounded to 15 digits.
+
 * [commit XXXXXXXXX]: ``configure`` recognized the Fortran compiler only
   if ``--with-fc`` was literally ``gfortran...`` or ``ifort...``. With a
   path (``/usr/bin/gfortran``), a prefixed name or a wrapper

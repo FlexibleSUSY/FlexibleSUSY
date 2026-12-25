@@ -646,7 +646,9 @@ or
          --database-output-file=scan.db
 
 The name of the database file must be set using the
-``--database-output-file=`` option.
+``--database-output-file=`` option.  Each parameter point is one row of
+the table ``Point``.  Values that are not a number (NaN) are stored as
+``NULL``.
 
 Convert SPheno to FlexibleSUSY model file
 -----------------------------------------
