@@ -243,7 +243,7 @@ https://sarah.hepforge.org/downloads/ into ``~/.Mathematica/Applications/``
 
 .. code-block:: shell
 
-    SARAH_VERSION=4.15.4
+    SARAH_VERSION=4.15.5
     cd ~/.Mathematica/Applications/
     tar -xf SARAH-${SARAH_VERSION}.tar.gz
     ln -s ${PWD}/SARAH-${SARAH_VERSION}/ SARAH
@@ -266,7 +266,7 @@ the tarball in a web browser and pass it to the script:
 
 .. code-block:: shell
 
-    ./install-sarah --tarball=$HOME/Downloads/SARAH-4.15.4.tar.gz
+    ./install-sarah --tarball=$HOME/Downloads/SARAH-4.15.5.tar.gz
 
 Installation of FeynArts/FormCalc (optional)
 --------------------------------------------

@@ -3,7 +3,8 @@
 # Check that Z pole mass is close to running Z mass
 
 BASEDIR=$(dirname $0)
-print_block="${BASEDIR}/../utils/print_slha_block.awk"
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 
 blsm_input="$BASEDIR/../models/BLSMlightZp/LesHouches.in.BLSMlightZp"
 blsm_output="$BASEDIR/test_BLSMlightZp_ZZp_mixing.out.spc"
@@ -15,14 +16,14 @@ if test ! -x "$blsm_exe"; then
 fi
 
 echo -n "running BLSM point ... "
-$blsm_exe --slha-input-file=$blsm_input --slha-output-file=$blsm_output > /dev/null 2>&1
+run_sg "$blsm_exe" "$blsm_input" "$blsm_output" || exit 1
 echo "done"
 echo "BLSM SLHA input file:  $blsm_input"
 echo "BLSM SLHA output file: $blsm_output"
 
-MZin=$(awk -f "$print_block" -v block=SMINPUTS "$blsm_output" | awk '{ if ($1 == 4 ) print $2 }')
-MZ=$(  awk -f "$print_block" -v block=MASS "$blsm_output"     | awk '{ if ($1 == 23) print $2 }')
-MZp=$( awk -f "$print_block" -v block=MASS "$blsm_output"     | awk '{ if ($1 == 31) print $2 }')
+MZin=$(slha_entry "$blsm_output" SMINPUTS 4)
+MZ=$(slha_entry "$blsm_output" MASS 23)
+MZp=$(slha_entry "$blsm_output" MASS 31)
 
 echo ""
 echo "input MZ       = $MZin"
@@ -30,25 +31,26 @@ echo "calculated MZ  = $MZ"
 echo "calculated MZp = $MZp"
 echo ""
 
-# convert scientific notation to bc friendly notation
-MZin=$(echo "${MZin}" | sed -e 's/[eE]+*/\*10\^/')
-MZ=$(  echo "${MZ}"   | sed -e 's/[eE]+*/\*10\^/')
-MZp=$( echo "${MZp}"  | sed -e 's/[eE]+*/\*10\^/')
+for m in "$MZin" "$MZ" "$MZp"; do
+    is_number "$m" || {
+        echo "Error: mass is not a number: '$m'"
+        echo "Test status: FAIL"
+        exit 1
+    }
+done
 
-diff=$(cat <<EOF | bc ${BASEDIR}/abs.bc
-scale=10
-abs($MZ - $MZin) < abs($MZp - $MZin)
-EOF
-    )
+# distances of the pole masses from the input value
+diff_MZ=$(awk -v a="$MZ" -v b="$MZin" 'BEGIN { d = a - b; print (d < 0 ? -d : d) }')
+diff_MZp=$(awk -v a="$MZp" -v b="$MZin" 'BEGIN { d = a - b; print (d < 0 ? -d : d) }')
 
-if test $diff -ne 1 ; then
+if check_less "|MZ - MZ(input)| < |MZp - MZ(input)|" "$diff_MZ" "$diff_MZp"; then
+    echo "Test status: OK"
+else
     echo "Error: mass of Z' (${MZp})"
     echo "   is closer to input value ${MZin}"
     echo "   than calculated pole mass of Z ($MZ)"
     echo "Test status: FAIL"
     exit 1
-else
-    echo "Test status: OK"
 fi
 
 exit 0
