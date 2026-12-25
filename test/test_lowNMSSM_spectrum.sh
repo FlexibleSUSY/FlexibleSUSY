@@ -9,7 +9,8 @@ print_block_entry="$BASEDIR/../utils/print_slha_block_entry.awk"
 lowmssm_input="$BASEDIR/test_lowNMSSM_pseudoscalar.in.spc"
 lowmssm_output="$BASEDIR/test_lowNMSSM_spectrum_lowNMSSM.out.spc"
 softsusy_output="$BASEDIR/test_lowNMSSM_spectrum_SoftsusyNMSSM.out.spc"
-rel_error="0.00005"
+# the lightest Higgs masses differ by 3.9e-5
+rel_error="0.0001"
 
 softsusy_exe="$BASEDIR/../test/SOFTSUSY/run_softpoint.x"
 lowmssm_exe="$BASEDIR/../models/lowNMSSM/run_lowNMSSM.x"
@@ -38,7 +39,7 @@ echo "SoftsusyNMSSM SLHA output file: $softsusy_output"
 
 mh_lownmssm=$(awk -f "$print_block" -v block="MASS" $lowmssm_output | \
               awk -f "$print_block_entry" -v entries="25")
-mh_softsusy=$(awk -f "$print_block" -v block="MASS" $lowmssm_output | \
+mh_softsusy=$(awk -f "$print_block" -v block="MASS" $softsusy_output | \
               awk -f "$print_block_entry" -v entries="25")
 
 # convert scientific notation to bc friendly notation
