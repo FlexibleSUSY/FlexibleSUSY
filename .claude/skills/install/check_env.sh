@@ -127,7 +127,8 @@ done
 probe() { # probe <header> <expression printing a version>
     local cxx=${good_cxx:-c++}
     printf '#include <%s>\n#include <cstdio>\nint main() { %s; }\n' "$1" "$2" > "$tmpdir/probe.cpp"
-    "$cxx" -std=c++20 "${inc_flags[@]}" -o "$tmpdir/probe" "$tmpdir/probe.cpp" > /dev/null 2>&1 &&
+    # ${a[@]+"${a[@]}"}: with set -u, bash < 4.4 fails on an empty array
+    "$cxx" -std=c++20 ${inc_flags[@]+"${inc_flags[@]}"} -o "$tmpdir/probe" "$tmpdir/probe.cpp" > /dev/null 2>&1 &&
         "$tmpdir/probe"
 }
 if v=$(probe boost/version.hpp 'std::printf("%d.%d.%d", BOOST_VERSION / 100000, BOOST_VERSION / 100 % 1000, BOOST_VERSION % 100)'); then
@@ -280,7 +281,7 @@ Quit[0];
 EOF
         timeout_cmd=()
         if have timeout; then timeout_cmd=(timeout -k 10 300); elif have gtimeout; then timeout_cmd=(gtimeout -k 10 300); fi
-        "${timeout_cmd[@]}" "$math_cmd" -noprompt -script "$tmpdir/check.m" < /dev/null > "$tmpdir/math.log" 2>&1
+        ${timeout_cmd[@]+"${timeout_cmd[@]}"} "$math_cmd" -noprompt -script "$tmpdir/check.m" < /dev/null > "$tmpdir/math.log" 2>&1
         status=$?
         get() { sed -n "s/^$1=//p" "$tmpdir/math.log" | head -n 1 | tr -d '\r'; }
         mver=$(get VERSION)

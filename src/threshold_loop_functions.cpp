@@ -79,24 +79,6 @@ namespace {
       return is_zero(a - b, prec*(1.0 + max));
    }
 
-   double logx(double x) noexcept
-   {
-      if (is_zero(x, 10.0*std::numeric_limits<double>::epsilon())) {
-         return 0.;
-      }
-
-      return std::log(x);
-   }
-
-   double xlogx(double x) noexcept
-   {
-      if (x <= 0.) {
-         return 0.;
-      }
-
-      return x * std::log(x);
-   }
-
    void sort(double& x, double& y, double& z) noexcept
    {
       if (x > y) { std::swap(x, y); }
@@ -678,681 +660,96 @@ double f4(double r) noexcept
    return 2*(5*r4 + 25*r2 + 6)/(7*d2) + 2*(r4 - 19*r2 - 18)*r2*std::log(r2)/(7*d3);
 }
 
-/// f5(r1,r2) in the limit r1 -> 0, r2 -> 0
-static double f5_0_0(double r1, double r2) noexcept
+namespace
 {
-   if (is_zero(r1, 1e-6) && is_zero(r2, 1e-6)) {
-      return 0.75;
-   }
 
-   if (std::abs(r1) > std::abs(r2)) {
-      std::swap(r1, r2);
-   }
-
-   const double r12 = sqr(r1);
-   const double r22 = sqr(r2);
-   const double r2lr2 = xlogx(r2);
-   const double lr2 = logx(r2);
-
-   // expansion of f5 in
-   //   r1 up to (including) r1^2
-   //   r2 up to (including) r1^3
-   return 0.75*(
-      + 1
-      + 2*r1*(r2 + r2lr2)
-      + 2*r22 + 2*r2*r2lr2
-      + r12*(2 + 2*lr2 + r2*(2*r2 + 6*r2lr2))
-      + r1*r22*(6*r2lr2 + 2*r2)
-   );
+/**
+ * phi(x) = (x log(x) - x + 1)/(x - 1)^2 = [x log(x)](x, 1, 1)
+ *
+ * This is a divided difference, so it is regular at x = 1.
+ */
+double phi(double x) noexcept
+{
+   return divided_difference(Log_kernel::x_log_x, std::array{x, 1., 1.});
 }
 
-/// f5(r1,r2) in the limit r1 -> 1 and r2 -> 1
-static double f5_1_1(double r1, double r2) noexcept
+/// divided difference (phi(x1) - phi(x2))/(x1 - x2)
+double phi(double x1, double x2) noexcept
 {
-   const double d1 = r1 - 1;
-   const double d2 = r2 - 1;
-   const double d12 = sqr(d1);
-   const double d22 = sqr(d2);
-   const double d13 = d1*d12;
-   const double d23 = d2*d22;
-   const double d14 = sqr(d12);
-   const double d24 = sqr(d22);
-
-   return 1
-      + 3./8.*(d1 + d2)
-      + 1./40.*(d12 + d1*d2 + d22)
-      + 1./20.*(-d13 - d12*d2 - d1*d22 - d23)
-      + 1./280.*(9*(d14 + d13*d2 + d12*d22 + d1*d23 + d24));
+   return divided_difference(Log_kernel::x_log_x, std::array{x1, x2, 1., 1.});
 }
 
-/// f5(r1,r2) in the limit r1 -> 1, r2 != 1
-static double f5_1_r2(double r1, double r2) noexcept
+/**
+ * Whether |r1| and |r2| are so close that the difference of a function of
+ * r1^2 and r2^2 must be calculated from its divided difference.
+ */
+bool use_divided_difference(double r1, double r2) noexcept
 {
-   if (is_zero(r2, 0.01)) {
-      const double d = r1 - 1;
-      return 0.75*(1 + d*(1./3. + d/6. + r2/3.));
-   }
+   const double a1 = std::abs(r1);
+   const double a2 = std::abs(r2);
 
-   const double d1 = r1 - 1;
-   const double d2 = r2 - 1;
-   const double d12 = sqr(d1);
-   const double d13 = d12*d1;
-   const double d14 = d13*d1;
-   const double d22 = sqr(d2);
-   const double d23 = d22*d2;
-   const double d24 = d23*d2;
-   const double d25 = d24*d2;
-   const double d26 = d25*d2;
-   const double d27 = d26*d2;
-   const double y = 1 + r2;
-   const double y2 = sqr(y);
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-
-   return
-      + (-3 + r2*(3 + r2*(6 + r2*(3*lr22 + r2*(-3 + (-3 + 3*lr22)*r2)))))/(4.*d23*y2)
-      + d1*(1 + r2*(-1 + r2*(-2 + r2*(8 + 3*lr22 + r2*(1 + (-7 + 3*lr22)*r2)))))/(4.*d24*y2)
-      + d12*(-1 + r2*(4 + r2*(-1 + r2*(4 + 6*lr22 + r2*(5 + (-8 + 6*lr22 - 3*r2)*r2)))))/(8.*d25*y2)
-      + d13*(-4 + r2*(17 + r2*(-4 + r2*(25 + 30*lr22 + r2*(20 + r2*(-41 + 30*lr22 + (-12 - r2)*r2))))))/(40.*d26*y2)
-      + d14*(-2 + r2*(9 + r2*(4 + r2*(33 + 30*lr22 + r22*(-33 + 30*lr22 + r2*(-4 + r2*(-9 + 2*r2)))))))/(40.*d27*y2);
+   return std::abs(a1 - a2) < 0.5 * std::max(a1, a2);
 }
 
-/// f5(r1,r2) in the limit r1 -> 0
-static double f5_0_r2(double r1, double r2) noexcept
+/**
+ * (r1 P(r1^2) - r2 P(r2^2))/(r1 - r2) with P(x) = (a + b x) phi(x).
+ *
+ * The functions f5, f6 and f7 have this form.  P is regular at x = 1, so
+ * r1 and r2 can be (close to) 1 or -1, separately or both.
+ */
+double f567(double a, double b, double r1, double r2) noexcept
 {
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
+   const double x1 = sqr(r1);
+   const double x2 = sqr(r2);
 
-   // expansion in terms of r1 around r1 = 0 up to maximum possible
-   // power such that no IR-divergent terms appear (e.g. log(r1))
-   const double res =
-      (1 + r22*(lr22 + (-1 + lr22)*r22)
-       + r1*(r1*(2 + lr22 + (-2 + lr22)*r22) + r2*(2 + lr22 + (-2 + lr22)*r22)))/sqr(-1 + r22);
+   if (x1 == 0. && x2 == 0.) {
+      return a;
+   }
 
-   return 0.75 * res;
+   const double phi1 = phi(x1);
+   const double P1 = (a + b * x1) * phi1;
+
+   if (use_divided_difference(r1, r2)) {
+      const double P12 = b * phi1 + (a + b * x2) * phi(x1, x2);
+      return P1 + r2 * (r1 + r2) * P12;
+   }
+
+   const double P2 = (a + b * x2) * phi(x2);
+
+   return (r1 * P1 - r2 * P2) / (r1 - r2);
 }
 
-/// f5(r1,r2) in the limit r1 -> r2
-static double f5_r1_r2(double r1, double r2) noexcept
-{
-   const double d = r1 - r2;
-   const double d2 = sqr(d);
-   const double d3 = d2*d;
-   const double r22 = sqr(r2);
-   const double y = r22 - 1;
-   const double y3 = sqr(y)*y;
-   const double y4 = y3*y;
-   const double y5 = y4*y;
-   const double y6 = y5*y;
-   const double lr22 = std::log(r22);
+} // anonymous namespace
 
-   return 0.75*(
-      + (-1 + r22*(-5 - 3*lr22 + r22*(5 - 6*lr22 + (1 + lr22)*r22)))/y3
-      + d*r2*(11 + 3*lr22 + r22*(3 + 18*lr22 + r22*(-15 + 3*lr22 + r22)))/y4
-      + d2*(-17 - 3*lr22 + r22*(-116 - 75*lr22 + r22*(90 - 105*lr22 + r22*(44 - 9*lr22 - r22))))/(3.*y5)
-      + d3*(3 + r22*(273 + 90*lr22 + r22*(314 + 510*lr22 + r22*(-498 + 342*lr22 + r22*(-93 + 18*lr22 + r22)))))/(6.*r2*y6)
-   );
-}
+/// f5(r1,r2)
+double f5(double r1, double r2) noexcept { return 0.75 * f567(1., 1., r1, r2); }
 
-double f5(double r1, double r2) noexcept
-{
-   const double eps_zero = 1e-4;
-   const double eps_one = 1e-2;
-
-   if (is_zero(r1, eps_zero) && is_zero(r2, eps_zero)) {
-      return f5_0_0(r1, r2);
-   }
-
-   if (is_equal(r1, 1., eps_one) && is_equal(r2, 1., eps_one)) {
-      return f5_1_1(r1, r2);
-   }
-
-   if (is_equal(r1, -1., eps_one) && is_equal(r2, -1., eps_one)) {
-      return f5_1_1(-r1, -r2);
-   }
-
-   if (is_equal(r1, 1., eps_one)) {
-      return f5_1_r2(r1, r2);
-   }
-
-   if (is_equal(r2, 1., 0.01)) {
-      return f5_1_r2(r2, r1);
-   }
-
-   if (is_zero(r1, eps_zero)) {
-      return f5_0_r2(r1, r2);
-   }
-
-   if (is_zero(r2, eps_zero)) {
-      return f5_0_r2(r2, r1);
-   }
-
-   if (is_equal(r1, r2, 0.0001)) {
-      return f5_r1_r2(r2, r1);
-   }
-
-   const double r12 = sqr(r1);
-   const double r22 = sqr(r2);
-
-   const double result
-      = (1 + sqr(r1 + r2) - r12*r22)/((r12 - 1)*(r22 - 1))
-      + (cube(r1)*(r12 + 1)*std::log(r12))/(sqr(r12 - 1)*(r1 - r2))
-      - (cube(r2)*(r22 + 1)*std::log(r22))/((r1 - r2)*sqr(r22 - 1));
-
-   return 0.75 * result;
-}
-
-/// f6(r1,r2) in the limit r1 -> 0 and r2 -> 0
-static double f6_0_0(double r1, double r2) noexcept
-{
-   if (is_zero(r1, 1e-10) && is_zero(r2, 1e-10)) {
-      return 0.;
-   }
-
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-
-   const double res =
-      r22*(1 + (1 + lr22)*r22)
-      + r1*(r2*(1 + (1 + lr22)*r22)
-      + r1*(1 + r22*(1 + lr22 + (1 + 2*lr22)*r22)
-      + r1*(r2*(1 + lr22 + (1 + 2*lr22)*r22)
-      + r1*(1 + lr22 + r22*(1 + 2*lr22 + (1 + 3*lr22)*r22)))));
-
-   return 6./7.*res;
-}
-
-/// f6(r1,r2) in the limit r1 -> 1 and r2 -> 1
-static double f6_1_1(double r1, double r2) noexcept
-{
-   const double d1 = r1 - 1;
-   const double d2 = r2 - 1;
-
-   return
-      1 + d2*(4./7 + d2*(-2./35 + (-1./70 + 9.*d2/490)*d2)) +
-      d1*(4./7 + d2*(-2./35 + d2*(-1./70 + (9./490 - 3.*d2/245)*d2)) +
-      d1*(-2./35 + d2*(-1./70 + d2*(9./490 + (-3./245 + d2/147)*d2)) +
-      d1*(-1./70 + d2*(9./490 + d2*(-3./245 + (1./147 - d2/294)*d2)) +
-      d1*(9./490 + d2*(-3./245 + d2*(1./147 + (-1./294 + 5.*d2/3234)*d2))))));
-}
-
-/// f6(r1,r2) in the limit r1 -> 0 and r2 -> 1
-static double f6_0_1(double r1, double r2) noexcept
-{
-   const double d2 = r2 - 1;
-   const double d22 = sqr(d2);
-
-   return
-      + 3./7 + d2*(4./7 + (-2./35 + 3.*d2/70)*d22)
-      + r1*(3./7 + d2*(1./7 + d2*(-1./7 + (3./35 - 3.*d2/70)*d2))
-      + r1*(3./7 + d2*(-2./7 + d2*(1./7 + (-2./35 + d2/70)*d2))
-      + r1*(-3./7 + d2*(1./7 + (-2./35 + d2/14)*d22)
-      + r1*(-3./7 + d2*(4./7 + d2*(-4./7 + (18./35 - 31.*d2/70)*d2))))));
-}
-
-/// f6(r1,r2) in the limit r1 -> 1
-static double f6_1_r2(double r1, double r2) noexcept
-{
-   if (is_zero(r2, 1e-4)) {
-      return f6_0_1(r2, r1);
-   }
-
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-   const double y = 1 + r2;
-   const double y2 = sqr(y);
-   const double z = r2 - 1;
-   const double z2 = sqr(z);
-   const double z3 = z2*z;
-   const double z4 = z3*z;
-   const double z5 = z4*z;
-   const double z6 = z5*z;
-   const double z7 = z6*z;
-   const double d = r1 - 1;
-   const double d2 = sqr(d);
-   const double d3 = d2*d;
-   const double d4 = d3*d;
-
-   return
-      (-3 + r22*(6 + r2*(6 + r2*(-3 + r2*(-6 + 6*lr22)))))/(7.*z3*y2)
-      + d*(4 + r2*(-7 + r2*(-8 + r2*(20 + r2*(4 + r2*(-13 + 6*lr22))))))/(7.*z4*y2)
-      + d2*r2*(1 + r2*(-4 + r2*(4 + r2*(8 + r2*(-5 - 4*r2 + 6*lr22)))))/(7.*z5*y2)
-      + d3*(-2 + r2*(11 + r2*(-22 + r2*(10 + r2*(50 + r2*(-23 + r2*(-26 + 2*r2) + 30*lr22))))))/(35.*z6*y2)
-      + d4*(-3 + r2*(18 + r2*(-40 + r2*(24 + r2*(90 + r2*(-42 + r2*(-48 + r22) + 60*lr22))))))/(70.*z7*y2);
-}
-
-/// f6(r1,r2) in the limit r1 -> 0
-static double f6_0_r2(double r1, double r2) noexcept
-{
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-
-   return
-      6./7.*(r22*(1 + (-1 + lr22)*r22)
-             + r1*(r2*(1 + (-1 + lr22)*r22)
-             + r1*(1 + (-1 + lr22)*r22
-             + r1*(r1*(1 + lr22 - r22) + r2*(1 + lr22 - r22)))))/sqr(-1 + r22);
-}
-
-// f6(r1,r2) in the limit r1 -> r2
-static double f6_r1_r2(double r1, double r2) noexcept
-{
-   const double d = r1 - r2;
-   const double d2 = sqr(d);
-   const double d3 = d2*d;
-   const double d4 = d3*d;
-   const double r22 = sqr(r2);
-   const double y = r22 - 1;
-   const double y2 = sqr(y);
-   const double y3 = y2*y;
-   const double y4 = y3*y;
-   const double y5 = y4*y;
-   const double y6 = y5*y;
-   const double y7 = y6*y;
-   const double lr22 = std::log(r22);
-
-   return
-      6./7. * (
-          r22*(-3 + r22*(2 - 5*lr22 + (1 + lr22)*r22))/y3
-          + d*r2*(3 + r22*(7 + 10*lr22 + r22*(-11 + 2*lr22 + r22)))/y4
-          + d2*(-3 + r22*(-62 - 30*lr22 + r22*(36 - 60*lr22 + r22*(30 - 6*lr22 - r22))))/(3.*y5)
-          + d3*r2*(107 + 30*lr22 + r22*(206 + 240*lr22 + r22*(-252 + 198*lr22 + r22*(-62 + 12*lr22 + r22))))/(6.*y6)
-          + d4*(-167 - 30*lr22 + r22*(-2215 - 1050*lr22 + r22*(-510 - 3150*lr22 + r22*(2570 - 1470*lr22 + r22*(325 - 60*lr22 - 3*r22)))))/(30.*y7)
-      );
-}
-
+/// f6(r1,r2)
 double f6(double r1, double r2) noexcept
 {
-   const double eps_zero = 1e-4;
-
-   if (is_zero(r1, eps_zero) && is_zero(r2, eps_zero)) {
-      return f6_0_0(r1, r2);
-   }
-
-   if (is_equal(r1, 1., 0.02) && is_equal(r2, 1., 0.02)) {
-      return f6_1_1(r1, r2);
-   }
-
-   if (is_equal(r1, -1., 0.02) && is_equal(r2, -1., 0.02)) {
-      return f6_1_1(-r1, -r2);
-   }
-
-   if (is_equal(r1, 1., 0.001)) {
-      return f6_1_r2(r1, r2);
-   }
-
-   if (is_equal(r2, 1., 0.001)) {
-      return f6_1_r2(r2, r1);
-   }
-
-   if (is_zero(r1, eps_zero)) {
-      return f6_0_r2(r1, r2);
-   }
-
-   if (is_zero(r2, eps_zero)) {
-      return f6_0_r2(r2, r1);
-   }
-
-   if (is_equal(r1, r2, 1e-4)) {
-      return f6_r1_r2(r2, r1);
-   }
-
-   const double r12 = sqr(r1);
-   const double r22 = sqr(r2);
-
-   const double result
-      = (r12 + r22 + r1*r2 - r12*r22)/((r12 - 1)*(r22 - 1))
-      + (pow5(r1)*std::log(r12))/(sqr(r12 - 1)*(r1 - r2))
-      - (pow5(r2)*std::log(r22))/((r1 - r2)*sqr(r22 - 1));
-
-   return 6./7. * result;
+   return 6. / 7. * f567(0., 1., r1, r2);
 }
 
-/// f7(r1,r2) in the limit r1 -> 0, r2 -> 0
-static double f7_0_0(double r1, double r2) noexcept
+/// f7(r1,r2)
+double f7(double r1, double r2) noexcept { return 6. * f567(1., 0., r1, r2); }
+
+/// f8(r1,r2) = 3/2 (x1 phi(x1) - x2 phi(x2))/(r1 - r2) with xi = ri^2
+double f8(double r1, double r2) noexcept
 {
-   if (is_zero(r1, 1e-6) && is_zero(r2, 1e-6)) {
-      return 6.;
-   }
+   const double x1 = sqr(r1);
+   const double x2 = sqr(r2);
 
-   if (std::abs(r1) > std::abs(r2)) {
-      std::swap(r1, r2);
-   }
-
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-
-   const double res =
-      1 + (1 + lr22)*r22
-      + r1*((1 + lr22)*r2 + r1*(1 + lr22 + (1 + 2*lr22)*r22));
-
-   return 6*res;
-}
-
-/// f7(r1,r2) in the limit r1 -> 1 and r2 -> 1
-static double f7_1_1(double r1, double r2) noexcept
-{
-   const double d1 = r1 - 1;
-   const double d2 = r2 - 1;
-
-   return
-      1 + d2*(-1 + d2*(3./5 + (-3./10 + 9.*d2/70)*d2))
-      + d1*(-1 + d2*(3./5 + d2*(-3./10 + (9./70 - 3.*d2/70)*d2))
-      + d1*(3./5 + d2*(-3./10 + d2*(9./70 + (-3./70 + d2/210)*d2))
-      + d1*(-3./10 + d2*(9./70 + d2*(-3./70 + (1./210 + d2/105)*d2))
-      + d1*(9./70 + d2*(-3./70 + d2*(1./210 + (1./105 - d2/77)*d2))))));
-}
-
-/// f7(r1,r2) in the limit r1 -> 0 and r2 -> 1
-static double f7_0_1(double r1, double r2) noexcept
-{
-   const double d = r2 - 1;
-   const double r12 = sqr(r1);
-
-   return 3 + r1*(-4 - 3*r1 + r2)
-      + d*(-2 + 4*r12
-      + d*(1 - 4*r12
-      + d*(-0.4 + r1*(-0.4 + (18*r1)/5.)
-      + d*(0.1 + (0.5 - (31*r1)/10.)*r1))));
-}
-
-/// f7(r1,r2) in the limit r1 -> 1
-static double f7_1_r2(double r1, double r2) noexcept
-{
-   if (is_zero(r2, 0.0001)) {
-      return f7_0_1(r2, r1);
-   }
-
-   const double d = r1 - 1;
-   const double d2 = sqr(d);
-   const double d3 = d2*d;
-   const double d4 = d3*d;
-   const double y = r2 - 1;
-   const double y2 = sqr(y);
-   const double y3 = y2*y;
-   const double y4 = y3*y;
-   const double y5 = y4*y;
-   const double y6 = y5*y;
-   const double y7 = y6*y;
-   const double z = 1 + r2;
-   const double z2 = sqr(z);
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-
-   return
-      (-3 + r2*(6 + r2*(6 + (-6 + 6*lr22 - 3*r2)*r2)))/(y3*z2)
-      + d*(-2 + r2*(5 + r2*(4 + r2*(-4 + 6*lr22 + (-2 - r2)*r2))))/(y4*z2)
-      + d2*(-1 + r2*(3 + r2*(3 + r2*(6*lr22 + r2*(-3 + (-3 + r2)*r2)))))/(y5*z2)
-      + d3*(-2 + r2*(6 + r2*(18 + r2*(15 + 30*lr22 + r2*(-30 + r2*(-18 + (14 - 3*r2)*r2))))))/(5.*y6*z2)
-      + d4*(-1 + r22*(48 + r2*(42 + 60*lr22 + r2*(-90 + r2*(-24 + r2*(40 + r2*(-18 + 3*r2)))))))/(10.*y7*z2);
-}
-
-/// f7(r1,r2) in the limit r1 -> 0
-static double f7_0_r2(double r1, double r2) noexcept
-{
-   const double r12 = sqr(r1);
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-   const double r12lr12 = xlogx(r12);
-
-   return
-      6*(
-         + r22*(1 + (-1 + lr22)*r22)
-         + r1*(r2*(-r12lr12 + r22*(1 + lr22 + 2*r12lr12 + (-1 - r12lr12)*r22))
-         + r1*(-r12lr12 + r22*(1 + lr22 + 2*r12lr12 + (-1 - r12lr12)*r22)
-         + r1*(r1*(lr22 + r22*(1 - r22)) + r2*(lr22 + r22*(1 - r22)))))
-         )/(r22*sqr(-1 + r22));
-}
-
-/// f7(r1,r2) in the limit r1 -> r2
-static double f7_r1_r2(double r1, double r2) noexcept
-{
-   const double d = r1 - r2;
-   const double d2 = sqr(d);
-   const double d3 = d2*d;
-   const double d4 = d3*d;
-   const double r22 = sqr(r2);
-   const double y = r22 - 1;
-   const double y2 = sqr(y);
-   const double y3 = y2*y;
-   const double y4 = y3*y;
-   const double y5 = y4*y;
-   const double y6 = y5*y;
-   const double y7 = y6*y;
-   const double lr22 = std::log(r22);
-
-   const double res =
-      (-1 + r22*(-2 - 3*lr22 + (3 - lr22)*r22))/y3
-      + d*r2*(8 + 3*lr22 + r22*(-4 + 8*lr22 + (-4 + lr22)*r22))/y4
-      + d2*(-14 - 3*lr22 + r22*(-54 - 45*lr22 + r22*(54 - 45*lr22 + (14 - 3*lr22)*r22)))/(3.*y5)
-      + d3*(3 + r22*(166 + 60*lr22 + r22*(108 + 270*lr22 + r22*(-246 + 144*lr22 + (-31 + 6*lr22)*r22))))/(6.*r2*y6)
-      + d4*(3 + r22*(-325 - 60*lr22 + r22*(-2570 - 1470*lr22 + r22*(510 - 3150*lr22 + r22*(2215 - 1050*lr22 + (167 - 30*lr22)*r22)))))/(30.*r22*y7);
-
-   return 6*res;
-}
-
-double f7(double r1, double r2) noexcept
-{
-   const double eps_zero = 1e-4;
-   const double eps_one = 2e-2;
-
-   if (is_zero(r1, eps_zero) && is_zero(r2, eps_zero)) {
-      return f7_0_0(r1, r2);
-   }
-
-   if (is_equal(r1, 1., eps_one) && is_equal(r2, 1., eps_one)) {
-      return f7_1_1(r1, r2);
-   }
-
-   if (is_equal(r1, -1., eps_one) && is_equal(r2, -1., eps_one)) {
-      return f7_1_1(-r1, -r2);
-   }
-
-   if (is_equal(r1, 1., eps_one)) {
-      return f7_1_r2(r1, r2);
-   }
-
-   if (is_equal(r2, 1., eps_one)) {
-      return f7_1_r2(r2, r1);
-   }
-
-   if (is_zero(r1, eps_zero)) {
-      return f7_0_r2(r1, r2);
-   }
-
-   if (is_zero(r2, eps_zero)) {
-      return f7_0_r2(r2, r1);
-   }
-
-   if (is_equal(r1, r2, 0.0001)) {
-      return f7_r1_r2(r2, r1);
-   }
-
-   const double r12 = sqr(r1);
-   const double r22 = sqr(r2);
-
-   const double result
-      = (1 + r1*r2)/((r12 - 1)*(r22 - 1))
-      + (cube(r1)*std::log(r12))/(sqr(r12 - 1)*(r1 - r2))
-      - (cube(r2)*std::log(r22))/((r1 - r2)*sqr(r22 - 1));
-
-   return 6. * result;
-}
-
-/// f8(r1,r2) in the limit r1 -> 0 and r2 -> 0
-static double f8_0_0(double r1, double r2) noexcept
-{
-   if (is_zero(r1, 1e-10) && is_zero(r2, 1e-10)) {
+   if (x1 == 0. && x2 == 0.) {
       return 0.;
    }
 
-   if (std::abs(r1) > std::abs(r2)) {
-      std::swap(r1, r2);
+   const double phi1 = phi(x1);
+
+   if (use_divided_difference(r1, r2)) {
+      return 1.5 * (r1 + r2) * (phi1 + x2 * phi(x1, x2));
    }
 
-   const double r22 = sqr(r2);
-   const double lr22 = logx(r22);
-   const double r2lr22 = r2*lr22;
-   const double r22lr22 = r2*r2lr22;
-
-   if (is_zero(r1, 1e-8) && is_zero(r2, 1e-8)) {
-      return
-         (3*r2)/2.
-         + r1*(1.5 + (3*r22)/2. + (3*r22lr22)/2.
-         + r1*((3*r2)/2. + (3*r2lr22)/2.));
-   }
-
-   return
-      r2*(1.5 + (3*r22)/2. + (3*r22lr22)/2.)
-      + r1*(1.5 + (3*r22)/2. + (3*r22lr22)/2.
-      + r1*(r2*(1.5 + (3*r22)/2. + 3*r22lr22)
-      + r1*(1.5 + (3*lr22)/2. + (3*r22)/2. + 3*r22lr22) + (3*r2lr22)/2.));
-}
-
-/// f8(r1,r2) in the limit r1 -> 1 and r2 -> 1
-static double f8_1_1(double r1, double r2) noexcept
-{
-   const double d1 = r1 - 1;
-   const double d2 = r2 - 1;
-   const double d22 = sqr(d2);
-
-   return
-      1 + d22*(-1./10 + (3./40 - 3.*d2/70)*d2)
-      + d1*(d2*(-1./10 + d2*(3./40 + (-3./70 + 3.*d2/140)*d2))
-      + d1*(-1./10 + d2*(3./40 + d2*(-3./70 + (3./140 - d2/105)*d2))
-      + d1*(3./40 + d2*(-3./70 + d2*(3./140 + (-1./105 + d2/280)*d2))
-      + d1*(-3./70 + d2*(3./140 + d2*(-1./105 + (1./280 - d2/1155)*d2))))));
-}
-
-/// f8(r1,r2) in the limit r1 -> 0 and r2 -> 1
-static double f8_0_1(double r1, double r2) noexcept
-{
-   const double r12 = sqr(r1);
-   const double d2 = r2 - 1;
-
-   return 0.75 + r1*(0.75 + r1*(-0.75 + r1*(-1.75 + r2)))
-      + d2*(0.25 + (-0.5 + r1/4.)*r1
-      + d2*(-0.25 + r1*(0.25 - r12)
-      + d2*(0.15 + r1*(-0.1 + (-0.1 + (9*r1)/10.)*r1))));
-}
-
-/// f8(r1,r2) in the limit r1 -> 1
-static double f8_1_r2(double r1, double r2) noexcept
-{
-   if (is_zero(r2, 1e-4)) {
-      return f8_0_1(r2, r1);
-   }
-
-   const double d1 = r1 - 1;
-   const double d12 = sqr(d1);
-   const double d13 = d12*d1;
-   const double d14 = d13*d1;
-   const double y = 1 + r2;
-   const double y2 = sqr(y);
-   const double d2 = r2 - 1;
-   const double d22 = sqr(d2);
-   const double d23 = d22*d2;
-   const double d24 = d23*d2;
-   const double d25 = d24*d2;
-   const double d26 = d25*d2;
-   const double d27 = d26*d2;
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-
-   return
-      (-3 + r22*(12 + (-9 + 6*lr22)*r22))/(4.*d23*y2)
-      + d1*(1 + r2*(-4 + r2*(4 + r2*(8 + (-5 + 6*lr22 - 4*r2)*r2))))/(4.*d24*y2)
-      + d12*(1 + r2*(-4 + r2*(4 + r2*(8 + (-5 + 6*lr22 - 4*r2)*r2))))/(4.*d25*y2)
-      + d13*(3 + r2*(-14 + r2*(18 + r2*(30 + r2*(-15 + 30*lr22 + r2*(-18 + r2*(-6 + 2*r2)))))))/(20.*d26*y2)
-      + d14*(3 + r2*(-16 + r2*(24 + r2*(48 + r2*(60*lr22 + r2*(-48 + r2*(-24 + (16 - 3*r2)*r2)))))))/(40.*d27*y2);
-}
-
-/// f8(r1,r2) in the limit r1 -> 0
-static double f8_0_r2(double r1, double r2) noexcept
-{
-   const double r12 = sqr(r1);
-   const double r22 = sqr(r2);
-   const double lr22 = std::log(r22);
-   const double r12lr12 = xlogx(r12);
-
-   return
-      (r22*(3 + (-3 + 3*lr22)*r22)
-      + r1*(r2*(3 + (-3 + 3*lr22)*r22)
-      + r1*(-3*r12lr12 + r22*(3 + 3*lr22 + 6*r12lr12 + (-3 - 3*r12lr12)*r22)
-      + r1*(r2*(3 + 3*lr22 - 3*r22) + r1*(3*lr22 + r22*(3 - 3*r22))))))/(2*r2*sqr(-1 + r22));
-}
-
-/// f8(r1,r2) in the limit r1 -> r2
-static double f8_r1_r2(double r1, double r2) noexcept
-{
-   const double d = r1 - r2;
-   const double d2 = sqr(d);
-   const double d3 = d2*d;
-   const double d4 = d3*d;
-   const double r22 = sqr(r2);
-   const double y = r22 - 1;
-   const double y2 = sqr(y);
-   const double y3 = y2*y;
-   const double y4 = y3*y;
-   const double y5 = y4*y;
-   const double y6 = y5*y;
-   const double y7 = y6*y;
-   const double lr22 = std::log(r22);
-
-   return
-      (r2*(-3 + r22*(-6*lr22 + 3*r22)))/y3
-      + d*(3 + r22*(27 + 18*lr22 + r22*(-27 + 18*lr22 - 3*r22)))/(2.*y4)
-      + d2*r2*(-19 - 6*lr22 + r22*(-9 - 30*lr22 + r22*(27 - 12*lr22 + r22)))/y5
-      + d3*(31 + 6*lr22 + r22*(246 + 144*lr22 + r22*(-108 + 270*lr22 + r22*(-166 + 60*lr22 - 3*r22))))/(4.*y6)
-      + d4*(-3 + r22*(-285 - 90*lr22 + r22*(-570 - 630*lr22 + r22*(570 - 630*lr22 + r22*(285 - 90*lr22 + 3*r22)))))/(5.*r2*y7);
-}
-
-double f8(double r1, double r2) noexcept
-{
-   const double eps_zero = 5e-5;
-   const double eps_one = 1e-2;
-
-   if (is_zero(r1, eps_zero) && is_zero(r2, eps_zero)) {
-      return f8_0_0(r1, r2);
-   }
-
-   if (is_equal(r1, 1., eps_one) && is_equal(r2, 1., eps_one)) {
-      return f8_1_1(r1, r2);
-   }
-
-   if (is_equal(r1, -1., eps_one) && is_equal(r2, -1., eps_one)) {
-      return -1.;
-   }
-
-   if (is_equal(r1, 1., eps_one)) {
-      return f8_1_r2(r1, r2);
-   }
-
-   if (is_equal(r2, 1., eps_one)) {
-      return f8_1_r2(r2, r1);
-   }
-
-   if (is_zero(r1, eps_zero)) {
-      return f8_0_r2(r1, r2);
-   }
-
-   if (is_zero(r2, eps_zero)) {
-      return f8_0_r2(r2, r1);
-   }
-
-   if (is_equal(r1, r2, 0.0001)) {
-      return f8_r1_r2(r2, r1);
-   }
-
-   const double r12 = sqr(r1);
-   const double r22 = sqr(r2);
-
-   const double result
-      = (r1 + r2)/((r12 - 1)*(r22 - 1))
-      + (quad(r1)*std::log(r12))/(sqr(r12 - 1)*(r1 - r2))
-      - (quad(r2)*std::log(r22))/((r1 - r2)*sqr(r22 - 1));
-
-   return 1.5 * result;
+   return 1.5 * (x1 * phi1 - x2 * phi(x2)) / (r1 - r2);
 }
 
 double fth1(double y) noexcept
@@ -1925,12 +1322,18 @@ double B0(double m1, double m2, double scale) noexcept
 }
 
 /**
- * B0' function for zero momentum, arxiv:0901.2065 Eq (130)
+ * B0' function for zero momentum, Eqs. (B16)-(B17) of
+ * Phys. Rev. D 84 (2011) 034030
+ *
+ * @note The sign is the one of the published version, which the
+ * formulas for the THDM threshold corrections assume (see
+ * meta/THDM/Thresholds_1L_full.m).  It is opposite to Eq (130) of
+ * arxiv:0901.2065v1 and to the derivative of B0 w.r.t. \f$p^2\f$.
  *
  * @param m1 \f$m_1\f$ (not squared)
  * @param m2 \f$m_2\f$ (not squared)
  *
- * @return \f$B_0'(p=0,m_1,m_2)\f$
+ * @return \f$B_0'(p=0,m_1,m_2) = -\partial B_0/\partial p^2\f$
  */
 double DB0(double m1, double m2) noexcept
 {
@@ -1945,11 +1348,11 @@ double DB0(double m1, double m2) noexcept
    }
 
    if (is_equal_rel(m12, m22, 1e-3)) {
-      return 1./(6. * m22);
+      return -1. / (6. * m22);
    }
 
-   return (m14 - m24 + 2*m12*m22*std::log(m22/m12))/
-      (2*cube(m12 - m22));
+   return -(m14 - m24 + 2 * m12 * m22 * std::log(m22 / m12)) /
+          (2 * cube(m12 - m22));
 }
 
 /**
@@ -2006,7 +1409,11 @@ double D4t(double m1, double m2, double m3, double m4, double scale) noexcept
 }
 
 /**
- * \f$W\f$ for zero momentum, arxiv:0901.2065 Eq (130)
+ * \f$W\f$ for zero momentum, Eqs. (B16)-(B17) of
+ * Phys. Rev. D 84 (2011) 034030
+ *
+ * @note The sign is the one of the published version, opposite to
+ * Eq (130) of arxiv:0901.2065v1, see DB0().
  *
  * @param m1 \f$m_1\f$ (not squared)
  * @param m2 \f$m_2\f$ (not squared)
@@ -2029,12 +1436,12 @@ double W(double m1, double m2, double scale) noexcept
    }
 
    if (is_equal_rel(m12, m22, 1e-3)) {
-      return 2./3. - 2. * std::log(Q2/m22);
+      return -2. / 3. + 2. * std::log(Q2 / m22);
    }
 
-   return (- 2*std::log(Q2/m12)
-           - std::log(m22/m12)*(2*m26 - 6*m12*m24)/cube(m12 - m22)
-           - (m14 - 6*m22*m12 + m24)/sqr(m12 - m22));
+   return 2 * std::log(Q2 / m12) +
+          std::log(m22 / m12) * (2 * m26 - 6 * m12 * m24) / cube(m12 - m22) +
+          (m14 - 6 * m22 * m12 + m24) / sqr(m12 - m22);
 }
 
 } // namespace threshold_loop_functions
