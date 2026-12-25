@@ -52,18 +52,7 @@ GSL_vector::GSL_vector(const gsl_vector* v)
    assign(v);
 }
 
-GSL_vector::GSL_vector(const GSL_vector& other)
-{
-   vec = gsl_vector_alloc(other.size());
-
-   if (vec == nullptr) {
-      throw OutOfMemoryError(
-         "Allocation of GSL_vector of size " + std::to_string(other.size())
-         + " failed.");
-   }
-
-   gsl_vector_memcpy(vec, other.vec);
-}
+GSL_vector::GSL_vector(const GSL_vector& other) { assign(other.vec); }
 
 GSL_vector::GSL_vector(GSL_vector&& other) noexcept
 {

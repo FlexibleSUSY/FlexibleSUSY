@@ -31,6 +31,7 @@ himalayaflags="@HIMALAYAFLAGS@"
 himalayalibs="@HIMALAYALIBS@"
 ldflags="@LDFLAGS@"
 ldlibs="@LDLIBS@"
+lilithflags="@LILITHFLAGS@"
 llflags="@LLFLAGS@"
 lllibs="@LLLIBS@"
 loopfuncflags="@LOOPFUNCFLAGS@"
@@ -142,8 +143,8 @@ create_include_directives_for_external_modules() {
     [ "x@ENABLE_TSIL@" = xyes ] && \
         incl="$incl $tsilflags"
 
-    [ "x@ENABLE_LOOPTOOLS@" = xyes -a "x@ENABLE_FFLITE@" = xyes ] && \
-        incl="$incl $loopfuncflags"
+    # empty if no loop library needs flags
+    incl="$incl $loopfuncflags"
 
     [ "x@ENABLE_LIBRARYLINK@" = xyes ] && \
         incl="$incl $(${CONFIGDIR}/mathematica_include_paths.sh --math-cmd="$math" -I --librarylink --mathlink)"
@@ -211,6 +212,7 @@ Options:
   --cxx                 Print C++ compiler, CXX
   --cxxflags            Print C++ compiler flags, CXXFLAGS
   --eigenflags          Print compiler flags for Eigen, EIGENFLAGS
+  --enable-collier      Test if COLLIER is enabled
   --enable-colors       Test if colors are enabled
   --enable-compile      Test if compilation is enabled
   --enable-compiler-warnings
@@ -221,6 +223,7 @@ Options:
   --enable-higgstools   Test if HiggsTools is enabled
   --enable-himalaya     Test if Himalaya is enabled
   --enable-librarylink  Test if LibraryLink is enabled
+  --enable-lilith       Test if Lilith is enabled
   --enable-looptools    Test if LoopTools is enabled
   --enable-mass-error-check
                         Test if mass error check is enabled
@@ -247,6 +250,7 @@ Options:
   --ldflags             Print flags for optional libraries, LDFLAGS
   --ldlibs              Print optional libraries, LDLIBS
   --libs                Print all libraries linked to an executable
+  --lilithflags         Print compiler flags for Lilith, LILITHFLAGS
   --llflags             Print preprocessor commands for LibraryLink, LLFLAGS
   --lllibs              Print flags for LibraryLink libraries, LLLIBS
   --loopfuncflags       Print compiler flags for loop function library, LOOPFUNCFLAGS
@@ -256,6 +260,8 @@ Options:
   --modules             Print list of all makefile modules
   --module-make-lib-cmd Print command to build module libraries, MODULE_MAKE_LIB_CMD
   --module-lib-ext      Print file name extension for module libraries, MODULE_LIBEXT
+  --pythonflags         Print compiler flags for Python, PYTHONFLAGS
+  --pythonlibs          Print Python libraries, PYTHONLIBS
   --shared-lib-cmd      Print command to build shared library, SHARED_LIB_CMD
   --solvers             Print all solvers that are used
   --sqliteflags         Print SQLite flags, SQLITEFLAGS, SQLITEFLAGS
@@ -282,7 +288,6 @@ while test $# -gt 0; do
 
     case $1 in
         --addons)                out="$out $addons" ;;
-        --solvers)               out="$out $solvers" ;;
         --boostflags)            out="$out $boostflags" ;;
         --boosttestlibs)         out="$out $boosttestlibs" ;;
         --boostthreadlibs)       out="$out $boostthreadlibs" ;;
@@ -297,6 +302,8 @@ while test $# -gt 0; do
         --flexiblesusylibs)      out="$out $flexiblesusy_libs" ;;
         --flibs)                 out="$out $flibs" ;;
         --gm2calc-exe)           out="$out $gm2calc_exe" ;;
+        --gm2calcflags)          out="$out $gm2calcflags" ;;
+        --gm2calclibs)           out="$out $gm2calclibs" ;;
         --gslflags)              out="$out $gslflags" ;;
         --gsllibs)               out="$out $gsllibs" ;;
         --higgstoolsflags)       out="$out $higgstoolsflags" ;;
@@ -306,6 +313,7 @@ while test $# -gt 0; do
         --ldflags)               out="$out $ldflags" ;;
         --ldlibs)                out="$out $ldlibs" ;;
         --libs)                  out="$out $libs" ;;
+        --lilithflags)           out="$out $lilithflags" ;;
         --llflags)               out="$out $llflags" ;;
         --lllibs)                out="$out $lllibs" ;;
         --loopfuncflags)         out="$out $loopfuncflags" ;;
@@ -315,6 +323,8 @@ while test $# -gt 0; do
         --modules)               out="$out $modules" ;;
         --module-make-lib-cmd)   out="$out $module_make_lib_cmd" ;;
         --module-lib-ext)        out="$out $module_lib_ext" ;;
+        --pythonflags)           out="$out $pythonflags" ;;
+        --pythonlibs)            out="$out $pythonlibs" ;;
         --shared-lib-cmd)        out="$out $shared_lib_cmd" ;;
         --solvers)               out="$out $solvers" ;;
         --sqliteflags)           out="$out $sqliteflags" ;;
@@ -338,6 +348,7 @@ while test $# -gt 0; do
             fi
             ;;
       ### flags
+        --enable-collier)             out="$out @ENABLE_COLLIER@" ;;
         --enable-colors)              out="$out @ENABLE_COLORS@" ;;
         --enable-compile)             out="$out @ENABLE_COMPILE@" ;;
         --enable-compiler-warnings)   out="$out @ENABLE_COMPILER_WARNINGS@" ;;
@@ -347,6 +358,7 @@ while test $# -gt 0; do
         --enable-higgstools)          out="$out @ENABLE_HIGGSTOOLS@" ;;
         --enable-himalaya)            out="$out @ENABLE_HIMALAYA@" ;;
         --enable-librarylink)         out="$out @ENABLE_LIBRARYLINK@" ;;
+        --enable-lilith)              out="$out @ENABLE_LILITH@" ;;
         --enable-looptools)           out="$out @ENABLE_LOOPTOOLS@" ;;
         --enable-mass-error-check)    out="$out @ENABLE_CHECK_EIGENVALUE_ERROR@" ;;
         --enable-silent)              out="$out @ENABLE_SILENT@" ;;

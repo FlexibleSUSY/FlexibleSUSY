@@ -2,10 +2,11 @@
 
 # directory of this script
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 FSCONFIG="$BASEDIR/../flexiblesusy-config"
 THDMII_EXE="${BASEDIR}/../models/THDMII/run_THDMII.x"
 SLHA_OUT="${BASEDIR}/test_THDMII_GM2Calc.out.spc"
-print_block="$BASEDIR/../utils/print_slha_block.awk"
 
 SMINPUTS="\
 Block SMINPUTS               # Standard Model inputs
@@ -133,16 +134,11 @@ Block FlexibleSUSY
     15  1   # calculate all observables
     32  1   # 1-loop calculation of amu
 EOF
-  } | "${THDMII_EXE}" --slha-input-file=- --slha-output-file="${SLHA_OUT}"
-
-[ $? = 0 ] || {
-    echo "Error: ${THDMII_EXE} failed!"
-    exit 1
-}
+  } | run_sg "${THDMII_EXE}" - "${SLHA_OUT}" || exit 1
 
 # amu from FS
-amu_1l_fs=$(cat "${SLHA_OUT}" | awk -f "$print_block" -v block=FlexibleSUSYLowEnergy | awk '{ if ($1 == 21) print $2 }')
-damu_1l_fs=$(cat "${SLHA_OUT}" | awk -f "$print_block" -v block=FlexibleSUSYLowEnergy | awk '{ if ($1 == 22) print $2 }')
+amu_1l_fs=$(slha_entry "${SLHA_OUT}" FlexibleSUSYLowEnergy 21)
+damu_1l_fs=$(slha_entry "${SLHA_OUT}" FlexibleSUSYLowEnergy 22)
 
 { printf "%s\n" "${SLHA_IN}";
   cat <<EOF
@@ -150,28 +146,23 @@ Block FlexibleSUSY
     15  1   # calculate all observables
     32  2   # 2-loop calculation of amu
 EOF
-  } | "${THDMII_EXE}" --slha-input-file=- --slha-output-file="${SLHA_OUT}"
-
-[ $? = 0 ] || {
-    echo "Error: ${THDMII_EXE} failed!"
-    exit 1
-}
+  } | run_sg "${THDMII_EXE}" - "${SLHA_OUT}" || exit 1
 
 # amu from FS
-amu_2l_fs=$(cat "${SLHA_OUT}" | awk -f "$print_block" -v block=FlexibleSUSYLowEnergy | awk '{ if ($1 == 21) print $2 }')
-damu_2l_fs=$(cat "${SLHA_OUT}" | awk -f "$print_block" -v block=FlexibleSUSYLowEnergy | awk '{ if ($1 == 22) print $2 }')
+amu_2l_fs=$(slha_entry "${SLHA_OUT}" FlexibleSUSYLowEnergy 21)
+damu_2l_fs=$(slha_entry "${SLHA_OUT}" FlexibleSUSYLowEnergy 22)
 
 # Mh from FS
-mh_fs=$(cat "${SLHA_OUT}" | awk -f "$print_block" -v block=MASS | awk '{ if ($1 == 25) print $2 }')
+mh_fs=$(slha_entry "${SLHA_OUT}" MASS 25)
 
 # MW from FS
-mw_fs=$(cat "${SLHA_OUT}" | awk -f "$print_block" -v block=MASS | awk '{ if ($1 == 24) print $2 }')
+mw_fs=$(slha_entry "${SLHA_OUT}" MASS 24)
 
 # amu from GM2Calc, embedded in FS
-amu_2l_gm2calc_fs=$(cat "${SLHA_OUT}" | awk -f "$print_block" -v block=FlexibleSUSYLowEnergy | awk '{ if ($1 == 26) print $2 }')
+amu_2l_gm2calc_fs=$(slha_entry "${SLHA_OUT}" FlexibleSUSYLowEnergy 26)
 
 # uncertainty of amu from GM2Calc, embedded in FS
-damu_2l_gm2calc_fs=$(cat "${SLHA_OUT}" | awk -f "$print_block" -v block=FlexibleSUSYLowEnergy | awk '{ if ($1 == 27) print $2 }')
+damu_2l_gm2calc_fs=$(slha_entry "${SLHA_OUT}" FlexibleSUSYLowEnergy 27)
 
 # amu 2-loop from vanilla GM2Calc
 amu_2l_gm2calc=$({ printf "%s\n" "${GM2CALC_IN}";
@@ -251,71 +242,16 @@ EOF
     exit 1
 }
 
-# convert scientific notation to bc friendly notation
-amu_1l_fs=$(echo "${amu_1l_fs}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-damu_1l_fs=$(echo "${damu_1l_fs}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-amu_2l_fs=$(echo "${amu_2l_fs}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-damu_2l_fs=$(echo "${damu_2l_fs}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-amu_2l_gm2calc_fs=$(echo "${amu_2l_gm2calc_fs}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-damu_2l_gm2calc_fs=$(echo "${damu_2l_gm2calc_fs}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-amu_1l_gm2calc=$(echo "${amu_1l_gm2calc}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-damu_1l_gm2calc=$(echo "${damu_1l_gm2calc}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-amu_2l_gm2calc=$(echo "${amu_2l_gm2calc}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-damu_2l_gm2calc=$(echo "${damu_2l_gm2calc}" | sed -e 's/[eE]/\*10\^/' | sed -e 's/\^+/\^/')
-
 errors=0
 
-# compares two values $1 and $2 for relative equality with a maximum relative deviation $3
-test_close() {
-    local val1
-    local val2
-    local rel_error
-    local diff
-
-    val1="$1"
-    val2="$2"
-    rel_error="$3"
-    diff=$(cat <<EOF | bc $BASEDIR/abs.bc
-scale=100
-abs((abs(${val1}) - abs(${val2})) / (${val1})) < ${rel_error}
-EOF
-        )
-
-    if test $diff -ne 1 ; then
-        echo "Error: relative difference between"
-        echo " ${val1} and ${val2} is larger than ${rel_error}"
-        errors=1
-    fi
-}
-
-# compares two values $1 < $2
-test_lt() {
-    local val1
-    local val2
-    local diff
-
-    val1="$1"
-    val2="$2"
-    diff=$(cat <<EOF | bc
-scale=100
-${val1} < ${val2}
-EOF
-        )
-
-    if test $diff -ne 1 ; then
-        echo "Error: ${val1} !< ${val2}"
-        errors=1
-    fi
-}
-
 ### test 2L GM2Calc vs. embedded 2L GM2Calc
-test_close "${amu_2l_gm2calc_fs}" "${amu_2l_gm2calc}" "0.0000001"
+check_close "amu(2L) of embedded and original GM2Calc" "${amu_2l_gm2calc_fs}" "${amu_2l_gm2calc}" "0.0000001" || errors=1
 
 ### test uncertainty 2L GM2Calc vs. embedded 2L GM2Calc
-test_close "${damu_2l_gm2calc_fs}" "${damu_2l_gm2calc}" "0.0000001"
+check_close "uncertainty of amu(2L) of embedded and original GM2Calc" "${damu_2l_gm2calc_fs}" "${damu_2l_gm2calc}" "0.0000001" || errors=1
 
 ### test 1L GM2Calc vs. 1L FS
-test_close "${amu_1l_fs}" "${amu_1l_gm2calc}" "0.2"
+check_close "amu(1L) of FlexibleSUSY and GM2Calc" "${amu_1l_fs}" "${amu_1l_gm2calc}" "0.2" || errors=1
 
 # The following test does not work out, because for this THDM-II
 # parameter point the Barr-Zee diagrams implemented in FS are
@@ -324,11 +260,11 @@ test_close "${amu_1l_fs}" "${amu_1l_gm2calc}" "0.2"
 
 ### test 2L GM2Calc vs. 2L FS
 
-# test_close "${amu_2l_fs}" "${amu_2l_gm2calc}" "0.2"
+# check_close "amu(2L) of FlexibleSUSY and GM2Calc" "${amu_2l_fs}" "${amu_2l_gm2calc}" "0.2" || errors=1
 
 ### test uncertainties
 
-test_lt "${damu_2l_fs}" "${damu_1l_fs}"
+check_less "uncertainties of amu(2L) and amu(1L)" "${damu_2l_fs}" "${damu_1l_fs}" || errors=1
 
 echo "FlexibleSUSY 1L         : amu = ${amu_1l_fs} +/- ${damu_1l_fs}"
 echo "FlexibleSUSY 2L         : amu = ${amu_2l_fs} +/- ${damu_2l_fs}"
