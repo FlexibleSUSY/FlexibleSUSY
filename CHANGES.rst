@@ -520,6 +520,19 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The loop function B1 of the softsusy loop library
+  (``FlexibleSUSY[31] = 0``, the default in the shipped SLHA input files)
+  was numerically unstable for small momenta, p < 0.01 m, when the
+  squared masses of the two particles in the loop differ by a relative
+  1e-4 to 1e-2: its error was up to O(1) at a splitting of 1e-4 and 1e-6
+  at 1e-3.  It enters the self-energies of the fermions, so the masses
+  of fermions much lighter than two nearly degenerate particles in the
+  loop could be affected (e.g. the top quark with a gluino and a stop
+  above 17 TeV, or the bottom quark and the tau with such pairs at the
+  TeV scale).  B1 also neglected the momentum (error up to 3e-5) for p <
+  0.01 m when one of the particles is massless.  B1 is now accurate to
+  about 1e-12 in these regions.
+
 * [commit XXXXXXXXX]: The 3- and 4-loop QCD corrections to the top pole
   mass had the wrong sign in non-SUSY (MS-bar) models in which the top
   quark is a field of its own, i.e. doesn't mix with the up and charm
