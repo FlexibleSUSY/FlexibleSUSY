@@ -146,21 +146,4 @@ void MLPutRuleTo(MLINK link, T1 t, const T2& name, const std::vector<std::string
    MLPut(link, t);
 }
 
-/********************* get types *********************/
-
-inline void MLGet(MLINK link, int *c)
-{
-   MLGetInteger(link, c);
-}
-
-inline void MLGet(MLINK link, long *c)
-{
-   MLGetLongInteger(link, c);
-}
-
-inline void MLGet(MLINK link, short *c)
-{
-   MLGetShortInteger(link, c);
-}
-
 #endif // MATHLINK_UTILS_H

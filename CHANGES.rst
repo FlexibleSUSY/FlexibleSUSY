@@ -526,7 +526,10 @@ Fixed bugs
   error gives a message ``FS<model><function>::error`` and the result
   ``$Failed``.  ``FS<model>CalculateSpectrum``, ``FS<model>ToSLHA`` and
   the ``FS<model>Get...`` functions gave ``$Failed`` without a message
-  in the notebook before, e.g. for an unknown handle.
+  in the notebook before, e.g. for an unknown handle.  This holds also
+  for an argument of the wrong type, e.g. ``FS<model>ToSLHA[foo]``,
+  which gave a ``LibraryFunctionError`` before; a real number was
+  rounded and used as handle.
 
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
