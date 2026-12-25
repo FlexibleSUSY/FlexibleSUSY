@@ -520,6 +520,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: NMSSM-like models with 2-loop Higgs mass
+  corrections: wrong masses of the heavy CP-even and CP-odd Higgs bosons
+  (by 10-40%), or a tachyon, if the mixing of the stops or sbottoms was
+  exactly zero (:math:`A_t = \mu\cot\beta` or :math:`A_b =
+  \mu\tan\beta`) and the right-handed squark was lighter than the
+  left-handed one, as at the example point of NMSSMEFTHiggs.
+
 * [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
   interface (all except ``FS<model>CallHiggsTools`` and
   ``FS<model>CallLilith``) terminated the Mathematica kernel.  Now every
