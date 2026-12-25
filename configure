@@ -3559,7 +3559,8 @@ update_module_mk() {
     message -n "   Updating model-specific modules in $mkfile ... "
     local ho
     ho="$(get_model_specific_corrections "$model_file" "$math_cmd")"
-    sed -i -e "s|^\(MOD${name}_MOD[[:space:]]*:=\).*$|\1 $ho|" "$mkfile"
+    sed -i.bak -e "s|^\(MOD${name}_MOD[[:space:]]*:=\).*$|\1 $ho|" "$mkfile" &&
+        rm -f "$mkfile.bak"
     message "($ho)"
     logmsg "   Depends on model-specific modules: ${ho}"
 }
@@ -3798,32 +3799,35 @@ enable_defines() {
 }
 
 #_____________________________________________________________________
+# Replaces the line(s) of file $1 that contain $2 by $2$3, or appends the
+# line if there is none.
+set_metaflag() {
+   local file_="$1" key_="$2" line_="$2$3" old_
+
+   old_=$(grep "$key_" "$file_")
+   [ "$old_" = "$line_" ] && return
+
+   if [ -n "$old_" ]; then
+      # -i.bak: GNU and BSD sed both accept a suffix attached to -i
+      sed -i.bak "s/${key_}.*/${line_}/g" "$file_" && rm -f "$file_.bak"
+   else
+      echo "$line_" >> "$file_"
+   fi
+}
+
+#_____________________________________________________________________
+# prints True if $1 is "yes", otherwise False
+to_wl_bool() {
+   if [ "$1" = yes ]; then echo True; else echo False; fi
+}
+
+#_____________________________________________________________________
 add_metaflags() {
-   local tlib_ lib_
-   tlib_='FSLoopLibraries = { FSSOFTSUSY'
-   lib_="${tlib_}"
-   test ${enable_looptools} = 'yes' && lib_="${lib_}, FSLoopTools"
-   test ${enable_fflite} = 'yes' && lib_="${lib_}, FSFFlite"
-   test ${enable_collier} = 'yes' && lib_="${lib_}, FSCOLLIER"
-   lib_="${lib_} };"
+   local libs_=''
+   test ${enable_looptools} = 'yes' && libs_="${libs_}, FSLoopTools"
+   test ${enable_fflite} = 'yes' && libs_="${libs_}, FSFFlite"
+   test ${enable_collier} = 'yes' && libs_="${libs_}, FSCOLLIER"
 
-   local tfa_ fa_
-   tfa_='FSFeynArtsAvailable = '
-   fa_="${tfa_}$(test ${enable_feynarts} = 'yes' && echo 'True' || echo 'False');"
-
-   local tfc_ fc_
-   tfc_='FSFormCalcAvailable = '
-   fc_="${tfc_}$(test ${enable_formcalc} = 'yes' && echo 'True' || echo 'False');"
-
-   local tcol_ col_
-   tcol_='FSEnableColors = '
-   col_="${tcol_}$(test ${enable_colors} = 'yes' && echo 'True' || echo 'False');"
-
-   local tcom_ com_
-   tcom_='FSEnableCompile = '
-   com_="${tcom_}$(test ${enable_compile} = 'yes' && echo 'True' || echo 'False');"
-
-   local c_=''
    local fs_=''
    for m in ${MODELS}; do
       fs_="${m}/FlexibleSUSY.m"
@@ -3833,31 +3837,11 @@ add_metaflags() {
       # the lines below are appended: start them on a new line
       [ -n "$(tail -c 1 "$fs_")" ] && echo >> "$fs_"
 
-      c_=$(grep "$tlib_" $fs_)
-      if [ "$c_" != "$lib_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tlib_}.*/${lib_}/g" $fs_ || echo "$lib_" >> $fs_
-      fi
-
-      c_=$(grep "$tfa_" $fs_)
-      if [ "$c_" != "$fa_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tfa_}.*/${fa_}/g" $fs_ || echo "$fa_" >> $fs_
-      fi
-
-      c_=$(grep "$tfc_" $fs_)
-      if [ "$c_" != "$fc_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tfc_}.*/${fc_}/g" $fs_ || echo "$fc_" >> $fs_
-      fi
-
-      c_=$(grep "$tcol_" $fs_)
-      if [ "$c_" != "$col_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tcol_}.*/${col_}/g" $fs_ || echo "$col_" >> $fs_
-      fi
-
-      c_=$(grep "$tcom_" $fs_)
-      if [ "$c_" != "$com_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tcom_}.*/${com_}/g" $fs_ || echo "$com_" >> $fs_
-      fi
-
+      set_metaflag "$fs_" 'FSLoopLibraries = { FSSOFTSUSY' "${libs_} };"
+      set_metaflag "$fs_" 'FSFeynArtsAvailable = ' "$(to_wl_bool "${enable_feynarts}");"
+      set_metaflag "$fs_" 'FSFormCalcAvailable = ' "$(to_wl_bool "${enable_formcalc}");"
+      set_metaflag "$fs_" 'FSEnableColors = ' "$(to_wl_bool "${enable_colors}");"
+      set_metaflag "$fs_" 'FSEnableCompile = ' "$(to_wl_bool "${enable_compile}");"
    done
 }
 

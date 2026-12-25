@@ -2036,6 +2036,16 @@ Fixed bugs
   ``FS<M>CallLilith`` now give a message and ``$Failed``, and a missing
   HiggsSignals or HiggsBounds database gives a warning.
 
+* Fixed ``configure`` with BSD ``sed`` (e.g. on macOS): when a model was
+  configured again with other options (loop libraries, FeynArts, FormCalc,
+  colors, ``--disable-compile``), the changed settings were appended to
+  ``models/<M>/FlexibleSUSY.m`` again at each call, with error messages of
+  ``sed``, instead of being replaced.
+
+* Fixed the test result files ``test/*.xml``, which contained the characters
+  ``\n`` and ``\t`` instead of line breaks and tabs if ``/bin/sh`` is ``bash``
+  (e.g. on openSUSE and Fedora).
+
 * [commit XXXXXXXXX]: in models where FlexibleSUSY finds no soft
   scalar masses to solve the tree-level EWSB equations for (e.g. a
   two-Higgs-doublet model with complex ``M112`` and ``M222``), a failed

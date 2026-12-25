@@ -1248,14 +1248,15 @@ execute-shell-tests: $(TEST_SH_XML)
 
 # creates .xml file with test result
 PTR = write_test_result_file() { \
-	echo "\
-<test>\n\
-\t<name>$$2</name>\n\
-\t<date>$$(date)</date>\n\
-\t<commit>$$(git describe --tags 2> /dev/null || echo unknown)</commit>\n\
-\t<status>$$1</status>\n\
-\t<logfile>$$(basename $$4)</logfile>\n\
-</test>" > "$$3" ; \
+	{ \
+		printf "<test>\n"; \
+		printf "\t<name>%s</name>\n" "$$2"; \
+		printf "\t<date>%s</date>\n" "$$(date)"; \
+		printf "\t<commit>%s</commit>\n" "$$(git describe --tags 2> /dev/null || echo unknown)"; \
+		printf "\t<status>%s</status>\n" "$$1"; \
+		printf "\t<logfile>%s</logfile>\n" "$$(basename $$4)"; \
+		printf "</test>\n"; \
+	} > "$$3" ; \
 	if [ $$1 = 0 ]; then \
 		printf "%-66s %4s\n" "$$2" "OK"; \
 	else \
@@ -1291,12 +1292,13 @@ $(DIR)/%.sh.xml: $(DIR)/%.sh
 
 $(TEST_XML): $(TEST_ALL_XML)
 		@echo "Creating $@"
-		@echo "\
-<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-<?xml-stylesheet type=\"text/xsl\" href=\"test.xsl\"?>\n\
-<tests date=\"$$(date)\">\n\
-$$(for f in $^ ; do echo "\t<test filename=\"$$(basename $$f)\"/>"; done)\n\
-</tests>" > $@
+		@{ \
+		printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>'; \
+		printf '%s\n' '<?xml-stylesheet type="text/xsl" href="test.xsl"?>'; \
+		printf '<tests date="%s">\n' "$$(date)"; \
+		for f in $^ ; do printf '\t<test filename="%s"/>\n' "$$(basename $$f)"; done; \
+		printf '%s\n' '</tests>'; \
+		} > $@
 
 $(DIR)/test_depgen.sh.xml: $(DEPGEN_EXE)
 
