@@ -1995,6 +1995,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
               {threeLoopSelfEnergyPrototypes, threeLoopSelfEnergyFunctions} = SelfEnergies`CreateThreeLoopSelfEnergiesMSSM[{{SARAH`HiggsBoson, SARAH`HiggsBoson}}];
               threeLoopHiggsHeaders = threeLoopHiggsHeaders <> "\
 #ifdef ENABLE_HIMALAYA
+#include \"himalaya_gluino_sign.hpp\"
 #include \"himalaya/HierarchyCalculator.hpp\"
 #include \"himalaya/version.hpp\"
 #endif
@@ -2004,6 +2005,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
               {threeLoopSelfEnergyPrototypes, threeLoopSelfEnergyFunctions} = SelfEnergies`CreateThreeLoopSelfEnergiesNMSSM[{{SARAH`HiggsBoson,SARAH`HiggsBoson}}];
               threeLoopHiggsHeaders = threeLoopHiggsHeaders <> "\
 #ifdef ENABLE_HIMALAYA
+#include \"himalaya_gluino_sign.hpp\"
 #include \"himalaya/HierarchyCalculator.hpp\"
 #include \"himalaya/version.hpp\"
 #endif

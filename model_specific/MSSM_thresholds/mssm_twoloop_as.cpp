@@ -180,14 +180,14 @@ namespace {
       return 0.5l*std::asin(sin_2alpha);
    }
 
-   /// shift gluino mass away from mst1 and mst2 if too close
+   /// shift gluino mass (of any sign) away from mst1 and mst2 if too close
    Real shift_mg(Real mg, Real mst1, Real mst2) noexcept
    {
-      if (is_equal_rel(std::min(mst1, mst2), mg, 0.01l)) {
+      if (is_equal_rel(std::min(mst1, mst2), std::abs(mg), 0.01l)) {
          return mg * 0.98l;
       }
 
-      if (is_equal_rel(std::max(mst1, mst2), mg, 0.01l)) {
+      if (is_equal_rel(std::max(mst1, mst2), std::abs(mg), 0.01l)) {
          return mg * 1.02l;
       }
 

@@ -31,7 +31,7 @@
  * mt2    : squared DR-bar top mass in the NMSSM
  * mb2    : squared DR-bar bottom mass in the NMSSM
  * mtau2  : squared DR-bar tau mass in the NMSSM
- * mg     : DR-bar gluino mass in the NMSSM
+ * mg     : DR-bar gluino mass in the NMSSM (with the sign of M3)
  * mA2    : squared DR-bar CP-odd Higgs mass in the NMSSM
  * mst12  : squared DR-bar lightest stop mass
  * mst22  : squared DR-bar heaviest stop mass

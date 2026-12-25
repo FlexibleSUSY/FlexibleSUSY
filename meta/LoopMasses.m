@@ -105,7 +105,7 @@ double mst_1, mst_2, theta_t;
 const mssm_twoloop_mt::Parameters pars{
    .g3 = " <> CConversion`RValueToCFormString[SARAH`strongCoupling /. Parameters`ApplyGUTNormalization[]] <> ",
    .mt = " <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMTopQuarkMultiplet[]]] <> ",
-   .mg = " <> CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]] <> ",
+   .mg = " <> TreeMasses`CallSignedGluinoMass[] <> ",
    .mst1 = mst_1,
    .mst2 = mst_2,
    .msusy = " <> CConversion`RValueToCFormString[Sqrt[Sqrt[Abs[SARAH`SoftSquark[2,2]] Abs[SARAH`SoftDown[2,2]]]]] <> ",
@@ -189,7 +189,7 @@ if (get_thresholds() > 1 && threshold_corrections.mb > 1) {
    pars.g3 = " <> CConversion`RValueToCFormString[SARAH`strongCoupling /. Parameters`ApplyGUTNormalization[]] <> ";
    pars.mt = " <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMTopQuarkMultiplet[]]] <> ";
    pars.mb = " <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMBottomQuarkMultiplet[]]] <> ";
-   pars.mg = " <> CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]] <> ";
+   pars.mg = " <> TreeMasses`CallSignedGluinoMass[] <> ";
    pars.mst1 = mst_1;
    pars.mst2 = mst_2;
    pars.msb1 = msb_1;

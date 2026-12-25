@@ -6,6 +6,8 @@
 #include "models/NUHMSSMNoFVHimalaya/NUHMSSMNoFVHimalaya_two_scale_spectrum_generator.hpp"
 #include "src/threshold_corrections.hpp"
 
+#include <cmath>
+
 using namespace flexiblesusy;
 
 NUHMSSMNoFVHimalaya<Two_scale> run(int loops, const NUHMSSMNoFVHimalaya_input_parameters& input)
@@ -98,4 +100,60 @@ BOOST_AUTO_TEST_CASE( test_Mh )
    BOOST_CHECK_CLOSE_FRACTION(calc_Mh(3, 5, 1e4, -std::sqrt(6.0)), 124.66777554988728, 2e-4);
    BOOST_CHECK_CLOSE_FRACTION(calc_Mh(3, 5, 1e4, 0), 118.99014138640648, 2e-4);
    BOOST_CHECK_CLOSE_FRACTION(calc_Mh(3, 5, 1e4, std::sqrt(6.0)), 126.94917275718093, 2e-4);
+}
+
+// (M1, M2, M3, A_f, mu) -> -(M1, M2, M3, A_f, mu) is an R rotation, i.e. the
+// same physical point, so the spectrum must not change
+BOOST_AUTO_TEST_CASE(test_sign_of_gluino_mass)
+{
+   NUHMSSMNoFVHimalaya_input_parameters input;
+   input.TanBeta = 10;
+   input.Qin = 2000;
+   input.M1 = 500;
+   input.M2 = 700;
+   input.M3 = 2500;
+   input.AtIN = -3000;
+   input.AbIN = 1000;
+   input.AtauIN = 500;
+   input.MuIN = 800;
+   input.mA2IN = 1500 * 1500;
+   input.ml11IN = input.ml22IN = input.ml33IN = 1500;
+   input.me11IN = input.me22IN = input.me33IN = 1600;
+   input.mq11IN = input.mq22IN = input.mq33IN = 2000;
+   input.mu11IN = input.mu22IN = input.mu33IN = 1900;
+   input.md11IN = input.md22IN = input.md33IN = 2100;
+
+   auto mirror = input;
+   mirror.M1 = -input.M1;
+   mirror.M2 = -input.M2;
+   mirror.M3 = -input.M3;
+   mirror.AtIN = -input.AtIN;
+   mirror.AbIN = -input.AbIN;
+   mirror.AtauIN = -input.AtauIN;
+   mirror.MuIN = -input.MuIN;
+
+   auto wrong_sign = input;
+   wrong_sign.M3 = -input.M3;
+
+   for (const int loops : {1, 2, 3}) {
+      const auto m1 = run(loops, input);
+      const auto m2 = run(loops, mirror);
+      const auto m3 = run(loops, wrong_sign);
+
+      BOOST_TEST_CONTEXT("loops = " << loops)
+      {
+         BOOST_CHECK(!m1.get_problems().have_problem());
+         BOOST_CHECK(!m2.get_problems().have_problem());
+         BOOST_CHECK_CLOSE_FRACTION(m1.get_physical().Mhh(0),
+                                    m2.get_physical().Mhh(0), 1e-6);
+         BOOST_CHECK_CLOSE_FRACTION(m1.get_physical().MGlu,
+                                    m2.get_physical().MGlu, 1e-6);
+         BOOST_CHECK_CLOSE_FRACTION(m1.get_Yu(2, 2), m2.get_Yu(2, 2), 1e-6);
+         BOOST_CHECK_CLOSE_FRACTION(m1.get_Yd(2, 2), m2.get_Yd(2, 2), 1e-6);
+         BOOST_CHECK_CLOSE_FRACTION(m1.get_g3(), m2.get_g3(), 1e-6);
+         // the relative sign of M3 and A_t, mu matters
+         BOOST_CHECK_GT(
+            std::abs(m1.get_physical().Mhh(0) - m3.get_physical().Mhh(0)), 0.1);
+      }
+   }
 }

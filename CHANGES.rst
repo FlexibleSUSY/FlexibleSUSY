@@ -520,6 +520,21 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
+  was ignored in the higher-order SUSY-QCD corrections of the MSSM and
+  NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
+  masses (including Himalaya) and the 2-loop corrections to the top and
+  bottom Yukawa couplings and to :math:`\alpha_s`
+  (``UseHiggs2LoopMSSM``, ``UseHiggs2LoopNMSSM``, ``UseHiggs3LoopMSSM``,
+  ``UseHiggs3LoopNMSSM``, ``UseMSSMYukawa2Loop``,
+  ``UseMSSMAlphaS2Loop``).  Results for :math:`M_3 < 0` were wrong: at
+  points with TeV-scale squarks and large stop mixing the lightest Higgs
+  mass was off by 0.5-4 GeV.  Results for :math:`M_3 > 0` don't change.
+  In models with complex parameters (``cCMSSM``, ``complexMSSM``) these
+  corrections still don't include CP phases; they now use the sign of
+  the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
+  Himalaya failed for ``M3Input < 0``.
+
 * [commit XXXXXXXXX]: When the code generation stopped with an error in
   a step that runs on parallel Wolfram subkernels (the decays and the
   C++ vertices), it didn't end but repeated that step on new subkernels

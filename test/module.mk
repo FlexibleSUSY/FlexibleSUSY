@@ -109,6 +109,7 @@ TEST_SRC := \
 		$(DIR)/test_standard_model_mw_calculation.cpp \
 		$(DIR)/test_string_conversion.cpp \
 		$(DIR)/test_string_format.cpp \
+		$(DIR)/test_himalaya_gluino_sign.cpp \
 		$(DIR)/test_index_table.cpp \
 		$(DIR)/test_sum.cpp \
 		$(DIR)/test_string_utils.cpp \
