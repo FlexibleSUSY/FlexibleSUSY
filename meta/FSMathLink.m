@@ -571,7 +571,7 @@ DLLEXPORT int FS" <> modelName <> "CalculateDecays(
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, \"FS" <> modelName <> "CalculateDecays\", [&] {
       auto& data = find_data(hid);
 
       if (data.get_model_scale() == 0.) {
@@ -600,12 +600,7 @@ DLLEXPORT int FS" <> modelName <> "CalculateDecays(
       }
 
       data.put_decays(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, \"FS" <> modelName <> "CalculateDecays\", \"error\", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }\n";
 
 CalculateNormalizedEffectiveCouplings[modelName_] :=
@@ -620,16 +615,11 @@ DLLEXPORT int FS" <> modelName <> "CalculateNormalizedEffectiveCouplings(
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\", [&] {
       auto& data = find_data(hid);
       data.calculate_normalized_effc();
       data.put_eff_couplings(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\", \"error\", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }\n";
 
 End[];

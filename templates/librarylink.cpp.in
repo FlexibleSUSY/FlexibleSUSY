@@ -178,12 +178,6 @@ private:
    std::size_t pos{0};
 };
 
-class EInvalidSpectrum : public Error {
-public:
-   EInvalidSpectrum() : Error("Invalid spectrum") {}
-   virtual ~EInvalidSpectrum() = default;
-};
-
 class @ModelName@_spectrum {
 public:
    virtual ~@ModelName@_spectrum() = default;
@@ -314,7 +308,7 @@ public:
    void put_lilith_results(MLINK, std::optional<SignalResult> const&) const;
    void put_unitarity(MLINK link) const;
    void calculate_spectrum();
-   void check_spectrum(MLINK link) const;
+   bool check_spectrum(MLINK link) const;
    void calculate_model_observables();
 @calculateModelDecaysPrototype@
    void calculate_normalized_effc();
@@ -474,27 +468,63 @@ void put_message(MLINK link,
 /******************************************************************/
 
 /**
+ * Calls f() and catches all exceptions, as an exception that reaches
+ * the Mathematica kernel terminates it.
+ *
+ * @return description of the exception, if f() threw one
+ */
+template <class F>
+std::optional<std::string> catch_all(F&& f)
+{
+   try {
+      std::forward<F>(f)();
+   } catch (const flexiblesusy::Error& e) {
+      return e.what_detailed();
+   } catch (const std::exception& e) {
+      return e.what();
+   } catch (...) {
+      return "unknown exception";
+   }
+
+   return std::nullopt;
+}
+
+/******************************************************************/
+
+/**
  * Calls f(), which writes the result to the link.  If f() throws, an
  * error message and $Failed are written instead, so no exception
- * reaches the Mathematica kernel.  f() must throw before writing to
- * the link.
+ * reaches the Mathematica kernel.  f() may write messages before it
+ * throws, but no part of the result.
  *
  * @return LIBRARY_NO_ERROR
  */
 template <class F>
 int with_error_handling(MLINK link, const std::string& function_name, F&& f)
 {
-   try {
-      std::forward<F>(f)();
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, function_name, "error", e.what_detailed());
+   if (const auto error = catch_all(std::forward<F>(f))) {
+      put_message(link, function_name, "error", *error);
       put_error_output(link);
-   } catch (const std::exception& e) {
-      put_message(link, function_name, "error", e.what());
-      put_error_output(link);
-   } catch (...) {
-      put_message(link, function_name, "error", "unknown exception");
-      put_error_output(link);
+   }
+
+   return LIBRARY_NO_ERROR;
+}
+
+/******************************************************************/
+
+/**
+ * Calls f() in a function that isn't called with a link, but with
+ * MArguments, so that no message can be written: the error is printed
+ * to stderr.
+ *
+ * @return LIBRARY_NO_ERROR, or LIBRARY_FUNCTION_ERROR if f() throws
+ */
+template <class F>
+int with_error_handling(const std::string& function_name, F&& f)
+{
+   if (const auto error = catch_all(std::forward<F>(f))) {
+      std::cerr << function_name << ": " << *error << std::endl;
+      return LIBRARY_FUNCTION_ERROR;
    }
 
    return LIBRARY_NO_ERROR;
@@ -979,7 +1009,13 @@ void Model_data::put_unitarity(MLINK link) const
 
 /******************************************************************/
 
-void Model_data::check_spectrum(MLINK link) const
+/**
+ * Writes the problems and warnings of the spectrum as messages to the
+ * link.
+ *
+ * @return whether the spectrum can be shown (no problem, or force output)
+ */
+bool Model_data::check_spectrum(MLINK link) const
 {
    check_spectrum_pointer();
    const auto& problems = spectrum->get_problems();
@@ -990,9 +1026,8 @@ void Model_data::check_spectrum(MLINK link) const
    for (const auto& s: problems.get_warning_strings())
       put_message(link, "FS@ModelName@CalculateSpectrum", "warning", s);
 
-   if (problems.have_problem() &&
-       !settings.get(Spectrum_generator_settings::force_output))
-      throw EInvalidSpectrum();
+   return !problems.have_problem() ||
+      settings.get(Spectrum_generator_settings::force_output);
 }
 
 /******************************************************************/
@@ -1235,14 +1270,9 @@ DLLEXPORT int FS@ModelName@GetSettings(WolframLibraryData /* libData */, MLINK l
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@GetSettings", [&] {
       find_data(hid).put_settings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1256,14 +1286,9 @@ DLLEXPORT int FS@ModelName@GetFDSettings(WolframLibraryData /* libData */, MLINK
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@GetFDSettings", [&] {
       find_data(hid).put_fd_settings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1277,14 +1302,9 @@ DLLEXPORT int FS@ModelName@GetSMInputParameters(WolframLibraryData /* libData */
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@GetSMInputParameters", [&] {
       find_data(hid).put_sm_input_parameters(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1298,14 +1318,9 @@ DLLEXPORT int FS@ModelName@GetInputParameters(WolframLibraryData /* libData */, 
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@GetInputParameters", [&] {
       find_data(hid).put_input_parameters(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1325,7 +1340,7 @@ DLLEXPORT int FS@ModelName@OpenHandle(
        libData->MTensor_getRank(pars) != 1)
       return LIBRARY_TYPE_ERROR;
 
-   try {
+   return with_error_handling("FS@ModelName@OpenHandle", [&] {
       auto data = make_data(std::span<const double>(
                           libData->MTensor_getRealData(pars),
                           libData->MTensor_getDimensions(pars)[0]));
@@ -1335,12 +1350,7 @@ DLLEXPORT int FS@ModelName@OpenHandle(
       handles.emplace(hid, std::move(data));
 
       MArgument_setInteger(Res, hid);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      return LIBRARY_FUNCTION_ERROR;
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1376,17 +1386,12 @@ DLLEXPORT int FS@ModelName@Set(
        libData->MTensor_getRank(pars) != 1)
       return LIBRARY_TYPE_ERROR;
 
-   try {
+   return with_error_handling("FS@ModelName@Set", [&] {
       find_data(hid) =
          make_data(std::span<const double>(
                       libData->MTensor_getRealData(pars),
                       libData->MTensor_getDimensions(pars)[0]));
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      return LIBRARY_FUNCTION_ERROR;
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1401,14 +1406,9 @@ DLLEXPORT int FS@ModelName@GetProblems(
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@GetProblems", [&] {
       find_data(hid).put_problems(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1422,14 +1422,9 @@ DLLEXPORT int FS@ModelName@ToSLHA(WolframLibraryData /* libData */, MLINK link)
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@ToSLHA", [&] {
       find_data(hid).put_slha(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1444,14 +1439,9 @@ DLLEXPORT int FS@ModelName@GetWarnings(
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@GetWarnings", [&] {
       find_data(hid).put_warnings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1466,7 +1456,7 @@ DLLEXPORT int FS@ModelName@CalculateSpectrum(
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@CalculateSpectrum", [&] {
       auto& data = find_data(hid);
 
       {
@@ -1474,13 +1464,12 @@ DLLEXPORT int FS@ModelName@CalculateSpectrum(
          data.calculate_spectrum();
       }
 
-      data.check_spectrum(link);
-      data.put_model_spectra(link);
-   } catch (const flexiblesusy::Error&) {
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+      if (data.check_spectrum(link)) {
+         data.put_model_spectra(link);
+      } else {
+         put_error_output(link);
+      }
+   });
 }
 
 /******************************************************************/
@@ -1495,7 +1484,7 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@CalculateObservables", [&] {
       auto& data = find_data(hid);
 
       if (data.get_model_scale() == 0.) {
@@ -1514,12 +1503,7 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
       }
 
       data.put_observables(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, "FS@ModelName@CalculateObservables", "error", e.what_detailed());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 @mathlinkDecaysCalculationFunction@
 @mathlinkCalcNormalizedEffC@
@@ -1644,16 +1628,11 @@ DLLEXPORT int FS@ModelName@CalculateUnitarity(
 
    const auto hid = get_handle_from(link);
 
-   try {
+   return with_error_handling(link, "FS@ModelName@CalculateUnitarity", [&] {
       auto& data = find_data(hid);
       data.calculate_unitarity();
       data.put_unitarity(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, "FS@ModelName@CalculateUnitarity", "error", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 } // extern "C"
