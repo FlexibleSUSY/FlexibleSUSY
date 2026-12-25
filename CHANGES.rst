@@ -520,6 +520,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The determination of the Standard Model parameters
+  from the input, used in the decays, the normalized effective Higgs
+  couplings and the initial guess of the shooting solver, could run
+  forever for unphysical inputs (e.g. a top quark pole mass above about
+  580 GeV or a Higgs pole mass input between about 610 and 700 GeV), or
+  return NaN as a result (e.g. a Z pole mass of 60 GeV).  It now stops
+  with an error: the decays are not calculated, the normalized
+  effective couplings are left out with a warning, and the shooting
+  solver reports that it did not converge.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

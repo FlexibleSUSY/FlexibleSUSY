@@ -34,6 +34,7 @@
 #include "decays/standard_model_decays.hpp"
 #include "error.hpp"
 #include "experimental_constraints.hpp"
+#include "logger.hpp"
 
 #include <gsl/gsl_min.h>
 #include <gsl/gsl_errno.h>
@@ -411,7 +412,13 @@ EffectiveCoupling_list get_normalized_effective_couplings(
       standard_model::Standard_model sm {};
       set_sm_settings_matching_bsm(sm, spectrum_generator_settings);
       sm.set_physical_input(physical_input);
-      sm.initialise_from_input(qedqcd);
+      try {
+         sm.initialise_from_input(qedqcd);
+      } catch (const Error& error) {
+         WARNING("Cannot construct normalization for effective coupling of " +
+                 el.particle + ": " + error.what());
+         continue;
+      }
       set_sm_lambda_to_match_bsm_mh(sm, mass, el.particle);
       sm.calculate_pole_masses();
 
