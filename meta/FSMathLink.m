@@ -136,7 +136,7 @@ SetInputParameterArgumentsAndType[{par_, CConversion`MatrixType[st_, dim1_, dim2
                   Table[j, {j, 1, dim2}]], 1];
 
 SetInputParameterArgumentsAndType[{par_, CConversion`TensorType[st_, dim1_, dim2_, dim3_]}] :=
-    Flatten[Outer[ParAndType[CConversion`ToValidCSymbol[par], st, #1, #2, #] &,
+    Flatten[Outer[ParAndType[CConversion`ToValidCSymbol[par], st, #1, #2, #3] &,
                   Table[i, {i, 1, dim1}],
                   Table[j, {j, 1, dim2}],
                   Table[k, {k, 1, dim3}]], 2];

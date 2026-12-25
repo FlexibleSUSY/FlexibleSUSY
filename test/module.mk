@@ -55,6 +55,7 @@ TEST_SRC := \
 		$(DIR)/test_lfv_lepton_basis.cpp \
 		$(DIR)/test_lfv_wet_running.cpp \
 		$(DIR)/test_command_line_options.cpp \
+		$(DIR)/test_database.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
 		$(DIR)/test_decay_channel.cpp \
 		$(DIR)/test_decay_functions.cpp \
@@ -128,11 +129,15 @@ TEST_SRC := \
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
+		$(DIR)/test_flexiblesusy-config_options.sh \
 		$(DIR)/test_run_all_spectrum_generators.sh \
 		$(DIR)/test_shell_completions.sh \
+		$(DIR)/test_slha_scripts.sh \
 		$(DIR)/test_space_dir.sh \
+		$(DIR)/test_check_equal_fraction.sh \
 		$(DIR)/test_looplibrary_environment.sh \
-		$(DIR)/test_numdiff.sh
+		$(DIR)/test_numdiff.sh \
+		$(DIR)/test_shell_helpers.sh
 
 # needs a working (activated) Wolfram Engine
 ifeq ($(ENABLE_META),yes)
@@ -149,6 +154,7 @@ TEST_META := \
 		$(DIR)/test_EWSB.m \
 		$(DIR)/test_ModelFileChecks.m \
 		$(DIR)/test_FFV_form_factors_analytic.m \
+		$(DIR)/test_FlexibleSUSY_user_input.m \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
@@ -518,7 +524,8 @@ endif
 ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
 		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
-		$(DIR)/test_GrimusNeufeld_ewsb.cpp
+		$(DIR)/test_GrimusNeufeld_ewsb.cpp \
+		$(DIR)/test_GrimusNeufeld_slha_mixing_blocks.cpp
 endif
 
 ifeq ($(WITH_UMSSM), yes)
@@ -1549,6 +1556,8 @@ $(DIR)/test_MRSSM2_FlexibleDecay.x: $(LIBMRSSM2)
 $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_GrimusNeufeld_slha_mixing_blocks.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
