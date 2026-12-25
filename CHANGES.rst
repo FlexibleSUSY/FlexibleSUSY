@@ -520,6 +520,13 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: After a failed test, repeating ``make
+  execute-tests`` (or ``execute-compiled-tests``, ``execute-meta-tests``,
+  ``execute-shell-tests``) didn't run the failed test again and reported
+  that all tests passed.  Failed tests are now repeated until they pass.
+  With ``--disable-meta``, ``make execute-meta-tests`` now says that no
+  tests were run, instead of that all passed.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
