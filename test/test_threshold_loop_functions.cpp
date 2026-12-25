@@ -770,6 +770,57 @@ BOOST_AUTO_TEST_CASE(test_F6_close_to_one)
 }
 
 /**
+ * F8 with arguments close to 0, to 1 and to each other, and combinations of
+ * these limits.  Reference values as in test_F6_close_to_one.
+ */
+BOOST_AUTO_TEST_CASE(test_F8_limits)
+{
+   using namespace threshold_loop_functions;
+
+   struct Reference {
+      double x1, x2, F8;
+   };
+
+   const std::vector<Reference> references = {
+      {0.0, 1e-12, -2.0},
+      {1e-12, 1e-12, -2.0},
+      {1e-12, 1e-07, -1.9999999999993552},
+      {0.0, 1e-05, -1.9999999953948298},
+      {5e-06, 2e-05, -1.9999999816156189},
+      {9e-06, 2.0, 1.6967849630612348},
+      {0.0, 1.0, 3e-40},
+      {0.0099, 0.9905, -0.018832346756447956},
+      {0.005, 1.009, 0.01802254199003221},
+      {0.0, 1.009, 0.01797300043349085},
+      {1.0, 1.0, 1.0},
+      {0.995, 1.009, 1.0053632171800766},
+      {1.009, 1.011, 1.026600788477496},
+      {1.011, 1.011, 1.0292528446092295},
+      {0.5, 1.0099, 0.3755193509203754},
+      {1.0, 3.0, 3.3117247113823054},
+      {0.3, 0.30001, -1.198084780252132},
+      {2.0, 2.00000001, 3.1311899838762334},
+      {2.0, 2.00003, 3.131215631240308},
+      {100.0, 100.5, 18.430871252100637}};
+
+   // absolute, as F8 has zeros, e.g. F8(0,1) = 0
+   const double eps = 1e-12;
+
+   for (const auto& r : references) {
+      BOOST_TEST_MESSAGE("x1 = " << r.x1 << ", x2 = " << r.x2);
+      // F8 is even in both arguments and symmetric
+      for (const double s1 : {1., -1.}) {
+         for (const double s2 : {1., -1.}) {
+            BOOST_CHECK_SMALL(F8(s1 * r.x1, s2 * r.x2) - r.F8, eps);
+            BOOST_CHECK_SMALL(F8(s2 * r.x2, s1 * r.x1) - r.F8, eps);
+         }
+      }
+   }
+
+   BOOST_CHECK_EQUAL(F8(0., 0.), -2.);
+}
+
+/**
  * F9 with arguments close to 0, to 1 and to each other, and combinations of
  * these limits.  Reference values as in test_F6_close_to_one.
  */

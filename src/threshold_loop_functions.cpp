@@ -342,126 +342,23 @@ double F7(double x) noexcept
       + 3*x4*(x2 - 3)/cube(x2 - 1)*std::log(x2);
 }
 
-/// F8(x1,x2) in the limit x1 -> 1 and x2 -> 1
-static double F8_1_1(double x1, double x2) noexcept
-{
-   const double d1 = (x1 - 1)*(x1 + 1);
-   const double d2 = (x2 - 1)*(x2 + 1);
-   const double d12 = sqr(d1);
-   const double d22 = sqr(d2);
-   const double d13 = d1*d12;
-   const double d23 = d2*d22;
-   const double d14 = sqr(d12);
-   const double d24 = sqr(d22);
-
-   return 1 + 2/3.*(d1 + d2) + 1/6.*(-d12 - d1*d2 - d22)
-      + (d13 + d12*d2 + d1*d22 + d23)/15.
-      + (-d14 - d13*d2 - d12*d22 - d1*d23 - d24)/30.;
-}
-
-/// F8(x1,x2) in the limit x1 -> 1, x2 != 1
-static double F8_1_x2(double x1, double x2) noexcept
-{
-   const double x22 = sqr(x2);
-   const double d = (x1 - 1)*(x1 + 1);
-
-   if (is_zero(x2, 0.01)) {
-      return 2*x22 + d*(1 - x22 + d*(-1/3. + 2/3.*x22));
-   }
-
-   const double d2 = sqr(d);
-   const double d3 = d*d2;
-   const double d4 = sqr(d2);
-   const double y = (x2 - 1)*(x2 + 1);
-   const double y2 = sqr(y);
-   const double y3 = y*y2;
-   const double y4 = sqr(y2);
-   const double y5 = y2*y3;
-   const double y6 = sqr(y3);
-   const double lx22 = std::log(x22);
-
-   return
-      - 2 + 2*(1 + x22*(-1 + lx22*x22))/y2
-      + d*(-1 + x22*(4 + x22*(-3 + 2*lx22)))/y3
-      + d2*(-1 + x22*(6 + x22*(-3 + 6*lx22 + -2*x22)))/(3*y4)
-      + d3*(-1 + x22*(8 + x22*(12*lx22 + x22*(-8 + x22))))/(6*y5)
-      + d4*(-3 + x22*(30 + x22*(20 + 60*lx22 + x22*(-60 + x22*(15 - 2*x22)))))/(30*y6);
-}
-
-/// F8(x1,x2) in the limit x1 -> 0, x2 != 0
-static double F8_0_x2(double x1, double x2) noexcept
+/**
+ * F8(x1,x2) = -2 + 2 [x^2 log(x)](x1^2, x2^2, 1)
+ *
+ * This is a divided difference, so it is regular at |x1| = |x2|, |x1| = 1
+ * and |x2| = 1.
+ */
+double F8(double x1, double x2) noexcept
 {
    const double x12 = sqr(x1);
    const double x22 = sqr(x2);
-   const double lx22 = std::log(x22);
 
-   return 2*(1 - x22 + (x12 + x22)*lx22)/(-1 + x22);
-}
-
-// F8(x1,x2) in the limit x1 -> x2, x2 != 1
-static double F8_x1_x2(double x1, double x2) noexcept
-{
-   const double x22 = sqr(x2);
-   const double d = (x1 - x2)*(x1 + x2);
-   const double d2 = sqr(d);
-   const double d3 = d*d2;
-   const double y = (x2 - 1)*(x2 + 1);
-   const double y2 = sqr(y);
-   const double y3 = y*y2;
-   const double y4 = sqr(y2);
-   const double y5 = y2*y3;
-   const double lx22 = std::log(x22);
-
-   return
-      + 2*((-2 + x22)*x22*lx22 + y)/y2
-      + d*(3 + x22*(-4 + x22) + 2*lx22)/y3
-      + d2*(-2 + x22*(-3 - 6*lx22 + x22*(6 - x22)))/(3*x22*y4)
-      + d3*(-1 + x22*(8 + x22*(12*lx22 + x22*(-8 + x22))))/(6*x22*x22*y5);
-}
-
-double F8(double x1, double x2) noexcept
-{
-   const double eps = 10.*std::numeric_limits<double>::epsilon();
-
-   if (is_zero(x1, eps) && is_zero(x2, eps)) {
+   if (x12 == 0. && x22 == 0.) {
       return -2.;
    }
 
-   const double ax1 = std::fabs(x1);
-   const double ax2 = std::fabs(x2);
-
-   if (is_equal(ax1, 1., 0.01) && is_equal(ax2, 1., 0.01)) {
-      return F8_1_1(x1, x2);
-   }
-
-   if (is_equal(ax1, 1., 0.01)) {
-      return F8_1_x2(x1, x2);
-   }
-
-   if (is_equal(ax2, 1., 0.01)) {
-      return F8_1_x2(x2, x1);
-   }
-
-   if (is_zero(x1, 0.00001)) {
-      return F8_0_x2(x1, x2);
-   }
-
-   if (is_zero(x2, 0.00001)) {
-      return F8_0_x2(x2, x1);
-   }
-
-   if (is_equal(ax1, ax2, 0.00001)) {
-      return F8_x1_x2(x1, x2);
-   }
-
-   const double x12 = sqr(x1);
-   const double x22 = sqr(x2);
-   const double x14 = sqr(x12);
-   const double x24 = sqr(x22);
-
-   return -2. + 2./(x12 - x22)*(
-      + x14/(x12 - 1)*std::log(x12)
-      - x24/(x22 - 1)*std::log(x22));
+   return -2. + 2. * divided_difference(Log_kernel::x2_log_x,
+                                        std::array{x12, x22, 1.});
 }
 
 /**

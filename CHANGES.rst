@@ -853,8 +853,11 @@ Fixed bugs
   wrong by up to a few percent for extreme mass ratios: one stop mass
   parameter within 1% of :math:`|M_3|` and the other one more than 100
   times smaller, or both more than 10000 times smaller than :math:`|M_3|`.
-  F6 was wrong by about :math:`10^{-8}` for nearly equal masses.  The
-  Higgs mass doesn't change for realistic spectra.
+  F6 was wrong by about :math:`10^{-8}` for nearly equal masses.  F8 was
+  infinite for one argument equal to 0 and the other one below
+  :math:`10^{-5}`, and wrong by about :math:`10^{-6}` for one mass ratio
+  within 1% of 1 and the other one below 0.01.  The Higgs mass doesn't
+  change for realistic spectra.
 
 * [commit XXXXXXXXX]: ``HSSUSY`` gave no spectrum for a negative gluino
   mass parameter (``M3Input < 0``) when :math:`|M_3|` and both stop mass
