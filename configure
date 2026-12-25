@@ -244,6 +244,9 @@ LOOP_LIBRARIES=""
 cxx_compiler_type="unknown"
 cxx_compiler_version="unknown"
 
+# Fortran compiler type
+fc_compiler_type="unknown"
+
 # required C++ compiler versions
 required_cxx_compiler_version="unknown"
 required_gpp_compiler_version="10.1.0"
@@ -1792,8 +1795,8 @@ check_cxxflags() {
 
     if [ "x$enable_shared_libs" = "xyes" ] || [ "x$enable_librarylink" = "xyes" ] ; then
         # check if -fPIC is in CXXFLAGS
-        case "${CXX}" in
-            g++*|clang++*|icpc*)
+        case "${cxx_compiler_type}" in
+            gnu|clang|intel)
                 if contains_not "${CXXFLAGS}" "-fPIC" ; then
                     message "   Warning: could not find -fPIC in CXXFLAGS, appending it"
                     CXXFLAGS="${CXXFLAGS} -fPIC"
@@ -1931,39 +1934,63 @@ check_fc() {
 }
 
 #_____________________________________________________________________
+check_fc_compiler_type() {
+    # Identifies the Fortran compiler by its version message, because the
+    # name of the command doesn't tell it for paths, versioned names and
+    # wrappers (/usr/bin/gfortran-14, x86_64-linux-gnu-gfortran, mpifort).
+    checking_msg "type of Fortran compiler ${FC}"
+
+    case "$(${FC} --version 2>&1)" in
+        *"GNU Fortran"*)           fc_compiler_type=gnu ;;
+        *"(IFORT)"*|*"(IFX)"*)     fc_compiler_type=intel ;;
+        *flang*version*)           fc_compiler_type=flang ;;
+        *)                         fc_compiler_type=unknown ;;
+    esac
+
+    case "$fc_compiler_type" in
+        gnu)   result "GNU" ;;
+        intel) result "Intel" ;;
+        flang) result "Flang" ;;
+        *)
+            result "unknown"
+            message "Warning: the type of the Fortran compiler ${FC} is unknown."
+            message "   Known compilers are gfortran, ifort, ifx and flang.  You may"
+            message "   need to set the flags for thread-safe (recursive) code with"
+            message "   --with-fflags= and the Fortran run-time libraries with"
+            message "   --with-flibs= ."
+            ;;
+    esac
+}
+
+#_____________________________________________________________________
 check_fmod() {
-   case "${FC}" in
-      gfortran*)
-         FMOD='-J'
-         ;;
-      ifort*)
-         FMOD='-module'
-         ;;
-   esac
+    case "${fc_compiler_type}" in
+        intel) FMOD='-module' ;;
+        # -J is used by most other compilers
+        *)     FMOD='-J' ;;
+    esac
 }
 
 #_____________________________________________________________________
 check_fstd() {
-   case "${FC}" in
-      gfortran*)
-         FSTD='-std=f2008'
-         ;;
-      ifort*)
-         FSTD='-std08'
-         ;;
-   esac
+    case "${fc_compiler_type}" in
+        gnu)   FSTD='-std=f2008' ;;
+        intel) FSTD='-std08' ;;
+        # flang only knows -std=f2018
+        flang) FSTD='-std=f2018' ;;
+    esac
 }
 
 #_____________________________________________________________________
 check_fflags() {
-    case "${FC}" in
-        gfortran*)
+    case "${fc_compiler_type}" in
+        gnu)
             if contains_not "${FFLAGS}" "-frecursive" ; then
                 logmsg "Note: Adding -frecursive to FFLAGS for thread safety."
                 FFLAGS="${FFLAGS} -frecursive"
             fi
             ;;
-        ifort*)
+        intel)
             if contains_not "${FFLAGS}" "-recursive" ; then
                 logmsg "Note: Adding -recursive to FFLAGS for thread safety."
                 FFLAGS="${FFLAGS} -recursive"
@@ -1973,8 +2000,8 @@ check_fflags() {
 
     # check if -fPIC is in FFLAGS
     if [ "x$enable_shared_libs" = "xyes" ] || [ "x$enable_librarylink" = "xyes" ] ; then
-        case "${FC}" in
-            gfortran*|ifort*)
+        case "${fc_compiler_type}" in
+            gnu|intel|flang)
                 if contains_not "${FFLAGS}" "-fPIC" ; then
                     message "   Warning: could not find -fPIC in FFLAGS, appending it"
                     FFLAGS="${FFLAGS} -fPIC"
@@ -1989,8 +2016,8 @@ check_fortran_libs() {
         return
     fi
 
-    case "$FC" in
-        gfortran*)
+    case "${fc_compiler_type}" in
+        gnu)
             gfortran_lib_search_paths=$(${FC} -print-search-dirs | sed -n -e '/libraries:/s/libraries: *=//p')
             check_library "libgfortran" "$gfortran_lib_search_paths" "$default_lib_paths"
             if test "x$found_lib" = "x" ; then
@@ -1999,10 +2026,17 @@ check_fortran_libs() {
             else
                 FLIBS="-L$found_dir -lgfortran -lm"
             fi ;;
-        g77|f77)
-            FLIBS="-lg2c -lm" ;;
-        ifort*)
+        intel)
             FLIBS="-lifcore -lifport -limf -ldl -lintlc -lsvml" ;;
+        flang)
+            local _flang_rt
+            _flang_rt=$(${FC} -print-file-name=libflang_rt.runtime.a)
+            if test -f "${_flang_rt}" ; then
+                FLIBS="-L$(dirname "${_flang_rt}") -lflang_rt.runtime -lm"
+            else
+                # LLVM < 21
+                FLIBS="-lFortranRuntime -lFortranDecimal -lm"
+            fi ;;
     esac
 }
 
@@ -4204,6 +4238,7 @@ if test "x${enable_compile}" = "xyes"; then
     check_cxxflags
     check_cxx_std_library
     check_fc
+    check_fc_compiler_type
     check_fflags
     check_fmod
     check_fstd

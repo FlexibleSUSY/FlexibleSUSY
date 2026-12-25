@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``configure`` recognized the Fortran compiler only
+  if ``--with-fc`` was literally ``gfortran...`` or ``ifort...``. With a
+  path (``/usr/bin/gfortran``), a prefixed name or a wrapper
+  (``mpifort``) the flags for thread-safe code and the Fortran run-time
+  libraries were missing. The compiler is now identified by its version
+  message, and Intel's ifx and LLVM's flang are recognized too.
+  ``-fPIC`` is now also added to ``CXXFLAGS`` for shared libraries if
+  the C++ compiler is given with its path.
+
 * [commit XXXXXXXXX]: ``configure`` always linked ``libquadmath``
   together with LoopTools, which fails on platforms without this
   library. It is now only linked if LoopTools uses it.

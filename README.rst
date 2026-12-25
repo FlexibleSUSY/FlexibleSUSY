@@ -125,7 +125,7 @@ Requirements
   on macOS Apple clang with its libc++, tested with Xcode 16 on Apple
   Silicon; Intel's icpx is LLVM-based and counts as clang++, the classic
   icpc is not supported)
-* Fortran compiler (gfortran, ifort)
+* Fortran compiler (gfortran, ifort, ifx or flang)
 * `Mathematica/Wolfram Engine`_ (version 11.0 or higher)
 * SARAH_ (version 4.11.0 or higher)
 * Boost_ (version 1.62.0 or higher, except 1.64)
