@@ -520,6 +520,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: HiggsTools, Lilith (``FlexibleDecay[7]``,
+  ``FlexibleDecay[8]``): the total width of the neutral Higgs bosons
+  passed to them did not contain the three-body decays, so all branching
+  ratios were too large by the ratio of the total to the two-body width.
+  This concerns heavy Higgs bosons with sizeable three-body decays; for
+  the SM-like Higgs boson the effect is usually negligible.  The
+  three-body decays are now part of the total and of the undetected
+  width.  Decay channels removed because of a negative or non-finite
+  width are no longer counted either.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

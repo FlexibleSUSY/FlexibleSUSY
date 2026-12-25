@@ -170,7 +170,8 @@ private:
 
    /// sets the effective couplings of generation gI1 of the neutral
    /// Higgs boson Field (for HiggsTools, Lilith and the normalized
-   /// effective couplings) from its decays, which must be calculated
+   /// effective couplings), except those set in its two-body decays; the
+   /// widths are set at the end of calculate_decays()
    template <typename Field>
    void set_neutral_higgs_effc(int gI1,
       @ModelName@_cxx_diagrams::context_base const& context, CP_property cp);

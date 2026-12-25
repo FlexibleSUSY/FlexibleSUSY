@@ -369,6 +369,13 @@ void NeutralHiggsEffectiveCouplings::set_two_body_widths(
    }
 }
 
+void NeutralHiggsEffectiveCouplings::set_widths(Decays_list const& decays)
+{
+   width = decays.get_total_width();
+   calculate_undetected_br();
+   set_two_body_widths(decays);
+}
+
 namespace
 {
 
@@ -441,6 +448,15 @@ Member find_channel(std::array<Channel<Member>, N> const& channels,
    return nullptr;
 }
 
+/// the partial width as it enters the total width in the end: channels
+/// with a non-finite or negative width are removed from the total width
+/// (see Decays_list::remove_non_finite_widths() and
+/// remove_unphysical_negative_widths())
+double physical_width(double partial_width)
+{
+   return std::isfinite(partial_width) ? std::max(partial_width, 0.) : 0.;
+}
+
 void warn_unknown_channel(std::array<int, 2> const& fs)
 {
    WARNING(
@@ -468,12 +484,12 @@ EffectiveCoupling_list::find_or_create(std::string const& p)
 
 void EffectiveCoupling_list::set_invisible_width(std::string const& p, double c)
 {
-   find_or_create(p).invWidth = c;
+   find_or_create(p).invWidth = physical_width(c);
 }
 
 void EffectiveCoupling_list::add_invisible_width(std::string const& p, double c)
 {
-   find_or_create(p).invWidth += c;
+   find_or_create(p).invWidth += physical_width(c);
 }
 
 void EffectiveCoupling_list::add_coupling(
@@ -483,7 +499,7 @@ void EffectiveCoupling_list::add_coupling(
    auto& effC = find_or_create(p);
    if (const auto member = find_channel(real_couplings, fs, is_final_state)) {
       effC.*member = c;
-      effC.undetectedWidth -= partialW;
+      effC.undetectedWidth -= physical_width(partialW);
    } else {
       warn_unknown_channel(fs);
    }
@@ -497,11 +513,11 @@ void EffectiveCoupling_list::add_coupling(
    if (const auto member =
           find_channel(complex_couplings, fs, is_final_state)) {
       effC.*member = c;
-      effC.undetectedWidth -= partialW;
+      effC.undetectedWidth -= physical_width(partialW);
    } else if (const auto width =
                  find_channel(lfv_widths, fs, is_final_state_or_conjugate)) {
-      effC.*width += partialW;
-      effC.undetectedWidth -= partialW;
+      effC.*width += physical_width(partialW);
+      effC.undetectedWidth -= physical_width(partialW);
    } else {
       warn_unknown_channel(fs);
    }
