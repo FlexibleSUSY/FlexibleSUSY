@@ -520,6 +520,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``./configure --enable-higgstools`` without
+  ``--with-higgstools-libdir=`` wrote broken linker flags
+  (``-L -lHiggsTools``) when it found the HiggsTools library in a default
+  path or in ``LD_LIBRARY_PATH``, so the executables didn't link.  Now the
+  directory in which the library was found is used.
+
 * [commit XXXXXXXXX]: After a change of a SARAH model (e.g. a new field or
   coupling), the code generation continued to use the amplitudes of
   ``BrLTo3L``, ``LToLConversion`` and ``BrDLToDL`` that were stored in
