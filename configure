@@ -209,6 +209,7 @@ LIBLNK_LIBEXT="$SHARED_LIB_EXT"
 LIBLNK_MAKE_LIB_CMD="$SHARED_LIB_CMD"
 LOOPFUNCFLAGS=""
 LOOPFUNCLIBS=""
+GM2CALC_EXE=""
 COLLIERFLAGS=""
 COLLIERLIBS=""
 LDFLAGS="$SHARED_LDFLAGS"
@@ -2182,6 +2183,29 @@ check_gm2calc_libs() {
 }
 
 #_____________________________________________________________________
+check_gm2calc_exe() {
+    # Searches for GM2Calc's executable, which the tests compare with.
+    # $1 is GM2Calc's installation prefix, if known.
+    GM2CALC_EXE=""
+
+    local _dir
+    for _dir in "${1:+$1/bin}" \
+                "${gm2calc_lib_dir:+$gm2calc_lib_dir/../bin}" \
+                "${gm2calc_inc_dir:+$gm2calc_inc_dir/../bin}" ; do
+        if [ -n "${_dir}" ] && [ -x "${_dir}/gm2calc.x" ] ; then
+            GM2CALC_EXE="$(cd "${_dir}" && pwd)/gm2calc.x"
+            break
+        fi
+    done
+
+    if [ -z "${GM2CALC_EXE}" ] ; then
+        exists_in_path "gm2calc.x" && GM2CALC_EXE="$cmd"
+    fi
+
+    logmsg "GM2Calc executable: ${GM2CALC_EXE:-not found}"
+}
+
+#_____________________________________________________________________
 check_gm2calc() {
     if test "x$enable_gm2calc" != "xno" ; then
         local gm2calc_name=""
@@ -2211,11 +2235,13 @@ check_gm2calc() {
             }
             enable_gm2calc=yes
             message "ok (version ${GM2CALC_VERSION})"
+            check_gm2calc_exe "$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --variable=prefix)"
             return
         }
 
         if check_gm2calc_incl && check_gm2calc_libs ; then
             enable_gm2calc=yes
+            check_gm2calc_exe
         else
             enable_gm2calc=no
         fi
@@ -3903,6 +3929,7 @@ replace_markers() {
 	-e "s|@ENABLE_VERBOSE@|$enable_verbose|"  \
 	-e "s|@GM2CALCLIBS@|$GM2CALCLIBS|"        \
 	-e "s|@GM2CALCFLAGS@|$GM2CALCFLAGS|"      \
+	-e "s|@GM2CALC_EXE@|$GM2CALC_EXE|"        \
 	-e "s|@HIGGSTOOLSLIBS@|$HIGGSTOOLSLIBS|"      \
 	-e "s|@HIGGSTOOLSFLAGS@|$HIGGSTOOLSFLAGS|"    \
 	-e "s|@HIMALAYALIBS@|$HIMALAYALIBS|"      \
