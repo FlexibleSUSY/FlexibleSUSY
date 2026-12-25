@@ -520,6 +520,16 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with the 3-loop Higgs mass corrections
+  from Himalaya (e.g. ``NUHMSSMNoFVHimalaya``), the masses of the Higgs
+  bosons were occasionally wrong when FlexibleSUSY ran with threads (the
+  default): in about 1 of 2000 runs with the same input the output
+  differed.  FlexibleSUSY and Himalaya contain the same 2-loop routines
+  and could overwrite each other's intermediate results.  The routines
+  in FlexibleSUSY now have their own names.  C++ code that calls the
+  functions in ``mssm_twoloophiggs.h`` directly must use the new names,
+  e.g. ``ddshiggsfs_`` instead of ``ddshiggs_``.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

@@ -172,15 +172,14 @@ void Softsusy<SoftPars>::doTadpoles(double mt, double sinthDRbar) {
       double rmtausq = sqr(forLoops.mtau);
       double s1b = 0.0, s2b = 0.0, s1tau = 0.0, s2tau = 0.0;
 
-      ewsb2loop_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, 
-        	 &amu, &tanb, &vev2, &gs, &s1s, &s2s);
-      ddstad_(&rmtsq, &rmbsq, &mAsq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, 
-              &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &s1t, 
-      	      &s2t);
-      ewsb2loop_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq,
-        	 &amu, &cotbeta, &vev2, &gs, &s2b, &s1b);
-      tausqtad_(&rmtausq, &mAsq, &msnusq, &mstau1sq, &mstau2sq, &sintau, 
-        	&costau, &scalesq, &amu, &tanb, &vev2, &s1tau, &s2tau);
+      ewsb2loopfs_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, &amu,
+                   &tanb, &vev2, &gs, &s1s, &s2s);
+      ddstadfs_(&rmtsq, &rmbsq, &mAsq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, &sxt,
+                &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &s1t, &s2t);
+      ewsb2loopfs_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq, &amu,
+                   &cotbeta, &vev2, &gs, &s2b, &s1b);
+      tausqtadfs_(&rmtausq, &mAsq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
+                  &costau, &scalesq, &amu, &tanb, &vev2, &s1tau, &s2tau);
 
       if (!testNan(s1s * s1t * s1b * s1tau * s2s * s2t * s2b * s2tau)) {
 	t1OV1Ms += - s1s - s1t - s1b - s1tau;
@@ -958,18 +957,17 @@ void Softsusy<SoftPars>::alternativeEwsb(double mt) {
       cxt = cos(displayDrBarPars().thetat);
     double mst1sq = sqr(displayDrBarPars().mu.display(1, 3)), 
       mst2sq = sqr(displayDrBarPars().mu.display(2, 3));
-      
-    dszodd_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, &amu,
-            &tbeta, &vev2, &gstrong, &p2s); 
-    ddsodd_(&rmtsq, &rmbsq, &mAsq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, 
-	    &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, 
-	    &p2w);
 
-    dszodd_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq, &amu,
-            &cotbeta, &vev2, &gstrong, &p2b); 
-    tausqodd_(&rmtausq, &mAsq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
-	      &costau, &scalesq, &amu, &tanb, &vev2, &p2tau);
-    
+    dszoddfs_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, &amu, &tbeta,
+              &vev2, &gstrong, &p2s);
+    ddsoddfs_(&rmtsq, &rmbsq, &mAsq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, &sxt,
+              &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &p2w);
+
+    dszoddfs_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq, &amu,
+              &cotbeta, &vev2, &gstrong, &p2b);
+    tausqoddfs_(&rmtausq, &mAsq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
+                &costau, &scalesq, &amu, &tanb, &vev2, &p2tau);
+
     double dMA = p2s + p2b + p2w + p2tau;
     
     newMh1sq = sqr(sin(beta)) * (sqr(displayMaCond()) + piaa + 
@@ -1301,21 +1299,20 @@ bool Softsusy<SoftPars>::higgs(int accuracy, double piwwtMS,
       double fmasq = fabs(mAsq);
       /// two-loop Higgs corrections: alpha_s alpha_t, alpha_s alpha_b and
       /// alpha_b^2, alpha_t*2, alpha_b alpha_t
-      dszhiggs_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, &amu, 
-        	&tbeta, &vev2, &gstrong, &kkk, &s11s, &s22s, &s12s);
-      dszodd_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, &amu,
-              &tbeta, &vev2, &gstrong, &p2s); 
-      dszhiggs_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq, &amu, 
-        	&cotbeta, &vev2, &gstrong, &kkk, &s22b, &s11b, &s12b);
-      dszodd_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq, &amu,
-              &cotbeta, &vev2, &gstrong, &p2b); 
-      ddshiggs_(&rmtsq, &rmbsq, &fmasq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, 
-              &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &s11w, 
-      	      &s12w, &s22w);
-      ddsodd_(&rmtsq, &rmbsq, &fmasq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, 
-              &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, 
-      	      &p2w);
-       
+      dszhiggsfs_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, &amu,
+                  &tbeta, &vev2, &gstrong, &kkk, &s11s, &s22s, &s12s);
+      dszoddfs_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, &amu,
+                &tbeta, &vev2, &gstrong, &p2s);
+      dszhiggsfs_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq, &amu,
+                  &cotbeta, &vev2, &gstrong, &kkk, &s22b, &s11b, &s12b);
+      dszoddfs_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq, &amu,
+                &cotbeta, &vev2, &gstrong, &p2b);
+      ddshiggsfs_(&rmtsq, &rmbsq, &fmasq, &mst1sq, &mst2sq, &msb1sq, &msb2sq,
+                  &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &s11w,
+                  &s12w, &s22w);
+      ddsoddfs_(&rmtsq, &rmbsq, &fmasq, &mst1sq, &mst2sq, &msb1sq, &msb2sq,
+                &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &p2w);
+
       /// In hep-ph/0406277 found the lambda_tau^2 and lambda_tau lambda_b
       /// corrections to be negligible. Have commented them here for
       /// calculational efficiency. Uncomment to see their effect.
@@ -1326,12 +1323,12 @@ bool Softsusy<SoftPars>::higgs(int accuracy, double piwwtMS,
       double mstau1sq = sqr(forLoops.me(1, 3)), 
 	mstau2sq = sqr(forLoops.me(2, 3));
       double msnusq = sqr(forLoops.msnu(3));
-      tausqhiggs_(&rmtausq, &fmasq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
-        	  &costau, &scalesq, &amu, &tanb, &vev2, &OS, &s11tau, 
-        	  &s22tau, &s12tau);
-      tausqodd_(&rmtausq, &fmasq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
-        	&costau, &scalesq, &amu, &tanb, &vev2, &p2tau);
-      
+      tausqhiggsfs_(&rmtausq, &fmasq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
+                    &costau, &scalesq, &amu, &tanb, &vev2, &OS, &s11tau,
+                    &s22tau, &s12tau);
+      tausqoddfs_(&rmtausq, &fmasq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
+                  &costau, &scalesq, &amu, &tanb, &vev2, &p2tau);
+
       sigmaMh(1, 1) = sigmaMh(1, 1) - s11s - s11w - s11b - s11tau;
       sigmaMH(1, 1) = sigmaMH(1, 1) - s11s - s11w - s11b - s11tau;
       sigmaMh(1, 2) = sigmaMh(1, 2) - s12s - s12w - s12b - s12tau;

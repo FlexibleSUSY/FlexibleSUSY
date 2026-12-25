@@ -28,9 +28,9 @@ c     in term of the "resummed" bottom Yukawa coupling.
 c     
 c     
       
-      subroutine DDSHiggs(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+      subroutine DDSHiggsFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
      $     S11,S12,S22) 
-     $ bind(C, name="ddshiggs_")
+     $ bind(C, name="ddshiggsfs_")
       
       implicit none
       
@@ -162,7 +162,7 @@ c     end of addition by ALEX
       
       k = 3d0/(16d0*Pi**2)**2 
 
-      call makefuncs(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
+      call makefuncsFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
      $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp)
       
       S11 = .5d0*ht**2*mu**2*s2t**2*F3t
@@ -193,9 +193,9 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      subroutine DDSodd(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+      subroutine DDSoddFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
      $     DMA) 
-     $ bind(C, name="ddsodd_")
+     $ bind(C, name="ddsoddfs_")
       
       implicit none
       
@@ -326,7 +326,7 @@ c     end of addition by ALEX
       
       k = 3d0/(16d0*Pi**2)**2 
       
-      call makefuncs(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
+      call makefuncsFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
      $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp)
       
       DMA = -(ht**2*mu*At/(T1-T2)*Ft + hb**2*mu*Ab/(B1-B2)*Fb
@@ -342,9 +342,9 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      subroutine DDStad(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+      subroutine DDStadFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
      $     S1,S2) 
-     $ bind(C, name="ddstad_")
+     $ bind(C, name="ddstadfs_")
       
       implicit none
       
@@ -472,7 +472,7 @@ c     end of addition by ALEX
       
       k = 3d0/(16d0*Pi**2)**2 
       
-      call makefuncs(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
+      call makefuncsFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
      $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp)
       
       v1 = Sqrt(vv)*cbe
@@ -491,7 +491,7 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      subroutine makefuncs(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,
+      subroutine makefuncsFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,
      $     q,mu,vv,tanb,F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,
      $     Ft,Fb,Gt,Gb,FAp)
       
@@ -506,7 +506,7 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
@@ -518,7 +518,7 @@ c     end of addition by ALEX
       
       double precision Xt,Xb,At,Ab
       
-      call makederiv(b,t,A0,B1,B2,T1,T2,s2b,c2b,s2t,c2t,
+      call makederivFS(b,t,A0,B1,B2,T1,T2,s2b,c2b,s2t,c2t,
      $     q,mu,vv,1d0/tanb)
       
       D1b = D1t
@@ -537,7 +537,7 @@ c     end of addition by ALEX
       DB2c2b = DT2c2t
       Dtc2b = Dbc2t
 
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       F1t = Dtt + DT1T1 + DT2T2 + 2d0*(DT1t + DT2t + DT1T2)
      $     +(Dcptpb + Dcptmptt + Dcptptb - 2d0*Dsptmpttsptptb)
@@ -620,7 +620,7 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      subroutine makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,
+      subroutine makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,
      $     q,mu,vv,tanb)
       
       implicit double precision (t)
@@ -628,8 +628,8 @@ c     end of addition by ALEX
       
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,mt,mb,Xt,Xb,Yt,Yb,sbe,cbe,mu2,Nc
-      double precision Delt,phi,pLi2
-      external delt,phi,pLi2
+      double precision DeltFS,phiFS,pLi2FS
+      external deltFS,phiFS,pLi2FS
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
      $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
@@ -637,7 +637,7 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
@@ -680,46 +680,46 @@ c     end of addition by ALEX
       LogT2 = Log(T2/q)
       LogB1 = Log(B1/q)
       LogB2 = Log(B2/q)
-      phimu2tT1 = phi(mu2,t,T1)
-      phimu2tT2 = phi(mu2,t,T2)
-      phiB1tmu2 = phi(B1,t,mu2)
-      phiB2tmu2 = phi(B2,t,mu2)
-      phiT1bmu2 = phi(T1,b,mu2)
-      phiT2bmu2 = phi(T2,b,mu2)
-      phiA0T1T1 = phi(A0,T1,T1)
-      phiA0T1T2 = phi(A0,T1,T2)
-      phiA0T2T2 = phi(A0,T2,T2)
-      phiA0B1B1 = phi(A0,B1,B1)
-      phiA0B2B2 = phi(A0,B2,B2)
-      phiA0B1T1 = phi(A0,B1,T1)
-      phiA0B1T2 = phi(A0,B1,T2)
-      phiA0B2T1 = phi(A0,B2,T1)
-      phiA0B2T2 = phi(A0,B2,T2)
-      phiA0tt = phi(A0,t,t)
-      phiA0bt = phi(A0,b,t)
-      deltmu2tT1 = delt(mu2,t,T1)
-      deltmu2tT2 = delt(mu2,t,T2)
-      deltB1tmu2 = delt(B1,t,mu2)
-      deltB2tmu2 = delt(B2,t,mu2)
-      deltT1bmu2 = delt(T1,b,mu2)
-      deltT2bmu2 = delt(T2,b,mu2)
-      deltA0T1T1 = delt(A0,T1,T1)
-      deltA0T1T2 = delt(A0,T1,T2)
-      deltA0T2T2 = delt(A0,T2,T2)
-      deltA0B1B1 = delt(A0,B1,B1)
-      deltA0B2B2 = delt(A0,B2,B2)
-      deltA0B1T1 = delt(A0,B1,T1)
-      deltA0B1T2 = delt(A0,B1,T2)
-      deltA0B2T1 = delt(A0,B2,T1)
-      deltA0B2T2 = delt(A0,B2,T2)
-      deltA0tt = delt(A0,t,t)
-      deltA0bt = delt(A0,b,t)
-      Li2T1T2 = pLi2(1d0-T1/T2)
-      Li2T1B1 = pLi2(1d0-T1/B1)
-      Li2T2B1 = pLi2(1d0-T2/B1)
-      Li2T1B2 = pLi2(1d0-T1/B2)
-      Li2T2B2 = pLi2(1d0-T2/B2)
-      Li2bt = pLi2(1d0-b/t)
+      phimu2tT1 = phiFS(mu2,t,T1)
+      phimu2tT2 = phiFS(mu2,t,T2)
+      phiB1tmu2 = phiFS(B1,t,mu2)
+      phiB2tmu2 = phiFS(B2,t,mu2)
+      phiT1bmu2 = phiFS(T1,b,mu2)
+      phiT2bmu2 = phiFS(T2,b,mu2)
+      phiA0T1T1 = phiFS(A0,T1,T1)
+      phiA0T1T2 = phiFS(A0,T1,T2)
+      phiA0T2T2 = phiFS(A0,T2,T2)
+      phiA0B1B1 = phiFS(A0,B1,B1)
+      phiA0B2B2 = phiFS(A0,B2,B2)
+      phiA0B1T1 = phiFS(A0,B1,T1)
+      phiA0B1T2 = phiFS(A0,B1,T2)
+      phiA0B2T1 = phiFS(A0,B2,T1)
+      phiA0B2T2 = phiFS(A0,B2,T2)
+      phiA0tt = phiFS(A0,t,t)
+      phiA0bt = phiFS(A0,b,t)
+      deltmu2tT1 = deltFS(mu2,t,T1)
+      deltmu2tT2 = deltFS(mu2,t,T2)
+      deltB1tmu2 = deltFS(B1,t,mu2)
+      deltB2tmu2 = deltFS(B2,t,mu2)
+      deltT1bmu2 = deltFS(T1,b,mu2)
+      deltT2bmu2 = deltFS(T2,b,mu2)
+      deltA0T1T1 = deltFS(A0,T1,T1)
+      deltA0T1T2 = deltFS(A0,T1,T2)
+      deltA0T2T2 = deltFS(A0,T2,T2)
+      deltA0B1B1 = deltFS(A0,B1,B1)
+      deltA0B2B2 = deltFS(A0,B2,B2)
+      deltA0B1T1 = deltFS(A0,B1,T1)
+      deltA0B1T2 = deltFS(A0,B1,T2)
+      deltA0B2T1 = deltFS(A0,B2,T1)
+      deltA0B2T2 = deltFS(A0,B2,T2)
+      deltA0tt = deltFS(A0,t,t)
+      deltA0bt = deltFS(A0,b,t)
+      Li2T1T2 = pLi2FS(1d0-T1/T2)
+      Li2T1B1 = pLi2FS(1d0-T1/B1)
+      Li2T2B1 = pLi2FS(1d0-T2/B1)
+      Li2T1B2 = pLi2FS(1d0-T1/B2)
+      Li2T2B2 = pLi2FS(1d0-T2/B2)
+      Li2bt = pLi2FS(1d0-b/t)
       
       tmp1 = 2 - LogA0 - Logb + 2*Logt
       tmp2 = 2 - LogB1 - Logmu2 + 2*Logt
@@ -3928,11 +3928,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function F1q(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function F1qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision F1q
+      double precision F1qFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
@@ -3941,16 +3941,16 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
      $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
      $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      F1q = Dtt + DT1T1 + DT2T2 + 2d0*(DT1t + DT2t + DT1T2)
+      F1qFS = Dtt + DT1T1 + DT2T2 + 2d0*(DT1t + DT2t + DT1T2)
      $     +(4d0*Dcptpb + Dcptmptt + Dcptptb - 2d0*Dsptmpttsptptb)
      $     /4d0/t**2
       
@@ -3961,11 +3961,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function F2q(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function F2qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision F2q
+      double precision F2qFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
@@ -3974,16 +3974,16 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
      $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
      $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      F2q = DT1T1 - DT2T2 + DT1t - DT2t
+      F2qFS = DT1T1 - DT2T2 + DT1t - DT2t
      $     -4d0*c2t**2/(T1-T2)*(Dtc2t + DT1c2t + DT2c2t)
      $     -(Dcptmptt - Dsptmpttsptptb)/s2t**2/t/(T1-T2)
       
@@ -3994,11 +3994,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function F3q(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function F3qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision F3q
+      double precision F3qFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
@@ -4007,16 +4007,16 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
      $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
      $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      F3q = DT1T1 + DT2T2 - 2d0*DT1T2
+      F3qFS = DT1T1 + DT2T2 - 2d0*DT1T2
      $     - 2d0/(T1-T2)*(DT1-DT2)
      $     + 16d0*c2t**2/(T1-T2)**2*(c2t**2*Dc2tc2t + 2d0*Dc2t)
      $     -8d0*c2t**2/(T1-T2)*(DT1c2t-DT2c2t)
@@ -4029,11 +4029,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function F4q(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function F4qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision F4q
+      double precision F4qFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
@@ -4042,16 +4042,16 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
      $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
      $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      F4q = DT1b + DT1B1 + DT1B2 - DT2b - DT2B1 - DT2B2
+      F4qFS = DT1b + DT1B1 + DT1B2 - DT2b - DT2B1 - DT2B2
      $     -4d0*c2t**2/(T1-T2)*(DB1c2t + DB2c2t + Dbc2t)
      $     -(Dcpbptt + Dsptmpttspbmptb - Dspbmptbspbptt)
      $     /b/s2t**2/(T1-T2)
@@ -4063,11 +4063,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function F5q(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function F5qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision F5q
+      double precision F5qFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
@@ -4076,16 +4076,16 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
      $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
      $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      F5q = DT1B1 - DT1B2 - DT2B1 + DT2B2
+      F5qFS = DT1B1 - DT1B2 - DT2B1 + DT2B2
      $     + 16d0*c2t**2*c2b**2/(T1-T2)/(B1-B2)*Dc2tc2b
      $     - 4d0*c2t**2/(T1-T2)*(DB1c2t-DB2c2t)
      $     - 4d0*c2b**2/(B1-B2)*(DT1c2b-DT2c2b)
@@ -4099,11 +4099,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function F6q(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function F6qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision F6q
+      double precision F6qFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
@@ -4112,16 +4112,16 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
      $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
      $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      F6q = Dtb + DT1b + DT2b + DB1t + DB2t
+      F6qFS = Dtb + DT1b + DT2b + DB1t + DB2t
      $     + DT1B1 + DT1B2 + DT2B1 + DT2B2
      $     -(4d0*Dcptpb - Dsptmpttspbmptb)/4d0/b/t 
       
@@ -4132,11 +4132,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function Fq(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function FqFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision Fq
+      double precision FqFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
@@ -4145,16 +4145,16 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
      $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
      $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      Fq = DT1 - DT2 - 4d0*c2t**2/(T1-T2)*Dc2t      
+      FqFS = DT1 - DT2 - 4d0*c2t**2/(T1-T2)*Dc2t      
       
       return
       end
@@ -4163,11 +4163,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function Gq(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function GqFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision Gq
+      double precision GqFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       
       double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
@@ -4176,16 +4176,16 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
      $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
      $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      Gq = D1t + DT1 + DT2
+      GqFS = D1t + DT1 + DT2
       
       return
       end
@@ -4194,11 +4194,11 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
-      function FAq(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function FAqFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision FAq
+      double precision FAqFS
       double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision Xt,Xb,At,Ab
       
@@ -4208,7 +4208,7 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderiv/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
      $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
      $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
      $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
@@ -4221,9 +4221,9 @@ c     end of addition by ALEX
       At = Xt - mu/tanb
       Ab = Xb - mu*tanb
       
-      call makederiv(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      FAq = Dcptpb/Sqrt(b)/Sqrt(t)
+      FAqFS = Dcptpb/Sqrt(b)/Sqrt(t)
      $     +4d0*(At*Ab - mu**2)**2*Sqrt(t)*Sqrt(b)
      $     /s2t**2/s2b**2/(T1-T2)**2/(B1-B2)**2*Dcpttptb
      $     +Sqrt(t)/Sqrt(b)/s2t**2/(T1-T2)**2
@@ -4242,9 +4242,9 @@ c     end of addition by ALEX
 *     
       
       
-      subroutine DSZHiggs(t,mg,T1,T2,st,ct,q,mu,tanb,v2,gs,
+      subroutine DSZHiggsFS(t,mg,T1,T2,st,ct,q,mu,tanb,v2,gs,
      $     OS,S11,S22,S12)
-     $ bind(C, name="dszhiggs_")
+     $ bind(C, name="dszhiggsfs_")
       
 c     Two-loop O(a_t a_s) corrections to the CP-even Higgs mass matrix. 
 c     Routine written by P. Slavich (e-mail: slavich@mppmu.mpg.de).
@@ -4292,9 +4292,9 @@ c$$$  pi = 3.14159265897d0
       
       k = 4d0*gs**2/(16d0*Pi**2)**2 ! gs^2/(16 Pi^2)^2 CF Nc
       
-      call strfuncs(t,mg,T1,T2,s2t,c2t,q,F1,F2,F3)
-      call strsfuncs(mg,T1,T2,q,A,sF2,sF3)
-      call strdfuncs(t,mg,T1,T2,s2t,c2t,q,A,X,
+      call strfuncsFS(t,mg,T1,T2,s2t,c2t,q,F1,F2,F3)
+      call strsfuncsFS(mg,T1,T2,q,A,sF2,sF3)
+      call strdfuncsFS(t,mg,T1,T2,s2t,c2t,q,A,X,
      $     DF1,DF2,DF3,DsF2,DsF3)
       
       osdr = 1d0*OS
@@ -4324,7 +4324,7 @@ c     when necessary we consider the residues:
          
       elseif(s2t.eq.0.and.A.ne.0) then 
          
-         call strresfuncs(t,mg,T1,T2,q,F2_s,sF2_A,sF3_A)     
+         call strresfuncsFS(t,mg,T1,T2,q,F2_s,sF2_A,sF3_A)     
          
          S11 = 0d0
          S12 = ht**2 * mt * mu * (F2_s + osdr*DF2)
@@ -4333,7 +4333,7 @@ c     when necessary we consider the residues:
          
       elseif(s2t.ne.0.and.A.eq.0) then
          
-         call strresfuncs(t,mg,T1,T2,q,F2_s,sF2_A,sF3_A)     
+         call strresfuncsFS(t,mg,T1,T2,q,F2_s,sF2_A,sF3_A)     
          
          S11 = .5d0 * ht**2 * mu**2 * s2t**2 * (F3 + osdr*DF3)
          S12 = .5d0 * ht**2 * mu * s2t**2 * (sF3_A + osdr*DsF3) + 
@@ -4354,23 +4354,24 @@ c     when necessary we consider the residues:
 ***********************************************************************
 *     
       
-      subroutine strfuncs(t,mg,T1,T2,s2t,c2t,q,F1,F2,F3)
+      subroutine strfuncsFS(t,mg,T1,T2,s2t,c2t,q,F1,F2,F3)
       
       implicit none
       double precision t,mg,T1,T2,s2t,c2t,q,F1,F2,F3
-      double precision strF1ab,strF1c,strF2ab,strF2c,strF3ab,strF3c
+      double precision strF1abFS,strF1cFS,strF2abFS,strF2cFS,strF3abFS,
+     $     strF3cFS
       
-      F1 = strF1ab(t,T1,T2,s2t,c2t,q) 
-     $     + strF1c(t,mg,T1,s2t,q)
-     $     + strF1c(t,mg,T2,-s2t,q)
+      F1 = strF1abFS(t,T1,T2,s2t,c2t,q) 
+     $     + strF1cFS(t,mg,T1,s2t,q)
+     $     + strF1cFS(t,mg,T2,-s2t,q)
       
-      F2 = strF2ab(T1,T2,s2t,c2t,q) 
-     $     + strF2c(t,mg,T1,T2,s2t,q)
-     $     - strF2c(t,mg,T2,T1,-s2t,q)
+      F2 = strF2abFS(T1,T2,s2t,c2t,q) 
+     $     + strF2cFS(t,mg,T1,T2,s2t,q)
+     $     - strF2cFS(t,mg,T2,T1,-s2t,q)
       
-      F3 = strF3ab(T1,T2,s2t,c2t,q) 
-     $     + strF3c(t,mg,T1,T2,s2t,q)
-     $     + strF3c(t,mg,T2,T1,-s2t,q)
+      F3 = strF3abFS(T1,T2,s2t,c2t,q) 
+     $     + strF3cFS(t,mg,T1,T2,s2t,q)
+     $     + strF3cFS(t,mg,T2,T1,-s2t,q)
       
       return
       end
@@ -4379,13 +4380,13 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strF1ab(t,T1,T2,s2t,c2t,q)
+      function strF1abFS(t,T1,T2,s2t,c2t,q)
       
       implicit none
       double precision t,T1,T2,s2t,c2t,q
-      double precision strF1ab
+      double precision strF1abFS
       
-      strF1ab =                 ! eq. (32) 
+      strF1abFS =                 ! eq. (32) 
      $     -6*(1-Log(t/q))+5*Log(T1*T2/t**2)+Log(T1*T2/t**2)**2
      $     +8*Log(t/q)**2-4*Log(T1/q)**2-4*Log(T2/q)**2
      $     -c2t**2*(2-Log(T1/q)-Log(T2/q)-Log(T1/T2)**2)
@@ -4398,18 +4399,18 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strF1c(t,mg,T1,s2t,q)
+      function strF1cFS(t,mg,T1,s2t,q)
       
       implicit none
       double precision t,g,mt,mg,T1,s2t,q
-      double precision strF1c,phi,del
+      double precision strF1cFS,phiFS,del
       
       mt = sqrt(t)
       g = mg**2
       
       del = g**2 + t**2 + T1**2 - 2*(g*t + g*T1 + t*T1)
       
-      strF1c =                  ! eq. (A1)
+      strF1cFS =                  ! eq. (A1)
      $     +4*(t+g-mg*mt*s2t)/T1*(1-Log(g/q))
      $     +4*Log(t/g) - 2*Log(T1/g)
      $     +2d0/del*(4*g**2*Log(T1/g)
@@ -4418,7 +4419,7 @@ c     when necessary we consider the residues:
      $     +4*mg/mt*s2t/del*(g*(T1-t-g)
      $     *Log(T1/g)+t*(T1-3*g-2*t-(t*g-t**2)/T1)*Log(t/g))
      $     +(4*g*(t+g-T1-2*mg*mt*s2t)/del
-     $     -4*mg/mt*s2t)*phi(t,T1,g)
+     $     -4*mg/mt*s2t)*phiFS(t,T1,g)
       
       return
       end
@@ -4427,13 +4428,13 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strF2ab(T1,T2,s2t,c2t,q)
+      function strF2abFS(T1,T2,s2t,c2t,q)
       
       implicit none
       double precision T1,T2,s2t,c2t,q
-      double precision strF2ab
+      double precision strF2abFS
       
-      strF2ab =                 ! eq. (33)
+      strF2abFS =                 ! eq. (33)
      $     5*Log(T1/T2)-3*(Log(T1/q)**2-Log(T2/q)**2)
      $     +c2t**2*(5*Log(T1/T2)
      $     -(T1+T2)/(T1-T2)*Log(T1/T2)**2
@@ -4447,18 +4448,18 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strF2c(t,mg,T1,T2,s2t,q)
+      function strF2cFS(t,mg,T1,T2,s2t,q)
       
       implicit none
       double precision t,g,mg,mt,T1,T2,s2t,q
-      double precision strF2c,phi,del
+      double precision strF2cFS,phiFS,del
       
       mt = sqrt(t)
       g = mg**2
       
       del = g**2 + t**2 + T1**2 - 2*(g*t + g*T1 + t*T1)
       
-      strF2c =                  ! eq. (A2)
+      strF2cFS =                  ! eq. (A2)
      $     4*(t+g)/T1-4*mg/mt*s2t/(T1-T2)*(3*T1-t*T2/T1)
      $     +2*mg/mt*s2t/(T1-T2)*(
      $     (4*t+5*T1+T2)*Log(T1/q)-2*t*T2/T1*Log(g/q))
@@ -4473,7 +4474,7 @@ c     when necessary we consider the residues:
      $     +(2*g-2*t+T1+T2)*Log(T1/q)*Log(g/q))
      $     +(8*g*t/del-8*mg*mt/s2t/(T1-T2)
      $     +2*s2t/mg/mt/(T1-T2)*(4*g*t-del)
-     $     +s2t/mg/mt/del*(T1-g-t)**3.0d0)*phi(t,T1,g)
+     $     +s2t/mg/mt/del*(T1-g-t)**3.0d0)*phiFS(t,T1,g)
       
       return
       end
@@ -4482,13 +4483,13 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strF3ab(T1,T2,s2t,c2t,q)
+      function strF3abFS(T1,T2,s2t,c2t,q)
       
       implicit none
       double precision T1,T2,s2t,c2t,q
-      double precision strF3ab
+      double precision strF3abFS
       
-      strF3ab =                 ! eq. (34)
+      strF3abFS =                 ! eq. (34)
      $     (3+9*c2t**2)*(2-(T1+T2)/(T1-T2)*Log(T1/T2))
      $     +4-(3+13*c2t**2)/(T1-T2)*(T1*Log(T1/q)-T2*Log(T2/q))
      $     +3*(T1+T2)/(T1-T2)*(Log(T1/q)**2-Log(T2/q)**2)
@@ -4506,18 +4507,18 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strF3c(t,mg,T1,T2,s2t,q)
+      function strF3cFS(t,mg,T1,T2,s2t,q)
       
       implicit none
       double precision t,g,mt,mg,T1,T2,s2t,q
-      double precision strF3c,phi,del
+      double precision strF3cFS,phiFS,del
       
       mt = sqrt(t)
       g = mg**2
       
       del = g**2 + t**2 + T1**2 - 2*(g*t + g*T1 + t*T1)
       
-      strF3c =                  ! eq. (A3)
+      strF3cFS =                  ! eq. (A3)
      $     -4*T2/T1/(T1-T2)*(g+t)
      $     +4*mg*mt*s2t/(T1-T2)**2*(21*T1-T2**2/T1)
      $     +4/(T1-T2)*(g*T2/T1*Log(g/q)-2*(t+g)*Log(T1/q))
@@ -4535,7 +4536,7 @@ c     when necessary we consider the residues:
      $     -((8/s2t-12*s2t)*mt/mg/(T1-T2)**2
      $     *(2*del+(g+t-T1)*(T1-T2))
      $     +(4*del+8*g*t)/g/(T1-T2)+2*(g+t-T1)/g
-     $     -4*t*(g+t-T1- 2*mg*mt*s2t)/del)*phi(t,T1,g)
+     $     -4*t*(g+t-T1- 2*mg*mt*s2t)/del)*phiFS(t,T1,g)
       
       return
       end
@@ -4544,7 +4545,7 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      subroutine strsfuncs(mg,T1,T2,q,A,sF2,sF3)
+      subroutine strsfuncsFS(mg,T1,T2,q,A,sF2,sF3)
       
 c     shift to the Fi functions due to the renormalization of A
       
@@ -4565,19 +4566,19 @@ c     shift to the Fi functions due to the renormalization of A
 *********************************************************************
 *     
       
-      subroutine strresfuncs(t,mg,T1,T2,q,F2_s,sF2_A,sF3_A)
+      subroutine strresfuncsFS(t,mg,T1,T2,q,F2_s,sF2_A,sF3_A)
       
 c     residues of some singular functions for s2t=0 and for A=0
       
       implicit none      
-      double precision t,g,mt,mg,T1,T2,q,sF2_A,sF3_A,F2_s,phi
+      double precision t,g,mt,mg,T1,T2,q,sF2_A,sF3_A,F2_s,phiFS
       
       mt = sqrt(t)
       g = mg**2
       
       F2_s =  -8*mg*mt/(T1-T2)*(
-     $     (Log(T1/q)-Log(t/q)*Log(T1/q)+phi(t,T1,g))-
-     $     (Log(T2/q)-Log(t/q)*Log(T2/q)+phi(t,T2,g)))
+     $     (Log(T1/q)-Log(t/q)*Log(T1/q)+phiFS(t,T1,g))-
+     $     (Log(T2/q)-Log(t/q)*Log(T2/q)+phiFS(t,T2,g)))
       
       sF2_A  = mg*
      $     2d0*(dlog(T2/q)**2 - dlog(T1/q)**2)
@@ -4593,13 +4594,13 @@ c     residues of some singular functions for s2t=0 and for A=0
 ***********************************************************************
 *     
       
-      subroutine strdfuncs(t,mg,T1,T2,s2t,c2t,q,At,X,
+      subroutine strdfuncsFS(t,mg,T1,T2,s2t,c2t,q,At,X,
      $     DF1,DF2,DF3,DsF2,DsF3)
       
 c     shift of the parameters from DRbar to On-Shell scheme
       
       implicit none      
-      double precision t,g,mt,mg,T1,T2,s2t,c2t,q,At,X,myB0
+      double precision t,g,mt,mg,T1,T2,s2t,c2t,q,At,X,myB0FS
       double precision DF1,DF2,DF3,DsF2,DsF3
       double precision msdr
       double precision F1o,F2o,F3o,dm1,dm2,dmt,dAt,dth,ds2t
@@ -4615,20 +4616,20 @@ c     shift of the parameters from DRbar to On-Shell scheme
       dmt =                     ! eq. (B2)
      $     mt*(3*Log(t/q) + msdr + .5d0*(2*g/t*(Log(g/q)-1)
      $     -T1/t*(Log(T1/q)-1) - T2/t*(Log(T2/q)-1)
-     $     +(g+t-T1 - 2*s2t*mg*mt)/t*myB0(t,g,T1,q)
-     $     +(g+t-T2 + 2*s2t*mg*mt)/t*myB0(t,g,T2,q)))
+     $     +(g+t-T1 - 2*s2t*mg*mt)/t*myB0FS(t,g,T1,q)
+     $     +(g+t-T2 + 2*s2t*mg*mt)/t*myB0FS(t,g,T2,q)))
       
       dm1 =                     ! eq. (B3)
      $     T1*(3*Log(T1/q) - 7 - c2t**2*(Log(T1/q)-1)
      $     -s2t**2*T2/T1*(Log(T2/q)-1) + 2*(
      $     g/T1*(Log(g/q)-1) + t/T1*(Log(t/q)-1)
-     $     +(T1-g-t + 2*s2t*mg*mt)/T1*myB0(T1,t,g,q)))
+     $     +(T1-g-t + 2*s2t*mg*mt)/T1*myB0FS(T1,t,g,q)))
       
       dm2 =                     ! eq. (B4)
      $     T2*(3*Log(T2/q) - 7 - c2t**2*(Log(T2/q)-1)
      $     -s2t**2*T1/T2*(Log(T1/q)-1) + 2*(
      $     g/T2*(Log(g/q)-1) + t/T2*(Log(t/q)-1)
-     $     +(T2-g-t - 2*s2t*mg*mt)/T2*myB0(T2,t,g,q)))
+     $     +(T2-g-t - 2*s2t*mg*mt)/T2*myB0FS(T2,t,g,q)))
       
 c$$$  c     On-Shell theta-stop: asymmetric definition used in FeynHiggs
 c$$$  dth = (4d0*mg*mt*c2t*myB0(T1,t,g,q) +
@@ -4636,7 +4637,7 @@ c$$$  $     c2t*s2t*(T2*(1d0-Log(T2/q))-T1*(1d0-Log(T1/q))))/(T1-T2)
 C     
       
 c     On-Shell theta-stop: eq. (B6)-(B7) of DSZ 
-      dth = (4d0*mg*mt*c2t*(myB0(T1,t,g,q)+myB0(T2,t,g,q)) +
+      dth = (4d0*mg*mt*c2t*(myB0FS(T1,t,g,q)+myB0FS(T2,t,g,q)) +
      $     2d0*c2t*s2t*(T2*(1d0-Log(T2/q))-T1*(1d0-Log(T1/q))))/
      $     2d0/(T1-T2)      
       
@@ -4680,8 +4681,8 @@ c     residues of some singular functions for s2t=0 and for A=0
       
       
       
-      subroutine DSZodd(t,mg,T1,T2,st,ct,q,mu,tanb,v2,gs,DMA)
-     $ bind(C, name="dszodd_")
+      subroutine DSZoddFS(t,mg,T1,T2,st,ct,q,mu,tanb,v2,gs,DMA)
+     $ bind(C, name="dszoddfs_")
       
 c     Two-loop O(a_t a_s) corrections to the CP-odd Higgs mass in the
 c     DRbar scheme. Written by P. Slavich (e-mail: slavich@mppmu.mpg.de)
@@ -4726,7 +4727,7 @@ c$$$  pi = 3.14159265897d0
       
       k = 4d0*gs**2/(16d0*Pi**2)**2 ! gs^2/(16 Pi^2)^2 CF Nc
       
-      call strfuncsodd(t,mg,T1,T2,s2t,q,A,FA,FA_A)
+      call strfuncsoddFS(t,mg,T1,T2,s2t,q,A,FA,FA_A)
       
       if(A.ne.0d0) then
          
@@ -4750,17 +4751,17 @@ c     when necessary we consider the residues:
 ***********************************************************************
 *     
       
-      subroutine strfuncsodd(t,mg,T1,T2,s2t,q,A,FA,FA_A)
+      subroutine strfuncsoddFS(t,mg,T1,T2,s2t,q,A,FA,FA_A)
       
       implicit none
       double precision t,mg,T1,T2,s2t,q,A,FA,FA_A
-      double precision strFAab,strFAc,strresFAc
+      double precision strFAabFS,strFAcFS,strresFAcFS
       
-      FA = strFAab(T1,T2,s2t,q) 
-     $     + strFAc(t,mg,T1,T2,s2t,A,q)
-     $     - strFAc(t,mg,T2,T1,-s2t,A,q)
+      FA = strFAabFS(T1,T2,s2t,q) 
+     $     + strFAcFS(t,mg,T1,T2,s2t,A,q)
+     $     - strFAcFS(t,mg,T2,T1,-s2t,A,q)
       
-      FA_A = strresFAc(t,mg,T1,q) - strresFAc(t,mg,T2,q)
+      FA_A = strresFAcFS(t,mg,T1,q) - strresFAcFS(t,mg,T2,q)
       
       return
       end
@@ -4769,13 +4770,13 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strFAab(T1,T2,s2t,q)
+      function strFAabFS(T1,T2,s2t,q)
       
       implicit none
       double precision T1,T2,s2t,q
-      double precision strFAab
+      double precision strFAabFS
       
-      strFAab =                 ! eq. (C4)
+      strFAabFS =                 ! eq. (C4)
      $     (8d0 - s2t**2*(2d0 - (T1+T2)/(T1-T2)*Log(T1/T2)))
      $     *(T1*(1d0 - Log(T1/q)) - T2*(1d0 - Log(T2/q)))
      $     + 2d0*(T1*Log(T1/q)**2 - T2*Log(T2/q)**2)
@@ -4788,18 +4789,18 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strFAc(t,mg,T1,T2,s2t,A,q)
+      function strFAcFS(t,mg,T1,T2,s2t,A,q)
       
       implicit none
       double precision t,g,mt,mg,T1,T2,s2t,A,q
-      double precision strFAc,phi,del
+      double precision strFAcFS,phiFS,del
       
       mt = Sqrt(t)
       g = mg**2
       
       del = g**2 + t**2 + T1**2 - 2*(g*t + g*T1 + t*T1)
       
-      strFAc =                  ! eq. (C5)
+      strFAcFS =                  ! eq. (C5)
      $     16d0*T1/(T1-T2)*mg*mt*s2t  
      $     -4d0*(g+t)*Log(T1/q)
      $     - 2d0*mg/A*T1*(5d0- 4d0*Log(T1/q))
@@ -4811,7 +4812,7 @@ c     when necessary we consider the residues:
      $     (2d0*(g-t)*Log(g/t) + (T1+T2)*Log(t*g/q**2))*Log(T1/q)
      $     - (4d0* t + 2d0* del/g*(1d0 + mg/A) 
      $     - 2d0*mt/mg*s2t/(T1-T2)*
-     $     (2d0*del + (g+t-T1)*(T1-T2)))*phi(t,T1,g)
+     $     (2d0*del + (g+t-T1)*(T1-T2)))*phiFS(t,T1,g)
       
       return
       end
@@ -4820,23 +4821,23 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function strresFAc(t,mg,T1,q)
+      function strresFAcFS(t,mg,T1,q)
       
 c     residue of FA for A=0
       
       implicit none
       double precision t,g,mg,T1,q
-      double precision strresFAc,phi,del
+      double precision strresFAcFS,phiFS,del
       
       g = mg**2
       
       del = g**2 + t**2 + T1**2 - 2*(g*t + g*T1 + t*T1)
       
-      strresFAc =                 
+      strresFAcFS =                 
      $     - 2d0*mg*T1*(5d0- 4d0*Log(T1/q))
      $     + 2d0*mg*T1*Log(g/q)*Log(t/q) 
      $     - 2d0*mg*((g-t)*Log(g/t)+ T1*Log(t*g/q**2))*Log(T1/q)
-     $     - 2*del/mg*phi(t, T1, g)
+     $     - 2*del/mg*phiFS(t, T1, g)
       
       return
       end
@@ -4844,9 +4845,9 @@ c     residue of FA for A=0
       
       
       
-      subroutine ewsb2loop(t,mg,T1,T2,st,ct,q,mu,tanb,vv,gs,
+      subroutine ewsb2loopFS(t,mg,T1,T2,st,ct,q,mu,tanb,vv,gs,
      $     S1,S2)
-     $ bind(C, name="ewsb2loop_")
+     $ bind(C, name="ewsb2loopfs_")
       
 c     Two-loop O(a_t a_s) corrections to the Higgs tadpoles. 
 c     Written by P. Slavich (e-mail: slavich@mppmu.mpg.de).
@@ -4893,7 +4894,7 @@ c$$$  pi = 3.14159265897d0
       
       k = 4d0*gs**2/(16d0*Pi**2)**2 ! gs^2/(16 Pi^2)^2 CF Nc
       
-      call strfuncstad(t,mg,T1,T2,s2t,c2t,q,F2l,G2l)
+      call strfuncstadFS(t,mg,T1,T2,s2t,c2t,q,F2l,G2l)
       
       S1 = mt * mu/tanB * s2t * F2l
       S1 = S1/v1**2
@@ -4912,11 +4913,11 @@ c$$$  pi = 3.14159265897d0
 *     
       
       
-      subroutine strfuncstad(t,mg,T1,T2,s2t,c2t,q,F2l,G2l)
+      subroutine strfuncstadFS(t,mg,T1,T2,s2t,c2t,q,F2l,G2l)
       
       implicit none
       double precision t,g,mt,mg,T1,T2,s2t,c2t,q
-      double precision F2l,G2l,strF2lc,strG2lc
+      double precision F2l,G2l,strF2lcFS,strG2lcFS
       
       mt = sqrt(t)
       g = mg**2
@@ -4925,15 +4926,15 @@ c$$$  pi = 3.14159265897d0
      $     -(2*(T1-T2)+4*mg*mt/s2t)*Log(g/q)*Log(t/q)
      $     -2*(4-s2t**2)*(T1-T2)
      $     +(4*T1*T2-s2t**2*(T1+T2)**2)/(T1-T2)*Log(T1/q)*Log(T2/q)
-     $     + strF2lc(t,mg,T1,T2,s2t,c2t,q)
-     $     - strF2lc(t,mg,T2,T1,-s2t,c2t,q)
+     $     + strF2lcFS(t,mg,T1,T2,s2t,c2t,q)
+     $     - strF2lcFS(t,mg,T2,T1,-s2t,c2t,q)
       
       G2l = 5*mg/mt*s2t*(T1-T2)-10*(T1+T2-2*t)-4*g
      $     + 12*t*(Log(t/q)**2-2*Log(t/q))
      $     +(4*g-s2t*mg/mt*(T1-T2))*Log(g/q)*Log(t/q)
      $     +s2t**2*(T1+T2)*Log(T1/q)*Log(T2/q)
-     $     + strG2lc(t,mg,T1,T2,s2t,q)
-     $     + strG2lc(t,mg,T2,T1,-s2t,q)
+     $     + strG2lcFS(t,mg,T1,T2,s2t,q)
+     $     + strG2lcFS(t,mg,T2,T1,-s2t,q)
       
       return
       end
@@ -4942,25 +4943,25 @@ c$$$  pi = 3.14159265897d0
 *********************************************************************
 *     
       
-      function strF2lc(t,mg,T1,T2,s2t,c2t,q)
+      function strF2lcFS(t,mg,T1,T2,s2t,c2t,q)
       
       implicit none
       double precision t,g,mt,mg,T1,T2,s2t,c2t,q
-      double precision strF2lc,phi,del
+      double precision strF2lcFS,phiFS,del
       
       mt = sqrt(t)
       g = mg**2
       
       del = g**2 + t**2 + T1**2 - 2*(g*t + g*T1 + t*T1)
       
-      strF2lc = (4*(g+t+2*T1)-s2t**2*(3*T1+T2)-4*s2t*mg*mt
+      strF2lcFS = (4*(g+t+2*T1)-s2t**2*(3*T1+T2)-4*s2t*mg*mt
      $     -16*mg*mt*T1*c2t**2/s2t/(T1-T2))*Log(T1/q)       
      $     +T1/(T1-T2)*(s2t**2*(T1+T2)-2*(2*T1-T2))*Log(T1/q)**2
      $     +2*(T1-g-t+mg*mt*s2t
      $     +2*c2t**2*mg*mt*T1/s2t/(T1-T2))*Log(g*t/q**2)*Log(T1/q)
      $     +4*mg*mt*c2t**2*(t-g)/s2t/(T1-T2)*Log(t/g)*Log(T1/q)
      $     +((2*del+4*g*t)/T1-2*mg*mt*s2t/T1*(g+t-T1)
-     $     +4*c2t**2*mg*mt/T1/(T1-T2)/s2t*del)*phi(g,t,T1)
+     $     +4*c2t**2*mg*mt/T1/(T1-T2)/s2t*del)*phiFS(g,t,T1)
       
       return
       end
@@ -4970,24 +4971,24 @@ c$$$  pi = 3.14159265897d0
 *********************************************************************
 *     
       
-      function strG2lc(t,mg,T1,T2,s2t,q)
+      function strG2lcFS(t,mg,T1,T2,s2t,q)
       
       implicit none
       double precision t,g,mt,mg,T1,T2,s2t,q
-      double precision strG2lc,phi,del
+      double precision strG2lcFS,phiFS,del
       
       mt = sqrt(t)
       g = mg**2
       
       del = g**2 + t**2 + T1**2 - 2*(g*t + g*T1 + t*T1)
       
-      strG2lc = (4*(g+t+2*T1)+s2t**2*(T1-T2)
+      strG2lcFS = (4*(g+t+2*T1)+s2t**2*(T1-T2)
      $     -4*mg/mt*s2t*(t+T1))*Log(T1/q) 
      $     +(mg/mt*s2t*(5*t-g+T1)-2*(g+2*t))*Log(t/q)*Log(T1/q)
      $     +(mg/mt*s2t*(g-t+T1)-2*g)*Log(g/q)*Log(T1/q)
      $     -(2+s2t**2)*T1*Log(T1/q)**2
      $     +(2*g/T1*(g+t-T1-2*mg*mt*s2t)
-     $     +mg/mt*s2t*del/T1)*phi(g,t,T1)
+     $     +mg/mt*s2t*del/T1)*phiFS(g,t,T1)
       
       return
       end
@@ -5018,13 +5019,13 @@ c$$$  pi = 3.14159265897d0
 ***********************************************************************
 *     
       
-      double precision function myAA(m,q)      
+      double precision function myAAFS(m,q)      
       double precision m,q
       
       if(m.ne.0d0) then
-         myAA = m*(1d0-Log(m/q))
+         myAAFS = m*(1d0-Log(m/q))
       else
-         myAA = 0d0
+         myAAFS = 0d0
       endif
       
       return
@@ -5035,22 +5036,22 @@ c$$$  pi = 3.14159265897d0
 *     
       
       
-      double precision function myB0(q,m1,m2,mu2) 
+      double precision function myB0FS(q,m1,m2,mu2) 
       
 c     from Degrassi and Sirlin, Phys. Rev. D46 (1992) 3104.
       
-      double precision q,m1,m2,Omega,mu2
+      double precision q,m1,m2,OmegaFS,mu2
       
       if(q.eq.0d0) then
          
          if(m1.eq.0d0.and.m2.ne.0d0) then
-            myB0 = 1d0-Log(m2/mu2)
+            myB0FS = 1d0-Log(m2/mu2)
          elseif(m1.ne.0d0.and.m2.eq.0d0) then
-            myB0 = 1d0-Log(m1/mu2)
+            myB0FS = 1d0-Log(m1/mu2)
          elseif(m1.eq.m2) then
-            myB0 = -Log(m1/mu2)
+            myB0FS = -Log(m1/mu2)
          else
-            myB0 = 1d0 - Log(m2/mu2) + m1/(m1-m2)*Log(m2/m1)
+            myB0FS = 1d0 - Log(m2/mu2) + m1/(m1-m2)*Log(m2/m1)
          endif
          
       else
@@ -5058,29 +5059,29 @@ c     from Degrassi and Sirlin, Phys. Rev. D46 (1992) 3104.
          if(m1.eq.0d0.and.m2.ne.0d0) then
             
             if(m2.ne.q) then
-               myB0 = -(Log(m2/mu2)-2-(m2/q-1d0)*Log(dabs(1d0-q/m2))) 
+               myB0FS = -(Log(m2/mu2)-2-(m2/q-1d0)*Log(dabs(1d0-q/m2))) 
             else 
-               myB0 = -(Log(m2/mu2) - 2)
+               myB0FS = -(Log(m2/mu2) - 2)
             endif
             
          elseif(m2.eq.0d0.and.m1.ne.0d0) then
             
             if(m1.ne.q) then
-               myB0 = -(Log(m1/mu2)-2-(m1/q-1d0)*Log(dabs(1d0-q/m1))) 
+               myB0FS = -(Log(m1/mu2)-2-(m1/q-1d0)*Log(dabs(1d0-q/m1))) 
             else
-               myB0 = -(Log(m1/mu2) - 2)
+               myB0FS = -(Log(m1/mu2) - 2)
             endif
             
          elseif(m2.eq.0d0.and.m1.eq.0d0) then
             
-            myB0 = -(Log(q/mu2) - 2) ! cut the imaginary part (I Pi)
+            myB0FS = -(Log(q/mu2) - 2) ! cut the imaginary part (I Pi)
             
          else
             
-            myB0 = -( dlog(q/mu2)-2.d0 + 
+            myB0FS = -( dlog(q/mu2)-2.d0 + 
      1           1.d0/2.d0*( 1.d0 + (m1/q-m2/q))*dlog(m1/q) +
      2           1.d0/2.d0*( 1.d0 - (m1/q-m2/q))*dlog(m2/q) +
-     3           2.d0*Omega(m1/q,m2/q))
+     3           2.d0*OmegaFS(m1/q,m2/q))
             
          endif
          
@@ -5090,20 +5091,20 @@ c     from Degrassi and Sirlin, Phys. Rev. D46 (1992) 3104.
       end
       
 c     function Omega(a,b) contained in myB0
-      double precision function Omega(a,b)
+      double precision function OmegaFS(a,b)
       double precision a,b,cbig
       Cbig = (a+b)/2.d0 - (a-b)**2.d0/4.d0 -1.d0/4.d0
       if(Cbig.gt.0.d0) then
-         Omega = dsqrt(Cbig)*
+         OmegaFS = dsqrt(Cbig)*
      1        (datan((1.d0 + a - b)/(2.d0*dsqrt(Cbig))) +
      2        datan((1.d0 - a + b)/(2.d0*dsqrt(Cbig))) )
       elseif(Cbig.lt.0d0) then
          Cbig = - Cbig
-         Omega = 1.d0/2.d0*dsqrt(Cbig)*
+         OmegaFS = 1.d0/2.d0*dsqrt(Cbig)*
      1        dlog((a/2.d0 +b/2.d0 -1.d0/2.d0 -dsqrt(Cbig))/
      2        (a/2.d0 + b/2.d0 -1.d0/2.d0 + dsqrt(Cbig)))
       else
-         Omega = 0         
+         OmegaFS = 0         
       endif
       
       return
@@ -5113,18 +5114,19 @@ c     function Omega(a,b) contained in myB0
 **********************************************************************
 *     
       
-      double precision function myB1(p,m1,m2,q)
+      double precision function myB1FS(p,m1,m2,q)
       
       implicit none
       
       double precision p,m1,m2,q
-      double precision myAA,myB0
+      double precision myAAFS,myB0FS
       
       if(p.eq.0d0) then
-         myB1 = (1d0-Log(m2/q)+m1**2/(m1-m2)**2*Log(m2/m1)
+         myB1FS = (1d0-Log(m2/q)+m1**2/(m1-m2)**2*Log(m2/m1)
      $        +(m1+m2)/(m1-m2)/2d0)/2d0
       else
-         myB1 = (myAA(m2,q)-myAA(m1,q)+(p+m1-m2)*myB0(p,m1,m2,q))/2d0/p
+         myB1FS = (myAAFS(m2,q)-myAAFS(m1,q)+(p+m1-m2)*myB0FS(p,m1,m2,
+     $     q))/2d0/p
       endif
       
       return
@@ -5150,34 +5152,34 @@ c     end
 **********************************************************************
 *     
       
-      function phi(x,y,z)
+      function phiFS(x,y,z)
       
 c     from Davydychev and Tausk, Nucl. Phys. B397 (1993) 23
       
       implicit none
-      double precision x,y,z,phi,pphi,myphi
+      double precision x,y,z,phiFS,pphi,myphiFS
       
       if(x.le.z.and.y.le.z) then
-         pphi = myphi(x,y,z)
+         pphi = myphiFS(x,y,z)
       elseif(z.le.x.and.y.le.x) then
-         pphi = z/x*myphi(z,y,x)
+         pphi = z/x*myphiFS(z,y,x)
       elseif(z.le.y.and.x.le.y) then
-         pphi = z/y*myphi(z,x,y)
+         pphi = z/y*myphiFS(z,x,y)
       endif
       
-      phi = pphi
+      phiFS = pphi
       
       end
       
-      function myphi(x,y,z)
+      function myphiFS(x,y,z)
       
       implicit none
       
-      double precision x,y,z,myphi
+      double precision x,y,z,myphiFS
       double precision u,v
-      double precision Pi,pLi2
-      complex*16 clam,cxp,cxm,CLI2,ccphi
-      double precision delt,phi0,phi2,phi4
+      double precision Pi,pLi2FS
+      complex*16 clam,cxp,cxm,CLI2FS,ccphi
+      double precision deltFS,phi0,phi2,phi4
       
       Pi = 3.14159265358979d0
       
@@ -5189,17 +5191,17 @@ c     auxiliary variables
       if(u.le.1d-8) then
          
          if(v.ne.1d0) then
-            myphi = (log(u)*log(v)+2d0*pLi2(1d0-v))/(1d0-v)
+            myphiFS = (log(u)*log(v)+2d0*pLi2FS(1d0-v))/(1d0-v)
          else
-            myphi = 2d0-log(u)
+            myphiFS = 2d0-log(u)
          endif
          
       elseif(v.le.1d-8) then
          
          if(u.ne.1d0) then
-            myphi = (log(v)*log(u)+2d0*pLi2(1d0-u))/(1d0-u)
+            myphiFS = (log(v)*log(u)+2d0*pLi2FS(1d0-u))/(1d0-u)
          else
-            myphi = 2d0-log(v)
+            myphiFS = 2d0-log(v)
          endif
          
       else
@@ -5216,8 +5218,8 @@ c     auxiliary variables
 c     phi function from eq. (A4)
          
          ccphi = (2d0*log(cxp)*log(cxm) - log(u)*log(v) - 
-     &        2d0*(CLI2(cxp) + CLI2(cxm)) + Pi**2/3d0)/clam
-         myphi = dreal(ccphi)
+     &        2d0*(CLI2FS(cxp) + CLI2FS(cxm)) + Pi**2/3d0)/clam
+         myphiFS = dreal(ccphi)
          
       endif
       
@@ -5229,16 +5231,16 @@ c     phi function from eq. (A4)
 ***********************************************************************
 *     
       
-      function delt(x,y,z)
+      function deltFS(x,y,z)
       
       implicit none
       
-      double precision x,y,z,delt
+      double precision x,y,z,deltFS
       
       if  (y==z) then
-         delt = x**2 - 2d0*(x*y + x*z )
+         deltFS = x**2 - 2d0*(x*y + x*z )
       else
-         delt = x**2 + y**2 + z**2 - 2d0*(x*y + x*z + y*z)
+         deltFS = x**2 + y**2 + z**2 - 2d0*(x*y + x*z + y*z)
       endif
       
       return
@@ -5248,15 +5250,15 @@ c     phi function from eq. (A4)
 ***********************************************************************
 *     
       
-      function pLi2(x)
+      function pLi2FS(x)
       
       implicit none
       
-      complex*16 CLI2,z
-      double precision x,pLi2
+      complex*16 CLI2FS,z
+      double precision x,pLi2FS
       
       z = DCMPLX(x,0d0)
-      pLi2 = dreal(CLI2(z))
+      pLi2FS = dreal(CLI2FS(z))
       
       return
       end
@@ -5265,13 +5267,13 @@ c     phi function from eq. (A4)
 ***********************************************************************
 *     
       
-      COMPLEX*16 FUNCTION CLI2(Z)
+      COMPLEX*16 FUNCTION CLI2FS(Z)
       
 c     just call the cdli2 routine
       
-      COMPLEX*16 Z,cdli2
+      COMPLEX*16 Z,cdli2FS
       
-      CLI2 = cdli2(Z)
+      CLI2FS = cdli2FS(Z)
       
       return
       end
@@ -5281,9 +5283,9 @@ c     computed in term of the "resummed" bottom (tau) Yukawa coupling.
 c     
 c     
       
-      subroutine taubot(t,b,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+      subroutine taubotFS(t,b,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
      $     S11,S12,S22) 
-     $ bind(C, name="taubot_")
+     $ bind(C, name="taubotfs_")
       
       implicit none
       
@@ -5347,7 +5349,7 @@ c     end of guards
       
       k = 3d0/(16d0*Pi**2)**2 
       
-      call makefuncstau(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
+      call makefuncstauFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
      $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp)
       
       S11 = 
@@ -5378,9 +5380,9 @@ c     end of guards
 ***********************************************************************
 *     
       
-      subroutine taubotodd(t,b,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+      subroutine taubotoddFS(t,b,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
      $     DMA) 
-     $ bind(C, name="taubotodd_")
+     $ bind(C, name="taubotoddfs_")
       
       implicit none
       
@@ -5443,7 +5445,7 @@ c     end of guards
       
       k = 3d0/(16d0*Pi**2)**2 
       
-      call makefuncstau(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
+      call makefuncstauFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
      $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp)
       
       DMA = -(ht**2*mu*At/(T1-T2)*Ft + hb**2*mu*Ab/(B1-B2)*Fb
@@ -5459,9 +5461,9 @@ c     end of guards
 ***********************************************************************
 *     
       
-      subroutine taubottad(t,b,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+      subroutine taubottadFS(t,b,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
      $     S1,S2) 
-     $ bind(C, name="taubottad_")
+     $ bind(C, name="taubottadfs_")
       
       implicit none
       
@@ -5495,7 +5497,7 @@ c     end of guards
       
       k = 3d0/(16d0*Pi**2)**2 
       
-      call makefuncstau(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
+      call makefuncstauFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
      $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp)
       
       v1 = Sqrt(vv)*cbe
@@ -5514,7 +5516,7 @@ c     end of guards
 ***********************************************************************
 *     
       
-      subroutine makefuncstau(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,
+      subroutine makefuncstauFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,
      $     q,mu,vv,tanb,F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,
      $     Ft,Fb,Gt,Gb,FAp)
       
@@ -5523,29 +5525,30 @@ c     end of guards
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
      $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp
       
-      double precision tauF1q,tauF2q,tauF3q,tauF4q,tauF5q,tauF6q,
-     $     tauFq,tauGq,tauFAq
+      double precision tauF1qFS,tauF2qFS,tauF3qFS,tauF4qFS,tauF5qFS,
+     $     tauF6qFS,
+     $     tauFqFS,tauGqFS,tauFAqFS
       
-      F1t = tauF1q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      F2t = tauF2q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      F3t = tauF3q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      F4t = tauF4q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      F1t = tauF1qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      F2t = tauF2qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      F3t = tauF3qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      F4t = tauF4qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      F1b = tauF1q(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb) 
-      F2b = tauF2q(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb) 
-      F3b = tauF3q(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb) 
-      F4b = tauF4q(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb) 
+      F1b = tauF1qFS(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb) 
+      F2b = tauF2qFS(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb) 
+      F3b = tauF3qFS(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb) 
+      F4b = tauF4qFS(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb) 
       
-      F5 = tauF5q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      F6 = tauF6q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      F5 = tauF5qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      F6 = tauF6qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      Ft = tauFq(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      Gt = tauGq(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      Ft = tauFqFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      Gt = tauGqFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
-      Fb = tauFq(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb)
-      Gb = tauGq(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb)
+      Fb = tauFqFS(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb)
+      Gb = tauGqFS(b,t,B1,B2,T1,T2,s2b,c2b,s2t,c2t,q,mu,vv,tanb)
       
-      FAp = tauFAq(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      FAp = tauFAqFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       return
       end
@@ -5554,11 +5557,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauF1q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauF1qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauF1q
+      double precision tauF1qFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,pippob,pippot
       
@@ -5568,7 +5571,7 @@ c     end of guards
       ht = dsqrt(2d0*t/vv)/cos(atan(tanb))
       hb = dsqrt(2d0*b/vv)/cos(atan(tanb))
       
-      tauF1q = -.5d0*ht*hb*s2t*s2b*(T1-T2)/T1/T2*pippob
+      tauF1qFS = -.5d0*ht*hb*s2t*s2b*(T1-T2)/T1/T2*pippob
       
       return
       end
@@ -5577,11 +5580,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauF2q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauF2qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauF2q
+      double precision tauF2qFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,pippob,pippot
       
@@ -5591,7 +5594,7 @@ c     end of guards
       ht = dsqrt(2d0*t/vv)/cos(atan(tanb))
       hb = dsqrt(2d0*b/vv)/cos(atan(tanb))
       
-      tauF2q = .5d0*ht*hb*s2b/s2t/T1/T2/(T1-T2)*pippob*
+      tauF2qFS = .5d0*ht*hb*s2b/s2t/T1/T2/(T1-T2)*pippob*
      $     (s2t**2*(T1**2-T2**2) + 2d0*c2t**2*T1*T2*Log(T1/T2))
       
       return
@@ -5601,11 +5604,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauF3q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauF3qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauF3q
+      double precision tauF3qFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,pippob,pippot
       
@@ -5615,7 +5618,7 @@ c     end of guards
       ht = dsqrt(2d0*t/vv)/cos(atan(tanb))
       hb = dsqrt(2d0*b/vv)/cos(atan(tanb))
       
-      tauF3q = -.5d0*ht*hb*s2b/s2t/T1/T2/(T1-T2)**2*pippob*
+      tauF3qFS = -.5d0*ht*hb*s2b/s2t/T1/T2/(T1-T2)**2*pippob*
      $     ((T1-T2)*(s2t**2*(T1+T2)**2 - 8d0*c2t**2*T1*T2)
      $     -2d0*(3d0*s2t**2 - 2d0)*T1*T2*(T1+T2)*Log(T1/T2))
       
@@ -5626,11 +5629,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauF4q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauF4qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauF4q
+      double precision tauF4qFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,pippob,pippot
       
@@ -5640,7 +5643,7 @@ c     end of guards
       ht = dsqrt(2d0*t/vv)/cos(atan(tanb))
       hb = dsqrt(2d0*b/vv)/cos(atan(tanb))
       
-      tauF4q = .5d0*ht*hb*s2b/s2t/(T1-T2)*Log(B1/B2)*
+      tauF4qFS = .5d0*ht*hb*s2b/s2t/(T1-T2)*Log(B1/B2)*
      $     (2d0*c2t**2*pippot + s2t**2*(T1-T2)*Log(T1*T2/q**2))
       
       return
@@ -5650,11 +5653,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauF5q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauF5qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauF5q
+      double precision tauF5qFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,pippob,pippot
       
@@ -5664,7 +5667,7 @@ c     end of guards
       ht = dsqrt(2d0*t/vv)/cos(atan(tanb))
       hb = dsqrt(2d0*b/vv)/cos(atan(tanb))
       
-      tauF5q = .5d0*hb*ht/s2b/s2t* 
+      tauF5qFS = .5d0*hb*ht/s2b/s2t* 
      $     (-4d0*pippob*pippot/(B1-B2)/(T1-T2)*(1d0-c2b**2*c2t**2)
      $     + 2d0*pippot*s2b**2*c2t**2/(T1-T2)*Log(B1*B2/q**2)
      $     + 2d0*pippob*s2t**2*c2b**2/(B1-B2)*Log(T1*T2/q**2)
@@ -5678,11 +5681,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauF6q(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauF6qFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauF6q
+      double precision tauF6qFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,pippob,pippot
       
@@ -5692,7 +5695,7 @@ c     end of guards
       ht = dsqrt(2d0*t/vv)/cos(atan(tanb))
       hb = dsqrt(2d0*b/vv)/cos(atan(tanb))
       
-      tauF6q = .5d0*ht*hb*s2t*s2b*Log(B1/B2)*Log(T1/T2)
+      tauF6qFS = .5d0*ht*hb*s2t*s2b*Log(B1/B2)*Log(T1/T2)
       
       return
       end
@@ -5701,11 +5704,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauFq(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauFqFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauFq
+      double precision tauFqFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,pippob,pippot
       
@@ -5715,7 +5718,7 @@ c     end of guards
       ht = dsqrt(2d0*t/vv)/cos(atan(tanb))
       hb = dsqrt(2d0*b/vv)/cos(atan(tanb))
       
-      tauFq = .5d0*ht*hb*s2b/s2t/(T1-T2)*pippob*
+      tauFqFS = .5d0*ht*hb*s2b/s2t/(T1-T2)*pippob*
      $     (2d0*c2t**2*pippot + s2t**2*(T1-T2)*Log(T1*T2/q**2))
       
       return
@@ -5725,11 +5728,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauGq(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauGqFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauGq
+      double precision tauGqFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision ht,hb,pippob,pippot
       
@@ -5739,7 +5742,7 @@ c     end of guards
       ht = dsqrt(2d0*t/vv)/cos(atan(tanb))
       hb = dsqrt(2d0*b/vv)/cos(atan(tanb))
       
-      tauGq = .5d0*hb*ht*s2b*s2t*pippob*Log(T1/T2)
+      tauGqFS = .5d0*hb*ht*s2b*s2t*pippob*Log(T1/T2)
       
       return
       end
@@ -5748,11 +5751,11 @@ c     end of guards
 ***********************************************************************
 *     
       
-      function tauFAq(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      function tauFAqFS(t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
       
       implicit none
       
-      double precision tauFAq
+      double precision tauFAqFS
       double precision t,b,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
       double precision Xt,Xb,At,Ab
       double precision ht,hb,pippob,pippot
@@ -5769,16 +5772,16 @@ c     end of guards
       At = Xt - mu*tanb
       Ab = Xb - mu*tanb
       
-      tauFAq = 2d0*ht*hb*Sqrt(t)*Sqrt(b)*tanb*(Ab-At)**2*
+      tauFAqFS = 2d0*ht*hb*Sqrt(t)*Sqrt(b)*tanb*(Ab-At)**2*
      $     mu**2/s2b/s2t/(T1-T2)**2/(B1-B2)**2*pippot*pippob
       
       return
       end
       
       
-      subroutine tausqHiggs(t,A0,BL,T1,T2,st,ct,q,mu,tb,v2,OS,
+      subroutine tausqHiggsFS(t,A0,BL,T1,T2,st,ct,q,mu,tb,v2,OS,
      $     S11,S22,S12)
-     $ bind(C, name="tausqhiggs_")
+     $ bind(C, name="tausqhiggsfs_")
       
 c     Two-loop O(a_tau^2) corrections to the CP-even Higgs mass matrix. 
 c     Routine written by P. Slavich (e-mail: slavich@mppmu.mpg.de).
@@ -5827,10 +5830,10 @@ C     .
 c$$$  k = 3d0*ht**2/(16d0*Pi**2)**2 
       k = ht**2/(16d0*Pi**2)**2 ! remove color factor !!!
       
-      call taufuncs(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F1,F2,F3)
-      call tausfuncs(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,A,ht,
+      call taufuncsFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F1,F2,F3)
+      call tausfuncsFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,A,ht,
      $     dmuF2,dmuF3,dAtF2,dAtF3,DM12,DM22)
-      call taudfuncs(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,A,v2,
+      call taudfuncsFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,A,v2,
      $     DF1,DF2,DF3,DdmuF2,DdmuF3,DdAtF2,DdAtF3)
       
       osdr = 1d0*OS
@@ -5862,7 +5865,7 @@ c     when necessary we consider the residues:
          
       elseif(s2t.eq.0d0.and.A.ne.0d0) then 
          
-         call tauresfuncs(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F2_s)
+         call tauresfuncsFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F2_s)
          
          S11 = 0d0
          S12 = ht**2 * mt * mu * (F2_s + osdr*DF2)
@@ -5896,23 +5899,24 @@ c     when necessary we consider the residues:
 ***********************************************************************
 *     
       
-      subroutine taufuncs(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F1,F2,F3)
+      subroutine taufuncsFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F1,F2,F3)
       
       implicit none
       double precision t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F1,F2,F3
-      double precision tauF1ab,tauF1c,tauF2ab,tauF2c,tauF3ab,tauF3c
+      double precision tauF1abFS,tauF1cFS,tauF2abFS,tauF2cFS,tauF3abFS,
+     $     tauF3cFS
       
-      F1 = tauF1ab(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu) 
-     $     + tauF1c(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
-     $     + tauF1c(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
+      F1 = tauF1abFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu) 
+     $     + tauF1cFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+     $     + tauF1cFS(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
       
-      F2 = tauF2ab(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu) 
-     $     + tauF2c(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
-     $     - tauF2c(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
+      F2 = tauF2abFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu) 
+     $     + tauF2cFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+     $     - tauF2cFS(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
       
-      F3 = tauF3ab(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu) 
-     $     + tauF3c(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
-     $     + tauF3c(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
+      F3 = tauF3abFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu) 
+     $     + tauF3cFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+     $     + tauF3cFS(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
       
       return
       end
@@ -5921,12 +5925,12 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function tauF1ab(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauF1abFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
       
       implicit none
       double precision t,mu2,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision delt,pLi2,phi
-      double precision tauF1ab
+      double precision deltFS,pLi2FS,phiFS
+      double precision tauF1abFS
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
@@ -5937,20 +5941,20 @@ c     when necessary we consider the residues:
          mu2 = 1d-10
       endif
       
-      tauF1ab = 
-     $     (2.*BL*mu2/t*(mu2-BL+t)/delt(BL,mu2,t)
-     $     +(BL+mu2-t)/t)*phi(BL,mu2,t)
-     $     +2.*A0*cb**2*(A0-6.*t)/(A0-4.*t)/t*phi(A0,t,t)
-     $     -2.*cb**2*pLi2(1.-A0/t)
+      tauF1abFS = 
+     $     (2.*BL*mu2/t*(mu2-BL+t)/deltFS(BL,mu2,t)
+     $     +(BL+mu2-t)/t)*phiFS(BL,mu2,t)
+     $     +2.*A0*cb**2*(A0-6.*t)/(A0-4.*t)/t*phiFS(A0,t,t)
+     $     -2.*cb**2*pLi2FS(1.-A0/t)
      $     -2. -(2.+sb**2)/3.*Pi**2
      $     + Log(t/q)*(
      $     (4.*(BL-mu2-10.*t)*t+A0*
      $     (mu2-BL+(6.+4.*sb**2)*t))/(A0-4.*t)/t
-     $     +1./delt(BL,mu2,t)*((BL-mu2)**3.0d0/t
+     $     +1./deltFS(BL,mu2,t)*((BL-mu2)**3.0d0/t
      $     +(2.*mu2**2+2.*BL*mu2+5.*BL*t+mu2*t-4.*BL**2-2.*t**2)))
      $     +Log(A0/q)*(4.*A0*cb**2/(A0-4.*t))
-     $     +Log(BL/q)*(-BL/t+BL*(-BL+mu2+t)**2/t/delt(BL,mu2,t))
-     $     +Log(mu2/q)*(mu2/t+mu2*(t**2-(BL-mu2)**2)/t/delt(BL,mu2,t))
+     $     +Log(BL/q)*(-BL/t+BL*(-BL+mu2+t)**2/t/deltFS(BL,mu2,t))
+     $     +Log(mu2/q)*(mu2/t+mu2*(t**2-(BL-mu2)**2)/t/deltFS(BL,mu2,t))
      $     +Nc*(Log(t/q)**2-Log(T1/q)**2/2.-Log(T2/q)**2/2.)
      $     +Log(BL/q)*Log(mu2/q)-Log(BL/q)*Log(t/q)-Log(mu2/q)*Log(t/q)
      $     -3.*Log(t/q)**2-2.*Log(T1/q)**2-2.*Log(T2/q)**2
@@ -5962,12 +5966,12 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function tauF1c(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauF1cFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
       
       implicit none
       double precision t,mu2,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision delt,pLi2,phi,Xt,Yt,st2,ct2
-      double precision tauF1c
+      double precision deltFS,pLi2FS,phiFS,Xt,Yt,st2,ct2
+      double precision tauF1cFS
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
@@ -5983,17 +5987,17 @@ c     when necessary we consider the residues:
       ct2 = (1d0+c2t)/2d0
       st2 = (1d0-c2t)/2d0
       
-      tauF1c =
-     $     2.*mu2**2*(mu2+t-T1)/T1/delt(T1,mu2,t)*phi(mu2,t,T1)
+      tauF1cFS =
+     $     2.*mu2**2*(mu2+t-T1)/T1/deltFS(T1,mu2,t)*phiFS(mu2,t,T1)
      $     -A0**2*(1+c2t**2)*cb**2*Yt**2
-     $     /2./T2/delt(A0,T1,T2)*phi(A0,T1,T2)
+     $     /2./T2/deltFS(A0,T1,T2)*phiFS(A0,T1,T2)
      $     -cb**2*A0/T1*((2.*Sqrt(t)+s2t*Yt)/Sqrt(t)
-     $     +(2.*Sqrt(t)+s2t*Yt)**2/2./(A0-4.*T1))*phi(A0,T1,T1)
-     $     -cb**2/T1*phi(A0,BL,T1)*(
-     $     2.*A0*BL*(ct2*t+s2t*Yt*Sqrt(t)+st2*Yt**2)/delt(A0,T1,BL)
+     $     +(2.*Sqrt(t)+s2t*Yt)**2/2./(A0-4.*T1))*phiFS(A0,T1,T1)
+     $     -cb**2/T1*phiFS(A0,BL,T1)*(
+     $     2.*A0*BL*(ct2*t+s2t*Yt*Sqrt(t)+st2*Yt**2)/deltFS(A0,T1,BL)
      $     +(A0+BL-T1)*((1.+c2t)*Sqrt(t)+s2t*Yt)/2./Sqrt(t))
-     $     +sb**2*(1+c2t+s2t*Xt/Sqrt(t))*pLi2(1-BL/T1)
-     $     +(1-c2t)*pLi2(1-mu2/T1)
+     $     +sb**2*(1+c2t+s2t*Xt/Sqrt(t))*pLi2FS(1-BL/T1)
+     $     +(1-c2t)*pLi2FS(1-mu2/T1)
      $     +s2t**2*(T1-T2)**2/4./T1/T2*Nc
      $     +(1./3.+s2t*(sb**2*(Xt-Yt)+Yt)/4./Sqrt(t))*Pi**2
      $     -3.*s2t*(sb**2*Xt+cb**2*Yt)*(2.*t-T1)/2./Sqrt(t)/T1
@@ -6005,30 +6009,31 @@ c     when necessary we consider the residues:
      $     +5./2.+c2t/2.-s2t**2/2.
      $     +Log(t/q)*(1.+mu2/t-t/T1-T1/t
      $     +(-(mu2-T1)**3.0d0/t + 4.*mu2**2 + 5.*mu2*t + 2.*t**2
-     $     +mu2**2*t/T1-t**3.0d0/T1-2.*mu2*T1-2.*T1**2)/delt(T1,mu2,t))
+     $     +mu2**2*t/T1-t**3.0d0/T1-2.*mu2*T1-2.*T1**2)/deltFS(T1,mu2,
+     $     t))
      $     +Log(mu2/q)*(mu2*((-2.+c2t)*t+T1)/t/T1
      $     -mu2*((T1-t)**3.0d0+2.*mu2*(t-T1)*T1+mu2**2*(t+T1))
-     $     /t/T1/delt(mu2,t,T1))
+     $     /t/T1/deltFS(mu2,t,T1))
      $     +Log(BL/q)*((1-c2t)/2.*BL/T1
-     $     -cb**2*BL*(A0-BL+T1)/T1/delt(A0,T1,BL)*
+     $     -cb**2*BL*(A0-BL+T1)/T1/deltFS(A0,T1,BL)*
      $     (ct2*t+s2t*Yt*Sqrt(t)+st2*Yt**2)
      $     +sb**2*BL*(ct2*t+s2t*Xt*Sqrt(t)+st2*Xt**2)/(BL-T1)/T1)
      $     +Log(A0/q)*((3.-c2t)*A0*cb**2/2./T1
      $     +A0*cb**2*(2.*Sqrt(t)+s2t*Yt)**2/2./(A0-4.*T1)/T1
      $     +A0*(1+c2t**2)*cb**2*(A0*(T1+T2)-(T1-T2)**2)*Yt**2
-     $     /4./T1/T2/delt(A0,T1,T2)
-     $     +A0*cb**2*(A0-BL-T1)/T1/delt(A0,BL,T1)*
+     $     /4./T1/T2/deltFS(A0,T1,T2)
+     $     +A0*cb**2*(A0-BL-T1)/T1/deltFS(A0,BL,T1)*
      $     (ct2*t+s2t*Yt*Sqrt(t)+st2*Yt**2))
      $     +Log(T2/q)*((1+c2t**2)*T2/4./T1-Nc*s2t**2*T2/4./T1
      $     -cb**2*(1+c2t**2)*Yt**2/4./T2
      $     +sb**2*(1+c2t**2)*Xt**2/4./T1
-     $     +cb**2*(1+c2t**2)*Yt**2/4./T1/T2/delt(A0,T1,T2)*
+     $     +cb**2*(1+c2t**2)*Yt**2/4./T1/T2/deltFS(A0,T1,T2)*
      $     (A0**2*T1-A0*(2.*T1**2+5*T1*T2+T2**2)+(T1-T2)**2*(T1+T2)))
      $     +Log(T1/q)*(cb**2*(ct2*t+s2t*Yt*Sqrt(t)+st2*Yt**2)*
-     $     (1./T1-(A0+BL-T1)/delt(A0,T1,BL))
-     $     +cb**2*(1+c2t**2)*Yt**2/4./T1/T2/delt(A0,T1,T2)*
+     $     (1./T1-(A0+BL-T1)/deltFS(A0,T1,BL))
+     $     +cb**2*(1+c2t**2)*Yt**2/4./T1/T2/deltFS(A0,T1,T2)*
      $     (A0**2*T2-A0*(T1**2+5*T1*T2+2.*T2**2)+(T1-T2)**2*(T1+T2))
-     $     +1./delt(T1,mu2,t)*((mu2-T1)**2*T1/t-(mu2-t)**2*(mu2+t)/T1
+     $     +1./deltFS(T1,mu2,t)*((mu2-T1)**2*T1/t-(mu2-t)**2*(mu2+t)/T1
      $     +6.*mu2**2+4.*mu2*t+2.*t**2-3.*mu2*T1-2.*T1**2)
      $     +cb**2*(A0-8.*T1)/2./T1/(A0-4.*T1)*(2*Sqrt(t)+s2t*Yt)**2
      $     +sb**2*(BL-2.*T1)/T1/(BL-T1)*
@@ -6057,18 +6062,18 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function tauF2ab(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauF2abFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
       
       implicit none
       double precision t,mu2,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision delt,pLi2,phi
-      double precision tauF2ab
+      double precision deltFS,pLi2FS,phiFS
+      double precision tauF2abFS
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
       Nc = 1d0
 
-      tauF2ab = -(3.+Nc)/2.*(Log(T1/q)**2-Log(T2/q)**2)
+      tauF2abFS = -(3.+Nc)/2.*(Log(T1/q)**2-Log(T2/q)**2)
       
       return
       end
@@ -6077,12 +6082,12 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function tauF2c(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauF2cFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
       
       implicit none
       double precision t,mu2,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision delt,pLi2,phi,ct2,st2,Xt,Yt,At
-      double precision tauF2c
+      double precision deltFS,pLi2FS,phiFS,ct2,st2,Xt,Yt,At
+      double precision tauF2cFS
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
@@ -6100,46 +6105,55 @@ c     when necessary we consider the residues:
       ct2 = (1d0+c2t)/2d0
       st2 = (1d0-c2t)/2d0
       
-      tauF2c = 4*mu2**2*t/T1/delt(mu2,t,T1)*phi(mu2,t,T1)
+      tauF2cFS = 4*mu2**2*t/T1/deltFS(mu2,t,T1)*phiFS(mu2,t,T1)
      $     +(A0*c2t**2*Yt**2/(T1-T2)/T2 
-     $     +(1+c2t**2)/2.*(T1/T2-1)*Yt**2*A0/delt(A0,T1,T2))
-     $     *cb**2*phi(A0,T1,T2)
+     $     +(1+c2t**2)/2.*(T1/T2-1)*Yt**2*A0/deltFS(A0,T1,T2))
+     $     *cb**2*phiFS(A0,T1,T2)
      $     -(2*A0*c2t**2*Sqrt(t)*Yt/s2t/T1/(T1-T2)
      $     +s2t*(A0*Yt/2./Sqrt(t)/T1+Yt*A0*(A0-4*T1)/2./Sqrt(t)/T1/(T1
      $     -T2))+ A0*(2*Sqrt(t)+s2t*Yt)**2/2./T1/(A0-4*T1)+ A0/T1+A0*c2t
-     $     **2*Yt**2/T1/(T1-T2))*cb**2*phi(A0,T1,T1)-(2*A0*BL/T1*(ct2*t
-     $     +s2t*Sqrt(t)*Yt+st2*Yt**2)/delt(A0,BL,T1)+c2t**2*(A0+BL-T1)
+     $     **2*Yt**2/T1/(T1-T2))*cb**2*phiFS(A0,T1,T1)-(2*A0*BL/T1*(ct2
+     $     *t
+     $     +s2t*Sqrt(t)*Yt+st2*Yt**2)/deltFS(A0,BL,T1)+c2t**2*(A0+BL-T1)
      $     *Yt*Sqrt(t)/s2t/T1/(T1-T2)+s2t*((A0+BL-T1)*Yt/4./Sqrt(t)/T1
-     $     +delt(A0,BL,T1)*Yt/2./Sqrt(t)/T1/(T1-T2))+ct2*(A0+BL-T1)/2.
-     $     /T1+c2t*Yt**2*(A0+BL-T1)/2./T1/(T1-T2)+c2t*delt(A0,BL,T1)/2.
-     $     /T1/(T1-T2)-c2t*t*(A0+BL-T1)/2./T1/(T1-T2))*cb**2*phi(A0,BL
+     $     +deltFS(A0,BL,T1)*Yt/2./Sqrt(t)/T1/(T1-T2))+ct2*(A0+BL-T1)/2.
+     $     /T1+c2t*Yt**2*(A0+BL-T1)/2./T1/(T1-T2)+c2t*deltFS(A0,BL,T1)
+     $     /2.
+     $     /T1/(T1-T2)-c2t*t*(A0+BL-T1)/2./T1/(T1-T2))*cb**2*phiFS(A0,BL
      $     ,T1)+(s2t*(BL-T1)*Xt/Sqrt(t)/(T1-T2)+s2t*Xt/2./Sqrt(t)+ct2
      $     -c2t*(t+T1-BL)/(T1-T2)+c2t*Xt*(2*c2t*Sqrt(t)+s2t*Xt)/s2t/(T1
-     $     -T2))*sb**2*pLi2(1-BL/T1)+(1-c2t-2*c2t*(mu2-T1)/(T1-T2))
-     $     *pLi2(1-mu2/T1)-21*s2t*T1*At/2./(T1-T2)/Sqrt(t)+c2t*T1/2./(T1
+     $     -T2))*sb**2*pLi2FS(1-BL/T1)+(1-c2t-2*c2t*(mu2-T1)/(T1-T2))
+     $     *pLi2FS(1-mu2/T1)-21*s2t*T1*At/2./(T1-T2)/Sqrt(t)+c2t*T1/2.
+     $     /(T1
      $     -T2)+3*s2t*At/4./Sqrt(t)-3*s2t*Sqrt(t)*At/T1+c2t*(2*BL+2*A0
      $     *cb**2-4*mu2-2*t+T1+2*(sb**2*Xt**2+cb**2*Yt**2))/4./T1+(-5
      $     +c2t**2)/4./T1*(sb**2*Xt**2+cb**2*Yt**2)-(2*BL+6*A0*cb**2-12
      $     *mu2+2*t+(1+c2t**2-Nc*s2t**2)*T2)/4./T1+((1+c2t**2-Nc*s2t**2)
      $     *T1+(1+c2t**2)*(sb**2*Xt**2+cb**2*Yt**2))/4./T2-t/T1*Log(t/q)
-     $     +(2*mu2*(t-T1)*T1+mu2**2*(t+T1)-(t-T1)**3.0d0)/T1/delt(T1,mu2
+     $     +(2*mu2*(t-T1)*T1+mu2**2*(t+T1)-(t-T1)**3.0d0)/T1/deltFS(T1,
+     $     mu2
      $     ,t)*Log(t*T1/q**2)-Log(mu2/q)*(2-c2t)*mu2/T1+mu2*((t-T1)**2
-     $     -mu2**2)/T1/delt(T1,mu2,t)*Log(mu2*T1/q**2)+Log(BL/q)*(st2*BL
+     $     -mu2**2)/T1/deltFS(T1,mu2,t)*Log(mu2*T1/q**2)+Log(BL/q)*(st2
+     $     *BL
      $     /T1+sb**2*BL/T1/(BL-T1)*(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2))-cb
-     $     **2*BL*(A0-BL+T1)*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)/T1/delt(A0
+     $     **2*BL*(A0-BL+T1)*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)/T1
+     $     /deltFS(A0
      $     ,T1,BL)*Log(BL*T1/q**2)+Log(A0/q)*((3-c2t)*cb**2*A0/2./T1+A0
      $     *cb**2*(2*Sqrt(t)+s2t*Yt)**2/2./(A0-4*T1)/T1)-cb**2*A0*(1+c2t
-     $     **2)*(A0-T1-T2)*(T1-T2)*Yt**2/4./T1/T2/delt(A0,T1,T2)*Log(A0
+     $     **2)*(A0-T1-T2)*(T1-T2)*Yt**2/4./T1/T2/deltFS(A0,T1,T2)*Log(
+     $     A0
      $     *T1/q**2)+cb**2*A0*(A0-BL-T1)*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2
-     $     )/T1/delt(A0,T1,BL)*Log(A0*T1/q**2)+Log(T2/q)*(c2t**2*(1+Nc)
+     $     )/T1/deltFS(A0,T1,BL)*Log(A0*T1/q**2)+Log(T2/q)*(c2t**2*(1
+     $     +Nc)
      $     *(T1+T2)/(T1-T2)+c2t**2*(sb**2*Xt**2+cb**2*Yt**2)/(T1-T2)-(1
      $     +c2t**2)*sb**2*(T1-T2)*Xt**2/4./T1/T2+(1+c2t**2-s2t**2*Nc)*T2
      $     /4./T1+(1+c2t**2)*(sb**2*Xt**2+cb**2*Yt**2)/4./T2)-(1+c2t**2)
      $     *cb**2*Yt**2*(A0**2*T1+(T1-T2)**3.0d0-A0*(2*T1**2+3*T1*T2-T2
-     $     **2))/4./T1/T2/delt(A0,T1,T2)*Log(T2*T1/q**2)+Log(T1/q)*(4
-     $     *mu2*(mu2+t-T1)/delt(T1,mu2,t)+2*(1+c2t**2)*cb**2*Yt**2*A0
-     $     *(A0-T1-3*T2)/4./T2/delt(A0,T1,T2)-2*cb**2*(A0+BL-T1)*(ct2*t
-     $     +s2t*Sqrt(t)*Yt+st2*Yt**2)/delt(A0,T1,BL)+cb**2*(2*Sqrt(t)
+     $     **2))/4./T1/T2/deltFS(A0,T1,T2)*Log(T2*T1/q**2)+Log(T1/q)*(4
+     $     *mu2*(mu2+t-T1)/deltFS(T1,mu2,t)+2*(1+c2t**2)*cb**2*Yt**2*A0
+     $     *(A0-T1-3*T2)/4./T2/deltFS(A0,T1,T2)-2*cb**2*(A0+BL-T1)*(ct2
+     $     *t
+     $     +s2t*Sqrt(t)*Yt+st2*Yt**2)/deltFS(A0,T1,BL)+cb**2*(2*Sqrt(t)
      $     +s2t*Yt)**2/2./T1-2*cb**2*(2*Sqrt(t)+s2t*Yt)**2/(A0-4*T1)+sb
      $     **2*(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2)/T1-sb**2*(ct2*t+s2t
      $     *Sqrt(t)*Xt+st2*Xt**2)/(BL-T1)-st2*mu2/T1+1-c2t-6*c2t**2
@@ -6174,18 +6188,18 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function tauF3ab(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauF3abFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
       
       implicit none
       double precision t,mu2,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision delt,pLi2,phi
-      double precision tauF3ab
+      double precision deltFS,pLi2FS,phiFS
+      double precision tauF3abFS
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
       Nc = 1d0
       
-      tauF3ab = (2.+Nc)/2.*(2.-Log(T1/q)-Log(T2/q))
+      tauF3abFS = (2.+Nc)/2.*(2.-Log(T1/q)-Log(T2/q))
      $     *(2.-(T1+T2)/(T1-T2)*Log(T1/T2))
       
       return
@@ -6195,12 +6209,12 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function tauF3c(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauF3cFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
       
       implicit none
       double precision t,mu2,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision delt,pLi2,phi,ct2,st2,Xt,Yt,At
-      double precision tauF3c
+      double precision deltFS,pLi2FS,phiFS,ct2,st2,Xt,Yt,At
+      double precision tauF3cFS
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
@@ -6218,31 +6232,32 @@ c     when necessary we consider the residues:
       ct2 = (1d0+c2t)/2d0
       st2 = (1d0-c2t)/2d0
       
-      tauF3c =
-     $     (2*mu2*t*(mu2+t-T1)/T1/delt(T1,mu2,t)
-     $     -(4*mu2*t+2*delt(T1,mu2,t))/T1/(T1-T2)
-     $     -(mu2+t-T1)/T1)*phi(mu2,t,T1)
-     $     +(A0*(1+c2t**2)*(A0-2*(T1+T2))*Yt**2/2./T2/delt(A0,T1,T2)
+      tauF3cFS =
+     $     (2*mu2*t*(mu2+t-T1)/T1/deltFS(T1,mu2,t)
+     $     -(4*mu2*t+2*deltFS(T1,mu2,t))/T1/(T1-T2)
+     $     -(mu2+t-T1)/T1)*phiFS(mu2,t,T1)
+     $     +(A0*(1+c2t**2)*(A0-2*(T1+T2))*Yt**2/2./T2/deltFS(A0,T1,T2)
      $     +4*A0*c2t**2*(A0-2*(T1+T2))*Yt**2/T2/(T1-T2)**2
-     $     -(1-3*c2t**2)*Yt**2/2./T2)*cb**2*phi(A0,T1,T2)
+     $     -(1-3*c2t**2)*Yt**2/2./T2)*cb**2*phiFS(A0,T1,T2)
      $     +(-A0*(2*Sqrt(t)+s2t*Yt)**2/2./T1/(A0-4*T1)
      $     +A0*(2*Sqrt(t)+s2t*Yt)**2/2./T1/(T1-T2)
      $     -2*A0*c2t**2*Yt**2*(2*A0-7*T1-T2)/T1/(T1-T2)**2
      $     +2*A0*(1-3*c2t**2)*Sqrt(t)*(A0-4*T1)*Yt/s2t/T1/(T1-T2)**2
-     $     -4*A0*c2t**2*Sqrt(t)*Yt/s2t/T1/(T1-T2))*cb**2*phi(A0,T1,T1)
-     $     +(-2*A0*BL*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)/T1/delt(A0,T1,BL)
-     $     +2*(1-3*c2t**2)*Sqrt(t)*Yt*delt(A0,T1,BL)/s2t/T1/(T1-T2)**2
+     $     -4*A0*c2t**2*Sqrt(t)*Yt/s2t/T1/(T1-T2))*cb**2*phiFS(A0,T1,T1)
+     $     +(-2*A0*BL*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)/T1/deltFS(A0,T1,
+     $     BL)
+     $     +2*(1-3*c2t**2)*Sqrt(t)*Yt*deltFS(A0,T1,BL)/s2t/T1/(T1-T2)**2
      $     -2*c2t**2*Sqrt(t)*Yt*(A0+BL-T1)/s2t/T1/(T1-T2)
-     $     +3*c2t*delt(A0,T1,BL)*(t-Yt**2)/T1/(T1-T2)**2
+     $     +3*c2t*deltFS(A0,T1,BL)*(t-Yt**2)/T1/(T1-T2)**2
      $     +(A0+BL-T1)*(c2t*(t-Yt**2)+(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2))
-     $     /T1/(T1-T2))*cb**2*phi(A0,BL,T1)
-     $     -(1-3*c2t**2)*sb**2*Xt**2/(T1-T2)*pLi2(1-T2/T1)
+     $     /T1/(T1-T2))*cb**2*phiFS(A0,BL,T1)
+     $     -(1-3*c2t**2)*sb**2*Xt**2/(T1-T2)*pLi2FS(1-T2/T1)
      $     +(1-c2t+2*(1-3*c2t)*(mu2-T1)/(T1-T2)
-     $     -6*c2t*(mu2-T1)**2/(T1-T2)**2)*pLi2(1-mu2/T1)
+     $     -6*c2t*(mu2-T1)**2/(T1-T2)**2)*pLi2FS(1-mu2/T1)
      $     +(-4*(1-3*c2t**2)*sb**2*Sqrt(t)*(BL-T1)*Xt/s2t/(T1-T2)**2
      $     +4*c2t**2*sb**2*Sqrt(t)*Xt/s2t/(T1-T2)
      $     -2*sb**2*(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2)/(T1-T2)
-     $     -2*sb**2*c2t*(3*BL-2*T1-T2)*(t-Xt**2)/(T1-T2)**2)*pLi2(1-BL
+     $     -2*sb**2*c2t*(3*BL-2*T1-T2)*(t-Xt**2)/(T1-T2)**2)*pLi2FS(1-BL
      $     /T1)+2*Sqrt(t)*At*(3*(7-18*c2t**2)*T1-9*c2t**2*T2)/s2t/(T1-T2
      $     )**2-3*s2t*Sqrt(t)*At*(4*T1-T2)/T1/(T1-T2)+2*c2t*At**2/(T1-T2
      $     )-21*c2t*T1*(sb**2*Xt**2+cb**2*Yt**2)/(T1-T2)**2+5*c2t/2./(T1
@@ -6254,17 +6269,19 @@ c     when necessary we consider the residues:
      $     /2./T1-s2t**2/2.*(1+Nc)-c2t**2*(1+Nc)*(T1-T2)**2/4./T1/T2-9
      $     *(1+Nc)*T1*c2t**2/(T1-T2)-3*T1*(2*T1+3*T2)/(T1-T2)**2*c2t-(1
      $     -Nc)*(T1-T2)**2/4./T1/T2-(28+6*Nc)*T1/2./(T1-T2)+Log(t/q)*(-t
-     $     /T1)-Log(t*T1/q**2)*t*((t-T1)**2-mu2**2)/T1/delt(T1,mu2,t)
+     $     /T1)-Log(t*T1/q**2)*t*((t-T1)**2-mu2**2)/T1/deltFS(T1,mu2,t)
      $     +Log(mu2/q)*(-6*mu2*(3*mu2-T2)*c2t/(T1-T2)**2-(2-c2t)*mu2/T1)
-     $     -Log(mu2*T1/q**2)*mu2*(T1**2+mu2**2-t**2-2*mu2*T1)/T1/delt(T1
+     $     -Log(mu2*T1/q**2)*mu2*(T1**2+mu2**2-t**2-2*mu2*T1)/T1
+     $     /deltFS(T1
      $     ,mu2,t)+Log(BL/q)*(12*BL*c2t*T1/(T1-T2)**2+sb**2*BL*(ct2*t
      $     +s2t*Sqrt(t)*Xt+st2*Xt**2)/T1/(BL-T1)+(1-c2t)*BL/2./T1-3*c2t
-     $     *BL/(T1-T2))-Log(BL*T1/q**2)*cb**2*BL*(A0-BL+T1)/T1/delt(A0
+     $     *BL/(T1-T2))-Log(BL*T1/q**2)*cb**2*BL*(A0-BL+T1)/T1/deltFS(A0
      $     ,T1,BL)*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)+Log(A0/q)*A0*cb**2
      $     *((2*Sqrt(t)+s2t*Yt)**2/2./(A0-4*T1)/T1+12*c2t*T1/(T1-T2)**2
      $     +(3-c2t)/2./T1-3*c2t/(T1-T2))-Log(A0*T1/q**2)*A0*cb**2*(Yt**2
-     $     *(1+c2t**2)/4./T1/T2/delt(A0,T1,T2)*((T1+T2)**2-A0*(T1+T2)+4
-     $     *T1*T2)-(A0-BL-T1)/T1/delt(A0,T1,BL)*(ct2*t+s2t*Sqrt(t)*Yt
+     $     *(1+c2t**2)/4./T1/T2/deltFS(A0,T1,T2)*((T1+T2)**2-A0*(T1+T2)
+     $     +4
+     $     *T1*T2)-(A0-BL-T1)/T1/deltFS(A0,T1,BL)*(ct2*t+s2t*Sqrt(t)*Yt
      $     +st2*Yt**2))+Log(T2/q)*(12*c2t**2*T2*Sqrt(t)*At/s2t/(T1-T2)
      $     **2-6*s2t*Sqrt(t)*T2*At/(T1-T2)**2-3*(1-c2t)*cb**2*A0*T2/(T1
      $     -T2)**2-(1-3*c2t)*T2*BL/(T1-T2)**2+6*(1-c2t)*T2*mu2/(T1-T2)
@@ -6275,11 +6292,14 @@ c     when necessary we consider the residues:
      $     *T2+19*T2**2)-(1+Nc)*(T1-T2)/4./T1*c2t**2+T2*(2*T1+T2)/(T1-T2
      $     )**2*c2t-T2*((7+3*Nc)*T1+(1-Nc)*T2)/2./(T1-T2)**2-((1-Nc)*T1
      $     -(3-Nc)*T2)/2./(T1-T2)+(1-Nc)*T2/4./T1)+Log(T2*T1/q**2)*(1
-     $     +c2t**2)*cb**2*Yt**2/4./T1/T2/delt(A0,T1,T2)*(A0**2*T1+(T1-T2
+     $     +c2t**2)*cb**2*Yt**2/4./T1/T2/deltFS(A0,T1,T2)*(A0**2*T1+(T1
+     $     -T2
      $     )**3.0d0-2*T2*(T1**2-T2**2)-A0*(2*T1**2+T1*T2+T2**2))+Log(T1
-     $     /q)*(2*(mu2+t-T1)**2/delt(T1,mu2,t)-cb**2*(1+c2t**2)*Yt**2/2.
-     $     /T2/delt(A0,T1,T2)*(A0**2-4*T2*(T1-T2)-A0*(T1+3*T2))-2*cb**2
-     $     *(A0+BL-T1)*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)/delt(A0,T1,BL)
+     $     /q)*(2*(mu2+t-T1)**2/deltFS(T1,mu2,t)-cb**2*(1+c2t**2)*Yt**2
+     $     /2.
+     $     /T2/deltFS(A0,T1,T2)*(A0**2-4*T2*(T1-T2)-A0*(T1+3*T2))-2*cb
+     $     **2
+     $     *(A0+BL-T1)*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)/deltFS(A0,T1,BL)
      $     +cb**2*(2*Sqrt(t)+s2t*Yt)**2/2./T1-2*cb**2*(2*Sqrt(t)+s2t*Yt)
      $     **2/(A0-4*T1)+sb**2*(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2)/T1-sb**2
      $     *(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2)/(BL-T1)-(1-c2t)/2.*mu2/T1+1
@@ -6334,11 +6354,11 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      subroutine tauresfuncs(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F2_s)
+      subroutine tauresfuncsFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,F2_s)
       
       implicit none
       double precision t,mu2,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision delt,pLi2,phi,ct2,st2,Xt,Yt,At
+      double precision deltFS,pLi2FS,phiFS,ct2,st2,Xt,Yt,At
       double precision F2_s
       double precision Pi,Nc ! color factor !!!
       
@@ -6355,21 +6375,21 @@ c     when necessary we consider the residues:
       st2 = (1d0-c2t)/2d0
       
       F2_s =
-     $     2*c2t**2*sb**2*Sqrt(t)*Xt/(T1-T2)*pLi2(1-BL/T1)
-     $     -2*c2t**2*sb**2*Sqrt(t)*Xt/(T1-T2)*pLi2(1-BL/T2)
+     $     2*c2t**2*sb**2*Sqrt(t)*Xt/(T1-T2)*pLi2FS(1-BL/T1)
+     $     -2*c2t**2*sb**2*Sqrt(t)*Xt/(T1-T2)*pLi2FS(1-BL/T2)
      $     -c2t**2*cb**2*Sqrt(t)*Yt/(T1-T2)*Log(A0/T1)*Log(BL/T1)
      $     +c2t**2*cb**2*Sqrt(t)*Yt/(T1-T2)*Log(A0/T2)*Log(BL/T2)
      $     -6*At*c2t**2*Sqrt(t)/(T1-T2)*Log(T1/T2)
      $     +3*c2t**2*At*Sqrt(t)/(T1-T2)*Log(T1/q)**2
      $     -3*c2t**2*At*Sqrt(t)/(T1-T2)*Log(T2/q)**2
      $     -c2t**2*cb**2*Yt*Sqrt(t)*
-     $     (A0+BL-T1)/T1/(T1-T2)*phi(A0,BL,T1)
+     $     (A0+BL-T1)/T1/(T1-T2)*phiFS(A0,BL,T1)
      $     +c2t**2*cb**2*Yt*Sqrt(t)*
-     $     (A0+BL-T2)/T2/(T1-T2)*phi(A0,BL,T2)
+     $     (A0+BL-T2)/T2/(T1-T2)*phiFS(A0,BL,T2)
      $     -2*A0*c2t**2*cb**2*Yt*Sqrt(t)
-     $     /T1/(T1-T2)*phi(A0,T1,T1)
+     $     /T1/(T1-T2)*phiFS(A0,T1,T1)
      $     +2*A0*c2t**2*cb**2*Yt*Sqrt(t)
-     $     /T2/(T1-T2)*phi(A0,T2,T2)
+     $     /T2/(T1-T2)*phiFS(A0,T2,T2)
       
       return
       end
@@ -6378,7 +6398,7 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      subroutine tausfuncs(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,At,ht,
+      subroutine tausfuncsFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,At,ht,
      $     dmuF2,dmuF3,dAtF2,dAtF3,DM12,DM22)
       
       implicit none
@@ -6417,14 +6437,14 @@ c     when necessary we consider the residues:
 *     
       
       
-      subroutine taudfuncs(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,A,v2,
+      subroutine taudfuncsFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,A,v2,
      $     DF1,DF2,DF3,DdmuF2,DdmuF3,DdAtF2,DdAtF3)
       
 c     shift of the parameters from DRbar to On-Shell scheme
       
       implicit none      
       double precision t,mu2,A0,BL,T1,T2,s2t,c2t,cb,sb,q,A,mu,Xt,Yt
-      double precision myB0,myAA
+      double precision myB0FS,myAAFS
       double precision DF1,DF2,DF3,DdmuF2,DdmuF3,DdAtF2,DdAtF3
       double precision F1o,F2o,F3o,dm1,dm2,dmt,dAt,dth,ds2t,dv2,dv22,dmu
      $     ,dcotb
@@ -6464,61 +6484,61 @@ c     counterterms:
       dmt = Sqrt(t)/2d0*((1d0-5d0/2d0*sb**2)*Log(t/q)
      $     +3d0*cb**2/2d0*A0/t*(1d0-Log(A0/q))
      $     -3d0/2d0*mu2/t*(1d0-Log(mu2/q))
-     $     +5d0*sb**2-1d0+cb**2/2d0*(1d0-A0/t)*myB0(t,0d0,A0,q)
-     $     +cb**2*(2d0-A0/t)*myB0(t,t,A0,q)
-     $     +(T1/t*(1d0-Log(T1/q))+(t-T1+mu2)/t*myB0(t,mu2,T1,q)
-     $     +T2/t*(1d0-Log(T2/q))+(t-T2+mu2)/t*myB0(t,mu2,T2,q)
-     $     +BL/t*(1d0-Log(BL/q))+(t-BL+mu2)/t*myB0(t,mu2,BL,q))/2d0)
+     $     +5d0*sb**2-1d0+cb**2/2d0*(1d0-A0/t)*myB0FS(t,0d0,A0,q)
+     $     +cb**2*(2d0-A0/t)*myB0FS(t,t,A0,q)
+     $     +(T1/t*(1d0-Log(T1/q))+(t-T1+mu2)/t*myB0FS(t,mu2,T1,q)
+     $     +T2/t*(1d0-Log(T2/q))+(t-T2+mu2)/t*myB0FS(t,mu2,T2,q)
+     $     +BL/t*(1d0-Log(BL/q))+(t-BL+mu2)/t*myB0FS(t,mu2,BL,q))/2d0)
       
       dmu = 0d0                 ! mu DRbar
       
-      dm1 = ((T1-t-mu2)*myB0(T1,t,mu2,q) - myAA(t,q)
-     $     + st2*(T1-mu2)*myB0(T1,0d0,mu2,q) - (1d0+st2)*myAA(mu2,q)
-     $     + cb**2*(1d0+st2)* myAA(A0,q) + st2* myAA(BL,q) +
-     $     (c2t**2-(Nc-1d0)/2d0*s2t**2)*myAA(T2,q)
-     $     + (Nc+1d0)/2d0* s2t**2* myAA(T1,q) + 1d0/2d0*  
-     $     (sb**2* (2d0 *Sqrt(t)+ s2t* Xt)**2* myB0(T1,T1,0d0,q) +
-     $     cb**2*(2d0* Sqrt(t)+ s2t* Yt)**2* myB0(T1,T1,A0,q) + 
-     $     sb**2*(1d0+c2t**2)*Xt**2*myB0(T1,T2,0d0,q) + 
-     $     cb**2*(1d0+c2t**2)*Yt**2*myB0(T1,T2,A0,q)) +
-     $     sb**2*(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2)*myB0(T1,BL,0d0,q) +
-     $     cb**2*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)*myB0(T1,BL,A0,q))
+      dm1 = ((T1-t-mu2)*myB0FS(T1,t,mu2,q) - myAAFS(t,q)
+     $     + st2*(T1-mu2)*myB0FS(T1,0d0,mu2,q) - (1d0+st2)*myAAFS(mu2,q)
+     $     + cb**2*(1d0+st2)* myAAFS(A0,q) + st2* myAAFS(BL,q) +
+     $     (c2t**2-(Nc-1d0)/2d0*s2t**2)*myAAFS(T2,q)
+     $     + (Nc+1d0)/2d0* s2t**2* myAAFS(T1,q) + 1d0/2d0*  
+     $     (sb**2* (2d0 *Sqrt(t)+ s2t* Xt)**2* myB0FS(T1,T1,0d0,q) +
+     $     cb**2*(2d0* Sqrt(t)+ s2t* Yt)**2* myB0FS(T1,T1,A0,q) + 
+     $     sb**2*(1d0+c2t**2)*Xt**2*myB0FS(T1,T2,0d0,q) + 
+     $     cb**2*(1d0+c2t**2)*Yt**2*myB0FS(T1,T2,A0,q)) +
+     $     sb**2*(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2)*myB0FS(T1,BL,0d0,q) +
+     $     cb**2*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)*myB0FS(T1,BL,A0,q))
       
-      dm2 = ((T2-t-mu2)*myB0(T2,t,mu2,q) - myAA(t,q)
-     $     + ct2*(T2-mu2)*myB0(T2,0d0,mu2,q) - (1d0+ct2)*myAA(mu2,q)
-     $     + cb**2* (1d0+ct2)*myAA(A0,q) + ct2* myAA(BL,q) +
-     $     (c2t**2 - (Nc-1d0)/2d0* s2t**2)*myAA(T1,q)
-     $     +(Nc+1d0)/2d0* s2t**2* myAA(T2,q) + 1d0/2d0* 
-     $     (sb**2* (2d0* Sqrt(t)- s2t* Xt)**2* myB0(T2,T2,0d0,q) +
-     $     cb**2*(2d0*Sqrt(t)- s2t*Yt)**2*myB0(T2,T2,A0,q) + 
-     $     sb**2*(1d0+c2t**2)* Xt**2* myB0(T2,T1,0d0,q) + 
-     $     cb**2*(1d0+c2t**2)* Yt**2* myB0(T2,T1,A0,q)) +
-     $     sb**2*(st2*t-s2t*Sqrt(t)*Xt+ct2*Xt**2)*myB0(T2,BL,0d0,q) +
-     $     cb**2*(st2*t-s2t*Sqrt(t)*Yt+ct2*Yt**2)*myB0(T2,BL,A0,q))
+      dm2 = ((T2-t-mu2)*myB0FS(T2,t,mu2,q) - myAAFS(t,q)
+     $     + ct2*(T2-mu2)*myB0FS(T2,0d0,mu2,q) - (1d0+ct2)*myAAFS(mu2,q)
+     $     + cb**2* (1d0+ct2)*myAAFS(A0,q) + ct2* myAAFS(BL,q) +
+     $     (c2t**2 - (Nc-1d0)/2d0* s2t**2)*myAAFS(T1,q)
+     $     +(Nc+1d0)/2d0* s2t**2* myAAFS(T2,q) + 1d0/2d0* 
+     $     (sb**2* (2d0* Sqrt(t)- s2t* Xt)**2* myB0FS(T2,T2,0d0,q) +
+     $     cb**2*(2d0*Sqrt(t)- s2t*Yt)**2*myB0FS(T2,T2,A0,q) + 
+     $     sb**2*(1d0+c2t**2)* Xt**2* myB0FS(T2,T1,0d0,q) + 
+     $     cb**2*(1d0+c2t**2)* Yt**2* myB0FS(T2,T1,A0,q)) +
+     $     sb**2*(st2*t-s2t*Sqrt(t)*Xt+ct2*Xt**2)*myB0FS(T2,BL,0d0,q) +
+     $     cb**2*(st2*t-s2t*Sqrt(t)*Yt+ct2*Yt**2)*myB0FS(T2,BL,A0,q))
       
-      pi12_1 =1d0/2d0*(s2t*((T1-mu2)*myB0(T1,0d0,mu2,q)-myAA(mu2,q))
-     $     + s2t* cb**2* myAA(A0,q) + s2t* myAA(BL,q) +
-     $     (Nc+1d0)* c2t* s2t* (myAA(T1,q) - myAA(T2,q)) +
-     $     sb**2*c2t*Xt*(2d0* Sqrt(t) + s2t* Xt)* myB0(T1,T1,0d0,q) +
-     $     cb**2*c2t*Yt*(2d0* Sqrt(t) + s2t* Yt)* myB0(T1,T1,A0,q) +
-     $     sb**2*c2t*Xt*(2d0* Sqrt(t) - s2t* Xt)* myB0(T1,T2,0d0,q) +
-     $     cb**2*c2t*Yt*(2d0* Sqrt(t) - s2t* Yt)* myB0(T1,T2,A0,q) -
+      pi12_1 =1d0/2d0*(s2t*((T1-mu2)*myB0FS(T1,0d0,mu2,q)-myAAFS(mu2,q))
+     $     + s2t* cb**2* myAAFS(A0,q) + s2t* myAAFS(BL,q) +
+     $     (Nc+1d0)* c2t* s2t* (myAAFS(T1,q) - myAAFS(T2,q)) +
+     $     sb**2*c2t*Xt*(2d0* Sqrt(t) + s2t* Xt)* myB0FS(T1,T1,0d0,q) +
+     $     cb**2*c2t*Yt*(2d0* Sqrt(t) + s2t* Yt)* myB0FS(T1,T1,A0,q) +
+     $     sb**2*c2t*Xt*(2d0* Sqrt(t) - s2t* Xt)* myB0FS(T1,T2,0d0,q) +
+     $     cb**2*c2t*Yt*(2d0* Sqrt(t) - s2t* Yt)* myB0FS(T1,T2,A0,q) -
      $     sb**2*(s2t*t-2d0*c2t*Sqrt(t)*Xt-s2t*Xt**2)
-     $     *myB0(T1,BL,0d0,q) -
+     $     *myB0FS(T1,BL,0d0,q) -
      $     cb**2*(s2t*t-2d0*c2t*Sqrt(t)*Yt-s2t*Yt**2)
-     $     *myB0(T1,BL,A0,q))
+     $     *myB0FS(T1,BL,A0,q))
       
-      pi12_2 =1d0/2d0*(s2t*((T2-mu2)*myB0(T2,0d0,mu2,q)-myAA(mu2,q))
-     $     + s2t* cb**2* myAA(A0,q) + s2t* myAA(BL,q) +
-     $     (Nc+1d0)* c2t* s2t* (myAA(T1,q) - myAA(T2,q)) +
-     $     sb**2*c2t*Xt*(2d0* Sqrt(t) + s2t* Xt)* myB0(T2,T1,0d0,q) +
-     $     cb**2*c2t*Yt*(2d0* Sqrt(t) + s2t* Yt)* myB0(T2,T1,A0,q) +
-     $     sb**2*c2t*Xt*(2d0* Sqrt(t) - s2t* Xt)* myB0(T2,T2,0d0,q) +
-     $     cb**2*c2t*Yt*(2d0* Sqrt(t) - s2t* Yt)* myB0(T2,T2,A0,q) -
+      pi12_2 =1d0/2d0*(s2t*((T2-mu2)*myB0FS(T2,0d0,mu2,q)-myAAFS(mu2,q))
+     $     + s2t* cb**2* myAAFS(A0,q) + s2t* myAAFS(BL,q) +
+     $     (Nc+1d0)* c2t* s2t* (myAAFS(T1,q) - myAAFS(T2,q)) +
+     $     sb**2*c2t*Xt*(2d0* Sqrt(t) + s2t* Xt)* myB0FS(T2,T1,0d0,q) +
+     $     cb**2*c2t*Yt*(2d0* Sqrt(t) + s2t* Yt)* myB0FS(T2,T1,A0,q) +
+     $     sb**2*c2t*Xt*(2d0* Sqrt(t) - s2t* Xt)* myB0FS(T2,T2,0d0,q) +
+     $     cb**2*c2t*Yt*(2d0* Sqrt(t) - s2t* Yt)* myB0FS(T2,T2,A0,q) -
      $     sb**2*(s2t*t-2d0*c2t*Sqrt(t)*Xt-s2t*Xt**2)
-     $     *myB0(T2,BL,0d0,q) -
+     $     *myB0FS(T2,BL,0d0,q) -
      $     cb**2*(s2t*t-2d0*c2t*Sqrt(t)*Yt-s2t*Yt**2)
-     $     *myB0(T2,BL,A0,q))
+     $     *myB0FS(T2,BL,A0,q))
       
       dth = (pi12_1 + pi12_2)/2d0/(T1-T2)
       
@@ -6566,8 +6586,8 @@ c     residues of some singular functions for s2t=0 and for A=0
       
       
       
-      subroutine tausqodd(t,A0,BL,T1,T2,st,ct,q,mu,tb,v2,DMA)
-     $ bind(C, name="tausqodd_")
+      subroutine tausqoddFS(t,A0,BL,T1,T2,st,ct,q,mu,tb,v2,DMA)
+     $ bind(C, name="tausqoddfs_")
       
 c     Two-loop O(a_tau^2) corrections to the CP-odd Higgs mass in the
 c     DRbar scheme. Written by P. Slavich (e-mail: slavich@mppmu.mpg.de)
@@ -6612,7 +6632,7 @@ c     DMA = 2-loop corrections to the CP-odd Higgs mass.
 c$$$  k = 3d0*ht**2/(16d0*Pi**2)**2 
       k = ht**2/(16d0*Pi**2)**2 ! remove color factor !!!
       
-      call taufuncsodd(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,FA,FA_A)
+      call taufuncsoddFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,FA,FA_A)
       
       if(dabs(A).gt.1d-10) then
          
@@ -6636,19 +6656,19 @@ c     when necessary we consider the residues:
 ***********************************************************************
 *     
       
-      subroutine taufuncsodd(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,FA,FA_A)
+      subroutine taufuncsoddFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu,FA,FA_A)
       
       implicit none
       
       double precision t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision FA,FA_A,tauFAab,tauFAc,tauresFAc
+      double precision FA,FA_A,tauFAabFS,tauFAcFS,tauresFAcFS
       
-      FA = tauFAab(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu) 
-     $     + tauFAc(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
-     $     - tauFAc(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
+      FA = tauFAabFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu) 
+     $     + tauFAcFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+     $     - tauFAcFS(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
       
-      FA_A = tauresFAc(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
-     $     - tauresFAc(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
+      FA_A = tauresFAcFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+     $     - tauresFAcFS(t,A0,BL,T2,T1,-s2t,-c2t,cb,sb,q,mu)
       
       return
       end
@@ -6657,17 +6677,17 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function tauFAab(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauFAabFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
       
       implicit none
       double precision t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision tauFAab
+      double precision tauFAabFS
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
       Nc = 1d0
       
-      tauFAab = (5.+2.*Nc)*(T1*(1.-Log(T1/q)+Log(T1/q)**2/2)-
+      tauFAabFS = (5.+2.*Nc)*(T1*(1.-Log(T1/q)+Log(T1/q)**2/2)-
      $     T2*(1.-Log(T2/q)+Log(T2/q)**2/2))
       
       return
@@ -6677,12 +6697,12 @@ c     when necessary we consider the residues:
 *********************************************************************
 *     
       
-      function tauFAc(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauFAcFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
       
       implicit none
       double precision t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
       double precision mu2,Xt,Yt,At,st2,ct2
-      double precision tauFAc,phi,delt,pLi2
+      double precision tauFAcFS,phiFS,deltFS,pLi2FS
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
@@ -6703,21 +6723,24 @@ c     when necessary we consider the residues:
       ct2 = (1d0+c2t)/2d0
       st2 = (1d0-c2t)/2d0
       
-      tauFAc =  -(delt(mu2,t,T1)+2*t*mu2)/T1*phi(mu2,t,T1)
+      tauFAcFS =  -(deltFS(mu2,t,T1)+2*t*mu2)/T1*phiFS(mu2,t,T1)
      $     +cb**2*Yt**2*(A0*c2t**2*(A0-2*(T1+T2))/2/(T1-T2)/T2 
-     $     -s2t**2*(T1-T2)/4/T2)*phi(A0,T1,T2)
+     $     -s2t**2*(T1-T2)/4/T2)*phiFS(A0,T1,T2)
      $     +cb**2*(-A0*Sqrt(t)*Yt*(A0-4*T1)
      $     *(1./2/At/T1/Sqrt(t)-s2t/T1/(T1-T2))
      $     -A0*c2t**2*Yt**2*(A0-4*T1)/2/T1/(T1-T2)
-     $     +A0*(2*Sqrt(t)+s2t*Yt)**2/4/T1)*phi(A0,T1,T1)
-     $     +cb**2*(-Sqrt(t)*Yt*delt(A0,BL,T1)*
+     $     +A0*(2*Sqrt(t)+s2t*Yt)**2/4/T1)*phiFS(A0,T1,T1)
+     $     +cb**2*(-Sqrt(t)*Yt*deltFS(A0,BL,T1)*
      $     (1./2/At/T1/Sqrt(t)-s2t/T1/(T1-T2))
-     $     +c2t*delt(A0,BL,T1)*(t-Yt**2)/2/T1/(T1-T2)
-     $     +(A0+BL-T1)*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)/2/T1)*phi(A0,BL
-     $     ,T1)-s2t**2*sb**2*Xt**2/2*pLi2(1-T2/T1)+(mu2-T1)*(1-c2t*(1
-     $     +(mu2-T1)/(T1-T2)))*pLi2(1-mu2/T1)+(2*sb**2*Sqrt(t)*Xt*(BL-T1
+     $     +c2t*deltFS(A0,BL,T1)*(t-Yt**2)/2/T1/(T1-T2)
+     $     +(A0+BL-T1)*(ct2*t+s2t*Sqrt(t)*Yt+st2*Yt**2)/2/T1)*phiFS(A0,
+     $     BL
+     $     ,T1)-s2t**2*sb**2*Xt**2/2*pLi2FS(1-T2/T1)+(mu2-T1)*(1-c2t*(1
+     $     +(mu2-T1)/(T1-T2)))*pLi2FS(1-mu2/T1)+(2*sb**2*Sqrt(t)*Xt*(BL
+     $     -T1
      $     )*(1./2/At/Sqrt(t)-s2t/(T1-T2))-c2t*sb**2*(t-Xt**2)*(BL-T1)
-     $     /(T1-T2)-sb**2*(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2))*pLi2(1-BL/T1
+     $     /(T1-T2)-sb**2*(ct2*t+s2t*Sqrt(t)*Xt+st2*Xt**2))*pLi2FS(1-BL
+     $     /T1
      $     )-21*Sqrt(t)*T1*(1./2/Sqrt(t)-s2t*At/(T1-T2))-Nc*c2t**2*T1-9
      $     *s2t*Sqrt(t)*At/2+c2t/2*BL-c2t*T1/(T1-T2)*(A0*cb**2+2*BL-2*t
      $     -3*mu2+2*sb**2*Xt**2+2*cb**2*Yt**2)-T1/2-T1*(2*T1+5*T2)/2/(T1
@@ -6778,11 +6801,11 @@ c     when necessary we consider the residues:
 *********************************************************************
 *
 
-      function tauresFAc(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
+      function tauresFAcFS(t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu)
 
       implicit none
       double precision t,A0,BL,T1,T2,s2t,c2t,cb,sb,q,mu
-      double precision tauresFAc,phi,delt,pLi2
+      double precision tauresFAcFS,phiFS,deltFS,pLi2FS
       double precision Pi,Nc,Xt,Yt ! color factor !!!
       
       Pi = 3.141592654d0
@@ -6791,10 +6814,10 @@ c     when necessary we consider the residues:
       Xt = s2t*(T1-T2)/2d0/Sqrt(t)
       Yt = Xt - mu/cb/sb
 
-      tauresFAc =
-     $     -cb**2*A0*Yt*(A0-4*T1)/2/T1*phi(A0,T1,T1)
-     $     -cb**2*Yt*delt(A0,BL,T1)/2/T1*phi(A0,BL,T1)
-     $     +sb**2*Xt*(BL-T1)*pLi2(1-BL/T1)
+      tauresFAcFS =
+     $     -cb**2*A0*Yt*(A0-4*T1)/2/T1*phiFS(A0,T1,T1)
+     $     -cb**2*Yt*deltFS(A0,BL,T1)/2/T1*phiFS(A0,BL,T1)
+     $     +sb**2*Xt*(BL-T1)*pLi2FS(1-BL/T1)
      $     +Log(BL/q)*Log(T1/q)*(cb**2*(A0-BL-T1)*Yt/2-BL*sb**2*Xt)
      $     -cb**2*Log(A0/q)*Log(T1/q)*(3*A0-BL+T1)*Yt/2
      $     +cb**2*Log(A0/q)*Log(BL/q)*T1*Yt/2
@@ -6806,9 +6829,9 @@ c     when necessary we consider the residues:
 
 
 
-      subroutine tausqtad(t,A0,BL,T1,T2,st,ct,q,mu,tb,vv,
+      subroutine tausqtadFS(t,A0,BL,T1,T2,st,ct,q,mu,tb,vv,
      $     S1,S2)
-     $ bind(C, name="tausqtad_")
+     $ bind(C, name="tausqtadfs_")
 
 c     Two-loop O(a_t^2) corrections to the Higgs tadpoles. 
 c     Written by P. Slavich (e-mail: slavich@mppmu.mpg.de).
@@ -6869,7 +6892,7 @@ c$$$      k = 3d0*ht**2/(16d0*Pi**2)**2
       k = ht**2/(16d0*Pi**2)**2 ! remove color factor !!!
  
 
-      call tautadfuncs(t,A0,BL,T1,T2,s2t,c2t,q,mu,sb,cb,F2l,G2l)
+      call tautadfuncsFS(t,A0,BL,T1,T2,s2t,c2t,q,mu,sb,cb,F2l,G2l)
 
       S1 = mt * mu/tanb * s2t * F2l
       S1 = S1/v1**2
@@ -6892,11 +6915,11 @@ c$$$      k = 3d0*ht**2/(16d0*Pi**2)**2
 *
 
       
-      subroutine tautadfuncs(t,A0,BL,T1,T2,s2t,c2t,q,mu,sb,cb,F2l,G2l)
+      subroutine tautadfuncsFS(t,A0,BL,T1,T2,s2t,c2t,q,mu,sb,cb,F2l,G2l)
 
       implicit none
       double precision t,A0,BL,T1,T2,s2t,c2t,q,mu,mu2,sb,cb,sb2,cb2
-      double precision F2l,G2l,phi,delt,pLi2,Xt,Yt,At
+      double precision F2l,G2l,phiFS,deltFS,pLi2FS,Xt,Yt,At
       double precision Pi,Nc ! color factor !!!
       
       Pi = 3.141592654d0
@@ -6915,35 +6938,35 @@ c$$$      k = 3d0*ht**2/(16d0*Pi**2)**2
       At = sb2*Xt+cb2*Yt
       
 
-      F2l = (delt(mu2,t,T1)+2*mu2*t)/T1*phi(mu2,t,T1)
-     $     -(delt(mu2,t,T2)+2*mu2*t)/T2*phi(mu2,t,T2)
+      F2l = (deltFS(mu2,t,T1)+2*mu2*t)/T1*phiFS(mu2,t,T1)
+     $     -(deltFS(mu2,t,T2)+2*mu2*t)/T2*phiFS(mu2,t,T2)
      $     +A0*cb2*(2*Sqrt(t)+s2t*Yt)/4/s2t/T1/(T1-T2)*
      $     (-2*s2t*Sqrt(t)*(T1-T2)+2*(A0-4*T1)*Yt
-     $     +s2t**2*(7*T1+T2-2*A0)*Yt)*phi(A0,T1,T1)
+     $     +s2t**2*(7*T1+T2-2*A0)*Yt)*phiFS(A0,T1,T1)
      $     -A0*cb2*(2*Sqrt(t)-s2t*Yt)/4/s2t/T2/(T1-T2)*
      $     (-2*s2t*Sqrt(t)*(T1-T2)+2*(A0-4*T2)*Yt
-     $     +s2t**2*(7*T2+T1-2*A0)*Yt)*phi(A0,T2,T2)
+     $     +s2t**2*(7*T2+T1-2*A0)*Yt)*phiFS(A0,T2,T2)
      $     +cb2*Yt**2/2/(T1-T2)/T2*(s2t**2*(T1-T2)**2-2*A0**2*c2t**2
-     $     +A0*4*c2t**2*(T1+T2))*phi(A0,T1,T2)
-     $     +(-cb2*delt(A0,BL,T1)/2/s2t/T1/(T1-T2)
+     $     +A0*4*c2t**2*(T1+T2))*phiFS(A0,T1,T2)
+     $     +(-cb2*deltFS(A0,BL,T1)/2/s2t/T1/(T1-T2)
      $     *(c2t*s2t*(t-Yt**2)-2*c2t**2*Sqrt(t)*Yt)
      $     -cb2/4/T1*(A0+BL-T1)*((1+c2t)*t+2*s2t*Sqrt(t)*Yt
-     $     +Yt**2*(1-c2t)))*phi(A0,BL,T1)
-     $     -(-cb2*delt(A0,BL,T2)/2/s2t/T2/(T1-T2)
+     $     +Yt**2*(1-c2t)))*phiFS(A0,BL,T1)
+     $     -(-cb2*deltFS(A0,BL,T2)/2/s2t/T2/(T1-T2)
      $     *(c2t*s2t*(t-Yt**2)-2*c2t**2*Sqrt(t)*Yt)
      $     -cb2/4/T2*(A0+BL-T2)*((1-c2t)*t-2*s2t*Sqrt(t)*Yt
-     $     +Yt**2*(1+c2t)))*phi(A0,BL,T2)
-     $     +(mu2-T1)*(T2-T1+c2t*(mu2-T2))/(T1-T2)*pLi2(1-mu2/T1)
-     $     +(mu2-T2)*(T1-T2-c2t*(mu2-T1))/(T1-T2)*pLi2(1-mu2/T2)
+     $     +Yt**2*(1+c2t)))*phiFS(A0,BL,T2)
+     $     +(mu2-T1)*(T2-T1+c2t*(mu2-T2))/(T1-T2)*pLi2FS(1-mu2/T1)
+     $     +(mu2-T2)*(T1-T2-c2t*(mu2-T1))/(T1-T2)*pLi2FS(1-mu2/T2)
      $     +(-sb2*(BL-T1)*(c2t*s2t*(t-Xt**2)-2*c2t**2*Sqrt(t)*Xt)
      $     /s2t/(T1-T2)
      $     -sb2/2*((1+c2t)*t+2*s2t*Sqrt(t)*Xt+(1-c2t)*Xt**2))
-     $     *pLi2(1-T1/BL)
+     $     *pLi2FS(1-T1/BL)
      $     -(-sb2*(BL-T2)*(c2t*s2t*(t-Xt**2)-2*c2t**2*Sqrt(t)*Xt)
      $     /s2t/(T1-T2)
      $     -sb2/2*((1-c2t)*t-2*s2t*Sqrt(t)*Xt+(1+c2t)*Xt**2))
-     $     *pLi2(1-T2/BL)
-     $     +s2t**2*sb2*Xt**2/2*(pLi2(1-T2/T1)-pLi2(1-T1/T2))	       
+     $     *pLi2FS(1-T2/BL)
+     $     +s2t**2*sb2*Xt**2/2*(pLi2FS(1-T2/T1)-pLi2FS(1-T1/T2))	       
      $     +(-((-2+s2t**2)*T1+s2t**2*T2)/2/(T1-T2)
      $     *(sb2*Xt**2+cb2*Yt**2+2*Sqrt(t)*At/s2t)
      $     -(2*A0*c2t**2+(T1-T2)*s2t**2)/4/(T1-T2)*cb2*Yt**2
@@ -7010,29 +7033,29 @@ c$$$      k = 3d0*ht**2/(16d0*Pi**2)**2
      $     -(2*Nc*(-1+s2t**2)-11+2*s2t**2)/2*(T1-T2)
 
       G2l =
-     $     -2*A0*cb2*(A0-3*t)/t*phi(A0,t,t)
-     $     +(2*BL+mu2-BL**2/t+BL*mu2/t-t)*phi(BL,mu2,t)
-     $     +mu2/T1*(mu2+t-T1)*phi(mu2,t,T1)
-     $     +mu2/T2*(mu2+t-T2)*phi(mu2,t,T2)
+     $     -2*A0*cb2*(A0-3*t)/t*phiFS(A0,t,t)
+     $     +(2*BL+mu2-BL**2/t+BL*mu2/t-t)*phiFS(BL,mu2,t)
+     $     +mu2/T1*(mu2+t-T1)*phiFS(mu2,t,T1)
+     $     +mu2/T2*(mu2+t-T2)*phiFS(mu2,t,T2)
      $     +A0*cb2*(2*Sqrt(t)+s2t*Yt)*(A0-2*t-4*T1-s2t*Sqrt(t)*Yt)
-     $     /4/Sqrt(t)/T1*phi(A0,T1,T1)
+     $     /4/Sqrt(t)/T1*phiFS(A0,T1,T1)
      $     +A0*cb2*(2*Sqrt(t)-s2t*Yt)*(A0-2*t-4*T2+s2t*Sqrt(t)*Yt)
-     $     /4/Sqrt(t)/T2*phi(A0,T2,T2)
-     $     +A0*cb2*(-2+s2t**2)*Yt**2/2/T2*phi(A0,T1,T2)
-     $     +((s2t*Yt/Sqrt(t)+1+c2t)*delt(A0,BL,T1)
+     $     /4/Sqrt(t)/T2*phiFS(A0,T2,T2)
+     $     +A0*cb2*(-2+s2t**2)*Yt**2/2/T2*phiFS(A0,T1,T2)
+     $     +((s2t*Yt/Sqrt(t)+1+c2t)*deltFS(A0,BL,T1)
      $     -(2*s2t*Sqrt(t)*Yt+(1-c2t)*Yt**2+(1+c2t)*t)
-     $     *(A0+BL-T1))*cb2/4/T1*phi(A0,BL,T1)
-     $     +((-s2t*Yt/Sqrt(t)+1-c2t)*delt(A0,BL,T2)
+     $     *(A0+BL-T1))*cb2/4/T1*phiFS(A0,BL,T1)
+     $     +((-s2t*Yt/Sqrt(t)+1-c2t)*deltFS(A0,BL,T2)
      $     -(-2*s2t*Sqrt(t)*Yt+(1+c2t)*Yt**2+(1-c2t)*t)
-     $     *(A0+BL-T2))*cb2/4/T2*phi(A0,BL,T2)
-     $     +2*cb2*(t-A0)*pLi2(1-t/A0)
-     $     +(-1+c2t)*(mu2-T1)*pLi2(1-mu2/T1)
-     $     +(-1-c2t)*(mu2-T2)*pLi2(1-mu2/T2)
+     $     *(A0+BL-T2))*cb2/4/T2*phiFS(A0,BL,T2)
+     $     +2*cb2*(t-A0)*pLi2FS(1-t/A0)
+     $     +(-1+c2t)*(mu2-T1)*pLi2FS(1-mu2/T1)
+     $     +(-1-c2t)*(mu2-T2)*pLi2FS(1-mu2/T2)
      $     +(-sb2*s2t*(2*t+T1-BL)*Xt/2/Sqrt(t)-sb2/2*(1-c2t)*Xt**2
-     $     +sb2/2*(1+c2t)*(BL-t-T1))*pLi2(1-T1/BL)
+     $     +sb2/2*(1+c2t)*(BL-t-T1))*pLi2FS(1-T1/BL)
      $     +(sb2*s2t*(2*t+T2-BL)*Xt/2/Sqrt(t)-sb2/2*(1+c2t)*Xt**2
-     $     +sb2/2*(1-c2t)*(BL-t-T2))*pLi2(1-T2/BL)
-     $     -sb2*(s2t**2-2)*Xt**2/2*(pLi2(1-T1/T2)+pLi2(1-T2/T1))
+     $     +sb2/2*(1-c2t)*(BL-t-T2))*pLi2FS(1-T2/BL)
+     $     -sb2*(s2t**2-2)*Xt**2/2*(pLi2FS(1-T1/T2)+pLi2FS(1-T2/T1))
      $     +cb2*(t-A0)*Log(A0/q)**2-2*cb2*(t+2*A0)*Log(A0/q)*Log(t/q)
      $     +(cb2*(t+2*A0)-3*t)*Log(t/q)**2-(BL-t)*Log(BL/q)*Log(mu2/q)
      $     +(BL+2*mu2-t)*Log(mu2/q)*Log(t/q)-(BL+t)*Log(BL/q)*Log(t/q)

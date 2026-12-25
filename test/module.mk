@@ -132,6 +132,7 @@ TEST_SH := \
 		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_space_dir.sh \
 		$(DIR)/test_looplibrary_environment.sh \
+		$(DIR)/test_MSSM_higgs_symbols.sh \
 		$(DIR)/test_numdiff.sh
 
 # needs a working (activated) Wolfram Engine
@@ -1272,6 +1273,8 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		Quit[TestSuite\`GetNumberOfFailedTests[]], \
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
+
+$(DIR)/test_MSSM_higgs_symbols.sh.xml: $(LIB_model_specific_MSSM_higgs)
 
 $(DIR)/%.sh.xml: $(DIR)/%.sh
 		@rm -f $@ $(@:.xml=.log)

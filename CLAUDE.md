@@ -392,6 +392,10 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   them with Wilson coefficients run there with QCD, must run them itself.
 - **Eigen comma initialization:** it assigns in order, so `a << a[0] + a[1], a[0];` uses
   the new `a[0]` for the second element.
+- **Fortran routines shared with other libraries:** Fortran symbols and common blocks are global, and an executable's copy
+  replaces the one of the same name in a shared library. The 2-loop routines in `model_specific/MSSM_higgs` are also in
+  Himalaya, so they have the suffix `FS` (`ddshiggsfs_`; test `test_MSSM_higgs_symbols.sh`). Give new Fortran code
+  from the literature its own names, too.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
   shells, such as zsh, parse `$VAR:path` as a modifier.
 

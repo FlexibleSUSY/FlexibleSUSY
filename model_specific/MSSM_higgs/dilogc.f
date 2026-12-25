@@ -7,7 +7,7 @@
 !> Implemented as an economized Pade approximation with a
 !> maximum error of 4.16e-18.
 !*********************************************************************
-      double precision function dli2(x)
+      double precision function dli2FS(x)
       implicit none
       double precision :: x, y, r, s, z, z2, z4, p, q, l
       double precision, parameter :: PI = 3.14159265358979324D0
@@ -36,14 +36,14 @@
           r = -PI**2/6 + l*(0.5D0*l - log(-x))
           s = 1
        elseif (x .eq. -1) then
-          dli2 = -PI**2/12
+          dli2FS = -PI**2/12
           return
        elseif (x .lt. 0) then
           y = x/(x - 1)
           r = -0.5D0*log(1 - x)**2
           s = -1
        elseif (x .eq. 0) then
-          dli2 = 0
+          dli2FS = 0
           return
        elseif (x .lt. 0.5D0) then
           y = x
@@ -54,7 +54,7 @@
           r = PI**2/6 - log(x)*log(1 - x)
           s = -1
        elseif (x .eq. 1) then
-          dli2 = PI**2/6
+          dli2FS = PI**2/6
           return
        elseif (x .lt. 2) then
           l = log(x)
@@ -76,9 +76,9 @@
       q = cq(1) + z * cq(2) + z2 * (cq(3) + z * cq(4)) +
      &    z4 * (cq(5) + z * cq(6) + z2 * (cq(7) + z * cq(8)))
 
-      dli2 = r + s*y*p/q
+      dli2FS = r + s*y*p/q
 
-      end function dli2
+      end function dli2FS
 
 
 !*********************************************************************
@@ -87,10 +87,10 @@
 !> @return \f$\mathrm{Li}_2(z)\f$
 !> @note Implementation adapted from SPheno by Alexander Voigt
 !*********************************************************************
-      double complex function cdli2(z)
+      double complex function cdli2FS(z)
       implicit none
-      double complex :: z, rest, u, u2, u4, sum, fast_cdlog
-      double precision :: rz, iz, nz, sgn, dli2
+      double complex :: z, rest, u, u2, u4, sum, fast_cdlogFS
+      double precision :: rz, iz, nz, sgn, dli2FS
       double precision, parameter :: PI = 3.14159265358979324D0
       double precision :: bf(10)
       data bf /- 2.5000000000000000D-01,
@@ -109,37 +109,37 @@
 
       ! special cases
       if (iz .eq. 0) then
-         if (rz .le. 1) cdli2 = dcmplx(dli2(rz), 0)
-         if (rz .gt. 1) cdli2 = dcmplx(dli2(rz), -PI*log(rz))
+         if (rz .le. 1) cdli2FS = dcmplx(dli2FS(rz), 0)
+         if (rz .gt. 1) cdli2FS = dcmplx(dli2FS(rz), -PI*log(rz))
          return
       endif
 
       nz = rz**2 + iz**2
 
       if (nz .lt. EPSILON(1D0)) then
-         cdli2 = z*(1 + 0.25D0*z)
+         cdli2FS = z*(1 + 0.25D0*z)
          return
       endif
 
       ! transformation to |z| < 1, Re(z) <= 0.5
       if (rz .le. 0.5D0) then
          if (nz .gt. 1) then
-            u = -fast_cdlog(1 - 1/z)
-            rest = -0.5D0*fast_cdlog(-z)**2 - PI**2/6
+            u = -fast_cdlogFS(1 - 1/z)
+            rest = -0.5D0*fast_cdlogFS(-z)**2 - PI**2/6
             sgn = -1
          else ! nz <= 1
-            u = -fast_cdlog(1 - z)
+            u = -fast_cdlogFS(1 - z)
             rest = 0
             sgn = 1
          endif
       else ! rz > 0.5D0
          if (nz .le. 2*rz) then
-            u = -fast_cdlog(z)
-            rest = u*fast_cdlog(1 - z) + PI**2/6
+            u = -fast_cdlogFS(z)
+            rest = u*fast_cdlogFS(1 - z) + PI**2/6
             sgn = -1
          else ! nz > 2*rz
-            u = -fast_cdlog(1 - 1/z)
-            rest = -0.5D0*fast_cdlog(-z)**2 - PI**2/6
+            u = -fast_cdlogFS(1 - 1/z)
+            rest = -0.5D0*fast_cdlogFS(-z)**2 - PI**2/6
             sgn = -1
          endif
       endif
@@ -157,9 +157,9 @@
      &       u4*u4*(bf(7) + u2*bf(8) + u4*(bf(9) + u2*bf(10)))
      &   )))
 
-      cdli2 = sgn*sum + rest
+      cdli2FS = sgn*sum + rest
 
-      end function cdli2
+      end function cdli2FS
 
 
 !*********************************************************************
@@ -167,16 +167,16 @@
 !> @param z complex argument
 !> @return log(z)
 !*********************************************************************
-      double complex function fast_cdlog(z)
+      double complex function fast_cdlogFS(z)
       implicit none
       double complex :: z
       double precision :: re, im
 
       re = real(z)
       im = aimag(z)
-      fast_cdlog = dcmplx(0.5D0*log(re**2 + im**2), datan2(im, re))
+      fast_cdlogFS = dcmplx(0.5D0*log(re**2 + im**2), datan2(im, re))
 
-      end function fast_cdlog
+      end function fast_cdlogFS
 
 
 !*********************************************************************
@@ -192,10 +192,10 @@
       implicit none
       double precision, intent(in) :: re_in, im_in
       double precision, intent(out) :: re_out, im_out
-      double complex z, l, cdli2
+      double complex z, l, cdli2FS
 
       z = dcmplx(re_in, im_in)
-      l = cdli2(z)
+      l = cdli2FS(z)
 
       re_out = real(l)
       im_out = aimag(l)
