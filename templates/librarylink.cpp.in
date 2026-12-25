@@ -682,7 +682,7 @@ void Model_data::put_warnings(MLINK link) const
 
    for (const auto& m: solvers) {
       MLPutRule(link, m.get_solver_name());
-      mathlink_format_problems(link, m);
+      mathlink_format_warnings(link, m);
    }
 
    MLEndPacket(link);

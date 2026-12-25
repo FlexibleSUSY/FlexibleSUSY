@@ -520,6 +520,23 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Several small defects of the spectrum generators:
+
+  - ``FS<model>GetWarnings`` listed ``NoConvergence`` of the solver,
+    which is a problem, not a warning (it is given by
+    ``FS<model>GetProblems``).
+  - ``run_cmd_line_<model>.x`` calculated the observables also for
+    invalid parameter points, and didn't write a missing convergence of
+    the solver to the ``SPINFO`` block.
+  - In models with a low-scale boundary condition only, or with the
+    semi-analytic solver, an error during the initial guess could leave
+    temporary settings (e.g. tree-level EWSB) switched on for later
+    calculations with the same model object.
+  - With ``--enable-mass-error-check`` the warning about an imprecise
+    pole mass was only given if the last mass of a multiplet was
+    imprecise, and the warning about a non-finite 2-loop Higgs
+    self-energy could get lost.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

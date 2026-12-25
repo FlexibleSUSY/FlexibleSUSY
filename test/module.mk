@@ -1078,6 +1078,8 @@ TEST_META += \
 endif
 
 ifeq ($(WITH_SMnoGUT),yes)
+TEST_SRC += \
+		$(DIR)/test_SMnoGUT_initial_guesser.cpp
 TEST_META += \
 		$(DIR)/test_SMnoGUT_3loop_beta.m
 endif
@@ -1711,6 +1713,8 @@ $(DIR)/test_SM_amm.x: $(LIBSM)
 $(DIR)/test_SM_higgs_loop_corrections.x: $(LIBSM)
 
 $(DIR)/test_SM_low_scale_constraint.x: $(LIBSM)
+
+$(DIR)/test_SMnoGUT_initial_guesser.x: $(LIBSMnoGUT)
 
 $(DIR)/test_SM_mass_eigenstates_interface.x: $(LIBSM)
 

@@ -4689,8 +4689,10 @@ void Standard_model::calculate_MFd_pole()
    #ifdef CHECK_EIGENVALUE_ERROR
       double eigenvalue_error;
       fs_svd(M_1loop, eigen_values, mix_Vd, mix_Ud, eigenvalue_error);
-      problems.flag_bad_mass(standard_model_info::Fd, eigenvalue_error > precision
-         * Abs(eigen_values(0)));
+      // don't clear the flag of another eigenvalue
+      if (eigenvalue_error > precision * Abs(eigen_values(0))) {
+         problems.flag_bad_mass(standard_model_info::Fd);
+      }
    #else
       fs_svd(M_1loop, eigen_values, mix_Vd, mix_Ud);
    #endif
@@ -4778,8 +4780,10 @@ void Standard_model::calculate_MFu_pole()
    #ifdef CHECK_EIGENVALUE_ERROR
       double eigenvalue_error;
       fs_svd(M_loop, eigen_values, mix_Vu, mix_Uu, eigenvalue_error);
-      problems.flag_bad_mass(standard_model_info::Fu, eigenvalue_error > precision
-         * Abs(eigen_values(0)));
+      // don't clear the flag of another eigenvalue
+      if (eigenvalue_error > precision * Abs(eigen_values(0))) {
+         problems.flag_bad_mass(standard_model_info::Fu);
+      }
    #else
       fs_svd(M_loop, eigen_values, mix_Vu, mix_Uu);
    #endif
@@ -4809,8 +4813,10 @@ void Standard_model::calculate_MFe_pole()
    #ifdef CHECK_EIGENVALUE_ERROR
       double eigenvalue_error;
       fs_svd(M_1loop, eigen_values, mix_Ve, mix_Ue, eigenvalue_error);
-      problems.flag_bad_mass(standard_model_info::Fe, eigenvalue_error > precision
-         * Abs(eigen_values(0)));
+      // don't clear the flag of another eigenvalue
+      if (eigenvalue_error > precision * Abs(eigen_values(0))) {
+         problems.flag_bad_mass(standard_model_info::Fe);
+      }
    #else
       fs_svd(M_1loop, eigen_values, mix_Ve, mix_Ue);
    #endif

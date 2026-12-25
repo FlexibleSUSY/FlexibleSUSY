@@ -525,7 +525,10 @@ try {
    }
 
    MODEL->get_problems().unflag_no_sinThetaW_convergence();
-} catch (const Error& e) {
+} catch (const NoSinThetaWConvergenceError& e) {
+   VERBOSE_MSG(e.what_detailed());
+   MODEL->get_problems().flag_no_sinThetaW_convergence();
+} catch (const NonPerturbativeSinThetaW& e) {
    VERBOSE_MSG(e.what_detailed());
    MODEL->get_problems().flag_no_sinThetaW_convergence();
 }"
