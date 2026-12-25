@@ -40,6 +40,7 @@ namespace
 {
 
 const int number_of_random_samples = 5;
+Point_counter counter;
 
 /// matrix filled element by element, as before the tables
 template <int N, typename F>
@@ -97,6 +98,8 @@ BOOST_DATA_TEST_CASE(test_self_energy_matrices,
       return;
    }
 
+   counter.add();
+
    for (const double p : {0.0, 91.0, 500.0, model.get_MSu(0), 3000.0}) {
       CHECK_SE(self_energy_Sd_1loop, 6, true);
       CHECK_SE(self_energy_Sv_1loop, 3, true);
@@ -139,4 +142,10 @@ BOOST_DATA_TEST_CASE(test_self_energy_matrices,
       CHECK_SE(self_energy_Fu_1loop_PL_heavy, 3, false);
       CHECK_SE(self_energy_Fu_1loop_PR_heavy, 3, false);
    }
+}
+
+// must be the last test case
+BOOST_AUTO_TEST_CASE(test_number_of_checked_points)
+{
+   counter.check(number_of_random_samples);
 }
