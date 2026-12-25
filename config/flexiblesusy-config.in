@@ -21,6 +21,7 @@ fc="@FC@"
 fflags="@FFLAGS@"
 flibs="@FLIBS@"
 gm2calcflags="@GM2CALCFLAGS@"
+gm2calc_exe="@GM2CALC_EXE@"
 gm2calclibs="@GM2CALCLIBS@"
 gslflags="@GSLFLAGS@"
 gsllibs="@GSLLIBS@"
@@ -234,6 +235,7 @@ Options:
   --fflags              Print Fortran flags, FFLAGS
   --flexiblesusylibs    Print FlexibleSUSY module libraries
   --flibs               Print Fortran libraries, FLIBS
+  --gm2calc-exe         Print path to GM2Calc's executable (empty if not found)
   --gm2calcflags        Print compiler flags for GM2Calc, GM2CALCFLAGS
   --gm2calclibs         Print GM2Calc library, GM2CALCLIBS
   --gslflags            Print compiler flags for GSL, GSLFLAGS
@@ -294,6 +296,7 @@ while test $# -gt 0; do
         --fflags)                out="$out $fflags" ;;
         --flexiblesusylibs)      out="$out $flexiblesusy_libs" ;;
         --flibs)                 out="$out $flibs" ;;
+        --gm2calc-exe)           out="$out $gm2calc_exe" ;;
         --gslflags)              out="$out $gslflags" ;;
         --gsllibs)               out="$out $gsllibs" ;;
         --higgstoolsflags)       out="$out $higgstoolsflags" ;;

@@ -107,31 +107,23 @@ Block MINPAR                # model parameters
     24     2                # Yukawa type (1, 2, 3, 4, 5, 6 = general)
 "
 
-if [ -e GM2Calc.pc ] ; then
-    # shellcheck disable=SC2046
-    eval $(grep '^prefix=' GM2Calc.pc)
-    # shellcheck disable=SC2154
-    GM2CALC_EXE="${prefix}/bin/gm2calc.x"
-elif [ -e gm2calc.pc ] ; then
-    # shellcheck disable=SC2046
-    eval $(grep '^prefix=' gm2calc.pc)
-    # shellcheck disable=SC2154
-    GM2CALC_EXE="${prefix}/bin/gm2calc.x"
+if [ "$("$FSCONFIG" --enable-gm2calc)" != yes ] ; then
+    echo "FlexibleSUSY is configured without GM2Calc."
+    echo "Skipping test."
+    exit 0
 fi
 
+GM2CALC_EXE=$("$FSCONFIG" --gm2calc-exe)
+
 if [ ! -x "${GM2CALC_EXE}" ] ; then
-    echo "Cannot find GM2Calc executable in ${GM2CALC_EXE}"
-    echo "Skipping test."
-    exit
+    echo "Error: FlexibleSUSY is configured with GM2Calc, but GM2Calc's"
+    echo "   executable gm2calc.x was not found by configure (neither in the"
+    echo "   bin/ directory next to GM2Calc's library and headers nor in PATH)."
+    exit 1
 fi
 
 [ "$("$FSCONFIG" --with-THDMII)" = yes ] && [ -x "${THDMII_EXE}" ] || {
     echo "Error: THDMII needs to be build!"
-    exit 1;
-}
-
-[ "$("$FSCONFIG" --enable-gm2calc)" = yes ] || {
-    echo "Error: FlexibleSUSY must be configured with GM2Calc!"
     exit 1;
 }
 
