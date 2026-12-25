@@ -916,11 +916,14 @@ Fixed bugs
   ``./createmodel -f`` once.
 
 * [commit XXXXXXXXX]: MRSSM models (MRSSM, MRSSM2, MRSSM2CKM,
-  MRSSMEFTHiggs): the 1-loop pole masses of the charginos Cha1 used a
-  wrong chargino self-energy, which shifted them by up to a few 1e-4
-  (0.14 GeV at the MRSSM2 benchmark point, 0.37 GeV at tan(beta) = 2).
-  They now agree with SARAH's SPheno at identical parameters.  The other
-  charginos Cha2 and all other models are not affected.
+  MRSSMEFTHiggs): the pole mixing matrices UM1 and UP1 of the charginos
+  Cha1 (blocks ``U1MIX`` and ``V1MIX``) were calculated from a wrong
+  chargino self-energy, which changed their elements by a few 1e-4 at
+  the MRSSM2 benchmark point.  The Cha1 pole masses were right and don't
+  change.  SARAH's SPheno makes an error of this kind in the Cha1 pole
+  masses of the MRSSM (0.14 GeV at the MRSSM2 benchmark point, 0.37 GeV
+  at tan(beta) = 2), so the two codes differ there.  The other charginos
+  Cha2 and all other models are not affected.
 
 * [commit XXXXXXXXX]: The SLHA output of UMSSM didn't contain the
   gauge couplings g1, g2, g3: they were written to the block ``gauge``,

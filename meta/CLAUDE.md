@@ -176,6 +176,12 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   with complex parameters FS therefore stores such a matrix as real (`TreeMasses`IsMixingMatrixAssumedReal`), diagonalizes
   the real part of the mass matrix and flags "imprecise M<P>" if the imaginary part is larger than `precision`. A complex
   `ZP` from `fs_diagonalize_hermitian` would have arbitrary row phases, which such vertices don't tolerate.
+- **Order of the two mixing matrices of a Dirac fermion:** SARAH's mixing list `{{w1, U}, {w2, V}}` gives the mass matrix
+  rows w1 and columns w2, and usually the Dirac spinor is `{w1, conj[w2]}` (MSSM `Cha -> {Lm, conj[Lp]}`), so U rotates the
+  left-handed component. The MRSSM's `Cha1 -> {Lp1, conj[Lm1]}` (and brokenMRSSM) reverses this. Code that needs the
+  left-handed matrix or puts self-energies next to the mass matrix must check `TreeMasses`OrderDiracMixingMatrices` /
+  `TreeMasses`IsDiracMixingReversed` (used by the gauge-basis couplings in `Vertices.m` and the fermion pole masses in
+  `LoopMasses.m`). SARAH's SPheno doesn't, and its MRSSM Cha1 pole masses are off by ~0.1 GeV.
 - **Mixing angles derived from mixing matrices lose their sign:** if a SARAH model gives an angle
   (e.g. `ThetaWp`) neither `DependenceNum` nor `DependenceSPheno`, SARAH falls back to `ArcCos[Abs[ZZ[3,3]]]`. FS's
   `ThetaWp()` and SARAH's SPheno (`TWp`) then use this value, which is never negative, while the vertices are written with

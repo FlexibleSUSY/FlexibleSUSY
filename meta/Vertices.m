@@ -647,7 +647,7 @@ Block[{
     Fold[If[IsUnrotated[#2],
 	    RewriteUnrotatedField[
 		#1, lorentz, #2,
-		OrderDiracMixingMatrices[
+		TreeMasses`OrderDiracMixingMatrices[
 		    FieldHead@ToRotatedField[#2],
 		    SingleCase[massMatrices,
 			       _[_,FieldHead@ToRotatedField[#2],z_] :> z]]],
@@ -657,34 +657,8 @@ Block[{
 
 (* RewriteUnrotatedField expects the two mixing matrices {u, v} of a
    Dirac fermion such that u rotates its left-handed Weyl spinor and v
-   its right-handed one.  The pair comes in the order of SARAH's mixing
-   list, which needn't be this order: the MRSSM has Cha1 -> {Lp1,
-   conj[Lm1]} with the mixing {{Lm1, UM1}, {Lp1, UP1}}, so UP1 rotates
-   the left-handed component.  Order the pair by SARAH's DiracSpinors
-   definition. *)
-OrderDiracMixingMatrices[_, z_Symbol] := z;
-
-OrderDiracMixingMatrices[field_Symbol, {u_Symbol, v_Symbol}] :=
-    Module[{components, weylToMatrix, zl, zr},
-           components = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`DiracSpinors],
-                              Rule[f_, c:{_, _}] /; f === field :> c];
-           weylToMatrix = Flatten @ Cases[
-               SARAH`DEFINITION[#][SARAH`MatterSector]& /@ SARAH`NameOfStates,
-               {{_List, _List}, {{w1_Symbol, z1_Symbol}, {w2_Symbol, z2_Symbol}}} :>
-                   {w1 -> z1, w2 -> z2},
-               Infinity];
-           If[components === {}, Return[{u, v}]];
-           {zl, zr} = (First[components] /.
-                           HoldPattern[Susyno`LieGroups`conj[w_]] :> w) /. weylToMatrix;
-           Which[zl === u || zr === v, {u, v},
-                 zl === v || zr === u, {v, u},
-                 True, {u, v}]
-          ];
-
-OrderDiracMixingMatrices[args___] :=
-    Utils`AssertOrQuit[False, OrderDiracMixingMatrices::errUnknownInput, {args}];
-
-OrderDiracMixingMatrices::errUnknownInput = "Unknown input `1`: expected a field and a mixing matrix or a pair of them.";
+   its right-handed one: TreeMasses`OrderDiracMixingMatrices orders
+   SARAH's pair this way. *)
 
 RestoreBarOnMajorana[uFields_List, lorentz_] :=
     RestoreBarOnMajoranaUntil[2, uFields];
