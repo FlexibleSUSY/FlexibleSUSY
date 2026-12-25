@@ -97,7 +97,7 @@ int calc_Sij(double* S11, double* S22, double* S12)
    double v2 = sqr(" <> ToString[v /. point] <> ");
    double g3 = " <> ToString[g3 /. point] <> ";
 
-   return dszhiggs_(
+   return dszhiggsfs_(
       &mt2, &mg, &mst12, &mst22, &st, &ct,
       &q2, &mu, &tb, &v2, &g3, &OS, S11, S22, S12);
 }
@@ -116,7 +116,7 @@ int calc_A(double* A)
    double v2 = sqr(" <> ToString[v /. point] <> ");
    double g3 = " <> ToString[g3 /. point] <> ";
 
-   return dszodd_(
+   return dszoddfs_(
       &mt2, &mg, &mst12, &mst22, &st, &ct,
       &q2, &mu, &tb, &v2, &g3, A);
 }
