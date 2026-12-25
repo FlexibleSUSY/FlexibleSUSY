@@ -394,6 +394,11 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   the new `a[0]` for the second element.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
   shells, such as zsh, parse `$VAR:path` as a modifier.
+  Scripts must also work on macOS (bash 3.2, BSD tools): write `sed -i.bak ... && rm -f <file>.bak` (`sed -i` without
+  suffix differs between GNU and BSD), `sed -E` instead of `\?`, `\+`, `\|`, no `\n` in a sed replacement, `printf`
+  instead of `echo` with `\n` or `\t`, no `mapfile`, `${a[@]+"${a[@]}"}` for arrays that can be empty under `set -u`, and no
+  slash after the source directory of `cp -r`. To test without a Mac: the container images `bash:3.2` and
+  `chimeralinux/chimera` (FreeBSD's sed, cp, sh).
 
 ## Debugging and profiling
 

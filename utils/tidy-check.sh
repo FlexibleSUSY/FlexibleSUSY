@@ -60,7 +60,8 @@ if [ -f .clang-format-ignore ]; then
       excludes+=(":(exclude,glob)$pattern")
    done < .clang-format-ignore
 fi
-diff=$(git diff -U0 "$base" -- '*.cpp' '*.hpp' '*.h' ':!templates/*' ':!models/*' "${excludes[@]}")
+# ${a[@]+"${a[@]}"}: with set -u, bash < 4.4 fails on an empty array
+diff=$(git diff -U0 "$base" -- '*.cpp' '*.hpp' '*.h' ':!templates/*' ':!models/*' ${excludes[@]+"${excludes[@]}"})
 if [ -z "$diff" ]; then
    echo "tidy-check: no C++ changes relative to $base"
    exit 0
