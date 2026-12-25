@@ -520,6 +520,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``configure`` failed with ``sed: unterminated `s'
+  command`` if ``python3-config`` returned two different include
+  directories. ``configure`` now also prefers ``python3-config`` to the
+  ``python3.x-config`` it finds first, and searches only the directories
+  in ``$PATH``, not their subdirectories.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
