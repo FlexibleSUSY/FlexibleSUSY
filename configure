@@ -2565,7 +2565,7 @@ check_looptools_libs() {
 
       # check dependency on libquadmath by searching for cabsq in liblooptools
       check_symbol "cabsq" "$found_lib" "$found_dir"
-      if test -n "$found_lib" ; then
+      if test "$found_symbol" -eq 1 ; then
          LOOPTOOLSLIBS="$LOOPTOOLSLIBS -lquadmath"
       fi
    fi

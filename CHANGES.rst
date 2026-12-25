@@ -520,6 +520,10 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``configure`` always linked ``libquadmath``
+  together with LoopTools, which fails on platforms without this
+  library. It is now only linked if LoopTools uses it.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
