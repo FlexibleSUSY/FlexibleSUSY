@@ -520,6 +520,21 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The 3-, 4- and 5-loop SM beta functions were
+  missing if they were only switched on indirectly, by
+  ``UseHiggs3LoopSM``, ``UseHiggs4LoopSM`` or ``UseYukawa4LoopQCD`` in
+  the model file, although the code generation reported that it adds
+  them.  The same holds for the 3-loop MSSM beta functions with
+  ``UseHiggs3LoopMSSM`` or ``UseHiggs3LoopNMSSM``.  Of the shipped
+  models only ``LeptoSplitMSSM`` was affected, if the beta functions
+  are used beyond 2 loops (``FlexibleSUSY[6]`` > 2, not the default of
+  its example input): there the Higgs mass decreases by about 0.1 GeV at
+  the example point.  ``UseSM4LoopRGEs`` and
+  ``UseSM5LoopRGEs`` had no effect without the flags for the lower loop
+  orders, which they now switch on.  The code generation warns if SM
+  beta functions are added to a model with fields beyond the SM, whose
+  contributions are then missing beyond 2 loops.
+
 * [commit XXXXXXXXX]: ``configure`` recognized the Fortran compiler only
   if ``--with-fc`` was literally ``gfortran...`` or ``ifort...``. With a
   path (``/usr/bin/gfortran``), a prefixed name or a wrapper

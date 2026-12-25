@@ -1716,7 +1716,7 @@ by setting in the model file::
            UseYukawa4LoopQCD = True;   (* use 2-, 3- and 4-loop QCD corrections to m_t *)
            UseSM3LoopRGEs = True;      (* use 3-loop RGEs *)
            UseSM4LoopRGEs = True;      (* use 4-loop RGEs *)
-           UseSM5LoopRGEs = True;      (* use 4-loop RGEs *)
+           UseSM5LoopRGEs = True;      (* use 5-loop RGEs *)
 
 .. note:: The SM corrections assume :math:`|m_f| = |y_f| v/\sqrt{2}`
           for the top and bottom quark and the tau lepton, with
@@ -1747,6 +1747,20 @@ In the Standard Model the known three-loop RGEs from [arxiv:1303.4364,
 arXiv:1307.3536] can be used by setting in the model file::
 
     UseSM3LoopRGEs = True; (* use three-loop SM RGEs *)
+
+.. note:: ``UseSM3LoopRGEs``, ``UseSM4LoopRGEs`` and ``UseSM5LoopRGEs``
+          add the beta functions of the pure Standard Model to those
+          calculated by SARAH, which requires ``FSRGELoopOrder = 2``
+          (the default).  A flag for a higher loop order also switches
+          on the lower ones.  The flags can be used in models with
+          further fields, but the contributions of these fields are
+          then missing beyond two loops, so the result is only an
+          approximation.  The code generation prints a warning in this
+          case.  The approximation is poor if the further fields
+          dominate: with a gluino (``SplitMSSM``), the pure QCD
+          three-loop coefficient of the beta function of
+          :math:`g_3` is about 20 times larger than in the Standard
+          Model.
 
 MSSM
 ''''

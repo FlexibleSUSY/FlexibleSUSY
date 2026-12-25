@@ -4029,6 +4029,15 @@ FSCheckFlags[] :=
               FlexibleSUSY`UseSM4LoopRGEs = True;
              ];
 
+           (* the n-loop terms are appended to the (n-1)-loop ones *)
+           If[FlexibleSUSY`UseSM5LoopRGEs === True,
+              FlexibleSUSY`UseSM4LoopRGEs = True;
+             ];
+
+           If[FlexibleSUSY`UseSM4LoopRGEs === True,
+              FlexibleSUSY`UseSM3LoopRGEs = True;
+             ];
+
            If[FlexibleSUSY`FlexibleEFTHiggs,
               References`AddReference["Athron:2016fuq"];
              ];
@@ -4170,6 +4179,25 @@ FSCheckFlags[] :=
               References`AddReference["Jack:2004ch"];
              ];
           ];
+
+(* fields beyond the SM, including the members of SM quark and lepton
+   fields beyond the third generation *)
+GetFieldsBeyondSM[] :=
+    Join[TreeMasses`GetSusyParticles[],
+         Select[Join[TreeMasses`GetSMQuarks[], TreeMasses`GetSMLeptons[]],
+                (TreeMasses`GetDimension[#] > 3)&]];
+
+(* UseSM{3,4,5}LoopRGEs add the beta functions of the pure SM *)
+CheckSMRGEFlags[fieldsBeyondSM_List] :=
+    If[FlexibleSUSY`UseSM3LoopRGEs === True && fieldsBeyondSM =!= {},
+       Utils`FSFancyWarning[
+          "The SM beta functions beyond 2 loops are added",
+          " (UseSM3LoopRGEs, UseSM4LoopRGEs, UseSM5LoopRGEs, or a flag",
+          " that implies them, such as UseHiggs3LoopSM), but the model",
+          " has fields beyond the SM: ", fieldsBeyondSM, ".",
+          " The contributions of these fields are missing beyond 2 loops."
+       ];
+      ];
 
 PrepareSelfEnergies[eigenstates_] :=
     Module[{selfEnergies = {}, selfEnergiesFile},
@@ -4978,9 +5006,12 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            Utils`PrintHeadline["Reading SARAH output files"];
            PrepareFSRules[];
 
+           (* sets the flags read by ReadSARAHBetaFunctions[] *)
+           FSCheckFlags[];
+           CheckSMRGEFlags[GetFieldsBeyondSM[]];
+
            {susyBetaFunctionsSARAH, susyBreakingBetaFunctionsSARAH} = ReadSARAHBetaFunctions[];
 
-           FSCheckFlags[];
            FSCheckLoopCorrections[FSEigenstates];
            TreeMasses`CheckGoldstoneCharges[];
            nPointFunctions = Vertices`EnforceCpColorStructures @
