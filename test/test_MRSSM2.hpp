@@ -36,6 +36,8 @@ setup_MRSSM2(const MRSSM2_input_parameters& input, const softsusy::QedQcd& qedqc
     Spectrum_generator_settings settings;
     settings.set(Spectrum_generator_settings::calculate_sm_masses, 0);
     settings.set(Spectrum_generator_settings::calculate_bsm_masses, 0);
+    settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+    settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
 
     MRSSM2_spectrum_generator<Two_scale> spectrum_generator;
     spectrum_generator.set_settings(settings);

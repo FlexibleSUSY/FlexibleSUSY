@@ -408,8 +408,15 @@ occurred during the calculation.
 Top pole mass loop order (``FlexibleSUSY[13]``)
 ```````````````````````````````````````````````
 
-Loop order of contributions to the top pole mass.  0 = full 1-loop, 1
-= 2-loop QCD, 2 = 3-loop QCD.
+Loop order of the QCD corrections to the top pole mass: 0 = 1-loop,
+1 = 2-loop QCD, 2 = 3-loop QCD, 3 = 4-loop QCD.  The other 1-loop
+corrections are always included.  This order is independent of the pole
+mass loop order ``FlexibleSUSY[4]``, so a 1-loop BSM spectrum can be
+combined with the higher-order QCD corrections to the top pole mass.
+The 3- and 4-loop QCD corrections are only known in the MS-bar scheme;
+in DR-bar models (e.g. the MSSM) values above 1 act as 1.
+With ``FlexibleSUSY[4] = 0`` all pole masses, the top one included, are
+tree-level masses.
 
 .. note:: The top pole mass is only calculated if ``FlexibleSUSY[3] = 1``.
 

@@ -517,6 +517,25 @@ New features
   has one.  Before, the number would have entered the self-energy as a
   factor 999 without a warning.
 
+* The order of the QCD corrections to the top pole mass is set by
+  ``FlexibleSUSY[13]`` alone.  Before, it was also limited by the pole
+  mass loop order ``FlexibleSUSY[4]``: with ``FlexibleSUSY[4] = 1`` the
+  top pole mass was a pure 1-loop mass whatever ``FlexibleSUSY[13]``
+  said, and with ``FlexibleSUSY[4] = 2`` it got at most the 2-loop QCD
+  correction.  Runs with ``FlexibleSUSY[3] = 1`` (SM pole masses on),
+  ``FlexibleSUSY[4] = 1`` or ``2`` and a larger ``FlexibleSUSY[13]``
+  get a larger top pole mass now: with the shipped SLHA inputs of THDMII
+  and GrimusNeufeld (``4 1``, ``13 1``) by 1.2 GeV, which also lowers
+  the width of the heavy charged Higgs boson of THDMII by 0.6 %; with
+  ``FlexibleSUSY[4] = 1`` and ``13 3`` by 1.8-2.4 GeV in the SM, HSSUSY
+  and the 2HDMs, and by 5-6 GeV in the CMSSM and MRSSM2.  The shipped
+  inputs of FlavorAligned2HDM, SSM, SSMMhInput, SSMSemiAnalytic, THDMI,
+  THDMX and THDMY have the same settings as THDMII.  The other masses
+  and the Higgs masses don't change.  To get the old 1-loop top pole
+  mass, set ``FlexibleSUSY[13] = 0``.  ``FlexibleSUSY[4] = 0`` still
+  gives tree-level pole masses for all particles, the top quark
+  included.
+
 Fixed bugs
 ----------
 
