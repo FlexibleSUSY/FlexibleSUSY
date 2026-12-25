@@ -520,6 +520,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Packages exported with ``make install-src`` can be
+  configured with any loop library. Before, the source files for
+  COLLIER, LoopTools and fflite were only exported if the library was
+  enabled during the export. The packages also contain the documentation
+  of the observables and of the loop libraries now.
+
 * [commit XXXXXXXXX]: After an upgrade of FeynArts or FormCalc,
   ``configure`` didn't remove the amplitudes calculated with the old
   version from ``Output/`` if the name of the FlexibleSUSY model differs
