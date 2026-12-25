@@ -1012,7 +1012,8 @@ Errors
 
 If a function of the interface fails, it returns ``$Failed`` and writes
 the reason as a message ``FS<model><function>::error``, for example if
-the spectrum hasn't been calculated yet:
+an argument isn't a valid handle or if the spectrum hasn't been
+calculated yet:
 
 .. code-block:: mathematica
 

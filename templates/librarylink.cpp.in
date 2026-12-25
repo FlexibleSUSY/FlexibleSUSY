@@ -375,10 +375,28 @@ Model_data& find_data(Handle hid)
 
 /******************************************************************/
 
+/**
+ * Clears the error of a failed read and skips the arguments that are
+ * not read yet, so that a message and $Failed can be written to the
+ * link, and throws.
+ */
+[[noreturn]] void throw_read_error(MLINK link, const std::string& expected)
+{
+   MLClearError(link);
+   MLNewPacket(link);
+
+   throw SetupError("Argument is not " + expected);
+}
+
+/******************************************************************/
+
+/// throws if the next argument isn't an integer (MathLink would round a real number)
 Handle get_handle_from(MLINK link)
 {
-   Handle hid;
-   MLGet(link, &hid);
+   Handle hid = -1;
+
+   if (MLGetNext(link) != MLTKINT || !MLGetLongInteger(link, &hid))
+      throw_read_error(link, "an integer handle");
 
    return hid;
 }
@@ -392,12 +410,13 @@ Handle get_handle_from(MArgument arg)
 
 /******************************************************************/
 
+/// throws if the next argument isn't a string
 std::string get_string_from(MLINK link)
 {
    const char* str = nullptr;
 
    if (!MLGetString(link, &str))
-      return {};
+      throw_read_error(link, "a string");
 
    std::string result(str);
    MLReleaseString(link, str);
@@ -416,22 +435,17 @@ bool path_exists(const std::string& path) noexcept
 
 /******************************************************************/
 
-long number_of_args(MLINK link, const std::string& head)
-{
-   long argc;
-
-   if (!MLCheckFunction(link, head.c_str(), &argc))
-      std::cerr << "Error: argument is not a " << head << std::endl;
-
-   return argc;
-}
-
-/******************************************************************/
-
 bool check_number_of_args(MLINK link, long number_of_arguments,
                           const std::string& function_name)
 {
-   const auto n_given = number_of_args(link, "List");
+   long n_given = 0;
+
+   if (!MLCheckFunction(link, "List", &n_given)) {
+      std::cerr << "Error: " << function_name
+                << ": arguments are not a List" << std::endl;
+      return false;
+   }
+
    const bool ok = n_given == number_of_arguments;
 
    if (!ok) {
@@ -1268,10 +1282,8 @@ DLLEXPORT int FS@ModelName@GetSettings(WolframLibraryData /* libData */, MLINK l
    if (!check_number_of_args(link, 1, "FS@ModelName@GetSettings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@GetSettings", [&] {
-      find_data(hid).put_settings(link);
+      find_data(get_handle_from(link)).put_settings(link);
    });
 }
 
@@ -1284,10 +1296,8 @@ DLLEXPORT int FS@ModelName@GetFDSettings(WolframLibraryData /* libData */, MLINK
    if (!check_number_of_args(link, 1, "FS@ModelName@GetFDSettings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@GetFDSettings", [&] {
-      find_data(hid).put_fd_settings(link);
+      find_data(get_handle_from(link)).put_fd_settings(link);
    });
 }
 
@@ -1300,10 +1310,8 @@ DLLEXPORT int FS@ModelName@GetSMInputParameters(WolframLibraryData /* libData */
    if (!check_number_of_args(link, 1, "FS@ModelName@GetSMInputParameters"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@GetSMInputParameters", [&] {
-      find_data(hid).put_sm_input_parameters(link);
+      find_data(get_handle_from(link)).put_sm_input_parameters(link);
    });
 }
 
@@ -1316,10 +1324,8 @@ DLLEXPORT int FS@ModelName@GetInputParameters(WolframLibraryData /* libData */, 
    if (!check_number_of_args(link, 1, "FS@ModelName@GetInputParameters"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@GetInputParameters", [&] {
-      find_data(hid).put_input_parameters(link);
+      find_data(get_handle_from(link)).put_input_parameters(link);
    });
 }
 
@@ -1404,10 +1410,8 @@ DLLEXPORT int FS@ModelName@GetProblems(
    if (!check_number_of_args(link, 1, "FS@ModelName@GetProblems"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@GetProblems", [&] {
-      find_data(hid).put_problems(link);
+      find_data(get_handle_from(link)).put_problems(link);
    });
 }
 
@@ -1420,10 +1424,8 @@ DLLEXPORT int FS@ModelName@ToSLHA(WolframLibraryData /* libData */, MLINK link)
    if (!check_number_of_args(link, 1, "FS@ModelName@ToSLHA"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@ToSLHA", [&] {
-      find_data(hid).put_slha(link);
+      find_data(get_handle_from(link)).put_slha(link);
    });
 }
 
@@ -1437,10 +1439,8 @@ DLLEXPORT int FS@ModelName@GetWarnings(
    if (!check_number_of_args(link, 1, "FS@ModelName@GetWarnings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@GetWarnings", [&] {
-      find_data(hid).put_warnings(link);
+      find_data(get_handle_from(link)).put_warnings(link);
    });
 }
 
@@ -1454,10 +1454,8 @@ DLLEXPORT int FS@ModelName@CalculateSpectrum(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateSpectrum"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@CalculateSpectrum", [&] {
-      auto& data = find_data(hid);
+      auto& data = find_data(get_handle_from(link));
 
       {
          Redirect_output crd(link);
@@ -1482,10 +1480,8 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateObservables"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@CalculateObservables", [&] {
-      auto& data = find_data(hid);
+      auto& data = find_data(get_handle_from(link));
 
       if (data.get_model_scale() == 0.) {
          put_message(link,
@@ -1517,16 +1513,14 @@ DLLEXPORT int FS@ModelName@CallLilith(
    if (!check_number_of_args(link, 2, "FS@ModelName@CallLilith"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   const std::string llDbFile = get_string_from(link);
-   if (!path_exists(llDbFile)) {
-      put_message(link, "FS@ModelName@CallLilith", "error", llDbFile + " is not a valid path");
-      put_error_output(link);
-      return LIBRARY_NO_ERROR;
-   }
-
    return with_error_handling(link, "FS@ModelName@CallLilith", [&] {
+      const auto hid = get_handle_from(link);
+      const std::string llDbFile = get_string_from(link);
+
+      if (!path_exists(llDbFile)) {
+         throw flexiblesusy::SetupError(llDbFile + " is not a valid path");
+      }
+
       auto& data = find_data(hid);
       std::optional<flexiblesusy::SignalResult> ll =
          call_lilith(data.get_normalized_higgs_effc_for_constraints(flexiblesusy::FlexibleDecay_settings::call_lilith, "callLilith"), data.get_physical_input(), llDbFile);
@@ -1545,14 +1539,13 @@ DLLEXPORT int FS@ModelName@CallLilith(
    if (!check_number_of_args(link, 2, "FS@ModelName@CallLilith"))
       return LIBRARY_TYPE_ERROR;
 
-   get_handle_from(link);
-   get_string_from(link);
+   return with_error_handling(link, "FS@ModelName@CallLilith", [&] {
+      get_handle_from(link);
+      get_string_from(link);
 
-   put_message(link, "FS@ModelName@CallLilith", "error",
-               "FlexibleSUSY was configured without Lilith (use --enable-lilith)");
-   put_error_output(link);
-
-   return LIBRARY_NO_ERROR;
+      throw flexiblesusy::SetupError(
+         "FlexibleSUSY was configured without Lilith (use --enable-lilith)");
+   });
 }
 #endif
 
@@ -1565,29 +1558,27 @@ DLLEXPORT int FS@ModelName@CallHiggsTools(
    if (!check_number_of_args(link, 3, "FS@ModelName@CallHiggsTools"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   const std::string hsDatabasePath = get_string_from(link);
-   const std::string hbDatabasePath = get_string_from(link);
-
-   const bool hs_exists = path_exists(hsDatabasePath);
-   const bool hb_exists = path_exists(hbDatabasePath);
-
-   if (!hs_exists && !hb_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "error", hsDatabasePath + " and " + hbDatabasePath + " are not valid paths");
-      put_error_output(link);
-      return LIBRARY_NO_ERROR;
-   }
-
-   // HiggsTools skips a tool whose database doesn't exist, so only warn
-   if (!hs_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsSignals database " + hsDatabasePath + " is not a valid path, HiggsSignals is skipped");
-   }
-   if (!hb_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsBounds database " + hbDatabasePath + " is not a valid path, HiggsBounds is skipped");
-   }
-
    return with_error_handling(link, "FS@ModelName@CallHiggsTools", [&] {
+      const auto hid = get_handle_from(link);
+      const std::string hsDatabasePath = get_string_from(link);
+      const std::string hbDatabasePath = get_string_from(link);
+
+      const bool hs_exists = path_exists(hsDatabasePath);
+      const bool hb_exists = path_exists(hbDatabasePath);
+
+      if (!hs_exists && !hb_exists) {
+         throw flexiblesusy::SetupError(
+            hsDatabasePath + " and " + hbDatabasePath + " are not valid paths");
+      }
+
+      // HiggsTools skips a tool whose database doesn't exist, so only warn
+      if (!hs_exists) {
+         put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsSignals database " + hsDatabasePath + " is not a valid path, HiggsSignals is skipped");
+      }
+      if (!hb_exists) {
+         put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsBounds database " + hbDatabasePath + " is not a valid path, HiggsBounds is skipped");
+      }
+
       auto& data = find_data(hid);
       auto [hs, higgsbounds_v] =
          call_higgstools(data.get_normalized_higgs_effc_for_constraints(flexiblesusy::FlexibleDecay_settings::call_higgstools, "callHiggsTools"), data.get_physical_input(), hbDatabasePath, hsDatabasePath);
@@ -1606,15 +1597,14 @@ DLLEXPORT int FS@ModelName@CallHiggsTools(
    if (!check_number_of_args(link, 3, "FS@ModelName@CallHiggsTools"))
       return LIBRARY_TYPE_ERROR;
 
-   get_handle_from(link);
-   get_string_from(link);
-   get_string_from(link);
+   return with_error_handling(link, "FS@ModelName@CallHiggsTools", [&] {
+      get_handle_from(link);
+      get_string_from(link);
+      get_string_from(link);
 
-   put_message(link, "FS@ModelName@CallHiggsTools", "error",
-               "FlexibleSUSY was configured without HiggsTools (use --enable-higgstools)");
-   put_error_output(link);
-
-   return LIBRARY_NO_ERROR;
+      throw flexiblesusy::SetupError(
+         "FlexibleSUSY was configured without HiggsTools (use --enable-higgstools)");
+   });
 }
 #endif
 
@@ -1626,10 +1616,8 @@ DLLEXPORT int FS@ModelName@CalculateUnitarity(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateUnitarity"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, "FS@ModelName@CalculateUnitarity", [&] {
-      auto& data = find_data(hid);
+      auto& data = find_data(get_handle_from(link));
       data.calculate_unitarity();
       data.put_unitarity(link);
    });

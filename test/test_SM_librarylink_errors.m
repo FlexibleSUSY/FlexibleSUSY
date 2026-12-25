@@ -38,6 +38,34 @@ testUnknownHandle[FSSMCalculateDecays];
 testUnknownHandle[FSSMCalculateNormalizedEffectiveCouplings];
 testUnknownHandle[FSSMCalculateUnitarity];
 
+(* arguments of the wrong type *)
+SetAttributes[testWrongHandleType, HoldFirst];
+testWrongHandleType[function_, args___] :=
+    TestEquality[
+       resultAndMessage[function[#, args], MessageName[function, "error"]],
+       {$Failed, True}]& /@ {notAHandle, "0", 0.4, 10^30};
+
+testWrongHandleType[FSSMGetSettings];
+testWrongHandleType[FSSMGetFDSettings];
+testWrongHandleType[FSSMGetSMInputParameters];
+testWrongHandleType[FSSMGetInputParameters];
+testWrongHandleType[FSSMGetProblems];
+testWrongHandleType[FSSMGetWarnings];
+testWrongHandleType[FSSMToSLHA];
+testWrongHandleType[FSSMCalculateSpectrum];
+testWrongHandleType[FSSMCalculateObservables];
+testWrongHandleType[FSSMCalculateDecays];
+testWrongHandleType[FSSMCalculateNormalizedEffectiveCouplings];
+testWrongHandleType[FSSMCalculateUnitarity];
+testWrongHandleType[FSSMCallLilith, "path"];
+testWrongHandleType[FSSMCallHiggsTools, "path", "path"];
+
+(* path of the wrong type *)
+TestEquality[resultAndMessage[FSSMCallLilith[unknownHandle, 1], FSSMCallLilith::error],
+             {$Failed, True}];
+TestEquality[resultAndMessage[FSSMCallHiggsTools[unknownHandle, 1, 2], FSSMCallHiggsTools::error],
+             {$Failed, True}];
+
 (* functions called without a link: wrong number of parameters *)
 TestEquality[Head[Quiet[FSSMOpenHandleLib[{1., 2.}]]], LibraryFunctionError];
 TestEquality[Head[Quiet[FSSMSetLib[unknownHandle, {1., 2.}]]], LibraryFunctionError];

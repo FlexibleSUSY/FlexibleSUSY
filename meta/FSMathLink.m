@@ -569,10 +569,8 @@ DLLEXPORT int FS" <> modelName <> "CalculateDecays(
    if (!check_number_of_args(link, 1, \"FS" <> modelName <> "CalculateDecays\"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, \"FS" <> modelName <> "CalculateDecays\", [&] {
-      auto& data = find_data(hid);
+      auto& data = find_data(get_handle_from(link));
 
       if (data.get_model_scale() == 0.) {
          put_message(link,
@@ -613,10 +611,8 @@ DLLEXPORT int FS" <> modelName <> "CalculateNormalizedEffectiveCouplings(
    if (!check_number_of_args(link, 1, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
    return with_error_handling(link, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\", [&] {
-      auto& data = find_data(hid);
+      auto& data = find_data(get_handle_from(link));
       data.calculate_normalized_effc();
       data.put_eff_couplings(link);
    });
