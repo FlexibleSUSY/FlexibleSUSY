@@ -40,6 +40,15 @@ REMOVE_EXPORT_MARKERS := \
 RUN_MATHEMATICA := \
 		$(DIR)/run_mathematica.sh
 
+# CMake build (prototype): exported with the sources, so that an
+# exported package can be built with CMake too
+CMAKE_BUILD_FILES := \
+		CMakeLists.txt \
+		CMakePresets.json \
+		$(wildcard cmake/*.cmake cmake/*.cmake.in) \
+		$(wildcard test/cmake/*.txt test/cmake/*.cmake) \
+		utils/numdiff.sh
+
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) clean-$(MODNAME)-dep \
 		clean-$(MODNAME)-lib clean-$(MODNAME)-obj distclean-$(MODNAME)
 
@@ -59,6 +68,8 @@ install-src::
 		$(Q)$(INSTALL_STRIPPED) $(INSTALL_STRIPPED) $(CONFIG_INSTALL_DIR) -m u=rwx,g=r,o=r
 		$(Q)$(INSTALL_STRIPPED) $(INSTALL_FILES) $(CONFIG_INSTALL_DIR) -m u=rwx,g=r,o=r
 		$(Q)$(INSTALL_STRIPPED) $(CONVERT_DOS_PATHS) $(CONFIG_INSTALL_DIR) -m u=rwx,g=r,o=r
+		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(CMAKE_BUILD_FILES) \
+			$(FLEXIBLESUSY_VERSION_FILE) $(FLEXIBLESUSY_GIT_COMMIT_FILE)
 endif
 
 clean-$(MODNAME)-dep:

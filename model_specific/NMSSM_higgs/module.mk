@@ -36,6 +36,7 @@ all-$(MODNAME): $(LIB_model_specific_NMSSM_higgs)
 ifneq ($(INSTALL_DIR),)
 install-src::
 		$(Q)install -d $(LIB_model_specific_NMSSM_higgs_INSTALL_DIR)
+		$(Q)install -m u=rw,g=r,o=r model_specific/NMSSM_higgs/CMakeLists.txt $(LIB_model_specific_NMSSM_higgs_INSTALL_DIR)
 		$(Q)install -m u=rw,g=r,o=r $(LIB_model_specific_NMSSM_higgs_SRC) $(LIB_model_specific_NMSSM_higgs_INSTALL_DIR)
 		$(Q)install -m u=rw,g=r,o=r $(LIB_model_specific_NMSSM_higgs_HDR) $(LIB_model_specific_NMSSM_higgs_INSTALL_DIR)
 		$(Q)install -m u=rw,g=r,o=r $(LIB_model_specific_NMSSM_higgs_MK) $(LIB_model_specific_NMSSM_higgs_INSTALL_DIR)

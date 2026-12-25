@@ -103,3 +103,7 @@ COLLIER.pc
 Himalaya.pc
 LoopTools.pc
 TSIL.pc
+
+# CMake build (presets build into build/<preset>)
+!CMakePresets.json
+/build/

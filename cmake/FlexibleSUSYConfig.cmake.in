@@ -1,0 +1,101 @@
+#  ====================================================================
+#  This file is part of FlexibleSUSY.
+#
+#  FlexibleSUSY is free software: you can redistribute it and/or modify
+#  it under the terms of the GNU General Public License as published
+#  by the Free Software Foundation, either version 3 of the License,
+#  or (at your option) any later version.
+#
+#  FlexibleSUSY is distributed in the hope that it will be useful, but
+#  WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+#  General Public License for more details.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with FlexibleSUSY.  If not, see
+#  <http://www.gnu.org/licenses/>.
+#  ====================================================================
+
+
+# Package configuration of FlexibleSUSY, for
+#
+#   find_package(FlexibleSUSY REQUIRED)
+#   target_link_libraries(myprogram PRIVATE FlexibleSUSY::SM)
+#
+# Targets: FlexibleSUSY::flexisusy, FlexibleSUSY::<model> for each
+# installed model, FlexibleSUSY::model_specific_<module>.
+# FlexibleSUSY_MODELS lists the installed models.
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
+
+find_dependency(Eigen3 NO_MODULE)
+# Boost through its BoostConfig.cmake (CMP0167), as in the build.
+# find_dependency() is a macro and uses the policies of its own
+# definition, so call find_package() here.
+cmake_policy(PUSH)
+if(POLICY CMP0167)
+  cmake_policy(SET CMP0167 NEW)
+endif()
+find_package(Boost 1.62 QUIET)
+cmake_policy(POP)
+if(NOT Boost_FOUND)
+  set(FlexibleSUSY_FOUND FALSE)
+  set(FlexibleSUSY_NOT_FOUND_MESSAGE "FlexibleSUSY needs Boost >= 1.62")
+  return()
+endif()
+find_dependency(GSL 2.0)
+find_dependency(Threads)
+if(@FLEXIBLESUSY_ENABLE_SQLITE@)
+  find_dependency(SQLite3)
+endif()
+# Fortran run-time libraries: loop libraries, fflite, MSSM_higgs,
+# NMSSM_higgs
+if(@FLEXIBLESUSY_FORTRAN@)
+  enable_language(Fortran)
+endif()
+# the loop libraries FlexibleSUSY was built with, unless the user
+# points to others
+set(COLLIER_INCLUDE_DIR "@COLLIER_INCLUDE_DIR@" CACHE PATH "COLLIER include directory")
+set(COLLIER_LIBRARY "@COLLIER_LIBRARY@" CACHE FILEPATH "COLLIER library")
+set(LoopTools_INCLUDE_DIR "@LoopTools_INCLUDE_DIR@" CACHE PATH "LoopTools include directory")
+set(LoopTools_LIBRARY "@LoopTools_LIBRARY@" CACHE FILEPATH "LoopTools library")
+if(@FLEXIBLESUSY_ENABLE_COLLIER@)
+  find_dependency(COLLIER)
+endif()
+if(@FLEXIBLESUSY_ENABLE_LOOPTOOLS@)
+  find_dependency(LoopTools)
+endif()
+# the optional libraries FlexibleSUSY was built with
+if(@FLEXIBLESUSY_ENABLE_GM2CALC@)
+  set(GM2Calc_INCLUDE_DIR "@GM2Calc_INCLUDE_DIR@" CACHE PATH "GM2Calc include directory")
+  set(GM2Calc_LIBRARY "@GM2Calc_LIBRARY@" CACHE FILEPATH "GM2Calc library")
+  find_dependency(GM2Calc)
+endif()
+if(@FLEXIBLESUSY_ENABLE_HIMALAYA@)
+  set(Himalaya_INCLUDE_DIR "@Himalaya_INCLUDE_DIR@" CACHE PATH "Himalaya include directory")
+  set(Himalaya_LIBRARY "@Himalaya_LIBRARY@" CACHE FILEPATH "Himalaya library")
+  set(Himalaya_DSZ_LIBRARY "@Himalaya_DSZ_LIBRARY@" CACHE FILEPATH "Himalaya's DSZ library")
+  find_dependency(Himalaya)
+endif()
+if(@FLEXIBLESUSY_ENABLE_TSIL@)
+  set(TSIL_INCLUDE_DIR "@TSIL_INCLUDE_DIR@" CACHE PATH "TSIL include directory")
+  set(TSIL_LIBRARY "@TSIL_LIBRARY@" CACHE FILEPATH "TSIL library")
+  find_dependency(TSIL)
+endif()
+if(@FLEXIBLESUSY_ENABLE_HIGGSTOOLS@)
+  find_dependency(HiggsTools CONFIG HINTS "@HiggsTools_DIR@")
+endif()
+if(@FLEXIBLESUSY_ENABLE_LILITH@)
+  find_dependency(Python3 COMPONENTS Development.Embed)
+endif()
+list(POP_FRONT CMAKE_MODULE_PATH)
+
+include("${CMAKE_CURRENT_LIST_DIR}/FlexibleSUSYTargets.cmake")
+
+set(FlexibleSUSY_MODELS "@FLEXIBLESUSY_MODELS@")
+set(FlexibleSUSY_LOOP_LIBRARIES "softsusy;@FLEXIBLESUSY_LOOP_LIBRARIES@")
+
+check_required_components(FlexibleSUSY)
