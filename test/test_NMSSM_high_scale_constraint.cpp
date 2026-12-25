@@ -7,16 +7,17 @@
 #define private public
 #define protected public
 
-#include "test_legacy.hpp"
-#include "test_NMSSM.hpp"
-#include "wrappers.hpp"
+#include "NMSSM_two_scale_high_scale_constraint.hpp"
+#include "NMSSM_two_scale_model.hpp"
+#include "SoftsusyNMSSM_parameter_point.hpp"
+#include "SoftsusyNMSSM_two_scale.hpp"
+#include "SoftsusyNMSSM_two_scale_sugra_constraint.hpp"
+#include "error_count.hpp"
 #include "ew_input.hpp"
 #include "nmssmsoftsusy.h"
-#include "NMSSM_two_scale_model.hpp"
-#include "NMSSM_two_scale_high_scale_constraint.hpp"
-#include "SoftsusyNMSSM_two_scale.hpp"
-#include "SoftsusyNMSSM_parameter_point.hpp"
-#include "SoftsusyNMSSM_two_scale_sugra_constraint.hpp"
+#include "test_NMSSM.hpp"
+#include "test_legacy.hpp"
+#include "wrappers.hpp"
 
 using namespace flexiblesusy;
 using namespace softsusy;
@@ -68,6 +69,8 @@ BOOST_AUTO_TEST_CASE( test_unification_condition )
    TEST_CLOSE(m.get_TYe(), input.Azero * m.get_Ye(), 1.0e-6);
    BOOST_CHECK_CLOSE_FRACTION(m.get_TLambdax(), input.Azero * m.get_Lambdax(), 1.0e-10);
    BOOST_CHECK_CLOSE_FRACTION(m.get_TKappa()  , input.Azero * m.get_Kappa()  , 1.0e-10);
+
+   BOOST_CHECK_EQUAL(get_errors(), 0);
 }
 
 BOOST_AUTO_TEST_CASE( test_mx_calculation )
