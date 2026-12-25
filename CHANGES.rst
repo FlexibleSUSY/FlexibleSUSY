@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: After a change of a SARAH model (e.g. a new field or
+  coupling), the code generation continued to use the amplitudes of
+  ``BrLTo3L``, ``LToLConversion`` and ``BrDLToDL`` that were stored in
+  ``Output/`` for the model before the change, so the contributions of new
+  fields to these observables were silently missing.  They are now
+  recalculated when the SARAH model files or the SARAH version change.
+  If you changed a SARAH model without deleting its directory in
+  ``Output/``, generate its code again.
+
 * [commit XXXXXXXXX]: Packages exported with ``make install-src`` can be
   configured with any loop library. Before, the source files for
   COLLIER, LoopTools and fflite were only exported if the library was

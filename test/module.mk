@@ -171,6 +171,7 @@ TEST_META := \
 		$(DIR)/test_MRSSM_TreeMasses.m \
 		$(DIR)/test_MRSSM_unrotated_vertices.m \
 		$(DIR)/test_NMSSM_global_symmetries.m \
+		$(DIR)/test_NPointFunctions_cache.m \
 		$(DIR)/test_Parameters.m \
 		$(DIR)/test_ReadSLHA.m \
 		$(DIR)/test_RGIntegrator.m \
