@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``,
+  ``HSSUSYSQCD``) found no spectrum when :math:`\mu` was equal to
+  :math:`-M_1` or :math:`-M_2` but not to both (e.g. ``M1Input = 1000``,
+  ``M2Input = 2000``, ``MuInput = -2000``): the 1-loop
+  chargino/neutralino threshold correction to the quartic Higgs coupling
+  was not a number, and the point was reported as non-perturbative.  In
+  a very small region around these points the correction was inaccurate
+  (about 1 MeV in the Higgs mass at a 2 TeV point).
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
