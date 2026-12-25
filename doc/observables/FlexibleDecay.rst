@@ -393,7 +393,8 @@ The entries are:
    Decays of a neutral Higgs boson into other neutral Higgs bosons (e.g. H → h h,
    h → a a) or into one of them and a Z boson (e.g. A → Z H) are passed to HiggsTools
    as partial widths, so that the searches for these processes apply.  Decays into
-   other BSM particles are passed as undetected.
+   other BSM particles and three-body decays are passed as undetected, invisible
+   decays (into the lightest supersymmetric particle) as invisible.
 #. Call Lilith (0 = no, 1 = yes; default 0).
    The Lilith database is given on the command line with ``--lilith-db=<file>``.
    The results are printed in the block ``LILITH``.  CP-even Higgs bosons are passed

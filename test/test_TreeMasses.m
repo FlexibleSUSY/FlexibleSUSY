@@ -31,4 +31,22 @@ TestEquality[TreeMasses`Private`IsSymmetric[{{a}}], True];
 TestEquality[TreeMasses`Private`IsSymmetric[{{a,b},{b,a}}], True];
 TestEquality[TreeMasses`Private`IsSymmetric[{{a,b},{c,a}}], False];
 
+Print["testing flags for imprecise masses ..."];
+
+FlexibleSUSY`FSModelName = "M";
+
+(* a tree-level diagonalization recalculates the flag *)
+TestEquality[TreeMasses`Private`FlagBadMass["X", "MX", False],
+             "problems.flag_bad_mass(M_info::X, eigenvalue_error > precision * Abs(MX(0)));\n"];
+
+(* one of several diagonalizations for the same particle must not clear
+   the flag set by another one *)
+TestEquality[TreeMasses`Private`FlagBadMass["X", "ev", True],
+             "if (eigenvalue_error > precision * Abs(ev(0))) {\n" <>
+             "   problems.flag_bad_mass(M_info::X);\n}\n"];
+
+TestEquality[TreeMasses`Private`FlagBadMass[{"X", "Y"}, "ev", True],
+             TreeMasses`Private`FlagBadMass["X", "ev", True] <>
+             TreeMasses`Private`FlagBadMass["Y", "ev", True]];
+
 PrintTestSummary[];

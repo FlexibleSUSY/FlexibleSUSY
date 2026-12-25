@@ -92,7 +92,12 @@ int main(int argc, char* argv[])
       ERROR("The decays are not calculated, because the spectrum has problems (see SPINFO).");
    }
 
-   slha_io.write_to(argc > 2 ? argv[2] : "-");
+   try {
+      slha_io.write_to(argc > 2 ? argv[2] : "-");
+   } catch (const Error& error) {
+      ERROR(error.what_detailed());
+      return EXIT_FAILURE;
+   }
 
    return spectrum_generator.get_exit_code();
 }
