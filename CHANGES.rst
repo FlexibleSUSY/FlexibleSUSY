@@ -720,6 +720,21 @@ Fixed bugs
   large stop mixing or for gauginos and higgsinos much lighter than the
   sfermions.
 
+* [commit XXXXXXXXX]: ``THDMIIMSSMBC`` and ``HTHDMIIMSSMBC`` (2HDM
+  matched to the MSSM) at 2 loops (``LambdaLoopOrder = 2``): the
+  difference between the top Yukawa couplings of the MSSM and the 2HDM
+  due to stop-gluino loops was missing in the threshold corrections of
+  the quartic Higgs couplings.  For :math:`\tan\beta = 20`, SUSY masses
+  of 2 TeV and maximal stop mixing (:math:`A_t \approx \pm\sqrt{6}
+  M_{\text{SUSY}}`), the light Higgs mass changes by about +1 GeV for
+  positive and -1 GeV for negative :math:`A_t`, and the size of the
+  2-loop correction now agrees with ``HSSUSY``.
+  Also, the 2-loop corrections of :math:`\lambda_3` and
+  :math:`\lambda_4` in these models and in ``HGTHDMIIMSSMBC`` were too
+  small by a factor 2 (a mistake in Eq. (61) of `arXiv:1508.00576
+  <https://arxiv.org/abs/1508.00576>`_), which only matters for small
+  :math:`\tan\beta`.
+
 * [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
   interface (all except ``FS<model>CallHiggsTools`` and
   ``FS<model>CallLilith``) terminated the Mathematica kernel.  Now every

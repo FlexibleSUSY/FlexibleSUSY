@@ -57,7 +57,8 @@ META_SM_SRC  := \
 		$(DIR)/SM/HSSUSY_scale_variation_3L.m
 
 META_THDM_SRC:= \
-		$(DIR)/THDM/Thresholds_1L_full.m
+		$(DIR)/THDM/Thresholds_1L_full.m \
+		$(DIR)/THDM/Thresholds_2L_AtAs.m
 
 META_SRC     := \
 		$(DIR)/AMM.m \
