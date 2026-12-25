@@ -527,6 +527,26 @@ Fixed bugs
   ``--enable-lilith``, ``--lilithflags``, ``--pythonflags`` and
   ``--pythonlibs``.
 
+* [commit XXXXXXXXX]: Fixes in the helper scripts:
+  ``utils/scan-slha.sh`` and ``utils/scan-database.sh`` accept matrix
+  elements in the scan range (``--scan-range=Yu[3:3]=1~2:10``) and 0
+  steps, and report an invalid scan range;
+  ``utils/print_slha_block.awk`` and ``utils/scan-slha.sh`` no longer
+  take decay tables for a part of the block before them;
+  ``utils/slha_sort_blocks.sh`` prints blocks that occur several times
+  only once, and the decay tables at the end; ``install-sarah --force``
+  works if SARAH is already installed, and the default version is SARAH
+  4.15.5; ``examples/new-observable/make-observable`` with an unknown
+  argument prints its usage instead of changing files, which triggered
+  the code generation of all models; ``make install-src`` stops if a
+  file can't be installed.
+
+* [commit XXXXXXXXX]: ``configure`` failed with ``sed: unterminated `s'
+  command`` if ``python3-config`` returned two different include
+  directories. ``configure`` now also prefers ``python3-config`` to the
+  ``python3.x-config`` it finds first, and searches only the directories
+  in ``$PATH``, not their subdirectories.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
