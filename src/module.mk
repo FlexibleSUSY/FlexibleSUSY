@@ -225,6 +225,21 @@ endif
 LIBFLEXI_SRC := $(sort $(LIBFLEXI_SRC))
 LIBFLEXI_HDR := $(sort $(LIBFLEXI_HDR))
 
+# Files that are only compiled if a loop library is enabled.  install-src
+# exports them always, so that the exported package can be configured with
+# any loop library.
+LIBFLEXI_OPTIONAL := \
+		$(DIR)/fortran_utils.cpp \
+		$(DIR)/fortran_utils.hpp \
+		$(DIR)/libfortran_utils.f90 \
+		$(DIR)/loop_libraries/libcollier_wrapper.cpp \
+		$(DIR)/loop_libraries/library_collier.cpp \
+		$(DIR)/loop_libraries/library_collier.hpp \
+		$(DIR)/loop_libraries/library_fflite.cpp \
+		$(DIR)/loop_libraries/library_fflite.hpp \
+		$(DIR)/loop_libraries/library_looptools.cpp \
+		$(DIR)/loop_libraries/library_looptools.hpp
+
 LIBAUX := ''
 LIBAUX_SRC := ''
 LIBAUX_AUTOGEN := ''
@@ -356,7 +371,7 @@ all-$(MODNAME): $(LIBFLEXI)
 
 ifneq ($(INSTALL_DIR),)
 install-src::
-		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBAUX_SRC) $(LIBFLEXI_MK)
+		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(sort $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBFLEXI_OPTIONAL)) $(LIBFLEXI_MK)
 endif
 
 clean-$(MODNAME)-dep:
