@@ -21,7 +21,8 @@
 // FSDeltaVBNPointFunctions = True) vs the analytic expressions of
 // hep-ph/9606211, App. C (model MSSM), at the same DR-bar parameters.  The
 // boxes, vertices and wave-function corrections are compared one by one,
-// so that errors can't cancel in the sum, and then the total.
+// so that errors can't cancel in the sum, then the total, and finally
+// sin(theta_W) and the W pole mass from the full calculation of Delta r.
 
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_MSSM_delta_vb_npf
@@ -172,6 +173,7 @@ Weinberg_angle make_weinberg_angle(const Model& model)
    pars.mz_pole = Electroweak_constants::MZ;
    pars.mt_pole = Electroweak_constants::PMTOP;
    pars.alpha_s = 0.1080;
+   pars.alpha_s_mz = 0.1184;
    return Weinberg_angle(&model, pars);
 }
 
@@ -278,6 +280,44 @@ BOOST_AUTO_TEST_CASE(test_total)
                                    << ", difference = " << npf - analytic);
          BOOST_TEST(analytic != 0.);
          BOOST_CHECK_SMALL(npf - analytic, max_difference);
+      }
+   }
+}
+
+// the full calculation of the weak mixing angle and the W pole mass from
+// the Fermi constant, which iterates Delta r
+BOOST_AUTO_TEST_CASE(test_weak_mixing_angle_and_mw)
+{
+   Loop_library::set(1);
+
+   for (const auto& p : points) {
+      const auto mssm = make_mssm(p);
+      const auto mssmnpf = make_mssmnpf(mssm);
+
+      auto analytic = make_weinberg_angle<MSSM_weinberg_angle>(mssm);
+      auto npf = make_weinberg_angle<MSSMNPF_weinberg_angle>(mssmnpf);
+
+      const auto [sin_analytic, mw_analytic] = analytic.calculate();
+      const auto [sin_npf, mw_npf] = npf.calculate();
+
+      // without the corrections compared here
+      npf.disable_dvb_bsm();
+      const auto [sin_without, mw_without] = npf.calculate();
+
+      BOOST_TEST_CONTEXT(p.name)
+      {
+         BOOST_TEST_MESSAGE(
+            p.name << ": sin(theta_W) = " << sin_analytic
+                   << ", difference = " << sin_npf - sin_analytic
+                   << " (without delta_VB^BSM: " << sin_without - sin_analytic
+                   << "), M_W = " << mw_analytic
+                   << ", difference = " << mw_npf - mw_analytic
+                   << " (without: " << mw_without - mw_analytic << ")");
+         BOOST_CHECK_CLOSE_FRACTION(sin_npf, sin_analytic, 1e-12);
+         BOOST_CHECK_CLOSE_FRACTION(mw_npf, mw_analytic, 1e-12);
+         // the corrections matter at this precision
+         BOOST_CHECK_GT(std::abs(sin_without / sin_analytic - 1.), 1e-10);
+         BOOST_CHECK_GT(std::abs(mw_without / mw_analytic - 1.), 1e-10);
       }
    }
 }
