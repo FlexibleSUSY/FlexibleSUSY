@@ -848,6 +848,14 @@ Fixed bugs
   in the Higgs mass at a 2 TeV point).  Results without ``Qmatch`` don't
   change.
 
+* [commit XXXXXXXXX]: The threshold loop function F9, used in the matching
+  of the quartic Higgs coupling to the MSSM (e.g. in ``HSSUSY``), was
+  wrong by up to a few percent for extreme mass ratios: one stop mass
+  parameter within 1% of :math:`|M_3|` and the other one more than 100
+  times smaller, or both more than 10000 times smaller than :math:`|M_3|`.
+  F6 was wrong by about :math:`10^{-8}` for nearly equal masses.  The
+  Higgs mass doesn't change for realistic spectra.
+
 * [commit XXXXXXXXX]: ``HSSUSY`` gave no spectrum for a negative gluino
   mass parameter (``M3Input < 0``) when :math:`|M_3|` and both stop mass
   parameters were equal, and with ``DeltaOS = 1`` also when only one of

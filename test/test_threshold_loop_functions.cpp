@@ -738,6 +738,89 @@ BOOST_AUTO_TEST_CASE(test_F9_data)
    test_2("F9", [] (double x, double y) { return F9(x, y); }, 1e-11);
 }
 
+/**
+ * F6 at both sides of the borders of its series around |x| = 1 (where the
+ * expansion had a wrong sign).  The reference values were calculated with 120
+ * digits (mpmath) from the closed form.
+ */
+BOOST_AUTO_TEST_CASE(test_F6_close_to_one)
+{
+   using namespace threshold_loop_functions;
+
+   struct Reference {
+      double x, F6;
+   };
+
+   const std::vector<Reference> references = {
+      {0.5, -0.3775521928978203},          {0.83, -0.11830356736282345},
+      {0.84, -0.1110620398672255},         {0.98999, -0.006690066697832547},
+      {0.9905, -0.006348403509803133},     {0.999, -0.0006668333666583149},
+      {1.00000001, 6.666666609483527e-09}, {1.0095, 0.00631832031224892},
+      {1.0101, 0.006716366094768459},      {1.14, 0.09016043857003729},
+      {1.15, 0.09636546499847505},         {3.0, 0.8939464716576705}};
+
+   for (const auto& r : references) {
+      BOOST_TEST_MESSAGE("x = " << r.x);
+      BOOST_CHECK_CLOSE_FRACTION(F6(r.x), r.F6, 1e-14);
+      BOOST_CHECK_CLOSE_FRACTION(F6(-r.x), r.F6, 1e-14);
+   }
+
+   BOOST_CHECK_SMALL(F6(1.), 1e-16);
+   BOOST_CHECK_SMALL(F6(-1.), 1e-16);
+}
+
+/**
+ * F9 with arguments close to 0, to 1 and to each other, and combinations of
+ * these limits.  Reference values as in test_F6_close_to_one.
+ */
+BOOST_AUTO_TEST_CASE(test_F9_limits)
+{
+   using namespace threshold_loop_functions;
+
+   struct Reference {
+      double x1, x2, F9;
+   };
+
+   const std::vector<Reference> references = {
+      {0.005, 1.009, 1.9816622616542823},
+      {0.0, 1.009, 1.9821340349476035},
+      {0.0099, 0.9905, 2.0175087101704356},
+      {0.0099, 1.0, 1.9983863334392786},
+      {5e-05, 5e-05, 37.61395040321426},
+      {1e-07, 1e-07, 62.472382603834546},
+      {1e-12, 5e-05, 39.61395030917936},
+      {0.0, 5e-05, 39.61395030917939},
+      {0.0, 1e-12, 110.52408446371419},
+      {0.0, 1.0, 2.0},
+      {9e-05, 2.0, 0.9241961671609131},
+      {1.0, 1.0, 1.0},
+      {0.995, 1.009, 0.9973386699796325},
+      {1.009, 1.011, 0.9867988115340603},
+      {1.011, 1.011, 0.9854930844558926},
+      {0.5, 1.0099, 1.423008081145076},
+      {1.0, 3.0, 0.3679694123758117},
+      {0.3, 0.30001, 3.617739770755316},
+      {2.0, 2.00000001, 0.35860125163645207},
+      {2.0, 2.00003, 0.3585969090755266},
+      {100.0, 100.5, 0.00019884144014738724}};
+
+   const double eps = 1e-12;
+
+   for (const auto& r : references) {
+      BOOST_TEST_MESSAGE("x1 = " << r.x1 << ", x2 = " << r.x2);
+      // F9 is even in both arguments and symmetric
+      for (const double s1 : {1., -1.}) {
+         for (const double s2 : {1., -1.}) {
+            BOOST_CHECK_CLOSE_FRACTION(F9(s1 * r.x1, s2 * r.x2), r.F9, eps);
+            BOOST_CHECK_CLOSE_FRACTION(F9(s2 * r.x2, s1 * r.x1), r.F9, eps);
+         }
+      }
+   }
+
+   // logarithmic divergence
+   BOOST_CHECK(std::isinf(F9(0., 0.)));
+}
+
 BOOST_AUTO_TEST_CASE(test_f1)
 {
    using namespace flexiblesusy::threshold_loop_functions;
