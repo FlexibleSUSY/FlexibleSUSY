@@ -175,3 +175,45 @@ BOOST_AUTO_TEST_CASE(test_sign_of_gluino_mass)
       }
    }
 }
+
+// Points with equal masses, where the formulas are 0/0.  The reference
+// values were calculated with the same formulas with 100 digits, at a
+// relative distance of 1e-13 from these points.
+BOOST_AUTO_TEST_CASE(test_equal_masses)
+{
+   struct Data {
+      double mg, mst1, mst2, msusy, xt, dmt_1l, dmt_2l;
+   };
+
+   const std::vector<Data> data = {
+      {2500., 2000., 2000., 2300., 0., 0.003504949037539, 0.005401333319328},
+      {2000., 2000., 2100., 2300., 1000., -0.00223506169449, 0.003020864514346},
+      {2100., 2000., 2100., 2300., 1000., -0.002006070547983, 0.00335049672524},
+      {2500., 2000., 2100., 2000., 1000., -0.00103220213039, 0.003824900594108},
+      {2500., 2000., 2100., 2100., 1000., -0.00103220213039, 0.004059941755128},
+      {2000., 2000., 2000., 2000., 0., 0.001961577583597, 0.003165845810032},
+      {-2000., 2000., 2100., 2000., 1000., 0.006771130146576,
+       0.004142484362687}};
+
+   for (const auto& d : data) {
+      for (const double eps : {0., 1e-14, 1e-11, 1e-9}) {
+         const Parameters pars{1.05,
+                               160.,
+                               d.mg * (1 + 3 * eps),
+                               d.mst1 * (1 - eps),
+                               d.mst2 * (1 + eps),
+                               d.msusy * (1 + 7 * eps),
+                               d.xt,
+                               1800.};
+         BOOST_TEST_CONTEXT("mg = " << d.mg << ", mst1 = " << d.mst1
+                                    << ", mst2 = " << d.mst2 << ", msusy = "
+                                    << d.msusy << ", eps = " << eps)
+         {
+            BOOST_CHECK_CLOSE_FRACTION(dMt_over_mt_1loop_susy(pars), d.dmt_1l,
+                                       1e-6);
+            BOOST_CHECK_CLOSE_FRACTION(dMt_over_mt_2loop_susy(pars), d.dmt_2l,
+                                       1e-6);
+         }
+      }
+   }
+}

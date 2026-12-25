@@ -36,6 +36,7 @@
 #include "index_table.hpp"
 #include "wrappers.hpp"
 #include "linalg2.hpp"
+#include "mixings.hpp"
 #include "logger.hpp"
 #include "error.hpp"
 #include "loop_libraries/loop_library.hpp"

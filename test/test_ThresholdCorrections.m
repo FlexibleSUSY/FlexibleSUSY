@@ -231,5 +231,13 @@ Block[{TreeMasses`GetSusyParticles, TreeMasses`GetDimension,
                    emNorm ca/6];
      ];
 
+Print["testing GetTwoLoopThresholdHeaders[] ..."];
+
+Block[{FlexibleSUSY`UseSMYukawa2Loop = True, FlexibleSUSY`UseMSSMYukawa2Loop = True},
+      headers = ThresholdCorrections`GetTwoLoopThresholdHeaders[];
+      TestEquality[StringContainsQ[headers, #], True]& /@
+          {"\"sm_twoloop_mt.hpp\"", "\"mssm_twoloop_mb.hpp\"",
+           "\"mssm_twoloop_mt.hpp\"", "\"mssm_twoloop_mtau.hpp\""};
+     ];
 
 PrintTestSummary[];

@@ -121,12 +121,38 @@ if test -z "$scan_range"; then
     exit 1
 fi
 
+# split <block>[<entry>]=<start>~<stop>:<steps>, where <entry> can have
+# several indices, e.g. 3:3
+case "$scan_range" in
+    *\[*\]=*~*:*) ;;
+    *)
+        echo "Error: invalid scan range: $scan_range"
+        echo "   Syntax: <block>[<entry>]=<start>~<stop>:<steps>"
+        exit 1 ;;
+esac
+
+block="${scan_range%%\[*}"
+entry="${scan_range#*\[}"
+entry=$(echo "${entry%%\]*}" | tr ':' ' ')
+range="${scan_range#*\]=}"
+start="${range%%\~*}"
+range="${range#*\~}"
+stop="${range%%:*}"
+steps="${range#*:}"
+
+case "$steps" in
+    ''|*[!0-9]*)
+        echo "Error: the number of steps must be a non-negative integer: $steps"
+        exit 1 ;;
+esac
+
 # transform scientific notation into bc syntax
-start=$(echo "$scan_range" | awk -F '[=:~]' '{ print $2 }' | sed -e 's/[eE]+*/*10^/')
-stop=$(echo "$scan_range"  | awk -F '[=:~]' '{ print $3 }' | sed -e 's/[eE]+*/*10^/')
-steps=$(echo "$scan_range" | awk -F : '{ print $NF }'      | sed -e 's/[eE]+*/*10^/')
-block=$(echo "$scan_range" | awk -F [ '{ print $1 }')
-entry=$(echo "$scan_range" | awk -F '[][]' '{ print $2 }')
+start=$(echo "$start" | sed -e 's/[eE]+*/*10^/')
+stop=$(echo "$stop" | sed -e 's/[eE]+*/*10^/')
+
+# with 0 steps only <start> is calculated
+divisor="$steps"
+test "$divisor" -eq 0 && divisor=1
 
 # start scan over points
 for i in `seq 0 $steps`; do
@@ -135,13 +161,13 @@ for i in `seq 0 $steps`; do
         linear)
             value=$(cat <<EOF | bc
 scale=20
-$start + ($stop - $start)*${i} / $steps
+$start + ($stop - $start)*${i} / $divisor
 EOF
                  ) ;;
         log)
             value=$(cat <<EOF | bc -l
 scale=20
-e(l($start) + (l($stop) - l($start))*${i} / $steps)
+e(l($start) + (l($stop) - l($start))*${i} / $divisor)
 EOF
                  ) ;;
         *) echo "Error: unknown step size: $step_size"

@@ -102,6 +102,29 @@ TestEquality[isChiralZero[Chi, {Fv, Sv}], False];
 (* not two final-state particles *)
 TestEquality[isChiralZero[hh, {bar[Fv], Fv, VZ}], False];
 
+Print["testing OrderFinalState[] ..."];
+
+order = Decays`Private`OrderFinalState;
+
+(* X -> anti-X + Y: only the decaying particle is removed from the sorted
+   vertex, not its antiparticle.  The fields only test the order; the
+   MSSM has no such decays (they need e.g. a doubly charged scalar). *)
+TestEquality[order[Fe, {bar[Fe], Hpm}], {bar[Fe], Hpm}];
+TestEquality[order[Fe, {Hpm, bar[Fe]}], {bar[Fe], Hpm}];
+TestEquality[order[bar[Fe], {Fe, Hpm}], {Fe, Hpm}];
+TestEquality[order[Su, {conj[Su], hh}] // Sort, Sort[{conj[Su], hh}]];
+TestEquality[order[VWm, {conj[VWm], hh}], {conj[VWm], hh}];
+TestEquality[order[VWm, {hh, conj[VWm]}], {conj[VWm], hh}];
+
+(* X -> X + Y: the decaying particle is removed once *)
+TestEquality[order[Chi, {hh, Chi}], {Chi, hh}];
+TestEquality[order[hh, {hh, hh}], {hh, hh}];
+TestEquality[order[Fe, {VZ, Fe}], {Fe, VZ}];
+
+(* X -> Y + anti-Y *)
+TestEquality[order[hh, {Fe, bar[Fe]}], {bar[Fe], Fe}];
+TestEquality[order[VZ, {VWm, conj[VWm]}] // Sort, Sort[{VWm, conj[VWm]}]];
+
 Print["testing GetDecayCreationStatus[] ..."];
 
 status = Decays`Private`GetDecayCreationStatus;

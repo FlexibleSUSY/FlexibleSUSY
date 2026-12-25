@@ -542,7 +542,10 @@ try {
    }
 
    MODEL->get_problems().unflag_no_sinThetaW_convergence();
-} catch (const Error& e) {
+} catch (const NoSinThetaWConvergenceError& e) {
+   VERBOSE_MSG(e.what_detailed());
+   MODEL->get_problems().flag_no_sinThetaW_convergence();
+} catch (const NonPerturbativeSinThetaW& e) {
    VERBOSE_MSG(e.what_detailed());
    MODEL->get_problems().flag_no_sinThetaW_convergence();
 }"
@@ -627,7 +630,8 @@ GetTwoLoopThresholdHeaders[] :=
               result = result <> "#include \"sm_twoloop_mt.hpp\"\n";
              ];
            If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
-              result = "#include \"mssm_twoloop_mb.hpp\"\n" <>
+              result = result <>
+                       "#include \"mssm_twoloop_mb.hpp\"\n" <>
                        "#include \"mssm_twoloop_mt.hpp\"\n" <>
                        "#include \"mssm_twoloop_mtau.hpp\"\n";
              ];

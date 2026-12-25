@@ -382,13 +382,13 @@ DoFastDiagonalization[particle_Symbol /; IsScalar[particle], tadpoles_List] :=
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")"];
+                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")", True];
                  ,
                  U = ToValidCSymbolString[mixingMatrix];
                  result = result <>
                           TreeMasses`CallDiagonalizeHermitianFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")"];
+                              "PHYSICAL(" <> U <> ")", True];
                 ];
               result = result <>
                        "\n" <>
@@ -477,13 +477,13 @@ DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")"];
+                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")", True];
                  ,
                  U = ToValidCSymbolString[mixingMatrix];
                  result = result <>
                           TreeMasses`CallDiagonalizeSymmetricFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")"];
+                              "PHYSICAL(" <> U <> ")", True];
                 ];
               ,
               (* for a dimension 1 fermion it plays not role if it's a
@@ -564,7 +564,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
               diagSnippet = mixingMatrixType <> " " <> Utemp <> ", " <> Vtemp <> ";\n" <>
                             TreeMasses`CallSVDFunction[
                                 particle, "M_loop", "eigen_values",
-                                Utemp, Vtemp] <> "\n" <>
+                                Utemp, Vtemp, True] <> "\n" <>
                             "PHYSICAL(" <> massName <> "(es)) = SignedAbsSqrt(eigen_values(es));\n" <>
                             "if (es == " <> ToString[GetDimensionStartSkippingGoldstones[particle]-1] <> ") {\n" <>
                             IndentText["PHYSICAL(" <> U <> ") = " <> Utemp <> ";\n" <>
@@ -576,7 +576,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
               diagSnippet = mixingMatrixType <> " " <> Utemp <> ";\n" <>
                             TreeMasses`CallDiagonalizeHermitianFunction[
                                 particle, "M_loop", "eigen_values",
-                                Utemp] <> "\n" <>
+                                Utemp, True] <> "\n" <>
                             "PHYSICAL(" <> massName <> "(es)) = SignedAbsSqrt(eigen_values(es));\n";
               If[mixingMatrix =!= Null,
                  diagSnippet = diagSnippet <>
@@ -628,6 +628,24 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
              ];
            Return[result];
           ];
+
+(* SVD of the tree-level mass matrix M_tree = u_tree^T diag(s_tree) v_tree
+   of the top quark multiplet, and the part M_tree_top of M_tree that
+   belongs to the top quark, the heaviest mass eigenstate.  The QCD
+   corrections to the top mass are applied to this part, i.e. in the
+   mass eigenstate basis, which differs from the interaction basis if
+   the up-type Yukawa couplings mix the quark flavours. *)
+TopMassEigenstatePart[{u_, v_}, dim_Integer /; dim > 1] :=
+    "decltype(" <> ToValidCSymbolString[u] <> ") u_tree;\n" <>
+    "decltype(" <> ToValidCSymbolString[v] <> ") v_tree;\n" <>
+    CreateCType[CConversion`ArrayType[CConversion`realScalarCType, dim]] <> " s_tree;\n" <>
+    "fs_svd(M_tree, s_tree, u_tree, v_tree);\n" <>
+    "const auto M_tree_top = fermion_mass_eigenstate_part(M_tree, u_tree, v_tree, " <> ToString[dim - 1] <> ");\n";
+
+TopMassEigenstatePart[mix_, dim_] :=
+    Utils`AssertOrQuit[False, TopMassEigenstatePart::errMix, mix, dim];
+
+TopMassEigenstatePart::errMix = "The top quark multiplet must be a Dirac fermion with two mixing matrices and more than one generation, but its mixing matrix is `1` and its dimension `2`.";
 
 DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, __] :=
     Module[{result, dim, dimStr, massName, mixingMatrix, U, V,
@@ -686,37 +704,26 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
            If[dim > 1,
               result = qcdCorrections <>
                        "const " <> selfEnergyMatrixCType <> " M_tree(" <> massMatrixStr <> "());\n" <>
+                       If[topTwoLoop, TopMassEigenstatePart[mixingMatrix, dim], ""] <>
                        "for (int es = 0; es < " <> dimStr <> "; ++es) {\n" <>
                        IndentText["const double p = Abs(" <> momentum <> "(es));\n" <>
+                                  "const " <> selfEnergyMatrixCType <> " self_energy_1  = " <> CastIfReal[selfEnergyFunctionS  <> "(p)", selfEnergyMatrixType] <> ";\n" <>
+                                  "const " <> selfEnergyMatrixCType <> " self_energy_PL = " <> CastIfReal[selfEnergyFunctionPL <> "(p)", selfEnergyMatrixType] <> ";\n" <>
+                                  "const " <> selfEnergyMatrixCType <> " self_energy_PR = " <> CastIfReal[selfEnergyFunctionPR <> "(p)", selfEnergyMatrixType] <> ";\n" <>
                                   If[topTwoLoop,
-                                     selfEnergyMatrixCType <> " self_energy_1;\n" <>
-                                     selfEnergyMatrixCType <> " self_energy_PL;\n" <>
-                                     selfEnergyMatrixCType <> " self_energy_PR;\n" <>
-                                     "for (int i1 = 0; i1 < " <> dimStr <>"; ++i1) {\n" <>
-                                     IndentText["for (int i2 = 0; i2 < " <> dimStr <>"; ++i2) {\n" <>
-                                                IndentText[
-                                                    "if (i1 == 2 && i2 == 2) {\n" <>
-                                                    IndentText["self_energy_1(i1,i2)  = " <> CastIfReal[topSelfEnergyFunctionS <> "(p,i1,i2)", selfEnergyMatrixType] <> ";\n" <>
-                                                               "self_energy_PL(i1,i2) = " <> CastIfReal[topSelfEnergyFunctionPL <> "(p,i1,i2)", selfEnergyMatrixType] <> ";\n" <>
-                                                               "self_energy_PR(i1,i2) = " <> CastIfReal[topSelfEnergyFunctionPR <> "(p,i1,i2)", selfEnergyMatrixType] <> ";\n"] <>
-                                                    "} else {\n" <>
-                                                    IndentText["self_energy_1(i1,i2)  = " <> CastIfReal[selfEnergyFunctionS <> "(p,i1,i2)", selfEnergyMatrixType] <> ";\n" <>
-                                                               "self_energy_PL(i1,i2) = " <> CastIfReal[selfEnergyFunctionPL <> "(p,i1,i2)", selfEnergyMatrixType] <> ";\n" <>
-                                                               "self_energy_PR(i1,i2) = " <> CastIfReal[selfEnergyFunctionPR <> "(p,i1,i2)", selfEnergyMatrixType] <> ";\n"] <>
-                                                    "}\n"
-                                                ] <>
-                                                "}\n"
-                                     ] <>
-                                     "}\n"
-                                     ,
-                                     "const " <> selfEnergyMatrixCType <> " self_energy_1  = " <> CastIfReal[selfEnergyFunctionS  <> "(p)", selfEnergyMatrixType] <> ";\n" <>
-                                     "const " <> selfEnergyMatrixCType <> " self_energy_PL = " <> CastIfReal[selfEnergyFunctionPL <> "(p)", selfEnergyMatrixType] <> ";\n" <>
-                                     "const " <> selfEnergyMatrixCType <> " self_energy_PR = " <> CastIfReal[selfEnergyFunctionPR <> "(p)", selfEnergyMatrixType] <> ";\n"
-                                    ] <>
-                                  If[topTwoLoop,
-                                     selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
+                                     "const " <> selfEnergyMatrixCType <> " delta_M_full(- self_energy_PR.conjugate() * M_tree " <>
                                      "- M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate());\n" <>
-                                     "delta_M(2,2) -= M_tree(2,2) * (qcd_1l + qcd_2l + qcd_3l + qcd_4l);\n"
+                                     "const " <> selfEnergyMatrixCType <> " self_energy_1_heavy  = " <> CastIfReal[topSelfEnergyFunctionS  <> "(p)", selfEnergyMatrixType] <> ";\n" <>
+                                     "const " <> selfEnergyMatrixCType <> " self_energy_PL_heavy = " <> CastIfReal[topSelfEnergyFunctionPL <> "(p)", selfEnergyMatrixType] <> ";\n" <>
+                                     "const " <> selfEnergyMatrixCType <> " self_energy_PR_heavy = " <> CastIfReal[topSelfEnergyFunctionPR <> "(p)", selfEnergyMatrixType] <> ";\n" <>
+                                     "const " <> selfEnergyMatrixCType <> " delta_M_heavy(- self_energy_PR_heavy.conjugate() * M_tree " <>
+                                     "- M_tree * self_energy_PL_heavy.conjugate() - self_energy_1_heavy.conjugate());\n" <>
+                                     "// top quark (in its mass eigenstate basis): replace\n" <>
+                                     "// the 1-loop gluon (and gluino) contributions by the\n" <>
+                                     "// (S)QCD corrections\n" <>
+                                     "const " <> selfEnergyMatrixCType <> " delta_M(delta_M_full\n" <>
+                                     "   - fermion_mass_eigenstate_part(delta_M_full - delta_M_heavy, u_tree, v_tree, " <> ToString[dim - 1] <> ")\n" <>
+                                     "   - M_tree_top * (qcd_1l + qcd_2l + qcd_3l + qcd_4l));\n"
                                      ,
                                      "const " <> selfEnergyMatrixCType <> " delta_M(- self_energy_PR.conjugate() * M_tree " <>
                                      "- M_tree * self_energy_PL.conjugate() - self_energy_1.conjugate());\n"
@@ -741,7 +748,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "eigen_values",
-                              "mix_" <> U, "mix_" <> V];
+                              "mix_" <> U, "mix_" <> V, True];
                  result = result <>
                           IndentText["if (es == 0) {\n" <>
                                      IndentText["PHYSICAL(" <> U <> ") = mix_" <> U <> ";\n" <>
@@ -755,7 +762,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                              IndentText["decltype(" <> U <> ") mix_" <> U <> ";\n" <>
                                         TreeMasses`CallDiagonalizeSymmetricFunction[
                                             particle, "M_loop", "eigen_values",
-                                            "mix_" <> U] <>
+                                            "mix_" <> U, True] <>
                                         "if (es == 0)\n" <>
                                         IndentText["PHYSICAL(" <> U <> ") = mix_" <> U <> ";\n"]
                                        ];
@@ -765,7 +772,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                              IndentText[mixingMatrixType <> " mix_" <> U <> ";\n" <>
                                         TreeMasses`CallDiagonalizeSymmetricFunction[
                                             particle, "M_loop", "eigen_values",
-                                            "mix_" <> U]];
+                                            "mix_" <> U, True]];
                    ];
                 ];
               result = result <>
@@ -907,7 +914,7 @@ DoSlowDiagonalization[particle_Symbol, tadpole_] :=
 } while (diff > precision
          && iteration < number_of_mass_iterations);
 
-if (diff > precision)
+if (!(diff <= precision)) // true for NaN
    problems.flag_no_pole_mass_convergence(" <> FlexibleSUSY`FSModelName <> "_info::" <> particleStr <> ");
 else
    problems.unflag_no_pole_mass_convergence(" <> FlexibleSUSY`FSModelName <> "_info::" <> particleStr <> ");
