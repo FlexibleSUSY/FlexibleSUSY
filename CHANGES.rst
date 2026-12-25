@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``HSSUSY`` and other models with
+  ``UseSMYukawa2Loop = True`` (with TSIL): the 2-loop corrections
+  :math:`O(\alpha_t\alpha_s)` and :math:`O(\alpha_t^2)` to the running
+  top quark mass contained three errors.  They now agree with the
+  gaugeless limit of [1604.01134].  At the example point of ``HSSUSY``
+  the top Yukawa coupling decreases by 0.05% and :math:`M_h` by 67 MeV.
+  For a Higgs mass above the top quark mass the
+  :math:`O(\alpha_t^2)` correction was not a number; this is fixed, too.
+
 * [commit XXXXXXXXX]: The determination of the Standard Model parameters
   from the input, used in the decays, the normalized effective Higgs
   couplings and the initial guess of the shooting solver, could run
