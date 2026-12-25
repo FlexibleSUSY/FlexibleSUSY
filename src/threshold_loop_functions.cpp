@@ -1531,5 +1531,55 @@ double W(double m1, double m2, double scale) noexcept
           (m14 - 6 * m22 * m12 + m24) / sqr(m12 - m22);
 }
 
+/**
+ * Moves the squared masses apart, such that the logarithms of any two
+ * of them differ by at least min_distance.  This allows one to evaluate
+ * expressions with removable singularities at equal masses.  The
+ * logarithms are changed as little as possible (least squares); in
+ * particular the geometric mean of the masses that are moved is kept.
+ *
+ * @param m2 squared masses (> 0)
+ * @param min_distance minimum distance of the logarithms
+ *
+ * @return squared masses, in the order of the input
+ */
+std::array<double, 3> separate_masses(std::array<double, 3> m2,
+                                      double min_distance) noexcept
+{
+   std::array<int, 3> idx{0, 1, 2};
+   std::stable_sort(idx.begin(), idx.end(),
+                    [&m2](int i, int j) { return m2[i] < m2[j]; });
+
+   // With y_i = log(m2_i) - i*min_distance the condition is y_0 <= y_1 <= y_2.
+   // Isotonic regression: replace violating neighbours by their mean.
+   std::array<double, 3> y{};
+   for (int i = 0; i < 3; i++) {
+      y[i] = std::log(m2[idx[i]]) - i * min_distance;
+   }
+
+   const std::array<double, 3> y0 = y;
+   const double mean = (y[0] + y[1] + y[2]) / 3;
+
+   if (y[0] > y[1]) {
+      y[0] = y[1] = 0.5 * (y[0] + y[1]);
+      if (y[1] > y[2]) {
+         y = {mean, mean, mean};
+      }
+   } else if (y[1] > y[2]) {
+      y[1] = y[2] = 0.5 * (y[1] + y[2]);
+      if (y[0] > y[1]) {
+         y = {mean, mean, mean};
+      }
+   }
+
+   for (int i = 0; i < 3; i++) {
+      if (y[i] != y0[i]) {
+         m2[idx[i]] = std::exp(y[i] + i * min_distance);
+      }
+   }
+
+   return m2;
+}
+
 } // namespace threshold_loop_functions
 } // namespace flexiblesusy

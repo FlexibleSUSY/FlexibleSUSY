@@ -520,6 +520,23 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``HSSUSY``: two terms used for the uncertainty
+  estimate of the Higgs pole mass were wrong:
+
+  - The variation of the matching scale (``EXTPAR[203]``, ``Qmatch``)
+    for ``LambdaLoopOrder`` 1 and 2.  For example, for a SUSY scale of
+    2 TeV and ``LambdaLoopOrder = 2``, matching at half the SUSY scale
+    changed the Higgs pole mass by -0.17 GeV without stop
+    mixing (now below 0.01 GeV) and by 0.04 GeV with maximal stop mixing
+    (now 0.25 GeV).
+  - The re-parametrization in terms of the MSSM top Yukawa coupling
+    (``EXTPAR[201]``, ``DeltaYt``) for (nearly) equal masses of the
+    stops and the gluino at the SUSY scale, by about 0.1 GeV for
+    :math:`X_t = -2 M_{\text{SUSY}}`.
+
+  The Higgs pole mass itself, without these terms, does not change.
+  The uncertainties calculated with ``CalcHSSUSYDMh[]`` do.
+
 * [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``,
   ``HSSUSYSQCD``) found no spectrum when :math:`\mu` was equal to
   :math:`-M_1` or :math:`-M_2` but not to both (e.g. ``M1Input = 1000``,

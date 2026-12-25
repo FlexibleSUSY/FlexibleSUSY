@@ -161,6 +161,7 @@ TEST_META := \
 		$(DIR)/test_FlexibleSUSY_flags.m \
 		$(DIR)/test_FlexibleSUSY_user_input.m \
 		$(DIR)/test_FunctionModifiers.m \
+		$(DIR)/test_HSSUSY_scale_variation.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
 		$(DIR)/test_MSSM_2L_mb.m \
@@ -983,7 +984,8 @@ endif
 
 ifeq ($(WITH_HSSUSY),yes)
 TEST_SH += \
-		$(DIR)/test_HSSUSY_SUSYHD.sh
+		$(DIR)/test_HSSUSY_SUSYHD.sh \
+		$(DIR)/test_HSSUSY_uncertainty_terms.sh
 endif
 ifeq ($(WITH_HSSUSY) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
@@ -1354,6 +1356,8 @@ $(DIR)/test_compare_ewsb_solvers.x.xml: \
 	$(EXECMSSMGSLHybridS_EXE) $(EXECMSSMGSLHybrid_EXE) \
 	$(EXECMSSMGSLNewton_EXE)
 $(DIR)/test_HSSUSY_SUSYHD.sh.xml: $(EXEHSSUSY_EXE)
+
+$(DIR)/test_HSSUSY_uncertainty_terms.sh.xml: $(EXEHSSUSY_EXE)
 $(DIR)/test_lowNMSSM_spectrum.sh.xml: $(EXElowNMSSM_EXE)
 $(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_EXE) $(EXElowNUHMSSM_EXE)
 $(DIR)/test_MSSM_lfv_reference.x.xml: $(EXEMSSM_EXE)
