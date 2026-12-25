@@ -96,6 +96,8 @@ namespace {
       BOOST_TEST_MESSAGE("reading file " << filename);
 
       std::ifstream fstr(filename);
+      BOOST_REQUIRE_MESSAGE(fstr, "cannot open file " << filename);
+      int n_checked = 0;
       std::string line;
       std::istringstream iss;
       std::vector<double> v(2, 0.0);
@@ -125,7 +127,10 @@ namespace {
                                    << func_name << "(FS) = " << f_fs);
 
          BOOST_CHECK_CLOSE_FRACTION(f_expected, f_fs, eps);
+         n_checked++;
       }
+
+      BOOST_CHECK_MESSAGE(n_checked > 0, "no points checked from " << filename);
    }
 
    /// tests bi-variate `func' against values from file
@@ -138,6 +143,8 @@ namespace {
       BOOST_TEST_MESSAGE("reading file " << filename);
 
       std::ifstream fstr(filename);
+      BOOST_REQUIRE_MESSAGE(fstr, "cannot open file " << filename);
+      int n_checked = 0;
       std::string line;
       std::istringstream iss;
       std::vector<double> v(2, 0.0);
@@ -168,7 +175,10 @@ namespace {
                                    << func_name << "(FS) = " << f_fs);
 
          BOOST_CHECK_CLOSE_FRACTION(f_expected, f_fs, eps);
+         n_checked++;
       }
+
+      BOOST_CHECK_MESSAGE(n_checked > 0, "no points checked from " << filename);
    }
 } // anonymous namespace
 
@@ -1425,6 +1435,29 @@ double phixyz(double x, double y, double z)
 struct XYZ {
    double x{}, y{}, z{};
 };
+
+// The formulas of meta/THDM/Thresholds_1L_full.m assume the signs of
+// Phys. Rev. D 84 (2011) 034030, Eqs. (B16)-(B17), which are opposite
+// to the ones of arxiv:0901.2065v1, Eq. (130)
+BOOST_AUTO_TEST_CASE(test_DB0_W_signs)
+{
+   using namespace flexiblesusy::threshold_loop_functions;
+
+   const double eps = 1e-12;
+
+   // DB0(m1,m2) = - int_0^1 dx x(1-x)/(x m1^2 + (1-x) m2^2)
+   BOOST_CHECK_CLOSE_FRACTION(DB0(1., 1.), -1. / 6., eps);
+   BOOST_CHECK_CLOSE_FRACTION(DB0(1., 2.), -0.072400835389645834, eps);
+   BOOST_CHECK_CLOSE_FRACTION(DB0(2., 1.), -0.072400835389645834, eps);
+   BOOST_CHECK_CLOSE_FRACTION(DB0(1., 3.), -0.039501911726511769, eps);
+   BOOST_CHECK_CLOSE_FRACTION(DB0(500., 2000.), -9.8534613859749334e-8, eps);
+
+   // the logarithm of the scale enters with +2 log(Q^2)
+   BOOST_CHECK_CLOSE_FRACTION(W(1., 1., 2.), 2.1059220555731146, eps);
+   BOOST_CHECK_CLOSE_FRACTION(W(1., 2., 3.), 1.9736558377896054, eps);
+   BOOST_CHECK_CLOSE_FRACTION(W(2., 1., 3.), 1.9736558377896054, eps);
+   BOOST_CHECK_CLOSE_FRACTION(W(500., 2000., 1000.), -1.9798114363462881, eps);
+}
 
 BOOST_AUTO_TEST_CASE(test_phixyz)
 {

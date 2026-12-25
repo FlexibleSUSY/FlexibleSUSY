@@ -178,12 +178,6 @@ private:
    std::size_t pos{0};
 };
 
-class EInvalidSpectrum : public Error {
-public:
-   EInvalidSpectrum() : Error("Invalid spectrum") {}
-   virtual ~EInvalidSpectrum() = default;
-};
-
 class @ModelName@_spectrum {
 public:
    virtual ~@ModelName@_spectrum() = default;
@@ -314,7 +308,7 @@ public:
    void put_lilith_results(MLINK, std::optional<SignalResult> const&) const;
    void put_unitarity(MLINK link) const;
    void calculate_spectrum();
-   void check_spectrum(MLINK link) const;
+   bool check_spectrum(MLINK link) const;
    void calculate_model_observables();
 @calculateModelDecaysPrototype@
    void calculate_normalized_effc();
@@ -381,10 +375,28 @@ Model_data& find_data(Handle hid)
 
 /******************************************************************/
 
+/**
+ * Clears the error of a failed read and skips the arguments that are
+ * not read yet, so that a message and $Failed can be written to the
+ * link, and throws.
+ */
+[[noreturn]] void throw_read_error(MLINK link, const std::string& expected)
+{
+   MLClearError(link);
+   MLNewPacket(link);
+
+   throw SetupError("Argument is not " + expected);
+}
+
+/******************************************************************/
+
+/// throws if the next argument isn't an integer (MathLink would round a real number)
 Handle get_handle_from(MLINK link)
 {
-   Handle hid;
-   MLGet(link, &hid);
+   Handle hid = -1;
+
+   if (MLGetNext(link) != MLTKINT || !MLGetLongInteger(link, &hid))
+      throw_read_error(link, "an integer handle");
 
    return hid;
 }
@@ -398,12 +410,13 @@ Handle get_handle_from(MArgument arg)
 
 /******************************************************************/
 
+/// throws if the next argument isn't a string
 std::string get_string_from(MLINK link)
 {
    const char* str = nullptr;
 
    if (!MLGetString(link, &str))
-      return {};
+      throw_read_error(link, "a string");
 
    std::string result(str);
    MLReleaseString(link, str);
@@ -422,22 +435,17 @@ bool path_exists(const std::string& path) noexcept
 
 /******************************************************************/
 
-long number_of_args(MLINK link, const std::string& head)
-{
-   long argc;
-
-   if (!MLCheckFunction(link, head.c_str(), &argc))
-      std::cerr << "Error: argument is not a " << head << std::endl;
-
-   return argc;
-}
-
-/******************************************************************/
-
 bool check_number_of_args(MLINK link, long number_of_arguments,
                           const std::string& function_name)
 {
-   const auto n_given = number_of_args(link, "List");
+   long n_given = 0;
+
+   if (!MLCheckFunction(link, "List", &n_given)) {
+      std::cerr << "Error: " << function_name
+                << ": arguments are not a List" << std::endl;
+      return false;
+   }
+
    const bool ok = n_given == number_of_arguments;
 
    if (!ok) {
@@ -474,27 +482,63 @@ void put_message(MLINK link,
 /******************************************************************/
 
 /**
+ * Calls f() and catches all exceptions, as an exception that reaches
+ * the Mathematica kernel terminates it.
+ *
+ * @return description of the exception, if f() threw one
+ */
+template <class F>
+std::optional<std::string> catch_all(F&& f)
+{
+   try {
+      std::forward<F>(f)();
+   } catch (const flexiblesusy::Error& e) {
+      return e.what_detailed();
+   } catch (const std::exception& e) {
+      return e.what();
+   } catch (...) {
+      return "unknown exception";
+   }
+
+   return std::nullopt;
+}
+
+/******************************************************************/
+
+/**
  * Calls f(), which writes the result to the link.  If f() throws, an
  * error message and $Failed are written instead, so no exception
- * reaches the Mathematica kernel.  f() must throw before writing to
- * the link.
+ * reaches the Mathematica kernel.  f() may write messages before it
+ * throws, but no part of the result.
  *
  * @return LIBRARY_NO_ERROR
  */
 template <class F>
 int with_error_handling(MLINK link, const std::string& function_name, F&& f)
 {
-   try {
-      std::forward<F>(f)();
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, function_name, "error", e.what_detailed());
+   if (const auto error = catch_all(std::forward<F>(f))) {
+      put_message(link, function_name, "error", *error);
       put_error_output(link);
-   } catch (const std::exception& e) {
-      put_message(link, function_name, "error", e.what());
-      put_error_output(link);
-   } catch (...) {
-      put_message(link, function_name, "error", "unknown exception");
-      put_error_output(link);
+   }
+
+   return LIBRARY_NO_ERROR;
+}
+
+/******************************************************************/
+
+/**
+ * Calls f() in a function that isn't called with a link, but with
+ * MArguments, so that no message can be written: the error is printed
+ * to stderr.
+ *
+ * @return LIBRARY_NO_ERROR, or LIBRARY_FUNCTION_ERROR if f() throws
+ */
+template <class F>
+int with_error_handling(const std::string& function_name, F&& f)
+{
+   if (const auto error = catch_all(std::forward<F>(f))) {
+      std::cerr << function_name << ": " << *error << std::endl;
+      return LIBRARY_FUNCTION_ERROR;
    }
 
    return LIBRARY_NO_ERROR;
@@ -682,7 +726,7 @@ void Model_data::put_warnings(MLINK link) const
 
    for (const auto& m: solvers) {
       MLPutRule(link, m.get_solver_name());
-      mathlink_format_problems(link, m);
+      mathlink_format_warnings(link, m);
    }
 
    MLEndPacket(link);
@@ -979,7 +1023,13 @@ void Model_data::put_unitarity(MLINK link) const
 
 /******************************************************************/
 
-void Model_data::check_spectrum(MLINK link) const
+/**
+ * Writes the problems and warnings of the spectrum as messages to the
+ * link.
+ *
+ * @return whether the spectrum can be shown (no problem, or force output)
+ */
+bool Model_data::check_spectrum(MLINK link) const
 {
    check_spectrum_pointer();
    const auto& problems = spectrum->get_problems();
@@ -990,9 +1040,8 @@ void Model_data::check_spectrum(MLINK link) const
    for (const auto& s: problems.get_warning_strings())
       put_message(link, "FS@ModelName@CalculateSpectrum", "warning", s);
 
-   if (problems.have_problem() &&
-       !settings.get(Spectrum_generator_settings::force_output))
-      throw EInvalidSpectrum();
+   return !problems.have_problem() ||
+      settings.get(Spectrum_generator_settings::force_output);
 }
 
 /******************************************************************/
@@ -1233,16 +1282,9 @@ DLLEXPORT int FS@ModelName@GetSettings(WolframLibraryData /* libData */, MLINK l
    if (!check_number_of_args(link, 1, "FS@ModelName@GetSettings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_settings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetSettings", [&] {
+      find_data(get_handle_from(link)).put_settings(link);
+   });
 }
 
 /******************************************************************/
@@ -1254,16 +1296,9 @@ DLLEXPORT int FS@ModelName@GetFDSettings(WolframLibraryData /* libData */, MLINK
    if (!check_number_of_args(link, 1, "FS@ModelName@GetFDSettings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_fd_settings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetFDSettings", [&] {
+      find_data(get_handle_from(link)).put_fd_settings(link);
+   });
 }
 
 /******************************************************************/
@@ -1275,16 +1310,9 @@ DLLEXPORT int FS@ModelName@GetSMInputParameters(WolframLibraryData /* libData */
    if (!check_number_of_args(link, 1, "FS@ModelName@GetSMInputParameters"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_sm_input_parameters(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetSMInputParameters", [&] {
+      find_data(get_handle_from(link)).put_sm_input_parameters(link);
+   });
 }
 
 /******************************************************************/
@@ -1296,16 +1324,9 @@ DLLEXPORT int FS@ModelName@GetInputParameters(WolframLibraryData /* libData */, 
    if (!check_number_of_args(link, 1, "FS@ModelName@GetInputParameters"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_input_parameters(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetInputParameters", [&] {
+      find_data(get_handle_from(link)).put_input_parameters(link);
+   });
 }
 
 /******************************************************************/
@@ -1325,7 +1346,7 @@ DLLEXPORT int FS@ModelName@OpenHandle(
        libData->MTensor_getRank(pars) != 1)
       return LIBRARY_TYPE_ERROR;
 
-   try {
+   return with_error_handling("FS@ModelName@OpenHandle", [&] {
       auto data = make_data(std::span<const double>(
                           libData->MTensor_getRealData(pars),
                           libData->MTensor_getDimensions(pars)[0]));
@@ -1335,12 +1356,7 @@ DLLEXPORT int FS@ModelName@OpenHandle(
       handles.emplace(hid, std::move(data));
 
       MArgument_setInteger(Res, hid);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      return LIBRARY_FUNCTION_ERROR;
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1376,17 +1392,12 @@ DLLEXPORT int FS@ModelName@Set(
        libData->MTensor_getRank(pars) != 1)
       return LIBRARY_TYPE_ERROR;
 
-   try {
+   return with_error_handling("FS@ModelName@Set", [&] {
       find_data(hid) =
          make_data(std::span<const double>(
                       libData->MTensor_getRealData(pars),
                       libData->MTensor_getDimensions(pars)[0]));
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      return LIBRARY_FUNCTION_ERROR;
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1399,16 +1410,9 @@ DLLEXPORT int FS@ModelName@GetProblems(
    if (!check_number_of_args(link, 1, "FS@ModelName@GetProblems"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_problems(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetProblems", [&] {
+      find_data(get_handle_from(link)).put_problems(link);
+   });
 }
 
 /******************************************************************/
@@ -1420,16 +1424,9 @@ DLLEXPORT int FS@ModelName@ToSLHA(WolframLibraryData /* libData */, MLINK link)
    if (!check_number_of_args(link, 1, "FS@ModelName@ToSLHA"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_slha(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@ToSLHA", [&] {
+      find_data(get_handle_from(link)).put_slha(link);
+   });
 }
 
 /******************************************************************/
@@ -1442,16 +1439,9 @@ DLLEXPORT int FS@ModelName@GetWarnings(
    if (!check_number_of_args(link, 1, "FS@ModelName@GetWarnings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_warnings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetWarnings", [&] {
+      find_data(get_handle_from(link)).put_warnings(link);
+   });
 }
 
 /******************************************************************/
@@ -1464,23 +1454,20 @@ DLLEXPORT int FS@ModelName@CalculateSpectrum(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateSpectrum"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, "FS@ModelName@CalculateSpectrum", [&] {
+      auto& data = find_data(get_handle_from(link));
 
       {
          Redirect_output crd(link);
          data.calculate_spectrum();
       }
 
-      data.check_spectrum(link);
-      data.put_model_spectra(link);
-   } catch (const flexiblesusy::Error&) {
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+      if (data.check_spectrum(link)) {
+         data.put_model_spectra(link);
+      } else {
+         put_error_output(link);
+      }
+   });
 }
 
 /******************************************************************/
@@ -1493,10 +1480,8 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateObservables"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, "FS@ModelName@CalculateObservables", [&] {
+      auto& data = find_data(get_handle_from(link));
 
       if (data.get_model_scale() == 0.) {
          put_message(link,
@@ -1514,12 +1499,7 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
       }
 
       data.put_observables(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, "FS@ModelName@CalculateObservables", "error", e.what_detailed());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 @mathlinkDecaysCalculationFunction@
 @mathlinkCalcNormalizedEffC@
@@ -1533,16 +1513,14 @@ DLLEXPORT int FS@ModelName@CallLilith(
    if (!check_number_of_args(link, 2, "FS@ModelName@CallLilith"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   const std::string llDbFile = get_string_from(link);
-   if (!path_exists(llDbFile)) {
-      put_message(link, "FS@ModelName@CallLilith", "error", llDbFile + " is not a valid path");
-      put_error_output(link);
-      return LIBRARY_NO_ERROR;
-   }
-
    return with_error_handling(link, "FS@ModelName@CallLilith", [&] {
+      const auto hid = get_handle_from(link);
+      const std::string llDbFile = get_string_from(link);
+
+      if (!path_exists(llDbFile)) {
+         throw flexiblesusy::SetupError(llDbFile + " is not a valid path");
+      }
+
       auto& data = find_data(hid);
       std::optional<flexiblesusy::SignalResult> ll =
          call_lilith(data.get_normalized_higgs_effc_for_constraints(flexiblesusy::FlexibleDecay_settings::call_lilith, "callLilith"), data.get_physical_input(), llDbFile);
@@ -1561,14 +1539,13 @@ DLLEXPORT int FS@ModelName@CallLilith(
    if (!check_number_of_args(link, 2, "FS@ModelName@CallLilith"))
       return LIBRARY_TYPE_ERROR;
 
-   get_handle_from(link);
-   get_string_from(link);
+   return with_error_handling(link, "FS@ModelName@CallLilith", [&] {
+      get_handle_from(link);
+      get_string_from(link);
 
-   put_message(link, "FS@ModelName@CallLilith", "error",
-               "FlexibleSUSY was configured without Lilith (use --enable-lilith)");
-   put_error_output(link);
-
-   return LIBRARY_NO_ERROR;
+      throw flexiblesusy::SetupError(
+         "FlexibleSUSY was configured without Lilith (use --enable-lilith)");
+   });
 }
 #endif
 
@@ -1581,29 +1558,27 @@ DLLEXPORT int FS@ModelName@CallHiggsTools(
    if (!check_number_of_args(link, 3, "FS@ModelName@CallHiggsTools"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   const std::string hsDatabasePath = get_string_from(link);
-   const std::string hbDatabasePath = get_string_from(link);
-
-   const bool hs_exists = path_exists(hsDatabasePath);
-   const bool hb_exists = path_exists(hbDatabasePath);
-
-   if (!hs_exists && !hb_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "error", hsDatabasePath + " and " + hbDatabasePath + " are not valid paths");
-      put_error_output(link);
-      return LIBRARY_NO_ERROR;
-   }
-
-   // HiggsTools skips a tool whose database doesn't exist, so only warn
-   if (!hs_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsSignals database " + hsDatabasePath + " is not a valid path, HiggsSignals is skipped");
-   }
-   if (!hb_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsBounds database " + hbDatabasePath + " is not a valid path, HiggsBounds is skipped");
-   }
-
    return with_error_handling(link, "FS@ModelName@CallHiggsTools", [&] {
+      const auto hid = get_handle_from(link);
+      const std::string hsDatabasePath = get_string_from(link);
+      const std::string hbDatabasePath = get_string_from(link);
+
+      const bool hs_exists = path_exists(hsDatabasePath);
+      const bool hb_exists = path_exists(hbDatabasePath);
+
+      if (!hs_exists && !hb_exists) {
+         throw flexiblesusy::SetupError(
+            hsDatabasePath + " and " + hbDatabasePath + " are not valid paths");
+      }
+
+      // HiggsTools skips a tool whose database doesn't exist, so only warn
+      if (!hs_exists) {
+         put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsSignals database " + hsDatabasePath + " is not a valid path, HiggsSignals is skipped");
+      }
+      if (!hb_exists) {
+         put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsBounds database " + hbDatabasePath + " is not a valid path, HiggsBounds is skipped");
+      }
+
       auto& data = find_data(hid);
       auto [hs, higgsbounds_v] =
          call_higgstools(data.get_normalized_higgs_effc_for_constraints(flexiblesusy::FlexibleDecay_settings::call_higgstools, "callHiggsTools"), data.get_physical_input(), hbDatabasePath, hsDatabasePath);
@@ -1622,15 +1597,14 @@ DLLEXPORT int FS@ModelName@CallHiggsTools(
    if (!check_number_of_args(link, 3, "FS@ModelName@CallHiggsTools"))
       return LIBRARY_TYPE_ERROR;
 
-   get_handle_from(link);
-   get_string_from(link);
-   get_string_from(link);
+   return with_error_handling(link, "FS@ModelName@CallHiggsTools", [&] {
+      get_handle_from(link);
+      get_string_from(link);
+      get_string_from(link);
 
-   put_message(link, "FS@ModelName@CallHiggsTools", "error",
-               "FlexibleSUSY was configured without HiggsTools (use --enable-higgstools)");
-   put_error_output(link);
-
-   return LIBRARY_NO_ERROR;
+      throw flexiblesusy::SetupError(
+         "FlexibleSUSY was configured without HiggsTools (use --enable-higgstools)");
+   });
 }
 #endif
 
@@ -1642,18 +1616,11 @@ DLLEXPORT int FS@ModelName@CalculateUnitarity(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateUnitarity"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, "FS@ModelName@CalculateUnitarity", [&] {
+      auto& data = find_data(get_handle_from(link));
       data.calculate_unitarity();
       data.put_unitarity(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, "FS@ModelName@CalculateUnitarity", "error", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 } // extern "C"
