@@ -16,6 +16,9 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+#ifndef FLEXIBLESUSY_DATABASE_H
+#define FLEXIBLESUSY_DATABASE_H
+
 #include <string>
 #include <vector>
 #include <Eigen/Core>
@@ -39,15 +42,10 @@ public:
    Eigen::ArrayXd extract(const std::string&, long long);
 
 private:
-   using TCallback = int (*)(void*, int, char**, char**);
-
-   sqlite3* db{nullptr}; ///< pointer to database object
-
-   void execute(const std::string&);
-   void execute(const std::string&, TCallback, void*);
-   template <typename T>
-   void create_table(const std::string&, const std::vector<std::string>&);
+   [[maybe_unused]] sqlite3* db{nullptr}; ///< pointer to database object
 };
 
 } // namespace database
 } // namespace flexiblesusy
+
+#endif

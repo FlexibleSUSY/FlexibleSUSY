@@ -166,7 +166,7 @@ CreateCompareFunction[parameters_List] :=
               Print["  numberOfParameters = ", numberOfParameters, ", offset = ", offset];
              ];
            result = result <>
-                    "\nreturn *std::max_element(diff.cbegin(), diff.cend());\n";
+                    "\nreturn MaxOrNaN(diff);\n";
            Return[result];
           ];
 

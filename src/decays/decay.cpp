@@ -141,9 +141,10 @@ std::vector<std::string> Decays_list::remove_non_finite_widths()
       }
    }
 
-   // a non-finite partial width makes the total width non-finite, so
-   // it must be recalculated rather than corrected
-   if (!problems.empty()) {
+   // a non-finite partial width makes the total width non-finite, also if
+   // set_decay() replaced it by a finite one afterwards, so the total width
+   // must be recalculated rather than corrected
+   if (!std::isfinite(total_width)) {
       total_width = 0.;
       for (const auto& el : decays) {
          total_width += std::abs(el.second.get_width());
