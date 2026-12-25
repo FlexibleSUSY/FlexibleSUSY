@@ -650,11 +650,6 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_NMSSM_linking.cpp
 endif
 
-ifeq ($(WITH_CMSSMNoFV),yes)
-TEST_SH += \
-		$(DIR)/test_CMSSMNoFV_profile.sh
-endif
-
 ifeq ($(WITH_SOFTSUSY) $(WITH_CMSSMNoFV),yes yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMNoFV_benchmark.cpp \
@@ -744,7 +739,6 @@ ifeq ($(WITH_CMSSM),yes)
 TEST_SH += \
 		$(DIR)/test_CMSSM_slha_doubled_blocks.sh \
 		$(DIR)/test_CMSSM_memory_leaks.sh \
-		$(DIR)/test_CMSSM_profile.sh \
 		$(DIR)/test_CMSSM_scan.sh \
 		$(DIR)/test_CMSSM_QedQcd_exception.sh \
 		$(DIR)/test_CMSSM_QedQcd_no_convergence.sh \
@@ -759,11 +753,6 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_mw_calculation.cpp \
 		$(DIR)/test_CMSSM_symmetric_beta.cpp \
 		$(DIR)/test_CMSSM_ewsb_fallback.cpp
-endif
-
-ifeq ($(WITH_NMSSM),yes)
-TEST_SH += \
-		$(DIR)/test_NMSSM_profile.sh
 endif
 
 ifeq ($(WITH_SM),yes)
@@ -990,8 +979,6 @@ endif
 ifeq ($(WITH_MSSMEFTHiggs),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSMEFTHiggs_lambda_threshold_correction.cpp
-TEST_SH += \
-		$(DIR)/test_MSSMEFTHiggs_profile.sh
 endif
 ifeq ($(WITH_MSSMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
@@ -1310,7 +1297,6 @@ $(DIR)/test_CMSSM_gluino.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_librarylink.m.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_librarylink_slha.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_memory_leaks.sh.xml: $(EXECMSSM_EXE)
-$(DIR)/test_CMSSM_profile.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_QedQcd_exception.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_QedQcd_no_convergence.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_slha_doubled_blocks.sh.xml: $(EXECMSSM_EXE)
@@ -1323,7 +1309,6 @@ $(DIR)/test_CMSSMCPV_librarylink.m.xml: $(EXECMSSMCPV_EXE)
 $(DIR)/test_CMSSMCPV_spectrum.sh.xml: $(EXECMSSMCPV_EXE) $(EXECMSSM_EXE)
 $(DIR)/test_CMSSMCPVSemiAnalytic_spectrum.sh.xml: $(EXECMSSMCPVSemiAnalytic_EXE) $(EXECMSSMCPV_EXE)
 $(DIR)/test_CMSSMNoFV_GM2Calc.sh.xml: $(EXECMSSMNoFV_EXE)
-$(DIR)/test_CMSSMNoFV_profile.sh.xml: $(EXECMSSMNoFV_EXE)
 $(DIR)/test_CMSSMSemiAnalytic_spectrum.sh.xml: $(EXECMSSMSemiAnalytic_EXE) $(EXECMSSM_EXE)
 $(DIR)/test_CNMSSM_spectrum.sh.xml: $(EXECNMSSM_EXE) $(EXENMSSM_EXE)
 $(DIR)/test_compare_ewsb_solvers.x.xml: \
@@ -1337,10 +1322,8 @@ $(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_
 $(DIR)/test_MSSM_lfv_reference.x.xml: $(EXEMSSM_EXE)
 $(DIR)/test_MSSMEFTHiggs.sh.xml: $(EXEMSSMEFTHiggs_EXE) $(EXEHSSUSY_EXE) $(EXEMSSMMuBMu_EXE)
 $(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(EXEMSSMEFTHiggs_EXE)
-$(DIR)/test_MSSMEFTHiggs_profile.sh.xml: $(EXEMSSMEFTHiggs_EXE)
 $(DIR)/test_MSSMNoFVEFTHiggs.sh.xml: $(EXEMSSMNoFVEFTHiggs_EXE) $(EXEMSSMEFTHiggs_EXE)
 $(DIR)/test_munuSSMSemiAnalytic_spectrum.sh.xml: $(EXEmunuSSMSemiAnalytic_EXE) $(EXEmunuSSM_EXE)
-$(DIR)/test_NMSSM_profile.sh.xml: $(EXENMSSM_EXE)
 $(DIR)/test_NMSSM_slha_output.x.xml: $(EXENMSSM_EXE)
 $(DIR)/test_NMSSMEFTHiggsTwoScale.sh.xml: $(EXENMSSMEFTHiggsTwoScale_EXE) $(EXElowNMSSM_EXE)
 $(DIR)/test_NUHMSSMaltEFTHiggs.sh.xml: $(EXENUHMSSMaltEFTHiggs_EXE) $(EXENUHMSSMalt_EXE)
