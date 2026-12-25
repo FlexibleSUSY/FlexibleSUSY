@@ -1,11 +1,12 @@
 #include "SoftsusyMSSM_parameter_point.hpp"
 #include "SoftsusyMSSM_two_scale.hpp"
 #include "SoftsusyMSSM_two_scale_initial_guesser.hpp"
+#include "SoftsusyMSSM_two_scale_low_scale_constraint.hpp"
 #include "SoftsusyMSSM_two_scale_sugra_constraint.hpp"
 #include "SoftsusyMSSM_two_scale_susy_scale_constraint.hpp"
-#include "SoftsusyMSSM_two_scale_low_scale_constraint.hpp"
-#include "softsusy.h"
+#include "error_count.hpp"
 #include "logger.hpp"
+#include "softsusy.h"
 #include "test_legacy.hpp"
 
 #define BOOST_TEST_DYN_LINK
@@ -167,4 +168,6 @@ BOOST_AUTO_TEST_CASE( test_softsusy_mssm_initial_guesser )
    softsusy_initial_guess(softsusy, pp, qedqcd);
 
    test_equality(mssm, softsusy);
+
+   BOOST_CHECK_EQUAL(get_errors(), 0);
 }

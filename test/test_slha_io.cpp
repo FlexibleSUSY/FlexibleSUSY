@@ -4,6 +4,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "error.hpp"
 #include "linalg2.hpp"
 #include "mixings.hpp"
 #include "slha_io.hpp"
@@ -929,4 +930,32 @@ BOOST_AUTO_TEST_CASE( test_slha_mixing_matrix_conversion_speed )
 
    MEASURE(forloop          , number_of_iterations);
    MEASURE(rediagonalization, number_of_iterations);
+}
+
+BOOST_AUTO_TEST_CASE(test_read_scale_spacing)
+{
+   const auto read = [](const std::string& def) {
+      SLHA_io reader;
+      std::istringstream istr("Block MSOFT " + def + "\n   1   2.0\n");
+      reader.read_from_stream(istr);
+      return reader.read_scale("MSOFT");
+   };
+
+   BOOST_CHECK_EQUAL(read("Q= 1234.5"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q=1234.5"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q = 1234.5"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q =1234.5"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q=1234.5 # comment"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q= 1234.5 # comment"), 1234.5);
+   BOOST_CHECK_EQUAL(read(""), 0.);
+   BOOST_CHECK_EQUAL(read("# Q= 1234.5"), 0.);
+   BOOST_CHECK_EQUAL(read("Q= # comment"), 0.);
+   BOOST_CHECK_THROW(read("Q=abc"), ReadError);
+}
+
+BOOST_AUTO_TEST_CASE(test_write_to_unwritable_file)
+{
+   const SLHA_io io;
+   BOOST_CHECK_THROW(io.write_to_file("/nonexistent-directory/out.spc"),
+                     WriteError);
 }

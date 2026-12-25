@@ -169,7 +169,7 @@ double Weinberg_angle::calculate_sin_theta_w(double sinThetaW_start)
                   << " sinThetaW_new=" << sinThetaW_new
                   << " fudged = " << fudged);
 
-      not_converged = precision >= precision_goal;
+      not_converged = !(precision < precision_goal); // true for NaN
 
       sinThetaW_old = sinThetaW_new;
       iteration++;
@@ -248,7 +248,7 @@ double Weinberg_angle::calculate_G_fermi()
       const double delta_r_hat = calculate_delta_r_hat(rho_hat, sin_theta);
       gfermi_2l = flexiblesusy::calculate_G_fermi(alpha_em_drbar, mz_pole, sin_2_cos_2, delta_r_hat);
       const double precision = Abs(gfermi_2l_old/gfermi_2l - 1.0);
-      not_converged = precision >= precision_goal;
+      not_converged = !(precision < precision_goal); // true for NaN
       parameters.fermi_constant = gfermi_2l;
       gfermi_2l_old = gfermi_2l;
 
@@ -260,7 +260,7 @@ double Weinberg_angle::calculate_G_fermi()
                   << ", gfermi_2l=" << gfermi_2l);
    }
 
-   if (iteration >= number_of_iterations) {
+   if (not_converged) {
       throw NoGFermiConvergenceError(number_of_iterations, gfermi_2l);
    }
 
