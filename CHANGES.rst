@@ -520,6 +520,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``./configure --enable-higgstools`` without
+  ``--with-higgstools-libdir=`` wrote broken linker flags
+  (``-L -lHiggsTools``) when it found the HiggsTools library in a default
+  path or in ``LD_LIBRARY_PATH``, so the executables didn't link.  Now the
+  directory in which the library was found is used.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

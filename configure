@@ -2256,14 +2256,13 @@ check_higgstools_libs() {
 	         message "       HiggsTools library."
 	         exit 1
 	     fi
-        if [ -z "$higgstools_lib_dir" ]; then
-           HIGGSTOOLSLIBS="-L$higgstools_lib_dir ${HIGGSTOOLSLIBS_}"
+        # found_dir also covers a library that was found without
+        # --with-higgstools-libdir=, e.g. in LD_LIBRARY_PATH, where the
+        # linker does not search
+        if [ "x$enable_static" = xyes ]; then
+           HIGGSTOOLSLIBS="-L$found_dir -Wl,-Bstatic $HIGGSTOOLSLIBS_ -Wl,-Bdynamic"
         else
-           if [ "x$enable_static" = xyes ]; then
-              HIGGSTOOLSLIBS="-L$higgstools_lib_dir -Wl,-Bstatic $HIGGSTOOLSLIBS_ -Wl,-Bdynamic"
-           else
-              HIGGSTOOLSLIBS="-L$higgstools_lib_dir -Wl,-rpath,$higgstools_lib_dir,-Bdynamic $HIGGSTOOLSLIBS_"
-           fi
+           HIGGSTOOLSLIBS="-L$found_dir -Wl,-rpath,$found_dir,-Bdynamic $HIGGSTOOLSLIBS_"
         fi
     fi
     return 0
