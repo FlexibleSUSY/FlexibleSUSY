@@ -382,13 +382,13 @@ DoFastDiagonalization[particle_Symbol /; IsScalar[particle], tadpoles_List] :=
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")"];
+                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")", True];
                  ,
                  U = ToValidCSymbolString[mixingMatrix];
                  result = result <>
                           TreeMasses`CallDiagonalizeHermitianFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")"];
+                              "PHYSICAL(" <> U <> ")", True];
                 ];
               result = result <>
                        "\n" <>
@@ -477,13 +477,13 @@ DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")"];
+                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")", True];
                  ,
                  U = ToValidCSymbolString[mixingMatrix];
                  result = result <>
                           TreeMasses`CallDiagonalizeSymmetricFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")"];
+                              "PHYSICAL(" <> U <> ")", True];
                 ];
               ,
               (* for a dimension 1 fermion it plays not role if it's a
@@ -564,7 +564,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
               diagSnippet = mixingMatrixType <> " " <> Utemp <> ", " <> Vtemp <> ";\n" <>
                             TreeMasses`CallSVDFunction[
                                 particle, "M_loop", "eigen_values",
-                                Utemp, Vtemp] <> "\n" <>
+                                Utemp, Vtemp, True] <> "\n" <>
                             "PHYSICAL(" <> massName <> "(es)) = SignedAbsSqrt(eigen_values(es));\n" <>
                             "if (es == " <> ToString[GetDimensionStartSkippingGoldstones[particle]-1] <> ") {\n" <>
                             IndentText["PHYSICAL(" <> U <> ") = " <> Utemp <> ";\n" <>
@@ -576,7 +576,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
               diagSnippet = mixingMatrixType <> " " <> Utemp <> ";\n" <>
                             TreeMasses`CallDiagonalizeHermitianFunction[
                                 particle, "M_loop", "eigen_values",
-                                Utemp] <> "\n" <>
+                                Utemp, True] <> "\n" <>
                             "PHYSICAL(" <> massName <> "(es)) = SignedAbsSqrt(eigen_values(es));\n";
               If[mixingMatrix =!= Null,
                  diagSnippet = diagSnippet <>
@@ -741,7 +741,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "eigen_values",
-                              "mix_" <> U, "mix_" <> V];
+                              "mix_" <> U, "mix_" <> V, True];
                  result = result <>
                           IndentText["if (es == 0) {\n" <>
                                      IndentText["PHYSICAL(" <> U <> ") = mix_" <> U <> ";\n" <>
@@ -755,7 +755,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                              IndentText["decltype(" <> U <> ") mix_" <> U <> ";\n" <>
                                         TreeMasses`CallDiagonalizeSymmetricFunction[
                                             particle, "M_loop", "eigen_values",
-                                            "mix_" <> U] <>
+                                            "mix_" <> U, True] <>
                                         "if (es == 0)\n" <>
                                         IndentText["PHYSICAL(" <> U <> ") = mix_" <> U <> ";\n"]
                                        ];
@@ -765,7 +765,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                              IndentText[mixingMatrixType <> " mix_" <> U <> ";\n" <>
                                         TreeMasses`CallDiagonalizeSymmetricFunction[
                                             particle, "M_loop", "eigen_values",
-                                            "mix_" <> U]];
+                                            "mix_" <> U, True]];
                    ];
                 ];
               result = result <>
