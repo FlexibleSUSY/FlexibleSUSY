@@ -12,8 +12,9 @@ do
     echo "> cleaning: rm -rf ${BASEDIR}/${dir}"
     rm -rf ${BASEDIR:?}/${dir}
 
-    echo "> copying: cp -r ${examples_dir}/${dir}/ ${BASEDIR}"
-    cp -r ${examples_dir}/${dir}/ ${BASEDIR}
+    # no slash after the source: BSD cp would copy the contents only
+    echo "> copying: cp -r ${examples_dir}/${dir} ${BASEDIR}"
+    cp -r ${examples_dir}/${dir} ${BASEDIR}
 
     echo "> building: make -C ${BASEDIR}/${dir}"
     make -C ${BASEDIR}/${dir}

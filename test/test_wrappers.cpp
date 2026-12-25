@@ -25,7 +25,10 @@
 #include <boost/math/constants/constants.hpp>
 #include <boost/math/special_functions/zeta.hpp>
 #include <boost/test/unit_test.hpp>
+#include <array>
+#include <cmath>
 #include <complex>
+#include <limits>
 #include <numbers>
 
 #if defined(__CYGWIN__) || defined(__FreeBSD__)
@@ -1151,4 +1154,28 @@ BOOST_AUTO_TEST_CASE(test_Print_functions)
 BOOST_AUTO_TEST_CASE(test_FSThrow)
 {
    BOOST_CHECK_THROW(FSThrow("msg"), flexiblesusy::PhysicalError);
+}
+
+BOOST_AUTO_TEST_CASE(test_MaxRelDiff_nan)
+{
+   const double nan = std::numeric_limits<double>::quiet_NaN();
+   const Eigen::Array3d a(1., 2., 3.);
+
+   for (int i = 0; i < 3; i++) {
+      Eigen::Array3d b(a);
+      b(i) = nan;
+      BOOST_CHECK(std::isnan(MaxRelDiff(a, b)));
+      BOOST_CHECK(std::isnan(MaxRelDiff(b, a)));
+   }
+}
+
+BOOST_AUTO_TEST_CASE(test_MaxOrNaN)
+{
+   const double nan = std::numeric_limits<double>::quiet_NaN();
+
+   BOOST_CHECK_EQUAL(MaxOrNaN(std::array<double, 3>{1., 3., 2.}), 3.);
+   BOOST_CHECK_EQUAL(MaxOrNaN(std::array<double, 2>{-2., -1.}), -1.);
+   BOOST_CHECK(std::isnan(MaxOrNaN(std::array<double, 3>{nan, 3., 2.})));
+   BOOST_CHECK(std::isnan(MaxOrNaN(std::array<double, 3>{1., nan, 2.})));
+   BOOST_CHECK(std::isnan(MaxOrNaN(std::array<double, 3>{1., 3., nan})));
 }

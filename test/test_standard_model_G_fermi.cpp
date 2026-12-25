@@ -4,10 +4,12 @@
 #include <boost/test/unit_test.hpp>
 
 #include "config.h"
-#include "wrappers.hpp"
+#include "error.hpp"
 #include "ew_input.hpp"
-#include "standard_model.hpp"
 #include "lowe.h"
+#include "standard_model.hpp"
+#include "weinberg_angle.hpp"
+#include "wrappers.hpp"
 
 using namespace flexiblesusy;
 
@@ -56,4 +58,30 @@ BOOST_AUTO_TEST_CASE( test_G_fermi )
    BOOST_CHECK_CLOSE_FRACTION(G_fermi_input, G_fermi_0l, precision);
    BOOST_CHECK_CLOSE_FRACTION(G_fermi_input, G_fermi_1l, precision);
    BOOST_CHECK_CLOSE_FRACTION(G_fermi_input, G_fermi_2l, precision);
+}
+
+// convergence in the last allowed iteration isn't an error
+BOOST_AUTO_TEST_CASE(test_G_fermi_convergence_in_last_iteration)
+{
+   softsusy::QedQcd qedqcd;
+   standard_model::Standard_model sm;
+   sm.initialise_from_input(qedqcd);
+   sm.calculate_DRbar_masses();
+
+   weinberg_angle::Weinberg_angle::Parameters pars;
+   pars.fermi_constant = qedqcd.displayFermiConstant();
+   pars.mw_pole = qedqcd.displayPoleMW();
+   pars.mz_pole = qedqcd.displayPoleMZ();
+   pars.mt_pole = qedqcd.displayPoleMt();
+   pars.alpha_s = qedqcd.displayAlphaSInput();
+
+   weinberg_angle::Weinberg_angle wein(&sm, pars);
+   wein.set_number_of_loops(2);
+   wein.set_number_of_iterations(1);
+
+   wein.set_precision_goal(1.); // reached in the first iteration
+   BOOST_CHECK_NO_THROW(wein.calculate_G_fermi());
+
+   wein.set_precision_goal(1e-300); // not reached
+   BOOST_CHECK_THROW(wein.calculate_G_fermi(), NoGFermiConvergenceError);
 }
