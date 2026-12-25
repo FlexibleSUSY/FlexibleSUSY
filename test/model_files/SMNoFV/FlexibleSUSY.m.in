@@ -1,0 +1,72 @@
+
+FSModelName = "@CLASSNAME@";
+FSEigenstates = SARAH`EWSB;
+FSDefaultSARAHModel = SMNoFV;
+
+(* SARAH 4.15.5 leaves unsummed indices in the 2-loop beta functions of
+   Yukawa couplings with Form -> Diagonal in non-SUSY models *)
+FSRGELoopOrder = 1;
+
+(* SM input parameters *)
+
+MINPAR = { {1, LambdaIN} };
+
+EXTPAR = {
+    {0, Qin},
+    {1, QEWSB}
+};
+
+EWSBOutputParameters = { mu2 };
+
+HighScale = Qin;
+
+HighScaleFirstGuess = Qin;
+
+HighScaleInput = {
+    {\[Lambda], LambdaIN}
+};
+
+SUSYScale = QEWSB;
+
+SUSYScaleFirstGuess = QEWSB;
+
+SUSYScaleInput = {};
+
+LowScale = LowEnergyConstant[MZ];
+
+LowScaleFirstGuess = LowEnergyConstant[MZ];
+
+LowScaleInput = {
+   {v, 2 MZMSbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+InitialGuessAtLowScale = {
+   {v, LowEnergyConstant[vev]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+UseHiggs2LoopSM = True;
+UseHiggs3LoopSM = True;
+UseHiggs4LoopSM = True;
+UseYukawa3LoopQCD = True;
+UseYukawa4LoopQCD = True;
+UseSMAlphaS3Loop = True;
+UseSMAlphaS4Loop = True;
+
+DefaultPoleMassPrecision = MediumPrecision;
+HighPoleMassPrecision    = {hh};
+MediumPoleMassPrecision  = {};
+LowPoleMassPrecision     = {};
+
+FSCalculateDecays = False;
+FSUnitarityConstraints = False;
+
+SARAH`ParameterDefinitions = Append[
+    Cases[SARAH`ParameterDefinitions, {p_ /; p =!= SARAH`\[Lambda], ___}],
+    {SARAH`\[Lambda], { Description -> "SM Higgs Selfcouplings" } }
+];

@@ -1,11 +1,12 @@
 #!/bin/bash
 
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 
 input="$BASEDIR/test_HSSUSY_SUSYHD.dat"
 output="$BASEDIR/test_HSSUSY_SUSYHD.out.dat"
 exe="$BASEDIR/../models/HSSUSY/run_HSSUSY.x"
-print_block="$BASEDIR/../utils/print_slha_block.awk"
 
 rel_error="0.00065"
 
@@ -15,6 +16,8 @@ if test ! -x "$exe"; then
 fi
 
 rm -f "$output"
+
+exit_code=0
 
 # to make seq use point
 LANG=en_US
@@ -47,7 +50,7 @@ ${Xtau}*${MS} + ${Mu}*${TB}
 EOF
       )
 
-    MH=$({ cat <<EOF
+    slha=$({ cat <<EOF
 Block FlexibleSUSY
     0   1.000000000e-04      # precision goal
     1   0                    # max. iterations (0 = automatic)
@@ -120,11 +123,27 @@ Block MSD2IN
   2  2     ${MS2}            # md2(2,2)
   3  3     ${MS2}            # md2(3,3)
 EOF
-    } | $exe --slha-input-file=- 2>/dev/null | \
-        awk -f "$print_block" -v block=MASS | \
-        awk '{ if ($1 == 25) print $2 - 0.1 }')
+    } | "$exe" --slha-input-file=- 2>/dev/null) || {
+        echo "Error: $exe failed for Xt = ${Xt}"
+        exit_code=1
+    }
+
+    problem=$(printf "%s\n" "$slha" | slha_entry - SPINFO 4)
+
+    [ -z "$problem" ] || {
+        echo "Error: $exe reports a problem for Xt = ${Xt}"
+        exit_code=1
+    }
+
+    MH=$(printf "%s\n" "$slha" | slha_entry - MASS 25)
+
+    is_number "$MH" || {
+        echo "Error: no Higgs mass for Xt = ${Xt}"
+        exit_code=1
+    }
 
     # shift -0.1 GeV due to 2-loop O(at*as + at^2) corrections to mt(MZ)
+    MH=$(awk -v m="$MH" 'BEGIN { print m - 0.1 }')
 
     printf "%8s\t%16s\n" ${Xt} ${MH}
     printf "%8s\t%16s\n" ${Xt} ${MH} >> "$output"
@@ -136,23 +155,7 @@ echo "Testing for maximum relative deviation < $rel_error ..."
 # remove comments from input file
 awk '{ if ($1 != "#") print $0 }' "$input" > "$input.tmp"
 
-diff=$("$BASEDIR"/../utils/numdiff.sh --relative-tolerance=$rel_error "$input.tmp" "$output")
-
-diff_without_comments=`echo $diff | sed -e '/^ *#/d' | sed -e '/^+++/d'`
-
-exit_code=0
-
-if [ -n "$diff_without_comments" ]; then
-    echo "Error: difference between SUSYHD ($input) and FlexibleSUSY"
-    echo "$diff"
-    echo ""
-    echo "Test result: FAIL"
-    exit_code=1
-else
-    echo "$diff"
-    echo ""
-    echo "Test result: OK"
-fi
+check_files_close 0 "$rel_error" "$input.tmp" "$output" || exit_code=1
 
 rm -f "$output" "$input.tmp"
 

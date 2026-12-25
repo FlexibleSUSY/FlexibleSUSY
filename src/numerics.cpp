@@ -250,16 +250,25 @@ double b0(double p, double m1, double m2, double q) noexcept
  */
 double db0(double /* s */, double x, double y) noexcept
 {
-   if ((std::abs(x) < 0.0001) != (std::abs(y) < 0.0001)) {
-      return (x + y)/(2*sqr(x - y));
-   } else if ((std::abs(x) < 0.0001) && (std::abs(y) < 0.0001)) {
-      return 0;
-   }
-   // dB0/dp^2 at p = 0: k[x, x, y, y]/2 with k(x) = x^2 log x
    x = std::abs(x);
    y = std::abs(y);
-   return 0.5 * divided_difference(Log_kernel::x2_log_x,
-                                   std::array<double, 4>{x, x, y, y});
+   const double max = std::max(x, y);
+   // IR divergent for two massless particles
+   if (max == 0) {
+      return 0;
+   }
+   // dB0/dp^2 at p = 0: k[x, x, y, y]/2 with k(x) = x^2 log x.  The masses
+   // are divided by the larger one, as its logarithm cancels and would only add
+   // rounding errors.
+   x /= max;
+   y /= max;
+   // the recursion can't divide by the difference of two vanishing nodes
+   if (x == 0 || y == 0) {
+      return 0.5 / max;
+   }
+   return 0.5 / max *
+          divided_difference(Log_kernel::x2_log_x,
+                             std::array<double, 4>{x, x, y, y});
 }
 
 namespace
@@ -581,20 +590,9 @@ double d27(double m1, double m2, double m3, double m4) noexcept
  *
  * @return derivative of B0 w.r.t. p^2
  */
-double d1_b0(double /* p2 */, double m2a, double m2b) noexcept
+double d1_b0(double p2, double m2a, double m2b) noexcept
 {
-   m2a = std::abs(m2a);
-   m2b = std::abs(m2b);
-
-   if ((m2a < 0.0001) != (m2b < 0.0001)) {
-      return (m2a - m2b) * (m2a + m2b) / (2 * pow3(m2a - m2b));
-   } else if (m2a < 0.0001 && m2b < 0.0001) {
-      return 0.;
-   }
-
-   // k[m2a, m2a, m2b, m2b]/2 with k(x) = x^2 log x (see db0)
-   return 0.5 * divided_difference(Log_kernel::x2_log_x,
-                                   std::array<double, 4>{m2a, m2a, m2b, m2b});
+   return db0(p2, m2a, m2b);
 }
 
 double c00_degenerate_zero(double m1, double m2, double m3, double q) noexcept

@@ -45,7 +45,12 @@ void print_usage()
       "Options:\n"
 @printCommandLineOptions@
       "  --solver-type=<value>             an integer corresponding\n"
-      "                                    to the solver type to use\n"
+      "                                    to the solver type to use:\n"
+      "                                    0 = all enabled solvers,\n"
+      "                                    1 = two-scale,\n"
+      "                                    2 = semi-analytic,\n"
+      "                                    4 = shooting\n"
+      "                                    (default: 0)\n"
       "  --loop-library=<value>            an integer corresponding to the used\n"
       "                                    realization of loop library\n"
       "  --help,-h                         print this help message"
@@ -104,11 +109,16 @@ int run_solver(int loop_library, const @ModelName@_input_parameters& input)
    scales.pole_mass_scale = spectrum_generator.get_pole_mass_scale();
 
    auto models = spectrum_generator.get_models_slha();
+   const auto& problems = spectrum_generator.get_problems();
 
-   const auto observables = calculate_observables(
-      std::get<0>(models), qedqcd,
-      @LToLConversion_class_name@
-      physical_input, settings, scales.pole_mass_scale);
+   // slha_io.fill() writes the observables under the same condition
+   @ModelName@_observables observables;
+   if (!problems.have_problem()) {
+      observables = calculate_observables(
+         std::get<0>(models), qedqcd,
+         @LToLConversion_class_name@
+         physical_input, settings, scales.pole_mass_scale);
+   }
 
    FlexibleDecay_settings flexibledecay_settings;
 @calculateCmdLineDecays@

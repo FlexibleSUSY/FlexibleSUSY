@@ -2,9 +2,12 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_numerics
 
-#include <boost/test/unit_test.hpp>
+#include "numerics.h"
 #include "numerics2.hpp"
 #include "stopwatch.hpp"
+#include <boost/test/unit_test.hpp>
+#include <array>
+#include <cmath>
 #include <complex>
 #include <cstdlib>
 
@@ -230,4 +233,38 @@ BOOST_AUTO_TEST_CASE(test_complex_log_bench)
    BOOST_TEST_MESSAGE("time for fast_log: " << t_fslog);
 
    // BOOST_CHECK_LT(t_fslog, t_log);
+}
+
+// derivative of B0 at p = 0 for light masses
+BOOST_AUTO_TEST_CASE(test_db0)
+{
+   using softsusy::d1_b0;
+   using softsusy::db0;
+
+   // closed formula, valid for well separated masses
+   const auto closed = [](double x, double y) {
+      return (x * x - y * y - 2 * x * y * std::log(x / y)) /
+             (2 * std::pow(x - y, 3));
+   };
+
+   BOOST_CHECK_CLOSE_FRACTION(db0(0, 4e-6, 2e-5), closed(4e-6, 2e-5), 1e-13);
+
+   for (const double scale : {1e-12, 1e-7, 9e-5, 1.1e-4, 1., 1e6, 1e12}) {
+      BOOST_TEST_CONTEXT("scale = " << scale)
+      {
+         const double x = scale;
+         const double y = 5 * scale;
+         BOOST_CHECK_CLOSE_FRACTION(db0(0, x, y), closed(x, y), 1e-13);
+         BOOST_CHECK_CLOSE_FRACTION(db0(0, y, x), closed(x, y), 1e-13);
+         BOOST_CHECK_CLOSE_FRACTION(db0(0, x, x), 1 / (6 * x), 1e-13);
+         BOOST_CHECK_CLOSE_FRACTION(db0(0, 0, x), 1 / (2 * x), 1e-13);
+         BOOST_CHECK_CLOSE_FRACTION(d1_b0(0, x, y), closed(x, y), 1e-13);
+      }
+   }
+
+   // light and heavy particle
+   BOOST_CHECK_CLOSE_FRACTION(db0(0, 9e-5, 1e4), closed(9e-5, 1e4), 1e-13);
+
+   // IR divergent, set to 0
+   BOOST_CHECK_EQUAL(db0(0, 0, 0), 0);
 }
