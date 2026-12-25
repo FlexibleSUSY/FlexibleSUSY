@@ -442,6 +442,15 @@ model file).  If ``FlexibleSUSY[17]`` is set to ``0``, the value given
 by the ``SUSYScale`` variable is used.  If ``FlexibleSUSY[17]`` is set
 to a non-zero value, then this value is used as renormalization scale.
 
+The W and Z pole masses are an exception: they are calculated at the
+low scale (``LowScale``), where M_Z (and M_W, if it is an input) are
+matched, so that the output reproduces the inputs.  At another scale
+the one-loop W and Z pole masses differ from them by two-loop terms,
+mostly of O(alpha alpha_s) from the running top mass, about 0.1% between
+M_Z and 1 TeV.  In models with G_F as input the W pole mass is the M_W
+prediction of the low-scale constraint.  This doesn't apply to the
+Standard Model pole masses of FlexibleEFTHiggs (``FlexibleSUSY[18]``).
+
 EFT pole mass scale (``FlexibleSUSY[18]``)
 ``````````````````````````````````````````
 

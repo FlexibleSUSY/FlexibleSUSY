@@ -174,8 +174,13 @@ BOOST_AUTO_TEST_CASE( test_SM_one_loop_masses )
 
    CHECK_CLOSE_1(MVP, eps);
    CHECK_CLOSE_1(MVG, eps);
-   CHECK_CLOSE_1(MVZ, eps);
-   CHECK_CLOSE_1(MVWp, eps);
+   // The generated SM evaluates the W and Z self-energies at the pole
+   // mass (iterated momentum), the Standard_model of FlexibleEFTHiggs at
+   // the running mass.
+   BOOST_CHECK_CLOSE(m.calculate_MVZ_pole(m.get_MVZ()), sm.get_physical().MVZ,
+                     eps);
+   BOOST_CHECK_CLOSE(m.calculate_MVWp_pole(m.get_MVWp()),
+                     sm.get_physical().MVWp, eps);
    CHECK_CLOSE_1(MAh, eps);
    CHECK_CLOSE_1(MHp, eps);
    CHECK_CLOSE_1(Mhh, eps);

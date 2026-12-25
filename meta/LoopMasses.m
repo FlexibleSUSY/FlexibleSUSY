@@ -919,6 +919,15 @@ else
 DoDiagonalization[particle_Symbol, FlexibleSUSY`LowPrecision, tadpole_] :=
     "// diagonalization with low precision\n" <> DoFastDiagonalization[particle, tadpole];
 
+(* The pole mass of a massive vector boson costs one self-energy per
+   iteration, and the thresholds (e.g. of M_Z) take the self-energy at
+   p = M_pole, so it is always calculated by iterating the momentum. *)
+DoDiagonalization[particle_Symbol /; IsVector[particle] && GetDimension[particle] == 1 &&
+                  !(IsUnmixed[particle] && GetMassOfUnmixedParticle[particle] === 0),
+                  FlexibleSUSY`MediumPrecision, tadpole_] :=
+    "// diagonalization with medium precision (iterated momentum)\n" <>
+    DoSlowDiagonalization[particle, tadpole];
+
 DoDiagonalization[particle_Symbol, FlexibleSUSY`MediumPrecision, tadpole_] :=
     "// diagonalization with medium precision\n" <> DoMediumDiagonalization[particle, "", tadpole, True];
 
@@ -1040,40 +1049,44 @@ CallThreadedPoleMassFunction[particle_Symbol, ptr_:"this", pool_:"tp"] :=
     If[ptr === "this", "", ptr <> "->"] <>
     CreateLoopMassFunctionName[particle] <> "(); });\n";
 
+(* W and Z: their pole masses may have been set before, at the low
+   scale (calculate_sm_vector_boson_pole_masses()) or, for the W, as
+   the M_W prediction of the low-scale constraint; then they are kept *)
+GetPresetPoleMassParticles[] := {SARAH`VectorZ, SARAH`VectorW};
+
+CallPoleMassFunctionIfUnset[particle_Symbol] :=
+    "if (PHYSICAL(M" <> CConversion`ToValidCSymbolString[particle] <> ") == 0.) {\n" <>
+    IndentText[CallPoleMassFunction[particle]] <>
+    "}\n";
+
 CallAllPoleMassFunctions[states_, enablePoleMassThreads_] :=
     Module[{particles, susyParticles, smParticles, callSusy,
-            callSM, result},
+            callSM, callPreset, preset = GetPresetPoleMassParticles[], result},
            particles = GetLoopCorrectedParticles[states];
            smParticles = Select[particles, TreeMasses`IsSMParticle];
            susyParticles = Complement[particles, smParticles];
+           preset = Intersection[preset, smParticles];
+           callPreset = StringJoin[CallPoleMassFunctionIfUnset /@ preset];
            If[enablePoleMassThreads =!= True,
               callSusy = StringJoin[CallPoleMassFunction /@ susyParticles];
-              callSM   = StringJoin[CallPoleMassFunction /@ Select[smParticles, #=!=GetWBoson[]&]];
+              callSM   = StringJoin[CallPoleMassFunction /@ Complement[smParticles, preset]];
               result = "if (calculate_bsm_pole_masses) {\n" <>
                        IndentText[callSusy] <>
                        "}\n\n" <>
                        "if (calculate_sm_pole_masses) {\n" <>
-                       IndentText[callSM <>
-                          "if (PHYSICAL(M" <> ToString@GetWBoson[] <> ") == 0.) {\n" <>
-                             IndentText[LoopMasses`CreateLoopMassFunctionName[GetWBoson[]] <> "();\n"] <>
-                          "}\n"
-                       ] <>
+                       IndentText[callSM <> callPreset] <>
                        "}\n";
               ,
               callSusy = StringJoin[CallThreadedPoleMassFunction /@ susyParticles];
-              callSM   = StringJoin[CallThreadedPoleMassFunction /@ Select[smParticles, #=!=GetWBoson[]&]];
+              callSM   = StringJoin[CallThreadedPoleMassFunction /@ Complement[smParticles, preset]];
               result = "Thread_pool tp(std::min(std::thread::hardware_concurrency(), " <> ToString[Length[susyParticles] + Length[smParticles]] <> "u));\n\n" <>
                        "if (calculate_bsm_pole_masses) {\n" <>
                        IndentText[callSusy] <>
                        "}\n\n" <>
                        "if (calculate_sm_pole_masses) {\n" <>
                        IndentText[callSM <>
-                          "tp.run_task([this] () {\n" <>
-                          IndentText[
-                             "if (PHYSICAL(M" <> ToString@GetWBoson[] <> ") == 0.) {\n" <>
-                                IndentText[LoopMasses`CreateLoopMassFunctionName[GetWBoson[]] <> "();\n"] <>
-                             "}\n"
-                          ] <> "});\n"
+                          If[callPreset === "", "",
+                             "tp.run_task([this] () {\n" <> IndentText[callPreset] <> "});\n"]
                        ] <>
                        "}\n";
              ];

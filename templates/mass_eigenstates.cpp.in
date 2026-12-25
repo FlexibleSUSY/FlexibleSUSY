@@ -525,6 +525,30 @@ void CLASSNAME::calculate_pole_masses()
 #endif
 }
 
+/**
+ * Calculates the pole masses of the W and Z bosons at the current
+ * renormalization scale, with the self-energies at p = M_pole.  The
+ * spectrum generators call it at the low scale, where M_Z (and M_W, if
+ * it is an input) are matched, so that the output reproduces them; at
+ * another scale the one-loop pole masses differ by two-loop terms, mostly
+ * O(alpha alpha_s) from the running top mass (about 0.1% between M_Z and
+ * 1 TeV).  calculate_pole_masses() keeps them and doesn't calculate
+ * them again.  A W pole mass that is already set (the M_W prediction of
+ * the low-scale constraint) is kept.
+ */
+void CLASSNAME::calculate_sm_vector_boson_pole_masses()
+{
+   if (pole_mass_loop_order == 0 || !calculate_sm_pole_masses) {
+      return;
+   }
+
+   calculate_DRbar_masses();
+   calculate_M@VectorZ@_pole();
+   if (PHYSICAL(M@VectorW@) == 0.) {
+      calculate_M@VectorW@_pole();
+   }
+}
+
 void CLASSNAME::copy_DRbar_masses_to_pole_masses()
 {
 @copyDRbarMassesToPoleMasses@

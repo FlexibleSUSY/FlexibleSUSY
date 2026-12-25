@@ -249,6 +249,9 @@ void @ModelName@_spectrum_generator<Two_scale>::run_except(const softsusy::QedQc
    model.run_to(low_scale_constraint.get_scale());
    low_scale_constraint.apply();
 
+   // W and Z pole masses at the low scale, where M_Z (and M_W) are matched
+   model.calculate_sm_vector_boson_pole_masses();
+
    susy_scale = susy_scale_constraint.get_scale();
    low_scale  = low_scale_constraint.get_scale();
    reached_precision = accuracy;
