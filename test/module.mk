@@ -132,6 +132,7 @@ TEST_SH := \
 		$(DIR)/test_shell_completions.sh \
 		$(DIR)/test_slha_scripts.sh \
 		$(DIR)/test_space_dir.sh \
+		$(DIR)/test_check_equal_fraction.sh \
 		$(DIR)/test_looplibrary_environment.sh \
 		$(DIR)/test_numdiff.sh
 

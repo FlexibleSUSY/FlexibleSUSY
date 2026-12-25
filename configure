@@ -2279,20 +2279,34 @@ check_higgstools() {
 
 check_python() {
     checking_msg "C++ python embedding"
-    path_split=$(echo "$PATH" | sed -e 's/:/ /g')
-    python3config_cmd=$(find $path_split -name "python3*-config" 2>/dev/null)
+    # prefer python3-config, which belongs to the default Python 3;
+    # otherwise take the first python3.<n>-config in $PATH
+    exists_in_path "python3-config"
+    local python3config_cmd="$cmd"
+    if test -z "$python3config_cmd" ; then
+        local _dir _file
+        IFS=":"
+        for _dir in $PATH ; do
+            for _file in "$_dir"/python3*-config ; do
+                if test -x "$_file" ; then
+                    python3config_cmd="$_file"
+                    break 2
+                fi
+            done
+        done
+        unset IFS
+    fi
     if test -z "$python3config_cmd" ; then
         result "no"
         message "Warning! Cannot find python3*-config. Some features (like the Lilith interface)"
         message "         will be disabled."
         enable_lilith=no
     else
-        # pick 1st one that was found
-        python3config_cmd=$(echo $python3config_cmd | cut -d ' ' -f 1)
-        # on my system python3-includes returns -I/usr/include/python3.11 -I/usr/include/python3.11
-        # remove duplicates
-        PYTHONFLAGS=$(echo "$(${python3config_cmd} --includes)" | xargs -n1 | sort -u)
-        PYTHONLIBS="$(${python3config_cmd} --ldflags --embed)"
+        # python3-config --includes can return the same path twice, or
+        # different paths for pyconfig.h and Python.h.  Remove duplicates
+        # and put the rest on one line, as replace_markers needs it.
+        PYTHONFLAGS=$("${python3config_cmd}" --includes | xargs -n1 | awk '!seen[$0]++' | xargs)
+        PYTHONLIBS=$("${python3config_cmd}" --ldflags --embed)
         result "found $python3config_cmd"
     fi
 }
