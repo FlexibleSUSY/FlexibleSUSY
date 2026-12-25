@@ -262,6 +262,60 @@ double db0(double /* s */, double x, double y) noexcept
                                    std::array<double, 4>{x, x, y, y});
 }
 
+namespace
+{
+
+/**
+ * b1 for p^2 << max(m1^2, m2^2), expanded up to p^4, for nearly degenerate
+ * masses.
+ *
+ * With M = max(m1^2, m2^2) and z = 1 - min(m1^2, m2^2)/M the denominator of
+ * the Feynman parameter integral
+ *
+ *   b1 = -int_0^1 dx x log([(1-x) m1^2 + x m2^2 - x(1-x) p^2]/q^2)
+ *
+ * is M [1 - z w - x(1-x) p^2/M], where w is the Feynman parameter of the
+ * lighter particle (x or 1-x).  The coefficients of the expansion in p^2 and z
+ * are Beta functions.  All terms in z have the same sign, so there are no
+ * cancellations, also for (nearly) degenerate masses.
+ */
+double b1_small_momentum_series(double p2, double m12, double m22,
+                                double q2) noexcept
+{
+   const double mmax = std::max(m12, m22);
+   const double z = std::abs(m12 - m22) / mmax;
+   const double r = p2 / mmax;
+   const bool m2_is_lighter = m22 < m12;
+   constexpr int max_terms = 20;
+
+   double sum = 0; // O(p^0), without the logarithm, and higher orders
+   double zn = 1;  // z^n
+
+   for (int i = 0; i < max_terms; i++) {
+      const double n = i;
+      // int x w^n/n, int x^2 (1-x) w^n, (n+1)/2 int x^3 (1-x)^2 w^n
+      double c0 = 0, c1 = 0, c2 = 0;
+      if (m2_is_lighter) {
+         c0 = i == 0 ? 0 : 1 / (n * (n + 2));
+         c1 = 1 / ((n + 3) * (n + 4));
+         c2 = (n + 1) / ((n + 4) * (n + 5) * (n + 6));
+      } else {
+         c0 = i == 0 ? 0 : 1 / (n * (n + 1) * (n + 2));
+         c1 = 2 / ((n + 2) * (n + 3) * (n + 4));
+         c2 = 3 * (n + 1) / ((n + 3) * (n + 4) * (n + 5) * (n + 6));
+      }
+      sum += zn * (c0 + r * (c1 + r * c2));
+      zn *= z;
+      if (zn < 1e-17) {
+         break;
+      }
+   }
+
+   return sum - 0.5 * std::log(mmax / q2);
+}
+
+} // anonymous namespace
+
 /// Note that b1 is NOT symmetric in m1 <-> m2!!!
 double b1(double p, double m1, double m2, double q) noexcept
 {
@@ -285,21 +339,18 @@ double b1(double p, double m1, double m2, double q) noexcept
               * b0(p, m1, m2, q)) / (2.0 * p2);
    }
 
+   const double diff = m12 - m22;
+
+   // the closed expression below loses precision to cancellations for nearly
+   // degenerate masses (2e-14 at this threshold)
+   if (std::abs(diff) < 0.05 * std::max(m12, m22)) {
+      return b1_small_momentum_series(p2, m12, m22, q2);
+   }
+
    if (std::abs(m1) > 1.0e-15 && std::abs(m2) > 1.0e-15) {
       const double m14 = sqr(m12), m24 = sqr(m22);
       const double m16 = m12*m14 , m26 = m22*m24;
       const double m18 = sqr(m14), m28 = sqr(m24);
-      const double p4 = sqr(p2);
-      const double diff = m12 - m22;
-
-      if (std::abs(diff) < pTolerance * std::max(m12, m22)) {
-         return
-            - 0.5*std::log(m22/q2)
-            + 1.0/12.0*p2/m22 + 1.0/120.0*p4/m24
-            + diff*(-1.0/6.0/m22 - 1.0/30.0*p2/m24 - 1.0/140.0*p4/m26)
-            + sqr(diff)*(1.0/24.0/m24 + 1.0/60.0*p2/m26 + 3.0/560.0*p4/m28);
-      }
-
       const double l12 = std::log(m12/m22);
 
       return (3*m14 - 4*m12*m22 + m24 - 2*m14*l12)/(4.*sqr(diff))
@@ -310,9 +361,14 @@ double b1(double p, double m1, double m2, double q) noexcept
          (24.*pow6(diff)) - 0.5*std::log(m22/q2);
    }
 
-   return (m12 > m22)
-      ? -0.5*std::log(m12/q2) + 0.75
-      : -0.5*std::log(m22/q2) + 0.25;
+   // one massless particle: the same expansion in p^2 up to p^4
+   if (m12 > m22) {
+      const double r = p2 / m12;
+      return -0.5 * std::log(m12 / q2) + 0.75 + r * (1. / 3 + r / 8);
+   }
+
+   const double r = p2 / m22;
+   return -0.5 * std::log(m22 / q2) + 0.25 + r * (1. / 6 + r / 24);
 }
 
 double b22(double p,  double m1, double m2, double q) noexcept
