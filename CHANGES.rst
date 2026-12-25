@@ -818,6 +818,21 @@ Fixed bugs
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
 
+* [commit XXXXXXXXX]: ``HSSUSY`` gave no spectrum for a negative gluino
+  mass parameter (``M3Input < 0``) when :math:`|M_3|` and both stop mass
+  parameters were equal, and with ``DeltaOS = 1`` also when only one of
+  them was equal to :math:`|M_3|`.  With the options for the uncertainty
+  estimate the Higgs mass was wrong for ``M3Input < 0``: with
+  ``DeltaYt = 1`` and ``LambdaLoopOrder = 1`` by about 0.6 GeV at
+  TeV-scale points.  Results for ``M3Input > 0`` don't change.
+
+* [commit XXXXXXXXX]: The 2-loop correction
+  :math:`O(\alpha_b\alpha_s)` to the quartic Higgs coupling in ``HSSUSY``
+  was calculated with the formulas for equal sbottom masses when the two
+  stop mass parameters were equal, even if the right-handed sbottom mass
+  parameter was different.  The Higgs mass changes by a few MeV at such
+  points for large :math:`\tan\beta`.
+
 * [commit XXXXXXXXX]: When the code generation stopped with an error in
   a step that runs on parallel Wolfram subkernels (the decays and the
   C++ vertices), it didn't end but repeated that step on new subkernels
