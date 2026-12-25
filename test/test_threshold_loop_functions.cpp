@@ -96,6 +96,8 @@ namespace {
       BOOST_TEST_MESSAGE("reading file " << filename);
 
       std::ifstream fstr(filename);
+      BOOST_REQUIRE_MESSAGE(fstr, "cannot open file " << filename);
+      int n_checked = 0;
       std::string line;
       std::istringstream iss;
       std::vector<double> v(2, 0.0);
@@ -125,7 +127,10 @@ namespace {
                                    << func_name << "(FS) = " << f_fs);
 
          BOOST_CHECK_CLOSE_FRACTION(f_expected, f_fs, eps);
+         n_checked++;
       }
+
+      BOOST_CHECK_MESSAGE(n_checked > 0, "no points checked from " << filename);
    }
 
    /// tests bi-variate `func' against values from file
@@ -138,6 +143,8 @@ namespace {
       BOOST_TEST_MESSAGE("reading file " << filename);
 
       std::ifstream fstr(filename);
+      BOOST_REQUIRE_MESSAGE(fstr, "cannot open file " << filename);
+      int n_checked = 0;
       std::string line;
       std::istringstream iss;
       std::vector<double> v(2, 0.0);
@@ -168,7 +175,10 @@ namespace {
                                    << func_name << "(FS) = " << f_fs);
 
          BOOST_CHECK_CLOSE_FRACTION(f_expected, f_fs, eps);
+         n_checked++;
       }
+
+      BOOST_CHECK_MESSAGE(n_checked > 0, "no points checked from " << filename);
    }
 } // anonymous namespace
 
