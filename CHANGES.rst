@@ -532,6 +532,17 @@ Fixed bugs
   the masses of the photon and the Z boson are now written only with
   ``FlexibleSUSY[3] = 1``.
 
+* [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
+  interface (all except ``FS<model>CallHiggsTools`` and
+  ``FS<model>CallLilith``) terminated the Mathematica kernel.  Now every
+  error gives a message ``FS<model><function>::error`` and the result
+  ``$Failed``.  ``FS<model>CalculateSpectrum``, ``FS<model>ToSLHA`` and
+  the ``FS<model>Get...`` functions gave ``$Failed`` without a message
+  in the notebook before, e.g. for an unknown handle.  This holds also
+  for an argument of the wrong type, e.g. ``FS<model>ToSLHA[foo]``,
+  which gave a ``LibraryFunctionError`` before; a real number was
+  rounded and used as handle.
+
 * [commit XXXXXXXXX]: The SQLite database output
   (``--database-output-file=``, ``utils/scan-database.sh``) left out
   parameter points for which one of the values was not a number (NaN),
@@ -1964,6 +1975,13 @@ Fixed bugs
   "Message text not found". All errors of ``FS<M>CallHiggsTools`` and
   ``FS<M>CallLilith`` now give a message and ``$Failed``, and a missing
   HiggsSignals or HiggsBounds database gives a warning.
+
+* [commit XXXXXXXXX]: in models where FlexibleSUSY finds no soft
+  scalar masses to solve the tree-level EWSB equations for (e.g. a
+  two-Higgs-doublet model with complex ``M112`` and ``M222``), a failed
+  EWSB at loop level was also reported as a failed EWSB at tree level,
+  and a real failure at tree level could be missing in the list of
+  problems.  Masses and other results don't change.
 
 FlexibleSUSY 2.9.0 [April, 06 2025]
 ===================================
