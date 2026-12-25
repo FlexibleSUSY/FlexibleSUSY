@@ -18,13 +18,18 @@
 
 #include "library_collier.hpp"
 #include "fortran_utils.hpp"
+#include "logger.hpp"
+#include "loop_library_interface.hpp"
 #include <boost/preprocessor/arithmetic/sub.hpp>
 #include <boost/preprocessor/cat.hpp>
 #include <boost/preprocessor/repetition/repeat.hpp>
+#include <boost/preprocessor/stringize.hpp>
 #include <cstddef>
 #include <functional>
+#include <initializer_list>
 #include <limits>
 #include <new>
+#include <sstream>
 
 #define A_ARGS_N BOOST_PP_SUB(BOOST_PP_SEQ_SIZE(A_ARGS_SEQ), 1)
 #define B_ARGS_N BOOST_PP_SUB(BOOST_PP_SEQ_SIZE(B_ARGS_SEQ), 1)
@@ -48,6 +53,7 @@
       std::complex<double> res = 0.0;                                          \
       set_mu2_uv(scl2_in);                                                     \
       BOOST_PP_CAT(NAME, _impl)(&res, &p10, &m02, &m12);                       \
+      check_error(BOOST_PP_STRINGIZE(NAME), {p10, m02, m12});                  \
       return res;                                                              \
    }
 #define COLLIER_C(R, ARGS, NAME)                                               \
@@ -62,6 +68,7 @@
       std::complex<double> res = 0.0;                                          \
       set_mu2_uv(scl2_in);                                                     \
       BOOST_PP_CAT(NAME, _impl)(&res, &p10, &p21, &p20, &m02, &m12, &m22);     \
+      check_error(BOOST_PP_STRINGIZE(NAME), {p10, p21, p20, m02, m12, m22});   \
       return res;                                                              \
    }
 #define COLLIER_D(R, ARGS, NAME)                                               \
@@ -81,6 +88,8 @@
       set_mu2_uv(scl2_in);                                                     \
       BOOST_PP_CAT(NAME, _impl)                                                \
       (&res, &p10, &p21, &p32, &p30, &p20, &p31, &m02, &m12, &m22, &m32);      \
+      check_error(BOOST_PP_STRINGIZE(NAME), {p10, p21, p32, p30, p20, p31,     \
+                                             m02, m12, m22, m32});             \
       return res;                                                              \
    }
 
@@ -88,6 +97,8 @@
 extern "C" {
 void initialize_collier_impl();
 void set_mu2_uv_impl(double*);
+void set_delta_uv_impl(double*);
+void get_and_reset_error_flag_impl(int*);
 
 BOOST_PP_SEQ_FOR_EACH(IMPL, A_ARGS_N, A_SEQ)
 BOOST_PP_SEQ_FOR_EACH(IMPL, B_ARGS_N, B_SEQ)
@@ -99,6 +110,7 @@ void get_A_impl(const std::complex<double>[A_N], COLLIER_ARGS(A_ARGS_N));
 void get_B_impl(const std::complex<double>[B_N], COLLIER_ARGS(B_ARGS_N));
 void get_DB_impl(const std::complex<double>[DB_N], COLLIER_ARGS(DB_ARGS_N));
 void get_C_impl(const std::complex<double>[C_N], COLLIER_ARGS(C_ARGS_N));
+void get_C3_impl(const std::complex<double>[6], COLLIER_ARGS(C_ARGS_N));
 void get_D_impl(const std::complex<double>[D_N], COLLIER_ARGS(D_ARGS_N));
 }
 
@@ -149,6 +161,15 @@ void Collier::initialize() noexcept
    futils::swap();
 }
 
+bool Collier::set_delta_uv(double delta) noexcept
+{
+   set_delta_uv_impl(&delta);
+   b_cache.clear();
+   c_cache.clear();
+   d_cache.clear();
+   return true;
+}
+
 void Collier::set_mu2_uv(double scl2_in) noexcept
 {
    double scl2 = scl2_in;
@@ -159,12 +180,91 @@ void Collier::set_mu2_uv(double scl2_in) noexcept
    }
 }
 
+namespace
+{
+
+/// meaning of COLLIER's error flags (COLLIER 1.2, PropagateErrFlag_cll)
+const char* collier_error_description(int flag) noexcept
+{
+   switch (flag) {
+   case -1:
+      return "internal check failed";
+   case -4:
+      return "argument on the cut of a log or dilog";
+   case -5:
+      return "wrong exit of a reduction loop";
+   case -6:
+      return "no reduction method works, or inconsistent momenta";
+   case -7:
+      return "specific numerical problem";
+   case -9:
+      return "internal inconsistency";
+   case -10:
+      return "case not supported";
+   default:
+      break;
+   }
+   return "unknown error";
+}
+
+} // anonymous namespace
+
+/**
+ * Reads COLLIER's error flag after a call and resets it.  COLLIER
+ * reports errors only through this flag (FlexibleSUSY switches off its
+ * output files), and returns 0 for the coefficients it can't compute.
+ * Each error flag is reported once, with the arguments of the first
+ * call that set it.
+ *
+ * @param function name of the loop function
+ * @param args arguments passed to COLLIER (momenta, masses)
+ */
+void Collier::check_error(
+   const char* function,
+   std::initializer_list<std::complex<double>> args) noexcept
+{
+   int flag = 0;
+   get_and_reset_error_flag_impl(&flag);
+
+   if (flag >= 0) {
+      return;
+   }
+
+   const auto idx = static_cast<std::size_t>(-flag);
+   if (idx < error_reported.size()) {
+      if (error_reported[idx]) {
+         return;
+      }
+      error_reported[idx] = true;
+   }
+
+   try {
+      std::ostringstream arg_str;
+      for (const auto* it = args.begin(); it != args.end(); ++it) {
+         arg_str << (it == args.begin() ? "" : ", ") << it->real();
+         if (it->imag() != 0.) {
+            arg_str << (it->imag() > 0. ? "+" : "") << it->imag() << "i";
+         }
+      }
+      WARNING("COLLIER error "
+              << flag << " (" << collier_error_description(flag) << ") in "
+              << function << "(" << arg_str.str()
+              << ") at Q^2 = " << current_mu2_uv
+              << ": the result may be wrong (COLLIER returns 0 for"
+                 " coefficients it can't compute).  Further COLLIER errors "
+              << flag << " are not reported.");
+   } catch (...) { // NOLINT(bugprone-empty-catch)
+      // reporting must not throw from this noexcept function
+   }
+}
+
 std::complex<double> Collier::A0(A_ARGS) noexcept
 {
    const std::complex<double> m02 = m02_in;
    std::complex<double> res = 0.0;
    set_mu2_uv(scl2_in);
    A0_impl(&res, &m02);
+   check_error("A0", {m02});
    return res;
 }
 
@@ -179,6 +279,7 @@ void Collier::A(Acoeff_t& a, A_ARGS) noexcept
 
    set_mu2_uv(scl2_in);
    get_A_impl(a.data(), &m02);
+   check_error("A", {m02});
 }
 
 void Collier::B(Bcoeff_t& b, B_ARGS) noexcept
@@ -196,6 +297,7 @@ void Collier::B(Bcoeff_t& b, B_ARGS) noexcept
 
    set_mu2_uv(scl2_in);
    get_B_impl(b.data(), &p10, &m02, &m12);
+   check_error("B", {p10, m02, m12});
    b_cache.insert(key, b);
 }
 
@@ -207,6 +309,7 @@ void Collier::DB(DBcoeff_t& db, DB_ARGS) noexcept
 
    set_mu2_uv(scl2_in);
    get_DB_impl(db.data(), &p10, &m02, &m12);
+   check_error("DB", {p10, m02, m12});
 }
 
 void Collier::C(Ccoeff_t& c, C_ARGS) noexcept
@@ -228,7 +331,22 @@ void Collier::C(Ccoeff_t& c, C_ARGS) noexcept
 
    set_mu2_uv(scl2_in);
    get_C_impl(c.data(), &p10, &p21, &p20, &m02, &m12, &m22);
+   check_error("C", {p10, p21, p20, m02, m12, m22});
    c_cache.insert(key, c);
+}
+
+void Collier::C3(C3coeff_t& c, C_ARGS) noexcept
+{
+   const std::complex<double> p10(p10_in.real(), 0.);
+   const std::complex<double> p21(p21_in.real(), 0.);
+   const std::complex<double> p20(p20_in.real(), 0.);
+   const std::complex<double> m02 = m02_in;
+   const std::complex<double> m12 = m12_in;
+   const std::complex<double> m22 = m22_in;
+
+   set_mu2_uv(scl2_in);
+   get_C3_impl(c.data(), &p10, &p21, &p20, &m02, &m12, &m22);
+   check_error("C3", {p10, p21, p20, m02, m12, m22});
 }
 
 void Collier::D(Dcoeff_t& d, D_ARGS) noexcept
@@ -256,6 +374,7 @@ void Collier::D(Dcoeff_t& d, D_ARGS) noexcept
    set_mu2_uv(scl2_in);
    get_D_impl(d.data(), &p10, &p21, &p32, &p30, &p20, &p31, &m02, &m12, &m22,
               &m32);
+   check_error("D", {p10, p21, p32, p30, p20, p31, m02, m12, m22, m32});
    d_cache.insert(key, d);
 }
 

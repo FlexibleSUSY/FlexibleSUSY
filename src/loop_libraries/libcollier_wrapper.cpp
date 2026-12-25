@@ -76,8 +76,15 @@ module LibCollier_wrapper
 
 contains
    subroutine initialize_collier_dummy() bind(C, name='initialize_collier_impl')
-      call Init_cll(4,2,"")
+      ! rank 3 for the rank-3 three-point coefficients (get_C3_impl)
+      call Init_cll(4,3,"")
       call SetDeltaIR_cll(0d0, 0d0)
+   end
+
+   subroutine set_delta_uv_dummy(delta) bind(C, name='set_delta_uv_impl')
+      real(C_DOUBLE), intent(in) :: delta
+
+      call SetDeltaUV_cll(delta)
    end
 
    subroutine set_mu2_uv_dummy(scl2) bind(C, name='set_mu2_uv_impl')
@@ -85,6 +92,17 @@ contains
 
       call SetMuUV2_cll(scl2)
       call SetMuIR2_cll(scl2)
+   end
+
+   ! returns the error flag of COLLIER (0: no error, < 0: error) of the
+   ! calls since the last reset, and resets it
+   subroutine get_and_reset_error_flag_dummy(flag) bind(C, name='get_and_reset_error_flag_impl')
+      integer(C_INT), intent(out) :: flag
+      integer :: ef
+
+      call GetErrFlag_cll(ef)
+      flag = ef
+      if (ef /= 0) call InitErrFlag_cll()
    end
 
    subroutine A0_dummy(res, m02) bind(C, name='A0_impl')
@@ -212,6 +230,26 @@ contains
       c(5) = Ccoeff(0,2,0)
       c(6) = Ccoeff(0,1,1)
       c(7) = Ccoeff(0,0,2)
+
+      deallocate(Ccoeff,Ccoeffuv)
+   end
+
+   ! rank-3 coefficients C001, C002, C111, C112, C122, C222
+   subroutine get_T3_rank3_dummy(c,p10,p21,p20,m02,m12,m22) bind(C, name='get_C3_impl')
+      complex(C_DOUBLE_COMPLEX), intent(in) :: p10, p21, p20
+      complex(C_DOUBLE_COMPLEX), intent(in) :: m02, m12, m22
+      complex(C_DOUBLE_COMPLEX), intent(out), dimension(6) :: c
+      complex(REAL64), allocatable :: Ccoeff(:,:,:), Ccoeffuv(:,:,:)
+
+      allocate(Ccoeff(0:1,0:3,0:3))
+      allocate(Ccoeffuv(0:1,0:3,0:3))
+      call C_cll(Ccoeff, Ccoeffuv, p10, p21, p20, m02, m12, m22, 3)
+      c(1) = Ccoeff(1,1,0)
+      c(2) = Ccoeff(1,0,1)
+      c(3) = Ccoeff(0,3,0)
+      c(4) = Ccoeff(0,2,1)
+      c(5) = Ccoeff(0,1,2)
+      c(6) = Ccoeff(0,0,3)
 
       deallocate(Ccoeff,Ccoeffuv)
    end

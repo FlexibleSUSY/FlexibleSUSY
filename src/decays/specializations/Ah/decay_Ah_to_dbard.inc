@@ -76,8 +76,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
          double Y_conversion = 1.;
          switch (Nf) {
             case 5: {
-               auto qedqcd_ = qedqcd;
-               qedqcd_.to(mAOS);
+               const auto& qedqcd_ = get_qedqcd_at(mAOS);
                alpha_s_red = qedqcd_.displayAlpha(softsusy::ALPHAS)/Pi;
                Y_conversion = Sqr(qedqcd_.displayDownQuarkRunningMass(indexOut1.at(0))/mdqDR);
                break;
@@ -140,10 +139,9 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<DownTypeQuark>::type,
 
    const double result = (1-4.*xOS)*result_DR + 4*xOS*result_OS;
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (is_effective_coupling_channel<DownTypeQuark>(indexOut1, indexOut2,
+                                                    false) &&
+       flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*phase_spaceOS*2*Sqr(mAOS);
       neutral_higgs_effc.add_coupling(
          field_as_string<PseudoscalarHiggs>(indexIn),

@@ -91,13 +91,13 @@ namespace {
          2*(mm1*pow2(log1u) + mm2*pow2(log2u)))/2.;
    }
 
-   /// shift gluino mass away from mst1 and mst2 if too close
+   /// shift gluino mass (of any sign) away from mst1 and mst2 if too close
    double shift_mg(double mg, double mst1, double mst2) noexcept
    {
-      if (is_equal_rel(std::min(mst1, mst2), mg, 0.0003))
+      if (is_equal_rel(std::min(mst1, mst2), std::abs(mg), 0.0003))
          return mg * 0.9995;
 
-      if (is_equal_rel(std::max(mst1, mst2), mg, 0.0003))
+      if (is_equal_rel(std::max(mst1, mst2), std::abs(mg), 0.0003))
          return mg * 1.0005;
 
       return mg;

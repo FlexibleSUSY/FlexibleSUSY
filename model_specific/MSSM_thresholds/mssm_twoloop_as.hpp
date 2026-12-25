@@ -35,7 +35,7 @@ struct Parameters {
     Real yb{};    ///< MSSM bottom Yukawa coupling DR-bar
     Real mt{};    ///< MSSM top mass DR-bar
     Real mb{};    ///< MSSM bottom mass DR-bar
-    Real mg{};    ///< MSSM gluino mass DR-bar
+    Real mg{};    ///< MSSM gluino mass DR-bar (with the sign of M3)
     Real mst1{};  ///< MSSM light stop mass DR-bar
     Real mst2{};  ///< MSSM heavy stop mass DR-bar
     Real msb1{};  ///< MSSM light sbottom mass DR-bar

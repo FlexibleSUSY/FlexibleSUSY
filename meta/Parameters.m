@@ -1715,7 +1715,7 @@ CreatePDGCodeFromParticleIndexedCases[particles_List] :=
     StringJoin[CreatePDGCodeFromParticleCase /@ Select[particles, (TreeMasses`GetDimension[#] > 1)&]];
 
 CreateParticleMultipletNameAndIndexFromPDGCases[particles_List] :=
-    Module[{i, j, dims, starts, pdgCodes, names, result = ""},
+    Module[{i, j, dims, dimsWithoutGoldstones, starts, pdgCodes, names, result = ""},
            dims = TreeMasses`GetDimension /@ particles;
            dimsWithoutGoldstones = TreeMasses`GetDimensionWithoutGoldstones /@ particles;
            starts = TreeMasses`GetDimensionStartSkippingGoldstones /@ particles;

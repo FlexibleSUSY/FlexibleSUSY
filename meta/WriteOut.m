@@ -45,6 +45,7 @@ ReadLesHouchesOutputParameters::usage="";
 ReadLesHouchesPhysicalParameters::usage="";
 ConvertMixingsToSLHAConvention::usage="";
 ConvertMixingsToHKConvention::usage="";
+FixMixingPhasesForSLHA::usage="fixes the arbitrary phases of complex scalar mixing matrices for the SLHA output";
 GetDRbarBlockNames::usage="";
 GetNumberOfDRbarBlocks::usage="";
 ParseCmdLineOptions::usage="";
@@ -73,7 +74,13 @@ ConvertSoftSquaredMassesToSLHA::usage="";
 ConvertSfermionMixingsToSLHA::usage="converts the sfermion mixing matrices to the super-CKM/PMNS basis of the SLHA output";
 
 CalculateCKMMatrix::usage="";
-CalculatePMNSMatrix::usage="";
+CalculatePMNSMatrix::usage="CalculatePMNSMatrix[massMatrices] returns
+C++ code that calculates the PMNS matrix and the SLHA neutrino and
+charged lepton mixing matrices in the super-PMNS basis";
+HasSLHANeutrinoMixing::usage="True if the model has a 3x3 neutrino
+mixing matrix, of which the SLHA output contains the PMNS matrix";
+GetSLHARightNeutrinoMixing::usage="{vR}, the 3x3 mixing matrix of the
+right-handed Dirac neutrinos in the super-PMNS basis, or {}";
 
 CreateInputBlockName::usage="Creates an SLHA input block name for a
  given SLHA block name";
@@ -453,11 +460,19 @@ SplitRealAndImagPartBlocks[{block_, {parameter_ /; Head[parameter] =!= List}}] :
 
 SortBlocks[{}] := {};
 
+(* SLHA block names are case-insensitive: parameters of blocks whose
+   names differ only in case (e.g. "gauge" and "GAUGE") go into one
+   block, named as the first one.  Otherwise SLHA_io::set_block() would
+   replace the first block with the second one. *)
+SLHABlockKey[block_] := ToUpperCase[ToString[block]];
+
 SortBlocks[modelParameters_List] :=
     Module[{reformed, allBlocks, collected},
            reformed = LesHouchesNameToFront /@ modelParameters;
-           allBlocks = DeleteDuplicates[Transpose[reformed][[1]]];
-           collected = {#, Cases[reformed, {#, a_} :> a]}& /@ allBlocks;
+           allBlocks = DeleteDuplicatesBy[Transpose[reformed][[1]], SLHABlockKey];
+           collected = Function[{block},
+                                {block, Cases[reformed, {b_ /; SLHABlockKey[b] === SLHABlockKey[block], a_} :> a]}
+                               ] /@ allBlocks;
            Flatten[SplitRealAndImagPartBlocks /@ collected, 1]
           ];
 
@@ -660,20 +675,21 @@ GetExtraSLHAOutputBlockScale[scale_ /; scale === FlexibleSUSY`CurrentScale] := "
 GetExtraSLHAOutputBlockScale[scale_?NumericQ] := ToString[scale];
 
 GetExtraSLHAOutputBlockScale[scale_] :=
-    Module[{result},
+    Module[{result, scaleStr},
            scaleStr = CConversion`RValueToCFormString[
                Parameters`WrapPreprocessorMacroAround[Parameters`DecreaseIndexLiterals[scale]]];
            StringReplace[scaleStr, "CurrentScale" -> "model.get_scale()"]
           ];
 
 WriteExtraSLHAOutputBlock[outputBlocks_List] :=
-    Module[{result = "", reformed},
+    Module[{result = "", reformed, ReformeBlocks},
            ReformeBlocks[{block_, tuples_List}] := {{block, ReformeBlocks /@ tuples}, "model.get_scale()"};
            ReformeBlocks[{block_, scale_, tuples_List}] := {{block, ReformeBlocks /@ tuples},
                                                             GetExtraSLHAOutputBlockScale[scale]};
            ReformeBlocks[{expr_}]               := {expr};
            ReformeBlocks[{idx_, expr_}]         := {expr, idx};
            ReformeBlocks[{idx1_, idx2_, expr_}] := {expr, idx1, idx2};
+           ReformeBlocks[{idx1_, idx2_, idx3_, expr_}] := {expr, idx1, idx2, idx3};
            reformed = ReformeBlocks /@ outputBlocks;
            (
               result = result
@@ -733,9 +749,17 @@ ReadSLHAOutputBlock[{parameter_, {blockName_String, pdg_?NumberQ}}] :=
               gutNorm = " * " <> CConversion`RValueToCFormString[
                   1/Parameters`GetGUTNormalization[parameter]];
              ];
-           result = "model.set_" <> parmStr <>
-                    "(slha_io.read_entry(\"" <> blockName <> "\", " <>
-                    pdgStr <> ")" <> gutNorm <> ");\n";
+           (* complex parameter: real part from the block, imaginary part
+              from IM<block>, as written by WriteSLHAModelParametersBlocks *)
+           result = If[Parameters`IsRealParameter[parameter],
+                       "model.set_" <> parmStr <>
+                       "(slha_io.read_entry(\"" <> blockName <> "\", " <>
+                       pdgStr <> ")" <> gutNorm <> ");\n",
+                       "model.set_" <> parmStr <>
+                       "(slha_io.read_complex_entry(\"" <> blockName <> "\", \"" <>
+                       CreateImaginaryPartBlockName[blockName] <> "\", " <>
+                       pdgStr <> ")" <> gutNorm <> ");\n"
+                      ];
            Return[result];
           ];
 
@@ -752,26 +776,58 @@ ReadSLHAOutputBlock[{parameter_, {blockName_, pdg_?NumberQ}}] :=
          ];
 
 ReadSLHAOutputBlock[{parameter_, blockName_Symbol}] :=
-    Module[{typeStr, paramStr, blockNameStr},
-           typeStr = CConversion`CreateCType[Parameters`GetType[parameter]];
+    Module[{type, typeStr, paramStr, blockNameStr, imBlockNameStr},
+           type = Parameters`GetType[parameter];
+           typeStr = CConversion`CreateCType[type];
            paramStr = CConversion`ToValidCSymbolString[parameter];
            blockNameStr = ToString[blockName];
-           "{\n" <> IndentText[
-               typeStr <> " " <> paramStr <> ";\n" <>
-               "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
-               paramStr <> ");\n" <>
-               "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
-           "}\n"
+           imBlockNameStr = CreateImaginaryPartBlockName[blockName];
+           Which[
+               Parameters`IsRealParameter[parameter],
+               "{\n" <> IndentText[
+                   typeStr <> " " <> paramStr <> ";\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
+               "}\n",
+               (* complex scalar: real and imaginary part in the two blocks *)
+               MatchQ[type, CConversion`ScalarType[_]],
+               "{\n" <> IndentText[
+                   "double re_" <> paramStr <> " = 0., im_" <> paramStr <> " = 0.;\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", re_" <>
+                   paramStr <> ");\n" <>
+                   "slha_io.read_block(\"" <> imBlockNameStr <> "\", im_" <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(std::complex<double>(re_" <>
+                   paramStr <> ", im_" <> paramStr <> "));"] <> "\n" <>
+               "}\n",
+               True,
+               "{\n" <> IndentText[
+                   typeStr <> " " <> paramStr <> ";\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "slha_io.read_block_imag(\"" <> imBlockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
+               "}\n"
+           ]
           ];
 
-ReadSLHAPhysicalMixingMatrixBlock[{parameter_, blockName_}, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER"] :=
-    Module[{paramStr, blockNameStr},
+ReadSLHAPhysicalMixingMatrixBlock[{parameter_, blockName_}, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER", complexMixingMatrices_List:{}] :=
+    Module[{paramStr, blockNameStr, readImagPart = ""},
            paramStr = CConversion`ToValidCSymbolString[parameter];
            blockNameStr = ToString[blockName];
+           (* imaginary part of a complex mixing matrix, as written by
+              WriteSLHAMixingMatricesBlocks (missing if it is real) *)
+           If[MemberQ[complexMixingMatrices, parameter],
+              readImagPart = "slha_io.read_block_imag(\"" <>
+                             CreateImaginaryPartBlockName[blockName] <> "\", " <>
+                             paramStr <> ");\n";
+             ];
            "{\n" <> IndentText[
                defMacro <> "(" <> paramStr <> ");\n" <>
                "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
-               paramStr <> ");\n" <>
+               paramStr <> ");\n" <> readImagPart <>
                struct <> "(" <> paramStr <> ") = " <> paramStr <> ";"] <> "\n" <>
            "}\n"
           ];
@@ -820,10 +876,11 @@ ReadLesHouchesOutputParameters[lesHouchesParameters_List] :=
            Return[result];
           ];
 
-ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER"] :=
-    Module[{result = "", physicalParameters},
+ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER", massMatrices_List:{}] :=
+    Module[{result = "", physicalParameters, complexMix},
            physicalParameters = GetSLHAMixingMatrices[lesHouchesParameters];
-           (result = result <> ReadSLHAPhysicalMixingMatrixBlock[#,struct,defMacro])& /@ physicalParameters;
+           complexMix = GetComplexMixingMatrices[massMatrices];
+           (result = result <> ReadSLHAPhysicalMixingMatrixBlock[#,struct,defMacro,complexMix])& /@ physicalParameters;
            result = result <> "\n" <> ReadSLHAPhysicalMassBlock[struct];
            Return[result];
           ];
@@ -831,7 +888,8 @@ ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSI
 GetDRbarBlocks[lesHouchesParameters_List] :=
     Module[{modelParameters},
            modelParameters = GetSLHAModelParameters[lesHouchesParameters];
-           DeleteDuplicates[Cases[modelParameters, {_, blockName_Symbol} | {_, {blockName_Symbol, _?NumberQ}} :> blockName]]
+           DeleteDuplicatesBy[Cases[modelParameters, {_, blockName_Symbol} | {_, {blockName_Symbol, _?NumberQ}} :> blockName],
+                              SLHABlockKey]
           ];
 
 GetDRbarBlockNames[lesHouchesParameters_List] :=
@@ -864,16 +922,30 @@ ConvertMixingsToConvention[massMatrices_List, convention_String] :=
                            eigenstateNameStr <> "), LOCALPHYSICAL(" <>
                            mixingMatrixSymStr <> "));\n";
                  ];
-               (* fix the arbitrary phases of complex scalar mixing matrices *)
-               If[convention === "slha" && TreeMasses`IsScalar[eigenstateName] &&
-                  Head[mixingMatrixSym] === Symbol && mixingMatrixSym =!= Null &&
-                  !CConversion`IsRealType[TreeMasses`GetMixingMatrixType[massMatrices[[i]]]],
-                  result = result <>
-                           "convert_scalar_mixings_to_slha(LOCALPHYSICAL(" <>
-                           CConversion`ToValidCSymbolString[mixingMatrixSym] <> "));\n";
-                 ];
               ];
            Return[result];
+          ];
+
+(* fixes the arbitrary phases of the complex scalar mixing matrices for
+   the SLHA output, independent of the sign convention of the Majorana
+   fermion masses.  The Dirac fermion mixings need no rephasing: the SVD
+   gives real matrices without CP violation. *)
+FixMixingPhasesForSLHA[massMatrices_List] :=
+    StringJoin[FixMixingPhaseForSLHA /@ massMatrices];
+
+FixMixingPhaseForSLHA[massMatrix_] :=
+    Module[{eigenstate, mix},
+           eigenstate = TreeMasses`GetMassEigenstate[massMatrix];
+           mix = TreeMasses`GetMixingMatrixSymbol[massMatrix];
+           Which[
+               mix === Null || CConversion`IsRealType[TreeMasses`GetMixingMatrixType[massMatrix]],
+               "",
+               TreeMasses`IsScalar[eigenstate] && Head[mix] === Symbol,
+               "convert_scalar_mixings_to_slha(LOCALPHYSICAL(" <>
+               CConversion`ToValidCSymbolString[mix] <> "));\n",
+               True,
+               ""
+           ]
           ];
 
 ParseCmdLineOption[{parameter_, CConversion`ScalarType[CConversion`realScalarCType | CConversion`integerScalarCType]}] :=
@@ -906,11 +978,13 @@ GetYukawas[] :=
            MemberQ[Parameters`GetModelParameters[],#]&];
 
 GetFermionMixingMatrices[] :=
-    Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
-            SARAH`DownMatrixR, SARAH`UpMatrixR,
-            SARAH`ElectronMatrixL, SARAH`ElectronMatrixR,
-            SARAH`NeutrinoMM},
-           MemberQ[Parameters`GetOutputParameters[],#]&];
+    Join[
+        Select[{SARAH`DownMatrixL, SARAH`UpMatrixL,
+                SARAH`DownMatrixR, SARAH`UpMatrixR,
+                SARAH`ElectronMatrixL, SARAH`ElectronMatrixR,
+                SARAH`NeutrinoMM},
+               MemberQ[Parameters`GetOutputParameters[],#]&],
+        GetSLHARightNeutrinoMixing[]];
 
 GetMixingMatricesFor[yuk_] :=
     Switch[yuk,
@@ -995,7 +1069,7 @@ ParametersHaveSameDimension[pars_List] :=
     CConversion`HaveSameDimension[Parameters`GetType /@ pars];
 
 ConvertYukawaCouplingsToSLHA[] :=
-    Module[{result = ""},
+    Module[{result = "", yuks},
            yuks = GetYukawas[];
            Module[{dim, vL, vR},
                   dim = SARAH`getDimParameters[#][[1]];
@@ -1233,14 +1307,87 @@ CalculateCKMMatrix[] :=
            result
           ];
 
-CalculatePMNSMatrix[] :=
+(* True if mm is the left-handed mixing matrix {mm, right} of Dirac neutrinos *)
+IsDiracNeutrinoMixing[mm_] :=
+    Module[{neutrinos = TreeMasses`GetSMNeutralLeptons[]},
+           Length[neutrinos] === 1 &&
+           TreeMasses`IsDiracFermion[First[neutrinos]] &&
+           MatchQ[TreeMasses`FindMixingMatrixSymbolFor[First[neutrinos]], {mm, _}]
+          ];
+
+(* True if mm is the mixing matrix of Majorana neutrinos *)
+IsMajoranaNeutrinoMixing[mm_] :=
+    Module[{neutrinos = TreeMasses`GetSMNeutralLeptons[]},
+           Length[neutrinos] === 1 &&
+           TreeMasses`IsMajoranaFermion[First[neutrinos]] &&
+           TreeMasses`FindMixingMatrixSymbolFor[First[neutrinos]] === mm
+          ];
+
+(* True if the model has a 3x3 neutrino mixing matrix, of which the
+   SLHA output contains the PMNS matrix *)
+HasSLHANeutrinoMixing[] :=
+    MemberQ[Parameters`GetOutputParameters[], SARAH`ElectronMatrixL] &&
+    MemberQ[Parameters`GetOutputParameters[], SARAH`NeutrinoMM] &&
+    SARAH`getDimParameters[SARAH`ElectronMatrixL] === {3,3} &&
+    SARAH`getDimParameters[SARAH`ElectronMatrixL] === SARAH`getDimParameters[SARAH`NeutrinoMM];
+
+(* C++ code that sets the SLHA neutrino mixing matrix to the mixing of
+   the neutrino mass matrix of the current model parameters (not of the
+   last calculate_DRbar_masses(), which can be at another scale), so
+   that SLHA[ZVL] and SLHA[ZEL] in the constraints are in the
+   super-PMNS basis of the current parameters *)
+CalculateSLHANeutrinoMixing[massMatrices_List] :=
+    Module[{mm = SARAH`NeutrinoMM, nuMassMatrix, particle, mixings, vars, getter},
+           nuMassMatrix = Select[massMatrices, MatchQ[TreeMasses`GetMixingMatrixSymbol[#], mm | {mm, _}]&];
+           getter[s_] := "get_" <> CConversion`ToValidCSymbolString[s] <> "()";
+           If[Length[nuMassMatrix] =!= 1,
+              (* fall-back: mixing of the DR-bar mass eigenstates *)
+              Return[CreateSLHAFermionMixingMatrixName[mm] <> " = " <> getter[mm] <>
+                     If[Parameters`IsRealParameter[mm], ".cast<std::complex<double> >()", ""] <> ";\n"];
+             ];
+           nuMassMatrix = First[nuMassMatrix];
+           particle = CConversion`GetHead[TreeMasses`GetMassEigenstate[nuMassMatrix]];
+           mixings = Flatten[{TreeMasses`GetMixingMatrixSymbol[nuMassMatrix]}];
+           vars = ("mix_" <> CConversion`ToValidCSymbolString[#])& /@ mixings;
+           "{\n" <> TextFormatting`IndentText[
+               "// mixing of the neutrinos of the current model parameters\n" <>
+               "std::remove_cvref_t<decltype(" <> getter[FlexibleSUSY`M[particle]] <> ")> mass_" <>
+               CConversion`ToValidCSymbolString[particle] <> ";\n" <>
+               StringJoin[
+                   "std::remove_cvref_t<decltype(" <> getter[#[[1]]] <> ")> " <> #[[2]] <> ";\n"& /@
+                   Transpose[{mixings, vars}]] <>
+               TreeMasses`DiagonalizeMassMatrixQuietly[
+                   nuMassMatrix, "mass_" <> CConversion`ToValidCSymbolString[particle], vars] <>
+               CreateSLHAFermionMixingMatrixName[mm] <> " = " <> First[vars] <>
+               If[Parameters`IsRealParameter[mm], ".cast<std::complex<double> >()", ""] <> ";\n" <>
+               StringJoin[
+                   CreateSLHAFermionMixingMatrixName[#] <> " = " <> vars[[2]] <>
+                   If[Parameters`IsRealParameter[#], ".cast<std::complex<double> >()", ""] <> ";\n"& /@
+                   If[Length[vars] === 2, GetSLHARightNeutrinoMixing[], {}]]
+           ] <> "}\n"
+          ];
+
+(* {vR}: the 3x3 mixing matrix of the right-handed Dirac neutrinos,
+   {vL, vR} = SVD mixing of the neutrinos, if the model has Dirac
+   neutrinos with a 3x3 mixing matrix vL (NeutrinoMM), otherwise {} *)
+GetSLHARightNeutrinoMixing[] :=
+    Module[{neutrinos = TreeMasses`GetSMNeutralLeptons[], mix},
+           If[!HasSLHANeutrinoMixing[] || !IsDiracNeutrinoMixing[SARAH`NeutrinoMM], Return[{}]];
+           mix = TreeMasses`FindMixingMatrixSymbolFor[First[neutrinos]];
+           If[MatchQ[mix, {_, _}] &&
+              MemberQ[Parameters`GetOutputParameters[], mix[[2]]] &&
+              SARAH`getDimParameters[mix[[2]]] === {3,3},
+              {mix[[2]]},
+              {}
+             ]
+          ];
+
+CalculatePMNSMatrix[massMatrices_List] :=
     Module[{result = ""},
-           If[MemberQ[Parameters`GetOutputParameters[], SARAH`ElectronMatrixL] &&
-              MemberQ[Parameters`GetOutputParameters[], SARAH`NeutrinoMM] &&
-              SARAH`getDimParameters[SARAH`ElectronMatrixL] === {3,3} &&
-              SARAH`getDimParameters[SARAH`ElectronMatrixL] === SARAH`getDimParameters[SARAH`NeutrinoMM]
+           If[HasSLHANeutrinoMixing[]
               ,
-              result = "pmns = " <>
+              result = CalculateSLHANeutrinoMixing[massMatrices];
+              result = result <> "pmns = " <>
               CreateSLHAFermionMixingMatrixName[SARAH`ElectronMatrixL] <> " * " <>
               CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ".adjoint();\n";
               (* convert PMNS matrix to PDG convention *)
@@ -1250,10 +1397,35 @@ CalculatePMNSMatrix[] :=
                  SARAH`getDimParameters[SARAH`ElectronMatrixL] === {3,3} &&
                  SARAH`getDimParameters[SARAH`ElectronMatrixR] === {3,3} &&
                  SARAH`getDimParameters[SARAH`ElectronMatrixL] === SARAH`getDimParameters[SARAH`NeutrinoMM],
+                 (* keep the neutrino mixing before its rephasing, to rephase
+                    the right-handed neutrinos in the same way *)
+                 If[GetSLHARightNeutrinoMixing[] =!= {},
+                    result = result <> "const auto " <> CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <>
+                             "_unphased = " <> CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ";\n";
+                   ];
                  result = result <> "PMNS_parameters::to_pdg_convention(pmns, " <>
                  CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ", " <>
                  CreateSLHAFermionMixingMatrixName[SARAH`ElectronMatrixL] <> ", " <>
                  CreateSLHAFermionMixingMatrixName[SARAH`ElectronMatrixR] <> ");\n";
+                 (* Dirac neutrinos can be rephased: the Majorana phases aren't physical *)
+                 Which[IsDiracNeutrinoMixing[SARAH`NeutrinoMM],
+                       result = result <> "PMNS_parameters::remove_majorana_phases(pmns, " <>
+                       CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ");\n" <>
+                       (* vL -> P vL with a diagonal phase matrix P: vR -> P^* vR
+                          keeps the neutrino masses (M = vL^T diag(m) vR) real
+                          and positive *)
+                       StringJoin[
+                           "// rephase the right-handed neutrinos as the left-handed ones\n" <>
+                           CreateSLHAFermionMixingMatrixName[#] <> " = (" <>
+                           CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> " * " <>
+                           CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> "_unphased.adjoint())" <>
+                           ".diagonal().conjugate().asDiagonal() * " <>
+                           CreateSLHAFermionMixingMatrixName[#] <> ";\n"& /@ GetSLHARightNeutrinoMixing[]],
+                       (* the signs of Majorana neutrinos aren't physical *)
+                       IsMajoranaNeutrinoMixing[SARAH`NeutrinoMM],
+                       result = result <> "PMNS_parameters::restrict_majorana_phases(pmns, " <>
+                       CreateSLHAFermionMixingMatrixName[SARAH`NeutrinoMM] <> ");\n"
+                      ];
                 ];
               ,
               result = "pmns << 1, 0, 0, 0, 1, 0, 0, 0, 1;\n";

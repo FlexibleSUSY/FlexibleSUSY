@@ -25,6 +25,8 @@
 #include "two_scale_running_precision.hpp"
 #include "two_scale_solver.hpp"
 
+#include <cmath>
+
 using namespace flexiblesusy;
 
 template <class NewModel, class OldModel>
@@ -304,14 +306,6 @@ CMSSMSemiAnalytic<Semi_analytic> run_single_semi_analytic_iteration(
 {
    CMSSMSemiAnalytic<Semi_analytic> next_model(model);
 
-   CMSSMSemiAnalytic_semi_analytic_solutions& solutions(
-      next_model.get_semi_analytic_solutions());
-
-   CMSSMSemiAnalytic_ewsb_solver<Semi_analytic> ewsb_solver;
-   ewsb_solver.set_semi_analytic_solutions(&solutions);
-   next_model.set_ewsb_solver(
-      std::make_shared<CMSSMSemiAnalytic_ewsb_solver<Semi_analytic> >(ewsb_solver));
-
    CMSSMSemiAnalytic_high_scale_constraint<Semi_analytic> high_scale_constraint;
    CMSSMSemiAnalytic_susy_scale_constraint<Semi_analytic> susy_scale_constraint;
    CMSSMSemiAnalytic_low_scale_constraint<Semi_analytic> low_scale_constraint;
@@ -521,4 +515,121 @@ BOOST_AUTO_TEST_CASE( test_two_scale_to_semi_analytic )
       BOOST_CHECK_LT(soft_pars_rel_diff, test_precision);
       BOOST_CHECK_LT(mass_rel_diff, test_precision);
    }
+}
+
+// At tree level close to the focus point the EWSB solution for m0^2
+// depends strongly on the SUSY scale, and the undamped outer
+// iteration oscillates without converging.  The damped second attempt
+// of the semi-analytic solver must find the solution, which must be
+// a fixed point of the two-scale iteration as well.
+BOOST_AUTO_TEST_CASE(test_semi_analytic_tree_level_focus_point)
+{
+   const double precision = 1.0e-5;
+
+   CMSSMSemiAnalytic_input_parameters semi_analytic_input;
+   semi_analytic_input.m12 = 500.;
+   semi_analytic_input.TanBeta = 10.;
+   semi_analytic_input.Azero = 0.;
+   semi_analytic_input.MuInput = 300.;
+
+   const softsusy::QedQcd qedqcd;
+
+   Spectrum_generator_settings settings;
+   settings.set(Spectrum_generator_settings::precision, precision);
+   settings.set(Spectrum_generator_settings::pole_mass_loop_order, 0.);
+   settings.set(Spectrum_generator_settings::ewsb_loop_order, 0.);
+
+   CMSSMSemiAnalytic_spectrum_generator<Semi_analytic> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.run(qedqcd, semi_analytic_input);
+
+   BOOST_CHECK_EQUAL(spectrum_generator.get_problems().have_problem(), false);
+
+   const CMSSMSemiAnalytic<Semi_analytic> semi_analytic_model =
+      std::get<0>(spectrum_generator.get_models());
+
+   // m0 is about 3.2 TeV, in the focus-point region
+   BOOST_CHECK_GT(semi_analytic_model.get_m0Sq(), Sqr(3000.));
+   BOOST_CHECK_LT(semi_analytic_model.get_m0Sq(), Sqr(3400.));
+
+   CMSSM_scales scales;
+   scales.HighScale = spectrum_generator.get_high_scale();
+   scales.SUSYScale = spectrum_generator.get_susy_scale();
+   scales.LowScale = spectrum_generator.get_low_scale();
+
+   const CMSSM<Two_scale> two_scale_model(
+      initialize_two_scale_model(semi_analytic_model, semi_analytic_input));
+
+   const CMSSM<Two_scale> single_iteration_model =
+      run_single_two_scale_iteration(two_scale_model, scales);
+
+   const double test_precision = 1.0e-2;
+   BOOST_CHECK_LT(
+      max_susy_parameters_rel_diff(two_scale_model, single_iteration_model),
+      test_precision);
+   BOOST_CHECK_LT(max_mass_rel_diff(two_scale_model, single_iteration_model),
+                  test_precision);
+
+   // mHu2 at the SUSY scale is a small difference of large terms
+   // (about 1e-3 m0^2 here), so compare it relative to m0^2 and the
+   // other soft parameters relative to themselves
+   BOOST_CHECK_LT(
+      std::abs(two_scale_model.get_mHu2() - single_iteration_model.get_mHu2()) /
+         semi_analytic_model.get_m0Sq(),
+      1.0e-4);
+
+   CMSSM<Two_scale> single_iteration_model_without_mHu2(single_iteration_model);
+   single_iteration_model_without_mHu2.set_mHu2(two_scale_model.get_mHu2());
+   BOOST_CHECK_LT(max_soft_parameters_rel_diff(
+                     two_scale_model, single_iteration_model_without_mHu2),
+                  test_precision);
+}
+
+// Applying the low-scale constraint once more to the solution must not
+// change the SUSY parameters by more than the precision goal.  This
+// failed while each inner iteration of the semi-analytic solver
+// restarted at an RG running precision of 10%: the gauge couplings and
+// Yukawas were then calculated with soft parameters that the following
+// outer iteration replaced (g2 moved by 8e-6 at a goal of 1e-6).
+BOOST_AUTO_TEST_CASE(test_low_scale_constraint_at_solution)
+{
+   const double precision = 1.0e-6;
+
+   CMSSMSemiAnalytic_input_parameters input;
+   input.m12 = 500.;
+   input.TanBeta = 10.;
+   input.Azero = 0.;
+   input.MuInput = 623.4;
+
+   softsusy::QedQcd qedqcd;
+
+   Spectrum_generator_settings settings;
+   settings.set(Spectrum_generator_settings::precision, precision);
+
+   CMSSMSemiAnalytic_spectrum_generator<Semi_analytic> spectrum_generator;
+   spectrum_generator.set_settings(settings);
+   spectrum_generator.run(qedqcd, input);
+
+   BOOST_REQUIRE(!spectrum_generator.get_problems().have_problem());
+
+   auto model = std::get<0>(spectrum_generator.get_models());
+   model.run_to(spectrum_generator.get_low_scale());
+   model.calculate_DRbar_masses();
+
+   auto check = model;
+   // as the spectrum generator does before applying the constraints
+   qedqcd.to(qedqcd.displayPoleMZ());
+   CMSSMSemiAnalytic_low_scale_constraint<Semi_analytic> constraint(&check,
+                                                                    qedqcd);
+   constraint.apply();
+
+   BOOST_CHECK_CLOSE_FRACTION(check.get_g1(), model.get_g1(), precision);
+   BOOST_CHECK_CLOSE_FRACTION(check.get_g2(), model.get_g2(), precision);
+   BOOST_CHECK_CLOSE_FRACTION(check.get_g3(), model.get_g3(), precision);
+   BOOST_CHECK_CLOSE_FRACTION(check.get_Yu(2, 2), model.get_Yu(2, 2),
+                              precision);
+   BOOST_CHECK_CLOSE_FRACTION(check.get_Yd(2, 2), model.get_Yd(2, 2),
+                              precision);
+   BOOST_CHECK_CLOSE_FRACTION(check.get_vd(), model.get_vd(), precision);
+   BOOST_CHECK_CLOSE_FRACTION(check.get_vu(), model.get_vu(), precision);
 }

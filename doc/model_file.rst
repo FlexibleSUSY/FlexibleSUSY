@@ -60,9 +60,13 @@ _____________________________________________________________________
 
 **Description**:
 
-A list of algorithms to use for solving the boundary value problem.
-One or both of ``TwoScaleSolver`` or ``SemiAnalyticSolver`` may be
-specified in the list.
+A list of algorithms to use for solving the boundary value problem:
+``TwoScaleSolver``, ``SemiAnalyticSolver`` and ``ShootingSolver``.
+The semi-analytic solver can't be used with ``FlexibleEFTHiggs = True``.
+The shooting solver can only be used with ``FlexibleEFTHiggs = True``
+and ``OnlyLowEnergyFlexibleSUSY = True`` (for example in
+``NMSSMEFTHiggs``); for other models the code generation stops with an
+error.  It can't be combined with ``TwoScaleSolver`` in the same model.
 
 Input parameters
 ----------------
@@ -395,6 +399,37 @@ Example: In the CMSSM ``LowScaleInput`` is given as follows::
        {vu, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Sin[ArcTan[TanBeta]]}
     };
 
+.. note:: The code generation checks VEVs set from ``MZDRbar`` or
+          ``MZMSbar`` (in ``LowScaleInput``, ``SUSYScaleInput`` and
+          ``HighScaleInput``) numerically: at random parameter values,
+          :math:`M_Z^2` must be an eigenvalue of the tree-level mass
+          matrix of the neutral vector bosons, else a warning is
+          printed.  VEVs that are neither set nor used by these
+          settings, and gauge couplings other than the hypercharge and
+          :math:`SU(2)_L` ones, are set to zero for the check, so that
+          the mixing with a :math:`Z'` or the contributions of
+          additional VEVs, which such formulas usually neglect, don't
+          count.
+
+In the low-scale constraint, the Yukawa couplings can also be built
+from the fermion masses and mixing matrices of the SLHA input:
+``upQuarksDRbar``, ``downQuarksDRbar``, ``downLeptonsDRbar`` and
+``neutrinoDRbar`` are the diagonal matrices of the DR-bar masses (for
+the neutrinos: the pole masses ``SMINPUTS`` 12, 14 and 8), and ``CKM``
+and ``PMNS`` are the CKM and PMNS matrices of the input blocks
+``VCKMIN`` and ``UPMNSIN``, in the PDG convention.  Example: the CKM
+models (``model_files/CMSSMCKM/FlexibleSUSY.m.in``) and UMSSM, with
+Dirac neutrinos (``W = Yv l.Hu.vR``)::
+
+    {Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / vu},
+    {Yv, Sqrt[2] Tp[MatMul[neutrinoDRbar, Adj[PMNS]]] / vu},
+
+If a real model parameter is set from ``CKM`` or ``PMNS``, the real
+CKM or PMNS matrix is used: a phase delta of the input is replaced by 0
+or pi (with a warning), and the Majorana phases are dropped.  To keep
+the CP phase, make the Yukawa couplings complex (``RealParameters``,
+as in CMSSMCKM).
+
 The method to determine the weak mixing angle can be chosen by setting
 the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
 ``FSFermiConstant`` or ``FSMassW``.  ``FSWeakMixingAngleInput`` is set to
@@ -407,6 +442,17 @@ the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
  ``FSMassW``                            :math:`M_W` and :math:`M_Z`                                
  ``Automatic`` (default) (recommended)  chose most precise method automatically                
 ====================================== =======================================================
+
+With ``Automatic``, the weak mixing angle is calculated from
+:math:`G_F` if FlexibleSUSY's :math:`\Delta r` calculation supports the
+model, and otherwise from :math:`M_W`, with a warning during the code
+generation that gives the reason.  :math:`\Delta r` needs, among other
+things, the 3 light neutrinos of the SM (no additional neutrino mass
+eigenstates) and the SM-like VEV defined through the VEVs of the model
+(in SARAH's ``parameters.m``, e.g. ``DependenceSPheno -> Sqrt[v1^2 +
+v2^2]`` for the parameter with ``Description -> "EW-VEV"``).  Models
+for which :math:`\Delta r` isn't possible should set ``FSMassW``
+explicitly.
 
 Example: Automatically chose most precise method to determine the weak
 mixing angle::
@@ -864,6 +910,55 @@ Example::
        {mq2, 2 g2^2 LHInput[mq2]}
     };
 
+Soft-breaking parameters in the super-CKM basis
+"""""""""""""""""""""""""""""""""""""""""""""""
+
+In models with flavour mixing of the quarks (or leptons), the SLHA-2
+standard gives the soft-breaking squared masses and trilinear
+couplings in the super-CKM (super-PMNS) basis, the basis where the
+Yukawa couplings are diagonal and the CKM matrix is in the PDG
+convention.  The SLHA output of FlexibleSUSY uses this basis.  The input,
+however, is not rotated implicitly: ``LHInput[p]`` is the value of the
+input block as given, so ``{mq2, LHInput[mq2]}`` sets ``mq2`` in the
+interaction basis (in models without quark flavour mixing the two
+bases coincide).  To read the input in the super-CKM basis, rotate it
+to the interaction basis with
+``SLHA[Z]``, where ``Z`` is one of the fermion mixing matrices ``ZDL``,
+``ZDR``, ``ZUL``, ``ZUR``, ``ZEL`` and ``ZER`` (SARAH's names in the
+MSSM).  ``SLHA[Z]`` is the mixing matrix of the SLHA output,
+calculated from the Yukawa couplings at the scale of the boundary
+condition, so that an SLHA output file read back as input gives the
+same point.  In models with a 3x3 neutrino mixing matrix (e.g. ``ZVL``
+of the Dirac neutrinos of UMSSM, ``UV`` of the Majorana neutrinos of
+MSSMD5O), ``SLHA[ZVL]`` (``SLHA[UV]``) is the neutrino mixing matrix of
+the super-PMNS basis: it diagonalizes the neutrino mass matrix of the
+current parameters, and together with ``SLHA[ZEL]`` it gives the PMNS
+matrix of the ``UPMNS`` output in the PDG convention
+(``SLHA[ZEL] SLHA[ZVL]^+``), with the neutrino mass eigenstates in the
+order of their masses.  The charged lepton matrices ``SLHA[ZEL]`` and
+``SLHA[ZER]`` are rephased accordingly.  For Dirac neutrinos,
+``SLHA[ZVR]`` is the mixing matrix of the right-handed neutrinos, with
+the same phases as ``SLHA[ZVL]``, so that the neutrino mass matrix
+:math:`\frac{v_u}{\sqrt{2}} Y_\nu` is
+``MatMul[Tp[SLHA[ZVL]], diag(m), SLHA[ZVR]]`` with positive masses.
+Neutrino mixing matrices larger than 3x3 aren't available as
+``SLHA[]``.  The mixing matrices are calculated from the
+parameters before the boundary condition is applied, so a boundary
+condition that sets the Yukawa couplings and uses ``SLHA[]`` rotates
+with the mixing of the previous Yukawa couplings.  Example (from ``model_files/CMSSMCKM/FlexibleSUSY.m.in``)::
+
+    HighScaleInput = {
+       {T[Yd], MatMul[Tp[SLHA[ZDR]], LHInput[T[Yd]], SLHA[ZDL]]},
+       {mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]},
+       {md2, MatMul[Tp[SLHA[ZDR]], LHInput[md2], Conj[SLHA[ZDR]]]},
+       ...
+    };
+
+The mixing matrices without ``SLHA[]`` (``ZDL`` etc.) are those of the
+last calculation of the DR-bar masses, possibly at another scale, and
+their phases are those of the diagonalization, so they must not be used
+for this purpose.
+
 It is also possible to access the :math:`\beta` functions on the
 r.h.s. of an assignment using the ``BETA`` head: ``BETA[p]``
 represents the :math:`\beta` function of the parameter ``p`` using the
@@ -974,6 +1069,27 @@ enumerating the tadpole expressions. The order of the enumeration
 refers to the order of the list ``DEFINITION[EWSB][VEVs]`` in the
 SARAH model file.
 
+Note: The code generation checks the solution numerically: it
+evaluates it at random real parameter values (including the tadpoles),
+in the given order, and inserts it into the tree-level EWSB equations.
+If they aren't solved, a warning is printed.  Typical errors are a
+wrong normalization of the hypercharge coupling (FlexibleSUSY uses the
+GUT-normalized ``g1``) and wrong signs of the tadpole terms.  Solutions
+that can't be evaluated at random values (e.g. ``Which[]`` depending on
+an input parameter) are not checked.
+
+Note: If the EWSB conditions are quadratic in a parameter ``p``, its
+solution can select one of the two roots with an input parameter
+``Sign[p]``, in the form ``p -> c + Sign[p] k Sqrt[X]``, where ``c``
+and ``k`` don't depend on the EWSB output parameters (example:
+``SMSSM``, where ``Sign[\[Mu]]`` is the sign of the effective mu
+parameter).  The tree-level solution is only used by the fixed-point
+iteration; the other EWSB solvers (root finders) then search for
+``p = c + Sign[p] Sign(k) |x - c|``, so that they find the root
+selected by ``Sign[p]`` too.  If ``Sign[p]`` appears in the solution
+for ``p`` in another form, a warning is printed during code generation
+and the root finders can find either root.
+
 Automatic input of unspecified model parameters
 '''''''''''''''''''''''''''''''''''''''''''''''
 
@@ -1052,6 +1168,15 @@ convergence criteria are used:
   the model at the SUSY scale between two successive iterations is
   less than the precision goal (``FlexibleSUSY[0]``, see `SLHA input
   file`_).
+
+- In both cases the Yukawa matrices (``Yu``, ``Yd``, ``Ye``) must
+  converge as well: their relative change in the Frobenius norm,
+  :math:`|Y_\text{new} - Y_\text{old}| / |Y_\text{old}|`, must be less
+  than the precision goal.  The masses don't depend on the flavour
+  structure of the Yukawa matrices (the quark and lepton mixing), which
+  can converge more slowly, e.g. through tan(beta)-enhanced
+  flavour-violating threshold corrections, and the flavour observables
+  depend on it.
 
 To create a custom convergence tester, the ``FSConvergenceCheck``
 variable must be set to a list containing the running masses and/or
@@ -1165,63 +1290,48 @@ Observables
 
 FlexibleSUSY can calculate various observables.  To enable the
 calculation of a specific observable, the corresponding symbol must be
-added to an extra SLHA output block, see `Output blocks`_ .  In the
-following the supported observables are listed.
+added to an extra SLHA output block, see `Output blocks`_ .  The
+observables are checked at the start of the code generation: an
+unknown observable (e.g. a misspelt or removed one), an observable
+without the ``FlexibleSUSYObservable``` context, one with arguments of
+the wrong form, or one with a field or generation index that the model
+doesn't have stops the code generation with an error message.  In the
+following the supported observables are listed.  A field with several
+generations is given with its generation index, counted from 1, e.g.
+``Fe[2]`` for the muon in the MSSM; a field with a single generation
+(e.g. ``Fm`` in the MSSMNoFV) without one.
 
-Effective Higgs-Photon-Photon and Higgs-Gluon-Gluon couplings
-`````````````````````````````````````````````````````````````
+.. note:: The effective Higgs couplings to two photons or gluons
+          (``CpHiggsPhotonPhoton``, ``CpHiggsGluonGluon``, ...) were
+          removed in version 2.6.0, as FlexibleDecay calculates them
+          (see `FlexibleDecay <observables/FlexibleDecay.rst>`_).
+          ``aMuon`` and ``aMuonUncertainty`` were replaced by
+          ``AMM[f]`` and ``AMMUncertainty[f]``.
 
-In the context of [1602.05581]_, FlexibleSUSY has been extended to
-calculate the effective couplings of CP-even and CP-odd Higgs bosons
-to two photons or two gluons up to NNNLO.  The following table lists
-the Mathematica symbols to enable the calculation of these effective
-couplings.
+BSM contributions to anomalous magnetic moments
+```````````````````````````````````````````````
 
-================================================================ ==========================================================
- Coupling                                                         Symbol                                                
-================================================================ ==========================================================
- CP-even Higgs to two photons, :math:`h\rightarrow\gamma\gamma`   ``FlexibleSUSYObservable`CpHiggsPhotonPhoton``
- CP-odd  Higgs to two photons, :math:`A\rightarrow\gamma\gamma`   ``FlexibleSUSYObservable`CpPseudoScalarPhotonPhoton``
- CP-even Higgs to two gluons,  :math:`h\rightarrow gg`            ``FlexibleSUSYObservable`CpHiggsGluonGluon``
- CP-odd  Higgs to two gluons,  :math:`A\rightarrow gg`            ``FlexibleSUSYObservable`CpPseudoScalarGluonGluon``
-================================================================ ==========================================================
-
-Example::
-
-    ExtraSLHAOutputBlocks = {
-       {EFFHIGGSCOUPLINGS, NoScale,
-               {{1, FlexibleSUSYObservable``CpHiggsPhotonPhoton},
-                {2, FlexibleSUSYObservable``CpHiggsGluonGluon},
-                {3, FlexibleSUSYObservable``CpPseudoScalarPhotonPhoton},
-                {4, FlexibleSUSYObservable``CpPseudoScalarGluonGluon} } }
-    };
-
-BSM contributions to the anomalous magnetic moment of the muon
-``````````````````````````````````````````````````````````````
-
-Since version 2.0, FlexibleSUSY can calculate the BSM contributions to
-the anomalous magnetic moment of the muon, :math:`a_\mu^{\text{BSM}}` at
-the 1-loop level, including the leading 2-loop QED logarithmic
-corrections.  The following table lists the Mathematica symbols to
-enable the calculation of :math:`a_\mu^{\text{BSM}}`.
+FlexibleSUSY can calculate the BSM contributions to the anomalous
+magnetic moment :math:`a_f = (g_f-2)/2` of a fermion :math:`f` at the
+1-loop level, including the leading 2-loop QED logarithmic corrections.
 
 =================================== =============================================
  Observable                          Symbol
 =================================== =============================================
- :math:`a_\mu^{\text{BSM}}`          ``FlexibleSUSYObservable`aMuon``
- :math:`\Delta a_\mu^{\text{BSM}}`   ``FlexibleSUSYObservable`aMuonUncertainty``
+ :math:`a_f^{\text{BSM}}`            ``FlexibleSUSYObservable`AMM[f]``
+ :math:`\Delta a_f^{\text{BSM}}`     ``FlexibleSUSYObservable`AMMUncertainty[f]``
 =================================== =============================================
 
-:math:`\Delta a_\mu^{\text{BSM}}` is obtained by varying the
-renormalization scale by a factor 2.  It therefore represents a \a
-lower \a bound of the theoretical uncertainty.
+:math:`\Delta a_f^{\text{BSM}}` is obtained by varying the
+renormalization scale by a factor 2.  It therefore represents a
+*lower* bound of the theoretical uncertainty.
 
-Example::
+Example (muon in the MSSM)::
 
     ExtraSLHAOutputBlocks = {
        {FlexibleSUSYLowEnergy,
-               {{0, FlexibleSUSYObservable``aMuon},
-                {1, FlexibleSUSYObservable``aMuonUncertainty} } }
+               {{21, FlexibleSUSYObservable`AMM[Fe[2]]},
+                {22, FlexibleSUSYObservable`AMMUncertainty[Fe[2]]} } }
     };
 
 MSSM contributions to the anomalous magnetic moment of the muon with GM2Calc
@@ -1234,10 +1344,10 @@ the muon, :math:`a_\mu^{\text{MSSM}}`.  GM2Calc calculates
 2-loop contributions into account and performs a resummation of
 :math:`\tan\beta`-enhanced contributions.
 
-.. note:: GM2Calc version 1.*.* is restricted to CP-conserving MSSM
-          without sfermion flavour violation.  Thus, the GM2Calc
-          interface in FlexibleSUSY can only be used for MSSM models
-          with CP and sfermion flavour conservation.
+.. note:: GM2Calc is restricted to the CP-conserving MSSM without
+          sfermion flavour violation.  Thus, the GM2Calc interface in
+          FlexibleSUSY can only be used for MSSM models with CP and
+          sfermion flavour conservation.
 
 =================================== ====================================================
  Observable                          Symbol
@@ -1250,18 +1360,24 @@ Example::
 
     ExtraSLHAOutputBlocks = {
        {FlexibleSUSYLowEnergy,
-               {{2, FlexibleSUSYObservable``aMuonGM2Calc},
-                {3, FlexibleSUSYObservable``aMuonGM2CalcUncertainty} } }
+               {{2, FlexibleSUSYObservable`aMuonGM2Calc},
+                {3, FlexibleSUSYObservable`aMuonGM2CalcUncertainty} } }
     };
 
 BSM contributions to the electric dipole moment (EDM)
 `````````````````````````````````````````````````````
 
-Since version 2.0 FlexibleSUSY can calculate the BSM contributions to
-the electric dipole moments (EDM) of fermions at the 1-loop level in
-models with complex parameters.  The following table lists the
-Mathematica symbols to enable the calculation of the EDM
-:math:`d_f^{\text{BSM}}` of the fermion :math:`f`.
+FlexibleSUSY can calculate the BSM contributions to the electric
+dipole moments (EDM) of fermions at the 1-loop level in models with
+complex parameters.  For colourless fermions (leptons) the EDM includes
+the leading-logarithmic QED correction
+:math:`1 - \frac{4\alpha Q_f^2}{\pi}\ln\frac{M}{m_f}`, with
+:math:`M` the mass of the lightest electrically charged BSM particle,
+as :math:`a_f^{\text{BSM}}` and ``BrLToLGamma`` (about -14% for the
+electron EDM for :math:`M` of a few hundred GeV); the EDMs of quarks
+don't include it.  The following table lists the Mathematica symbols
+to enable the calculation of the EDM :math:`d_f^{\text{BSM}}` of the
+fermion :math:`f`.
 
 =================================== ====================================================
  Observable                          Symbol
@@ -1274,11 +1390,105 @@ the CP-violating MSSM, add the following to the FlexibleSUSY model file::
 
     ExtraSLHAOutputBlocks = {
        {FlexibleSUSYLowEnergy,
-               {{23, FlexibleSUSYObservable``EDM[Fe[1]]},
-                {24, FlexibleSUSYObservable``EDM[Fe[2]]},
-                {25, FlexibleSUSYObservable``EDM[Fe[3]]} } }
+               {{23, FlexibleSUSYObservable`EDM[Fe[1]]},
+                {24, FlexibleSUSYObservable`EDM[Fe[2]]},
+                {25, FlexibleSUSYObservable`EDM[Fe[3]]} } }
     };
 
+Lepton flavour violation
+````````````````````````
+
+=========================================================== ====================================================================
+ Observable                                                  Symbol
+=========================================================== ====================================================================
+ :math:`\text{BR}(l_i \to l_j \gamma)`                       ``FlexibleSUSYObservable`BrLToLGamma[Fe, i -> j]``, or
+                                                             ``FlexibleSUSYObservable`BrLToLGamma[Fe[i] -> {Fe[j], VP}]``
+ :math:`\text{BR}(l_i \to l_j l_k \bar{l}_k)`                ``FlexibleSUSYObservable`BrLTo3L[Fe, i -> {j, k, k}, contr, n]``
+ :math:`l_i \to l_j` conversion rate in the nucleus ``N``    ``FlexibleSUSYObservable`LToLConversion[Fe, i -> j, N, contr, n]``
+=========================================================== ====================================================================
+
+``Fe`` stands for the charged leptons of the model and ``VP`` for the
+photon.  ``n`` is the loop order (0 or 1), ``contr`` the contributions
+included: ``All``, ``NoScalars`` or ``Penguins``.  The supported nuclei
+``N`` are ``Al``, ``Au`` and ``Ti``.  ``BrLTo3L`` and
+``LToLConversion`` need FeynArts and FormCalc; without them they are
+left out with a warning.  At one loop they include the photon and Z
+penguins and the boxes, also those with W and Z bosons in the loop
+(Feynman gauge), which dominate when the lepton flavour violation comes
+from neutrino mixing; boxes with a photon or gluon in the loop are left
+out.  The result at one loop is the one-loop amplitude alone, without
+the tree-level one.  In models with lepton flavour violation at tree
+level (e.g. leptoquarks contributing to the conversion), the one-loop
+penguins and boxes are therefore only a part of the one-loop corrections
+to the tree-level amplitude: the vertex corrections and self-energies of
+the tree-level couplings and the boxes with a photon or gluon are
+missing, so the boxes with W and Z bosons are an incomplete,
+gauge-dependent set there.
+
+``BrLToLGamma`` includes the leading-logarithmic QED correction to the
+dipole operator between the mass :math:`M` of the lightest electrically
+charged BSM particle and the mass :math:`m_{l_i}` of the decaying
+lepton, the same as in :math:`a_f^{\text{BSM}}`: the amplitude is
+multiplied by :math:`1 - \frac{4\alpha}{\pi}\ln\frac{M}{m_{l_i}}`,
+which lowers the branching ratio by about 8-18% for :math:`M` between
+200 GeV and 1 TeV.  In models without electrically charged BSM particles the
+factor is 1.
+
+``BrLTo3L`` runs its coefficients from the scale of the model down to
+the mass of the decaying lepton in the weak effective theory below the
+electroweak scale (WET).  The dipoles and the four-lepton coefficients
+are matched to the operator basis of the WCxf/JMS convention
+(arXiv:1709.04486) and run with the one-loop QED and QCD anomalous
+dimensions of arXiv:1711.05270 (as in the Python package ``wilson``):
+with QED and QCD down to the larger of the lepton mass and 1 GeV, with
+the b and c quarks decoupled at their masses, and below 1 GeV with QED
+alone.  The running mixes the four-lepton operators into the dipoles
+through lepton loops and changes the vector coefficients by a few
+percent.  Where the dipole contributes much, the BR is lowered by about
+10-25% (the leading QED logarithm of the dipole, and :math:`\alpha` at
+the lepton mass instead of the scale of the model), e.g. by 20% at the
+point of ``test_MSSM_lfv_reference``.
+Only operators of leptons are matched, so the mixing of four-fermion
+operators with quarks into the leptonic ones is left out.  The QED
+logarithm of each step is the exact :math:`\ln(\mu_1/\mu_2)`, while
+``wilson`` counts it with the running of :math:`\alpha_s`; the two
+differ by an effect of next-to-leading-logarithmic order, about 1% in
+:math:`\text{BR}(\mu \to e \gamma)`.  The Wilson coefficients written
+to the output (block ``FWCOEF``) are those at the scale of the model.
+
+When ``BrLTo3L`` is calculated in the model for the same leptons (it
+needs FeynArts and FormCalc), ``BrLToLGamma`` runs its dipoles together
+with the four-lepton coefficients in the same way, instead of the
+leading-logarithmic factor above, which the running includes.  Without
+``BrLTo3L``, ``BrLToLGamma`` keeps the factor.  ``LToLConversion``
+isn't run yet.
+
+Example (MSSM)::
+
+    ExtraSLHAOutputBlocks = {
+       {FlexibleSUSYLowEnergy,
+               {{26, FlexibleSUSYObservable`BrLToLGamma[Fe, 2 -> 1]},
+                {31, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 1]},
+                {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]} } }
+    };
+
+:math:`b \to s \gamma`
+``````````````````````
+
+``FlexibleSUSYObservable`bsgamma`` calculates the Wilson coefficients
+:math:`C_7` and :math:`C_8` of :math:`b \to s \gamma`, see
+`b-physics <observables/b_physics.rst>`_.
+
+
+Decays
+------
+
+The decays (FlexibleDecay) are configured with
+:code:`FSCalculateDecays` (default :code:`True`), the decaying particles
+:code:`FSDecayParticles` and the tree-level three-body decays
+:code:`FSEnableThreeBodyDecays` (default :code:`True`; :code:`False` or a
+list of fermions and scalars, e.g. :code:`{Chi, Cha, Glu}`).  See
+`FlexibleDecay <observables/FlexibleDecay.rst>`_.
 
 Output blocks
 -------------
@@ -1309,6 +1519,9 @@ The fields inside the block are specified in form of a list of
 2-component lists, where the first entry is an integer number
 representing the field index.  The second entry is an expression to be
 evaluated and whose numeric result is written to the field value.
+Blocks of matrices and rank-3 tensors have two or three indices per
+entry (``{i, j, <expression>}``, ``{i, j, k, <expression>}``), and a
+block with a single number has the entry ``{<expression>}``.
 
 Example: In the MSSM mode file the following additional output blocks
 are defined::
@@ -1319,12 +1532,7 @@ are defined::
                 {1, Hold[SUSYScale]},
                 {2, Hold[LowScale]} } },
        {FlexibleSUSYLowEnergy,
-               {{21, FlexibleSUSYObservable``aMuon} } },
-       {EFFHIGGSCOUPLINGS, NoScale,
-               {{1, FlexibleSUSYObservable``CpHiggsPhotonPhoton},
-                {2, FlexibleSUSYObservable``CpHiggsGluonGluon},
-                {3, FlexibleSUSYObservable``CpPseudoScalarPhotonPhoton},
-                {4, FlexibleSUSYObservable``CpPseudoScalarGluonGluon} } },
+               {{21, FlexibleSUSYObservable`AMM[Fe[2]]} } },
        {ALPHA, NoScale,
                {{ArcSin[Pole[ZH[2,2]]]}}},
        {HMIX , {{1, \[Mu]},
@@ -1417,6 +1625,14 @@ variable::
                 UseMSSMAlphaS2Loop = True; (* use 2-loop SQCD corrections to alpha_s *)
                 UseMSSM3LoopRGEs = True;   (* use 3-loop RGEs *)
 
+.. note:: These SUSY-QCD corrections, and the ones to :math:`y_t`,
+          :math:`y_b` and :math:`\alpha_s` below, depend on the sign
+          of the gluino mass parameter :math:`M_3` relative to
+          :math:`\mu` and the trilinear couplings.  They are only known
+          for real parameters: in models with a complex :math:`M_3`,
+          the sign of its real part is used, together with the absolute
+          value of the gluino mass.
+
 NMSSM
 '''''
 
@@ -1434,6 +1650,31 @@ effective CP-odd MSSM-like Higgs must be specified in the
 
     EffectiveMu = \[Lambda] vS / Sqrt[2];
     EffectiveMASqr = (T[\[Lambda]] vS / Sqrt[2] + 0.5 \[Lambda] \[Kappa] vS^2) (vu^2 + vd^2) / (vu vd);
+
+.. note:: When the MSSM or NMSSM higher-order corrections that use them
+          are switched on, the code generation checks ``EffectiveMu``
+          and ``EffectiveMASqr`` numerically against the tree-level
+          mass matrices of the model and prints a warning if they
+          disagree: ``EffectiveMu`` must equal the higgsino entry of
+          the chargino mass matrix (with its sign), and
+          ``EffectiveMASqr`` the tree-level mass squared of the
+          MSSM-like CP-odd Higgs boson (the doublet part of the CP-odd
+          mass matrix in the Landau gauge, where the EWSB conditions
+          are solved for the soft Higgs masses).
+
+          These corrections also assume the conventions of the MSSM for
+          the VEVs and the third-generation fermions and sfermions,
+          which are checked in the same way:
+          :math:`M_W^2 = g_2^2 (v_d^2 + v_u^2)/4`, :math:`m_t = y_t v_u/\sqrt{2}`,
+          :math:`m_b = y_b v_d/\sqrt{2}` and :math:`m_\tau = y_\tau
+          v_d/\sqrt{2}` (with signs, so that :math:`\tan\beta` is
+          ``VEVSM2/VEVSM1``), and the mass matrices of the
+          third-generation squarks and sleptons must equal the MSSM ones
+          that the corrections use (``sfermions::diagonalize_sfermions_2x2``),
+          built from the soft masses, the Yukawa couplings, the
+          trilinears :math:`T = A y`, the VEVs and ``EffectiveMu``.
+          Flavour violation is switched off for the check, and
+          D-terms of additional gauge groups and VEVs are neglected.
 
 Standard Model
 ''''''''''''''
@@ -1476,6 +1717,15 @@ by setting in the model file::
            UseSM3LoopRGEs = True;      (* use 3-loop RGEs *)
            UseSM4LoopRGEs = True;      (* use 4-loop RGEs *)
            UseSM5LoopRGEs = True;      (* use 4-loop RGEs *)
+
+.. note:: The SM corrections assume :math:`|m_f| = |y_f| v/\sqrt{2}`
+          for the top and bottom quark and the tau lepton, with
+          :math:`v = 2 M_W/g_2 \approx 246` GeV.  The code generation
+          checks this numerically against the model's tree-level mass
+          matrices, also for ``UseHiggs3LoopSplit``, and warns if it
+          doesn't hold.  The normalization of the model's own VEV
+          (``VEVSM``) doesn't matter: in ``SplitMSSM`` it is
+          :math:`v/\sqrt{2} \approx 174` GeV.
 
 Split-MSSM
 ''''''''''

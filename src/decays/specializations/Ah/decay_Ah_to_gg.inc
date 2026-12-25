@@ -33,8 +33,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, Gluon, Gluon>(
    if (flexibledecay_settings.get_decay_corrections().sm > 0 && Nf >= 5 && tau < 0.7) {
       // number of active light flavours
       static constexpr int Nf = 5;
-      auto qedqcd_ = qedqcd;
-      qedqcd_.to(mAh);
+      const auto& qedqcd_ = get_qedqcd_at(mAh);
       // 5-flavour SM alpha_s
       const double alpha_s_5f = qedqcd_.displayAlpha(softsusy::ALPHAS);
 
@@ -99,10 +98,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, Gluon, Gluon>(
       );
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (flexibledecay_settings.effective_couplings_needed()) {
       neutral_higgs_effc.add_coupling(
          field_as_string<PseudoscalarHiggs>(in_idx),
          {21, 21},

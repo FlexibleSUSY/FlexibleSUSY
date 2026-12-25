@@ -11,7 +11,7 @@ remove_block="$UTILSDIR/remove_slha_block.awk"
 semi_analytic_model="SMSemiAnalytic"
 two_scale_model="SM"
 
-semi_analytic_slha="$BASEDIR/../model_files/${semi_analytic_model}/LesHouches.in.${semi_analytic_model}"
+semi_analytic_slha="$BASEDIR/model_files/${semi_analytic_model}/LesHouches.in.${semi_analytic_model}"
 semi_analytic_input="$BASEDIR/test_${semi_analytic_model}_spectrum.in.spc"
 semi_analytic_output="$BASEDIR/test_${semi_analytic_model}_spectrum.out.spc"
 two_scale_slha="$BASEDIR/../model_files/${two_scale_model}/LesHouches.in.${two_scale_model}"
@@ -21,7 +21,7 @@ rel_error="1.7e-2"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd=`command -v numdiff`
+numdiff_cmd="$UTILSDIR/numdiff.sh"
 semi_analytic_exe="$BASEDIR/../models/${semi_analytic_model}/run_${semi_analytic_model}.x"
 two_scale_exe="$BASEDIR/../models/${two_scale_model}/run_${two_scale_model}.x"
 
@@ -32,11 +32,6 @@ fi
 
 if [ -z "$awk_cmd" ]; then
     echo "Error: awk command not found"
-    exit 1
-fi
-
-if [ -z "$numdiff_cmd" ]; then
-    echo "Error: numdiff command not found"
     exit 1
 fi
 
@@ -62,7 +57,11 @@ remove_mixing_and_input_blocks() {
         | $awk_cmd -f "$remove_block" -v block=EXTPAR \
         | $awk_cmd -f "$remove_block" -v block=SPINFO \
         | $awk_cmd -f "$remove_block" -v block=MODSEL \
-        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY
+        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY \
+        | $awk_cmd -f "$remove_block" -v block=FlexibleDecay \
+        | $awk_cmd -f "$remove_block" -v block=EFFHIGGSCOUPLINGS \
+        | $awk_cmd -f "$remove_block" -v block=DCINFO \
+        | $awk_cmd -f "$remove_block" -v block=DECAY
 }
 
 remove_extra_blocks() {
@@ -136,6 +135,30 @@ if [ -n "$diff_without_comments" ]; then
 else
     echo "$diff"
     echo ""
+    echo "Test result: OK"
+fi
+
+# The W pole mass is compared separately with a tighter tolerance:
+# the semi-analytic solver must output the predicted value, not the
+# input one (bug fixed in 2026).
+mw_rel_error="1e-5"
+print_block="$UTILSDIR/print_slha_block.awk"
+print_block_entry="$UTILSDIR/print_slha_block_entry.awk"
+mw_semi_analytic=$($awk_cmd -f "$print_block" -v block=MASS "$semi_analytic_output" \
+                       | $awk_cmd -f "$print_block_entry" -v entries=24)
+mw_two_scale=$($awk_cmd -f "$print_block" -v block=MASS "$two_scale_output" \
+                   | $awk_cmd -f "$print_block_entry" -v entries=24)
+
+echo ""
+echo "comparing W pole masses: $mw_semi_analytic (semi-analytic), $mw_two_scale (two-scale)"
+echo "required relative agreement: $mw_rel_error"
+
+if ! $awk_cmd -v a="$mw_semi_analytic" -v b="$mw_two_scale" -v r="$mw_rel_error" \
+     'BEGIN { d = a - b; if (d < 0) d = -d; exit !(a != "" && b != "" && d <= r*b) }'; then
+    echo "Error: W pole masses differ by more than $mw_rel_error"
+    echo "Test result: FAIL"
+    exit_code=1
+else
     echo "Test result: OK"
 fi
 

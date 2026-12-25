@@ -195,6 +195,7 @@ void CLASSNAME::fill_from(const @ModelName@_mass_eigenstates& model)
    set_thresholds(model.get_thresholds());
    set_zero_threshold(model.get_zero_threshold());
    set_input_parameters(model.get_input());
+   set_extra_parameters(model.get_extra_parameters());
    force_output = model.do_force_output();
    precision = model.get_precision();
    physical = model.get_physical();

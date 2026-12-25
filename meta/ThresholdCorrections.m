@@ -194,7 +194,7 @@ pars.yt   = model->get_" <> CConversion`RValueToCFormString[Parameters`GetThirdG
 pars.yb   = model->get_" <> CConversion`RValueToCFormString[Parameters`GetThirdGeneration[SARAH`DownYukawa]] <> ";
 pars.mt   = model->get_" <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMTopQuarkMultiplet[],True,True]] <> ";
 pars.mb   = model->get_" <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMBottomQuarkMultiplet[],True,True]] <> ";
-pars.mg   = model->get_" <> CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]] <> "();
+pars.mg   = " <> TreeMasses`CallSignedGluinoMass["model->"] <> ";
 pars.mst1 = mst_1;
 pars.mst2 = mst_2;
 pars.msb1 = msb_1;
@@ -279,7 +279,7 @@ ToMatrixExpression[{}] := Null;
 ToMatrixExpression[expr_ /; Head[expr] =!= List] := expr;
 
 ToMatrixExpression[list_List] :=
-    Module[{dim, symbol, matrix, diag, expression = Null,
+    Module[{i, dim, symbol, matrix, diag, expression = Null,
             expandedList, permutations},
            dim = Length[list];
            symbol = ExtractSymbols[list[[1,1]]];
@@ -478,13 +478,11 @@ GetParameter[par_, factor_:1] :=
 
 CalculateThetaWFromFermiConstant[] :=
     Module[{
-        mhStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[TreeMasses`GetHiggsBoson[]]],
-        mwStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[TreeMasses`GetWBoson[]]],
-        callStr = If[TreeMasses`GetDimension[TreeMasses`GetHiggsBoson[]] > 1, "(higgs_idx)", ""]
+        mwStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[TreeMasses`GetWBoson[]]]
         },
     "\
 const auto get_mh_pole = [&] () {
-   double mh_pole = MODEL->get_physical()." <> mhStr <> callStr <> ";
+   double mh_pole = " <> TreeMasses`CallSMLikeHiggsMassGetterFunction["MODEL->", "higgs_idx", "PHYSICAL"] <> ";
    if (mh_pole == 0) {
       mh_pole = Electroweak_constants::MH;
    }
@@ -509,6 +507,7 @@ parameters.alpha_s = calculate_alpha_s_SM5_at(qedqcd, qedqcd.displayPoleMt());
 parameters.alpha_s_mz = qedqcd.displayAlphaSInput();
 parameters.dalpha_s_5_had = Electroweak_constants::delta_alpha_s_5_had;
 parameters.higgs_index = higgs_idx;
+parameters.self_energy_Z_mz_pole = self_energy_Z_mz_pole;
 
 const int number_of_iterations =
     std::max(20, static_cast<int>(std::abs(-log10(MODEL->get_precision()) * 10)));
@@ -611,7 +610,8 @@ GetTwoLoopThresholdHeaders[] :=
               result = result <> "#include \"sm_twoloop_mt.hpp\"\n";
              ];
            If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
-              result = "#include \"mssm_twoloop_mb.hpp\"\n" <>
+              result = result <>
+                       "#include \"mssm_twoloop_mb.hpp\"\n" <>
                        "#include \"mssm_twoloop_mt.hpp\"\n" <>
                        "#include \"mssm_twoloop_mtau.hpp\"\n";
              ];

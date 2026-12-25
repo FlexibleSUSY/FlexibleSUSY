@@ -7,7 +7,7 @@
 operating_system="`(uname -s) 2>/dev/null || echo unknown`"
 
 # default SARAH version
-sarah_version="4.15.4"
+sarah_version="4.15.5"
 
 # Mathematica or WolframEngine flavour
 flavour="Mathematica"
@@ -17,6 +17,9 @@ mathematica_kernel="math"
 
 # installation flags
 overwrite="no"
+
+# SARAH tarball downloaded by the user (empty: download it)
+user_tarball=""
 
 # exit codes
 exit_ok="0"
@@ -113,6 +116,10 @@ Options:
   --with-math-cmd=   Mathematica kernel (default: ${mathematica_kernel})
                      Example: --with-math-cmd=${mathematica_kernel}
 
+  --tarball=         SARAH tarball downloaded before, e.g. in a web
+                     browser; it is copied, not downloaded.
+                     Example: --tarball=\$HOME/Downloads/SARAH-${sarah_version}.tar.gz
+
   --help,-h          Print this help message.
 
 This script downloads and installs SARAH.
@@ -120,9 +127,13 @@ At first the SARAH tarball is downloaded from the URL
 
   https://sarah.hepforge.org/downloads/
 
-and is stored in
+(or copied from the file given with --tarball) and is stored in
 
   ${install_path}/
+
+hepforge.org may answer scripted downloads with a page that checks for
+a web browser instead of the tarball.  Then download the tarball in a
+web browser and pass it with --tarball.
 
 Afterwards, the tarball is extracted and a static link with the name
 \`SARAH' is created, which points to the SARAH directory.  The path to
@@ -183,6 +194,7 @@ if test $# -gt 0 ; then
             --force|-f)              overwrite="yes" ;;
             --with-math-cmd=*)       mathematica_kernel="$optarg" ;;
             --help|-h)               initialize_dirs; help; exit ${exit_ok} ;;
+            --tarball=*)             user_tarball="$optarg" ;;
             --version=*)             sarah_version="$optarg" ;;
             *)  echo "Invalid option '$1'. Try $0 --help" ; exit ${exit_syntax_error} ;;
         esac
@@ -191,6 +203,20 @@ if test $# -gt 0 ; then
 fi
 
 initialize_dirs
+
+if test -n "${user_tarball}" ; then
+    if test ! -f "${user_tarball}" ; then
+        echo "Error: SARAH tarball not found: ${user_tarball}"
+        exit 1
+    fi
+    # take the version from the name of the tarball, SARAH-x.y.z.tar.gz
+    sarah_version=$(basename "${user_tarball}" | sed -n 's/^SARAH-\([0-9.]*[0-9]\)\.tar\.gz$/\1/p')
+    if test -z "${sarah_version}" ; then
+        echo "Error: the name of the SARAH tarball must be SARAH-x.y.z.tar.gz:"
+        echo "   ${user_tarball}"
+        exit 1
+    fi
+fi
 
 sarah_tarball="SARAH-${sarah_version}.tar.gz"
 sarah_dir="SARAH-${sarah_version}"
@@ -211,36 +237,94 @@ exists_in_path "${mathematica_kernel}" || {
     exit 1
 }
 printf "Checking for SARAH installation ... "
-printf "%s" "If[Needs[\"SARAH\`\"] === \$Failed || Not[StringQ[\$sarahDir]], Quit[1]]; Quit[0]" | ${mathematica_kernel} > /dev/null 2>&1
+kernel_log=$(mktemp) || exit 1
+trap 'rm -f "${kernel_log}"' EXIT
+printf "%s" "If[Needs[\"SARAH\`\"] === \$Failed || Not[StringQ[\$sarahDir]], Quit[1]]; Quit[0]" | ${mathematica_kernel} > "${kernel_log}" 2>&1
 sarah_is_installed="$?"
 
-if test "x${sarah_is_installed}" = "x0" ; then
-    printf "installed\n"
-    echo "Error: SARAH is already installed!"
+# A kernel without a licence (all licensed kernels in use, or not
+# activated) prints password errors and quits with a non-zero status,
+# which must not be taken for "SARAH not installed".
+if grep -q -i "valid password" "${kernel_log}" ; then
+    printf "unknown\n"
+    echo "Error: ${mathematica_kernel} got no licence, so it can't check whether SARAH is installed."
+    echo "   Either all licensed kernels are in use (e.g. by another Mathematica"
+    echo "   session or a code generation): try again when one of them has finished;"
+    echo "   or the kernel isn't activated yet: activate it (Wolfram Engine:"
+    echo "   run wolframscript once) and try again."
     exit 1
-else
-    printf "not installed\n"
 fi
 
-# download SARAH
-echo "Downloading ${sarah_tarball} to ${install_path} ..."
-if exists_in_path "wget"; then
-    if test -d ${install_path} ; then
-        wget ${sarah_download_url} --directory-prefix=${install_path}
-        if test "x$?" != "x0" ; then
-            echo "Error: Downloading ${sarah_tarball} failed!"
-            echo "   Please check the available SARAH versions under"
-            echo "   ${sarah_download_area}"
+# The check quits with 0 if SARAH loads and 1 if it doesn't; any other
+# status means that the kernel itself failed (e.g. it crashed).
+case "${sarah_is_installed}" in
+    0)
+        printf "installed\n"
+        if test "${overwrite}" != "yes" ; then
+            echo "Error: SARAH is already installed!"
+            echo "   Use the --force option to install it nevertheless."
             exit 1
         fi
+        ;;
+    1)
+        printf "not installed\n"
+        ;;
+    *)
+        printf "unknown\n"
+        echo "Error: ${mathematica_kernel} failed with exit status ${sarah_is_installed}, so it can't check whether SARAH is installed."
+        echo "   Its last lines of output:"
+        tail -n 5 "${kernel_log}" | sed 's/^/   | /'
+        exit 1
+        ;;
+esac
+
+# download SARAH
+if test ! -d "${install_path}" ; then
+    echo "Error: download destination directory does not exist:"
+    echo "   ${install_path}"
+    exit 1
+fi
+if test -n "${user_tarball}" ; then
+    echo "Copying ${user_tarball} to ${install_path} ..."
+    cp "${user_tarball}" "${install_path}/${sarah_tarball}" || {
+        echo "Error: copying ${user_tarball} failed!"
+        exit 1
+    }
+elif gzip -t "${install_path}/${sarah_tarball}" > /dev/null 2>&1 ; then
+    echo "Using ${sarah_tarball} found in ${install_path}"
+else
+    echo "Downloading ${sarah_tarball} to ${install_path} ..."
+    if exists_in_path "wget"; then
+        wget -O "${install_path}/${sarah_tarball}" "${sarah_download_url}"
+    elif exists_in_path "curl"; then
+        curl -fL -o "${install_path}/${sarah_tarball}" "${sarah_download_url}"
     else
-        echo "Error: download destination directory does not exist:"
-        echo "   ${install_path}"
+        echo "Error: neither wget nor curl found!"
+        echo "   Please install one of them, or download ${sarah_download_url}"
+        echo "   in a web browser and pass it with --tarball=<file>."
         exit 1
     fi
-else
-    echo "Error: wget not found!"
-    echo "   Please install wget."
+    if test "x$?" != "x0" ; then
+        rm -f "${install_path}/${sarah_tarball}"
+        echo "Error: Downloading ${sarah_tarball} failed!"
+        echo "   Please check the available SARAH versions under"
+        echo "   ${sarah_download_area}"
+        exit 1
+    fi
+fi
+
+# check that the tarball is one (hepforge.org may send an HTML page
+# that checks for a web browser instead)
+if ! gzip -t "${install_path}/${sarah_tarball}" > /dev/null 2>&1 ; then
+    rm -f "${install_path}/${sarah_tarball}"
+    echo "Error: ${sarah_tarball} is not a gzip-compressed tarball."
+    if test -z "${user_tarball}" ; then
+        echo "   The server probably sent a page which checks for a web browser."
+        echo "   Please download"
+        echo "      ${sarah_download_url}"
+        echo "   in a web browser and run"
+        echo "      $0 --tarball=<downloaded file>"
+    fi
     exit 1
 fi
 
@@ -277,7 +361,9 @@ fi
 
 # append path to SARAH link to Mathematica's init.m
 echo "Appending link path ${sarah_link_for_math} to \$Path in ${mathematica_init} ..."
-if [ -d "${mathematica_kernel_dir}" ] ; then
+if grep -q -F "AppendTo[\$Path, \"${escaped_sarah_link_for_math}\"];" "${mathematica_init}" 2>/dev/null ; then
+    echo "   (already there)"
+elif [ -d "${mathematica_kernel_dir}" ] ; then
     echo "AppendTo[\$Path, \"${escaped_sarah_link_for_math}\"];" >> "${mathematica_init}"
 else
     echo "Error: Mathematica kernel directory not found:"

@@ -140,6 +140,41 @@ argument, might be printed twice.";
 
 PrintHeadline::usage = "Print fancy head line";
 
+LaunchSubkernels::usage = "LaunchSubkernels[step_String] launches the
+parallel subkernels for the code generation step `step` and returns True
+if at least one could be started.  Otherwise it prints one warning that
+`step` runs sequentially and returns False.";
+
+ParallelOrSequentialMap::usage = "ParallelOrSequentialMap[f, list, step, opts] maps f over
+list on the parallel subkernels if FlexibleSUSY`FSEnableParallelism is True and
+LaunchSubkernels[step] could start at least one, and sequentially otherwise.  Returns
+{time in seconds, result} of the map, as AbsoluteTiming.  Afterwards the distributed
+definitions are cleared and the subkernels closed (CloseSubkernels[]).  Options:
+\"Setup\" :> expr is evaluated on the main kernel after the subkernels are launched and
+before ParallelMap (e.g. ParallelEvaluate, DistributeDefinitions);
+\"SequentialFunction\" -> g is mapped instead of f in the sequential case (Automatic: f);
+\"ParallelMapOptions\" -> {...} are passed to ParallelMap.";
+
+ParallelMapOrQuit::usage = "ParallelMapOrQuit[f, list, step, opts] is ParallelMap[f,
+list, opts] for the code generation step `step`, except that an error on a subkernel
+stops the code generation: a Quit[] or Exit[] in f (e.g. from AssertOrQuit) aborts the
+ParallelMap instead of killing the subkernel, and the main kernel then prints which step
+failed, closes the subkernels and quits with status 1.  (Mathematica would give the
+evaluation of a killed subkernel to another one, which fails in the same way, and launch
+new subkernels for the killed ones, without end.)";
+
+ParallelEvaluateOrQuit::usage = "ParallelEvaluateOrQuit[expr, step, kernels, opts] is
+ParallelEvaluate[expr, kernels, opts] (kernels optional) for the code generation step
+`step`, except that an error on a subkernel stops the code generation: a Quit[] or
+Exit[] in expr (e.g. from AssertOrQuit) aborts expr on that subkernel instead of
+killing it, and if the result of a subkernel is $Aborted or $Failed (a subkernel that
+died), the main kernel prints which step failed, closes the subkernels and quits with
+status 1.  (ParallelEvaluate would return $Failed for a dead subkernel and the code
+generation would go on.)  Returns the result of ParallelEvaluate.";
+
+CloseSubkernels::usage = "CloseSubkernels[] clears the definitions distributed to the
+parallel subkernels and closes them.";
+
 PrintAndReturn::usage = "Print result and return it";
 
 AssertWithMessage::usage = "AssertWithMessage[assertion_, message_String]:
@@ -435,6 +470,125 @@ Module[{up, down, all, usageString, infoString, simplify},
 ];
 MakeUnknownInputDefinition@MakeUnknownInputDefinition;
 MakeUnknownInputDefinition // Protect;
+
+(* The subkernels of all running Wolfram kernels share a licence pool
+   ($MaxLicenseSubprocesses).  If none is free, LaunchKernels[] returns {}
+   and each subkernel that failed prints a licence error ("license ...
+   has expired", "Invalid password") directly to the terminal, which
+   Quiet can't suppress; ParallelMap would then run sequentially with
+   only a ParallelMap::nopar message.  Explain this once and let the
+   caller take its sequential branch instead. *)
+LaunchSubkernels[step_String] :=
+    (
+       Quiet[LaunchKernels[]];
+       (* don't replace a subkernel that dies (see ParallelMapOrQuit); set
+          after LaunchKernels[], as loading the Parallel package resets it *)
+       SetSystemOptions["ParallelOptions" -> "RelaunchFailedKernels" -> False];
+       If[$KernelCount > 0,
+          True,
+          FSFancyWarning["No Wolfram subkernel could be started (the ",
+                         $MaxLicenseSubprocesses, " subkernel licences are shared by all running ",
+                         "Wolfram kernels).  The licence errors above are harmless: ",
+                         step, " runs sequentially, which is slower but gives the same result."];
+          False
+       ]
+    );
+
+LaunchSubkernels // MakeUnknownInputDefinition;
+
+CloseSubkernels[] :=
+    (
+       Needs["Parallel`Developer`"];
+       Parallel`Developer`ClearDistributedDefinitions[];
+       Parallel`Developer`ClearKernels[];
+       CloseKernels[];
+    );
+
+CloseSubkernels // MakeUnknownInputDefinition;
+
+(* When a subkernel dies, e.g. by the Quit[1] of a failed AssertOrQuit, the
+   Parallel package gives its evaluation to another subkernel ("Retry"; ParallelMap
+   ignores the setting "RecoveryMode" -> "Abandon") and launches a new subkernel
+   for the dead one.  As the error is the same everywhere, this goes on without end,
+   and once no subkernel licence is free, it only prints licence errors (bug 329).
+   An Abort[] on a subkernel, in contrast, aborts the whole ParallelMap.  So Quit
+   and Exit are made to abort while f runs on a subkernel, and the main kernel
+   quits.  LaunchSubkernels also switches off the relaunching of dead subkernels,
+   for subkernels that die otherwise (a crash, lack of memory, a Quit outside f):
+   then their evaluation goes to the remaining ones and, once all are dead, to the
+   main kernel, so the ParallelMap ends, and ParallelMapOrQuit quits when fewer
+   subkernels are left than before. *)
+ParallelMapOrQuit::failed = "`1` failed on a parallel subkernel (see the messages above).";
+
+ParallelMapOrQuit[f_, list_List, step_String, opts___] :=
+    Module[{result, nKernels = $KernelCount},
+       (* the function is inserted literally, as the subkernels needn't know
+          the definitions of Utils` *)
+       result = With[{abortOnQuit = Function[Null, Abort[], HoldAll]},
+          CheckAbort[
+             ParallelMap[
+                Function[x, Block[{Quit = abortOnQuit, Exit = abortOnQuit}, f[x]]],
+                list,
+                opts
+             ],
+             $Aborted
+          ]
+       ];
+       (* a subkernel that died anyway: its evaluation was repeated on the
+          others and, once they had died too, on the main kernel, where Quit
+          inside ParallelMap doesn't quit, so the result can't be trusted *)
+       If[result === $Aborted || $KernelCount < nKernels,
+          CloseSubkernels[];
+          AssertOrQuit[False, ParallelMapOrQuit::failed, step];
+       ];
+       result
+    ];
+
+ParallelMapOrQuit // MakeUnknownInputDefinition;
+
+(* ParallelEvaluate doesn't repeat the evaluation of a subkernel that died: it
+   returns $Failed for it, and $Aborted for one that aborted, without aborting
+   the main kernel. *)
+SetAttributes[ParallelEvaluateOrQuit, HoldFirst];
+
+ParallelEvaluateOrQuit[expr_, step_String, rest___] :=
+    Module[{result},
+       result = With[{abortOnQuit = Function[Null, Abort[], HoldAll]},
+          CheckAbort[
+             ParallelEvaluate[Block[{Quit = abortOnQuit, Exit = abortOnQuit}, expr], rest],
+             $Aborted
+          ]
+       ];
+       (* result of one kernel, or the list of the results of several *)
+       If[MemberQ[Flatten[{result}, 1], $Aborted | $Failed],
+          CloseSubkernels[];
+          AssertOrQuit[False, ParallelMapOrQuit::failed, step];
+       ];
+       result
+    ];
+
+ParallelEvaluateOrQuit // MakeUnknownInputDefinition;
+
+ParallelOrSequentialMap::errFlag = "FlexibleSUSY`FSEnableParallelism must be True or False, not `1`.";
+
+Options[ParallelOrSequentialMap] = {"Setup" :> Null, "SequentialFunction" -> Automatic, "ParallelMapOptions" -> {}};
+
+ParallelOrSequentialMap[f_, list_List, step_String, opts:OptionsPattern[]] :=
+    Module[{result, sequentialFunction = OptionValue["SequentialFunction"]},
+       AssertOrQuit[BooleanQ[FlexibleSUSY`FSEnableParallelism],
+                    ParallelOrSequentialMap::errFlag, FlexibleSUSY`FSEnableParallelism];
+       If[FlexibleSUSY`FSEnableParallelism && LaunchSubkernels[step],
+          OptionValue["Setup"];
+          result = AbsoluteTiming[ParallelMapOrQuit[f, list, step, Sequence @@ OptionValue["ParallelMapOptions"]]];
+          CloseSubkernels[];
+          result
+          ,
+          If[sequentialFunction === Automatic, sequentialFunction = f];
+          AbsoluteTiming[Map[sequentialFunction, list]]
+       ]
+    ];
+
+ParallelOrSequentialMap // MakeUnknownInputDefinition;
 
 DynamicInclude[path_String] :=
 Module[{separatedQ, wildQ, files},

@@ -280,7 +280,7 @@ smStr <> "set_Yu(2, 2, calculate_yt_sm_2l(sm_0l, sm_1l, model));"
 
 CreateSMMtop2LoopFunction[] :=
 Module[{g3str = ToString[TreeMasses`GetStrongCoupling[]], 
-        mglustr = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]],
+        mglustr = TreeMasses`CallSignedGluinoMass["model."],
         md2str = CConversion`RValueToCFormString[SARAH`SoftDown],
         mq2str = CConversion`RValueToCFormString[SARAH`SoftSquark],
         mtstr = CConversion`RValueToCFormString[TreeMasses`GetMass[TreeMasses`GetUpQuark[3,True]]]},
@@ -381,7 +381,7 @@ double calculate_MFt_MSbar_sm_2l(
    const mssm_twoloop_mt::Parameters pars{
       .g3 = g3,
       .mt = mt,
-      .mg = model.get_" <> mglustr <> "(),
+      .mg = " <> mglustr <> ",
       .mst1 = mst_1,
       .mst2 = mst_2,
       .msusy = Sqrt(Sqrt(Abs(model.get_" <> md2str <> "(2, 2)))) *

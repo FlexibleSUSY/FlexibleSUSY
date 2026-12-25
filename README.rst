@@ -71,14 +71,31 @@ modification, extension and reuse.
 Quick start
 ===========
 
+To see which of the required and optional packages are installed, run
+
+.. code-block:: shell
+
+    bash .claude/skills/install/check_env.sh
+
+With `Claude Code`_, you can ask it to install FlexibleSUSY instead
+(see `Installing with Claude Code`_).
+
 Install required libraries and packages (if not already done)
 
 .. code-block:: shell
 
-    pip install conan
-    conan install . --build=missing
-    sudo apt-get install libgsl-dev
+    sudo apt-get install g++ gfortran make cmake pipx libgsl-dev libeigen3-dev
+    pipx install conan     # elsewhere also: pip install conan
+    conan profile detect
+    conan install . --build=missing -pr:h ./conan_profile
     ./install-sarah
+
+If ``conan`` isn't found after ``pipx install``, run ``pipx
+ensurepath`` and open a new shell.
+
+The example below uses the 3-loop corrections from Himalaya_, which
+Conan doesn't provide; install it as described in `Installation of
+Himalaya (optional)`_, for example into ``~/Himalaya``.
 
 Build a spectrum generator (here: HSSUSY [1710.03760]_
 [1804.09410]_)
@@ -86,7 +103,9 @@ Build a spectrum generator (here: HSSUSY [1710.03760]_
 .. code-block:: shell
 
     ./createmodel --name=HSSUSY
-    ./configure --with-models=HSSUSY
+    ./configure --with-models=HSSUSY \
+       --with-himalaya-incdir=$HOME/Himalaya/include \
+       --with-himalaya-libdir=$HOME/Himalaya/lib
     make -j4
 
 Run the spectrum generator
@@ -125,6 +144,29 @@ Optional:
 * Himalaya_ (version 2.0.0 or higher)
 * TSIL_
 
+The script ``.claude/skills/install/check_env.sh`` reports which of
+these are installed, with their versions, and whether the C++ compiler
+supports the C++20 features FlexibleSUSY uses.  It only reads and
+changes nothing.  With ``--no-math`` it doesn't start a Mathematica
+kernel; otherwise it starts one to check the Mathematica version, the
+licence limits, SARAH, FeynArts and FormCalc.  The script
+``.claude/skills/install/latest_versions.sh`` prints the newest release
+of each dependency with its download URL.
+
+Installing with Claude Code
+---------------------------
+
+The repository contains a `Claude Code`_ skill, ``install``, which
+guides the installation: it asks which models and features you need,
+runs the check above, proposes the commands for the missing packages
+(commands that change the system, such as ``sudo apt-get install``,
+only after your confirmation), builds the optional libraries you want
+in a directory you choose, configures and builds a first model and
+checks its output.  Start ``claude`` in the FlexibleSUSY directory and
+ask it to install FlexibleSUSY, or type ``/install``.  See `Working on
+FlexibleSUSY with Claude Code`_.  Mathematica or the Wolfram Engine
+must be installed and activated by you.
+
 Installation of required/optional libraries
 -------------------------------------------
 
@@ -150,23 +192,42 @@ default, so they are passed to ``configure``:
        --with-eigen-incdir="$(brew --prefix eigen)/include/eigen3" \
        --with-gsl-config="$(brew --prefix gsl)/bin/gsl-config"
 
-The required and optional libraries Boost_, `Eigen 3`_, GM2Calc_,
-LoopTools_, Himalaya_ and TSIL_ can be also installed using the Conan_
-package manager.  If not already installed, Conan can be installed
-with pip
+The required and optional libraries Boost_, `Eigen 3`_, GM2Calc_ and
+TSIL_ can be also installed using the Conan_ package manager (version
+2).  If not already installed, Conan can be installed with pip
 
 .. code-block:: shell
 
     pip install conan
+    conan profile detect
 
-To install the libraries required by FlexibleSUSY, run
+To install these libraries, run in the FlexibleSUSY directory
 
 .. code-block:: shell
 
-    conan install . --build=missing
+    conan install . --build=missing -pr:h ./conan_profile
 
-The `GNU scientific library`_ can currently not be installed via
-Conan_.
+The profile ``conan_profile`` adds settings that some of the packages
+need to build with current compilers.  The libraries are
+installed as shared libraries, so before running FlexibleSUSY's tests
+or programs, add them to the library path with
+
+.. code-block:: shell
+
+    source conanrun.sh
+
+On macOS, ``DYLD_LIBRARY_PATH``, which ``conanrun.sh`` sets, is
+removed from the environment of system programs such as ``make`` and
+``/bin/sh``, so the tests run by ``make`` don't find the Boost
+libraries.  Build with the path to them stored in the programs
+instead:
+
+.. code-block:: shell
+
+    make CXX="clang++ -Wl,-rpath,$(PKG_CONFIG_PATH=. pkg-config --variable=libdir boost)"
+
+The `GNU scientific library`_, LoopTools_, COLLIER_ and Himalaya_
+must be installed in another way.
 
 If the required libraries are installed via Conan or the operating
 system's package manager, they will be found automatically by
@@ -177,13 +238,13 @@ Installation of SARAH
 
 FlexibleSUSY requires SARAH to be installed and to be loadable with
 the ``Needs["SARAH`"]`` command from inside Mathematica.  We recommend
-the following setup
+the following setup, after downloading ``SARAH-<version>.tar.gz`` from
+https://sarah.hepforge.org/downloads/ into ``~/.Mathematica/Applications/``
 
 .. code-block:: shell
 
-    SARAH_VERSION=4.15.4
+    SARAH_VERSION=4.15.5
     cd ~/.Mathematica/Applications/
-    wget https://sarah.hepforge.org/downloads/SARAH-${SARAH_VERSION}.tar.gz
     tar -xf SARAH-${SARAH_VERSION}.tar.gz
     ln -s ${PWD}/SARAH-${SARAH_VERSION}/ SARAH
 
@@ -197,7 +258,15 @@ script
 
     ./install-sarah
 
-See ``./install-sarah --help`` for more options.
+See ``./install-sarah --help`` for more options.  hepforge.org may
+answer downloads by programs such as ``wget`` and ``curl`` with a page
+that checks for a web browser instead of the tarball; ``install-sarah``
+then stops with "not a gzip-compressed tarball".  In this case download
+the tarball in a web browser and pass it to the script:
+
+.. code-block:: shell
+
+    ./install-sarah --tarball=$HOME/Downloads/SARAH-4.15.5.tar.gz
 
 Installation of FeynArts/FormCalc (optional)
 --------------------------------------------
@@ -220,6 +289,41 @@ LoopTools in the ``~/.local/`` directory as well as configure
 Mathematica to find these packages.  Note that running the
 ``FeynInstall`` script might require user intervention.
 
+Installation of Himalaya (optional)
+-----------------------------------
+
+Himalaya_ provides the 3-loop corrections to the Higgs mass in the
+MSSM and to the quartic Higgs coupling in high-scale MSSM models.  It is
+used by the models whose names contain ``Himalaya`` and, with its
+default input (``EXTPAR 100 = 3``), by HSSUSY: built without
+Himalaya, HSSUSY stops with "The 3-loop corrections to lambda require
+Himalaya".  Himalaya needs CMake, Eigen 3 and a Fortran compiler, and
+can be installed into ``~/Himalaya`` with (take the newest version
+from the Himalaya_ page)
+
+.. code-block:: shell
+
+    HIMALAYA_VERSION=4.3.1
+    cd /tmp
+    wget -O - https://github.com/Himalaya-Library/Himalaya/archive/refs/tags/${HIMALAYA_VERSION}.tar.gz | tar -xzf -
+    cmake -S Himalaya-${HIMALAYA_VERSION} -B Himalaya-build \
+       -DCMAKE_INSTALL_PREFIX=$HOME/Himalaya -DCMAKE_INSTALL_LIBDIR=lib \
+       -DCMAKE_INSTALL_RPATH=$HOME/Himalaya/lib \
+       -DBUILD_EXAMPLES=OFF -DENABLE_MATHEMATICA=OFF
+    cmake --build Himalaya-build -j4
+    cmake --install Himalaya-build
+    cd -
+
+(``CMAKE_INSTALL_RPATH`` lets ``libHimalaya.so`` find ``libDSZ.so`` at
+run time; without it, programs fail on Debian and Ubuntu with "error
+while loading shared libraries: libDSZ.so".)  Then pass its
+directories to FlexibleSUSY's ``configure``:
+
+.. code-block:: shell
+
+    ./configure --with-himalaya-incdir=$HOME/Himalaya/include \
+       --with-himalaya-libdir=$HOME/Himalaya/lib ...
+
 Building a FlexibleSUSY model
 -----------------------------
 
@@ -231,6 +335,10 @@ Building a FlexibleSUSY model
    of your model (e.g. MSSM, NMSSM, etc.).  Note, that there are
    already plenty of pre-installed model files in FlexibleSUSY's and
    SARAH's model directories that can be used.
+
+   With `Claude Code`_, the SARAH and FlexibleSUSY model files of a new
+   model can be created interactively from a physics description, see
+   `Creating a model with Claude Code`_.
 
 1. Create a new or re-initialize an existing FlexibleSUSY model
 
@@ -595,6 +703,25 @@ Warning: Please make sure all C++ source files of your model are
 available in the model directory ``models/<model>/``.  Otherwise the
 compilation will fail.
 
+The C++ code of a model is regenerated whenever a file in ``meta/`` or
+``templates/`` is newer than the model's code, even after a change that
+doesn't concern the model.  To compile the existing code once, without
+reconfiguring, pass ``ENABLE_META=no`` to make:
+
+.. code-block:: shell
+
+    make ENABLE_META=no
+
+To skip the regeneration of a single model until the next change, mark
+its code as up to date:
+
+.. code-block:: shell
+
+    touch models/<model>/00_DELETE_ME_TO_RERUN_METACODE
+
+In both cases the compiled code doesn't contain the changes of
+``meta/`` and ``templates/``.
+
 
 Exporting the generated source code
 -----------------------------------
@@ -695,11 +822,20 @@ additional libraries will be used
 .. code-block:: shell
 
     LDFLAGS = -static
-    LDLIBS  = -ldl
+    LDLIBS  = -lquadmath -ldl
 
 These linker-specific flags and additional libraries can be
 overwritten using ``--with-static-ldflags=`` and
 ``--with-static-ldlibs=``
+
+Static linking needs the static versions (``lib<name>.a``) of all
+libraries the executables use, including the C library, GSL and,
+if enabled, SQLite.  Many distributions don't install them by
+default or don't ship them at all, so ``configure`` links a test
+program statically and stops with the names of the missing libraries
+if that fails.  The Lilith interface can't be used with
+``--enable-static``, because its embedded Python loads modules as
+shared libraries.
 
 Example
 
@@ -717,6 +853,9 @@ be used to set ``LDFLAGS`` and ``LDLIBS``.
 
 Support for alternative loop libraries
 --------------------------------------
+
+The `loop libraries documentation`_ describes the libraries, which
+one to use and how to switch between them at run time.
 
 FlexibleSUSY ships with its own implementation of the
 Passarino-Veltman 1-loop functions, which have been translated from
@@ -784,9 +923,6 @@ or
 
     ./configure --with-loop-libraries=looptools
 
-If LoopTools has been installed via Conan_, the configure will
-automatically find the paths to the LoopTools library.
-
 To use the LoopTools library and header files from a specific
 directory, run ``configure`` via
 
@@ -850,12 +986,14 @@ configure FlexibleSUSY like this
        --with-tsil-incdir=$TSIL_DIR \
        --with-tsil-libdir=$TSIL_DIR
 
-Note also that TSIL must be compiled with ``-fPIC``, which can be
-achieved by setting in the TSIL ``Makefile``
+Note also that TSIL must be compiled with ``-fPIC``, and with GCC 15
+or newer with ``-std=gnu17``, as TSIL 1.46 doesn't compile in C23, the
+default of these compilers.  This can be achieved by setting in the
+TSIL ``Makefile``
 
 .. code-block:: shell
 
-    TSIL_OPT = -O3 -funroll-loops -fPIC
+    TSIL_OPT = -O3 -funroll-loops -fPIC -std=gnu17
 
 Linking with other external libraries
 -------------------------------------
@@ -899,6 +1037,45 @@ At runtime user can provide the Lilith database `.list` file
     models/<model>/run_<model>.x --lilith-db=/path/to/Lilith/database/file
 
 If not provided, the default file will be used.
+
+Lilith is called with ``FlexibleDecay[8] = 1`` and needs the
+loop-induced Higgs decays, i.e. the loop library Collier or LoopTools.
+FlexibleSUSY passes every neutral Higgs boson with a pole mass between
+123 and 128 GeV and a non-zero width, with its effective couplings
+(block ``EFFHIGGSCOUPLINGS``).  The precision in which Lilith treats a
+state depends on its CP property, which is fixed by the model, not by
+the parameter point:
+
+* **CP-even states** are passed in the precision ``BEST-QCD``: Lilith
+  uses its higher-order QCD predictions for production and decay, and
+  only the real parts of the couplings to fermions [1502.04138]_.
+* **CP-odd states**, and **all neutral Higgs bosons of CP-violating
+  models** (where the CP-even and CP-odd fields mix, e.g. MSSMCPV,
+  NMSSMCPV), are passed in the precision ``LO``, where Lilith uses the
+  real and imaginary parts of the couplings to fermions.  This holds
+  even at a point where the CP violation is negligible.
+
+Both precisions give the same likelihood for SM couplings, but they
+differ when the couplings deviate from the SM, e.g. by about 1 in
+:math:`\chi^2` for a top Yukawa coupling 10% below its SM value.  The
+:math:`\chi^2` of a CP-violating model is therefore not directly
+comparable to that of the same point in a CP-conserving model.
+
+Lilith 2 fails in the ``LO`` precision when the couplings to W and Z
+bosons differ by less than :math:`10^{-6}` (Lilith-2 pull request #4),
+which is the case for every CP-odd state, and for the Higgs bosons of
+CP-violating models with only Higgs doublets and singlets.
+FlexibleSUSY then passes the two couplings :math:`10^{-6}` below and
+above their value, which changes :math:`\chi^2` by less than
+:math:`10^{-4}`.
+
+The block ``LILITH`` contains the number of degrees of freedom of the
+data, :math:`\chi^2 = -2 \log L` of the point, :math:`\chi^2` of the
+SM Higgs boson, and the p-values of their difference for 1 and 2
+degrees of freedom.  The SM reference is always calculated for a Higgs
+boson with SM couplings and the mass ``FlexibleSUSYInput`` 1 (default
+125.09 GeV) in the precision ``BEST-QCD``; as all its reduced couplings
+are 1, it would be the same in ``LO``.
 
 Creating an addon
 -----------------
@@ -1076,6 +1253,7 @@ Further reading
 * `SLHA input parameters`_
 * `Observables`_
 * `Neutral gauge bosons in models with an extra U(1)`_
+* `Running faster: settings for parameter scans`_
 
 
 References
@@ -1102,11 +1280,16 @@ References
 .. _nlohmann: https://github.com/nlohmann/json
 
 .. _`FlexibleSUSY model file`: doc/model_file.rst
+.. _`Creating a model with Claude Code`: doc/create_model_with_claude.rst
+.. _`Claude Code`: https://docs.claude.com/en/docs/claude-code/overview
+.. _`Working on FlexibleSUSY with Claude Code`: doc/claude_code.rst
 .. _`FlexibleEFTHiggs`: doc/FlexibleEFTHiggs.rst
 .. _`meta code documentation`: doc/meta_code.rst
 .. _`SLHA input parameters`: doc/slha_input.rst
+.. _`loop libraries documentation`: doc/loop_libraries.rst
 .. _`Observables`: doc/observables.rst
 .. _`Neutral gauge bosons in models with an extra U(1)`: doc/extra_u1_gauge_bosons.rst
+.. _`Running faster: settings for parameter scans`: doc/performance.rst
 
 .. [hep-ph:0104145] `CPC 143 (2002) 305-331 <https://inspirehep.net/record/555481>`_ [`arxiv:hep-ph/0104145 <http://arxiv.org/abs/hep-ph/0104145>`_]
 .. [0909.2863] `CPC 181 (2010) 1077-1086 <https://inspirehep.net/record/831371>`_ [`arxiv:0909.2863 <http://arxiv.org/abs/0909.2863>`_]

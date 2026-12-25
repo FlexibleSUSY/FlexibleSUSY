@@ -25,8 +25,6 @@
 (*** This module generates c++ code capable of representing fields, vertices and diagrams. ***)
 BeginPackage["CXXDiagrams`", {"SARAH`", "TextFormatting`", "TreeMasses`", "Vertices`", "Parameters`", "CConversion`", "ColorMath`", "Utils`"}];
 
-CreateFieldTraitsDefinitions::usage="";
-
 (*** Public interfaces that model fields ***)
 CreateFields::usage="Creates c++ code that makes all fields and their properties \
 available as c++ types.";
@@ -89,8 +87,8 @@ of the contracted fields in a given diagram in the given vertices.";
 (*** Public utility functions ***)
 AtomHead::usage="Repeatedly evaluate Head[] on the argument until it satisfies \
 AtomQ[] and return the result.";
-CreateUnitCharge::usage="Creates the c++ code for a function that returns the \
-numerical value of the electrical charge of the electron.";
+UnitChargeVertex::usage="Returns the photon-electron vertex {photon, bar[e], e}, from which \
+unit_charge() in the C++ code takes the electric charge of the electron.";
 
 NumberOfExternalParticlesInTopology::usage = "";
 NumberOfPropagatorsInTopology::usage = "";
@@ -120,32 +118,6 @@ VertexTypes[] := {
 	MomentumDifferenceVertex,
 	InverseMetricVertex
 };
-
-CreateSelfConjugateFieldDefinition[field_, namespacePrefix_] := "";
-IsLorentzSelfConjugate[field_] := field === LorentzConjugate[field];
-CreateSelfConjugateFieldDefinition[field_?IsLorentzSelfConjugate, namespacePrefix_] :=
-    Module[{fieldName},
-           fieldName = TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix];
-           "template<> struct " <> FlexibleSUSY`FSModelName <>  "_cxx_diagrams::fields::" <> LorentzConjugateOperation[field] <> "<" <> fieldName <> ">" <>
-           " { using type = " <> fieldName <> "; };"
-          ];
-
-CreateFieldTypeTraitDefinition[field_?TreeMasses`IsScalar, namespacePrefix_] :=
-    "template<>\nstruct is_scalar<" <> TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix] <> " > : public std::true_type {};";
-CreateFieldTypeTraitDefinition[field_?TreeMasses`IsFermion, namespacePrefix_] :=
-    "template<>\nstruct is_fermion<" <> TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix] <> " > : public std::true_type {};";
-CreateFieldTypeTraitDefinition[field_?TreeMasses`IsVector, namespacePrefix_] :=
-    "template<>\nstruct is_vector<" <> TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix] <> " > : public std::true_type {};";
-CreateFieldTypeTraitDefinition[field_?TreeMasses`IsGhost, namespacePrefix_] :=
-    "template<>\nstruct is_ghost<" <> TreeMasses`CreateFieldClassName[field, prefixNamespace -> namespacePrefix] <> " > : public std::true_type {};";
-CreateFieldTraitsDefinition[field_, namespacePrefix_] :=
-    Module[{fieldTypeTraitDefinition = ""},
-           fieldTypeTraitDefinition = CreateFieldTypeTraitDefinition[field, namespacePrefix];
-           fieldTypeTraitDefinition <> "\n"
-          ];
-
-CreateFieldTraitsDefinitions[fields_, namespacePrefix_:""] :=
-    StringJoin[CreateFieldTraitsDefinition[#, namespacePrefix]& /@ fields];
 
 (* Return a string corresponding to the c++ class name of the field.
  Note that "bar" and "conj" get turned into bar<...>::type and
@@ -236,13 +208,17 @@ ParticleTypeAsString[part_] := Module[
  * available as c++ types. Also creates one using declaration for
  * the following field:
  * - Electron
- * Furthermore create the necessary boilerplate code to conjugate any
- * given c++ field as well as convenience `type_list<>`
- * containers for the following field types:
+ * Furthermore create convenience `type_list<>` containers for the
+ * following field types:
  * - scalars
  * - fermions
  * - vectors
  * - ghosts
+ * - potential LSP particles
+ * The Lorentz conjugation of self-conjugate fields and the traits
+ * `is_scalar`, `is_fermion`, ... follow from the members of the field
+ * types (`lorentz_conjugate`, `particleType`) and are defined once in
+ * `src/cxx_qft/fields.hpp`.
  * \returns the corresponding c++ code.
  **)
 ParticleColorRepAsString::argx = "Unknown color representation `1` for particle `2`. Supported representations are singlet, (anti-)triplet and octet.";
@@ -264,6 +240,10 @@ PDGIdsOfField[field_] :=
       If[IntegerQ[pdgs], {pdgs}, pdgs]
    ];
 
+(* number of the first generations of a field that are Goldstone bosons *)
+NumberOfGoldstones[field_] :=
+   Min[TreeMasses`GetDimensionStartSkippingGoldstones[field] - 1, TreeMasses`GetDimension[field]];
+
 CreateFields[potentialLSPParticles_List] :=
   Module[{fields, scalars, fermions, vectors, ghosts},
        fields = TreeMasses`GetParticles[];
@@ -272,7 +252,6 @@ CreateFields[potentialLSPParticles_List] :=
        vectors = Select[fields, TreeMasses`IsVector];
        ghosts = Select[fields, TreeMasses`IsGhost];
 
-       {
        StringRiffle[
          ("struct " <> CXXNameOfField[#] <> " {\n" <>
             TextFormatting`IndentText[
@@ -284,6 +263,8 @@ CreateFields[potentialLSPParticles_List] :=
                    "}, {" <> StringRiffle[ToString /@ IndexBoundsForField[#][[2]], ", "] <> "}};\n" <>
               "static constexpr int numberOfGenerations = " <>
                    ToString @ TreeMasses`GetDimension[#] <> ";\n" <>
+              "static constexpr int numberOfGoldstones = " <>
+                   ToString @ NumberOfGoldstones[#] <> ";\n" <>
               "static constexpr std::array<bool, " <> ToString @ TreeMasses`GetDimension[#] <>
                    "> sm_flags{" <>
                    If[TreeMasses`GetDimension[#] === 1,
@@ -306,7 +287,8 @@ CreateFields[potentialLSPParticles_List] :=
          "\n\n"] <> "\n\n" <>
 
        "// Named fields\n" <>
-       "using Electron = " <> CXXNameOfField[AtomHead @ TreeMasses`GetSMElectronLepton[]] <> ";\n\n" <>
+       "using Electron = " <> CXXNameOfField[AtomHead @ TreeMasses`GetSMElectronLepton[]] <> ";\n" <>
+       "using Photon = " <> CXXNameOfField[SARAH`Photon] <> ";\n\n" <>
 
        "using scalars = type_list<" <>
          StringRiffle[CXXNameOfField /@ scalars, ", "] <> ">;\n" <>
@@ -316,14 +298,7 @@ CreateFields[potentialLSPParticles_List] :=
          StringRiffle[CXXNameOfField /@ vectors, ", "] <> ">;\n" <>
        "using ghosts = type_list<" <>
          StringRiffle[CXXNameOfField /@ ghosts, ", "] <> ">;\n" <>
-       "using potentialLSPparticles = type_list<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;",
-       "// Fields that are their own Lorentz conjugates.\n" <>
-       StringRiffle[
-         ("template<> struct " <> LorentzConjugateOperation[#] <> "<" <> CXXNameOfField[#, prefixNamespace -> "flexiblesusy::" <> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> ">" <>
-            " { using type = " <> CXXNameOfField[#, prefixNamespace -> "flexiblesusy::" <> FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> "; };"
-            &) /@ Select[fields, (# == LorentzConjugate[#] &)],
-          "\n"] <> "\n\n"
-       }
+       "using potentialLSPparticles = type_list<" <> StringRiffle[CXXNameOfField /@ potentialLSPParticles, ", "] <> ">;"
   ]
 
 (** \brief Get the lorentz index of a given indexed field
@@ -1223,65 +1198,55 @@ CreateVertices[
 Module[{cxxVertices, vertexPartition,
         contextsToDistribute = {"SARAH`", "Susyno`LieGroups`", "FlexibleSUSY`", "CConversion`"}},
 
-   If[FlexibleSUSY`FSEnableParallelism,
-      LaunchKernels[];
-      (* without this CForm includes context in name of symbols
-         such that we get for example SARAH_g1 instead of g1 in
-         generated C++ code *)
-      ParallelEvaluate[
-         (BeginPackage[#];EndPackage[];)& /@ contextsToDistribute,
-         DistributedContexts->Automatic
-      ];
-      (* without this CForm converts complex numbers using
-         Complex wrapper *)
-      ParallelEvaluate[
-         Unprotect[Complex];
-         Format[Complex[r_,i_],CForm] :=
-            Format[CreateCType[CConversion`ScalarType[complexScalarCType]] <>
-               "(" <> ToString[CForm[r]] <> "," <> ToString[CForm[i]] <> ")",
-               OutputForm
-            ];
-         Protect[Complex];
-         Unprotect[Power];
-         Format[Power[E,z_],CForm] :=
-            Format["Exp(" <> ToString[CForm[z]] <> ")", OutputForm];
-         Format[Power[b_,2],CForm] :=
-            Format["Sqr(" <> ToString[CForm[b]] <> ")", OutputForm];
-         Format[Power[b_,0.5 | 1/2],CForm] :=
-            Format["Sqrt(" <> ToString[CForm[b]] <> ")", OutputForm];
-         Format[Power[b_,1./3 | 1/3],CForm] :=
-            Format["Cbrt(" <> ToString[CForm[b]] <> ")", OutputForm];
-         Format[Power[b_,1.5 | 3/2],CForm] :=
-            Format["Power3(Sqrt(" <> ToString[CForm[b]] <> "))", OutputForm];
-         Format[Power[b_,0.25 | 1/4],CForm] :=
-            Format["Sqrt(Sqrt(" <> ToString[CForm[b]] <> "))", OutputForm];
-         Format[Power[b_,0.75 | 3/4],CForm] :=
-            Format["Power3(Sqrt(Sqrt(" <> ToString[CForm[b]] <> ")))", OutputForm];
-         Format[Power[b_,1.25 | 5/4],CForm] :=
-            Format["Power5(Sqrt(Sqrt(" <> ToString[CForm[b]] <> ")))", OutputForm];
-         Protect[Power];
-         ,
-         DistributedContexts->None
-      ];
-      Off[Part::pkspec1];
-      cxxVertices = AbsoluteTiming@ParallelMap[
-         CreateVertex,
-         DeleteDuplicates[vertices]
-      ];
-      On[Part::pkspec1];
-      Needs["Parallel`Developer`"];
-      Parallel`Developer`ClearDistributedDefinitions[];
-      Parallel`Developer`ClearKernels[];
-      CloseKernels[]
-      ,
-      Off[Part::pkspec1];
-      cxxVertices = AbsoluteTiming@Map[
-         CreateVertex,
-         DeleteDuplicates[vertices]
-      ];
-      On[Part::pkspec1];,
-      Print["Error in CXXDiagrams. Variable FSEnableParallelism not defined."]; Quit[1];
+   Off[Part::pkspec1];
+   cxxVertices = Utils`ParallelOrSequentialMap[
+      CreateVertex,
+      DeleteDuplicates[vertices],
+      "the creation of the C++ vertices",
+      "Setup" :> (
+         (* without this CForm includes context in name of symbols
+            such that we get for example SARAH_g1 instead of g1 in
+            generated C++ code *)
+         Utils`ParallelEvaluateOrQuit[
+            (BeginPackage[#];EndPackage[];)& /@ contextsToDistribute,
+            "the set-up of the subkernels for the C++ vertices",
+            DistributedContexts->Automatic
+         ];
+         (* without this CForm converts complex numbers using
+            Complex wrapper *)
+         Utils`ParallelEvaluateOrQuit[
+            Unprotect[Complex];
+            Format[Complex[r_,i_],CForm] :=
+               Format[CreateCType[CConversion`ScalarType[complexScalarCType]] <>
+                  "(" <> ToString[CForm[r]] <> "," <> ToString[CForm[i]] <> ")",
+                  OutputForm
+               ];
+            Protect[Complex];
+            Unprotect[Power];
+            Format[Power[E,z_],CForm] :=
+               Format["Exp(" <> ToString[CForm[z]] <> ")", OutputForm];
+            Format[Power[b_,2],CForm] :=
+               Format["Sqr(" <> ToString[CForm[b]] <> ")", OutputForm];
+            Format[Power[b_,0.5 | 1/2],CForm] :=
+               Format["Sqrt(" <> ToString[CForm[b]] <> ")", OutputForm];
+            Format[Power[b_,1./3 | 1/3],CForm] :=
+               Format["Cbrt(" <> ToString[CForm[b]] <> ")", OutputForm];
+            Format[Power[b_,1.5 | 3/2],CForm] :=
+               Format["Power3(Sqrt(" <> ToString[CForm[b]] <> "))", OutputForm];
+            Format[Power[b_,0.25 | 1/4],CForm] :=
+               Format["Sqrt(Sqrt(" <> ToString[CForm[b]] <> "))", OutputForm];
+            Format[Power[b_,0.75 | 3/4],CForm] :=
+               Format["Power3(Sqrt(Sqrt(" <> ToString[CForm[b]] <> ")))", OutputForm];
+            Format[Power[b_,1.25 | 5/4],CForm] :=
+               Format["Power5(Sqrt(Sqrt(" <> ToString[CForm[b]] <> ")))", OutputForm];
+            Protect[Power];
+            ,
+            "the set-up of the subkernels for the C++ vertices",
+            DistributedContexts->None
+         ]
+      )
    ];
+   On[Part::pkspec1];
    Print[""];
    Print["The creation of C++ vertices took", FSRound[First@cxxVertices, 1], "s"];
    cxxVertices = Last@cxxVertices;
@@ -1519,7 +1484,7 @@ ToString[{lIndex1, lIndex2, lIndex3, lIndex4}]]; Quit[1]]
  * by `VertexFunctionBodyForFields[]`
  **)
 DeclareIndices[indexedFields_List, arrayName_String] :=
-    Module[{p, total = 0, fieldIndexList, decl = ""},
+    Module[{p, total = 0, fieldIndexList, decl = "", DeclareIndex},
            DeclareIndex[idx_, num_Integer, an_String] := (
                "const int " <> CConversion`ToValidCSymbolString[idx] <>
                " = " <> an <> "[" <> ToString[num] <> "];\n");
@@ -1583,55 +1548,14 @@ CreatePhysicalMassFunctions[fieldsNamespace_:""] :=
             ] & /@ massiveFields, "\n\n"]
         ];
 
-(** \brief Creates the c++ code for a function that returns the
- * numerical value of the electrical charge of the electron.
- * \returns the corresponding c++ code as a string.
+(** \brief Returns the photon-electron vertex, from which unit_charge()
+ * (templates/cxx_qft/vertices.hpp.in) takes the electric charge of
+ * the electron.  The order of the fields must match the C++ code.
+ * \returns the vertex as a list of fields
  **)
-CreateUnitCharge[] :=
-  Module[{electron,photon,vertex,vertexBody,
-          numberOfElectronIndices,numberOfPhotonIndices},
-         electron = AtomHead @ TreeMasses`GetSMElectronLepton[];
-         photon = SARAH`Photon;
-         vertex = {SARAH`bar[electron], electron, photon};
-         vertexBody = VertexFunctionBodyForFields[vertex];
-         numberOfElectronIndices = NumberOfFieldIndices[electron];
-         numberOfPhotonIndices = NumberOfFieldIndices[photon];
-
-         "cxx_diagrams::ChiralVertex unit_charge(const context_base& context)\n" <>
-         "{\n" <>
-         TextFormatting`IndentText @
-           ("std::array<int, " <> ToString @ numberOfElectronIndices <> "> electron_indices = {" <>
-              If[TreeMasses`GetDimension[electron] =!= 1,
-                 " " <> ToString @ (TreeMasses`FieldInfo[electron][[2]]-1) <> (* Electron has the lowest index *)
-                 If[numberOfElectronIndices =!= 1,
-                    StringJoin @ Table[", 0", {numberOfElectronIndices-1}],
-                    ""] <> " ",
-                 If[numberOfElectronIndices =!= 0,
-                    StringRiffle[Table[" 0", {numberOfElectronIndices}], ","] <> " ",
-                    ""]
-                ] <>
-            "};\n") <>
-         TextFormatting`IndentText @
-           ("std::array<int, " <> ToString @ numberOfPhotonIndices <> "> photon_indices = {" <>
-               If[TreeMasses`GetDimension[photon] =!= 1,
-                 " " <> ToString @ (TreeMasses`FieldInfo[photon][[2]]-1) <>
-                 If[numberOfPhotonIndices =!= 1,
-                    StringJoin @ Table[", 0", {numberOfPhotonIndices-1}],
-                    ""] <> " ",
-                 If[numberOfPhotonIndices =!= 0,
-                    StringRiffle[Table[" 0", {numberOfPhotonIndices}], ","] <> " ",
-                    ""]
-                ] <>
-            "};\n") <>
-         TextFormatting`IndentText @
-           ("std::array<int, " <> ToString[
-              Total[NumberOfFieldIndices /@ {photon,electron,electron}]] <>
-            "> indices = " <>
-              "concatenate(photon_indices, electron_indices, electron_indices);\n\n") <>
-
-         TextFormatting`IndentText @ vertexBody <> "\n" <>
-         "}"
-  ]
+UnitChargeVertex[] :=
+  With[{electron = AtomHead @ TreeMasses`GetSMElectronLepton[]},
+       {SARAH`Photon, SARAH`bar[electron], electron}]
 
 (** \brief Return the number of indices a field has as would be
  * determined by inspecting the result of ``TreeMasses`FieldInfo[]``.

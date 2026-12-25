@@ -80,6 +80,18 @@ function name for a given field";
 CreateHeavyRotatedSelfEnergyFunctionName::usage="creates heavy rotated
 self-energy function name for a given field";
 
+CalcSARAHLoopCorrections::usage = "CalcSARAHLoopCorrections[eigenstates]
+calls SARAH`CalcLoopCorrections[eigenstates] with the 1-loop self-energy
+diagrams of complex external fields corrected by
+FixDiagramsOfComplexField.";
+
+FixDiagramsOfComplexField::usage = "FixDiagramsOfComplexField[x, diagrams]
+corrects SARAH's list of 1-loop self-energy diagrams with two 3-point
+vertices (SARAH`ThreeParticleVertex2[x]) for a complex external field x:
+it adds the diagrams SARAH drops as complex conjugates of others, and sets
+the symmetry factor to 1/2 if the two fields at the vertex are identical
+and 1 otherwise.  A self-conjugate x is returned unchanged.";
+
 FillArrayWithLoopTadpoles::usage="add loop tadpoles to array"
 
 FillArrayWithTwoLoopTadpoles::usage="add two-loop tadpoles to array"
@@ -120,6 +132,89 @@ CreateCouplingSymbol::usage = "";
 ReplaceGhosts::usage="";
 
 Begin["`Private`"];
+
+(* SARAH (checked with 4.15.5) lists the 1-loop self-energy diagrams with
+   two 3-point vertices in ThreeParticleVertex2[x] as
+   {f1, f2, Cp[conj[x], f1, f2], type, colour factor, symmetry factor}.
+   Two of its rules are right only for a self-conjugate external field x,
+   whose result SARAH doubles later (AddLoopScalar, AddLoopVector):
+
+   1. It drops a diagram whose vertex is the complex conjugate of one
+      listed before.  For a complex x the conjugate of Cp[conj[x], x, Y]
+      is Cp[x, conj[x], conj[Y]], which is the vertex of the separate
+      diagram Cp[conj[x], x, conj[Y]] if Y is complex.  Example: the
+      self-energy of the stop in the MRSSM has the loop of (Su, Rh) but
+      not the one of (Su, conj[Rh]), which is the only one for the
+      right-handed stop.
+
+   2. Its symmetry factor (CalculateSymmetryFactor) is 1/2 for the
+      fields {conj[F], F} and 1/2 or 1/4 for self-conjugate fields.  For a
+      complex x it must be 1/2 if f1 and f2 are identical (e.g. hh, hh or
+      Chi, Chi at the vertex) and 1 otherwise.  Example: the sfermion
+      loops of the self-energy of the complex neutral R-Higgs of the
+      MRSSM got an extra 1/2. *)
+
+StripDiagramIndices[expr_] := expr /. f_[{__Symbol}] :> f;
+
+DiagramVertexKey[diagram_List] :=
+    Sort[List @@ StripDiagramIndices[diagram[[3]]]];
+
+DiagramSymmetryFactor[f1_, f2_] := If[f1 === f2, 1/2, 1];
+
+FixDiagramSymmetryFactor[diagram:{_, _, _SARAH`Cp, _, _, _}] :=
+    ReplacePart[diagram, 6 -> DiagramSymmetryFactor[diagram[[1]], diagram[[2]]]];
+
+FixDiagramSymmetryFactor[diagram_] := diagram;
+
+(* field with indices, f, conjugated; plain is f without indices *)
+ConjugateIndexedField[f_, plain_] :=
+    If[MatchQ[f, _Susyno`LieGroups`conj | _SARAH`bar],
+       First[f],
+       Head[SARAH`AntiField[plain]][f]
+      ];
+
+(* the diagram that SARAH drops as complex conjugate of diagram (rule 1
+   above), with the field in the loop at position pos (1 or 2) of the
+   vertex conjugated, or Nothing *)
+ConjugateDiagramPartner[x_, diagram:{_, _, _SARAH`Cp, _, _, _}, pos_Integer] :=
+    Module[{other = 3 - pos, partner},
+           If[diagram[[pos]] =!= x || SARAH`AntiField[diagram[[other]]] === diagram[[other]],
+              Return[Nothing]];
+           partner = ReplacePart[diagram, {
+               other -> SARAH`AntiField[diagram[[other]]],
+               {3, other + 1} -> ConjugateIndexedField[diagram[[3, other + 1]], diagram[[other]]]}];
+           FixDiagramSymmetryFactor[partner]
+          ];
+
+ConjugateDiagramPartner[_, _, _] := Nothing;
+
+FixDiagramsOfComplexField[x_, diagrams_] :=
+    Module[{fixed, keys, partners},
+           If[!ListQ[diagrams] || SARAH`AntiField[x] === x, Return[diagrams]];
+           fixed = FixDiagramSymmetryFactor /@ diagrams;
+           keys = DiagramVertexKey /@ fixed;
+           partners = Join @@ ({ConjugateDiagramPartner[x, #, 1],
+                                ConjugateDiagramPartner[x, #, 2]}& /@ fixed);
+           partners = DeleteDuplicatesBy[partners, DiagramVertexKey];
+           partners = Select[partners, !MemberQ[keys, DiagramVertexKey[#]]&];
+           Join[fixed, partners]
+          ];
+
+CalcSARAHLoopCorrections[eigenstates_] :=
+    Module[{sarahDiagrams},
+           If[DownValues[SARAH`ThreeParticleVertex2] === {},
+              Print["Warning: SARAH`ThreeParticleVertex2 is not defined in this SARAH version,",
+                    " so the 1-loop self-energies of complex fields may lack diagrams."];
+              Return[SARAH`CalcLoopCorrections[eigenstates]]];
+           DownValues[sarahDiagrams] =
+               DownValues[SARAH`ThreeParticleVertex2] /.
+                   HoldPattern[SARAH`ThreeParticleVertex2] -> sarahDiagrams;
+           Block[{SARAH`ThreeParticleVertex2},
+                 SARAH`ThreeParticleVertex2[x_] :=
+                     FixDiagramsOfComplexField[x, sarahDiagrams[x]];
+                 SARAH`CalcLoopCorrections[eigenstates]
+                ]
+          ];
 
 SetSystemOptions[
    "DifferentiationOptions" ->
@@ -283,7 +378,7 @@ AppendFieldIndices[lst_List, idx__] :=
    therefore not be accessed in the form Glu(gO2).
  *)
 Remove1DimensionalFieldIndices[lst_List] :=
-    Module[{k, fields, result = lst},
+    Module[{i, k, fields, result = lst},
            For[k = 1, k <= Length[result], k++,
                fields = GetField[result[[k]]] /. {f__}[_] :> {f};
                For[i = 1, i <= Length[fields], i++,
@@ -322,6 +417,7 @@ ConvertSarahTadpoles[DeleteLightFieldContrubtions[tadpoles_,_,_]] :=
 ConvertSarahTadpoles[tadpoles_List] :=
     Module[{result},
            result = (SelfEnergies`Tadpole @@@ tadpoles) /. CreateMassEigenstateReplacements[];
+           result = CheckColorPlaceholders[result, "tadpoles"];
            result = AppendFieldIndices[result, SARAH`gO1];
            result /. SARAH`Mass -> FlexibleSUSY`M
           ];
@@ -337,58 +433,89 @@ ConvertSarahTadpoles[tadpoles_List] :=
 SwapExternalIndicesOfContactTerms[expr_] :=
     expr /. c:SARAH`Cp[_, _, _, _] :> (c /. {SARAH`gO1 -> SARAH`gO2, SARAH`gO2 -> SARAH`gO1});
 
+(* SARAH can't compute the colour factor of a contact (4-point) term
+   when a colour index occurs more than twice among its fields, as in
+   the gluon self-energy with coloured scalars in the loop
+   (VG VG conj[S] S): CalculateColorFactor4 in SARAH's
+   Package/processes.m then returns the placeholder 999, e.g.
+   999*sum[gI1, 1, 6, A0[Mass2[Sd[{gI1}]]]*Cp[VG, VG, conj[Sd[{gI1}]], Sd[{gI1}]]],
+   or 999/2 for a real scalar.  Replace it by SARAH's symbol for an
+   unresolved colour factor, C: as for the scalar self-energies, the
+   vertex of such a coupling is then contracted over the internal colour
+   indices (Vertices`Private`ResolveColorFactor), and C is set to 1.  This
+   gives the colour factor Tr[{T^a, T^a}] of the seagull diagram, which
+   makes the gluon self-energy transverse (Pi_VG(0) = 0). *)
+ReplaceUnresolvedContactColorFactors[expr_] :=
+    expr /. Times[n:(_Integer|_Rational), rest__] /;
+             Numerator[n] === 999 && !FreeQ[{rest}, SARAH`Cp[_, _, _, _]] :>
+             n/999 C Times[rest];
+
+(* SARAH writes the number 999 for a colour factor it couldn't compute:
+   CalculateColorFactor4 for contact terms (replaced above), and
+   ChargeFactor (Package/processes.m) for a 3-point loop without a
+   shared colour index.  A placeholder left after the conversion would
+   enter the generated code as a factor 999, so stop instead. *)
+ColorPlaceholderQ[n:(_Integer|_Rational)] := Abs[Numerator[n]] === 999;
+ColorPlaceholderQ[_] := False;
+
+CheckColorPlaceholders[expr_, what_String] :=
+    Module[{left = Cases[expr, (SelfEnergies`FSSelfEnergy|SelfEnergies`Tadpole)[f_, e__] /;
+                                  !FreeQ[{e}, _?ColorPlaceholderQ] :> f]},
+           Utils`AssertOrQuit[left === {}, CheckColorPlaceholders::left, what, left];
+           expr
+          ];
+
+CheckColorPlaceholders::left = "The `1` of `2` contain SARAH's \
+placeholder 999 for a colour factor it couldn't compute.  FlexibleSUSY \
+can't resolve it; please report the model at \
+https://github.com/FlexibleSUSY/FlexibleSUSY/issues.";
+
+(* true if field is a field for which test gives True, or such a field
+   with indices *)
+IsFieldWithOrWithoutIndices[field_, test_] :=
+    TrueQ[test[field]] || MatchQ[field, f_[_] /; TrueQ[test[f]]];
+
+(* the fermion self-energies of the fields that pass fieldTest (both
+   external fields), with the given head, to which removeLight is applied *)
+HeavySelfEnergies[selfEnergies_List, fieldTest_, head_, removeLight_] :=
+    removeLight /@ Cases[selfEnergies,
+                         SelfEnergies`FSSelfEnergy[{p1_, p2_}[lor_], expr__] /;
+                            IsFieldWithOrWithoutIndices[p1, fieldTest] &&
+                            IsFieldWithOrWithoutIndices[p2, fieldTest] :>
+                            head[{p1, p2}[lor], expr]];
+
 ConvertSarahSelfEnergies[selfEnergies_List] :=
-    Module[{result, heavySE,
+    Module[{result, noGluon, isBottomOrLepton, isTop,
             tQuark = TreeMasses`GetSMTopQuarkMultiplet[],
             bQuark = TreeMasses`GetSMBottomQuarkMultiplet[]
            },
            result = (SelfEnergies`FSSelfEnergy @@@ selfEnergies) /. CreateMassEigenstateReplacements[];
+           result = ReplaceUnresolvedContactColorFactors[result];
+           result = CheckColorPlaceholders[result, "self-energies"];
            result = SwapExternalIndicesOfContactTerms[result];
            result = AppendFieldIndices[result, SARAH`gO1, SARAH`gO2];
            result = SplitFermionSelfEnergies[result];
            result = Remove1DimensionalFieldIndices[result];
-           (* Create Bottom and lepton self-energy with only SUSY
-              particles and W and Z bosons in the loop *)
-           heavySE = Cases[result, SelfEnergies`FSSelfEnergy[
-                  {
-                     p1:bQuark|bQuark[_]|(particle_[_] /; TreeMasses`IsSMChargedLepton[particle])|(particle_ /; TreeMasses`IsSMChargedLepton[particle]),
-                     p2:bQuark|bQuark[_]|(particle_[_] /; TreeMasses`IsSMChargedLepton[particle])|(particle_ /; TreeMasses`IsSMChargedLepton[particle])
-                  }[lor_],
-                  expr__
-               ] :> SelfEnergies`FSHeavyRotatedSelfEnergy[{p1, p2}[lor], expr]];
-           result = Join[result,
-                         ReplaceUnrotatedFields /@ (RemoveSMParticles[#,False,{SARAH`VectorZ,SARAH`VectorW,SARAH`HiggsBoson}]& /@ heavySE)];
-           (* Create rotated Top self-energy with only SUSY
-              particles and W, Z and photon bosons in the loop *)
-           heavySE = Cases[result, SelfEnergies`FSSelfEnergy[
-                  {
-                     p1:tQuark|tQuark[_],
-                     p2:tQuark|tQuark[_]
-                  }[lor_],
-                  expr__
-               ] :> SelfEnergies`FSHeavyRotatedSelfEnergy[{p1, p2}[lor], expr]];
-           result = Join[result,
-                         ReplaceUnrotatedFields /@ (RemoveParticle[#,
-                                                                   If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
-                                                                      {SARAH`VectorG,SARAH`Gluino},
-                                                                      SARAH`VectorG
-                                                                     ]
-                                                                  ]& /@ heavySE)];
-           (* Create unrotated Top self-energy with only SUSY
-              particles and W, Z and photon bosons in the loop *)
-           heavySE = Cases[result, SelfEnergies`FSSelfEnergy[
-                  {
-                     p1:tQuark|tQuark[_],
-                     p2:tQuark|tQuark[_]
-                  }[lor_],
-                  expr__
-               ] :> SelfEnergies`FSHeavySelfEnergy[{p1, p2}[lor], expr]];
-           result = Join[result, RemoveParticle[#,
-                                                If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
-                                                   {SARAH`VectorG,SARAH`Gluino},
-                                                   SARAH`VectorG
-                                                  ]
-                                               ]& /@ heavySE];
+           (* the heavy self-energies of the SM fermions, from which the
+              low-scale thresholds of their masses are calculated:
+              bottom and charged leptons with the BSM particles, W, Z, Higgs
+              and Goldstone bosons in the loop; top without the gluon (and
+              without the gluino if the MSSM 2-loop corrections are used),
+              in the rotated and the unrotated basis *)
+           noGluon = If[FlexibleSUSY`UseMSSMYukawa2Loop === True,
+                        {SARAH`VectorG, SARAH`Gluino},
+                        SARAH`VectorG];
+           isBottomOrLepton = (# === bQuark || TreeMasses`IsSMChargedLepton[#])&;
+           isTop = (# === tQuark)&;
+           result = Join[
+               result,
+               HeavySelfEnergies[result, isBottomOrLepton, SelfEnergies`FSHeavyRotatedSelfEnergy,
+                                 ReplaceUnrotatedFields[RemoveSMParticles[#, False, {SARAH`VectorZ, SARAH`VectorW, SARAH`HiggsBoson}]]&],
+               HeavySelfEnergies[result, isTop, SelfEnergies`FSHeavyRotatedSelfEnergy,
+                                 ReplaceUnrotatedFields[RemoveParticle[#, noGluon]]&],
+               HeavySelfEnergies[result, isTop, SelfEnergies`FSHeavySelfEnergy,
+                                 RemoveParticle[#, noGluon]&]
+           ];
            result /. SARAH`Mass -> FlexibleSUSY`M
           ];
 
@@ -799,7 +926,7 @@ Utils`MakeUnknownInputDefinition[TabulateCalls];
 
 CreateNPointFunctions[nPointFunctions_List, vertexRules_List] :=
     Module[{prototypes = "", defs = "", vertexFunctionNames = {}, prototype, def,
-            relevantVertexRules, derivatives, pSq, terms, couplingHeads},
+            relevantVertexRules, derivatives, pSq, terms, couplingHeads, k},
            (* create coupling functions for all vertices in the list *)
            Print["Converting vertex functions ..."];
            (* extract vertex rules needed for the given nPointFunctions *)
@@ -902,7 +1029,7 @@ GetTwoLoopTadpoleCorrections[model_String /; model === "MSSM"] :=
            vev2Str = CConversion`RValueToCFormString[SARAH`VEVSM1^2 + SARAH`VEVSM2^2];
            tanbStr = CConversion`RValueToCFormString[SARAH`VEVSM2 / SARAH`VEVSM1];
            muStr   = CConversion`RValueToCFormString[-Parameters`GetEffectiveMu[]];
-           m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
+           m3Str   = TreeMasses`CallSignedGluinoMass[];
            mAStr   = TreeMasses`CallPseudoscalarHiggsMassGetterFunction[] <> "(0)";
 "\
 using namespace flexiblesusy::mssm_twoloophiggs;
@@ -976,7 +1103,7 @@ return tadpole_2l;"
 GetTwoLoopTadpoleCorrections[model_String /; model === "NMSSM"] :=
     Module[{mTop, mBot, mTau,
             g3Str, mtStr, mbStr, mtauStr, lambdaStr,
-            vev2Str, svevStr, tanbStr, muStr, m3Str, mA2Str},
+            vev2Str, tanbStr, muStr, m3Str, mA2Str},
            AssertFieldDimension[SARAH`HiggsBoson, 3, model];
            mTop    = TreeMasses`GetMass[TreeMasses`GetUpQuark[3,True]];
            mBot    = TreeMasses`GetMass[TreeMasses`GetDownQuark[3,True]];
@@ -988,9 +1115,8 @@ GetTwoLoopTadpoleCorrections[model_String /; model === "NMSSM"] :=
            vev2Str = CConversion`RValueToCFormString[SARAH`VEVSM1^2 + SARAH`VEVSM2^2];
            tanbStr = CConversion`RValueToCFormString[SARAH`VEVSM2 / SARAH`VEVSM1];
            muStr   = CConversion`RValueToCFormString[-Parameters`GetEffectiveMu[]];
-           m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
+           m3Str   = TreeMasses`CallSignedGluinoMass[];
            mA2Str  = CConversion`RValueToCFormString[Parameters`GetEffectiveMASqr[]];
-           svevStr = CConversion`RValueToCFormString[Parameters`GetParameterFromDescription["Singlet-VEV"]];
            lambdaStr = CConversion`RValueToCFormString[Parameters`GetParameterFromDescription["Singlet-Higgs-Interaction"]];
 "\
 using namespace flexiblesusy::mssm_twoloophiggs;
@@ -1030,7 +1156,7 @@ const double cotbeta = 1.0 / tanb;
 const double rmbsq = Sqr(" <> mbStr <> ");
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
+const double svev = -amu / lam; // mu_eff/lambda (= vS/sqrt(2) with its sign in the Z3 NMSSM), as amu = -EffectiveMu
 
 " <> GetTadpoleVectorCType[3] <> " tadpole_2l(" <> GetTadpoleVectorCType[3] <> "::Zero());
 
@@ -1060,7 +1186,11 @@ if (HIGGS_2LOOP_CORRECTION_ATAU_ATAU) {
 
 tadpole_2l(0) *= " <> CConversion`ToValidCSymbolString[SARAH`VEVSM1] <> ";
 tadpole_2l(1) *= " <> CConversion`ToValidCSymbolString[SARAH`VEVSM2] <> ";
-tadpole_2l(2) *= " <>  svevStr <> ";
+// The routines use the singlet VEV svev = mu_eff/lambda, which differs from
+// vS/sqrt(2) if mu_eff contains other terms (e.g. mu + lambda vS/sqrt(2) in
+// the SMSSM). The potential depends on S only through mu_eff, so
+// dV/dvS = sqrt(2) svev * tadpole_2l(2) holds with this svev.
+tadpole_2l(2) *= std::sqrt(2.) * svev;
 
 return tadpole_2l;"
           ];
@@ -1078,7 +1208,7 @@ GetTadpoleVectorCType[dim_] :=
     CConversion`CreateCType[GetTadpoleVectorType[dim]];
 
 CreateTwoLoopTadpoles[higgsBoson_, model_String] :=
-    Module[{prototype, function, functionName, dim, dimStr, cType},
+    Module[{prototype, function, functionName, dim, dimStr, cType, body},
            dim = GetDimension[higgsBoson];
            dimStr = ToString[dim];
            functionName = CreateTadpoleFunctionName[higgsBoson,2];
@@ -1249,7 +1379,7 @@ GetNLoopSelfEnergyCorrections[particle_ /; particle === {SARAH`HiggsBoson, SARAH
            vuStr   = CConversion`RValueToCFormString[SARAH`VEVSM2];
            tanbStr = CConversion`RValueToCFormString[SARAH`VEVSM2 / SARAH`VEVSM1];
            muStr   = CConversion`RValueToCFormString[-Parameters`GetEffectiveMu[]];
-           m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
+           m3Str   = TreeMasses`CallSignedGluinoMass[];
            mAStr   = TreeMasses`CallPseudoscalarHiggsMassGetterFunction[] <> "(0)";
 "\
 using namespace flexiblesusy::mssm_twoloophiggs;
@@ -1335,7 +1465,7 @@ GetNLoopSelfEnergyCorrections[particle_ /; particle === {SARAH`PseudoScalar, SAR
            vuStr   = CConversion`RValueToCFormString[SARAH`VEVSM2];
            tanbStr = CConversion`RValueToCFormString[SARAH`VEVSM2 / SARAH`VEVSM1];
            muStr   = CConversion`RValueToCFormString[-Parameters`GetEffectiveMu[]];
-           m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
+           m3Str   = TreeMasses`CallSignedGluinoMass[];
            mAStr   = TreeMasses`CallPseudoscalarHiggsMassGetterFunction[] <> "(0)";
 "\
 using namespace flexiblesusy::mssm_twoloophiggs;
@@ -1422,7 +1552,7 @@ GetNLoopSelfEnergyCorrections[particle_ /; particle === {SARAH`HiggsBoson, SARAH
            vuStr   = CConversion`RValueToCFormString[SARAH`VEVSM2];
            tanbStr = CConversion`RValueToCFormString[SARAH`VEVSM2 / SARAH`VEVSM1];
            muStr   = CConversion`RValueToCFormString[-Parameters`GetEffectiveMu[]];
-           m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
+           m3Str   = TreeMasses`CallSignedGluinoMass[];
            mA2Str  = CConversion`RValueToCFormString[Parameters`GetEffectiveMASqr[]];
            vsStr   = CConversion`RValueToCFormString[Parameters`GetParameterFromDescription["Singlet-VEV"]];
            lambdaStr = CConversion`RValueToCFormString[Parameters`GetParameterFromDescription["Singlet-Higgs-Interaction"]];
@@ -1467,7 +1597,7 @@ const double rmb = " <> mbStr <> ";
 const double rmbsq = Sqr(rmb);
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
+const double svev = -amu / lam; // mu_eff/lambda (= vS/sqrt(2) with its sign in the Z3 NMSSM), as amu = -EffectiveMu
 
 " <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`HiggsBoson]] <> " self_energy_2l(" <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`HiggsBoson]] <> "::Zero());
 
@@ -1520,7 +1650,7 @@ GetNLoopSelfEnergyCorrections[particle_ /; particle === {SARAH`PseudoScalar, SAR
            vuStr   = CConversion`RValueToCFormString[SARAH`VEVSM2];
            tanbStr = CConversion`RValueToCFormString[SARAH`VEVSM2 / SARAH`VEVSM1];
            muStr   = CConversion`RValueToCFormString[-Parameters`GetEffectiveMu[]];
-           m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
+           m3Str   = TreeMasses`CallSignedGluinoMass[];
            mA2Str  = CConversion`RValueToCFormString[Parameters`GetEffectiveMASqr[]];
            vsStr   = CConversion`RValueToCFormString[Parameters`GetParameterFromDescription["Singlet-VEV"]];
            lambdaStr = CConversion`RValueToCFormString[Parameters`GetParameterFromDescription["Singlet-Higgs-Interaction"]];
@@ -1565,7 +1695,7 @@ const double rmb = " <> mbStr <> ";
 const double rmbsq = Sqr(rmb);
 const double rmtausq = Sqr(" <> mtauStr <> ");
 const double lam = Re(" <> lambdaStr <> ");
-const double svev = -amu / lam; // vS/sqrt(2) with its sign, as amu = -EffectiveMu
+const double svev = -amu / lam; // mu_eff/lambda (= vS/sqrt(2) with its sign in the Z3 NMSSM), as amu = -EffectiveMu
 
 " <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`PseudoScalar]] <> " self_energy_2l(" <> CConversion`CreateCType[TreeMasses`GetMassMatrixType[SARAH`PseudoScalar]] <> "::Zero());
 
@@ -1620,7 +1750,7 @@ GetNLoopSelfEnergyCorrections[particle_ /; particle === {SARAH`HiggsBoson, SARAH
            vdStr   = CConversion`RValueToCFormString[SARAH`VEVSM1];
            vuStr   = CConversion`RValueToCFormString[SARAH`VEVSM2];
            muStr   = CConversion`RValueToCFormString[Parameters`GetEffectiveMu[]];
-           m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
+           m3Str   = TreeMasses`CallSignedGluinoMass[];
            mAStr   = TreeMasses`CallPseudoscalarHiggsMassGetterFunction[] <> "(0)";
            AtStr   = DivideOrReturnZeroStr[SARAH`TrilinearUp[2,2], SARAH`UpYukawa[2,2]];
            AbStr   = DivideOrReturnZeroStr[SARAH`TrilinearDown[2,2], SARAH`DownYukawa[2,2]];
@@ -1675,6 +1805,8 @@ pars.s2b = Sin(2*theta_b);
    pars.me2 = Re(" <> me2Str <> ");
    pars.Mtau = " <> meStr <> ";
 #endif
+
+make_gluino_mass_positive(pars);
 
 try {
    const auto ren_scheme = HIGGS_3LOOP_SCHEME;
@@ -1766,7 +1898,7 @@ GetNLoopSelfEnergyCorrections[particle_ /; particle === {SARAH`HiggsBoson, SARAH
            vdStr   = CConversion`RValueToCFormString[SARAH`VEVSM1];
            vuStr   = CConversion`RValueToCFormString[SARAH`VEVSM2];
            muStr   = CConversion`RValueToCFormString[Parameters`GetEffectiveMu[]];
-           m3Str   = CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]];
+           m3Str   = TreeMasses`CallSignedGluinoMass[];
            mA2Str  = CConversion`RValueToCFormString[Parameters`GetEffectiveMASqr[]];
            AtStr   = DivideOrReturnZeroStr[SARAH`TrilinearUp[2,2], SARAH`UpYukawa[2,2]];
            AbStr   = DivideOrReturnZeroStr[SARAH`TrilinearDown[2,2], SARAH`DownYukawa[2,2]];
@@ -1823,6 +1955,8 @@ pars.s2b = Sin(2*theta_b);
    pars.me2 = Re(" <> me2Str <> ");
    pars.Mtau = " <> meStr <> ";
 #endif
+
+make_gluino_mass_positive(pars);
 
 try {
    const auto ren_scheme = HIGGS_3LOOP_SCHEME;
@@ -1907,7 +2041,7 @@ GetNLoopSelfEnergyCorrections[particle_, model_, loop_] :=
           ];
 
 CreateNLoopSelfEnergy[particle_, model_String, loop_, args_String] :=
-    Module[{prototype, function, functionName, dim, dimStr, cType},
+    Module[{prototype, function, functionName, dim, dimStr, cType, body},
            dim = Parameters`NumberOfIndependentEntriesOfSymmetricMatrix[GetDimension[particle[[1]]]];
            dimStr = ToString[dim];
            functionName = CreateSelfEnergyFunctionName[particle,loop];

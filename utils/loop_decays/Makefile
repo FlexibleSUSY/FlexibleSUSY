@@ -5,13 +5,20 @@ TEMPLATES_DIR	:= templates
 OUTPUT_DIR	:= output
 
 META_SRC	:= \
-		$(META_DIR)/OneLoopDecaysUtils.m
+		$(META_DIR)/OneLoopDecaysUtils.m \
+		$(META_DIR)/CalcVectorDecayAmplitudes.m
 
 CALC_AMPLITUDES_SRC := \
+		$(META_DIR)/calc_amplitudes_FFS.m \
+		$(META_DIR)/calc_amplitudes_FFV.m \
 		$(META_DIR)/calc_amplitudes_SFF.m \
 		$(META_DIR)/calc_amplitudes_SSS.m \
 		$(META_DIR)/calc_amplitudes_SSV.m \
-		$(META_DIR)/calc_amplitudes_SVV.m
+		$(META_DIR)/calc_amplitudes_SVV.m \
+		$(META_DIR)/calc_amplitudes_VFF.m \
+		$(META_DIR)/calc_amplitudes_VSS.m \
+		$(META_DIR)/calc_amplitudes_VSV.m \
+		$(META_DIR)/calc_amplitudes_VVV.m
 
 CALC_AMPLITUDES_DIAGS := $(patsubst $(META_DIR)/calc_amplitudes_%.m,$(OUTPUT_DIR)/diagrams_%.m,$(CALC_AMPLITUDES_SRC))
 CALC_AMPLITUDES_AMPS := $(patsubst $(META_DIR)/calc_amplitudes_%.m,$(OUTPUT_DIR)/amplitudes_%.m,$(CALC_AMPLITUDES_SRC))
@@ -43,6 +50,7 @@ all: generate-src
 clean:
 	-rm -f $(CALC_AMPLITUDES_LOG)
 	-rm -f $(GENERATE_META_LOG)
+	-rm -f fc-amp-*.frm
 
 distclean: clean
 	-rm -f $(GENERATED_SRC)

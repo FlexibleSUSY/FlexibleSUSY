@@ -30,9 +30,10 @@ class FlexibleDecay_settings {
 public:
    /// FlexibleDecay settings
    enum Settings : int {
-      calculate_decays,                           ///< [0] calculate particle decays
-      min_br_to_print,                            ///< [1]
-      include_higher_order_corrections,           ///< [2] include higher order corrections in decays
+      calculate_decays,                 ///< [0] calculate particle decays
+      min_br_to_print,                  ///< [1]
+      include_higher_order_corrections, ///< [2] include higher order
+                                        ///< corrections in decays
       use_Thomson_alpha_in_Phigamgam_and_PhigamZ, ///< [3]
       offshell_VV_decays,                         ///< [4]
       print_effc_block,                           ///< [5]
@@ -40,7 +41,9 @@ public:
       call_higgstools,                            ///< [7]
       call_lilith,                                ///< [8]
       use_pole_higgs_mixings,                     ///< [9]
-      NUMBER_OF_OPTIONS                           ///< number of possible options
+      three_body_threads, ///< [10] threads for three-body decays (0 =
+                          ///< automatic)
+      NUMBER_OF_OPTIONS   ///< number of possible options
    };
 
    using Settings_t = Eigen::Array<double,NUMBER_OF_OPTIONS,1>;
@@ -53,6 +56,9 @@ public:
    void set(Settings, double); ///< set value of spectrum generator setting
    void set(const Settings_t&);///< set all spectrum generator settings
    Decay_corrections get_decay_corrections() const;
+   /// whether the effective couplings of the neutral Higgs bosons are
+   /// needed (for the normalized couplings, HiggsTools or Lilith)
+   bool effective_couplings_needed() const;
    void reset();               ///< resets all settings to their defaults
 
 private:
@@ -60,6 +66,13 @@ private:
 };
 
 std::ostream& operator<<(std::ostream&, const FlexibleDecay_settings&);
+
+/**
+ * true if the selected loop library (FlexibleSUSY[31]) can calculate the
+ * loop-induced decays (COLLIER or LoopTools); without it, only the decays
+ * with tree-level contributions are calculated
+ */
+bool loop_library_for_loop_decays();
 
 } // namespace flexiblesusy
 

@@ -69,6 +69,11 @@ LowScale = LowEnergyConstant[MZ];
 
 LowScaleFirstGuess = LowEnergyConstant[MZ];
 
+(* The weak mixing angle can't be calculated from G_F (Delta r):
+   FlexibleSUSY's Delta r needs the SM gauge group and Yukawa couplings,
+   which the left-right symmetric model doesn't have. *)
+FSWeakMixingAngleInput = FSMassW;
+
 LowScaleInput = {
    {g3, LowEnergyConstant[g3SM]},
    {g2, LowEnergyConstant[g2SM]},

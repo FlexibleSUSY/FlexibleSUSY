@@ -140,6 +140,19 @@ GetMassOfUnmixedParticle::usage="returns mass of unmixed particle";
 GetMassType::usage="returns mass array type of particle";
 GetMassMatrixType::usage="returns mass matrix type of particle";
 GetMixingMatrixType::usage="returns mixing matrix type of particle";
+IsMixingMatrixAssumedReal::usage="returns True if the mixing matrix of
+the given complex scalar is declared real in SARAH (e.g. the charged
+Higgs mixing matrix ZP), so that the vertices contain it without
+complex conjugation.  FlexibleSUSY then stores it as a real matrix and
+obtains it from the real part of the mass matrix.";
+
+CreateMixingAngleChecks::usage="CreateMixingAngleChecks[massMatrices]
+creates C++ code that checks, after the tree-level masses are
+calculated, that the mixing angles (e.g. ThetaW, ThetaWp), which are
+calculated from the mixing matrices (DependenceSPheno), reproduce the
+mixing matrices through which the vertices are written in terms of these
+angles (SARAH's Dependence, e.g. of ZZ).  A deviation is flagged as a
+warning (Problems::flag_inconsistent_mixing_angles).";
 
 ReplaceDependencies::usage="returs expression with dependencies
 (ThetaW etc.) replaced by the user-defined expressions (";
@@ -246,6 +259,10 @@ GetSMTauLeptonMultiplet::usage      = "Returns multiplet containing the tau lept
 GetMass::usage="wraps M[] head around particle";
 
 GetElectricCharge::usage="Returns electric charge defined in the SARAH particle.m file";
+FieldWithNegativeCharge::usage="FieldWithNegativeCharge[field] returns field or conj[field], \
+whichever has a negative electric charge (e.g. the W- for the W boson); Null for Null.";
+FieldWithPositiveCharge::usage="FieldWithPositiveCharge[field] returns field or conj[field], \
+whichever has a positive electric charge (e.g. the W+ for the W boson); Null for Null.";
 
 StripGenerators::usage="removes all generators Lam, Sig, fSU2, fSU3
 and removes Delta with the given indices";
@@ -260,14 +277,40 @@ ReorderGoldstoneBosons::usage="";
 CheckPoleMassesForTachyons::usage="";
 CreateHiggsMassGetters::usage="";
 CallPseudoscalarHiggsMassGetterFunction::usage="";
+CallSignedGluinoMass::usage="returns a C++ expression for the running
+gluino mass with the sign of the gluino mass parameter.  The mass
+eigenvalue M[Gluino] is always positive (the sign is in the gluino
+phase), but the SQCD corrections from the literature contain terms odd
+in the gluino mass (times the squark mixing) and expect the signed
+parameter.  For a complex gluino mass parameter the sign is the one of
+its real part.  The argument is the prefix of the function calls,
+e.g. \"model->\".";
+CallSMLikeHiggsMassGetterFunction::usage="returns a call of the getter
+of the running (macro = \"\") or pole (macro = \"PHYSICAL\") mass of
+the Higgs boson with the given index.  The index counts the physical
+Higgs bosons (0 = lightest), without the Goldstone bosons in the
+multiplet.";
 
 GetCorrespondingVectorBosons::usage="returns list of vector bosons
 corresponding to a given goldstone boson";
+CheckGoldstoneCharges::usage="CheckGoldstoneCharges[] warns about each Goldstone boson whose
+electric charge (SARAH`getElectricCharge) differs from the charge of its vector boson, and
+returns True if there is none.  The charges decide which vertices and unitarity scattering
+channels exist, so a wrong one (e.g. a charged Goldstone without ElectricCharge in particles.m)
+drops physical channels.";
 
 (* exported for the use in LoopMasses.m *)
 CallSVDFunction::usage="";
 CallDiagonalizeSymmetricFunction::usage="";
 CallDiagonalizeHermitianFunction::usage="";
+GetDiagonalizationMethod::usage="GetDiagonalizationMethod[massMatrix]
+returns how the tree-level mass matrix is diagonalized: \"svd\",
+\"symmetric\" or \"hermitian\"";
+DiagonalizeMassMatrixQuietly::usage="DiagonalizeMassMatrixQuietly[massMatrix,
+eigenvalues, mixings] returns C++ code that diagonalizes the current
+tree-level mass matrix of massMatrix as calculate_M<X>() does, but stores the
+eigenvalues and mixing matrices in the given variables (mixings: {U} or
+{U, V} for an SVD) and doesn't flag problems";
 
 FlagPoleTachyon::usage = "";
 FlagRunningTachyon::usage = "";
@@ -644,6 +687,14 @@ GetSMTauLeptonMultiplet[]      := GetDownLepton[3] /. head_[_] :> head;
 GetMass[particle_[idx__]] := GetMass[particle][idx];
 GetMass[particle_Symbol] := FlexibleSUSY`M[particle];
 
+FieldWithNegativeCharge[Null] := Null;
+FieldWithNegativeCharge[field_] :=
+    If[GetElectricCharge[field] < 0, field, Susyno`LieGroups`conj[field]];
+
+FieldWithPositiveCharge[Null] := Null;
+FieldWithPositiveCharge[field_] :=
+    If[GetElectricCharge[field] < 0, Susyno`LieGroups`conj[field], field];
+
 GetElectricCharge[p_] :=
     Module[{charge},
            If[p === SARAH`AntiField[p],
@@ -683,6 +734,25 @@ GetCorrespondingVectorBosons[goldstone_] :=
 
 GetGoldstoneBosons[] :=
     Transpose[SARAH`GoldstoneGhost][[2]];
+
+(* SARAH guesses the electric charge of a field that has no
+   ElectricCharge in particles.m, and can get the sign wrong: e.g. -1
+   for the charged Goldstone Hp, the upper component of a doublet with
+   Y = 1/2, in models without ElectricCharge -> 1 for it (bug 270).  A
+   Goldstone boson has the charge of its vector boson. *)
+CheckGoldstoneCharges[] :=
+    Module[{charge, wrong},
+           charge[field_] := SARAH`getElectricCharge[field /. f_[{__}] :> f];
+           wrong = Select[SARAH`GoldstoneGhost,
+                          NumericQ[charge[#[[1]]]] && NumericQ[charge[#[[2]]]] &&
+                          charge[#[[1]]] != charge[#[[2]]]&];
+           Utils`FSFancyWarning["The Goldstone boson ", #[[2]], " has the electric charge ",
+                                charge[#[[2]]], ", but its vector boson ", #[[1]], " has ",
+                                charge[#[[1]]], ". Set ElectricCharge -> ", charge[#[[1]]],
+                                " for it in the EWSB particles of particles.m;",
+                                " otherwise unitarity scattering channels with it are wrong."]& /@ wrong;
+           wrong === {}
+          ];
 
 GetSMGoldstoneBosons[] :=
     Cases[SARAH`GoldstoneGhost, {vector_?IsSMParticle, goldstone_} :> goldstone];
@@ -807,6 +877,8 @@ GetMixingMatrixType[massMatrix_TreeMasses`FSMassMatrix] :=
            Which[IsRealScalar[eigenstate],
                  type = CConversion`realScalarCType;,
                  IsScalar[eigenstate] && Parameters`AllModelParametersAreReal[],
+                 type = CConversion`realScalarCType;,
+                 IsMixingMatrixAssumedReal[eigenstate],
                  type = CConversion`realScalarCType;,
                  IsVector[eigenstate],
                  type = CConversion`realScalarCType;,
@@ -967,7 +1039,7 @@ DeleteDuplicateSinglets[massMatrices_List] :=
           ];
 
 GetIntermediateMassMatrices[massMatrices_List] :=
-    Module[{intermediatePars, massEigenstates},
+    Module[{intermediatePars, massEigenstates, CreateMMs},
            CreateMMs[{massEigenstate_, mixingMatrix_}] :=
                Module[{massMatrix},
                       If[Head[massEigenstate] === List,
@@ -1148,7 +1220,7 @@ CreateFieldClassName[Susyno`LieGroups`conj[p_], OptionsPattern[{prefixNamespace 
     "typename field_traits::conj<" <> CreateFieldClassName[p, prefixNamespace -> OptionValue[prefixNamespace]] <> ">::type";
 
 FillSpectrumVector[particles_List] :=
-    Module[{par, parStr, massStr, latexName, result = ""},
+    Module[{i, par, parStr, massStr, latexName, result = ""},
            For[i = 1, i <= Length[particles], i++,
                par = particles[[i]];
                parStr = CConversion`ToValidCSymbolString[par];
@@ -1504,8 +1576,36 @@ GetHiggsName[sym_] :=
 CallHiggsMassGetterFunction[name_String] :=
     "get_M" <> name <> "()";
 
+CallSignedGluinoMass[prefix_String:""] :=
+    Module[{gluino = CConversion`ToValidCSymbolString[SARAH`Gluino]},
+           "std::copysign(" <>
+           prefix <> "get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`Gluino]] <> "(), " <>
+           "Re(" <> prefix <> "get_mass_matrix_" <> gluino <> "()))"
+          ];
+
 CallPseudoscalarHiggsMassGetterFunction[] :=
     CallHiggsMassGetterFunction[GetHiggsName[SARAH`PseudoScalar]];
+
+(* vector bosons whose Goldstone bosons are members of the multiplet *)
+GetVectorsOfGoldstonesIn[particle_] :=
+    Cases[SARAH`GoldstoneGhost, {vector_, particle[{_}]} :> vector];
+
+GetHiggsGetterSuffix[""] := "";
+GetHiggsGetterSuffix["PHYSICAL"] := "_pole";
+
+CallSMLikeHiggsMassGetterFunction[obj_String, idx_String, macro_String:""] :=
+    Module[{higgs = GetHiggsBoson[], massStr},
+           massStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[higgs]];
+           Which[
+               GetVectorsOfGoldstonesIn[higgs] =!= {} && GetDimensionWithoutGoldstones[higgs] > 0,
+                  obj <> CallHiggsMassGetterFunction[GetHiggsName[higgs] <> GetHiggsGetterSuffix[macro]] <>
+                  "(" <> idx <> ")",
+               macro === "",
+                  obj <> "get_" <> massStr <> "(" <> If[GetDimension[higgs] > 1, idx, ""] <> ")",
+               True,
+                  obj <> "get_physical()." <> massStr <> If[GetDimension[higgs] > 1, "(" <> idx <> ")", ""]
+           ]
+          ];
 
 (* function that fills array with vector boson masses *)
 FillGoldstoneMassVector[targetVector_String, vectorList_List] :=
@@ -1526,12 +1626,11 @@ CreateHiggsMassGetters[particle_, macro_String] :=
             particleHiggsStr, particleGoldstoneStr,
             typeHiggs, typeGoldstone, body, name,
             dim, dimGoldstone, dimHiggs},
-           name                 = GetHiggsName[particle];
+           name                 = GetHiggsName[particle] <> GetHiggsGetterSuffix[macro];
            particleStr          = CConversion`ToValidCSymbolString[FlexibleSUSY`M[particle]];
            particleHiggsStr     = particleStr <> "_" <> name;
            particleGoldstoneStr = particleStr <> "_goldstone";
-           vectorList = Cases[SARAH`GoldstoneGhost,
-                                 {vector_, particle[{_}]} :> vector];
+           vectorList   = GetVectorsOfGoldstonesIn[particle];
            dim          = GetDimension[particle];
            dimGoldstone = Length[vectorList];
            (* number of physical (non-goldstone) particles *)
@@ -1562,7 +1661,7 @@ CreateHiggsMassGetters[particle_, macro_String] :=
                typeGoldstone <> " " <> particleGoldstoneStr <> ";\n" <>
                FillGoldstoneMassVector[particleGoldstoneStr, vectorList] <>
                "\n" <>
-               "return remove_if_equal(" <> particleStr <> ", " <>
+               "return remove_if_equal(" <> WrapMacro[particleStr, macro] <> ", " <>
                                        particleGoldstoneStr <> ");\n";
            def = typeHiggs <> " CLASSNAME::get_M" <> name <> "() const\n{\n" <>
                IndentText[body] <>
@@ -1614,7 +1713,33 @@ fs_svd(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ", " <> V <> ");"] <> "
 #endif
 ";
 
-CallDiagonalizationFunction[particle_, matrix_String, eigenvalue_String, U_String, function_String] :=
+(* True for a complex scalar whose mixing matrix SARAH declares real
+   (Real -> True, e.g. ZP in SARAH's global parameters.m).  SARAH then
+   writes the vertices without conj() of this matrix, which is only
+   correct for a real matrix, whose rows have no arbitrary phases. *)
+IsMixingMatrixAssumedReal[_List] := False;
+
+IsMixingMatrixAssumedReal[particle_] :=
+    Module[{p = CConversion`GetHead[particle], mix},
+           If[Parameters`AllModelParametersAreReal[] || !IsComplexScalar[p],
+              Return[False]];
+           mix = FindMixingMatrixSymbolFor[p];
+           Head[mix] === Symbol && MemberQ[SARAH`realVar, mix]
+          ];
+
+(* The mass matrix of a particle with a real mixing matrix (see
+   IsMixingMatrixAssumedReal) is diagonalized through its real part.
+   The particle is flagged with an imprecise mass if the imaginary part
+   is not negligible. *)
+FlagLargeImaginaryPart[particle_, matrix_String] :=
+    "if (has_large_imaginary_part(" <> matrix <> ", precision)) {\n" <>
+    IndentText["problems.flag_bad_mass(" <> FlexibleSUSY`FSModelName <> "_info::" <>
+               CConversion`ToValidCSymbolString[CConversion`GetHead[particle]] <> ");"] <>
+    "\n}\n";
+
+CallDiagonalizationFunction[particle_, matrixArg_String, eigenvalue_String, U_String, function_String] :=
+Module[{assumedReal = IsMixingMatrixAssumedReal[particle], matrix = matrixArg},
+If[assumedReal, matrix = "Re(" <> matrixArg <> ")"];
 "#ifdef CHECK_EIGENVALUE_ERROR
 " <> IndentText[
 "double eigenvalue_error;
@@ -1623,10 +1748,12 @@ CallDiagonalizationFunction[particle_, matrix_String, eigenvalue_String, U_Strin
 ] <> "#else
 " <> IndentText["\n" <> function <> "(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ");\n"
 ] <> "#endif\n" <>
+IndentText[If[assumedReal, FlagLargeImaginaryPart[particle, matrixArg], ""]] <>
 IndentText[
     If[IsVector[particle], U <> ".transposeInPlace();\n", ""] <>
 "normalize_to_interval(" <> U <> ");"
-] <> "\n";
+] <> "\n"
+];
 
 CallDiagonalizeSymmetricFunction[particle_, matrix_String, eigenvector_String, U_String] :=
     CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_symmetric"];
@@ -1651,10 +1778,34 @@ AssignVectorBosonMassesFrom[eigenVector_List] :=
 
 AssignVectorBosonMassesFrom[eigenVector_] := "";
 
+GetDiagonalizationMethod[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
+    Which[Head[mixingMatrixSymbol] === List && Length[mixingMatrixSymbol] == 2, "svd",
+          IsSymmetric[matrix] && Head[eigenVector] =!= List && IsFermion[CConversion`GetHead[eigenVector]], "symmetric",
+          True, "hermitian"];
+
+GetDiagonalizationMethod[massMatrix_TreeMasses`FSMassMatrix] :=
+    GetDiagonalizationMethod[GetMassMatrix[massMatrix], GetMassEigenstate[massMatrix],
+                             GetMixingMatrixSymbol[massMatrix]];
+
+DiagonalizeMassMatrixQuietly[massMatrix_TreeMasses`FSMassMatrix, eigenvalues_String, mixings_List] :=
+    Module[{particle = GetMassEigenstate[massMatrix], method = GetDiagonalizationMethod[massMatrix],
+            matrix},
+           matrix = "get_mass_matrix_" <> CConversion`ToValidCSymbolString[CConversion`GetHead[particle]] <> "()";
+           If[IsMixingMatrixAssumedReal[particle], matrix = "Re(" <> matrix <> ")"];
+           Switch[method,
+                  "svd",
+                  "fs_svd(" <> matrix <> ", " <> eigenvalues <> ", " <> mixings[[1]] <> ", " <> mixings[[2]] <> ");\n",
+                  _,
+                  "fs_diagonalize_" <> method <> "(" <> matrix <> ", " <> eigenvalues <> ", " <> mixings[[1]] <> ");\n" <>
+                  If[IsVector[particle], mixings[[1]] <> ".transposeInPlace();\n", ""] <>
+                  "normalize_to_interval(" <> mixings[[1]] <> ");\n"
+                 ]
+          ];
+
 CreateDiagonalizationFunction[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
     Module[{dim, body, result, U = "", V = "", dimStr = "", ev, evMap, particle, k,
             diagFunctionStr, matrixType, matrixElementType, vectorType,
-            OneDimMappingPre = "", OneDimMappingPost = ""},
+            OneDimMappingPre = "", OneDimMappingPost = "", matrixSymbol},
            dim = Length[matrix];
            dimStr = ToString[dim];
            particle = CConversion`ToValidCSymbolString[CConversion`GetHead[MakeESSymbol[eigenVector]]];
@@ -1685,7 +1836,7 @@ CreateDiagonalizationFunction[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
               matrixSymbol = matrixSymbol <> "_map";
               evMap = ev <> "_map";
              ];
-           If[Head[mixingMatrixSymbol] === List && Length[mixingMatrixSymbol] == 2,
+           If[GetDiagonalizationMethod[matrix, eigenVector, mixingMatrixSymbol] === "svd",
               (* use SVD *)
               U = CConversion`ToValidCSymbolString[mixingMatrixSymbol[[1]]];
               V = CConversion`ToValidCSymbolString[mixingMatrixSymbol[[2]]];
@@ -1695,7 +1846,7 @@ CreateDiagonalizationFunction[matrix_List, eigenVector_, mixingMatrixSymbol_] :=
               ,
               (* use conventional diagonalization *)
               U = CConversion`ToValidCSymbolString[mixingMatrixSymbol];
-              If[IsSymmetric[matrix] && Head[eigenVector] =!= List && IsFermion[CConversion`GetHead[eigenVector]],
+              If[GetDiagonalizationMethod[matrix, eigenVector, mixingMatrixSymbol] === "symmetric",
                  body = body <> "\n" <> OneDimMappingPre <> "\n" <>
                         CallDiagonalizeSymmetricFunction[eigenVector, matrixSymbol, evMap, U] <> "\n" <>
                         OneDimMappingPost;,
@@ -2003,6 +2154,67 @@ ReplaceDependencies[expr_] :=
 ReplaceDependenciesReverse[expr_] :=
     expr /. (Reverse /@ CreateDependencyFunctionSymbols[]);
 
+(* SARAH's Dependence of the mixing matrix mix, if it is a matrix
+   written in terms of angles that are calculated from mixing matrices
+   (DependenceSPheno), otherwise None *)
+GetMixingMatrixDependenceOnAngles[mix_Symbol] :=
+    Module[{deps, dep, angles = Parameters`GetDependenceSPhenoSymbols[], symbols},
+           deps = Cases[SARAH`ParameterDefinitions,
+                        {mix, {___, SARAH`Dependence -> d_List, ___}} :> d];
+           If[deps === {}, Return[None]];
+           dep = First[deps];
+           symbols = DeleteDuplicates @
+                     Cases[dep, s_Symbol /; Context[s] =!= "System`", {0, Infinity}, Heads -> True];
+           (* every symbol must be an angle or a parameter of the model *)
+           If[!MatrixQ[dep] || FreeQ[dep, Alternatives @@ angles] || !FreeQ[dep, mix] ||
+              !And @@ ((MemberQ[angles, #] || Parameters`IsParameter[#])& /@ symbols),
+              None,
+              dep
+             ]
+          ];
+
+GetMixingMatrixDependenceOnAngles[_] := None;
+
+(* The rows of the mixing matrix are the mass eigenstates (the columns
+   for vector bosons, whose mixing matrices are transposed), in the
+   order of the eigenvalues, each with an arbitrary phase.  The order of
+   the eigenstates in the Dependence is SARAH's.  For fields with
+   Goldstone bosons the two orders agree only after
+   reorder_DRbar_masses(), so these aren't checked. *)
+CreateMixingAngleCheck[massMatrix_TreeMasses`FSMassMatrix] :=
+    Module[{mix = GetMixingMatrixSymbol[massMatrix], eigenstate = GetMassEigenstate[massMatrix],
+            type = GetMixingMatrixType[massMatrix], dep, dim, mixStr, depStr, elements, eigenvectors},
+           If[Head[mix] =!= Symbol, Return[""]];
+           dep = GetMixingMatrixDependenceOnAngles[mix];
+           dim = Length[GetMassMatrix[massMatrix]];
+           If[dep === None || Dimensions[dep] =!= {dim, dim} ||
+              (* eigenstate is a list for mixed vector bosons, e.g. {VP, VZ} *)
+              !AllTrue[Flatten[{eigenstate}], GetDimensionStartSkippingGoldstones[#] === 1&] ||
+              (CConversion`IsRealType[type] && !FreeQ[dep, Complex]),
+              Return[""]];
+           mixStr = CConversion`ToValidCSymbolString[mix];
+           depStr = mixStr <> "_from_angles";
+           eigenvectors[m_String] := If[IsVector[eigenstate], m <> ".transpose()", m];
+           elements = Utils`StringJoinWithSeparator[
+               CConversion`RValueToCFormString[ReplaceDependencies[Parameters`DecreaseIndexLiterals[#]]]& /@
+                   Flatten[dep], ",\n"];
+           "{\n" <> IndentText[
+               "// " <> mixStr <> " from the mixing angles, as in the vertices\n" <>
+               "decltype(" <> mixStr <> ") " <> depStr <> ";\n" <>
+               depStr <> " <<\n" <> IndentText[elements] <> ";\n" <>
+               "const double deviation = max_deviation_up_to_row_phases(" <>
+               eigenvectors[mixStr] <> ", " <> eigenvectors[depStr] <> ");\n" <>
+               "if (deviation > 1e-6) {\n" <>
+               IndentText["problems.flag_inconsistent_mixing_angles(\"" <> mixStr <> "\", deviation);\n"] <>
+               "} else {\n" <>
+               IndentText["problems.unflag_inconsistent_mixing_angles(\"" <> mixStr <> "\");\n"] <>
+               "}\n"] <>
+           "}\n"
+          ];
+
+CreateMixingAngleChecks[massMatrices_List] :=
+    StringJoin[CreateMixingAngleCheck /@ massMatrices];
+
 CallGenerationHelperFunctionName[gen_, fermion_, msf1_String, msf2_String, theta_] :=
     "calculate_" <>
     CConversion`ToValidCSymbolString[FlexibleSUSY`M[fermion]] <>
@@ -2194,7 +2406,7 @@ CountNumberOfMasses[mass_] :=
 
 CreateMixingMatrixArrayGetterSetter[masses_List, offset_Integer, func_] :=
     Module[{display = "", paramCount = 0, name = "", mass,
-            i, assignment = "", nAssignments = 0, CreateMixingAssignment},
+            i, mix, assignment = "", nAssignments = 0, CreateMixingAssignment},
            CreateMixingAssignment[mix_ /; mix === Null, _, _] := {"", 0};
            CreateMixingAssignment[{mix1_, mix2_}, paramCount_, type_] :=
                Module[{assignment, nAssignments, a, n},

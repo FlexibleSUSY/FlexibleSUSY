@@ -44,14 +44,6 @@ using cxx_diagrams::fields::bar;
 
 } // namespace @ModelName@_cxx_diagrams::fields
 
-namespace cxx_diagrams::fields {
-
-@CXXDiagrams_realFields@
-
-@defineFieldTraits@
-
-} // namespace cxx_diagrams::fields
-
 } // namespace flexiblesusy
 
 #endif

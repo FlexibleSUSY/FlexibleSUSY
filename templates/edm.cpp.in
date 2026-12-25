@@ -25,10 +25,42 @@
 #include "@ModelName@_edm.hpp"
 #include "cxx_qft/@ModelName@_qft.hpp"
 #include "@ModelName@_FFV_form_factors.hpp"
+#include "@ModelName@_mass_eigenstates.hpp"
+#include "wrappers.hpp"
 
 namespace flexiblesusy {
 
 using namespace @ModelName@_cxx_diagrams;
+
+namespace {
+
+/// returns mass of lightest electrically charged BSM particle
+double get_MLCP(const @ModelName@_mass_eigenstates_interface& model)
+{
+@EDMGetMLCP@
+}
+
+/**
+ * Leading-logarithmic QED correction to the dipole operator of a
+ * colourless fermion between the mass M of the lightest electrically
+ * charged BSM particle and the fermion mass m, 1 - 4 alpha Q^2/pi
+ * log(M/m), the same as in the 2-loop QED correction to a_l
+ * (calculate_qed_1l_log in amm.cpp.in).  1 for coloured fermions,
+ * whose dipoles run mainly by QCD, and if there is no charged BSM
+ * particle.
+ */
+template <typename Fermion>
+double qed_log_factor(const context_base& context, double m_fermion)
+{
+   if constexpr (cxx_diagrams::fields::is_singlet<Fermion>) {
+      const double alpha_em = Sqr(Fermion::electricCharge * unit_charge(context))/(4*Pi);
+      return 1 + alpha_em/(4*Pi) * 16 * FiniteLog(m_fermion/Abs(get_MLCP(context.model)));
+   } else {
+      return 1;
+   }
+}
+
+} // anonymous namespace
 
 namespace @ModelName@_edm {
 
@@ -45,11 +77,15 @@ double calculate_edm(const @ModelName@_mass_eigenstates& model, const softsusy::
 
 @EDMCalculation@
 
+   const double mass = context.mass<Lepton>({@extraIdxUsageNoComma@});
+
    const double val =
       // imaginary part of the axial-vector form factor
       0.5*(form_factors[3] - form_factors[2]).imag()
       // reinstate the mass that was factored out in definition of form factor
-      * context.mass<Lepton>({@extraIdxUsageNoComma@});
+      * mass
+      // leading QED logarithm between the BSM scale and the fermion mass
+      * qed_log_factor<Lepton>(context, mass);
 
    return val;
 }

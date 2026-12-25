@@ -142,10 +142,14 @@ model's ``parameters.m``::
                 DependenceNum -> None,
                 DependenceSPheno -> ArcTan[Abs[ZZ[1,1]] ZZ[3,2]/ZZ[2,2]] }},
 
-and regenerate the model. To check the angles at a parameter point,
-build the matrix ``ZZ`` above from ``ThetaW()`` and ``ThetaWp()`` and
-verify that :math:`ZZ^T M^2 ZZ` is diagonal, with :math:`M^2` from
-``get_mass_matrix_VPVZVZp()``.
+and regenerate the model. The spectrum generator checks the angles at
+each parameter point: after the tree-level masses it builds the matrix
+``ZZ`` above from ``ThetaW()`` and ``ThetaWp()``, compares it with the
+numerical ``ZZ`` (up to the signs of the eigenvectors), and gives the
+warning "mixing angles inconsistent with ZZ" in ``SPINFO`` if they differ
+by more than :math:`10^{-6}`. This is done for every mixing matrix whose
+SARAH ``Dependence`` is written in terms of such derived angles, except
+for fields with Goldstone bosons.
 
 A Z′ lighter than the Z
 ```````````````````````

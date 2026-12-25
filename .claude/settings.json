@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(utils/wl-check.sh:*)",
+      "Bash(utils/tidy-check.sh:*)",
+      "Bash(utils/wl-leaks.sh:*)",
+      "Bash(make test/:*)",
+      "Bash(./createmodel --name=:*)",
+      "Bash(bash .claude/skills/install/check_env.sh)",
+      "Bash(bash .claude/skills/install/check_env.sh --no-math)",
+      "Bash(bash .claude/skills/install/check_env.sh --math-cmd=math)",
+      "Bash(bash .claude/skills/install/check_env.sh --math-cmd=wolfram)",
+      "Bash(bash .claude/skills/install/latest_versions.sh)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/clang-format.sh 2>/dev/null || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

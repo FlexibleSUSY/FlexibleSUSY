@@ -181,6 +181,13 @@ Looptools::Looptools() : current_mu2_uv(1.0)
    futils::swap();
 }
 
+bool Looptools::set_delta_uv(double delta) noexcept
+{
+   setdelta(delta);
+   clearcache();
+   return true;
+}
+
 void Looptools::set_mu2_uv(double scl2_in) noexcept
 {
    if (std::abs(scl2_in - this->current_mu2_uv) >
@@ -195,6 +202,20 @@ BOOST_PP_SEQ_FOR_EACH_I(LT_ONE, B_PAIR, B_CSEQ)
 BOOST_PP_SEQ_FOR_EACH_I(LT_ONE_DERIVATIVE, B_PAIR, DB_CSEQ)
 BOOST_PP_SEQ_FOR_EACH_I(LT_ONE, C_PAIR, C_CSEQ)
 BOOST_PP_SEQ_FOR_EACH_I(LT_ONE, D_PAIR, D_CSEQ)
+
+void Looptools::C3(C3coeff_t& c, C_ARGS) noexcept
+{
+   // here cc001, ... are LoopTools' indices (macros of clooptools.h, which
+   // replace the constants of the same names of loop_library_interface.hpp)
+   constexpr int coeffs[] = {cc001, cc002, cc111, cc112, cc122, cc222};
+   ComplexType res[Ncc];
+   set_mu2_uv(scl2_in);
+   Cput(res, p10_in.real(), p21_in.real(), p20_in.real(), m02_in.real(),
+        m12_in.real(), m22_in.real());
+   for (int i = 0; i < 6; ++i) {
+      c.at(i) = res[coeffs[i]];
+   }
+}
 
 LT_ALL(A_PAIR)
 LT_ALL(B_PAIR)
