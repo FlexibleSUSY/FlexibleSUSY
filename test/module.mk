@@ -151,6 +151,7 @@ TEST_META := \
 		$(DIR)/test_FFV_form_factors_analytic.m \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_LoopFunctions.m \
+		$(DIR)/test_LoopMasses.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
 		$(DIR)/test_MSSM_2L_mb.m \
 		$(DIR)/test_MSSM_2L_mt.m \

@@ -520,6 +520,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The 3- and 4-loop QCD corrections to the top pole
+  mass had the wrong sign in non-SUSY (MS-bar) models in which the top
+  quark is a field of its own, i.e. doesn't mix with the up and charm
+  quarks.  With ``FlexibleSUSY[4]`` >= 3 and ``FlexibleSUSY[13]`` >= 2
+  the top pole mass was too small by about 1 GeV, and by about 0.4 GeV
+  more with the 4-loop correction.  No model shipped with FlexibleSUSY
+  is affected.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
