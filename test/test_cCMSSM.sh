@@ -4,6 +4,8 @@
 # for real input parameters
 
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 UTILSDIR=${BASEDIR}/../utils
 
 cmssm_input=$(
@@ -11,6 +13,8 @@ cmssm_input=$(
     cat <<EOF
 Block FlexibleSUSY
     6   2                    # beta-functions loop order
+Block FlexibleDecay
+    0   0                    # calculate decays (they would switch on the SM pole masses in the CMSSM only)
 EOF
     )
 cmssm_output="$BASEDIR/test_cCMSSM_CMSSM.out.spc"
@@ -18,7 +22,6 @@ ccmssm_output="$BASEDIR/test_cCMSSM_cCMSSM.out.spc"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd="$UTILSDIR/numdiff.sh"
 cmssm_exe="$BASEDIR/../models/CMSSM/run_CMSSM.x"
 ccmssm_exe="$BASEDIR/../models/cCMSSM/run_cCMSSM.x"
 
@@ -93,13 +96,13 @@ print_blocks_to_compare() {
 
 # generate CMSSM point
 echo -n "running CMSSM point ... "
-echo "$cmssm_input" | $cmssm_exe --slha-input-file=- --slha-output-file=$cmssm_output
+echo "$cmssm_input" | run_sg "$cmssm_exe" - "$cmssm_output" || exit 1
 echo "done"
 echo "CMSSM SLHA output file: $cmssm_output"
 
 # generate cCMSSM point
 echo -n "running cCMSSM point ... "
-echo "$cmssm_input" | $ccmssm_exe --slha-input-file=- --slha-output-file=$ccmssm_output
+echo "$cmssm_input" | run_sg "$ccmssm_exe" - "$ccmssm_output" || exit 1
 echo "done"
 echo "cCMSSM SLHA output file: $ccmssm_output"
 
@@ -110,16 +113,4 @@ echo "$(cat "$ccmssm_output" | print_blocks_to_compare)" > "$ccmssm_output"
 echo ""
 echo "comparing files: $cmssm_output and $ccmssm_output ..."
 
-$numdiff_cmd $cmssm_output $ccmssm_output
-exit_code=$?
-
-if [ "x$exit_code" != "x0" ]; then
-    echo "Error: difference between $cmssm_output and $ccmssm_output"
-    echo ""
-    echo "Test result: FAIL"
-else
-    echo ""
-    echo "Test result: OK"
-fi
-
-exit $exit_code
+check_files_close 0 0 "$cmssm_output" "$ccmssm_output"

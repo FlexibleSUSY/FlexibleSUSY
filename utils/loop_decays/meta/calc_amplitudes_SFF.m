@@ -198,8 +198,12 @@ CreateGenericMassReplacementRules[Field[fieldIdx_], field_, mass_] :=
 CreateCouplingIndexReplacementRules[fieldIdx_, field_] :=
     Module[{genericField},
            genericField = GenericFieldType[field][Index[Generic, fieldIdx]];
+           (* also inside the Lorentz structure, e.g. Cp[...][Mom[field] - ...],
+              so that the momenta refer to the fields of the coupling *)
            {Rule[SARAH`Cp[x___, field, y___], SARAH`Cp[x, genericField, y]],
-            Rule[SARAH`Cp[x___, -field, y___], SARAH`Cp[x, -genericField, y]]}
+            Rule[SARAH`Cp[x___, -field, y___], SARAH`Cp[x, -genericField, y]],
+            Rule[SARAH`Mom[field], SARAH`Mom[genericField]],
+            Rule[SARAH`Mom[-field], SARAH`Mom[-genericField]]}
           ];
 
 CreateCouplingIndexReplacementRules[Field[fieldIdx_], field_] :=
@@ -309,7 +313,7 @@ If[Length[externalInsertions] != 1,
   ];
 externalInsertions = First[externalInsertions];
 statesInfo = amplitudesExprs[[0,1,2]];
-formFactors = CanonicalizeCouplings /@ ToGenericExpressions[externalInsertions, statesInfo, #]& /@ formFactors;
+formFactors = CanonicalizeCouplings /@ OneLoopDecaysUtils`MatchMomentaToCouplingFields[ToGenericExpressions[externalInsertions, statesInfo, #]]& /@ formFactors;
 
 Print["Combining graph info ..."];
 

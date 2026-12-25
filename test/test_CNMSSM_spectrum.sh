@@ -7,6 +7,8 @@
 # compare that the semi-analytic and two-scale spectrums are the same.
 
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 UTILSDIR=${BASEDIR}/../utils
 print_block="$UTILSDIR/print_slha_block.awk"
 print_block_entry="$UTILSDIR/print_slha_block_entry.awk"
@@ -21,7 +23,6 @@ rel_error="1.7e-2"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd="$UTILSDIR/numdiff.sh"
 semi_analytic_exe="$BASEDIR/../models/CNMSSM/run_CNMSSM.x"
 two_scale_exe="$BASEDIR/../models/NMSSM/run_NMSSM.x"
 
@@ -61,7 +62,11 @@ remove_mixing_and_input_blocks() {
         | $awk_cmd -f "$remove_block" -v block=EXTPAR \
         | $awk_cmd -f "$remove_block" -v block=SPINFO \
         | $awk_cmd -f "$remove_block" -v block=MODSEL \
-        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY
+        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY \
+        | $awk_cmd -f "$remove_block" -v block=FlexibleDecay \
+        | $awk_cmd -f "$remove_block" -v block=EFFHIGGSCOUPLINGS \
+        | $awk_cmd -f "$remove_block" -v block=DCINFO \
+        | $awk_cmd -f "$remove_block" -v block=DECAY
 }
 
 remove_extra_blocks() {
@@ -95,8 +100,7 @@ match_input_blocks() {
 # generate point using semi-analytic solver
 cp $semi_analytic_slha $semi_analytic_input
 echo -n "running semi-analytic solver ..."
-$semi_analytic_exe --slha-input-file=$semi_analytic_input \
-                   --slha-output-file=$semi_analytic_output
+run_sg "$semi_analytic_exe" "$semi_analytic_input" "$semi_analytic_output" || exit 1
 echo "done"
 echo "CNMSSM SLHA input file:  $semi_analytic_input"
 echo "CNMSSM SLHA output file: $semi_analytic_output"
@@ -118,7 +122,7 @@ match_input_blocks $semi_analytic_input $two_scale_input $m0_sol
 
 # generate point using the two-scale solver
 echo -n "running two-scale solver ..."
-$two_scale_exe --slha-input-file=$two_scale_input --slha-output-file=$two_scale_output
+run_sg "$two_scale_exe" "$two_scale_input" "$two_scale_output" || exit 1
 echo "done"
 echo "NMSSM SLHA input file:  $two_scale_input"
 echo "NMSSM SLHA output file: $two_scale_output"
@@ -144,25 +148,9 @@ echo ""
 echo "comparing files $semi_analytic_output and $two_scale_output ..."
 echo "required relative agreement: $rel_error"
 
-diff=`$numdiff_cmd\
- --absolute-tolerance=1.0e-12\
- --relative-tolerance=$rel_error\
- $semi_analytic_output $two_scale_output`
-
-diff_without_comments=`echo $diff | $sed_cmd -e '/^ *#/d' | $sed_cmd -e '/^+++/d'`
-
 exit_code=0
 
-if [ -n "$diff_without_comments" ]; then
-    echo "Error: difference between $semi_analytic_output and  $two_scale_output larger than $rel_error"
-    echo "$diff"
-    echo ""
-    echo "Test result: FAIL"
-    exit_code=1
-else
-    echo "$diff"
-    echo ""
-    echo "Test result: OK"
-fi
+check_files_close 1.0e-12 "$rel_error" \
+                  "$semi_analytic_output" "$two_scale_output" || exit_code=1
 
 exit $exit_code

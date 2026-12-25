@@ -31,6 +31,7 @@ BeginPackage["FlexibleSUSY`",
               "CConversion`",
               "TreeMasses`",
               "EWSB`",
+              "ModelFileChecks`",
               "Traces`",
               "SelfEnergies`",
               "Vertices`",
@@ -50,6 +51,7 @@ BeginPackage["FlexibleSUSY`",
               "CXXDiagrams`",
               "AMM`",
               "Decays`",
+              "ThreeBodyDecays`",
               "EDM`",
               "FFVFormFactors`",
               "BtoSGamma`",
@@ -222,6 +224,9 @@ IMMINPAR = {};
 IMEXTPAR = {};
 FSCalculateDecays = False;
 FSDecayParticles = Automatic;
+(* tree-level 3-body decays of fermions and scalars (in development): False, True (all fermions and
+   scalars in FSDecayParticles) or a list of particles from FSDecayParticles *)
+FSEnableThreeBodyDecays = True;
 FSEnableParallelism = True;
 FSUnitarityConstraints = True;
 FSEnableCompile;
@@ -468,6 +473,7 @@ ReplaceSymbolsInUserInput[rules_] :=
            FlexibleSUSY`FSCalculateDecays        = FlexibleSUSY`FSCalculateDecays        /. rules;
            FlexibleSUSY`FSUnitarityConstraints   = FlexibleSUSY`FSUnitarityConstraints   /. rules;
            FlexibleSUSY`FSDecayParticles         = FlexibleSUSY`FSDecayParticles         /. rules;
+           FlexibleSUSY`FSEnableThreeBodyDecays  = FlexibleSUSY`FSEnableThreeBodyDecays  /. rules;
            FlexibleSUSY`FSExtraInputParameters   = FlexibleSUSY`FSExtraInputParameters   /. rules;
            FlexibleSUSY`FSAuxiliaryParameterInfo = FlexibleSUSY`FSAuxiliaryParameterInfo /. rules;
            FlexibleSUSY`FSLesHouchesList         = FlexibleSUSY`FSLesHouchesList         /. rules;
@@ -611,7 +617,56 @@ CheckDecaysOptions[] :=
             ]
          ]
       ];
+      CheckThreeBodyDecaysOption[]
    ];
+
+(* FSEnableThreeBodyDecays: False, True or a list of particles from FSDecayParticles *)
+CheckThreeBodyDecaysOption[] :=
+   Which[
+      (* True is the default, so it is switched off silently with the decays *)
+      FlexibleSUSY`FSEnableThreeBodyDecays === True && FlexibleSUSY`FSCalculateDecays =!= True,
+      FlexibleSUSY`FSEnableThreeBodyDecays = False,
+      FlexibleSUSY`FSEnableThreeBodyDecays =!= False && FlexibleSUSY`FSCalculateDecays =!= True,
+      Utils`FSFancyWarning[
+         "FSEnableThreeBodyDecays is set, but FSCalculateDecays is not True:",
+         " no decays are calculated. Ignoring FSEnableThreeBodyDecays."];
+      FlexibleSUSY`FSEnableThreeBodyDecays = False,
+      BooleanQ[FlexibleSUSY`FSEnableThreeBodyDecays], Null,
+      ListQ[FlexibleSUSY`FSEnableThreeBodyDecays],
+      FlexibleSUSY`FSEnableThreeBodyDecays =
+         DeleteDuplicates[FlexibleSUSY`FSEnableThreeBodyDecays /. SARAH`bar|Susyno`LieGroups`conj -> Identity];
+      With[{notDecaying = Complement[FlexibleSUSY`FSEnableThreeBodyDecays, FlexibleSUSY`FSDecayParticles],
+            unsupported = Select[FlexibleSUSY`FSEnableThreeBodyDecays, !(TreeMasses`IsFermion[#] || TreeMasses`IsScalar[#])&]},
+         If[notDecaying =!= {},
+            Utils`FSFancyWarning[
+               "Requested three-body decays of ", notDecaying,
+               ", which are not in FSDecayParticles. Removing them."]
+         ];
+         If[unsupported =!= {},
+            Utils`FSFancyWarning[
+               "Three-body decays are only supported for fermions and scalars. Removing ",
+               unsupported, " from FSEnableThreeBodyDecays."]
+         ];
+         FlexibleSUSY`FSEnableThreeBodyDecays =
+            Select[FlexibleSUSY`FSEnableThreeBodyDecays,
+                   !MemberQ[Join[notDecaying, unsupported], #]&];
+      ],
+      True,
+      Utils`FSFancyWarning[
+         "Allowed values for FSEnableThreeBodyDecays are True, False or a",
+         " list of particles. Got ", FlexibleSUSY`FSEnableThreeBodyDecays,
+         ". Disabling three-body decays."];
+      FlexibleSUSY`FSEnableThreeBodyDecays = False
+   ];
+
+(* the particles in decayParticles whose three-body decays are created *)
+ThreeBodyDecayParticles[decayParticles_List] :=
+   Select[decayParticles,
+      (TreeMasses`IsFermion[#] || TreeMasses`IsScalar[#]) &&
+      Switch[FlexibleSUSY`FSEnableThreeBodyDecays,
+         True, True,
+         _List, MemberQ[FlexibleSUSY`FSEnableThreeBodyDecays, #],
+         _, False]&];
 
 (* sets model file variables to default values, after SARAH`Start[] has been called *)
 FSSetDefaultModelFileSettings[] :=
@@ -754,6 +809,7 @@ CheckModelFileSettings[] :=
               If[!(And @@ (MatchQ[#,{_, {__}}]& /@ FlexibleSUSY`FSAuxiliaryParameterInfo)),
                  Print["Error: FSAuxiliaryParameterInfo must be of the form",
                        " {{par, {property -> value, ...}}, ... }"];
+                 Quit[1];
                 ];
              ];
            If[FlexibleSUSY`FlexibleEFTHiggs === True && HaveBVPSolver[FlexibleSUSY`SemiAnalyticSolver],
@@ -761,6 +817,25 @@ CheckModelFileSettings[] :=
               Print["   is not yet supported.  Please either set FlexibleEFTHiggs = False"];
               Print["   or remove the entry SemiAnalyticSolver from FSBVPSolvers in the"];
               Print["   model file."];
+              Quit[1];
+             ];
+           (* the shooting solver has templates only for FlexibleEFTHiggs
+              models without a high-scale constraint *)
+           If[HaveBVPSolver[FlexibleSUSY`ShootingSolver] &&
+              !(FlexibleSUSY`FlexibleEFTHiggs === True &&
+                FlexibleSUSY`OnlyLowEnergyFlexibleSUSY === True),
+              Print["Error: the shooting solver is only supported together with"];
+              Print["   FlexibleEFTHiggs = True and OnlyLowEnergyFlexibleSUSY = True."];
+              Print["   Please remove the entry ShootingSolver from FSBVPSolvers in"];
+              Print["   the model file or set both variables to True."];
+              Quit[1];
+             ];
+           (* both solvers write <M>_standard_model_matching.{hpp,cpp} *)
+           If[FlexibleSUSY`FlexibleEFTHiggs === True &&
+              HaveBVPSolver[FlexibleSUSY`TwoScaleSolver] && HaveBVPSolver[FlexibleSUSY`ShootingSolver],
+              Print["Error: FlexibleEFTHiggs can't be used with TwoScaleSolver and"];
+              Print["   ShootingSolver in the same model.  Please remove one of them"];
+              Print["   from FSBVPSolvers in the model file."];
               Quit[1];
              ];
            CheckEWSBSolvers[FlexibleSUSY`FSEWSBSolvers];
@@ -795,6 +870,10 @@ ReplaceIndicesInUserInput[rules_] :=
           FlexibleSUSY`SUSYScale               = FlexibleSUSY`SUSYScale               /. rules;
           FlexibleSUSY`SUSYScaleFirstGuess     = FlexibleSUSY`SUSYScaleFirstGuess     /. rules;
           FlexibleSUSY`SUSYScaleInput          = FlexibleSUSY`SUSYScaleInput          /. rules;
+          FlexibleSUSY`MatchingScaleInput      = FlexibleSUSY`MatchingScaleInput      /. rules;
+          FlexibleSUSY`EWSBInitialGuess        = FlexibleSUSY`EWSBInitialGuess        /. rules;
+          FlexibleSUSY`EWSBSubstitutions       = FlexibleSUSY`EWSBSubstitutions       /. rules;
+          FlexibleSUSY`TreeLevelEWSBSolution   = FlexibleSUSY`TreeLevelEWSBSolution   /. rules;
          ];
 
 EvaluateUserInput[] :=
@@ -818,6 +897,35 @@ ParticleIndexRule[par_, name_String] := {
 GenerationIndexRule[par_, name_String] :=
     "@Generations(" ~~ name ~~ ")@" :>
     ToString[TreeMasses`GetDimension[par]];
+
+(* Loop orders of the Higgs self-energies and tadpoles of the model, as
+   a Higgs_loop_orders (src/spectrum_generator_settings.hpp), for the
+   check of the pole mass and EWSB loop orders.  The 2-loop tadpoles are
+   in the EWSB conditions only with the MSSM/NMSSM 2-loop corrections.
+   The SM-type 2-, 3- and 4-loop corrections, the 3-loop Split-MSSM
+   corrections (model_specific/SM, SplitMSSM: "The result contains the
+   n-loop tadpole diagrams") and the 3-loop corrections of Himalaya
+   (one- and two-point functions, arXiv:1708.05720, Sec. 2) contain
+   their tadpoles. *)
+CreateHiggsLoopOrders[] :=
+    Module[{tadpoles2L, selfEnergy, containsTadpoles, toBool, toArray},
+           toBool[b_] := If[TrueQ[b], "true", "false"];
+           toArray[l_List] := "{{" <> Utils`StringJoinWithSeparator[toBool /@ l, ", "] <> "}}";
+           tadpoles2L = SARAH`UseHiggs2LoopMSSM === True || FlexibleSUSY`UseHiggs2LoopNMSSM === True;
+           (* index 0 (tree level) is unused *)
+           selfEnergy = {
+               True,
+               True,
+               tadpoles2L || FlexibleSUSY`UseHiggs2LoopSM === True,
+               FlexibleSUSY`UseHiggs3LoopMSSM === True || FlexibleSUSY`UseHiggs3LoopNMSSM === True ||
+               FlexibleSUSY`UseHiggs3LoopSM === True || FlexibleSUSY`UseHiggs3LoopSplit === True,
+               FlexibleSUSY`UseHiggs4LoopSM === True
+           };
+           containsTadpoles = {False, False, selfEnergy[[3]] && !tadpoles2L, selfEnergy[[4]], selfEnergy[[5]]};
+           "Higgs_loop_orders{.max_tadpole_order = " <> If[tadpoles2L, "2", "1"] <>
+               ", .self_energy = " <> toArray[selfEnergy] <>
+               ", .contains_tadpoles = " <> toArray[containsTadpoles] <> "}"
+          ];
 
 GeneralReplacementRules[] :=
     Join[
@@ -873,6 +981,7 @@ GeneralReplacementRules[] :=
       "@hyperchargeCouplingInverseGutNormalization@" -> CConversion`RValueToCFormString[1/Parameters`GetGUTNormalization[SARAH`hyperchargeCoupling]],
       "@leftCouplingInverseGutNormalization@" -> CConversion`RValueToCFormString[1/Parameters`GetGUTNormalization[SARAH`leftCoupling]],
       "@perturbativityThreshold@" -> ToString[N[FlexibleSUSY`FSPerturbativityThreshold]],
+      "@higgsLoopOrders@"     -> CreateHiggsLoopOrders[],
       "@ModelName@"           -> FlexibleSUSY`FSModelName,
       "@numberOfModelParameters@" -> ToString[numberOfModelParameters],
       "@numberOfParticles@"    -> ToString[Length @ GetLoopCorrectedParticles[FlexibleSUSY`FSEigenstates]],
@@ -1071,6 +1180,7 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
           WriteOut`ReplaceInFiles[files,
                  { "@applyConstraint@"      -> IndentText[WrapLines[applyConstraint]],
                    "@restrictPMNSToReal@"   -> IndentText[Constraint`RestrictPMNSToReal[settings]],
+                   "@restrictCKMToReal@"    -> IndentText[Constraint`RestrictCKMToReal[settings]],
                    "@calculateScale@"       -> IndentText[WrapLines[calculateScale]],
                    "@scaleGuess@"           -> IndentText[WrapLines[scaleGuess]],
                    "@restrictScale@"        -> IndentText[WrapLines[restrictScale]],
@@ -1102,18 +1212,21 @@ WriteConstraintClass[condition_, settings_List, scaleFirstGuess_,
                  } ];
           ];
 
-WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings_List,
+(* constraintName: "high", "susy" or "low" *)
+WriteSemiAnalyticConstraintClass[constraintName_String, condition_, settings_List, initialGuessSettings_List,
                                  scaleFirstGuess_, {minimumScale_, maximumScale_},
-                                 isBoundaryConstraint_, isSemiAnalyticConstraint_, semiAnalyticSolns_List, files_List] :=
-   Module[{innerSettings = {}, outerSettings = {}, innerInitialGuessSettings = {},
+                                 semiAnalyticSolns_List, files_List] :=
+   Module[{isBoundaryConstraint = SemiAnalytic`IsBoundaryConstraint[settings],
+           isSemiAnalyticConstraint = SemiAnalytic`IsSemiAnalyticConstraint[settings],
+           innerSettings = {}, outerSettings = {}, innerInitialGuessSettings = {},
            applyConstraint = "", applyOuterConstraint = "", calculateScale, scaleGuess,
            restrictScale, calculateOuterScale, outerScaleGuess, restrictOuterScale,
-           initialSetting, temporaryResetting = "",
+           initialSetting,
            setDRbarYukawaCouplings,
            calculateDRbarMasses,
            calculateDeltaAlphaEm, calculateDeltaAlphaS,
            calculateGaugeCouplings,
-           calculateThetaW, calculateSMHiggsPoleMass,
+           calculateThetaW, calculateSMHiggsPoleMass, calculateOuterSMHiggsPoleMass = "",
            checkPerturbativityForDimensionlessParameters = "",
            saveBoundaryValueParameters = "",
            usingSemiAnalyticScaleGetter = "",
@@ -1189,6 +1302,13 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
              Constraint`IsHiggsPoleMassCalculatedLast[innerSettings],
              calculateSMHiggsPoleMass = "// SM-like Higgs pole mass calculated by the last constraint setting\n";
             ];
+          (* The SM-like Higgs pole mass for the W mass depends on the soft parameters, which change
+             only in the outer iteration: if the outer (EWSB) constraint is at the SUSY scale, calculate
+             it there, once per outer iteration, instead of in every inner iteration. *)
+          If[isSemiAnalyticConstraint && constraintName === "susy",
+             calculateOuterSMHiggsPoleMass = calculateSMHiggsPoleMass;
+             calculateSMHiggsPoleMass = "";
+            ];
           If[isBoundaryConstraint,
              saveBoundaryValueParameters = SemiAnalytic`SaveBoundaryValueParameters[semiAnalyticSolns];
             ];
@@ -1209,6 +1329,7 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
                  { "@applyConstraint@"      -> IndentText[WrapLines[applyConstraint]],
                    "@applyOuterConstraint@" -> IndentText[WrapLines[applyOuterConstraint]],
                    "@restrictPMNSToReal@"   -> IndentText[Constraint`RestrictPMNSToReal[settings]],
+                   "@restrictCKMToReal@"    -> IndentText[Constraint`RestrictCKMToReal[settings]],
                    "@calculateScale@"       -> IndentText[WrapLines[calculateScale]],
                    "@scaleGuess@"           -> IndentText[WrapLines[scaleGuess]],
                    "@restrictScale@"        -> IndentText[WrapLines[restrictScale]],
@@ -1216,12 +1337,12 @@ WriteSemiAnalyticConstraintClass[condition_, settings_List, initialGuessSettings
                    "@outerScaleGuess@"           -> IndentText[WrapLines[outerScaleGuess]],
                    "@restrictOuterScale@"        -> IndentText[WrapLines[restrictOuterScale]],
                    "@initialSetting@"       -> IndentText[WrapLines[initialSetting]],
-                   "@temporaryResetting@"   -> IndentText[WrapLines[temporaryResetting]],
                    "@calculateGaugeCouplings@" -> IndentText[WrapLines[calculateGaugeCouplings]],
                    "@calculateDeltaAlphaEm@" -> IndentText[WrapLines[calculateDeltaAlphaEm]],
                    "@calculateDeltaAlphaS@"  -> IndentText[WrapLines[calculateDeltaAlphaS]],
                    "@calculateThetaW@"       -> IndentText[WrapLines[calculateThetaW]],
                    "@calculateSMHiggsPoleMass@" -> IndentText[WrapLines[calculateSMHiggsPoleMass]],
+                   "@calculateOuterSMHiggsPoleMass@" -> IndentText[WrapLines[calculateOuterSMHiggsPoleMass]],
                    "@calculateDRbarMassUp@"      -> IndentText[IndentText[calculateDRbarMasses[[1]]]],
                    "@calculateDRbarMassCharm@"   -> IndentText[IndentText[calculateDRbarMasses[[2]]]],
                    "@calculateDRbarMassTop@"     -> IndentText[IndentText[calculateDRbarMasses[[3]]]],
@@ -1334,6 +1455,7 @@ WriteWeinbergAngleClass[deltaVBcontributions_List, vertexRules_List, files_List]
                    "@YukawaMatching@"     -> IndentText[WeinbergAngle`YukawaMatching[]],
                    "@DefVZVWSelfEnergies@" -> IndentText[WeinbergAngle`DefVZVWSelfEnergies[]],
                    "@DeltaAlphaHatBSM@"   -> IndentText[WrapLines[WeinbergAngle`DeltaAlphaHatBSM[scheme]]],
+                   "@SMLikeHiggsMass@"    -> TreeMasses`CallSMLikeHiggsMassGetterFunction["model->", "higgs_idx"],
                    Sequence @@ GeneralReplacementRules[]
                  } ];
           ];
@@ -1809,6 +1931,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
             lspGetters = "", lspFunctions = "",
             convertMixingsToSLHAConvention = "",
             convertMixingsToHKConvention = "",
+            fixMixingPhasesForSLHA = "",
             enablePoleMassThreads = True,
             ewsbSolverHeaders = "", defaultEWSBSolverCctor = "",
             smDecouplingParameters = { SARAH`hyperchargeCoupling,
@@ -1823,6 +1946,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
            },
            convertMixingsToSLHAConvention = WriteOut`ConvertMixingsToSLHAConvention[massMatrices];
            convertMixingsToHKConvention   = WriteOut`ConvertMixingsToHKConvention[massMatrices];
+           fixMixingPhasesForSLHA         = WriteOut`FixMixingPhasesForSLHA[massMatrices];
            independentEwsbEquations = EWSB`GetLinearlyIndependentEqs[ewsbEquations, parametersFixedByEWSB,
                                                                      ewsbSubstitutions];
            ewsbEquationsTreeLevel = ewsbEquations /. FlexibleSUSY`tadpole[_] -> 0;
@@ -1841,12 +1965,14 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
            higgsMassGetters =
                Utils`StringZipWithSeparator[
                    TreeMasses`CreateHiggsMassGetters[SARAH`HiggsBoson,""],
+                   TreeMasses`CreateHiggsMassGetters[SARAH`HiggsBoson,"PHYSICAL"],
                    TreeMasses`CreateHiggsMassGetters[SARAH`ChargedHiggs,""],
                    TreeMasses`CreateHiggsMassGetters[SARAH`PseudoScalar,""],
                    "\n"
                ];
            clearPhases = Phases`ClearPhases[phases];
-           calculateAllMasses = TreeMasses`CallMassCalculationFunctions[massMatrices];
+           calculateAllMasses = TreeMasses`CallMassCalculationFunctions[massMatrices] <>
+                                TreeMasses`CreateMixingAngleChecks[massMatrices];
            tadpoleEqPrototypes = EWSB`CreateEWSBEqPrototype[SARAH`HiggsBoson];
            tadpoleEqFunctions  = EWSB`CreateEWSBEqFunction[SARAH`HiggsBoson, ewsbEquationsTreeLevel];
            higgsToEWSBEqAssociation     = CreateHiggsToEWSBEqAssociation[];
@@ -1881,6 +2007,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
               {threeLoopSelfEnergyPrototypes, threeLoopSelfEnergyFunctions} = SelfEnergies`CreateThreeLoopSelfEnergiesMSSM[{{SARAH`HiggsBoson, SARAH`HiggsBoson}}];
               threeLoopHiggsHeaders = threeLoopHiggsHeaders <> "\
 #ifdef ENABLE_HIMALAYA
+#include \"himalaya_gluino_sign.hpp\"
 #include \"himalaya/HierarchyCalculator.hpp\"
 #include \"himalaya/version.hpp\"
 #endif
@@ -1890,6 +2017,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
               {threeLoopSelfEnergyPrototypes, threeLoopSelfEnergyFunctions} = SelfEnergies`CreateThreeLoopSelfEnergiesNMSSM[{{SARAH`HiggsBoson,SARAH`HiggsBoson}}];
               threeLoopHiggsHeaders = threeLoopHiggsHeaders <> "\
 #ifdef ENABLE_HIMALAYA
+#include \"himalaya_gluino_sign.hpp\"
 #include \"himalaya/HierarchyCalculator.hpp\"
 #include \"himalaya/version.hpp\"
 #endif
@@ -2162,6 +2290,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
                             "@solveEWSBTemporarily@"         -> solveEWSBTemporarily,
                             "@convertMixingsToSLHAConvention@" -> IndentText[convertMixingsToSLHAConvention],
                             "@convertMixingsToHKConvention@"   -> IndentText[convertMixingsToHKConvention],
+                            "@fixMixingPhasesForSLHA@"         -> IndentText[fixMixingPhasesForSLHA],
                             "@ewsbSolverHeaders@"            -> ewsbSolverHeaders,
                             "@defaultEWSBSolverCctor@"       -> defaultEWSBSolverCctor,
                             Sequence @@ GeneralReplacementRules[]
@@ -2229,7 +2358,8 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
             partialWidthCalculationPrototypes = "", partialWidthCalculationFunctions = "",
             calcAmplitudeSpecializationDecls = "", calcAmplitudeSpecializationDefs = {},
             partialWidthSpecializationDecls = "", partialWidthSpecializationDefs = "",
-            solverIncludes = "", solver = "", contentOfPath = $Path, modelName, bsmParticleAliasList},
+            solverIncludes = "", solver = "", contentOfPath = $Path, modelName,
+            threeBodyDecays = {}},
 
             modelName =
                If[SARAH`submodeldir =!= False,
@@ -2241,6 +2371,12 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
 
            numberOfDecayParticles = Plus @@ (TreeMasses`GetDimensionWithoutGoldstones /@ decayParticles);
 
+           (* prints the exact global symmetries (used to skip final states)
+              before the decays are created *)
+           Vertices`GetExactGlobalSymmetries[];
+
+           Print["Creating two-body decays ..."];
+
            (* in parallel model decay of every particle is computed in a separate theread
               but if we have only one particle then turning parallelism on only introduces
               an overhead with no speed up *)
@@ -2249,7 +2385,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
               If[FlexibleSUSY`FSEnableParallelism && Utils`LaunchSubkernels["the creation of the decay lists"],
                  Vertices`LoadVerticesIfNecessary[];
                  DistributeDefinitions[contentOfPath, modelName];
-                 ParallelEvaluate[
+                 Utils`ParallelEvaluateOrQuit[
                     (* subkernels have different $Path variable than the main kernel
                        https://mathematica.stackexchange.com/questions/11595/package-found-with-needs-but-not-with-parallelneeds *)
                     $Path = contentOfPath;
@@ -2280,6 +2416,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                        On[FileByteCount::fdnfnd];
                        On[Superpotential::ViolationGlobal];
                     ];,
+                    "loading the model on the subkernels for the decay lists",
                     DistributedContexts -> None
                  ];
                  DistributeDefinitions[SARAH`VertexList3, SARAH`VertexList4];
@@ -2289,10 +2426,21 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                     Function[particle, {particle, #}& /@
                        Decays`GetFinalStatesForParticle[particle, maxFinalStateParticles, finalStateParticles]] /@
                     decayParticles);
+                 (* ParallelMap would distribute the definitions that the decays
+                    depend on itself, among them SARAH's InvMat[n][a__Integer] =
+                    result[[a]] (made with Set), whose evaluation on the main
+                    kernel gives harmless Part::pkspec1 messages (cf.
+                    Decays`CreateTotalAmplitudeSpecializations).  Distribute
+                    them here with only these messages silenced. *)
+                 Quiet[
+                    DistributeDefinitions[Decays`CreateParticleDecay, decayTasks],
+                    {Part::pkspec1}
+                 ];
                  decaysLists =
-                    AbsoluteTiming @ ParallelMap[
+                    AbsoluteTiming @ Utils`ParallelMapOrQuit[
                        Decays`CreateParticleDecay @@ #&,
                        decayTasks,
+                       "the creation of the decay lists",
                        DistributedContexts -> All,
                        Method -> "FinestGrained"
                     ];
@@ -2311,25 +2459,44 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                     ];
               ]
            ];
-           Print[""];
-           Print["Creation of decay amplitudes took", FSRound[First@decaysLists, 1], "s"];
+           Print["Creation of two-body decay amplitudes took", FSRound[First@decaysLists, 1], "s"];
            decaysLists = Last@decaysLists;
+
+           (* tree-level three-body decays of fermions (F -> F F F) and scalars (S -> S F F, S -> F F V) *)
+           threeBodyDecays = If[ThreeBodyDecayParticles[decayParticles] =!= {},
+              Print["Creating three-body decays of ", ThreeBodyDecayParticles[decayParticles], " ..."];
+              With[{res = AbsoluteTiming[
+                       {#, ThreeBodyDecays`GetThreeBodyDecaysForParticle[#, finalStateParticles]}& /@
+                          ThreeBodyDecayParticles[decayParticles]]},
+                   Print["Creation of three-body decay amplitudes took", FSRound[First[res], 1], "s"];
+                   Select[Last[res], Last[#] =!= {}&]],
+              {}
+           ];
 
            (* get from generated FSParticleDecay 'objects' vertices needed in decay calculation *)
            decaysVertices = DeleteDuplicates[Flatten[Decays`GetVerticesForDecays[Last[#]]& /@ decaysLists, 1]];
+           decaysVertices = Join[decaysVertices,
+              ThreeBodyDecays`GetVerticesForThreeBodyDecays[Join @@ (Last /@ threeBodyDecays)]];
            decaysVertices = SortFieldsInCp /@ decaysVertices;
-           With[{Wm = TreeMasses`FieldWithNegativeCharge[TreeMasses`GetWBoson[]]},
-              AppendTo[decaysVertices, {TreeMasses`GetHiggsBoson[], Susyno`LieGroups`conj[Wm], Wm}]
+           With[{higgs = TreeMasses`GetHiggsBoson[],
+                 Wm = TreeMasses`FieldWithNegativeCharge[TreeMasses`GetWBoson[]]},
+              If[higgs =!= Null && Wm =!= Null,
+                 AppendTo[decaysVertices, {higgs, Susyno`LieGroups`conj[Wm], Wm}]
+              ]
            ];
 
            enableDecaysCalculationThreads = False;
            callAllDecaysFunctions = Decays`CallDecaysCalculationFunctions[decayParticles, enableDecaysCalculationThreads];
            enableDecaysCalculationThreads = True;
            callAllDecaysFunctionsInThreads = Decays`CallDecaysCalculationFunctions[decayParticles, enableDecaysCalculationThreads];
-           decaysCalculationPrototypes = Decays`CreateDecaysCalculationPrototypes[decaysLists];
-           decaysCalculationFunctions = Decays`CreateDecaysCalculationFunctions[decaysLists];
-           partialWidthCalculationPrototypes = Decays`CreatePartialWidthCalculationPrototypes[decaysLists];
-           partialWidthCalculationFunctions = Decays`CreatePartialWidthCalculationFunctions[decaysLists, FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"];
+           decaysCalculationPrototypes = Decays`CreateDecaysCalculationPrototypes[decaysLists] <> "\n" <>
+              ThreeBodyDecays`CreateThreeBodyDecaysPrototypes[threeBodyDecays];
+           decaysCalculationFunctions = Decays`CreateDecaysCalculationFunctions[decaysLists, First /@ threeBodyDecays] <> "\n" <>
+              ThreeBodyDecays`CreateThreeBodyDecaysFunctions[threeBodyDecays];
+           partialWidthCalculationPrototypes = Decays`CreatePartialWidthCalculationPrototypes[decaysLists] <> "\n" <>
+              ThreeBodyDecays`CreateThreeBodyWidthPrototypes[Join @@ (Last /@ threeBodyDecays)];
+           partialWidthCalculationFunctions = Decays`CreatePartialWidthCalculationFunctions[decaysLists, FlexibleSUSY`FSModelName <> "_cxx_diagrams::fields"] <> "\n" <>
+              ThreeBodyDecays`CreateThreeBodyWidthFunctions[Join @@ (Last /@ threeBodyDecays)];
            decaysGetters = Decays`CreateDecaysGetterFunctions[decayParticles];
            decaysListGettersPrototypes = Decays`CreateDecayTableGetters[decayParticles];
            decayFields = Decays`CreateDecayTableFields[decayParticles];
@@ -2346,13 +2513,17 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
               ]
            ];
 
-           bsmParticleAliasList = Decays`CreateBSMParticleAliasList["fields"];
-
            solver = GetBVPSolverTemplateParameter[First@FlexibleSUSY`FSBVPSolvers];
 
            WriteOut`ReplaceInFiles[files,
                           { "@callAllDecaysFunctions@" -> IndentText[callAllDecaysFunctions],
-                            "@callAllDecaysFunctionsInThreads@" -> IndentText[callAllDecaysFunctionsInThreads],
+                            "@callThreeBodyDecaysFunctions@" -> IndentText[
+                               ThreeBodyDecays`CallThreeBodyDecaysFunctions[threeBodyDecays]],
+                            "@clearThreeBodyModels@" -> IndentText[
+                               ThreeBodyDecays`ClearThreeBodyModels[threeBodyDecays]],
+                            "@threeBodyModelsMembers@" -> IndentText[
+                               ThreeBodyDecays`CreateThreeBodyModelsMembers[threeBodyDecays]],
+                            "@callAllDecaysFunctionsInThreads@" -> IndentText[IndentText[callAllDecaysFunctionsInThreads]],
                             "@decaysGetters@" -> IndentText[WrapLines[decaysGetters]],
                             "@decaysCalculationPrototypes@" -> IndentText[decaysCalculationPrototypes],
                             "@decaysCalculationFunctions@" -> WrapLines[decaysCalculationFunctions],
@@ -2366,7 +2537,6 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                             "@decayFields@" -> decayFields,
                             "@initDecayTable@" -> IndentText[WrapLines[initDecayTable]],
                             "@numberOfDecayParticles@" -> ToString[numberOfDecayParticles],
-                            "@create_BSM_particle_list@" -> Last@bsmParticleAliasList,
                             "@gs_name@" -> ToString[TreeMasses`GetStrongCoupling[]],
                             "@solver@" -> solver,
                             "@solverIncludes@" -> solverIncludes,
@@ -2374,7 +2544,7 @@ WriteDecaysClass[decayParticles_List, finalStateParticles_List, files_List,
                             Sequence @@ GeneralReplacementRules[]
                           } ];
 
-           DeleteDuplicates@Join[decaysVertices, First@bsmParticleAliasList]
+           decaysVertices
           ];
 
 WriteBVPSolverTemplates[files_List] :=
@@ -2394,8 +2564,8 @@ WriteSemiAnalyticSolutionsClass[semiAnalyticBCs_List, semiAnalyticSolns_List, fi
            semiAnalyticSolutionsDefs = SemiAnalytic`CreateSemiAnalyticSolutionsDefinitions[semiAnalyticSolns];
            boundaryValueStructDefs = SemiAnalytic`CreateLocalBoundaryValuesDefinitions[semiAnalyticSolns];
            coefficientGetters = SemiAnalytic`CreateSemiAnalyticCoefficientGetters[semiAnalyticSolns];
-           createBasisEvaluators = SemiAnalytic`CreateBasisEvaluators[semiAnalyticSolns];
            datasets = SemiAnalytic`ConstructTrialDatasets[semiAnalyticSolns];
+           createBasisEvaluators = SemiAnalytic`CreateBasisEvaluators[datasets];
            createLinearSystemSolvers = SemiAnalytic`CreateLinearSystemSolvers[datasets, semiAnalyticSolns];
            {numberOfTrialPoints, initializeTrialBoundaryValues} = SemiAnalytic`InitializeTrialInputValues[datasets];
            applyBoundaryConditions = SemiAnalytic`ApplySemiAnalyticBoundaryConditions[semiAnalyticBCs, semiAnalyticSolns];
@@ -2403,7 +2573,6 @@ WriteSemiAnalyticSolutionsClass[semiAnalyticBCs_List, semiAnalyticSolns_List, fi
            calculateCoefficients = SemiAnalytic`CalculateCoefficients[datasets];
            {calculateCoefficientsPrototypes, calculateCoefficientsFunctions} = SemiAnalytic`CreateCoefficientsCalculations[semiAnalyticSolns];
            WriteOut`ReplaceInFiles[files, { "@semiAnalyticSolutionsDefs@" -> IndentText[WrapLines[semiAnalyticSolutionsDefs]],
-                                            "@boundaryValuesDefs@" -> IndentText[WrapLines[boundaryValuesDefs]],
                                             "@boundaryValueStructDefs@" -> IndentText[IndentText[WrapLines[boundaryValueStructDefs]]],
                                             "@coefficientGetters@" -> IndentText[WrapLines[coefficientGetters]],
                                             "@numberOfTrialPoints@" -> ToString[numberOfTrialPoints],
@@ -2420,8 +2589,8 @@ WriteSemiAnalyticSolutionsClass[semiAnalyticBCs_List, semiAnalyticSolns_List, fi
 
 WriteSemiAnalyticModelClass[semiAnalyticBCs_List, semiAnalyticSolns_List, files_List] :=
     Module[{getSemiAnalyticCoefficients = "", printSemiAnalyticCoefficients = ""},
-           getSemiAnalyticCoefficients = SemiAnalytic`GetModelCoefficients[semiAnalyticSolns];
-           printSemiAnalyticCoefficients = SemiAnalytic`PrintModelCoefficients[semiAnalyticSolns, "out"];
+           getSemiAnalyticCoefficients = SemiAnalytic`GetModelCoefficients[semiAnalyticSolns, "get_semi_analytic_solutions()."];
+           printSemiAnalyticCoefficients = SemiAnalytic`PrintModelCoefficients[semiAnalyticSolns, "out", "get_semi_analytic_solutions()."];
            WriteOut`ReplaceInFiles[files, { "@getSemiAnalyticCoefficients@"  -> IndentText[WrapLines[getSemiAnalyticCoefficients]],
                                             "@printSemiAnalyticCoefficients@" -> IndentText[WrapLines[printSemiAnalyticCoefficients]],
                                             Sequence @@ GeneralReplacementRules[] }];
@@ -2456,7 +2625,7 @@ WriteSemiAnalyticSpectrumGeneratorClass[files_List] :=
                  getBoundaryScale = "get_susy_scale()";,
                  SemiAnalytic`IsBoundaryConstraint[FlexibleSUSY`LowScaleInput],
                  boundaryConstraint = "low_scale_constraint";
-                 getBoundaryScale = "get_low_scale();",
+                 getBoundaryScale = "get_low_scale()",
                  True,
                  boundaryConstraint = "high_scale_constraint";
                  getBoundaryScale = "get_high_scale()";
@@ -2900,9 +3069,7 @@ if (flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {
 ] <>
 IndentText[IndentText[
 "}
-else if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) ||
-         flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) ||
-         flexibledecay_settings.get(FlexibleDecay_settings::call_lilith)) {
+else if (flexibledecay_settings.effective_couplings_needed()) {
    WARNING(\"The effective Higgs couplings, HiggsTools and Lilith need the loop-induced decays, which need COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2). They are skipped.\");
 }"
 ] <> "\n}"
@@ -2933,8 +3100,7 @@ if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_
 #ifdef ENABLE_HIGGSTOOLS
    if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools)) {
       if (hs.has_value()) {
-         SignalResult hs_ = hs.value();
-         slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", hs_.ndof, hs_.chi2BSM, hs_.chi2SM, hs_.mhRef, hs_.pval1d, hs_.pval2d);
+         slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", hs.value());
       }
       if (higgsbounds_v.size() > 0) {
          slha_io.set_higgsbounds(higgsbounds_v);
@@ -2943,7 +3109,7 @@ if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_
 #endif
 #ifdef ENABLE_LILITH
    if (flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) && lilith.has_value()) {
-      slha_io.set_hs_or_lilith(\"LILITH\", lilith.value().ndof, lilith.value().chi2BSM, lilith.value().chi2SM, lilith.value().mhRef, lilith.value().pval1d, lilith.value().pval2d);
+      slha_io.set_hs_or_lilith(\"LILITH\", lilith.value());
    }
 #endif
 }";
@@ -2995,7 +3161,7 @@ WriteUserExample[inputParameters_List, files_List] :=
               calculateDecaysForModel = ExampleCalculateDecaysForModel[];
               setDecaysSLHAOutput = ExampleSetDecaysSLHAOutput[];
               calculateCmdLineDecays = ExampleCalculateCmdLineDecays[];
-              fillSLHAIO = "slha_io.fill(models, qedqcd, scales, observables, settings, flexibledecay_settings, &decays);";
+              fillSLHAIO = "slha_io.fill(problems, models, qedqcd, scales, observables, settings, flexibledecay_settings, &decays);";
               decaySetttingsOverride =
 "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
    if (!spectrum_generator_settings.get(Spectrum_generator_settings::calculate_sm_masses)) {
@@ -3013,7 +3179,7 @@ WriteUserExample[inputParameters_List, files_List] :=
       flexibledecay_settings.set(FlexibleDecay_settings::print_effc_block, 0.);
    }
 }",
-              fillSLHAIO = "slha_io.fill(models, qedqcd, scales, observables, settings, flexibledecay_settings);"
+              fillSLHAIO = "slha_io.fill(problems, models, qedqcd, scales, observables, settings, flexibledecay_settings);"
              ];
            writeCmdLineOutput = WriteExampleCmdLineOutput[FlexibleSUSY`FSCalculateDecays];
            WriteOut`ReplaceInFiles[files,
@@ -3076,8 +3242,10 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
             inputPars, outPars, requestedObservables, defaultSolverType,
             solverIncludes = "", runEnabledSolvers = "",
             decaysData = "", calculateDecaysVirtualFunc = "", calculateDecaysEffCVirtualFunc = "", calculateSpectrumDecaysPrototype = "", calculateSpectrumDecaysEffCPrototype = "",
-            calculateSpectrumDecaysFunction = "", calculateModelDecaysPrototype = "", calculateModelDecaysEffCFunction = "",
-            calculateSpectrumDecaysEffCFunction = "", calculateModelDecaysEffCPrototype = "",
+            calculateSpectrumDecaysFunction = "", calculateModelDecaysPrototype = "",
+            (* overwritten below for a model with decays *)
+            calculateModelDecaysEffCFunction = "\nvoid Model_data::calculate_normalized_effc()\n{\n   // the model has no decays, so no normalized effective couplings\n}\n",
+            calculateSpectrumDecaysEffCFunction = "",
             calculateModelDecaysFunction = "", fillDecaysSLHA = "", getDecaysVirtualFunc = "",
             getSpectrumDecays = "", putDecaysPrototype = "", putDecaysFunction = "", putEffCPrototype = "", putEffCFunction = "", callLilithMessages = "", callHiggsToolsMessages = "",
             mathlinkDecaysCalculationFunction = "", loadCalculateDecaysFunction = "",
@@ -3121,7 +3289,8 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                              "   }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,
-              decaysData = FlexibleSUSY`FSModelName <> "_decays decays{};              ///< decays";
+              decaysData = FlexibleSUSY`FSModelName <> "_decays decays{};              ///< decays\n" <>
+                           "std::optional<FlexibleDecay_settings> decays_settings{}; ///< settings of the decays, if calculated";
               getDecaysVirtualFunc = FSMathLink`CreateSpectrumDecaysGetterInterface[FlexibleSUSY`FSModelName];
               getSpectrumDecays = CreateSpectrumDecaysGetter[FlexibleSUSY`FSModelName];
               calculateDecaysVirtualFunc = FSMathLink`CreateSpectrumDecaysInterface[FlexibleSUSY`FSModelName];
@@ -3132,7 +3301,7 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                   FSMathLink`CreateSpectrumDecaysEffCCalculation[FlexibleSUSY`FSModelName];
               {calculateModelDecaysPrototype, calculateModelDecaysFunction} =
                   FSMathLink`CreateModelDecaysCalculation[FlexibleSUSY`FSModelName];
-              {calculateModelDecaysEffCPrototype, calculateModelDecaysEffCFunction} =
+              calculateModelDecaysEffCFunction =
                   FSMathLink`CreateModelDecaysEffCCalculation[FlexibleSUSY`FSModelName];
               fillDecaysSLHA = FSMathLink`FillDecaysSLHAData[];
               {putDecaysPrototype, putDecaysFunction} = FSMathLink`PutDecays[FlexibleSUSY`FSModelName];
@@ -3155,8 +3324,10 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
               loadCallLilithFunction = "FS" <> FlexibleSUSY`FSModelName <> "CallLilith = LibraryFunctionLoad[lib" <>
                                             FlexibleSUSY`FSModelName <> ", \"FS" <> FlexibleSUSY`FSModelName <>
                                             "CallLilith\", LinkObject, LinkObject];";
-              calculateDecaysMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays::error = \"`1`\";\n" <>
-                                        "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays::warning = \"`1`\";\n";
+              calculateDecaysMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "GetFDSettings::error = \"`1`\";\n" <>
+                                        "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays::error = \"`1`\";\n" <>
+                                        "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays::warning = \"`1`\";\n" <>
+                                        "FS" <> FlexibleSUSY`FSModelName <> "CalculateNormalizedEffectiveCouplings::error = \"`1`\";\n";
               callLilithMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CallLilith::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CallLilith::warning = \"`1`\";\n";
               callHiggsToolsMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CallHiggsTools::error = \"`1`\";\n" <>
@@ -3174,7 +3345,8 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
    calcNormalizedEffC -> 0,
    callHiggsTools -> 0,
    callLilith -> 0,
-   usePoleHiggsMixings -> 1
+   usePoleHiggsMixings -> 1,
+   threeBodyThreads -> 0
 };\n";
                addFDOptions1 = ", Sequence @@ fdDefaultSettings";
                addFDOptions2 = "| fdSettings";
@@ -3188,7 +3360,8 @@ OptionValue[printEffCBlock],
 OptionValue[calcNormalizedEffC],
 OptionValue[callHiggsTools],
 OptionValue[callLilith],
-OptionValue[usePoleHiggsMixings]";
+OptionValue[usePoleHiggsMixings],
+OptionValue[threeBodyThreads]";
 setDecayOptions =
 "FlexibleDecay_settings flexibledecay_settings;
 flexibledecay_settings.set(FlexibleDecay_settings::min_br_to_print, pars.next());
@@ -3200,6 +3373,7 @@ flexibledecay_settings.set(FlexibleDecay_settings::calculate_normalized_effc, pa
 flexibledecay_settings.set(FlexibleDecay_settings::call_higgstools, pars.next());
 flexibledecay_settings.set(FlexibleDecay_settings::call_lilith, pars.next());
 flexibledecay_settings.set(FlexibleDecay_settings::use_pole_higgs_mixings, pars.next());
+flexibledecay_settings.set(FlexibleDecay_settings::three_body_threads, pars.next());
 // as run_<M>.x: no EFFHIGGSCOUPLINGS block in models with a CP-violating Higgs sector
 if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && " <> FlexibleSUSY`FSModelName <> "_info::is_CP_violating_Higgs_sector) {
    static bool warned = false;
@@ -3210,7 +3384,8 @@ if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && " <>
    flexibledecay_settings.set(FlexibleDecay_settings::print_effc_block, 0.);
 }
 ";
-decayIndex = "const std::ptrdiff_t n_fd_settings = 9;";
+(* all FlexibleDecay settings except calculate_decays, as in put_fd_settings *)
+decayIndex = "const std::ptrdiff_t n_fd_settings = FlexibleDecay_settings::NUMBER_OF_OPTIONS - 1;";
 fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
              ];
            WriteOut`ReplaceInFiles[files,
@@ -3236,7 +3411,6 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@calculateSpectrumDecaysEffCFunction@" -> calculateSpectrumDecaysEffCFunction,
                             "@calculateModelDecaysPrototype@" -> IndentText[calculateModelDecaysPrototype],
                             "@calculateModelDecaysFunction@" -> calculateModelDecaysFunction,
-                            "@calculateModelDecaysEffCPrototype@" -> IndentText[calculateModelDecaysEffCPrototype],
                             "@calculateModelDecaysEffCFunction@" -> calculateModelDecaysEffCFunction,
                             "@decaysData@" -> IndentText[decaysData],
                             "@fillDecaysSLHA@" -> IndentText[fillDecaysSLHA],
@@ -3389,7 +3563,7 @@ WriteUtilitiesClass[massMatrices_List, betaFun_List, inputParameters_List, extra
            readLesHouchesInputParameters = WriteOut`ReadLesHouchesInputParameters[{First[#], #[[2]]}& /@ extraSLHAInputParameters];
            readLesHouchesOutputParameters = WriteOut`ReadLesHouchesOutputParameters[lesHouchesParameters];
            readLesHouchesPhysicalParameters = WriteOut`ReadLesHouchesPhysicalParameters[lesHouchesParameters, "LOCALPHYSICAL",
-                                                                                        "DEFINE_PHYSICAL_PARAMETER"];
+                                                                                        "DEFINE_PHYSICAL_PARAMETER", massMatrices];
            writeSLHAMassBlock = WriteOut`WriteSLHAMassBlock[massMatrices];
            writeSLHAMixingMatricesBlocks  = WriteOut`WriteSLHAMixingMatricesBlocks[lesHouchesParameters, massMatrices];
            writeSLHAModelParametersBlocks = WriteOut`WriteSLHAModelParametersBlocks[lesHouchesParameters];
@@ -3586,10 +3760,41 @@ GetSelfEnergyFileNames[outputDir_String, eigenstates_] :=
     FileNameJoin[{outputDir, ToString[eigenstates],
                   "One-Loop", "SelfEnergy.m"}];
 
+(* The self-energies, tadpoles and unrotated particles in SARAH's cache
+   (One-Loop/) and the vertex rules (Vertices/FSVertexRules.m) are written
+   or post-processed by FlexibleSUSY's meta code (e.g. the photon-Z
+   self-energy is appended to SelfEnergy.m), so they depend on its version.
+   A stamp of the meta code and of SARAH's version is stored next to them,
+   and they are recalculated when it differs, e.g. after an update of
+   FlexibleSUSY. *)
+GetLoopCorrectionsStampFileName[outputDir_String, eigenstates_] :=
+    FileNameJoin[{outputDir, ToString[eigenstates],
+                  "One-Loop", "FSMetaCodeStamp.m"}];
+
+GetVertexRulesStampFileName[outputDir_String, eigenstates_] :=
+    FileNameJoin[{outputDir, ToString[eigenstates],
+                  "Vertices", "FSMetaCodeStamp.m"}];
+
+(* SARAH version and hash of the meta code files (meta/*.m and the
+   observables), computed once per session *)
+MetaCodeStamp[] := MetaCodeStamp[] =
+    Module[{files = Sort @ Join[
+                FileNames["*.m", $flexiblesusyMetaDir],
+                FileNames["*.m", FileNameJoin[{$flexiblesusyMetaDir, "Observables"}], Infinity]]},
+           {SA`Version, Hash[FileHash[#, "SHA256"]& /@ files, "SHA256", "HexString"]}
+          ];
+
+WriteMetaCodeStamp[stampFile_String] :=
+    Put[MetaCodeStamp[], stampFile];
+
+MetaCodeStampIsUpToDate[stampFile_String] :=
+    FileExistsQ[stampFile] && Quiet[Get[stampFile]] === MetaCodeStamp[];
+
 NeedToCalculateSelfEnergies[eigenstates_] :=
     NeedToUpdateTarget[
         "self-energy",
-        GetSelfEnergyFileNames[$sarahCurrentOutputMainDir, eigenstates]];
+        GetSelfEnergyFileNames[$sarahCurrentOutputMainDir, eigenstates],
+        GetLoopCorrectionsStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
 
 GetTadpoleFileName[outputDir_String, eigenstates_] :=
     FileNameJoin[{outputDir, ToString[eigenstates],
@@ -3598,7 +3803,8 @@ GetTadpoleFileName[outputDir_String, eigenstates_] :=
 NeedToCalculateTadpoles[eigenstates_] :=
     NeedToUpdateTarget[
         "tadpole",
-        GetTadpoleFileName[$sarahCurrentOutputMainDir, eigenstates]];
+        GetTadpoleFileName[$sarahCurrentOutputMainDir, eigenstates],
+        GetLoopCorrectionsStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
 
 GetUnrotatedParticlesFileName[outputDir_String, eigenstates_] :=
     FileNameJoin[{outputDir, ToString[eigenstates],
@@ -3607,7 +3813,8 @@ GetUnrotatedParticlesFileName[outputDir_String, eigenstates_] :=
 NeedToCalculateUnrotatedParticles[eigenstates_] :=
     NeedToUpdateTarget[
         "unrotated particle",
-        GetUnrotatedParticlesFileName[$sarahCurrentOutputMainDir,eigenstates]];
+        GetUnrotatedParticlesFileName[$sarahCurrentOutputMainDir,eigenstates],
+        GetLoopCorrectionsStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
 
 (* The RGEs are cached per SARAH model, but calculated with the loop order
    FSRGELoopOrder of the FlexibleSUSY model file, so the loop order of the
@@ -3651,7 +3858,8 @@ GetVertexRuleFileName[outputDir_String, eigenstates_] :=
 NeedToCalculateVertices[eigenstates_] :=
     NeedToUpdateTarget[
         "vertex",
-        { GetVertexRuleFileName[$sarahCurrentOutputMainDir, eigenstates] }];
+        { GetVertexRuleFileName[$sarahCurrentOutputMainDir, eigenstates] },
+        GetVertexRulesStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
 
 NeedToUpdateTarget[name_String, targets_List] := Module[{
         targetsExist = FilesExist[targets],
@@ -3675,6 +3883,21 @@ NeedToUpdateTarget[name_String, targets_List] := Module[{
 
 NeedToUpdateTarget[name_String, target_] :=
     NeedToUpdateTarget[name, {target}];
+
+(* as above, but the targets are also updated when the stamp of the meta code
+   that wrote them is missing or differs *)
+NeedToUpdateTarget[name_String, targets_, stampFile_String] :=
+    Module[{targetList = Flatten[{targets}], single},
+           single = Length[targetList] === 1;
+           If[FilesExist[targetList] && !MetaCodeStampIsUpToDate[stampFile],
+              Print["The ", name, If[single, " file was", " files were"],
+                    " calculated with another version of FlexibleSUSY's",
+                    " meta code or SARAH, updating ",
+                    If[single, "it", "them"], " ..."];
+              True,
+              NeedToUpdateTarget[name, targetList]
+             ]
+          ];
 
 PrepareFSRules[] :=
     Block[{},
@@ -3755,12 +3978,13 @@ FSCheckLoopCorrections[eigenstates_] :=
                NeedToCalculateUnrotatedParticles[eigenstates]
                                               ];
            If[needToCalculateLoopCorrections,
-              SARAH`CalcLoopCorrections[eigenstates];
+              SelfEnergies`CalcSARAHLoopCorrections[eigenstates];
               selfEnergies = Get[fileName];
               selfEnergies = {{#1, #1}, #2}& @@@ selfEnergies;
               Get["createVPVZ.m"];
               AppendTo[selfEnergies, {{TreeMasses`GetPhoton[], TreeMasses`GetZBoson[]}, Global`GetVPVZSelfEnergy /. C->Cp}];
               Put[selfEnergies, fileName];
+              WriteMetaCodeStamp[GetLoopCorrectionsStampFileName[$sarahCurrentOutputMainDir, eigenstates]];
              ];
           ];
 
@@ -3807,6 +4031,15 @@ FSCheckFlags[] :=
               FlexibleSUSY`UseSMAlphaS4Loop = True;
               FlexibleSUSY`UseSM3LoopRGEs = True;
               FlexibleSUSY`UseSM4LoopRGEs = True;
+             ];
+
+           (* the n-loop terms are appended to the (n-1)-loop ones *)
+           If[FlexibleSUSY`UseSM5LoopRGEs === True,
+              FlexibleSUSY`UseSM4LoopRGEs = True;
+             ];
+
+           If[FlexibleSUSY`UseSM4LoopRGEs === True,
+              FlexibleSUSY`UseSM3LoopRGEs = True;
              ];
 
            If[FlexibleSUSY`FlexibleEFTHiggs,
@@ -3950,6 +4183,25 @@ FSCheckFlags[] :=
               References`AddReference["Jack:2004ch"];
              ];
           ];
+
+(* fields beyond the SM, including the members of SM quark and lepton
+   fields beyond the third generation *)
+GetFieldsBeyondSM[] :=
+    Join[TreeMasses`GetSusyParticles[],
+         Select[Join[TreeMasses`GetSMQuarks[], TreeMasses`GetSMLeptons[]],
+                (TreeMasses`GetDimension[#] > 3)&]];
+
+(* UseSM{3,4,5}LoopRGEs add the beta functions of the pure SM *)
+CheckSMRGEFlags[fieldsBeyondSM_List] :=
+    If[FlexibleSUSY`UseSM3LoopRGEs === True && fieldsBeyondSM =!= {},
+       Utils`FSFancyWarning[
+          "The SM beta functions beyond 2 loops are added",
+          " (UseSM3LoopRGEs, UseSM4LoopRGEs, UseSM5LoopRGEs, or a flag",
+          " that implies them, such as UseHiggs3LoopSM), but the model",
+          " has fields beyond the SM: ", fieldsBeyondSM, ".",
+          " The contributions of these fields are missing beyond 2 loops."
+       ];
+      ];
 
 PrepareSelfEnergies[eigenstates_] :=
     Module[{selfEnergies = {}, selfEnergiesFile},
@@ -4291,8 +4543,18 @@ FindFixedParameters[] :=
             Constraint`FindFixedParametersFromConstraint[FlexibleSUSY`HighScaleInput]]
       ];
 
+(* A parameter is fixed if it is set as a whole, or if its real part
+   and, unless the parameter is real, its imaginary part are set
+   (e.g. Re[M122] by an input and Im[M122] by the EWSB). *)
+IsFixedParameter[par_, fixed_List] :=
+    MemberQ[fixed, par] ||
+    (MemberQ[fixed, Re[par]] &&
+     (MemberQ[fixed, Im[par]] || Parameters`IsRealParameter[par]));
+
 FindUnfixedParameters[parameters_List, fixed_List] :=
-    Complement[parameters, DeleteDuplicates[Flatten[fixed]]];
+    With[{fixedPars = DeleteDuplicates[Flatten[fixed]]},
+         Select[Complement[parameters, fixedPars], !IsFixedParameter[#, fixedPars]&]
+        ];
 
 AddLesHouchesInputParameterInfo[par_, inputPar_, blockList_List] :=
     Module[{definedPars, outputBlock, inputBlock, info},
@@ -4465,6 +4727,9 @@ RenameSLHAInputParametersInUserInput[lesHouchesInputParameters_] :=
            FlexibleSUSY`InitialGuessAtSUSYScale = FlexibleSUSY`InitialGuessAtSUSYScale /.
                lesHouchesInputParameterReplacementRules;
            FlexibleSUSY`InitialGuessAtHighScale = FlexibleSUSY`InitialGuessAtHighScale /.
+               lesHouchesInputParameterReplacementRules;
+
+           FlexibleSUSY`MatchingScaleInput = FlexibleSUSY`MatchingScaleInput /.
                lesHouchesInputParameterReplacementRules;
 
            FlexibleSUSY`LowScaleFirstGuess = FlexibleSUSY`LowScaleFirstGuess /.
@@ -4745,10 +5010,14 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            Utils`PrintHeadline["Reading SARAH output files"];
            PrepareFSRules[];
 
+           (* sets the flags read by ReadSARAHBetaFunctions[] *)
+           FSCheckFlags[];
+           CheckSMRGEFlags[GetFieldsBeyondSM[]];
+
            {susyBetaFunctionsSARAH, susyBreakingBetaFunctionsSARAH} = ReadSARAHBetaFunctions[];
 
-           FSCheckFlags[];
            FSCheckLoopCorrections[FSEigenstates];
+           TreeMasses`CheckGoldstoneCharges[];
            nPointFunctions = Vertices`EnforceCpColorStructures @
            					 Vertices`SortCps @
              				 Join[PrepareSelfEnergies[FSEigenstates], PrepareTadpoles[FSEigenstates]];
@@ -4824,7 +5093,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                        Join[FlexibleSUSY`LowScaleInput,
                             FlexibleSUSY`SUSYScaleInput,
                             FlexibleSUSY`HighScaleInput,
+                            FlexibleSUSY`MatchingScaleInput,
                             FlexibleSUSY`InitialGuessAtLowScale,
+                            FlexibleSUSY`InitialGuessAtSUSYScale,
                             FlexibleSUSY`InitialGuessAtHighScale,
                             {FlexibleSUSY`LowScaleFirstGuess,
                              FlexibleSUSY`SUSYScaleFirstGuess,
@@ -4927,6 +5198,14 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            ReplaceIndicesInUserInput[allIndexReplacementRules];
            ReplaceIndicesInUserInput[allInputParameterIndexReplacementRules];
            ReplaceIndicesInUserInput[allExtraParameterIndexReplacementRules];
+           (* the solutions above are derived from the conditions with
+              indices starting at 1, the C++ code from the shifted ones *)
+           If[HaveBVPSolver[FlexibleSUSY`SemiAnalyticSolver],
+              semiAnalyticBCs = Fold[ReplaceAll, semiAnalyticBCs,
+                                     {allIndexReplacementRules,
+                                      allInputParameterIndexReplacementRules,
+                                      allExtraParameterIndexReplacementRules}];
+             ];
 
            Utils`PrintHeadline["Creating model parameter classes"];
            Print["Creating class for susy parameters ..."];
@@ -4961,7 +5240,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            If[FlexibleSUSY`EWSBSubstitutions =!= {},
               sharedEwsbSubstitutions = EWSB`GetValidEWSBSubstitutions[FlexibleSUSY`EWSBSubstitutions];
-              sharedEwsbSubstitutions = (Rule @@ #)& /@ (sharedEwsbSubstitutions /. allIndexReplacementRules);
+              sharedEwsbSubstitutions = (Rule @@ #)& /@ sharedEwsbSubstitutions;
              ];
            solverEwsbSubstitutions = Rule[#, sharedEwsbSubstitutions]& /@ FlexibleSUSY`FSBVPSolvers;
 
@@ -5019,6 +5298,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
               Print["   };\n"];
              ];
            solverEwsbSolvers = SelectValidEWSBSolvers[solverEwsbSolutions, FlexibleSUSY`FSEWSBSolvers];
+           ModelFileChecks`RunModelFileChecks[massMatrices, ewsbEquations];
 
            Print["Input parameters: ", InputForm[Parameters`GetInputParameters[]]];
 
@@ -5033,7 +5313,8 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            extraSLHAOutputBlocks = Parameters`DecreaseIndexLiterals[
                FlexibleSUSY`ExtraSLHAOutputBlocks,
-               Join[Parameters`GetOutputParameters[], Parameters`GetModelParameters[], Parameters`GetExtraParameters[]]
+               Join[Parameters`GetOutputParameters[], Parameters`GetModelParameters[],
+                    Parameters`GetInputParameters[], Parameters`GetExtraParameters[]]
            ];
 
            (* determine diagonalization precision for each particle *)
@@ -5055,11 +5336,26 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
               FlexibleSUSY`FSDecayParticles = Select[FlexibleSUSY`FSDecayParticles, Decays`IsSupportedDecayParticle];
 
+              (* particles requested explicitly for three-body decays that
+                 were removed above, because they have no physical decays *)
+              If[ListQ[FlexibleSUSY`FSEnableThreeBodyDecays],
+                 With[{removed = Complement[FlexibleSUSY`FSEnableThreeBodyDecays, FlexibleSUSY`FSDecayParticles]},
+                    If[removed =!= {},
+                       Utils`FSFancyWarning[
+                          "Requested three-body decays of ", removed,
+                          ", which have no physical decays (massless, ghosts or",
+                          " Goldstone bosons only). Removing them."];
+                       FlexibleSUSY`FSEnableThreeBodyDecays =
+                          Select[FlexibleSUSY`FSEnableThreeBodyDecays, !MemberQ[removed, #]&]
+                    ]
+                 ]
+              ];
+
               With[{treeLevelOnly = Select[FlexibleSUSY`FSDecayParticles, Decays`GetMaxLoopOrderForDecay[#] === 0&]},
                  If[treeLevelOnly =!= {},
                     Utils`FSFancyWarning[
                        "Only tree-level decays are calculated for ", treeLevelOnly,
-                       ": loop-induced decays are only supported for scalars."
+                       ": loop-induced decays are only supported for scalars, fermions and vectors."
                     ];
                  ];
               ];
@@ -5082,7 +5378,8 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                       Vertices`VertexRules[Join[nPointFunctions,
                                                 deltaVBwave, deltaVBvertex, deltaVBbox],
                                            vertexMassMatrices],
-                                           vertexRuleFileName],
+                                           vertexRuleFileName];
+              WriteMetaCodeStamp[GetVertexRulesStampFileName[$sarahCurrentOutputMainDir, FSEigenstates]],
               vertexRules = Get[vertexRuleFileName];
            ];
 
@@ -5378,28 +5675,22 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                    ];
 
               Print["Creating class for high-scale constraint ..."];
-              WriteSemiAnalyticConstraintClass[FlexibleSUSY`HighScale, FlexibleSUSY`HighScaleInput, {},
+              WriteSemiAnalyticConstraintClass["high", FlexibleSUSY`HighScale, FlexibleSUSY`HighScaleInput, {},
                                                FlexibleSUSY`HighScaleFirstGuess,
                                                {FlexibleSUSY`HighScaleMinimum, FlexibleSUSY`HighScaleMaximum},
-                                               SemiAnalytic`IsBoundaryConstraint[FlexibleSUSY`HighScaleInput],
-                                               SemiAnalytic`IsSemiAnalyticConstraint[FlexibleSUSY`HighScaleInput],
                                                semiAnalyticSolns, semiAnalyticHighScaleFiles];
 
               Print["Creating class for susy-scale constraint ..."];
-              WriteSemiAnalyticConstraintClass[FlexibleSUSY`SUSYScale, FlexibleSUSY`SUSYScaleInput, {},
+              WriteSemiAnalyticConstraintClass["susy", FlexibleSUSY`SUSYScale, FlexibleSUSY`SUSYScaleInput, {},
                                                FlexibleSUSY`SUSYScaleFirstGuess,
                                                {FlexibleSUSY`SUSYScaleMinimum, FlexibleSUSY`SUSYScaleMaximum},
-                                               SemiAnalytic`IsBoundaryConstraint[FlexibleSUSY`SUSYScaleInput],
-                                               SemiAnalytic`IsSemiAnalyticConstraint[FlexibleSUSY`SUSYScaleInput],
                                                semiAnalyticSolns, semiAnalyticSUSYScaleFiles];
 
               Print["Creating class for low-scale constraint ..."];
-              WriteSemiAnalyticConstraintClass[FlexibleSUSY`LowScale, FlexibleSUSY`LowScaleInput,
+              WriteSemiAnalyticConstraintClass["low", FlexibleSUSY`LowScale, FlexibleSUSY`LowScaleInput,
                                                If[FlexibleSUSY`OnlyLowEnergyFlexibleSUSY, {},
                                                   FlexibleSUSY`SUSYScaleInput], FlexibleSUSY`LowScaleFirstGuess,
                                                {FlexibleSUSY`LowScaleMinimum, FlexibleSUSY`LowScaleMaximum},
-                                               SemiAnalytic`IsBoundaryConstraint[FlexibleSUSY`LowScaleInput],
-                                               SemiAnalytic`IsSemiAnalyticConstraint[FlexibleSUSY`LowScaleInput],
                                                semiAnalyticSolns, semiAnalyticLowScaleFiles];
 
               Print["Creating class for initial guesser ..."];

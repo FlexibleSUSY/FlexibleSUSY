@@ -45,6 +45,7 @@ ReadLesHouchesOutputParameters::usage="";
 ReadLesHouchesPhysicalParameters::usage="";
 ConvertMixingsToSLHAConvention::usage="";
 ConvertMixingsToHKConvention::usage="";
+FixMixingPhasesForSLHA::usage="fixes the arbitrary phases of complex scalar mixing matrices for the SLHA output";
 GetDRbarBlockNames::usage="";
 GetNumberOfDRbarBlocks::usage="";
 ParseCmdLineOptions::usage="";
@@ -192,12 +193,10 @@ PrintExtraParameters[parameters_List, streamName_String, macro_:Global`EXTRAPARA
           ];
 
 WriteSLHAMass[p:TreeMasses`FSMassMatrix[_,massESSymbols_List,_]] :=
-    Module[{massMatrices},
-           massMatrices = DeleteDuplicates[TreeMasses`FSMassMatrix[0, #, Null]& /@ massESSymbols];
-           StringJoin[WriteSLHAMass /@ massMatrices]
-          ];
+    StringJoin[WriteSLHAMass /@ SplitMassMatrix[p]];
 
-WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
+(* members: the 1-based members of the multiplet to write (All or a list) *)
+WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix, members_:All] :=
     Module[{result = "", eigenstateName, eigenstateNameStr, massNameStr,
             pdgList, pdg, dim, i},
            eigenstateName = TreeMasses`GetMassEigenstate[massMatrix];
@@ -222,7 +221,7 @@ WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
               ,
               For[i = 1, i <= dim, i++,
                   pdg = Abs[pdgList[[i]]];
-                  If[pdg != 0,
+                  If[pdg != 0 && (members === All || MemberQ[members, i]),
                      eigenstateNameStr = CConversion`RValueToCFormString[eigenstateName] <> "(" <> ToString[i] <> ")";
                      massNameStr = CConversion`RValueToCFormString[FlexibleSUSY`M[eigenstateName[i-1]]];
                      result = result <> "<< FORMAT_MASS(" <> ToString[pdg] <>
@@ -233,22 +232,59 @@ WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
            Return[result];
           ];
 
+SplitMassMatrix[TreeMasses`FSMassMatrix[_, massESSymbols_List, _]] :=
+    DeleteDuplicates[TreeMasses`FSMassMatrix[0, #, Null]& /@ massESSymbols];
+
+SplitMassMatrix[massMatrix_TreeMasses`FSMassMatrix] := {massMatrix};
+
+(* writes the mass entries (created by WriteSLHAMass) to the stream *)
+WriteSLHAMassEntries["", _String] := "";
+
+WriteSLHAMassEntries[entries_String, streamName_String] :=
+    streamName <> "\n" <> TextFormatting`IndentText[entries] <> ";\n";
+
+(* Masses of the Higgs multiplet can be calculated although the BSM pole
+   masses are switched off: the SM-like one in the EFT (FlexibleEFTHiggs;
+   its index is chosen at run-time, FlexibleSUSY[22]), and all of them for
+   the prediction of MW from the Fermi constant (see
+   LoopMasses`CalculateSMHiggsPoleMass).  The others are zero. *)
+WriteCalculatedSLHAHiggsMasses[massMatrices_List, streamName_String] :=
+    Module[{higgs, dim, mass},
+           higgs = Select[massMatrices, (TreeMasses`GetMassEigenstate[#] === TreeMasses`GetHiggsBoson[])&];
+           If[higgs === {}, Return[""]];
+           dim = TreeMasses`GetDimension[TreeMasses`GetHiggsBoson[]];
+           mass = CConversion`RValueToCFormString[
+               FlexibleSUSY`M[If[dim == 1, TreeMasses`GetHiggsBoson[], TreeMasses`GetHiggsBoson[][#-1]]]]&;
+           StringJoin[
+               ("if (LOCALPHYSICAL(" <> mass[#] <> ") != 0.) {\n" <>
+                TextFormatting`IndentText[
+                    WriteSLHAMassEntries[WriteSLHAMass[First[higgs], {#}], streamName]] <>
+                "}\n")& /@
+               Select[Range[dim], (WriteSLHAMass[First[higgs], {#}] =!= "")&]]
+          ];
+
 CreateSLHAMassBlockStream[massMatrices_List, blockName_String:"MASS", streamName_String:"mass"] :=
-    Module[{smMasses, susyMasses,
-            smMassesStr = "", susyMassesStr = ""},
-           smMasses = Select[massMatrices, (IsSMParticle[TreeMasses`GetMassEigenstate[#]])&];
-           (* filter out MW, because MW should always appear in the output *)
-           smMasses = Select[smMasses, (TreeMasses`GetMassEigenstate[#] =!= SARAH`VectorW)&];
-           susyMasses = Complement[massMatrices, smMasses];
-           (smMassesStr = smMassesStr <> WriteSLHAMass[#])& /@ smMasses;
-           (susyMassesStr = susyMassesStr <> WriteSLHAMass[#])& /@ susyMasses;
-           susyMassesStr = streamName <> " << \"Block " <> blockName <> "\\n\"\n" <>
-                           TextFormatting`IndentText[susyMassesStr] <> ";\n\n";
-           smMassesStr = "if (write_sm_masses) {\n" <>
-                         TextFormatting`IndentText[streamName <> "\n" <>
-                             TextFormatting`IndentText[smMassesStr] <> ";"] <>
-                         "\n}\n\n";
-           "std::ostringstream " <> streamName <> ";\n\n" <> susyMassesStr <> smMassesStr
+    Module[{singleMasses, wMasses, smMasses, susyMasses, higgsStr, writeEntries},
+           (* split mass matrices with several eigenstates (gamma-Z-Z', W-W'),
+              so that each state is written with the SM or the BSM masses *)
+           singleMasses = Flatten[SplitMassMatrix /@ massMatrices];
+           (* MW should always appear in the output *)
+           wMasses = Select[singleMasses, (TreeMasses`GetMassEigenstate[#] === SARAH`VectorW)&];
+           smMasses = Select[singleMasses, (IsSMParticle[TreeMasses`GetMassEigenstate[#]])&];
+           smMasses = Select[smMasses, FreeQ[wMasses, #]&];
+           susyMasses = Complement[singleMasses, smMasses, wMasses];
+           writeEntries = WriteSLHAMassEntries[StringJoin[WriteSLHAMass /@ #], streamName]&;
+           higgsStr = WriteCalculatedSLHAHiggsMasses[susyMasses, streamName];
+           "std::ostringstream " <> streamName <> ";\n\n" <>
+           streamName <> " << \"Block " <> blockName <> "\\n\";\n" <>
+           writeEntries[wMasses] <> "\n" <>
+           "if (write_bsm_masses) {\n" <>
+           TextFormatting`IndentText[writeEntries[susyMasses]] <>
+           If[higgsStr === "", "", "} else {\n" <> TextFormatting`IndentText[higgsStr]] <>
+           "}\n\n" <>
+           "if (write_sm_masses) {\n" <>
+           TextFormatting`IndentText[writeEntries[smMasses]] <>
+           "}\n\n"
           ];
 
 WriteSLHAMassBlock[massMatrices_List, blockName_String:"MASS", streamName_String:"mass"] :=
@@ -390,16 +426,26 @@ WriteSLHAMatrixImagPart[{mixingMatrix_, lesHouchesName_}] :=
                         "LOCALPHYSICAL", "", "set_block_imag"]] <>
     "}\n";
 
+(* imaginary part of the mixing matrix of a Majorana fermion: always
+   written with positive masses, otherwise if the mixing matrix can't be
+   made real (CP violation) *)
+WriteSLHAMajoranaMatrixImagPart[{mixingMatrix_, lesHouchesName_}] :=
+    "if (print_imaginary_parts_of_majorana_mixings || has_imaginary_part(LOCALPHYSICAL(" <>
+    CConversion`ToValidCSymbolString[mixingMatrix] <> "))) {\n" <>
+    TextFormatting`IndentText[
+        WriteSLHAMatrix[{mixingMatrix, Symbol["IM" <> ToString[lesHouchesName]]},
+                        "LOCALPHYSICAL", "", "set_block_imag"]] <>
+    "}\n";
+
 WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :=
     Module[{result, mixingMatrices, smMix, susyMix, majoranaMix, complexMix,
-            smMixStr = "", susyMixStr = "", majoranaMixStr = ""},
+            smMixStr = "", susyMixStr = ""},
            mixingMatrices = GetSLHAMixingMatrices[lesHouchesParameters];
            smMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@ SARAH`SMParticles];
            smMix = Select[mixingMatrices, MemberQ[smMix,#[[1]]]&];
            majoranaMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@
                                  Select[TreeMasses`GetParticles[], TreeMasses`IsMajoranaFermion]];
            majoranaMix = Select[mixingMatrices, MemberQ[majoranaMix,#[[1]]]&];
-           majoranaMix = {#[[1]], Symbol["IM" <> ToString[#[[2]]]]}& /@ majoranaMix;
            susyMix = Complement[mixingMatrices, smMix];
            (smMixStr = smMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL",""])& /@ smMix;
            (susyMixStr = susyMixStr <> WriteSLHAMatrix[#,"LOCALPHYSICAL",""])& /@ susyMix;
@@ -407,21 +453,22 @@ WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :
               IMUSQMIX, IMUMIX, ...), written if they can't be made real *)
            complexMix = GetComplexMixingMatrices[massMatrices];
            (smMixStr = smMixStr <> WriteSLHAMatrixImagPart[#])& /@
-               Select[smMix, MemberQ[complexMix, #[[1]]]&];
+               Select[smMix, (MemberQ[complexMix, #[[1]]] &&
+                              FreeQ[majoranaMix, #[[1]]])&];
            (susyMixStr = susyMixStr <> WriteSLHAMatrixImagPart[#])& /@
                Select[susyMix, (MemberQ[complexMix, #[[1]]] &&
                                 FreeQ[majoranaMix, #[[1]]])&];
-           (* imaginary parts: always with positive masses, otherwise if the
-              mixing matrix can't be made real (CP violation) *)
-           (majoranaMixStr = majoranaMixStr <>
-               "if (print_imaginary_parts_of_majorana_mixings || has_imaginary_part(LOCALPHYSICAL(" <>
-               CConversion`ToValidCSymbolString[#[[1]]] <> "))) {\n" <>
-               TextFormatting`IndentText[WriteSLHAMatrix[#,"LOCALPHYSICAL","","set_block_imag"]] <>
-               "}\n")& /@ majoranaMix;
-           result = susyMixStr <> "\n" <>
-                    "if (write_sm_mixing_matrics) {\n" <>
-                    TextFormatting`IndentText[smMixStr] <> "}\n\n" <>
-                    majoranaMixStr;
+           (* the imaginary part is written under the same condition as the
+              real part: with the SM mixing matrices for SM multiplets
+              (Majorana neutrinos) *)
+           (smMixStr = smMixStr <> WriteSLHAMajoranaMatrixImagPart[#])& /@
+               Select[majoranaMix, MemberQ[smMix, #]&];
+           (susyMixStr = susyMixStr <> WriteSLHAMajoranaMatrixImagPart[#])& /@
+               Select[majoranaMix, FreeQ[smMix, #]&];
+           result = "if (write_bsm_mixing_matrices) {\n" <>
+                    TextFormatting`IndentText[susyMixStr] <> "}\n\n" <>
+                    "if (write_sm_mixing_matrices) {\n" <>
+                    TextFormatting`IndentText[smMixStr] <> "}\n";
            Return[result];
           ];
 
@@ -459,11 +506,19 @@ SplitRealAndImagPartBlocks[{block_, {parameter_ /; Head[parameter] =!= List}}] :
 
 SortBlocks[{}] := {};
 
+(* SLHA block names are case-insensitive: parameters of blocks whose
+   names differ only in case (e.g. "gauge" and "GAUGE") go into one
+   block, named as the first one.  Otherwise SLHA_io::set_block() would
+   replace the first block with the second one. *)
+SLHABlockKey[block_] := ToUpperCase[ToString[block]];
+
 SortBlocks[modelParameters_List] :=
     Module[{reformed, allBlocks, collected},
            reformed = LesHouchesNameToFront /@ modelParameters;
-           allBlocks = DeleteDuplicates[Transpose[reformed][[1]]];
-           collected = {#, Cases[reformed, {#, a_} :> a]}& /@ allBlocks;
+           allBlocks = DeleteDuplicatesBy[Transpose[reformed][[1]], SLHABlockKey];
+           collected = Function[{block},
+                                {block, Cases[reformed, {b_ /; SLHABlockKey[b] === SLHABlockKey[block], a_} :> a]}
+                               ] /@ allBlocks;
            Flatten[SplitRealAndImagPartBlocks /@ collected, 1]
           ];
 
@@ -680,6 +735,7 @@ WriteExtraSLHAOutputBlock[outputBlocks_List] :=
            ReformeBlocks[{expr_}]               := {expr};
            ReformeBlocks[{idx_, expr_}]         := {expr, idx};
            ReformeBlocks[{idx1_, idx2_, expr_}] := {expr, idx1, idx2};
+           ReformeBlocks[{idx1_, idx2_, idx3_, expr_}] := {expr, idx1, idx2, idx3};
            reformed = ReformeBlocks /@ outputBlocks;
            (
               result = result
@@ -739,9 +795,17 @@ ReadSLHAOutputBlock[{parameter_, {blockName_String, pdg_?NumberQ}}] :=
               gutNorm = " * " <> CConversion`RValueToCFormString[
                   1/Parameters`GetGUTNormalization[parameter]];
              ];
-           result = "model.set_" <> parmStr <>
-                    "(slha_io.read_entry(\"" <> blockName <> "\", " <>
-                    pdgStr <> ")" <> gutNorm <> ");\n";
+           (* complex parameter: real part from the block, imaginary part
+              from IM<block>, as written by WriteSLHAModelParametersBlocks *)
+           result = If[Parameters`IsRealParameter[parameter],
+                       "model.set_" <> parmStr <>
+                       "(slha_io.read_entry(\"" <> blockName <> "\", " <>
+                       pdgStr <> ")" <> gutNorm <> ");\n",
+                       "model.set_" <> parmStr <>
+                       "(slha_io.read_complex_entry(\"" <> blockName <> "\", \"" <>
+                       CreateImaginaryPartBlockName[blockName] <> "\", " <>
+                       pdgStr <> ")" <> gutNorm <> ");\n"
+                      ];
            Return[result];
           ];
 
@@ -758,26 +822,58 @@ ReadSLHAOutputBlock[{parameter_, {blockName_, pdg_?NumberQ}}] :=
          ];
 
 ReadSLHAOutputBlock[{parameter_, blockName_Symbol}] :=
-    Module[{typeStr, paramStr, blockNameStr},
-           typeStr = CConversion`CreateCType[Parameters`GetType[parameter]];
+    Module[{type, typeStr, paramStr, blockNameStr, imBlockNameStr},
+           type = Parameters`GetType[parameter];
+           typeStr = CConversion`CreateCType[type];
            paramStr = CConversion`ToValidCSymbolString[parameter];
            blockNameStr = ToString[blockName];
-           "{\n" <> IndentText[
-               typeStr <> " " <> paramStr <> ";\n" <>
-               "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
-               paramStr <> ");\n" <>
-               "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
-           "}\n"
+           imBlockNameStr = CreateImaginaryPartBlockName[blockName];
+           Which[
+               Parameters`IsRealParameter[parameter],
+               "{\n" <> IndentText[
+                   typeStr <> " " <> paramStr <> ";\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
+               "}\n",
+               (* complex scalar: real and imaginary part in the two blocks *)
+               MatchQ[type, CConversion`ScalarType[_]],
+               "{\n" <> IndentText[
+                   "double re_" <> paramStr <> " = 0., im_" <> paramStr <> " = 0.;\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", re_" <>
+                   paramStr <> ");\n" <>
+                   "slha_io.read_block(\"" <> imBlockNameStr <> "\", im_" <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(std::complex<double>(re_" <>
+                   paramStr <> ", im_" <> paramStr <> "));"] <> "\n" <>
+               "}\n",
+               True,
+               "{\n" <> IndentText[
+                   typeStr <> " " <> paramStr <> ";\n" <>
+                   "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "slha_io.read_block_imag(\"" <> imBlockNameStr <> "\", " <>
+                   paramStr <> ");\n" <>
+                   "model.set_" <> paramStr <> "(" <> paramStr <> ");"] <> "\n" <>
+               "}\n"
+           ]
           ];
 
-ReadSLHAPhysicalMixingMatrixBlock[{parameter_, blockName_}, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER"] :=
-    Module[{paramStr, blockNameStr},
+ReadSLHAPhysicalMixingMatrixBlock[{parameter_, blockName_}, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER", complexMixingMatrices_List:{}] :=
+    Module[{paramStr, blockNameStr, readImagPart = ""},
            paramStr = CConversion`ToValidCSymbolString[parameter];
            blockNameStr = ToString[blockName];
+           (* imaginary part of a complex mixing matrix, as written by
+              WriteSLHAMixingMatricesBlocks (missing if it is real) *)
+           If[MemberQ[complexMixingMatrices, parameter],
+              readImagPart = "slha_io.read_block_imag(\"" <>
+                             CreateImaginaryPartBlockName[blockName] <> "\", " <>
+                             paramStr <> ");\n";
+             ];
            "{\n" <> IndentText[
                defMacro <> "(" <> paramStr <> ");\n" <>
                "slha_io.read_block(\"" <> blockNameStr <> "\", " <>
-               paramStr <> ");\n" <>
+               paramStr <> ");\n" <> readImagPart <>
                struct <> "(" <> paramStr <> ") = " <> paramStr <> ";"] <> "\n" <>
            "}\n"
           ];
@@ -826,10 +922,11 @@ ReadLesHouchesOutputParameters[lesHouchesParameters_List] :=
            Return[result];
           ];
 
-ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER"] :=
-    Module[{result = "", physicalParameters},
+ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSICAL", defMacro_String:"DEFINE_PHYSICAL_PARAMETER", massMatrices_List:{}] :=
+    Module[{result = "", physicalParameters, complexMix},
            physicalParameters = GetSLHAMixingMatrices[lesHouchesParameters];
-           (result = result <> ReadSLHAPhysicalMixingMatrixBlock[#,struct,defMacro])& /@ physicalParameters;
+           complexMix = GetComplexMixingMatrices[massMatrices];
+           (result = result <> ReadSLHAPhysicalMixingMatrixBlock[#,struct,defMacro,complexMix])& /@ physicalParameters;
            result = result <> "\n" <> ReadSLHAPhysicalMassBlock[struct];
            Return[result];
           ];
@@ -837,7 +934,8 @@ ReadLesHouchesPhysicalParameters[lesHouchesParameters_List, struct_String:"PHYSI
 GetDRbarBlocks[lesHouchesParameters_List] :=
     Module[{modelParameters},
            modelParameters = GetSLHAModelParameters[lesHouchesParameters];
-           DeleteDuplicates[Cases[modelParameters, {_, blockName_Symbol} | {_, {blockName_Symbol, _?NumberQ}} :> blockName]]
+           DeleteDuplicatesBy[Cases[modelParameters, {_, blockName_Symbol} | {_, {blockName_Symbol, _?NumberQ}} :> blockName],
+                              SLHABlockKey]
           ];
 
 GetDRbarBlockNames[lesHouchesParameters_List] :=
@@ -870,16 +968,30 @@ ConvertMixingsToConvention[massMatrices_List, convention_String] :=
                            eigenstateNameStr <> "), LOCALPHYSICAL(" <>
                            mixingMatrixSymStr <> "));\n";
                  ];
-               (* fix the arbitrary phases of complex scalar mixing matrices *)
-               If[convention === "slha" && TreeMasses`IsScalar[eigenstateName] &&
-                  Head[mixingMatrixSym] === Symbol && mixingMatrixSym =!= Null &&
-                  !CConversion`IsRealType[TreeMasses`GetMixingMatrixType[massMatrices[[i]]]],
-                  result = result <>
-                           "convert_scalar_mixings_to_slha(LOCALPHYSICAL(" <>
-                           CConversion`ToValidCSymbolString[mixingMatrixSym] <> "));\n";
-                 ];
               ];
            Return[result];
+          ];
+
+(* fixes the arbitrary phases of the complex scalar mixing matrices for
+   the SLHA output, independent of the sign convention of the Majorana
+   fermion masses.  The Dirac fermion mixings need no rephasing: the SVD
+   gives real matrices without CP violation. *)
+FixMixingPhasesForSLHA[massMatrices_List] :=
+    StringJoin[FixMixingPhaseForSLHA /@ massMatrices];
+
+FixMixingPhaseForSLHA[massMatrix_] :=
+    Module[{eigenstate, mix},
+           eigenstate = TreeMasses`GetMassEigenstate[massMatrix];
+           mix = TreeMasses`GetMixingMatrixSymbol[massMatrix];
+           Which[
+               mix === Null || CConversion`IsRealType[TreeMasses`GetMixingMatrixType[massMatrix]],
+               "",
+               TreeMasses`IsScalar[eigenstate] && Head[mix] === Symbol,
+               "convert_scalar_mixings_to_slha(LOCALPHYSICAL(" <>
+               CConversion`ToValidCSymbolString[mix] <> "));\n",
+               True,
+               ""
+           ]
           ];
 
 ParseCmdLineOption[{parameter_, CConversion`ScalarType[CConversion`realScalarCType | CConversion`integerScalarCType]}] :=

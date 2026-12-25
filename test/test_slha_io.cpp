@@ -4,6 +4,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "error.hpp"
 #include "linalg2.hpp"
 #include "mixings.hpp"
 #include "slha_io.hpp"
@@ -12,6 +13,7 @@
 #include "wrappers.hpp"
 #include <Eigen/Core>
 #include <complex>
+#include <sstream>
 #include <string>
 
 using namespace flexiblesusy;
@@ -717,6 +719,70 @@ BOOST_AUTO_TEST_CASE(test_slha_scalar_mixing_matrix_convention)
    BOOST_CHECK(Zr == Zr_orig);
 }
 
+BOOST_AUTO_TEST_CASE(test_slha_read_imaginary_parts)
+{
+   using C = std::complex<double>;
+
+   const std::string slha = R"(
+Block HMIX Q= 1.00000000E+03
+     1     2.00000000E+03   # Re(Mu)
+   101     4.00000000E+05   # Re(BMu)
+Block IMHMIX Q= 1.00000000E+03
+     1     1.00000000E+02   # Im(Mu)
+Block UMIX
+  1  1     6.00000000E-01   # Re(UM(1,1))
+  1  2    -8.00000000E-01   # Re(UM(1,2))
+  2  1     8.00000000E-01   # Re(UM(2,1))
+  2  2     6.00000000E-01   # Re(UM(2,2))
+Block IMUMIX
+  1  2     1.00000000E-01   # Im(UM(1,2))
+Block VMIX
+  1  1     1.00000000E+00   # Re(UP(1,1))
+  2  2     1.00000000E+00   # Re(UP(2,2))
+Block YE Q= 1.00000000E+03
+     1     1.00000000E-03   # Re(Ye(1))
+     2     2.00000000E-03   # Re(Ye(2))
+Block IMYE Q= 1.00000000E+03
+     2     3.00000000E-03   # Im(Ye(2))
+)";
+
+   std::istringstream istr(slha);
+   SLHA_io slha_io;
+   slha_io.read_from_stream(istr);
+
+   const C mu = slha_io.read_complex_entry("HMIX", "IMHMIX", 1);
+   BOOST_CHECK_EQUAL(mu, C(2000., 100.));
+
+   // missing imaginary part
+   const C bmu = slha_io.read_complex_entry("HMIX", "IMHMIX", 101);
+   BOOST_CHECK_EQUAL(bmu, C(4.e5, 0.));
+
+   Eigen::Matrix<C, 2, 2> UM;
+   slha_io.read_block("UMIX", UM);
+   slha_io.read_block_imag("IMUMIX", UM);
+   BOOST_CHECK_EQUAL(UM(0, 0), C(0.6, 0.));
+   BOOST_CHECK_EQUAL(UM(0, 1), C(-0.8, 0.1));
+   BOOST_CHECK_EQUAL(UM(1, 0), C(0.8, 0.));
+   BOOST_CHECK_EQUAL(UM(1, 1), C(0.6, 0.));
+
+   // missing IM block: the real part is kept, the imaginary part is 0
+   Eigen::Matrix<C, 2, 2> UP;
+   UP.setZero();
+   slha_io.read_block("VMIX", UP);
+   slha_io.read_block_imag("IMVMIX", UP);
+   BOOST_CHECK_EQUAL(UP(0, 0), C(1., 0.));
+   BOOST_CHECK_EQUAL(UP(1, 1), C(1., 0.));
+   BOOST_CHECK_EQUAL(UP(0, 1), C(0., 0.));
+
+   // vector
+   Eigen::Matrix<C, 2, 1> Ye;
+   slha_io.read_block("YE", Ye);
+   const double scale = slha_io.read_block_imag("IMYE", Ye);
+   BOOST_CHECK_EQUAL(scale, 1000.);
+   BOOST_CHECK_EQUAL(Ye(0), C(1.e-3, 0.));
+   BOOST_CHECK_EQUAL(Ye(1), C(2.e-3, 3.e-3));
+}
+
 // The sfermion mixing matrix in the super-CKM basis must diagonalize the
 // sfermion mass matrix written with the soft-breaking parameters in SLHA
 // convention (m_Q^2 -> vL m_Q^2 vL^dagger, m_d^2 -> vR^* m_d^2 vR^T,
@@ -864,6 +930,34 @@ BOOST_AUTO_TEST_CASE( test_slha_mixing_matrix_conversion_speed )
 
    MEASURE(forloop          , number_of_iterations);
    MEASURE(rediagonalization, number_of_iterations);
+}
+
+BOOST_AUTO_TEST_CASE(test_read_scale_spacing)
+{
+   const auto read = [](const std::string& def) {
+      SLHA_io reader;
+      std::istringstream istr("Block MSOFT " + def + "\n   1   2.0\n");
+      reader.read_from_stream(istr);
+      return reader.read_scale("MSOFT");
+   };
+
+   BOOST_CHECK_EQUAL(read("Q= 1234.5"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q=1234.5"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q = 1234.5"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q =1234.5"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q=1234.5 # comment"), 1234.5);
+   BOOST_CHECK_EQUAL(read("Q= 1234.5 # comment"), 1234.5);
+   BOOST_CHECK_EQUAL(read(""), 0.);
+   BOOST_CHECK_EQUAL(read("# Q= 1234.5"), 0.);
+   BOOST_CHECK_EQUAL(read("Q= # comment"), 0.);
+   BOOST_CHECK_THROW(read("Q=abc"), ReadError);
+}
+
+BOOST_AUTO_TEST_CASE(test_write_to_unwritable_file)
+{
+   const SLHA_io io;
+   BOOST_CHECK_THROW(io.write_to_file("/nonexistent-directory/out.spc"),
+                     WriteError);
 }
 
 BOOST_AUTO_TEST_CASE(test_fermion_mass_eigenstate_part_complex)

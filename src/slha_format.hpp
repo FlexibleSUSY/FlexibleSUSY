@@ -86,6 +86,11 @@ std::string format_decay(double br, const Container& pids, const std::string& na
    for (int i = 0; i < nda; i++) {
       line += format_slha_line(" %9d", static_cast<int>(pids[i]));
    }
+   // pad to three particles, so that the comments of two- and three-body
+   // decays are aligned
+   for (int i = nda; i < 3; i++) {
+      line += format_slha_line(" %9s", "");
+   }
    line += format_slha_line("  # %s\n", name.c_str());
    return line;
 }

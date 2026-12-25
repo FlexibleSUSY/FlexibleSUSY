@@ -1,0 +1,109 @@
+// ====================================================================
+// This file is part of FlexibleSUSY.
+//
+// FlexibleSUSY is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published
+// by the Free Software Foundation, either version 3 of the License,
+// or (at your option) any later version.
+//
+// FlexibleSUSY is distributed in the hope that it will be useful, but
+// WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with FlexibleSUSY.  If not, see
+// <http://www.gnu.org/licenses/>.
+// ====================================================================
+
+#include "observables/lfv_running/low_energy.hpp"
+
+#include "lowe.h"
+#include "observables/lfv_running/running.hpp"
+#include "observables/lfv_running/wet_adm.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+namespace flexiblesusy::lfv_running
+{
+
+softsusy::QedQcd initialize_running(const softsusy::QedQcd& qedqcd)
+{
+   softsusy::QedQcd q(qedqcd);
+   q.to(q.displayPoleMZ());
+   return q;
+}
+
+Parameters get_parameters(const softsusy::QedQcd& qedqcd, double scale)
+{
+   softsusy::QedQcd q(qedqcd);
+   q.run_to(scale);
+
+   Parameters p;
+   p.alpha_s = q.displayAlpha(softsusy::ALPHAS);
+   p.alpha_e = qedqcd.displayAlphaEmInput();
+   p.m_u = q.displayMass(softsusy::mUp);
+   p.m_d = q.displayMass(softsusy::mDown);
+   p.m_s = q.displayMass(softsusy::mStrange);
+   p.m_c = q.displayMass(softsusy::mCharm);
+   p.m_b = q.displayMass(softsusy::mBottom);
+   p.m_e = qedqcd.displayPoleMel();
+   p.m_mu = qedqcd.displayPoleMmuon();
+   p.m_tau = qedqcd.displayPoleMtau();
+   return p;
+}
+
+double get_alpha_em(const softsusy::QedQcd& qedqcd, double scale)
+{
+   softsusy::QedQcd q = initialize_running(qedqcd);
+   q.run_to(std::max(scale, qcd_scale_min));
+   const double alpha = q.displayAlpha(softsusy::ALPHA);
+
+   if (scale >= qcd_scale_min) {
+      return alpha;
+   }
+
+   // below qcd_scale_min: one-loop running with the electron and the muon
+   // (above its mass), d(1/alpha)/dlog(mu) = -2/(3 pi) per lepton
+   double inv_alpha = 1. / alpha;
+   for (const double m : {qedqcd.displayPoleMel(), qedqcd.displayPoleMmuon()}) {
+      if (m < qcd_scale_min) {
+         inv_alpha -= 2. / (3. * std::numbers::pi) *
+                      std::log(std::max(scale, m) / qcd_scale_min);
+      }
+   }
+   return 1. / inv_alpha;
+}
+
+Coefficients run_to_lepton_mass(Sector sector, const Coefficients& c,
+                                double scale_in, double mass,
+                                const softsusy::QedQcd& qedqcd, QED_log qed_log)
+{
+   const Thresholds thresholds{};
+   const double low = std::max(mass, qcd_scale_min);
+   const softsusy::QedQcd q = initialize_running(qedqcd);
+
+   if (scale_in <= low) {
+      return run_qed_leptonic(sector, c, scale_in, mass,
+                              get_parameters(q, scale_in));
+   }
+
+   const int f_out = low > thresholds.m_c ? 4 : 3;
+   const auto parameters = [&q](double scale, int /* f */) {
+      return get_parameters(q, scale);
+   };
+
+   Coefficients result =
+      run(sector, c, scale_in, low, f_out, parameters, thresholds, qed_log);
+
+   if (mass < low) {
+      result =
+         run_qed_leptonic(sector, result, low, mass, get_parameters(q, low));
+   }
+
+   return result;
+}
+
+} // namespace flexiblesusy::lfv_running

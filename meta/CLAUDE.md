@@ -29,7 +29,9 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `x_NumericQ` instead of `x_?NumericQ`. On the existing meta code it reports hundreds of
   low-confidence findings (`PatternRule`, `ImplicitTimesPseudoCall`), so look at
   Fatal/Error findings with `ConfidenceLevel >= 0.9` on the changed lines.
-  `utils/wl-check.sh [<base>]` does this (and reports syntax errors anywhere in a changed file); run it
+  `utils/wl-check.sh [<base>]` does this (and reports syntax errors anywhere in a changed file, and symbols
+  written as `SARAH`x` that live in `Susyno`LieGroups`, e.g. `SARAH`conj`, `SARAH`i1`: such a name creates a new
+  symbol that shadows SARAH's, so a pattern with it silently matches nothing); run it
   after changing `meta/*.m` or `test/*.m`, before generating code or committing. It takes one kernel
   licence for a few seconds and refuses to start when `WL_CHECK_MAX_KERNELS` (default 2) main kernels
   are running, so don't run it while code generations use the kernels.
@@ -44,23 +46,40 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
 
 ## Pitfalls
 
+- **errno in generated code:** errno is global, so any earlier libm call in unrelated code (EWSB, pole masses) can leave
+  it set. The scale from a condition such as `g1 == g2` was reset to `HighScaleFirstGuess` by a stale `ERANGE` (bug 392,
+  #1124); since #1129 `Constraint`CalculateScale` checks the value (`!std::isnormal(scale) || scale < 0.`). Detect
+  failures of generated calculations by their result (`std::isfinite`, ranges), not by errno.
 - **`&` binds more loosely than `->`:** `"Opt" -> (body)&` is `("Opt" -> body)&`, a pure function, not a rule, so
   it doesn't match `OptionsPattern[]` and the call falls through to the `MakeUnknownInputDefinition` catch-all
   ("... is not supported"). Write `"Opt" -> ((body)&)` or `"Opt" -> Function[x, ...]`.
-- **SARAH:** `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
+- **SARAH:** `conj` is `Susyno`LieGroups`conj`, not `SARAH`conj` (`bar` is `SARAH`bar`). Writing `SARAH`conj`
+  in a package creates a new symbol that shadows SARAH's own (`conj::shdw` in the log), and SARAH's code then
+  silently computes wrong results: e.g. no fermion-scalar vertices, so all fermion loops of the self-energies
+  are missing. Write `Susyno`LieGroups`conj`.
+  `conj` isn't mapped over `sum`: `conj[sum[i, 1, 2, a[i]]]` stays
   `sum[i, 1, 2, a[i]]`.
   `conj` also evaluates patterns: `conj[m_Symbol]` and `conj[_]` become `m_Symbol` and `_`, so a rule
   `conj[m_] :> m` matches everything. Write the left side as `HoldPattern[Susyno`LieGroups`conj[m_]]`.
   `bar` evaluates unnamed patterns too: `SARAH`bar[_]` is `_` and `bar[_Symbol]` is `_Symbol` (`bar[f_]` stays), so
   `Count[{bar[Fv], Fv}, bar[_]]` is 2. Wrap such patterns in `HoldPattern` as well.
+- **CP violation needs a CP-violating SARAH model:** SARAH flags a CP-violating Higgs sector
+  (``SA`CPViolationHiggsSector``, `info::is_CP_violating_Higgs_sector`) only for complex VEVs: a phase of a VEV field
+  (`DEFINITION[GaugeES][Phases]`, e.g. `{SHu0, Exp[I eta]}` in MSSM/CPV), a VEV definition with a phase entry, or a VEV
+  parameter that isn't `Real`. Phases of other parameters don't set it, and the CP labels of the eigenstates
+  (``SA`ScalarsCPeven/odd``, `CP_property` of the effective couplings) only say whether an eigenstate is a rotation of the
+  real or the imaginary VEV components. Making parameters of the Higgs potential complex in a SARAH model with separate
+  CP-even and CP-odd states (`hh`, `Ah`) silently drops the CP violation: the generated mass matrices take `Re(...)`, and
+  FlexibleDecay sets the pseudoscalar part of the Higgs couplings to SM fermions to zero (the
+  shipped models aren't affected at tree level). Use a SARAH model whose neutral scalars mix (MSSM/CPV, NMSSM/CPV).
 - **Symbols that clash with FeynArts:** SARAH writes the FeynArts field classes with its own symbols `S`, `F`, `V`, `U`,
   `T`, so a model symbol with such a name is the same symbol. A real field `S` (ScalarLeptoquarks) is in `SARAH`realVar`,
   and since `conj[x]` is `x` when `x` or its head is in `realVar`, SARAH dropped the conjugation of every FeynArts scalar
   `S[n]`. `NPointFunctions/MakeModelFile.m` removes such names from `realVar` before `MakeFeynArts`. Complex superfields
   `S`, `T` (MRSSM) don't change the model file. Renaming such fields in a copy of the SARAH model isn't transparent: SARAH
   derives parameter names from field names (soft masses `m<S>2`, Dirac masses `MD<B><S>`), which then no longer match
-  `parameters.m`. The FeynArts model file is cached in `Output/<model>/<eigenstates>/FeynArts/` and written again only
-  when it is older than `MakeModelFile.m`.
+  `parameters.m`. The FeynArts model file is cached in `Output/<model>/<eigenstates>/FeynArts/` and written again
+  when its stamp `FSModelFileStamp.m` (SARAH version + hash of the SARAH model files and `MakeModelFile.m`) differs.
 - **Global symmetries in SARAH models:** `Global` lists them (e.g. `{Z[2], RParity}` in the MSSM,
   `{U[1], RSymmetry}` in the MRSSM), with charges per superfield component; `SA`ChargeGlobal[field,
   sym]` gives them for mass eigenstates too. Z[N] charges are phases (`-1`, `Exp[2 Pi I/3]`), and
@@ -125,6 +144,10 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `Vertices`IsNonZeroVertex` (used by the decays, always with dependences) are built on this.
   `SARAH`Vertex[..., UseDependences -> True]` is slow for large vertices (seconds for 4-squark
   vertices).
+- **SARAH's colour placeholder 999:** where SARAH can't compute a colour factor of a loop it writes the number 999
+  (`CalculateColorFactor4` for contact terms, `ChargeFactor` in `Package/processes.m` for 3-point loops).
+  `SelfEnergies.m` replaces it in contact terms by `C` (resolved from the vertex) and stops the code generation if one
+  is left (`CheckColorPlaceholders`); a new SARAH case needs its own resolution there.
 - **NPointFunctions observables (`meta/Observables/<O>/NPointFunctions.m`):** the diagram filters
   decide which diagram classes are generated; the generated C++ sums then skip diagrams whose loop
   fields are all SM (`cxx_diagrams::isSMField`). Filtering out every vector boson in the loop also
@@ -134,7 +157,8 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   fermionic chain"), and diagrams with W bosons can leave FormCalc abbreviations `PairN` (k_i.k_j)
   that the C++ conversion doesn't handle (set them to 0 at zero external momenta). The results are
   cached in `Output/<SARAH model>/<eigenstates>/NPointFunctions/`, keyed by the newest file time of
-  the observable's directory.
+  the observable's directory and the NPointFunctions code, and by the stamp of the FeynArts model file (see above), so
+  that an edited SARAH model isn't combined with old class insertions.
   FormCalc's Fierz rearrangement (`FermionOrder`, here {3, 1, 4, 2}) of one-loop amplitudes is wrong with
   `Dimension -> 4` (e.g. -2 instead of +1 for crossed Goldstone boxes, checked with FeynArts/FormCalc alone), right
   with `Dimension -> D`: compute every box topology that needs Fierz in D dimensions (`regularization[1]`; UV-finite
@@ -176,6 +200,15 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
 - **Index literals of masses:** `Parameters`DecreaseIndexLiterals` lowers `Yu[3,3]` to `Yu[2,2]` (C++
   indices), but not the index of a mass `M[X][i]` (it matches `M[X]` only by the stripped head `X`), so
   `M[Ah][2]` becomes `MAh(2)`, not `MAh(1)`.
+- **Errors on parallel subkernels:** a `Quit[]` on a subkernel (e.g. from `Utils`AssertOrQuit`) kills it, and the Parallel
+  package gives its evaluation to another subkernel (`ParallelMap` always retries, whatever "RecoveryMode" says) and
+  relaunches the dead one (`RelaunchFailedKernels`, which loading the package resets to True), so the code generation
+  loops without end, printing "Invalid password" once no licence is free (bug 329). An `Abort[]` on a subkernel aborts
+  the whole `ParallelMap`, and `Quit` on the main kernel inside `ParallelMap` (its sequential fallback) doesn't quit.
+  Map in parallel with `Utils`ParallelMapOrQuit` or `Utils`ParallelOrSequentialMap`, which turn `Quit`/`Exit` on the
+  subkernel into an abort and quit the main kernel with the error. `ParallelEvaluate` doesn't retry, but it returns `$Failed`
+  for a subkernel that died (`$Aborted` for one that aborted) and the main kernel goes on: use
+  `Utils`ParallelEvaluateOrQuit[expr, step, kernels, opts]`, which quits then.
 
 ## Unitarity constraints
 

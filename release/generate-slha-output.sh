@@ -8,7 +8,7 @@
 
 # directory of this script
 BASEDIR=$(dirname $0)
-HOMEDIR=$(readlink -f "${BASEDIR}/../")
+HOMEDIR=$(cd "${BASEDIR}/.." && pwd -P)
 FSCONFIG="${HOMEDIR}/flexiblesusy-config"
 model_file_dir="$BASEDIR/../model_files"
 directory=.
@@ -67,7 +67,7 @@ models/SplitMSSM/LesHouches.in.SplitMSSM \
 models/THDMII/LesHouches.in.THDMII \
 models/THDMIIMSSMBC/LesHouches.in.THDMIIMSSMBCFull \
 models/HTHDMIIMSSMBC/LesHouches.in.HTHDMIIMSSMBC \
-models/HGTHDMIIMSSMBC/LesHouches.in.HGTHDMIIMSSMBCFull \
+models/HGTHDMIIMSSMBC/LesHouches.in.HGTHDMIIMSSMBC \
 models/MSSMEFTHiggs/LesHouches.in.MSSMEFTHiggs \
 models/NMSSMEFTHiggs/LesHouches.in.NMSSMEFTHiggs \
 models/E6SSMEFTHiggs/LesHouches.in.E6SSMEFTHiggs \

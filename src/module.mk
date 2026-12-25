@@ -22,6 +22,10 @@ LIBFLEXI_SRC := \
 		$(DIR)/decays/flexibledecay_settings.cpp \
 		$(DIR)/decays/one_loop_decay_diagrams.cpp \
 		$(DIR)/decays/decay_corrections.cpp \
+		$(DIR)/decays/three_body_decays.cpp \
+		$(DIR)/decays/three_body_decays_FFFF.cpp \
+		$(DIR)/decays/three_body_decays_SFFS.cpp \
+		$(DIR)/decays/three_body_decays_SFFV.cpp \
 		$(DIR)/eta.cpp \
 		$(DIR)/factorial.cpp \
 		$(DIR)/divided_difference.cpp \
@@ -46,6 +50,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/mixings.cpp \
 		$(DIR)/model.cpp \
 		$(wildcard $(DIR)/observables/*/*.cpp) \
+		$(DIR)/newton_fd.cpp \
 		$(DIR)/numerics.cpp \
 		$(DIR)/numerics2.cpp \
 		$(DIR)/observables.cpp \
@@ -99,9 +104,13 @@ LIBFLEXI_HDR := \
 		$(DIR)/decays/decay_functions.hpp \
 		$(DIR)/decays/flexibledecay_problems.hpp \
 		$(DIR)/decays/flexibledecay_settings.hpp \
+		$(DIR)/decays/higgs_constraint_results.hpp \
 		$(DIR)/decays/one_loop_decay_diagrams.hpp \
+		$(DIR)/decays/qedqcd_at_scale_cache.hpp \
 		$(DIR)/decays/decay_corrections.hpp \
+		$(DIR)/decays/three_body_decays.hpp \
 		$(wildcard $(DIR)/decays/specializations/*/*.inc) \
+		$(DIR)/degenerate_masses.hpp \
 		$(DIR)/derivative.hpp \
 		$(DIR)/eigen_utils.hpp \
 		$(DIR)/eigen_tensor.hpp \
@@ -123,6 +132,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/gsl_utils.hpp \
 		$(DIR)/gsl_vector.hpp \
 		$(DIR)/harmonic.hpp \
+		$(DIR)/himalaya_gluino_sign.hpp \
 		$(DIR)/horner.hpp \
 		$(DIR)/index_table.hpp \
 		$(DIR)/loop_corrections.hpp \
@@ -145,6 +155,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/model.hpp \
 		$(DIR)/multiindex.hpp \
 		$(wildcard $(DIR)/observables/*/*.hpp) \
+		$(DIR)/newton_fd.hpp \
 		$(DIR)/names.hpp \
 		$(DIR)/numerics.h \
 		$(DIR)/numerics2.hpp \
@@ -206,14 +217,6 @@ LIBFLEXI_HDR += \
 		$(DIR)/two_scale_solver.hpp
 endif
 
-LIBFLEXI_SRC += \
-		$(DIR)/decays/experimental_constraints.cpp \
-		$(DIR)/decays/lilith_interface.cpp
-
-LIBFLEXI_HDR += \
-		$(DIR)/decays/experimental_constraints.hpp \
-		$(DIR)/decays/lilith_interface.hpp
-
 ifneq ($(findstring shooting,$(SOLVERS)),)
 LIBFLEXI_HDR += \
 		$(DIR)/shooting_solver.hpp
@@ -222,6 +225,21 @@ endif
 # remove duplicates in case multiple solvers are used
 LIBFLEXI_SRC := $(sort $(LIBFLEXI_SRC))
 LIBFLEXI_HDR := $(sort $(LIBFLEXI_HDR))
+
+# Files that are only compiled if a loop library is enabled.  install-src
+# exports them always, so that the exported package can be configured with
+# any loop library.
+LIBFLEXI_OPTIONAL := \
+		$(DIR)/fortran_utils.cpp \
+		$(DIR)/fortran_utils.hpp \
+		$(DIR)/libfortran_utils.f90 \
+		$(DIR)/loop_libraries/libcollier_wrapper.cpp \
+		$(DIR)/loop_libraries/library_collier.cpp \
+		$(DIR)/loop_libraries/library_collier.hpp \
+		$(DIR)/loop_libraries/library_fflite.cpp \
+		$(DIR)/loop_libraries/library_fflite.hpp \
+		$(DIR)/loop_libraries/library_looptools.cpp \
+		$(DIR)/loop_libraries/library_looptools.hpp
 
 LIBAUX := ''
 LIBAUX_SRC := ''
@@ -354,7 +372,7 @@ all-$(MODNAME): $(LIBFLEXI)
 
 ifneq ($(INSTALL_DIR),)
 install-src::
-		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBAUX_SRC) $(LIBFLEXI_MK)
+		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(sort $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBFLEXI_OPTIONAL)) $(LIBFLEXI_MK)
 endif
 
 clean-$(MODNAME)-dep:
@@ -380,13 +398,7 @@ clean::         clean-$(MODNAME)
 
 distclean::     distclean-$(MODNAME)
 
-$(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(GSLFLAGS) $(EIGENFLAGS) $(BOOSTFLAGS) $(HIGGSTOOLSFLAGS) $(LILITHFLAGS) $(PYTHONFLAGS) $(SQLITEFLAGS) $(GM2CALCFLAGS) $(TSILFLAGS)
-
-# Lilith's root directory (LILITHFLAGS = -I<root>/lilith/c-api), from which
-# the Python module lilith is imported
-LILITH_DIR := $(patsubst -I%/lilith/c-api,%,$(filter -I%/lilith/c-api,$(LILITHFLAGS)))
-$(DIR)/decays/lilith_interface.d $(DIR)/decays/lilith_interface.o: \
-	CPPFLAGS += -DFLEXIBLESUSY_LILITH_DIR='"$(LILITH_DIR)"'
+$(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(GSLFLAGS) $(EIGENFLAGS) $(BOOSTFLAGS) $(SQLITEFLAGS) $(GM2CALCFLAGS) $(TSILFLAGS)
 
 ifneq (,$(findstring yes,$(ENABLE_LOOPTOOLS)$(ENABLE_FFLITE)))
 $(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(LOOPFUNCFLAGS)

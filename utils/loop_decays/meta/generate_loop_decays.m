@@ -1,7 +1,10 @@
 status = 0;
 
 baseDir = DirectoryName[$InputFileName];
-fsDir = Nest[ParentDirectory, baseDir, 3];
+(* fsDir, srcOutputDir and metaOutputDir can be set before this file is loaded *)
+If[!ValueQ[fsDir], fsDir = Nest[ParentDirectory, baseDir, 3]];
+If[!ValueQ[srcOutputDir], srcOutputDir = FileNameJoin[{fsDir, "src", "decays"}]];
+If[!ValueQ[metaOutputDir], metaOutputDir = FileNameJoin[{fsDir, "meta"}]];
 
 AppendTo[$Path, FileNameJoin[{fsDir, "meta"}]];
 AppendTo[$Path, baseDir];
@@ -39,11 +42,47 @@ CreateProcessName[Rule[{initial_}, finalState_List]] :=
 CreateFormFactorsOutputFileName[process_] :=
     "form_factors_" <> CreateProcessName[process] <> ".m";
 
+(* FormCalc 9.10 writes the masses of internal fields as Mass[field]
+   instead of Mass[field, Loop] or Mass[field, Internal] (as FormCalc
+   <= 9.6 did).  Restore the specifier from the propagator type of the
+   field in the topology. *)
+RestoreInternalMassSpecifiers[{graphID_, topology_, insertions_, formFactors_}] :=
+    Module[{propagatorTypes, specifier},
+           propagatorTypes = Cases[List @@ topology,
+                                   Propagator[type_][_, _, Field[i_]] :> Rule[i, type]];
+           specifier[i_] := Switch[i /. propagatorTypes,
+                                   Loop[_], Loop,
+                                   Internal, Internal,
+                                   _, None];
+           {graphID, topology, insertions,
+            formFactors /. Mass[field_[Index[Generic, i_]]] /; specifier[i] =!= None :>
+                              Mass[field[Index[Generic, i]], specifier[i]]}
+          ];
+
+(* FormCalc 9.10 sorts the masses of the symmetric two-point functions
+   B0 and B00, but not of B1 and B11.  The generated code evaluates all
+   B functions of a diagram with a single call, so write B0 and B00
+   with the mass order of B1 or B11 in the same diagram. *)
+AlignSymmetricTwoPointFunctions[{graphID_, topology_, insertions_, formFactors_}] :=
+    Module[{asymmetric, p, m1, m2},
+           asymmetric = DeleteDuplicates @ Cases[formFactors, (SARAH`B1|SARAH`B11)[args__] :> {args}, {0, Infinity}];
+           If[Length[asymmetric] > 1,
+              Print["Error: B1 and B11 with different arguments in diagram ", graphID];
+              Quit[1];
+             ];
+           If[asymmetric === {},
+              Return[{graphID, topology, insertions, formFactors}];
+             ];
+           {p, m1, m2} = First[asymmetric];
+           {graphID, topology, insertions,
+            formFactors /. (h:(SARAH`B0|SARAH`B00))[p, m2, m1] :> h[p, m1, m2]}
+          ];
+
 ReadFormFactorsExprs[process_, dataDir_] :=
     Module[{formFactorsFile},
            formFactorsFile = FileNameJoin[{dataDir, CreateFormFactorsOutputFileName[process]}];
            If[FileExistsQ[formFactorsFile],
-              result = Get[formFactorsFile],
+              result = AlignSymmetricTwoPointFunctions /@ RestoreInternalMassSpecifiers /@ Get[formFactorsFile],
               Print["Error: input file ", formFactorsFile, " does not exist."];
               Quit[2];
              ]
@@ -61,6 +100,10 @@ GetAmplitudeCType[Rule[{F}, {F, S}]] := "Decay_amplitude_FFS";
 GetAmplitudeCType[Rule[{F}, {S, F}]] := "Decay_amplitude_FFS";
 GetAmplitudeCType[Rule[{F}, {F, V}]] := "Decay_amplitude_FFV";
 GetAmplitudeCType[Rule[{F}, {V, F}]] := "Decay_amplitude_FFV";
+GetAmplitudeCType[Rule[{V}, {S, S}]] := "Decay_amplitude_VSS";
+GetAmplitudeCType[Rule[{V}, {F, F}]] := "Decay_amplitude_VFF";
+GetAmplitudeCType[Rule[{V}, {V, S}]] := "Decay_amplitude_VVS";
+GetAmplitudeCType[Rule[{V}, {V, V}]] := "Decay_amplitude_VVV";
 
 GetFormFactorName[Rule[{S}, {S, S}], 1] := "form_factor";
 
@@ -77,6 +120,61 @@ GetFormFactorName[Rule[{S}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Ge
                                                     Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]]] := "form_factor_right";
 GetFormFactorName[Rule[{S}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7,
                                                     Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]]] := "form_factor_left";
+
+(* F -> F S: ubar(k2) (form_factor_left PL + form_factor_right PR) u(k1) *)
+GetFormFactorName[Rule[{F}, {F, S}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 6,
+                                                    Spinor[k[1], Mass[F[Index[Generic, 1]]], 1]]]] := "form_factor_right";
+GetFormFactorName[Rule[{F}, {F, S}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7,
+                                                    Spinor[k[1], Mass[F[Index[Generic, 1]]], 1]]]] := "form_factor_left";
+
+(* F -> F V: ubar(k2) [gamma.eps* (form_factor_gam_left PL + form_factor_gam_right PR)
+                       + k1.eps* (form_factor_p_1 PL + form_factor_p_2 PR)] u(k1)
+
+   FormCalc writes the chirality projector of a chiral chain first:
+   DiracChain[s1, 6, mu, s2] = s1 omega_+ gamma^mu s2 = s1 gamma^mu PL s2,
+   with 6 = omega_+ = PR and 7 = omega_- = PL. *)
+GetFormFactorName[Rule[{F}, {F, V}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 6, ec[3],
+                                                    Spinor[k[1], Mass[F[Index[Generic, 1]]], 1]]]] := "form_factor_gam_left";
+GetFormFactorName[Rule[{F}, {F, V}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7, ec[3],
+                                                    Spinor[k[1], Mass[F[Index[Generic, 1]]], 1]]]] := "form_factor_gam_right";
+GetFormFactorName[Rule[{F}, {F, V}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 6,
+                                                    Spinor[k[1], Mass[F[Index[Generic, 1]]], 1]]] Pair[ec[3], k[1]]] := "form_factor_p_2";
+GetFormFactorName[Rule[{F}, {F, V}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7,
+                                                    Spinor[k[1], Mass[F[Index[Generic, 1]]], 1]]] Pair[ec[3], k[1]]] := "form_factor_p_1";
+
+(* decays of vectors V(k1, e1) -> X(k2) Y(k3), with the structures of
+   CalcVectorDecayAmplitudes.m and calc_amplitudes_VFF.m (e1.k3 written
+   as -e1.k2) and the form factors of src/decays/decay_amplitudes.hpp *)
+GetFormFactorName[Rule[{V}, {S, S}], Pair[e[1], k[2]] - Pair[e[1], k[3]]] := "form_factor";
+
+GetFormFactorName[Rule[{V}, {V, S}], Pair[e[1], ec[2]]] := "form_factor";
+GetFormFactorName[Rule[{V}, {V, S}], Pair[e[1], k[2]] Pair[ec[2], k[3]]] := "form_factor_p";
+GetFormFactorName[Rule[{V}, {V, S}], Eps[e[1], ec[2], k[2], k[3]]] := "form_factor_eps";
+
+GetFormFactorName[Rule[{V}, {V, V}], Pair[e[1], ec[2]] Pair[ec[3], k[2]]] := "form_factor_g12";
+GetFormFactorName[Rule[{V}, {V, V}], Pair[e[1], ec[3]] Pair[ec[2], k[3]]] := "form_factor_g13";
+GetFormFactorName[Rule[{V}, {V, V}], Pair[ec[2], ec[3]] Pair[e[1], k[2]]] := "form_factor_g23";
+GetFormFactorName[Rule[{V}, {V, V}], Pair[e[1], k[2]] Pair[ec[2], k[3]] Pair[ec[3], k[2]]] := "form_factor_ppp";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[e[1], ec[2], ec[3], k[2]]] := "form_factor_eps_2";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[e[1], ec[2], ec[3], k[3]]] := "form_factor_eps_3";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[ec[2], ec[3], k[2], k[3]] Pair[e[1], k[2]]] := "form_factor_eps_23";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[e[1], ec[3], k[2], k[3]] Pair[ec[2], k[3]]] := "form_factor_eps_13";
+GetFormFactorName[Rule[{V}, {V, V}], Eps[e[1], ec[2], k[2], k[3]] Pair[ec[3], k[2]]] := "form_factor_eps_12";
+
+(* V -> F F: ubar(k2) [gamma.e1 (form_factor_left PL + form_factor_right PR)
+                      + e1.k2 (form_factor_p_left PL + form_factor_p_right PR)] v(k3),
+   with 6 = omega_+ = PR written left of gamma^mu, as for F -> F V *)
+GetFormFactorName[Rule[{V}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 6, e[1],
+                                                    Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]]] := "form_factor_left";
+GetFormFactorName[Rule[{V}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7, e[1],
+                                                    Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]]] := "form_factor_right";
+GetFormFactorName[Rule[{V}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 6,
+                                                    Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]] Pair[e[1], k[2]]] := "form_factor_p_right";
+GetFormFactorName[Rule[{V}, {F, F}], Mat[DiracChain[Spinor[k[2], Mass[F[Index[Generic, 2]]], 1], 7,
+                                                    Spinor[k[3], Mass[F[Index[Generic, 3]]], -1]]] Pair[e[1], k[2]]] := "form_factor_p_left";
+
+GetFormFactorName[process_, structure_] :=
+    (Print["Error: unknown Lorentz structure ", InputForm[structure], " in process ", process]; Quit[1]);
 
 ExternalMomentumSymbol[idx_] := k[idx];
 CreateExternalMomentumCString[ExternalMomentumSymbol[idx_]] := "mext" <> ToString[idx];
@@ -188,7 +286,8 @@ GroupByFieldContent[couplings_List] :=
 
 SortChiralCouplings[couplings_List] :=
     Module[{chiralCouplings, chiralSort},
-           chiralCouplings = Cases[couplings, SARAH`Cp[fields__][SARAH`PL|SARAH`PR], {0, Infinity}];
+           chiralCouplings = Cases[couplings, SARAH`Cp[fields__][SARAH`PL|SARAH`PR|
+                                                                 SARAH`LorentzProduct[SARAH`gamma[_], SARAH`PL|SARAH`PR]], {0, Infinity}];
            If[chiralCouplings === {},
               Return[couplings];
              ];
@@ -196,9 +295,11 @@ SortChiralCouplings[couplings_List] :=
               Print["Error: cannot sort mixture of chiral and non-chiral couplings"];
               Quit[1];
              ];
-           chiralSort[SARAH`Cp[fields__][SARAH`PL], SARAH`Cp[fields__][SARAH`PR]] := True;
-           chiralSort[SARAH`Cp[fields__][SARAH`PR], SARAH`Cp[fields__][SARAH`PL]] := False;
-           Sort[couplings, chiralSort]
+           (* PL before PR, independent of the order in which FormCalc
+              writes the terms *)
+           chirality[SARAH`Cp[__][SARAH`PL|SARAH`LorentzProduct[_, SARAH`PL]]] := 0;
+           chirality[SARAH`Cp[__][SARAH`PR|SARAH`LorentzProduct[_, SARAH`PR]]] := 1;
+           SortBy[couplings, chirality]
           ];
 
 GetCouplings[process_, diagram_] :=
@@ -390,6 +491,44 @@ FillAmplitudeMasses[Rule[{S}, {F, F}], diagram_, struct_:"result"] :=
            struct <> ".m_fermion_2 = " <> outgoingTwo  <> ";\n"
           ];
 
+(* fermion decays: the decaying fermion, the outgoing fermion and the
+   outgoing boson (S or V) *)
+FillFermionDecayAmplitudeMasses[diagram_, bosonType_, bosonMassName_String, struct_] :=
+    Module[{topology, insertions, incomingIndex, outgoingIndices, fermionIndex, bosonIndex},
+           topology = diagram[[2]];
+           insertions = List @@ diagram[[3]] /. (Field[i_] -> f_) :> {i, f};
+           incomingIndex = Cases[topology, Propagator[Incoming][vertices___, Field[i_]] :> i, {0, Infinity}];
+           If[Length[incomingIndex] != 1,
+              Print["Error: number of incoming fields is not one."];
+              Quit[1];
+             ];
+           outgoingIndices = Cases[topology, Propagator[Outgoing][vertices___, Field[i_]] :> i, {0, Infinity}];
+           If[Length[outgoingIndices] != 2,
+              Print["Error: number of outgoing fields is not two."];
+              Quit[1];
+             ];
+           fermionIndex = Cases[insertions, ({i_, F} /; MemberQ[outgoingIndices, i]) :> i];
+           bosonIndex = Cases[insertions, ({i_, bosonType} /; MemberQ[outgoingIndices, i]) :> i];
+           If[Length[fermionIndex] != 1 || Length[bosonIndex] != 1,
+              Print["Error: final state is not a fermion and a boson."];
+              Quit[1];
+             ];
+           struct <> ".m_decay = " <> CreateExternalMomentumCString[ExternalMomentumSymbol[First[incomingIndex]]] <> ";\n" <>
+           struct <> ".m_fermion = " <> CreateExternalMomentumCString[ExternalMomentumSymbol[First[fermionIndex]]] <> ";\n" <>
+           struct <> "." <> bosonMassName <> " = " <> CreateExternalMomentumCString[ExternalMomentumSymbol[First[bosonIndex]]] <> ";\n"
+          ];
+
+FillAmplitudeMasses[Rule[{F}, {F, S}], diagram_, struct_:"result"] :=
+    FillFermionDecayAmplitudeMasses[diagram, S, "m_scalar", struct];
+
+FillAmplitudeMasses[Rule[{F}, {F, V}], diagram_, struct_:"result"] :=
+    FillFermionDecayAmplitudeMasses[diagram, V, "m_vector", struct];
+
+(* the members of the masses of the vector decay amplitudes have the same
+   names as those of the scalar decay amplitudes with the same final state *)
+FillAmplitudeMasses[Rule[{V}, finalState_], diagram_, struct_:"result"] :=
+    FillAmplitudeMasses[Rule[{S}, finalState /. {V, S} -> {S, V}], diagram, struct];
+
 CreateOneLoopDiagramDocString[process_, diagram_] :=
     Module[{idString, brief, externalMomenta, momentaInfo,
             loopMasses, massesInfo, couplings, couplingsInfo, docString = ""},
@@ -424,7 +563,18 @@ IsSARAHLoopFunction[SARAH`C00] := True;
 IsSARAHLoopFunction[SARAH`C11] := True;
 IsSARAHLoopFunction[SARAH`C12] := True;
 IsSARAHLoopFunction[SARAH`C22] := True;
+IsSARAHLoopFunction[SARAH`C001] := True;
+IsSARAHLoopFunction[SARAH`C002] := True;
+IsSARAHLoopFunction[SARAH`C111] := True;
+IsSARAHLoopFunction[SARAH`C112] := True;
+IsSARAHLoopFunction[SARAH`C122] := True;
+IsSARAHLoopFunction[SARAH`C222] := True;
 IsSARAHLoopFunction[f_] := False;
+
+(* rank-3 coefficients of the three-point function, which the loop
+   library returns with C3() instead of C() *)
+IsRankThreeLoopFunction[SARAH`C001|SARAH`C002|SARAH`C111|SARAH`C112|SARAH`C122|SARAH`C222] := True;
+IsRankThreeLoopFunction[_] := False;
 
 CreateSavedLoopFunctionName[SARAH`A0[args__]] := "a0tmp";
 CreateSavedLoopFunctionName[SARAH`B0[args__]] := "b0tmp";
@@ -437,6 +587,12 @@ CreateSavedLoopFunctionName[SARAH`C00[args__]] := "c00tmp";
 CreateSavedLoopFunctionName[SARAH`C11[args__]] := "c11tmp";
 CreateSavedLoopFunctionName[SARAH`C12[args__]] := "c12tmp";
 CreateSavedLoopFunctionName[SARAH`C22[args__]] := "c22tmp";
+CreateSavedLoopFunctionName[SARAH`C001[args__]] := "c001tmp";
+CreateSavedLoopFunctionName[SARAH`C002[args__]] := "c002tmp";
+CreateSavedLoopFunctionName[SARAH`C111[args__]] := "c111tmp";
+CreateSavedLoopFunctionName[SARAH`C112[args__]] := "c112tmp";
+CreateSavedLoopFunctionName[SARAH`C122[args__]] := "c122tmp";
+CreateSavedLoopFunctionName[SARAH`C222[args__]] := "c222tmp";
 
 CreateLoopFunctionArgumentName[Pair[ExternalMomentumSymbol[i_], ExternalMomentumSymbol[j_]]] :=
     CreateExternalMomentumCString[ExternalMomentumSymbol[i]] <> "*" <>
@@ -448,6 +604,13 @@ CreateLoopFunctionArgumentName[arg_^2 /; IsLoopMass[arg]] :=
 CreateLoopFunctionArgumentName[arg_ /; IsLoopMass[arg]] :=
     CreateLoopMassCString[arg];
 
+CallLoopFunction[fn_?IsRankThreeLoopFunction[args__], renScale_String] :=
+    Module[{argsStr},
+           argsStr = StringJoin[Riffle[CreateLoopFunctionArgumentName /@ List[args], ", "]];
+           "looplibrary::C3coeff_t C3_coeffs;\n" <>
+           "lib.C3(C3_coeffs, " <> argsStr <> ", " <> renScale <> "*" <> renScale <> ");\n\n"
+          ];
+
 CallLoopFunction[fn_[args__], renScale_String] :=
     Module[{argsStr, funcType = First@Characters@ToString[fn], returnType},
            argsStr = StringJoin[Riffle[CreateLoopFunctionArgumentName /@ List[args], ", "]];
@@ -455,6 +618,11 @@ CallLoopFunction[fn_[args__], renScale_String] :=
            returnType <> " "  <> funcType <> "_coeffs;\n" <>
            "lib." <> funcType <> "(" <> funcType <> "_coeffs, " <> argsStr <> ", " <> renScale <> "*" <> renScale <> ");\n\n"
           ];
+
+GetLoopFunctionFromCoefficient[fn_?IsRankThreeLoopFunction[args__]] :=
+    "C3_coeffs.at(" <>
+    ToString[Position[{SARAH`C001, SARAH`C002, SARAH`C111, SARAH`C112, SARAH`C122, SARAH`C222}, fn][[1, 1]] - 1] <>
+    ")";
 
 GetLoopFunctionFromCoefficient[fn_[args__]] :=
    Module[{funcType = First@Characters@ToString[fn], coeffIndexAsStr, coeffIndexAsInt},
@@ -681,7 +849,13 @@ genericProcesses = {
     {S} -> {S, S},
     {S} -> {V, V},
     {S} -> {S, V},
-    {S} -> {F, F}
+    {S} -> {F, F},
+    {F} -> {F, S},
+    {F} -> {F, V},
+    {V} -> {S, S},
+    {V} -> {V, S},
+    {V} -> {V, V},
+    {V} -> {F, F}
 };
 
 genericOneLoopDiagramEvaluatorDecls = "";
@@ -704,11 +878,10 @@ For[i = 1, i <= Length[genericProcesses], i++,
    ];
 
 Print["Writing output files ..."];
-resultsDir = FileNameJoin[{ParentDirectory@ParentDirectory[], "src", "decays"}];
 decayAmplitudesFiles = {{FileNameJoin[{templatesDir, "one_loop_decay_diagrams.hpp.in"}],
-                         FileNameJoin[{resultsDir, "one_loop_decay_diagrams.hpp"}]},
+                         FileNameJoin[{srcOutputDir, "one_loop_decay_diagrams.hpp"}]},
                         {FileNameJoin[{templatesDir, "one_loop_decay_diagrams.cpp.in"}],
-                         FileNameJoin[{resultsDir, "one_loop_decay_diagrams.cpp"}]}};
+                         FileNameJoin[{srcOutputDir, "one_loop_decay_diagrams.cpp"}]}};
 WriteOut`ReplaceInFiles[decayAmplitudesFiles,
                         { "@genericOneLoopDiagramEvaluatorDecls@" -> TextFormatting`WrapLines[genericOneLoopDiagramEvaluatorDecls],
                           "@genericOneLoopDiagramEvaluatorDefs@"  -> TextFormatting`WrapLines[genericOneLoopDiagramEvaluatorDefs]
@@ -717,8 +890,7 @@ WriteOut`ReplaceInFiles[decayAmplitudesFiles,
 Print["Generating C++ code finished"];
 
 Print["Writing generic graph classes to file ..."];
-metaDir = FileNameJoin[{ParentDirectory@ParentDirectory[], "meta"}];
-propertiesFileName = FileNameJoin[{metaDir, GetGenericGraphClassesFileName[]}];
+propertiesFileName = FileNameJoin[{metaOutputDir, GetGenericGraphClassesFileName[]}];
 genericOneLoopDiagramClasses = DeleteDuplicates[genericOneLoopDiagramClasses];
 classesOutputStatus = WriteGraphClassesFile[propertiesFileName, genericOneLoopDiagramClasses];
 If[classesOutputStatus === $Failed,

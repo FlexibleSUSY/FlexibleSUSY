@@ -60,9 +60,17 @@ _____________________________________________________________________
 
 **Description**:
 
-A list of algorithms to use for solving the boundary value problem.
-One or both of ``TwoScaleSolver`` or ``SemiAnalyticSolver`` may be
-specified in the list.
+A list of algorithms to use for solving the boundary value problem:
+``TwoScaleSolver``, ``SemiAnalyticSolver`` and ``ShootingSolver``.
+The semi-analytic solver can't be used with ``FlexibleEFTHiggs = True``.
+The shooting solver can only be used with ``FlexibleEFTHiggs = True``
+and ``OnlyLowEnergyFlexibleSUSY = True`` (for example in
+``NMSSMEFTHiggs``); for other models the code generation stops with an
+error.  It can't be combined with ``TwoScaleSolver`` in the same model.
+
+If several solvers are given, the spectrum generator tries them in this
+order until one succeeds.  A single one can be chosen at run time with
+``FlexibleSUSY[2]``, see `SLHA input file`_.
 
 Input parameters
 ----------------
@@ -395,6 +403,18 @@ Example: In the CMSSM ``LowScaleInput`` is given as follows::
        {vu, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Sin[ArcTan[TanBeta]]}
     };
 
+.. note:: The code generation checks VEVs set from ``MZDRbar`` or
+          ``MZMSbar`` (in ``LowScaleInput``, ``SUSYScaleInput`` and
+          ``HighScaleInput``) numerically: at random parameter values,
+          :math:`M_Z^2` must be an eigenvalue of the tree-level mass
+          matrix of the neutral vector bosons, else a warning is
+          printed.  VEVs that are neither set nor used by these
+          settings, and gauge couplings other than the hypercharge and
+          :math:`SU(2)_L` ones, are set to zero for the check, so that
+          the mixing with a :math:`Z'` or the contributions of
+          additional VEVs, which such formulas usually neglect, don't
+          count.
+
 In the low-scale constraint, the Yukawa couplings can also be built
 from the fermion masses and mixing matrices of the SLHA input:
 ``upQuarksDRbar``, ``downQuarksDRbar``, ``downLeptonsDRbar`` and
@@ -408,9 +428,11 @@ Dirac neutrinos (``W = Yv l.Hu.vR``)::
     {Yu, Sqrt[2] MatMul[upQuarksDRbar, CKM] / vu},
     {Yv, Sqrt[2] Tp[MatMul[neutrinoDRbar, Adj[PMNS]]] / vu},
 
-If a real model parameter is set from ``PMNS``, the real PMNS matrix is
-used: a phase delta of the input is replaced by 0 or pi (with a
-warning), and the Majorana phases are dropped.
+If a real model parameter is set from ``CKM`` or ``PMNS``, the real
+CKM or PMNS matrix is used: a phase delta of the input is replaced by 0
+or pi (with a warning), and the Majorana phases are dropped.  To keep
+the CP phase, make the Yukawa couplings complex (``RealParameters``,
+as in CMSSMCKM).
 
 The method to determine the weak mixing angle can be chosen by setting
 the variable ``FSWeakMixingAngleInput`` to either ``Automatic``,
@@ -766,6 +788,42 @@ output parameters are chosen automatically as follows:
 
 _____________________________________________________________________
 
+**Symbol**: ``FSEWSBSolvers``
+
+**Default value**: ``{ FPIRelative, GSLHybridS, GSLBroyden }``
+
+**Description**:
+
+List of the numerical algorithms that solve the loop-corrected EWSB
+conditions.  They are tried in the given order until one succeeds.
+
+=============== ==========================================================
+Symbol          Algorithm
+=============== ==========================================================
+``FPIRelative`` fixed-point iteration, stops when the relative change of
+                the parameters is small enough
+``FPIAbsolute`` fixed-point iteration, stops when the absolute change of
+                the parameters is small enough
+``FPITadpole``  fixed-point iteration, stops when the relative change of
+                the parameters and the tadpoles are small enough
+``GSLHybrid``   GSL's hybrid method
+``GSLHybridS``  GSL's hybrid method with dynamic step size
+``GSLBroyden``  GSL's Broyden method
+``GSLNewton``   GSL's Newton method
+=============== ==========================================================
+
+The fixed-point iterations need an analytic solution of the tree-level
+EWSB conditions (found by FlexibleSUSY or given in
+``TreeLevelEWSBSolution``).  Without one, ``FPIRelative`` and
+``FPIAbsolute`` are removed from the list with a warning.
+
+Example: The E6SSM with the semi-analytic solver (``CSE6SSM``) uses
+only one algorithm::
+
+    FSEWSBSolvers = { GSLBroyden };
+
+_____________________________________________________________________
+
 **Symbol**: ``MatchingScaleInput``
 
 **Default value**: ``{}``
@@ -822,6 +880,44 @@ calculated using the 1-loop threshold correction for
 :math:`\cos\theta_W = m_W / m_Z`.  :math:`m_W` is the running W boson
 mass in the full model, detetermined by requiring the equality of the
 W boson pole masses of the full model and the Standard Model.
+
+_____________________________________________________________________
+
+**Symbols**: ``FSMSSMLimit``, ``FSGaugeLessLimit``, ``FSYukawaLessLimit``
+
+**Default values**: ``{}``; :math:`g_1` and :math:`g_2` set to a small
+number; all elements of ``Yu``, ``Yd`` and ``Ye`` except (3,3) set to 0
+
+**Description**:
+
+.. note:: These variables are only used if ``FlexibleEFTHiggs == True``
+          and the 2- or 3-loop MSSM or NMSSM Higgs mass corrections are
+          switched on (e.g. ``UseHiggs2LoopNMSSM``).
+
+These corrections are known only in the limit of vanishing electroweak
+gauge couplings and Yukawa couplings of the first two generations, and
+in the NMSSM partly only in the MSSM limit.  In the 2- and 3-loop
+matching of the quartic Higgs coupling the model is therefore evaluated
+in these limits too.  The variables are lists of two-component lists
+``{parameter, value}``, which define how the parameters of the model are
+set in each limit: ``FSMSSMLimit`` is applied together with
+``FSGaugeLessLimit``, and ``FSYukawaLessLimit`` on top of them.  The
+symbol ``FSGaugeLess`` is a small number (:math:`10^{-10}`), which
+avoids divisions by zero.
+
+Example (``NMSSMEFTHiggs``)::
+
+    FSMSSMLimit = {
+       {\[Kappa], FSGaugeLess},
+       {\[Lambda], FSGaugeLess},
+       {vS, Sqrt[2] MuInput/FSGaugeLess},
+       {T[\[Lambda]], ALambdaInput FSGaugeLess},
+       {T[\[Kappa]], AKappaInput FSGaugeLess}
+    };
+
+If ``FSYukawaLessLimit`` is set, it replaces the default list, so it
+must contain the Yukawa couplings as well as any other parameters, such
+as the trilinear couplings ``T[Yu][1, 1]``.
 
 Boundary condition format
 `````````````````````````
@@ -1187,6 +1283,22 @@ Yd[3,3], Ye, B[\[Mu]], \[Mu]`` are tested for convergence.
           used in the convergence test, if the matrix/vector indices
           are omitted.
 
+The semi-analytic solver contains an inner two-scale iteration, which
+determines the parameters that don't depend on the semi-analytic
+solutions.  Its convergence criterion is set in the same way with the
+variable ``SemiAnalyticSolverInnerConvergenceCheck``.  With the default
+``Automatic``, all model parameters are compared that have no
+semi-analytic solution (in SUSY models the gauge and Yukawa couplings,
+the other superpotential parameters and the VEVs, as far as they aren't
+fixed by the EWSB conditions).
+
+Example (``munuSSMSemiAnalytic``)::
+
+    SemiAnalyticSolverInnerConvergenceCheck = {
+        g1, g2, g3, vd, vL, vR, vu, Yd, Ye[1,1], Ye[2,2], Ye[3,3],
+        Yu, Yv, \[Kappa], \[Lambda]
+    };
+
 
 Renormalization group equations (RGEs)
 --------------------------------------
@@ -1202,6 +1314,31 @@ Example::
 
     FSRGELoopOrder = 2; (* generate two-loop RGEs using SARAH *)
 
+The generated beta functions are simplified before they are written to
+C++.  ``FSSimplifyBetaFunctionsTimeConstraint`` (default: ``120``) is
+the time limit in seconds for the simplification of each expression;
+if it is exceeded, the expression is used as it is.  A small value
+shortens the code generation of models with very long beta functions.
+
+Example (``LeptoSplitMSSM``)::
+
+    FSSimplifyBetaFunctionsTimeConstraint = 2;
+
+Perturbativity
+--------------
+
+At ``HighScale`` FlexibleSUSY checks that the dimensionless model
+parameters are perturbative.  If the absolute value of one of them is
+larger than ``FSPerturbativityThreshold``, the parameter point gets the
+problem "non-perturbative".  Models with ``OnlyLowEnergyFlexibleSUSY =
+True`` have no high scale, so they don't do this check.  The default is
+:math:`\sqrt{4\pi}`::
+
+    FSPerturbativityThreshold = N[Sqrt[4 Pi]];
+
+``FSCheckPerturbativityOfDimensionlessParameters = False`` switches the
+check off (default: ``True``).
+
 Pole masses
 -----------
 
@@ -1212,9 +1349,9 @@ are three different pole mass calculation algorithms available:
 refer to Section 6.5 of Ref. [1406.2319]_ for details.
 
 By default, the pole masses of all particles are calculated with
-``MediumPrecision``, except for the CP-even, CP-odd and charged Higgs
-bosons, which are calculated with ``HighPrecision`` in order to include
-some momentum-dependent 2-loop corrections.
+``MediumPrecision``.  We recommend ``HighPrecision`` for the CP-even,
+CP-odd and charged Higgs bosons, as in most shipped models, in order to
+include some momentum-dependent 2-loop corrections.
 
 Example::
 
@@ -1316,17 +1453,19 @@ Example (muon in the MSSM)::
                 {22, FlexibleSUSYObservable`AMMUncertainty[Fe[2]]} } }
     };
 
-MSSM contributions to the anomalous magnetic moment of the muon with GM2Calc
-````````````````````````````````````````````````````````````````````````````
+MSSM and 2HDM contributions to the anomalous magnetic moment of the muon with GM2Calc
+`````````````````````````````````````````````````````````````````````````````````````
 
 FlexibleSUSY contains an interface to GM2Calc_, which can be used to
-calculate the MSSM contributions to the anomalous magnetic moment of
-the muon, :math:`a_\mu^{\text{MSSM}}`.  GM2Calc calculates
-:math:`a_\mu^{\text{MSSM}}` at the 1-loop level, takes all known
-2-loop contributions into account and performs a resummation of
-:math:`\tan\beta`-enhanced contributions.
+calculate the BSM contributions to the anomalous magnetic moment of
+the muon, :math:`a_\mu^{\text{BSM}}`, in the MSSM and in the
+two-Higgs-doublet model (2HDM) [2110.13238]_.  In the MSSM, GM2Calc
+calculates them at the 1-loop level, takes all known 2-loop
+contributions into account and performs a resummation of
+:math:`\tan\beta`-enhanced contributions.  In the 2HDM it takes the 1-
+and 2-loop contributions into account.
 
-.. note:: GM2Calc is restricted to the CP-conserving MSSM without
+.. note:: In the MSSM, GM2Calc is restricted to CP conservation and no
           sfermion flavour violation.  Thus, the GM2Calc interface in
           FlexibleSUSY can only be used for MSSM models with CP and
           sfermion flavour conservation.
@@ -1334,8 +1473,8 @@ the muon, :math:`a_\mu^{\text{MSSM}}`.  GM2Calc calculates
 =================================== ====================================================
  Observable                          Symbol
 =================================== ====================================================
- :math:`a_\mu^{\text{MSSM}}`         ``FlexibleSUSYObservable`aMuonGM2Calc``
- :math:`\Delta a_\mu^{\text{MSSM}}`  ``FlexibleSUSYObservable`aMuonGM2CalcUncertainty``
+ :math:`a_\mu^{\text{BSM}}`          ``FlexibleSUSYObservable`aMuonGM2Calc``
+ :math:`\Delta a_\mu^{\text{BSM}}`   ``FlexibleSUSYObservable`aMuonGM2CalcUncertainty``
 =================================== ====================================================
 
 Example::
@@ -1345,6 +1484,42 @@ Example::
                {{2, FlexibleSUSYObservable`aMuonGM2Calc},
                 {3, FlexibleSUSYObservable`aMuonGM2CalcUncertainty} } }
     };
+
+In the MSSM the parameters are passed to GM2Calc automatically.  In the
+2HDM the variable ``FSGM2CalcInput`` relates the input parameters of
+GM2Calc (gauge basis, in the conventions of [2110.13238]_) to those of
+the model.  All entries must be given.
+
+Example (``THDMII``)::
+
+    FSGM2CalcInput = {
+        yukawaType -> 2,
+        lambda1 -> 2 Lambda1,
+        lambda2 -> 2 Lambda2,
+        lambda3 -> Lambda3,
+        lambda4 -> Lambda4,
+        lambda5 -> Lambda5,
+        lambda6 -> Lambda6,
+        lambda7 -> Lambda7,
+        tanBeta -> v2 / v1,
+        m122 -> M122,
+        zetau -> 0,
+        zetad -> 0,
+        zetal -> 0,
+        deltau -> ZEROMATRIX[3,3],
+        deltad -> ZEROMATRIX[3,3],
+        deltal -> ZEROMATRIX[3,3],
+        piu -> ZEROMATRIX[3,3],
+        pid -> ZEROMATRIX[3,3],
+        pil -> ZEROMATRIX[3,3]
+    };
+
+``yukawaType`` is 1 (type I), 2 (type II), 3 (type X), 4 (type Y), 5
+(flavour-aligned) or 6 (general).  ``zetau``, ``zetad`` and ``zetal``
+are only used for type 5, ``piu``, ``pid`` and ``pil`` only for type 6,
+and ``deltau``, ``deltad`` and ``deltal`` for all types except 6.  The
+factor 2 in ``lambda1`` and ``lambda2`` converts from the normalization
+of the quartic couplings in this SARAH model.
 
 BSM contributions to the electric dipole moment (EDM)
 `````````````````````````````````````````````````````
@@ -1414,8 +1589,36 @@ lepton, the same as in :math:`a_f^{\text{BSM}}`: the amplitude is
 multiplied by :math:`1 - \frac{4\alpha}{\pi}\ln\frac{M}{m_{l_i}}`,
 which lowers the branching ratio by about 8-18% for :math:`M` between
 200 GeV and 1 TeV.  In models without electrically charged BSM particles the
-factor is 1.  The QED running of the coefficients of ``BrLTo3L`` and
-``LToLConversion`` isn't included yet.
+factor is 1.
+
+``BrLTo3L`` runs its coefficients from the scale of the model down to
+the mass of the decaying lepton in the weak effective theory below the
+electroweak scale (WET).  The dipoles and the four-lepton coefficients
+are matched to the operator basis of the WCxf/JMS convention
+(arXiv:1709.04486) and run with the one-loop QED and QCD anomalous
+dimensions of arXiv:1711.05270 (as in the Python package ``wilson``):
+with QED and QCD down to the larger of the lepton mass and 1 GeV, with
+the b and c quarks decoupled at their masses, and below 1 GeV with QED
+alone.  The running mixes the four-lepton operators into the dipoles
+through lepton loops and changes the vector coefficients by a few
+percent.  Where the dipole contributes much, the BR is lowered by about
+10-25% (the leading QED logarithm of the dipole, and :math:`\alpha` at
+the lepton mass instead of the scale of the model), e.g. by 20% at the
+point of ``test_MSSM_lfv_reference``.
+Only operators of leptons are matched, so the mixing of four-fermion
+operators with quarks into the leptonic ones is left out.  The QED
+logarithm of each step is the exact :math:`\ln(\mu_1/\mu_2)`, while
+``wilson`` counts it with the running of :math:`\alpha_s`; the two
+differ by an effect of next-to-leading-logarithmic order, about 1% in
+:math:`\text{BR}(\mu \to e \gamma)`.  The Wilson coefficients written
+to the output (block ``FWCOEF``) are those at the scale of the model.
+
+When ``BrLTo3L`` is calculated in the model for the same leptons (it
+needs FeynArts and FormCalc), ``BrLToLGamma`` runs its dipoles together
+with the four-lepton coefficients in the same way, instead of the
+leading-logarithmic factor above, which the running includes.  Without
+``BrLTo3L``, ``BrLToLGamma`` keeps the factor.  ``LToLConversion``
+isn't run yet.
 
 Example (MSSM)::
 
@@ -1433,6 +1636,28 @@ Example (MSSM)::
 :math:`C_7` and :math:`C_8` of :math:`b \to s \gamma`, see
 `b-physics <observables/b_physics.rst>`_.
 
+
+Decays
+------
+
+The decays (FlexibleDecay) are configured with
+:code:`FSCalculateDecays` (default :code:`False`), the decaying particles
+:code:`FSDecayParticles` and the tree-level three-body decays
+:code:`FSEnableThreeBodyDecays` (default :code:`True`; :code:`False` or a
+list of fermions and scalars, e.g. :code:`{Chi, Cha, Glu}`).  See
+`FlexibleDecay <observables/FlexibleDecay.rst>`_.
+
+Unitarity constraints
+---------------------
+
+With ``FSUnitarityConstraints = True`` (default) FlexibleSUSY generates
+the calculation of the tree-level unitarity constraints in the limit of
+infinite scattering energy, written to the SLHA output block
+``FlexibleSUSYUnitarity``.  It requires SARAH 4.13.0 or newer and is
+switched off with a warning for older versions.  In models with many
+scalars it takes a large part of the code generation time; ``False``
+switches it off.  See `Unitarity constraints
+<observables/unitarity.rst>`__.
 
 Output blocks
 -------------
@@ -1463,6 +1688,9 @@ The fields inside the block are specified in form of a list of
 2-component lists, where the first entry is an integer number
 representing the field index.  The second entry is an expression to be
 evaluated and whose numeric result is written to the field value.
+Blocks of matrices and rank-3 tensors have two or three indices per
+entry (``{i, j, <expression>}``, ``{i, j, k, <expression>}``), and a
+block with a single number has the entry ``{<expression>}``.
 
 Example: In the MSSM mode file the following additional output blocks
 are defined::
@@ -1552,6 +1780,35 @@ arxiv:1708.05720] can be used by setting in the model file
 includes the 3-loop contributions to the light CP-even Higgs mass from
 Himalaya.  ``${HIMALAYA_DIR}`` is the path to the Himalaya directory.
 
+The variable ``FSHimalayaInput`` relates the input parameters of
+Himalaya to those of the model.  The default is suited for models with
+the MSSM parameters in the DR-bar scheme, so it needs to be set only for
+other models::
+
+    FSHimalayaInput = {
+        RenormalizationScheme -> DRbar, (* or MSbar *)
+        Lambda3L -> 1,
+        Lambda3LUncertainty -> 0,
+        \[Mu] -> \[Mu],
+        g1 -> g1, g2 -> g2, g3 -> g3,
+        vu -> vu, vd -> vd,
+        MSQ2 -> mq2, MSD2 -> md2, MSU2 -> mu2, MSL2 -> ml2, MSE2 -> me2,
+        Au -> T[Yu][3,3] / Yu[3,3],
+        Ad -> T[Yd][3,3] / Yd[3,3],
+        Ae -> T[Ye][3,3] / Ye[3,3],
+        Yu -> Yu, Yd -> Yd, Ye -> Ye,
+        M1 -> 0, M2 -> 0,
+        M3 -> M[Glu],
+        mA -> M[Ah][2]
+    };
+
+If it is set, all entries must be given.  ``Au``, ``Ad`` and ``Ae`` are
+the trilinear couplings divided by the Yukawa couplings; they can be
+3x3 matrices or, as here, the (3,3) elements.  ``Lambda3L`` and
+``Lambda3LUncertainty`` multiply the 3-loop correction to the quartic
+Higgs coupling and its uncertainty in the matching to the Standard Model
+(see ``HSSUSY``).
+
 To make use of the 2-loop and/or 3-loop corrections the effective
 :math:`\mu` parameter must be specified using the ``EffectiveMu``
 variable::
@@ -1565,6 +1822,14 @@ variable::
                 UseMSSMYukawa2Loop = True; (* use 2-loop SQCD corrections to yt and yb *)
                 UseMSSMAlphaS2Loop = True; (* use 2-loop SQCD corrections to alpha_s *)
                 UseMSSM3LoopRGEs = True;   (* use 3-loop RGEs *)
+
+.. note:: These SUSY-QCD corrections, and the ones to :math:`y_t`,
+          :math:`y_b` and :math:`\alpha_s` below, depend on the sign
+          of the gluino mass parameter :math:`M_3` relative to
+          :math:`\mu` and the trilinear couplings.  They are only known
+          for real parameters: in models with a complex :math:`M_3`,
+          the sign of its real part is used, together with the absolute
+          value of the gluino mass.
 
 NMSSM
 '''''
@@ -1583,6 +1848,49 @@ effective CP-odd MSSM-like Higgs must be specified in the
 
     EffectiveMu = \[Lambda] vS / Sqrt[2];
     EffectiveMASqr = (T[\[Lambda]] vS / Sqrt[2] + 0.5 \[Lambda] \[Kappa] vS^2) (vu^2 + vd^2) / (vu vd);
+
+The MSSM-like 3-loop corrections of the order
+:math:`O(\alpha_t\alpha_s^2 + \alpha_b\alpha_s^2)` from Himalaya_ (see
+the MSSM above) can be used in the NMSSM by setting in the model file::
+
+    UseHiggs3LoopNMSSM = True; (* use 3-loop Higgs corrections *)
+
+They need the same two variables, and ``FSHimalayaInput`` as in the
+MSSM.  ``NUHNMSSMHimalaya`` is a pre-defined model with these
+corrections.
+
+.. note:: When the 3-loop corrections are used, the following switches
+          will be set automatically for consistency::
+
+                UseHiggs2LoopNMSSM = True;
+                UseMSSMYukawa2Loop = True; (* use 2-loop SQCD corrections to yt and yb *)
+                UseMSSMAlphaS2Loop = True; (* use 2-loop SQCD corrections to alpha_s *)
+                UseMSSM3LoopRGEs = True;   (* use 3-loop RGEs *)
+
+.. note:: When the MSSM or NMSSM higher-order corrections that use them
+          are switched on, the code generation checks ``EffectiveMu``
+          and ``EffectiveMASqr`` numerically against the tree-level
+          mass matrices of the model and prints a warning if they
+          disagree: ``EffectiveMu`` must equal the higgsino entry of
+          the chargino mass matrix (with its sign), and
+          ``EffectiveMASqr`` the tree-level mass squared of the
+          MSSM-like CP-odd Higgs boson (the doublet part of the CP-odd
+          mass matrix in the Landau gauge, where the EWSB conditions
+          are solved for the soft Higgs masses).
+
+          These corrections also assume the conventions of the MSSM for
+          the VEVs and the third-generation fermions and sfermions,
+          which are checked in the same way:
+          :math:`M_W^2 = g_2^2 (v_d^2 + v_u^2)/4`, :math:`m_t = y_t v_u/\sqrt{2}`,
+          :math:`m_b = y_b v_d/\sqrt{2}` and :math:`m_\tau = y_\tau
+          v_d/\sqrt{2}` (with signs, so that :math:`\tan\beta` is
+          ``VEVSM2/VEVSM1``), and the mass matrices of the
+          third-generation squarks and sleptons must equal the MSSM ones
+          that the corrections use (``sfermions::diagonalize_sfermions_2x2``),
+          built from the soft masses, the Yukawa couplings, the
+          trilinears :math:`T = A y`, the VEVs and ``EffectiveMu``.
+          Flavour violation is switched off for the check, and
+          D-terms of additional gauge groups and VEVs are neglected.
 
 Standard Model
 ''''''''''''''
@@ -1624,7 +1932,16 @@ by setting in the model file::
            UseYukawa4LoopQCD = True;   (* use 2-, 3- and 4-loop QCD corrections to m_t *)
            UseSM3LoopRGEs = True;      (* use 3-loop RGEs *)
            UseSM4LoopRGEs = True;      (* use 4-loop RGEs *)
-           UseSM5LoopRGEs = True;      (* use 4-loop RGEs *)
+           UseSM5LoopRGEs = True;      (* use 5-loop RGEs *)
+
+.. note:: The SM corrections assume :math:`|m_f| = |y_f| v/\sqrt{2}`
+          for the top and bottom quark and the tau lepton, with
+          :math:`v = 2 M_W/g_2 \approx 246` GeV.  The code generation
+          checks this numerically against the model's tree-level mass
+          matrices, also for ``UseHiggs3LoopSplit``, and warns if it
+          doesn't hold.  The normalization of the model's own VEV
+          (``VEVSM``) doesn't matter: in ``SplitMSSM`` it is
+          :math:`v/\sqrt{2} \approx 174` GeV.
 
 Split-MSSM
 ''''''''''
@@ -1646,6 +1963,20 @@ In the Standard Model the known three-loop RGEs from [arxiv:1303.4364,
 arXiv:1307.3536] can be used by setting in the model file::
 
     UseSM3LoopRGEs = True; (* use three-loop SM RGEs *)
+
+.. note:: ``UseSM3LoopRGEs``, ``UseSM4LoopRGEs`` and ``UseSM5LoopRGEs``
+          add the beta functions of the pure Standard Model to those
+          calculated by SARAH, which requires ``FSRGELoopOrder = 2``
+          (the default).  A flag for a higher loop order also switches
+          on the lower ones.  The flags can be used in models with
+          further fields, but the contributions of these fields are
+          then missing beyond two loops, so the result is only an
+          approximation.  The code generation prints a warning in this
+          case.  The approximation is poor if the further fields
+          dominate: with a gluino (``SplitMSSM``), the pure QCD
+          three-loop coefficient of the beta function of
+          :math:`g_3` is about 20 times larger than in the Standard
+          Model.
 
 MSSM
 ''''
@@ -1775,13 +2106,14 @@ or::
 References
 ----------
 
-.. _GM2Calc: https://arxiv.org/abs/1510.08071
+.. _GM2Calc: https://github.com/GM2Calc/GM2Calc
 .. _Himalaya: https://github.com/Himalaya-Library/Himalaya
 .. _TSIL: https://www.niu.edu/spmartin/tsil/
 
 .. _`SLHA input file`: slha_input.rst
 
 .. [hep-ph:0308231] `Phys.Lett. B579 (2004) 180-188 <https://inspirehep.net/record/626390>`_ [`arxiv:hep-ph/0308231 <https://arxiv.org/abs/hep-ph/0308231>`_]
+.. [2110.13238] `arxiv:2110.13238 <https://arxiv.org/abs/2110.13238>`_
 .. [1406.2319] `CPC 190 (2015) 139-172 <https://inspirehep.net/record/1299998>`_ [`arxiv:1406.2319 <https://arxiv.org/abs/1406.2319>`_]
 .. [1602.05581] `Eur.Phys.J. C76 (2016) no.9, 516 <https://inspirehep.net/record/1422208>`_ [`arxiv:1602.05581 <https://arxiv.org/abs/1602.05581>`_]
 .. [1604.01134] `Phys.Rev. D93 (2016) no.9, 094017 <https://inspirehep.net/record/1442368>`_ [`arXiv:1604.01134 <https://arxiv.org/abs/1604.01134>`_]

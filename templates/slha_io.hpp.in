@@ -24,6 +24,8 @@
 @unitarityIncludes@
 
 #include "problems.hpp"
+#include "spectrum_generator_problems.hpp"
+#include "spectrum_generator_settings.hpp"
 #include "decays/flexibledecay_problems.hpp"
 #include "slha_io.hpp"
 #include "for_each.hpp"
@@ -84,8 +86,8 @@ public:
    void set_dcinfo(const std::vector<std::string>&, const std::vector<std::string>&);
 @setDecaysPrototypes@
    void set_extra(const @ModelName@_slha&, const @ModelName@_scales&, const @ModelName@_observables&, const flexiblesusy::Spectrum_generator_settings&);
-   void set_hs_or_lilith(std::string const& /* block name */, int /* n.d.o.f. */, double /* chi2 */, double /* min SM chi2 */, double /* mh for which SM chi2 was calculated */, double /*pval 1d*/, double /*pval 2d*/);
-   void set_higgsbounds(std::vector<std::tuple<int, double, double, std::string>> const&);
+   void set_hs_or_lilith(std::string const& /* block name */, SignalResult const&);
+   void set_higgsbounds(std::vector<HiggsBoundsLimit> const&);
    void set_effectivecouplings_block(const std::vector<std::tuple<int, int, int, double, std::string>>& effCouplings);
    void set_normalized_effectivecouplings_block(const EffectiveCoupling_list&);
    void set_imnormalized_effectivecouplings_block(const EffectiveCoupling_list&);
@@ -116,7 +118,7 @@ public:
 
 @fillDecaysDataPrototypes@
    template <class... Ts>
-   void fill(const std::tuple<Ts...>&, const softsusy::QedQcd&, const @ModelName@_scales&, const @ModelName@_observables&, const Spectrum_generator_settings&, const FlexibleDecay_settings&, @ModelName@_decays const * const = nullptr);
+   void fill(const Spectrum_generator_problems&, const std::tuple<Ts...>&, const softsusy::QedQcd&, const @ModelName@_scales&, const @ModelName@_observables&, const Spectrum_generator_settings&, const FlexibleDecay_settings&, @ModelName@_decays const * const = nullptr);
 
 private:
    SLHA_io slha_io; ///< SLHA io class
@@ -126,9 +128,9 @@ private:
    void set_imminpar(const @ModelName@_input_parameters&);
    void set_imextpar(const @ModelName@_input_parameters&);
    void set_minpar(const @ModelName@_input_parameters&);
-   void set_mass(const @ModelName@_physical&, bool);
+   void set_mass(const @ModelName@_physical&, bool, bool);
    void set_mass(const standard_model::Standard_model_physical&);
-   void set_mixing_matrices(const @ModelName@_physical&, bool);
+   void set_mixing_matrices(const @ModelName@_physical&, bool, bool);
    void set_mixing_matrices(const standard_model::Standard_model_physical&);
    void set_model_parameters(const @ModelName@_slha&);
    void set_model_parameters(const standard_model::Standard_model&);
@@ -140,10 +142,16 @@ private:
 };
 
 /**
- * Convenience wrapper function to fill all information at once
+ * Convenience wrapper function to fill all information at once.  The
+ * spectrum and the observables are only written if there is no problem
+ * or if the output is forced.
+ *
+ * @param problems problems of the spectrum generator: of all models and
+ *    of the solver (e.g. no convergence)
  */
 template <class... Ts>
 void @ModelName@_slha_io::fill(
+   const Spectrum_generator_problems& problems,
    const std::tuple<Ts...>& models,
    const softsusy::QedQcd& qedqcd,
    const @ModelName@_scales& scales,
@@ -153,12 +161,12 @@ void @ModelName@_slha_io::fill(
    @ModelName@_decays const * const decays)
 {
    const auto& model = std::get<0>(models);
-   const auto& problems = model.get_problems();
 
    set_spinfo(problems);
    set_sminputs(qedqcd);
    set_input(model.get_input());
-   if (!problems.have_problem()) {
+   if (!problems.have_problem() ||
+       spectrum_generator_settings.get(Spectrum_generator_settings::force_output)) {
       set_spectrum(models);
       set_extra(model, scales, observables, spectrum_generator_settings);
    }

@@ -178,12 +178,6 @@ private:
    std::size_t pos{0};
 };
 
-class EInvalidSpectrum : public Error {
-public:
-   EInvalidSpectrum() : Error("Invalid spectrum") {}
-   virtual ~EInvalidSpectrum() = default;
-};
-
 class @ModelName@_spectrum {
 public:
    virtual ~@ModelName@_spectrum() = default;
@@ -197,7 +191,14 @@ public:
 @getDecaysVirtualFunc@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
-   virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<std::tuple<int, double, double, std::string>>&) = 0;
+   /// whether the normalized effective couplings were calculated after the last decays
+   virtual bool is_normalized_higgs_effc_calculated() const = 0;
+   /// FlexibleDecay settings of the decays of the current spectrum, if calculated
+   virtual const std::optional<FlexibleDecay_settings>& get_decays_settings() const {
+      static const std::optional<FlexibleDecay_settings> none{};
+      return none;
+   }
+   virtual void set_higgstools_results(const std::optional<SignalResult>&, const std::vector<HiggsBoundsLimit>&) = 0;
    virtual void set_lilith_results(const std::optional<SignalResult>&) = 0;
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
@@ -227,7 +228,8 @@ public:
 @getSpectrumDecays@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
-   virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) override { higgssignals = hs; higgsbounds = hb; }
+   virtual bool is_normalized_higgs_effc_calculated() const override { return normalized_higgs_effc_calculated; }
+   virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) override { higgssignals = hs; higgsbounds = hb; }
    virtual void set_lilith_results(const std::optional<SignalResult>& ll) override { lilith = ll; }
    virtual void calculate_spectrum(
       const Spectrum_generator_settings&, const SLHA_io::Modsel&,
@@ -247,10 +249,11 @@ private:
    @ModelName@_observables observables{};    ///< observables
    std::optional<UnitarityInfiniteS> unitarityData {}; ///< unitarity constraints, if calculated
    EffectiveCoupling_list normalized_higgs_effc {};
+   bool normalized_higgs_effc_calculated {false}; ///< after the last decays
    // results of FS@ModelName@CallHiggsTools and FS@ModelName@CallLilith,
    // written by FS@ModelName@ToSLHA
    std::optional<SignalResult> higgssignals {};
-   std::vector<std::tuple<int, double, double, std::string>> higgsbounds {};
+   std::vector<HiggsBoundsLimit> higgsbounds {};
    std::optional<SignalResult> lilith {};
 @decaysData@
 };
@@ -279,7 +282,9 @@ public:
       check_spectrum_pointer();
       return spectrum->get_normalized_higgs_effc();
    }
-   void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<std::tuple<int, double, double, std::string>>& hb) {
+   const EffectiveCoupling_list& get_normalized_higgs_effc_for_constraints(
+      FlexibleDecay_settings::Settings, const std::string&);
+   void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) {
       check_spectrum_pointer();
       spectrum->set_higgstools_results(hs, hb);
    }
@@ -299,14 +304,14 @@ public:
    void put_problems(MLINK link) const;
    void put_warnings(MLINK link) const;
    void put_model_spectra(MLINK link) const;
-   void put_higgstools_results(MLINK, std::optional<SignalResult> const&, std::vector<std::tuple<int, double, double, std::string>> const&) const;
+   void put_higgstools_results(MLINK, std::optional<SignalResult> const&, std::vector<HiggsBoundsLimit> const&) const;
    void put_lilith_results(MLINK, std::optional<SignalResult> const&) const;
    void put_unitarity(MLINK link) const;
    void calculate_spectrum();
-   void check_spectrum(MLINK link) const;
+   bool check_spectrum(MLINK link) const;
    void calculate_model_observables();
 @calculateModelDecaysPrototype@
-@calculateModelDecaysEffCPrototype@
+   void calculate_normalized_effc();
    void calculate_unitarity();
    double get_model_scale() const {
       check_spectrum_pointer();
@@ -370,10 +375,28 @@ Model_data& find_data(Handle hid)
 
 /******************************************************************/
 
+/**
+ * Clears the error of a failed read and skips the arguments that are
+ * not read yet, so that a message and $Failed can be written to the
+ * link, and throws.
+ */
+[[noreturn]] void throw_read_error(MLINK link, const std::string& expected)
+{
+   MLClearError(link);
+   MLNewPacket(link);
+
+   throw SetupError("Argument is not " + expected);
+}
+
+/******************************************************************/
+
+/// throws if the next argument isn't an integer (MathLink would round a real number)
 Handle get_handle_from(MLINK link)
 {
-   Handle hid;
-   MLGet(link, &hid);
+   Handle hid = -1;
+
+   if (MLGetNext(link) != MLTKINT || !MLGetLongInteger(link, &hid))
+      throw_read_error(link, "an integer handle");
 
    return hid;
 }
@@ -387,12 +410,13 @@ Handle get_handle_from(MArgument arg)
 
 /******************************************************************/
 
+/// throws if the next argument isn't a string
 std::string get_string_from(MLINK link)
 {
    const char* str = nullptr;
 
    if (!MLGetString(link, &str))
-      return {};
+      throw_read_error(link, "a string");
 
    std::string result(str);
    MLReleaseString(link, str);
@@ -411,22 +435,17 @@ bool path_exists(const std::string& path) noexcept
 
 /******************************************************************/
 
-long number_of_args(MLINK link, const std::string& head)
-{
-   long argc;
-
-   if (!MLCheckFunction(link, head.c_str(), &argc))
-      std::cerr << "Error: argument is not a " << head << std::endl;
-
-   return argc;
-}
-
-/******************************************************************/
-
 bool check_number_of_args(MLINK link, long number_of_arguments,
                           const std::string& function_name)
 {
-   const auto n_given = number_of_args(link, "List");
+   long n_given = 0;
+
+   if (!MLCheckFunction(link, "List", &n_given)) {
+      std::cerr << "Error: " << function_name
+                << ": arguments are not a List" << std::endl;
+      return false;
+   }
+
    const bool ok = n_given == number_of_arguments;
 
    if (!ok) {
@@ -463,27 +482,63 @@ void put_message(MLINK link,
 /******************************************************************/
 
 /**
+ * Calls f() and catches all exceptions, as an exception that reaches
+ * the Mathematica kernel terminates it.
+ *
+ * @return description of the exception, if f() threw one
+ */
+template <class F>
+std::optional<std::string> catch_all(F&& f)
+{
+   try {
+      std::forward<F>(f)();
+   } catch (const flexiblesusy::Error& e) {
+      return e.what_detailed();
+   } catch (const std::exception& e) {
+      return e.what();
+   } catch (...) {
+      return "unknown exception";
+   }
+
+   return std::nullopt;
+}
+
+/******************************************************************/
+
+/**
  * Calls f(), which writes the result to the link.  If f() throws, an
  * error message and $Failed are written instead, so no exception
- * reaches the Mathematica kernel.  f() must throw before writing to
- * the link.
+ * reaches the Mathematica kernel.  f() may write messages before it
+ * throws, but no part of the result.
  *
  * @return LIBRARY_NO_ERROR
  */
 template <class F>
 int with_error_handling(MLINK link, const std::string& function_name, F&& f)
 {
-   try {
-      std::forward<F>(f)();
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, function_name, "error", e.what_detailed());
+   if (const auto error = catch_all(std::forward<F>(f))) {
+      put_message(link, function_name, "error", *error);
       put_error_output(link);
-   } catch (const std::exception& e) {
-      put_message(link, function_name, "error", e.what());
-      put_error_output(link);
-   } catch (...) {
-      put_message(link, function_name, "error", "unknown exception");
-      put_error_output(link);
+   }
+
+   return LIBRARY_NO_ERROR;
+}
+
+/******************************************************************/
+
+/**
+ * Calls f() in a function that isn't called with a link, but with
+ * MArguments, so that no message can be written: the error is printed
+ * to stderr.
+ *
+ * @return LIBRARY_NO_ERROR, or LIBRARY_FUNCTION_ERROR if f() throws
+ */
+template <class F>
+int with_error_handling(const std::string& function_name, F&& f)
+{
+   if (const auto error = catch_all(std::forward<F>(f))) {
+      std::cerr << function_name << ": " << *error << std::endl;
+      return LIBRARY_FUNCTION_ERROR;
    }
 
    return LIBRARY_NO_ERROR;
@@ -560,6 +615,7 @@ void Model_data::put_fd_settings(MLINK link) const
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_higgstools)), "callHiggsTools");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::call_lilith)), "callLilith");
    MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::use_pole_higgs_mixings)), "usePoleHiggsMixings");
+   MLPutRuleTo(link, static_cast<int>(s.get(FlexibleDecay_settings::three_body_threads)), "threeBodyThreads");
 
    MLEndPacket(link);
 }
@@ -670,7 +726,7 @@ void Model_data::put_warnings(MLINK link) const
 
    for (const auto& m: solvers) {
       MLPutRule(link, m.get_solver_name());
-      mathlink_format_problems(link, m);
+      mathlink_format_warnings(link, m);
    }
 
    MLEndPacket(link);
@@ -862,8 +918,8 @@ template <typename Solver_type>
 void @ModelName@_spectrum_impl<Solver_type>::fill_slha_io(@ModelName@_slha_io& slha_io,
        const Spectrum_generator_settings& settings, const FlexibleDecay_settings& flexibledecay_settings) const
 {
-   const auto& problems = std::get<0>(models).get_problems();
-   const auto force_output = std::get<0>(models).do_force_output();
+   // problems of all models and of the solver (e.g. no convergence)
+   const auto force_output = settings.get(Spectrum_generator_settings::force_output);
 
    slha_io.set_spinfo(problems);
    if (!problems.have_problem() || force_output) {
@@ -899,7 +955,7 @@ void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> cons
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    if (ll.has_value()) {
-      SignalResult ll_ = ll.value();
+      const SignalResult& ll_ = ll.value();
       MLPutFunction(link, "List", 5);
       MLPutRuleTo(link, static_cast<int>(ll_.ndof), "ndof");
       MLPutRuleTo(link, ll_.chi2BSM, "chi2");
@@ -915,13 +971,13 @@ void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> cons
 #endif
 
 #ifdef ENABLE_HIGGSTOOLS
-void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> const& hs, std::vector<std::tuple<int, double, double, std::string>> const& hb) const
+void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> const& hs, std::vector<HiggsBoundsLimit> const& hb) const
 {
    MLPutFunction(link, "List", 1);
    MLPutRule(link, "@ModelName@");
    MLPutFunction(link, "List", 2);
    if (hs.has_value()) {
-      SignalResult hs_ = hs.value();
+      const SignalResult& hs_ = hs.value();
       MLPutFunction(link, "List", 5);
       MLPutRuleTo(link, static_cast<int>(hs_.ndof), "ndof");
       MLPutRuleTo(link, hs_.chi2BSM, "chi2");
@@ -935,12 +991,12 @@ void Model_data::put_higgstools_results(MLINK link, std::optional<SignalResult> 
    MLPutFunction(link, "List", hb.size());
    for (const auto& el : hb) {
       MLPutFunction(link, "List", 4);
-      MLPutRuleTo(link, std::get<0>(el), "pdgid");
-      MLPutRuleTo(link, std::get<1>(el), "obsRatio");
-      MLPutRuleTo(link, std::get<2>(el), "expRatio");
+      MLPutRuleTo(link, el.pdgid, "pdgid");
+      MLPutRuleTo(link, el.obsRatio, "obsRatio");
+      MLPutRuleTo(link, el.expRatio, "expRatio");
       MLPutFunction(link, "Rule", 2);
       MLPutString(link, "bestAnalysis");
-      MLPutString(link, std::get<3>(el).c_str());
+      MLPutString(link, el.analysis.c_str());
    }
    MLEndPacket(link);
 }
@@ -967,7 +1023,13 @@ void Model_data::put_unitarity(MLINK link) const
 
 /******************************************************************/
 
-void Model_data::check_spectrum(MLINK link) const
+/**
+ * Writes the problems and warnings of the spectrum as messages to the
+ * link.
+ *
+ * @return whether the spectrum can be shown (no problem, or force output)
+ */
+bool Model_data::check_spectrum(MLINK link) const
 {
    check_spectrum_pointer();
    const auto& problems = spectrum->get_problems();
@@ -978,9 +1040,8 @@ void Model_data::check_spectrum(MLINK link) const
    for (const auto& s: problems.get_warning_strings())
       put_message(link, "FS@ModelName@CalculateSpectrum", "warning", s);
 
-   if (problems.have_problem() &&
-       !settings.get(Spectrum_generator_settings::force_output))
-      throw EInvalidSpectrum();
+   return !problems.have_problem() ||
+      settings.get(Spectrum_generator_settings::force_output);
 }
 
 /******************************************************************/
@@ -1011,6 +1072,40 @@ void Model_data::calculate_model_observables()
 }
 @calculateModelDecaysFunction@
 @calculateModelDecaysEffCFunction@
+/******************************************************************/
+
+/**
+ * Returns the normalized effective Higgs couplings for HiggsTools or
+ * Lilith.  The decays must have been calculated with the FlexibleDecay
+ * setting \a tool (call_higgstools or call_lilith, named \a option in
+ * fdSettings), with which they collect the effective couplings and the
+ * invisible widths.  If FS@ModelName@CalculateNormalizedEffectiveCouplings
+ * wasn't called after the last FS@ModelName@CalculateDecays, the couplings
+ * are calculated here.  Without these checks, HiggsTools and Lilith would
+ * get no Higgs bosons.
+ */
+const EffectiveCoupling_list& Model_data::get_normalized_higgs_effc_for_constraints(
+   FlexibleDecay_settings::Settings tool, const std::string& option)
+{
+   check_spectrum_pointer();
+   const auto& decays_settings = spectrum->get_decays_settings();
+   if (!decays_settings) {
+      throw SetupError("This needs the decays: set fdSettings -> {" + option +
+                       " -> 1} and call FS@ModelName@CalculateDecays first");
+   }
+   if (decays_settings->get(tool) == 0.) {
+      throw SetupError("The decays were calculated with fdSettings -> {" + option +
+                       " -> 0}: set it to 1 and call FS@ModelName@CalculateDecays again");
+   }
+   if (!spectrum->is_normalized_higgs_effc_calculated()) {
+      calculate_normalized_effc();
+   }
+   if (!spectrum->is_normalized_higgs_effc_calculated()) {
+      throw SetupError("The normalized effective Higgs couplings need the loop-induced decays, "
+                       "which need COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2)");
+   }
+   return spectrum->get_normalized_higgs_effc();
+}
 /******************************************************************/
 
 void Model_data::calculate_unitarity()
@@ -1187,16 +1282,9 @@ DLLEXPORT int FS@ModelName@GetSettings(WolframLibraryData /* libData */, MLINK l
    if (!check_number_of_args(link, 1, "FS@ModelName@GetSettings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_settings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetSettings", [&] {
+      find_data(get_handle_from(link)).put_settings(link);
+   });
 }
 
 /******************************************************************/
@@ -1208,16 +1296,9 @@ DLLEXPORT int FS@ModelName@GetFDSettings(WolframLibraryData /* libData */, MLINK
    if (!check_number_of_args(link, 1, "FS@ModelName@GetFDSettings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_fd_settings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetFDSettings", [&] {
+      find_data(get_handle_from(link)).put_fd_settings(link);
+   });
 }
 
 /******************************************************************/
@@ -1229,16 +1310,9 @@ DLLEXPORT int FS@ModelName@GetSMInputParameters(WolframLibraryData /* libData */
    if (!check_number_of_args(link, 1, "FS@ModelName@GetSMInputParameters"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_sm_input_parameters(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetSMInputParameters", [&] {
+      find_data(get_handle_from(link)).put_sm_input_parameters(link);
+   });
 }
 
 /******************************************************************/
@@ -1250,16 +1324,9 @@ DLLEXPORT int FS@ModelName@GetInputParameters(WolframLibraryData /* libData */, 
    if (!check_number_of_args(link, 1, "FS@ModelName@GetInputParameters"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_input_parameters(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetInputParameters", [&] {
+      find_data(get_handle_from(link)).put_input_parameters(link);
+   });
 }
 
 /******************************************************************/
@@ -1279,7 +1346,7 @@ DLLEXPORT int FS@ModelName@OpenHandle(
        libData->MTensor_getRank(pars) != 1)
       return LIBRARY_TYPE_ERROR;
 
-   try {
+   return with_error_handling("FS@ModelName@OpenHandle", [&] {
       auto data = make_data(std::span<const double>(
                           libData->MTensor_getRealData(pars),
                           libData->MTensor_getDimensions(pars)[0]));
@@ -1289,12 +1356,7 @@ DLLEXPORT int FS@ModelName@OpenHandle(
       handles.emplace(hid, std::move(data));
 
       MArgument_setInteger(Res, hid);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      return LIBRARY_FUNCTION_ERROR;
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1330,17 +1392,12 @@ DLLEXPORT int FS@ModelName@Set(
        libData->MTensor_getRank(pars) != 1)
       return LIBRARY_TYPE_ERROR;
 
-   try {
+   return with_error_handling("FS@ModelName@Set", [&] {
       find_data(hid) =
          make_data(std::span<const double>(
                       libData->MTensor_getRealData(pars),
                       libData->MTensor_getDimensions(pars)[0]));
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      return LIBRARY_FUNCTION_ERROR;
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 /******************************************************************/
@@ -1353,16 +1410,9 @@ DLLEXPORT int FS@ModelName@GetProblems(
    if (!check_number_of_args(link, 1, "FS@ModelName@GetProblems"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_problems(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetProblems", [&] {
+      find_data(get_handle_from(link)).put_problems(link);
+   });
 }
 
 /******************************************************************/
@@ -1374,16 +1424,9 @@ DLLEXPORT int FS@ModelName@ToSLHA(WolframLibraryData /* libData */, MLINK link)
    if (!check_number_of_args(link, 1, "FS@ModelName@ToSLHA"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_slha(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@ToSLHA", [&] {
+      find_data(get_handle_from(link)).put_slha(link);
+   });
 }
 
 /******************************************************************/
@@ -1396,16 +1439,9 @@ DLLEXPORT int FS@ModelName@GetWarnings(
    if (!check_number_of_args(link, 1, "FS@ModelName@GetWarnings"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      find_data(hid).put_warnings(link);
-   } catch (const flexiblesusy::Error& e) {
-      std::cerr << e.what_detailed() << std::endl;
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   return with_error_handling(link, "FS@ModelName@GetWarnings", [&] {
+      find_data(get_handle_from(link)).put_warnings(link);
+   });
 }
 
 /******************************************************************/
@@ -1418,23 +1454,20 @@ DLLEXPORT int FS@ModelName@CalculateSpectrum(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateSpectrum"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, "FS@ModelName@CalculateSpectrum", [&] {
+      auto& data = find_data(get_handle_from(link));
 
       {
          Redirect_output crd(link);
          data.calculate_spectrum();
       }
 
-      data.check_spectrum(link);
-      data.put_model_spectra(link);
-   } catch (const flexiblesusy::Error&) {
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+      if (data.check_spectrum(link)) {
+         data.put_model_spectra(link);
+      } else {
+         put_error_output(link);
+      }
+   });
 }
 
 /******************************************************************/
@@ -1447,10 +1480,8 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateObservables"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, "FS@ModelName@CalculateObservables", [&] {
+      auto& data = find_data(get_handle_from(link));
 
       if (data.get_model_scale() == 0.) {
          put_message(link,
@@ -1468,12 +1499,7 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
       }
 
       data.put_observables(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, "FS@ModelName@CalculateObservables", "error", e.what_detailed());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 @mathlinkDecaysCalculationFunction@
 @mathlinkCalcNormalizedEffC@
@@ -1487,19 +1513,17 @@ DLLEXPORT int FS@ModelName@CallLilith(
    if (!check_number_of_args(link, 2, "FS@ModelName@CallLilith"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   const std::string llDbFile = get_string_from(link);
-   if (!path_exists(llDbFile)) {
-      put_message(link, "FS@ModelName@CallLilith", "error", llDbFile + " is not a valid path");
-      put_error_output(link);
-      return LIBRARY_NO_ERROR;
-   }
-
    return with_error_handling(link, "FS@ModelName@CallLilith", [&] {
+      const auto hid = get_handle_from(link);
+      const std::string llDbFile = get_string_from(link);
+
+      if (!path_exists(llDbFile)) {
+         throw flexiblesusy::SetupError(llDbFile + " is not a valid path");
+      }
+
       auto& data = find_data(hid);
       std::optional<flexiblesusy::SignalResult> ll =
-         call_lilith(data.get_normalized_higgs_effc(), data.get_physical_input(), llDbFile);
+         call_lilith(data.get_normalized_higgs_effc_for_constraints(flexiblesusy::FlexibleDecay_settings::call_lilith, "callLilith"), data.get_physical_input(), llDbFile);
       data.set_lilith_results(ll);
       data.put_lilith_results(link, ll);
    });
@@ -1515,14 +1539,13 @@ DLLEXPORT int FS@ModelName@CallLilith(
    if (!check_number_of_args(link, 2, "FS@ModelName@CallLilith"))
       return LIBRARY_TYPE_ERROR;
 
-   get_handle_from(link);
-   get_string_from(link);
+   return with_error_handling(link, "FS@ModelName@CallLilith", [&] {
+      get_handle_from(link);
+      get_string_from(link);
 
-   put_message(link, "FS@ModelName@CallLilith", "error",
-               "FlexibleSUSY was configured without Lilith (use --enable-lilith)");
-   put_error_output(link);
-
-   return LIBRARY_NO_ERROR;
+      throw flexiblesusy::SetupError(
+         "FlexibleSUSY was configured without Lilith (use --enable-lilith)");
+   });
 }
 #endif
 
@@ -1535,32 +1558,30 @@ DLLEXPORT int FS@ModelName@CallHiggsTools(
    if (!check_number_of_args(link, 3, "FS@ModelName@CallHiggsTools"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   const std::string hsDatabasePath = get_string_from(link);
-   const std::string hbDatabasePath = get_string_from(link);
-
-   const bool hs_exists = path_exists(hsDatabasePath);
-   const bool hb_exists = path_exists(hbDatabasePath);
-
-   if (!hs_exists && !hb_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "error", hsDatabasePath + " and " + hbDatabasePath + " are not valid paths");
-      put_error_output(link);
-      return LIBRARY_NO_ERROR;
-   }
-
-   // HiggsTools skips a tool whose database doesn't exist, so only warn
-   if (!hs_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsSignals database " + hsDatabasePath + " is not a valid path, HiggsSignals is skipped");
-   }
-   if (!hb_exists) {
-      put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsBounds database " + hbDatabasePath + " is not a valid path, HiggsBounds is skipped");
-   }
-
    return with_error_handling(link, "FS@ModelName@CallHiggsTools", [&] {
+      const auto hid = get_handle_from(link);
+      const std::string hsDatabasePath = get_string_from(link);
+      const std::string hbDatabasePath = get_string_from(link);
+
+      const bool hs_exists = path_exists(hsDatabasePath);
+      const bool hb_exists = path_exists(hbDatabasePath);
+
+      if (!hs_exists && !hb_exists) {
+         throw flexiblesusy::SetupError(
+            hsDatabasePath + " and " + hbDatabasePath + " are not valid paths");
+      }
+
+      // HiggsTools skips a tool whose database doesn't exist, so only warn
+      if (!hs_exists) {
+         put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsSignals database " + hsDatabasePath + " is not a valid path, HiggsSignals is skipped");
+      }
+      if (!hb_exists) {
+         put_message(link, "FS@ModelName@CallHiggsTools", "warning", "HiggsBounds database " + hbDatabasePath + " is not a valid path, HiggsBounds is skipped");
+      }
+
       auto& data = find_data(hid);
       auto [hs, higgsbounds_v] =
-         call_higgstools(data.get_normalized_higgs_effc(), data.get_physical_input(), hbDatabasePath, hsDatabasePath);
+         call_higgstools(data.get_normalized_higgs_effc_for_constraints(flexiblesusy::FlexibleDecay_settings::call_higgstools, "callHiggsTools"), data.get_physical_input(), hbDatabasePath, hsDatabasePath);
       data.set_higgstools_results(hs, higgsbounds_v);
       data.put_higgstools_results(link, hs, higgsbounds_v);
    });
@@ -1576,15 +1597,14 @@ DLLEXPORT int FS@ModelName@CallHiggsTools(
    if (!check_number_of_args(link, 3, "FS@ModelName@CallHiggsTools"))
       return LIBRARY_TYPE_ERROR;
 
-   get_handle_from(link);
-   get_string_from(link);
-   get_string_from(link);
+   return with_error_handling(link, "FS@ModelName@CallHiggsTools", [&] {
+      get_handle_from(link);
+      get_string_from(link);
+      get_string_from(link);
 
-   put_message(link, "FS@ModelName@CallHiggsTools", "error",
-               "FlexibleSUSY was configured without HiggsTools (use --enable-higgstools)");
-   put_error_output(link);
-
-   return LIBRARY_NO_ERROR;
+      throw flexiblesusy::SetupError(
+         "FlexibleSUSY was configured without HiggsTools (use --enable-higgstools)");
+   });
 }
 #endif
 
@@ -1596,18 +1616,11 @@ DLLEXPORT int FS@ModelName@CalculateUnitarity(
    if (!check_number_of_args(link, 1, "FS@ModelName@CalculateUnitarity"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, "FS@ModelName@CalculateUnitarity", [&] {
+      auto& data = find_data(get_handle_from(link));
       data.calculate_unitarity();
       data.put_unitarity(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, "FS@ModelName@CalculateUnitarity", "error", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }
 
 } // extern "C"

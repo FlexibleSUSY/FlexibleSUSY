@@ -104,13 +104,22 @@ constexpr bool is_off_shell_decay_allowed()
  *
  * Goldstone bosons, decays of a particle into itself and kinematically
  * closed channels are skipped; the latter not if
- * is_off_shell_decay_allowed<FieldIn, FieldOut1, FieldOut2>().
+ * is_off_shell_decay_allowed<FieldIn, FieldOut1, FieldOut2>().  The
+ * threshold uses the final-state masses of get_partial_width(), see
+ * final_state_mass(): the input pole mass for a Z boson.
  *
  * If both final state fields are the same, (i, j) and (j, i) are the same
  * final state, so only the generations j >= i are calculated.
+ * A vector does not decay into two identical scalars (same field and
+ * generation, e.g. Z' -> h h): their state with J = 1 has orbital angular
+ * momentum L = 1, which is antisymmetric under the exchange of the two
+ * particles, while Bose symmetry requires a symmetric state.  The 1-loop
+ * amplitude vanishes only in the sum of the diagrams, so this channel is
+ * skipped rather than calculated as rounding noise.
  *
  * @param decays_calculator decays class of the model
  * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
  * @param index_in field indices of the decaying particle
  * @param decays list of decays of the decaying particle
  */
@@ -118,12 +127,17 @@ template <class FieldIn, class FieldOut1, class FieldOut2,
           class Decays_calculator, class Context>
 void add_decay_channel(
    Decays_calculator& decays_calculator, const Context& context,
+   double mz_pole,
    const typename cxx_diagrams::field_indices<FieldIn>::type& index_in,
    Decays_list& decays)
 {
    using cxx_diagrams::generation_indices;
 
    constexpr bool identical_final_states = std::is_same_v<FieldOut1, FieldOut2>;
+   constexpr bool vector_to_identical_scalars =
+      identical_final_states &&
+      cxx_diagrams::fields::is_vector<FieldIn>::value &&
+      cxx_diagrams::fields::is_scalar<FieldOut1>::value;
    constexpr bool check_threshold =
       !is_off_shell_decay_allowed<FieldIn, FieldOut1, FieldOut2>();
 
@@ -143,12 +157,17 @@ void add_decay_channel(
          if (detail::is_decaying_particle<FieldIn, FieldOut2>(index_in, g2)) {
             continue;
          }
+         if constexpr (vector_to_identical_scalars) {
+            if (g2 == g1) {
+               continue;
+            }
+         }
          const auto index_out2 = generation_indices<FieldOut2>(g2);
 
          if constexpr (check_threshold) {
             if (m_in <=
-                context.template physical_mass<FieldOut1>(index_out1) +
-                   context.template physical_mass<FieldOut2>(index_out2)) {
+                final_state_mass<FieldOut1>(context, mz_pole, index_out1) +
+                   final_state_mass<FieldOut2>(context, mz_pole, index_out2)) {
                continue;
             }
          }

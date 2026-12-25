@@ -105,7 +105,7 @@ double mst_1, mst_2, theta_t;
 const mssm_twoloop_mt::Parameters pars{
    .g3 = " <> CConversion`RValueToCFormString[SARAH`strongCoupling /. Parameters`ApplyGUTNormalization[]] <> ",
    .mt = " <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMTopQuarkMultiplet[]]] <> ",
-   .mg = " <> CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]] <> ",
+   .mg = " <> TreeMasses`CallSignedGluinoMass[] <> ",
    .mst1 = mst_1,
    .mst2 = mst_2,
    .msusy = " <> CConversion`RValueToCFormString[Sqrt[Sqrt[Abs[SARAH`SoftSquark[2,2]] Abs[SARAH`SoftDown[2,2]]]]] <> ",
@@ -189,7 +189,7 @@ if (get_thresholds() > 1 && threshold_corrections.mb > 1) {
    pars.g3 = " <> CConversion`RValueToCFormString[SARAH`strongCoupling /. Parameters`ApplyGUTNormalization[]] <> ";
    pars.mt = " <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMTopQuarkMultiplet[]]] <> ";
    pars.mb = " <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMBottomQuarkMultiplet[]]] <> ";
-   pars.mg = " <> CConversion`RValueToCFormString[FlexibleSUSY`M[SARAH`Gluino]] <> ";
+   pars.mg = " <> TreeMasses`CallSignedGluinoMass[] <> ";
    pars.mst1 = mst_1;
    pars.mst2 = mst_2;
    pars.msb1 = msb_1;
@@ -382,13 +382,13 @@ DoFastDiagonalization[particle_Symbol /; IsScalar[particle], tadpoles_List] :=
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")"];
+                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")", True];
                  ,
                  U = ToValidCSymbolString[mixingMatrix];
                  result = result <>
                           TreeMasses`CallDiagonalizeHermitianFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")"];
+                              "PHYSICAL(" <> U <> ")", True];
                 ];
               result = result <>
                        "\n" <>
@@ -477,13 +477,13 @@ DoFastDiagonalization[particle_Symbol /; IsFermion[particle], _] :=
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")"];
+                              "PHYSICAL(" <> U <> ")", "PHYSICAL(" <> V <> ")", True];
                  ,
                  U = ToValidCSymbolString[mixingMatrix];
                  result = result <>
                           TreeMasses`CallDiagonalizeSymmetricFunction[
                               particle, "M_loop", "PHYSICAL(" <> massName <> ")",
-                              "PHYSICAL(" <> U <> ")"];
+                              "PHYSICAL(" <> U <> ")", True];
                 ];
               ,
               (* for a dimension 1 fermion it plays not role if it's a
@@ -564,7 +564,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
               diagSnippet = mixingMatrixType <> " " <> Utemp <> ", " <> Vtemp <> ";\n" <>
                             TreeMasses`CallSVDFunction[
                                 particle, "M_loop", "eigen_values",
-                                Utemp, Vtemp] <> "\n" <>
+                                Utemp, Vtemp, True] <> "\n" <>
                             "PHYSICAL(" <> massName <> "(es)) = SignedAbsSqrt(eigen_values(es));\n" <>
                             "if (es == " <> ToString[GetDimensionStartSkippingGoldstones[particle]-1] <> ") {\n" <>
                             IndentText["PHYSICAL(" <> U <> ") = " <> Utemp <> ";\n" <>
@@ -576,7 +576,7 @@ DoMediumDiagonalization[particle_Symbol /; IsScalar[particle], inputMomentum_, t
               diagSnippet = mixingMatrixType <> " " <> Utemp <> ";\n" <>
                             TreeMasses`CallDiagonalizeHermitianFunction[
                                 particle, "M_loop", "eigen_values",
-                                Utemp] <> "\n" <>
+                                Utemp, True] <> "\n" <>
                             "PHYSICAL(" <> massName <> "(es)) = SignedAbsSqrt(eigen_values(es));\n";
               If[mixingMatrix =!= Null,
                  diagSnippet = diagSnippet <>
@@ -748,7 +748,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                  result = result <>
                           TreeMasses`CallSVDFunction[
                               particle, "M_loop", "eigen_values",
-                              "mix_" <> U, "mix_" <> V];
+                              "mix_" <> U, "mix_" <> V, True];
                  result = result <>
                           IndentText["if (es == 0) {\n" <>
                                      IndentText["PHYSICAL(" <> U <> ") = mix_" <> U <> ";\n" <>
@@ -762,7 +762,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                              IndentText["decltype(" <> U <> ") mix_" <> U <> ";\n" <>
                                         TreeMasses`CallDiagonalizeSymmetricFunction[
                                             particle, "M_loop", "eigen_values",
-                                            "mix_" <> U] <>
+                                            "mix_" <> U, True] <>
                                         "if (es == 0)\n" <>
                                         IndentText["PHYSICAL(" <> U <> ") = mix_" <> U <> ";\n"]
                                        ];
@@ -772,7 +772,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
                              IndentText[mixingMatrixType <> " mix_" <> U <> ";\n" <>
                                         TreeMasses`CallDiagonalizeSymmetricFunction[
                                             particle, "M_loop", "eigen_values",
-                                            "mix_" <> U]];
+                                            "mix_" <> U, True]];
                    ];
                 ];
               result = result <>
@@ -914,7 +914,7 @@ DoSlowDiagonalization[particle_Symbol, tadpole_] :=
 } while (diff > precision
          && iteration < number_of_mass_iterations);
 
-if (diff > precision)
+if (!(diff <= precision)) // true for NaN
    problems.flag_no_pole_mass_convergence(" <> FlexibleSUSY`FSModelName <> "_info::" <> particleStr <> ");
 else
    problems.unflag_no_pole_mass_convergence(" <> FlexibleSUSY`FSModelName <> "_info::" <> particleStr <> ");
@@ -1134,7 +1134,9 @@ CreateRunningDRbarMassPrototype[particle_ /; IsFermion[particle]] :=
 
 CreateRunningDRbarMassPrototype[particle_] :=
     "double calculate_" <> ToValidCSymbolString[FlexibleSUSY`M[particle]] <>
-    "_DRbar(double) const;\n";
+    "_DRbar(double) const;\n" <>
+    "double calculate_" <> ToValidCSymbolString[FlexibleSUSY`M[particle]] <>
+    "_DRbar(double, double) const;\n";
 
 CreateRunningDRbarMassPrototypes[] :=
     Module[{result = "", particles},
@@ -1411,24 +1413,30 @@ CreateRunningDRbarMassFunction[particle_ /; IsFermion[particle], _] :=
           ];
 
 CreateRunningDRbarMassFunction[particle_, _] :=
-    Module[{result, body, selfEnergyFunction, name, particleName},
+    Module[{selfEnergyFunction, name, particleName},
            selfEnergyFunction = SelfEnergies`CreateSelfEnergyFunctionName[{particle, particle}, 1];
            particleName = ToValidCSymbolString[particle];
            name = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            If[IsMassless[particle],
-              result = "double CLASSNAME::calculate_" <> name <> "_DRbar(double) const\n{\n";
-              body = "return 0.0;\n";
+              "double CLASSNAME::calculate_" <> name <> "_DRbar(double) const\n{\n" <>
+              IndentText["return 0.0;\n"] <> "}\n\n" <>
+              "double CLASSNAME::calculate_" <> name <> "_DRbar(double, double) const\n{\n" <>
+              IndentText["return 0.0;\n"] <> "}\n\n"
               ,
-              result = "double CLASSNAME::calculate_" <> name <> "_DRbar(double m_pole) const\n{\n";
-              body = "const double p = m_pole;\n" <>
-              "const double self_energy = Re(" <> selfEnergyFunction <> "(p));\n" <>
-              "const double mass_sqr = Sqr(m_pole) + self_energy;\n\n" <>
-              "if (mass_sqr < 0.) {\n" <>
-              IndentText[TreeMasses`FlagPoleTachyon[particleName] <>
-                         "\nreturn m_pole;"] <> "\n}\n\n" <>
-              "return AbsSqrt(mass_sqr);\n";
-             ];
-           Return[result <> IndentText[body] <> "}\n\n"];
+              "double CLASSNAME::calculate_" <> name <> "_DRbar(double m_pole) const\n{\n" <>
+              IndentText["return calculate_" <> name <> "_DRbar(m_pole, Re(" <>
+                         selfEnergyFunction <> "(m_pole)));\n"] <> "}\n\n" <>
+              "/**\n" <>
+              " * Returns the running mass from the pole mass m_pole and the real\n" <>
+              " * part of the 1-loop self-energy at p = m_pole.\n" <>
+              " */\n" <>
+              "double CLASSNAME::calculate_" <> name <> "_DRbar(double m_pole, double self_energy) const\n{\n" <>
+              IndentText["const double mass_sqr = Sqr(m_pole) + self_energy;\n\n" <>
+                         "if (mass_sqr < 0.) {\n" <>
+                         IndentText[TreeMasses`FlagPoleTachyon[particleName] <>
+                                    "\nreturn m_pole;"] <> "\n}\n\n" <>
+                         "return AbsSqrt(mass_sqr);\n"] <> "}\n\n"
+             ]
           ];
 
 CreateRunningDRbarMassFunctions[renormalizationScheme_:FlexibleSUSY`DRbar] :=

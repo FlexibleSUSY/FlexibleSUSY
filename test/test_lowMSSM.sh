@@ -6,9 +6,12 @@
 # spectrums are the same.
 
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 UTILSDIR=${BASEDIR}/../utils
 
-mssm_input="$BASEDIR/../model_files/CMSSM/LesHouches.in.CMSSM"
+mssm_input_orig="$BASEDIR/../model_files/CMSSM/LesHouches.in.CMSSM"
+mssm_input="$BASEDIR/test_lowMSSM_CMSSM.in.spc"
 mssm_output="$BASEDIR/test_lowMSSM_CMSSM.out.spc"
 lowmssm_input="$BASEDIR/test_lowMSSM_lowMSSM.in.spc"
 lowmssm_output="$BASEDIR/test_lowMSSM_lowMSSM.out.spc"
@@ -16,7 +19,6 @@ rel_error="1.7e-2"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd="$UTILSDIR/numdiff.sh"
 mssm_exe="$BASEDIR/../models/CMSSM/run_CMSSM.x"
 lowmssm_exe="$BASEDIR/../models/lowMSSM/run_lowMSSM.x"
 
@@ -65,12 +67,25 @@ remove_mixing_matrix_blocks() {
         | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=CHARGEMIX \
         | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=USQMIX \
         | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=SNUMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UELMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UERMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UDLMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UDRMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UULMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=UURMIX \
+        | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=FlexibleDecay \
         | $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=FlexibleSUSYOutput -v entry=0
 }
 
+# switch off the decays: they aren't compared, and they switch on the
+# SM pole masses (FlexibleSUSY[3]) in the CMSSM output only
+{ $awk_cmd -f $UTILSDIR/remove_slha_block.awk -v block=FlexibleDecay < $mssm_input_orig
+  printf "Block FlexibleDecay\n    0   0   # calculate decays\n"
+} > $mssm_input
+
 # generate CMSSM point
 echo -n "running CMSSM point ... "
-$mssm_exe --slha-input-file=$mssm_input --slha-output-file=$mssm_output
+run_sg "$mssm_exe" "$mssm_input" "$mssm_output" || exit 1
 echo "done"
 echo "CMSSM SLHA input file:  $mssm_input"
 echo "CMSSM SLHA output file: $mssm_output"
@@ -98,7 +113,7 @@ $sed_cmd \
 
 # generate lowMSSM point
 echo -n "running lowMSSM point ... "
-$lowmssm_exe --slha-input-file=$lowmssm_input --slha-output-file=$lowmssm_output
+run_sg "$lowmssm_exe" "$lowmssm_input" "$lowmssm_output" || exit 1
 echo "done"
 echo "lowMSSM SLHA input file:  $lowmssm_input"
 echo "lowMSSM SLHA output file: $lowmssm_output"
@@ -128,25 +143,9 @@ echo ""
 echo "comparing files $mssm_output and $lowmssm_output ..."
 echo "required relative agreement: $rel_error"
 
-diff=`$numdiff_cmd\
- --absolute-tolerance=1.0e-12\
- --relative-tolerance=$rel_error\
- $mssm_output $lowmssm_output`
-
-diff_without_comments=`echo $diff | $sed_cmd -e '/^ *#/d' | $sed_cmd -e '/^+++/d'`
-
 exit_code=0
 
-if [ -n "$diff_without_comments" ]; then
-    echo "Error: difference between $mssm_output and $lowmssm_output larger that $rel_error"
-    echo "$diff"
-    echo ""
-    echo "Test result: FAIL"
-    exit_code=1
-else
-    echo "$diff"
-    echo ""
-    echo "Test result: OK"
-fi
+check_files_close 1.0e-12 "$rel_error" \
+                  "$mssm_output" "$lowmssm_output" || exit_code=1
 
 exit $exit_code

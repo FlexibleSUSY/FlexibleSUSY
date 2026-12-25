@@ -71,10 +71,14 @@ void CLASSNAME::clear()
 {
    clear_problems();
    decay_table.clear();
+   qedqcd_at_scale.clear();
 }
 
 void CLASSNAME::calculate_decays()
 {
+   // the QedQcd input may have changed since the last calculation
+   qedqcd_at_scale.clear();
+
 try {
 #ifdef ENABLE_THREADS
    Thread_pool tp(std::min(std::thread::hardware_concurrency(), 1u));
@@ -5872,13 +5876,13 @@ void CLASSNAME::calculate_hh_decays()
       }
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) ||
-      flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) ||
-      flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block))
-   {
+   if (flexibledecay_settings.effective_couplings_needed()) {
       auto found = std::find_if(std::begin(neutral_higgs_effc), std::end(
          neutral_higgs_effc), [](NeutralHiggsEffectiveCouplings const& effC) {
          return effC.particle == field_as_string<hh>({});});
+      if (found == std::end(neutral_higgs_effc)) {
+         throw SetupError("SM decays: no effective couplings of hh available");
+      }
       found->width = decays.get_total_width();
       found->mass = context.physical_mass<hh>({});
       const auto _indices = concatenate(typename cxx_diagrams::field_indices<hh>::type {}, typename cxx_diagrams::field_indices<hh>::type {}, typename cxx_diagrams::field_indices<hh>::type {}, typename cxx_diagrams::field_indices<hh>::type {});

@@ -17,23 +17,25 @@
 // ====================================================================
 
 #include "slha_io.hpp"
+#include "decays/flexibledecay_settings.hpp"
+#include "decays/higgs_constraint_results.hpp"
 #include "error.hpp"
 #include "ew_input.hpp"
 #include "logger.hpp"
 #include "lowe.h"
 #include "numerics2.hpp"
+#include "observables/l_to_l_conversion/settings.hpp"
 #include "physical_input.hpp"
 #include "pmns.hpp"
 #include "slhaea.h"
 #include "spectrum_generator_settings.hpp"
-#include "observables/l_to_l_conversion/settings.hpp"
-#include "decays/flexibledecay_settings.hpp"
 #include "string_conversion.hpp"
 #include "string_format.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -298,13 +300,30 @@ struct real_suffix<double> {
 
 namespace detail {
 
+/**
+ * Reads the scale from a block definition.  Accepts any spacing around the
+ * equal sign ("Q= 1000", "Q=1000", "Q = 1000").
+ */
 bool read_scale(const SLHAea::Line& line, double& scale)
 {
-   if (line.is_block_def() && line.size() > 3 && line[2] == "Q=") {
-      scale = to_double(line[3].c_str());
-      return true;
+   if (!line.is_block_def()) {
+      return false;
    }
-   return false;
+
+   std::string def;
+   for (std::size_t i = 2; i < line.size() && def.size() <= 2; i++) {
+      if (line[i].starts_with('#')) {
+         break;
+      }
+      def += line[i];
+   }
+
+   if (def.size() <= 2 || !def.starts_with("Q=")) {
+      return false;
+   }
+
+   scale = to_double(def.c_str() + 2);
+   return true;
 }
 
 template <typename T>
@@ -762,6 +781,23 @@ double SLHA_io::read_entry(const std::string& block_name, int key) const
 }
 
 /**
+ * Reads a complex entry from a block of real parts and a block of
+ * imaginary parts (e.g. HMIX and IMHMIX).  A missing entry counts as 0.
+ *
+ * @param re_block_name name of the block of real parts
+ * @param im_block_name name of the block of imaginary parts
+ * @param key number of the entry
+ *
+ * @return complex entry
+ */
+std::complex<double>
+SLHA_io::read_complex_entry(const std::string& re_block_name,
+                            const std::string& im_block_name, int key) const
+{
+   return {read_entry(re_block_name, key), read_entry(im_block_name, key)};
+}
+
+/**
  * Reads scale definition from SLHA block.
  *
  * @param block_name block name
@@ -932,10 +968,21 @@ void SLHA_io::set_unitarity_infinite_s(
    }
 }
 
+/**
+ * Writes the SLHA data to a file.
+ *
+ * @param file_name file name
+ * @exception WriteError if the file can't be opened or written
+ */
 void SLHA_io::write_to_file(const std::string& file_name) const
 {
    std::ofstream ofs(file_name);
-   write_to_stream(ofs);
+   ofs << *data;
+   ofs.close(); // flushes, sets failbit on error
+
+   if (!ofs) {
+      throw WriteError("cannot write SLHA file \"" + file_name + "\"");
+   }
 }
 
 void SLHA_io::write_to_stream(std::ostream& ostr) const
@@ -1025,29 +1072,34 @@ void SLHA_io::set_matrix_imag(const std::string& name, const std::complex<double
    set_block(detail::format_matrix_imag(block_head(name, scale), a, symbol, rows, cols));
 }
 
-void SLHA_io::set_hs_or_lilith(std::string const& block_name, const std::size_t ndof, const double chi2, const double chi2SMmin, const double mhSM, const double pval1d, const double pval2d)
+void SLHA_io::set_hs_or_lilith(std::string const& block_name,
+                               SignalResult const& result)
 {
    std::ostringstream ss;
 
    ss << block_head(block_name, 0.0);
-   ss << FORMAT_ELEMENT(1, ndof, "number of degrees of freedom");
-   ss << FORMAT_ELEMENT(2, chi2, "𝜒²");
-   ss << FORMAT_ELEMENT(3, chi2SMmin, "SM 𝜒² for mh = " + std::to_string(mhSM) + " GeV");
+   ss << FORMAT_ELEMENT(1, result.ndof, "number of degrees of freedom");
+   ss << FORMAT_ELEMENT(2, result.chi2BSM, "𝜒²");
+   ss << FORMAT_ELEMENT(3, result.chi2SM,
+                        "SM 𝜒² for mh = " + std::to_string(result.mhRef) +
+                           " GeV");
    // SLHA doesn't print nicely numbers with 3 digit exponent
-   ss << FORMAT_ELEMENT(4, pval1d > 1e-99 ? pval1d : 0., "p-value (1d)");
-   ss << FORMAT_ELEMENT(5, pval2d > 1e-99 ? pval2d : 0., "p-value (2d)");
+   ss << FORMAT_ELEMENT(4, result.pval1d > 1e-99 ? result.pval1d : 0.,
+                        "p-value (1d)");
+   ss << FORMAT_ELEMENT(5, result.pval2d > 1e-99 ? result.pval2d : 0.,
+                        "p-value (2d)");
 
    set_block(ss);
 }
 
-void SLHA_io::set_higgsbounds(std::vector<std::tuple<int, double, double, std::string>> const& v)
+void SLHA_io::set_higgsbounds(std::vector<HiggsBoundsLimit> const& v)
 {
    std::ostringstream ss;
 
    ss << block_head("HIGGSBOUNDS", 0.0);
    for (auto const& el : v) {
-      ss << FORMAT_MIXING_MATRIX(std::get<0>(el), 1, std::get<1>(el), std::get<3>(el));
-      ss << FORMAT_MIXING_MATRIX(std::get<0>(el), 2, std::get<2>(el), "expRatio");
+      ss << FORMAT_MIXING_MATRIX(el.pdgid, 1, el.obsRatio, el.analysis);
+      ss << FORMAT_MIXING_MATRIX(el.pdgid, 2, el.expRatio, "expRatio");
    }
 
    set_block(ss);
