@@ -520,6 +520,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``configure`` didn't report that Himalaya is
+  required for models which enable the 3-loop corrections only with
+  ``UseHiggs3LoopMSSM`` or ``UseHiggs3LoopNMSSM``
+  (``CMSSMSemiAnalyticHimalaya``, ``NMSSMEFTHiggs``,
+  ``NUHNMSSMHimalaya``). Without Himalaya these models were built, but
+  the calculation failed at run time. ``configure`` now stops with an
+  error message in this case.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
