@@ -125,7 +125,7 @@ Requirements
   on macOS Apple clang with its libc++, tested with Xcode 16 on Apple
   Silicon; Intel's icpx is LLVM-based and counts as clang++, the classic
   icpc is not supported)
-* Fortran compiler (gfortran, ifort)
+* Fortran compiler (gfortran, ifort, ifx or flang)
 * `Mathematica/Wolfram Engine`_ (version 11.0 or higher)
 * SARAH_ (version 4.11.0 or higher)
 * Boost_ (version 1.62.0 or higher, except 1.64)
@@ -243,7 +243,7 @@ https://sarah.hepforge.org/downloads/ into ``~/.Mathematica/Applications/``
 
 .. code-block:: shell
 
-    SARAH_VERSION=4.15.4
+    SARAH_VERSION=4.15.5
     cd ~/.Mathematica/Applications/
     tar -xf SARAH-${SARAH_VERSION}.tar.gz
     ln -s ${PWD}/SARAH-${SARAH_VERSION}/ SARAH
@@ -258,6 +258,14 @@ script
 
     ./install-sarah
 
+These paths are for Mathematica up to version 14.0 on Linux.  In
+general the directory is Mathematica's ``$UserBaseDirectory``, e.g.
+``~/.Wolfram`` for Mathematica 14.1 or newer and ``~/.WolframEngine``
+for the Wolfram Engine (on macOS ``~/Library/Mathematica``,
+``~/Library/Wolfram`` and ``~/Library/WolframEngine``).  Print it with
+``$UserBaseDirectory`` in a Mathematica session, and choose it in the
+script with ``--flavour=Wolfram`` or ``--flavour=WolframEngine``.
+
 See ``./install-sarah --help`` for more options.  hepforge.org may
 answer downloads by programs such as ``wget`` and ``curl`` with a page
 that checks for a web browser instead of the tarball; ``install-sarah``
@@ -266,7 +274,7 @@ the tarball in a web browser and pass it to the script:
 
 .. code-block:: shell
 
-    ./install-sarah --tarball=$HOME/Downloads/SARAH-4.15.4.tar.gz
+    ./install-sarah --tarball=$HOME/Downloads/SARAH-4.15.5.tar.gz
 
 Installation of FeynArts/FormCalc (optional)
 --------------------------------------------
@@ -747,9 +755,10 @@ Afterwards
 
 must be executed, which will copy the generated C++ source code for
 all ``<models>`` to ``/path/to/export/directory``, together with the
-non-model specific source code from ``config/``, ``doc/``, ``slhaea/``
-and ``src/``.  Afterwards, the standalone package can be build like
-this
+non-model specific source code from ``config/``, ``doc/``, ``fflite/``,
+``nlohmann/``, ``slhaea/`` and ``src/``, and the modules from
+``model_specific/`` that the models use.  Afterwards, the standalone
+package can be built like this
 
 .. code-block:: shell
 
@@ -930,7 +939,7 @@ directory, run ``configure`` via
 
 .. code-block:: shell
 
-    LOOPTOOL_DIR=/path/to/looptools/build
+    LOOPTOOLS_DIR=/path/to/looptools/build
 
     ./configure --enable-looptools \
        --with-looptools-incdir=$LOOPTOOLS_DIR \

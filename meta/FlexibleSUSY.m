@@ -809,6 +809,7 @@ CheckModelFileSettings[] :=
               If[!(And @@ (MatchQ[#,{_, {__}}]& /@ FlexibleSUSY`FSAuxiliaryParameterInfo)),
                  Print["Error: FSAuxiliaryParameterInfo must be of the form",
                        " {{par, {property -> value, ...}}, ... }"];
+                 Quit[1];
                 ];
              ];
            If[FlexibleSUSY`FlexibleEFTHiggs === True && HaveBVPSolver[FlexibleSUSY`SemiAnalyticSolver],
@@ -827,6 +828,14 @@ CheckModelFileSettings[] :=
               Print["   FlexibleEFTHiggs = True and OnlyLowEnergyFlexibleSUSY = True."];
               Print["   Please remove the entry ShootingSolver from FSBVPSolvers in"];
               Print["   the model file or set both variables to True."];
+              Quit[1];
+             ];
+           (* both solvers write <M>_standard_model_matching.{hpp,cpp} *)
+           If[FlexibleSUSY`FlexibleEFTHiggs === True &&
+              HaveBVPSolver[FlexibleSUSY`TwoScaleSolver] && HaveBVPSolver[FlexibleSUSY`ShootingSolver],
+              Print["Error: FlexibleEFTHiggs can't be used with TwoScaleSolver and"];
+              Print["   ShootingSolver in the same model.  Please remove one of them"];
+              Print["   from FSBVPSolvers in the model file."];
               Quit[1];
              ];
            CheckEWSBSolvers[FlexibleSUSY`FSEWSBSolvers];
@@ -861,6 +870,10 @@ ReplaceIndicesInUserInput[rules_] :=
           FlexibleSUSY`SUSYScale               = FlexibleSUSY`SUSYScale               /. rules;
           FlexibleSUSY`SUSYScaleFirstGuess     = FlexibleSUSY`SUSYScaleFirstGuess     /. rules;
           FlexibleSUSY`SUSYScaleInput          = FlexibleSUSY`SUSYScaleInput          /. rules;
+          FlexibleSUSY`MatchingScaleInput      = FlexibleSUSY`MatchingScaleInput      /. rules;
+          FlexibleSUSY`EWSBInitialGuess        = FlexibleSUSY`EWSBInitialGuess        /. rules;
+          FlexibleSUSY`EWSBSubstitutions       = FlexibleSUSY`EWSBSubstitutions       /. rules;
+          FlexibleSUSY`TreeLevelEWSBSolution   = FlexibleSUSY`TreeLevelEWSBSolution   /. rules;
          ];
 
 EvaluateUserInput[] :=
@@ -1208,7 +1221,7 @@ WriteSemiAnalyticConstraintClass[constraintName_String, condition_, settings_Lis
            innerSettings = {}, outerSettings = {}, innerInitialGuessSettings = {},
            applyConstraint = "", applyOuterConstraint = "", calculateScale, scaleGuess,
            restrictScale, calculateOuterScale, outerScaleGuess, restrictOuterScale,
-           initialSetting, temporaryResetting = "",
+           initialSetting,
            setDRbarYukawaCouplings,
            calculateDRbarMasses,
            calculateDeltaAlphaEm, calculateDeltaAlphaS,
@@ -1324,7 +1337,6 @@ WriteSemiAnalyticConstraintClass[constraintName_String, condition_, settings_Lis
                    "@outerScaleGuess@"           -> IndentText[WrapLines[outerScaleGuess]],
                    "@restrictOuterScale@"        -> IndentText[WrapLines[restrictOuterScale]],
                    "@initialSetting@"       -> IndentText[WrapLines[initialSetting]],
-                   "@temporaryResetting@"   -> IndentText[WrapLines[temporaryResetting]],
                    "@calculateGaugeCouplings@" -> IndentText[WrapLines[calculateGaugeCouplings]],
                    "@calculateDeltaAlphaEm@" -> IndentText[WrapLines[calculateDeltaAlphaEm]],
                    "@calculateDeltaAlphaS@"  -> IndentText[WrapLines[calculateDeltaAlphaS]],
@@ -2558,7 +2570,6 @@ WriteSemiAnalyticSolutionsClass[semiAnalyticBCs_List, semiAnalyticSolns_List, fi
            calculateCoefficients = SemiAnalytic`CalculateCoefficients[datasets];
            {calculateCoefficientsPrototypes, calculateCoefficientsFunctions} = SemiAnalytic`CreateCoefficientsCalculations[semiAnalyticSolns];
            WriteOut`ReplaceInFiles[files, { "@semiAnalyticSolutionsDefs@" -> IndentText[WrapLines[semiAnalyticSolutionsDefs]],
-                                            "@boundaryValuesDefs@" -> IndentText[WrapLines[boundaryValuesDefs]],
                                             "@boundaryValueStructDefs@" -> IndentText[IndentText[WrapLines[boundaryValueStructDefs]]],
                                             "@coefficientGetters@" -> IndentText[WrapLines[coefficientGetters]],
                                             "@numberOfTrialPoints@" -> ToString[numberOfTrialPoints],
@@ -2611,7 +2622,7 @@ WriteSemiAnalyticSpectrumGeneratorClass[files_List] :=
                  getBoundaryScale = "get_susy_scale()";,
                  SemiAnalytic`IsBoundaryConstraint[FlexibleSUSY`LowScaleInput],
                  boundaryConstraint = "low_scale_constraint";
-                 getBoundaryScale = "get_low_scale();",
+                 getBoundaryScale = "get_low_scale()",
                  True,
                  boundaryConstraint = "high_scale_constraint";
                  getBoundaryScale = "get_high_scale()";
@@ -4686,6 +4697,9 @@ RenameSLHAInputParametersInUserInput[lesHouchesInputParameters_] :=
            FlexibleSUSY`InitialGuessAtHighScale = FlexibleSUSY`InitialGuessAtHighScale /.
                lesHouchesInputParameterReplacementRules;
 
+           FlexibleSUSY`MatchingScaleInput = FlexibleSUSY`MatchingScaleInput /.
+               lesHouchesInputParameterReplacementRules;
+
            FlexibleSUSY`LowScaleFirstGuess = FlexibleSUSY`LowScaleFirstGuess /.
                lesHouchesInputParameterReplacementRules;
            FlexibleSUSY`SUSYScaleFirstGuess = FlexibleSUSY`SUSYScaleFirstGuess /.
@@ -5044,7 +5058,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
                        Join[FlexibleSUSY`LowScaleInput,
                             FlexibleSUSY`SUSYScaleInput,
                             FlexibleSUSY`HighScaleInput,
+                            FlexibleSUSY`MatchingScaleInput,
                             FlexibleSUSY`InitialGuessAtLowScale,
+                            FlexibleSUSY`InitialGuessAtSUSYScale,
                             FlexibleSUSY`InitialGuessAtHighScale,
                             {FlexibleSUSY`LowScaleFirstGuess,
                              FlexibleSUSY`SUSYScaleFirstGuess,
@@ -5147,6 +5163,14 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            ReplaceIndicesInUserInput[allIndexReplacementRules];
            ReplaceIndicesInUserInput[allInputParameterIndexReplacementRules];
            ReplaceIndicesInUserInput[allExtraParameterIndexReplacementRules];
+           (* the solutions above are derived from the conditions with
+              indices starting at 1, the C++ code from the shifted ones *)
+           If[HaveBVPSolver[FlexibleSUSY`SemiAnalyticSolver],
+              semiAnalyticBCs = Fold[ReplaceAll, semiAnalyticBCs,
+                                     {allIndexReplacementRules,
+                                      allInputParameterIndexReplacementRules,
+                                      allExtraParameterIndexReplacementRules}];
+             ];
 
            Utils`PrintHeadline["Creating model parameter classes"];
            Print["Creating class for susy parameters ..."];
@@ -5181,7 +5205,7 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            If[FlexibleSUSY`EWSBSubstitutions =!= {},
               sharedEwsbSubstitutions = EWSB`GetValidEWSBSubstitutions[FlexibleSUSY`EWSBSubstitutions];
-              sharedEwsbSubstitutions = (Rule @@ #)& /@ (sharedEwsbSubstitutions /. allIndexReplacementRules);
+              sharedEwsbSubstitutions = (Rule @@ #)& /@ sharedEwsbSubstitutions;
              ];
            solverEwsbSubstitutions = Rule[#, sharedEwsbSubstitutions]& /@ FlexibleSUSY`FSBVPSolvers;
 
@@ -5254,7 +5278,8 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
 
            extraSLHAOutputBlocks = Parameters`DecreaseIndexLiterals[
                FlexibleSUSY`ExtraSLHAOutputBlocks,
-               Join[Parameters`GetOutputParameters[], Parameters`GetModelParameters[], Parameters`GetExtraParameters[]]
+               Join[Parameters`GetOutputParameters[], Parameters`GetModelParameters[],
+                    Parameters`GetInputParameters[], Parameters`GetExtraParameters[]]
            ];
 
            (* determine diagonalization precision for each particle *)
