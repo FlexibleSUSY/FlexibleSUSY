@@ -975,7 +975,8 @@ endif
 
 ifeq ($(WITH_HSSUSY),yes)
 TEST_SH += \
-		$(DIR)/test_HSSUSY_SUSYHD.sh
+		$(DIR)/test_HSSUSY_SUSYHD.sh \
+		$(DIR)/test_HSSUSY_gluino_sign.sh
 endif
 ifeq ($(WITH_HSSUSY) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
@@ -1336,6 +1337,7 @@ $(DIR)/test_compare_ewsb_solvers.x.xml: \
 	$(EXECMSSMGSLHybridS_EXE) $(EXECMSSMGSLHybrid_EXE) \
 	$(EXECMSSMGSLNewton_EXE)
 $(DIR)/test_HSSUSY_SUSYHD.sh.xml: $(EXEHSSUSY_EXE)
+$(DIR)/test_HSSUSY_gluino_sign.sh.xml: $(EXEHSSUSY_EXE)
 $(DIR)/test_lowNMSSM_spectrum.sh.xml: $(EXElowNMSSM_EXE)
 $(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_EXE) $(EXElowNUHMSSM_EXE)
 $(DIR)/test_MSSM_lfv_reference.x.xml: $(EXEMSSM_EXE)

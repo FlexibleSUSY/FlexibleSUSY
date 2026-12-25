@@ -92,7 +92,7 @@ HighScaleInput = {
                     If[TwoLoopAtAs >= 1, (
                         Which[IsCloseRel[SCALE^2,msq2[3,3],0.01] &&
                               IsCloseRel[SCALE^2,msu2[3,3],0.01] &&
-                              IsCloseRel[SCALE,M3Input,0.01],
+                              IsCloseRel[SCALE,Abs[M3Input],0.01],
                               lambda2LPhiHSSAlphaTAlphaSDegenerate,
                               IsCloseRel[M3Input^2,msq2[3,3],0.01] &&
                               IsCloseRel[M3Input^2,msu2[3,3],0.01],
@@ -118,7 +118,7 @@ HighScaleInput = {
                       ), 0]
                     + If[TwoLoopAbAs >= 1, (
                         Which[IsCloseRel[msu2[3,3],msq2[3,3],0.01] &&
-                              IsCloseRel[Sqrt[msu2[3,3]],M3Input,0.01],
+                              IsCloseRel[Sqrt[msu2[3,3]],Abs[M3Input],0.01],
                               lambda2LPhiHSSAlphaBAlphaSDegenerate,
                               IsCloseRel[msq2[3,3],msu2[3,3],0.01],
                               lambda2LPhiHSSAlphaBAlphaSDegenerateSquark,
