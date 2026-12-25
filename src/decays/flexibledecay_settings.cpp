@@ -138,8 +138,8 @@ void FlexibleDecay_settings::set(Settings o, double value)
    case include_higher_order_corrections: // 2 [two digits: SM 0-4, BSM 0-1]
       assert_integer(value, descriptions.at(o).c_str());
       assert_ge(value, 0, descriptions.at(o).c_str());
+      assert_le(value, 41, descriptions.at(o).c_str());
       assert_le(static_cast<int>(value) % 10, 1, descriptions.at(o).c_str());
-      assert_le(static_cast<int>(value/10) % 10, 4, descriptions.at(o).c_str());
       break;
    case use_Thomson_alpha_in_Phigamgam_and_PhigamZ: // 3 [bool]
       assert_bool(value, descriptions.at(o).c_str());

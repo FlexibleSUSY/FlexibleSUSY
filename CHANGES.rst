@@ -809,6 +809,23 @@ Fixed bugs
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
 
+* [commit XXXXXXXXX]: FlexibleDecay:
+
+  - The program ``run_decays_<M>.x`` ignored the block
+    ``FlexibleSUSYInput`` (e.g. :math:`\alpha_\text{em}(0)` in
+    h -> gamma gamma), calculated decays for a spectrum with problems
+    (e.g. tachyons) and always asked for COLLIER, also if another loop
+    library was chosen or COLLIER wasn't configured.  It now gives the
+    same decays as ``run_<M>.x``, reports problems of the spectrum in
+    ``SPINFO`` and in its exit status, and stops with a message if the
+    input can't be read.  If the chosen loop library can't calculate the
+    loop-induced decays, it uses COLLIER or LoopTools if available.
+  - ``FlexibleDecay[2]`` accepted values above 99 (e.g. 141), of which
+    only the last two digits were used.  They are now an error.
+  - In models with BSM down-type quarks in the same field as the SM ones,
+    the top-induced correction to H, A -> q qbar was also applied to the
+    BSM quarks, for which it isn't valid.  No shipped model is affected.
+
 * [commit XXXXXXXXX]: When the code generation stopped with an error in
   a step that runs on parallel Wolfram subkernels (the decays and the
   C++ vertices), it didn't end but repeated that step on new subkernels
