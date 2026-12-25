@@ -33,7 +33,9 @@ BOOST_AUTO_TEST_CASE( test_fixed_values )
    const TSIL_REAL mt = 164.18L;
    const TSIL_REAL eps = 1.0e-15L;
 
-   // values obtained with Mathematica
+   // values obtained with Mathematica, except for the 2-loop terms
+   // O(at*as) and O(at^2) below: these are values of the C++ functions,
+   // which test_pole_mass_reference checks independently
    const TSIL_COMPLEXCPP delta1QCDmat = {11.53533409904775L, 0.0L};
    const TSIL_COMPLEXCPP SigmaSmat = {-108.6728541205668L, 1.508316325898297e-30L};
    const TSIL_COMPLEXCPP SigmaRmat = {0.4197494929184663L, 3.26021741300443e-33L};
@@ -78,9 +80,12 @@ BOOST_AUTO_TEST_CASE( test_fixed_values )
       const TSIL_COMPLEXCPP Sigma1R_Mt = {0.5037246413141052, 0.07403448682214211};
       const TSIL_COMPLEXCPP deltam1tQCD_Mt = {-8.607486434418441, 0.};
       const TSIL_COMPLEXCPP deltamt2QCD_Mt = {-1.381698521871175, 0.};
-      const TSIL_COMPLEXCPP deltamt2mixed_Mt = {-0.183268360083289, -0.3363619645269211};
-      const TSIL_COMPLEXCPP deltamt2Higgs_Mt = {0.03383958167495036, 0.02128586972099847};
-      const TSIL_COMPLEXCPP Sigma2SHiggs = {-0.001811823606387967, -0.01758830494571239};
+      const TSIL_COMPLEXCPP deltamt2mixed_Mt = {-0.2516564719738938,
+                                                -0.3363619645269211};
+      const TSIL_COMPLEXCPP deltamt2Higgs_Mt = {0.04448196884295092,
+                                                0.}; // real part
+      const TSIL_COMPLEXCPP Sigma2SHiggs = {-0.01193268588966134,
+                                            0.}; // real part
       const TSIL_COMPLEXCPP Sigma2Smixed = {0.09298641046896923, 0.1148468902046284};
 
       const TSIL_REAL mt_FS_fixed =
@@ -118,8 +123,10 @@ BOOST_AUTO_TEST_CASE( test_fixed_values )
       const TSIL_COMPLEXCPP Sigma1R_mt = { 0.4771057552264324, 0.07012219941421075 };
       const TSIL_COMPLEXCPP deltamt1QCD_mt = { -8.152631376501787, 0. };
       const TSIL_COMPLEXCPP deltamt2QCDspheno = { -1.713516368402346, 0. };
-      const TSIL_COMPLEXCPP deltamt2mixedspheno_mt= { -0.01437079735664272, -0.1323887306086537 };
-      const TSIL_COMPLEXCPP deltamt2Higgsspheno_mt = { 0.03211725198423005, -0.003263467271381239 };
+      const TSIL_COMPLEXCPP deltamt2mixedspheno_mt = {-0.07914499956155503,
+                                                      -0.1323887306086537};
+      const TSIL_COMPLEXCPP deltamt2Higgsspheno_mt = {0.02893246574237767,
+                                                      0.}; // real part
       const TSIL_COMPLEXCPP Sigma2SHiggsspheno = { -0.004237440728220745, -0.003011460529185966 };
       const TSIL_COMPLEXCPP Sigma2Smixedspheno = { 0.03417266899507037, -4.742968698291361e-34 };
 
@@ -148,6 +155,97 @@ BOOST_AUTO_TEST_CASE( test_fixed_values )
             );
 
       BOOST_CHECK_CLOSE_FRACTION(mt_SP_fixed, mt_SP_num, 1e-10);
+   }
+}
+
+/**
+ * 2-loop coefficients of the squared top pole mass, obtained from the
+ * full expressions of [1604.01134] (ancillary files) by a numerical
+ * extrapolation to M_W, M_Z -> 0.
+ */
+struct Reference {
+   TSIL_REAL mt{}, mh{}, q{};
+   TSIL_REAL mixed{};  ///< delta2mixed * v^2/t^2
+   TSIL_REAL yukawa{}; ///< delta2Yukawa * v^4/t^3
+};
+
+/**
+ * Difference between the pole mass calculated with the 2-loop
+ * functions and the one from the reference, normalized to the size of
+ * a 2-loop correction.  All couplings are scaled with eps at fixed mt
+ * and mh, so the difference must vanish like a 3-loop term, eps^2.
+ */
+TSIL_REAL calc_2loop_difference(const Reference& r, TSIL_REAL eps, bool spheno)
+{
+   using namespace flexiblesusy::sm_twoloop_mt;
+
+   const TSIL_REAL PI = 3.1415926535897932384626433832795L;
+   const TSIL_REAL k = 1.0L / (16.0L * PI * PI);
+   const TSIL_REAL g3 = 1.166L * eps;
+   const TSIL_REAL v = 246.0L / eps;
+   const TSIL_REAL mt = r.mt;
+   const TSIL_REAL t = mt * mt;
+   const TSIL_REAL h = r.mh * r.mh;
+   const TSIL_REAL qq = r.q * r.q;
+   const TSIL_REAL yt = std::sqrt(2.0L) * mt / v;
+
+   // squared pole mass: strict 2-loop expansion
+   const TSIL_REAL qcd_1l = delta_Mt_1loop_as(g3, t, qq);
+   const TSIL_REAL qcd_2l = delta_Mt_2loop_as_as(g3, t, qq);
+   const TSIL_REAL yuk_1l = delta_Mt_1loop_at(t, h, yt, qq);
+   const TSIL_REAL s_1l = 2.0L * t * qcd_1l + 2.0L * mt * yuk_1l;
+   const TSIL_REAL s_2l = t * (qcd_1l * qcd_1l + 2.0L * qcd_2l) +
+                          k * k *
+                             (g3 * g3 * t * t / (v * v) * r.mixed +
+                              t * t * t / (v * v * v * v) * r.yukawa);
+   const TSIL_REAL Mt_ref = std::sqrt(t + s_1l + s_2l);
+
+   // running mass for a given pole mass
+   auto calc_mt = [&](TSIL_REAL M) {
+      const TSIL_REAL s = M * M;
+      const TSIL_REAL sig_1l = delta_mt_1loop_at_S(yt, t, h, s, qq);
+      const TSIL_REAL lr_1l = delta_mt_1loop_as(g3, t, qq) +
+                              delta_mt_1loop_at_L(yt, t, h, s, qq) +
+                              delta_mt_1loop_at_R(yt, t, h, s, qq);
+
+      if (spheno) {
+         return M + sig_1l +
+                delta_mt_2loop_as_at_S_spheno(g3, yt, t, h, s, qq) +
+                delta_mt_2loop_at_at_S_spheno(yt, t, h, s, qq) +
+                mt * (lr_1l + delta_mt_2loop_as_as_spheno(g3, t, qq) +
+                      delta_mt_2loop_as_at_LR_spheno(g3, yt, t, h, s, qq) +
+                      delta_mt_2loop_at_at_LR_spheno(yt, t, h, s, qq));
+      }
+
+      return M + sig_1l +
+             delta_mt_2loop_as_at_S_flexiblesusy(g3, yt, t, h, s, qq) +
+             delta_mt_2loop_at_at_S_flexiblesusy(yt, t, h, s, qq) +
+             M * (lr_1l + delta_mt_2loop_as_as_flexiblesusy(g3, t, qq) +
+                  delta_mt_2loop_as_at_LR_flexiblesusy(g3, yt, t, h, s, qq) +
+                  delta_mt_2loop_at_at_LR_flexiblesusy(yt, t, h, s, qq));
+   };
+
+   return (calc_mt(Mt_ref) - mt) / (mt * k * k * eps * eps * eps * eps);
+}
+
+BOOST_AUTO_TEST_CASE(test_pole_mass_reference)
+{
+   const Reference refs[] = {
+      {170.0L, 125.0L, 170.0L, 26.23763L, -52.33336L},
+      {163.5L, 125.0L, 200.0L, -8.46783L, -4.02864L},
+      {163.5L, 80.0L, 120.0L, 68.90005L, -170.42595L},
+      // mh > mt
+      {163.5L, 200.0L, 163.5L, 25.02127L, -41.3684L},
+   };
+
+   for (const auto& r : refs) {
+      for (const bool spheno : {false, true}) {
+         const auto diff = calc_2loop_difference(r, 0.01L, spheno);
+         BOOST_TEST_MESSAGE("mt = " << r.mt << ", mh = " << r.mh << ", Q = "
+                                    << r.q << ", spheno = " << spheno
+                                    << ": difference = " << diff);
+         BOOST_CHECK_SMALL(static_cast<double>(diff), 0.01);
+      }
    }
 }
 
