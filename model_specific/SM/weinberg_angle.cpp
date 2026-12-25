@@ -287,42 +287,49 @@ double Weinberg_angle::calculate_delta_vb(double rhohat_ratio, double sinThetaW)
 }
 
 /**
- * Calculates \f$\rho^{(2)}(r)\f$ as given in Eqs. (C.7)-(C.8) from
- * hep-ph/9606211 .
+ * Calculates \f$\rho^{(2)}\f$ as given in Eqs. (C.7)-(C.8) from
+ * hep-ph/9606211.
  *
- * @param r ratio of Higgs mass over top quark mass
+ * The expansions given there are in terms of the squared mass ratio
+ * \f$r = (m_h/m_t)^2\f$, although hep-ph/9606211 writes
+ * \f$\rho^{(2)}(m_h/m_t)\f$; compare with hep-ph/9205238, which gives the
+ * expansion for a heavy Higgs boson in terms of \f$m_t^2/m_h^2\f$.
  *
- * @return \f$\rho^{(2)}(r)\f$
+ * @param mh_over_mt ratio of Higgs mass over top quark mass
+ *
+ * @return \f$\rho^{(2)}\f$
  */
-double Weinberg_angle::rho_2(double r)
+double Weinberg_angle::rho_2(double mh_over_mt)
 {
    const double Pi2 = Pi * Pi;
 
-   if (r <= std::numeric_limits<double>::epsilon()) {
+   if (mh_over_mt <= std::numeric_limits<double>::epsilon()) {
 #if defined(ENABLE_VERBOSE) || defined(ENABLE_DEBUG)
-      WARNING("rho_2: value of r is invalid: r = " << r);
+      WARNING("rho_2: invalid ratio m_h/m_t = " << mh_over_mt);
       WARNING("-> setting 2-loop corrections ~ xt^2 to 0");
 #endif
       return 0.;
    }
 
-   if (r <= 1.9) {
+   const double r = sqr(mh_over_mt);
+   const double logr = std::log(r);
+
+   if (mh_over_mt <= 1.9) {
       const double r2 = sqr(r);
       return 19.0 - 16.5 * r + 43.0 * r2 / 12.0 + 7.0 / 120.0 * r2 * r -
-         Pi * sqrt(r) * (4.0 - 1.5 * r + 3.0 / 32.0 * r2 + r2 * r /
-                         256.0) - Pi2 * (2.0 - 2.0 * r + 0.5 * r2) -
-         std::log(r) * (3.0 * r - 0.5 * r2);
+             Pi * sqrt(r) * (4.0 - 1.5 * r + 3.0 / 32.0 * r2 + r2 * r / 256.0) -
+             Pi2 * (2.0 - 2.0 * r + 0.5 * r2) - logr * (3.0 * r - 0.5 * r2);
    } else {
       const double rm1 = 1.0 / r, rm2 = sqr(rm1), rm3 = rm2 * rm1,
          rm4 = rm3 * rm1, rm5 = rm4 * rm1;
-      return sqr(std::log(r)) * (1.5 - 9.0 * rm1 - 15.0 * rm2 - 48.0 * rm3 - 168.0
-                            * rm4 - 612.0 * rm5) -
-         std::log(r) * (13.5 + 4.0 * rm1 - 125.0 / 4.0 * rm2 - 558.0 / 5.0 * rm3 -
-                   8307.0 / 20.0 * rm4 - 109321.0 / 70.0 * rm5)
-         + Pi2 * (1.0 - 4.0 * rm1 - 5.0 * rm2 - 16.0 * rm3 -
-                      56.0 * rm4 - 204.0 * rm5)
-         + 49.0 / 4.0 + 2.0 / 3.0 * rm1 + 1613.0 / 48.0 * rm2 + 87.57 * rm3 +
-         341959.0 / 1200.0 * rm4 + 9737663.0 / 9800.0 * rm5;
+      return sqr(logr) * (1.5 - 9.0 * rm1 - 15.0 * rm2 - 48.0 * rm3 -
+                          168.0 * rm4 - 612.0 * rm5) -
+             logr * (13.5 + 4.0 * rm1 - 125.0 / 4.0 * rm2 - 558.0 / 5.0 * rm3 -
+                     8307.0 / 20.0 * rm4 - 109321.0 / 70.0 * rm5) +
+             Pi2 * (1.0 - 4.0 * rm1 - 5.0 * rm2 - 16.0 * rm3 - 56.0 * rm4 -
+                    204.0 * rm5) +
+             49.0 / 4.0 + 2.0 / 3.0 * rm1 + 1613.0 / 48.0 * rm2 + 87.57 * rm3 +
+             341959.0 / 1200.0 * rm4 + 9737663.0 / 9800.0 * rm5;
    }
 }
 

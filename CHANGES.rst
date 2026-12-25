@@ -888,6 +888,16 @@ Fixed bugs
   1e-4).  They now converge to the solution within the precision
   goal, and the solver is about 20% faster.
 
+* [commit XXXXXXXXX]: The 2-loop correction of O(G_F^2 m_t^4) to the
+  weak mixing angle (``FlexibleSUSY[7] = 2``) was evaluated with the
+  Higgs to top mass ratio m_h/m_t instead of its square.  In the SM
+  and in the CMSSM g_2 changes by 1e-5 to 2e-5 and m_h by about 1 MeV.
+  The effect is larger with a further neutral Higgs boson of about
+  300-400 GeV with a large top Yukawa coupling, for which the
+  correction was discontinuous in the Higgs mass: up to 3e-4 in g_2
+  and 40 MeV in m_h (THDMII at tan(beta) = 1).  The predicted W boson
+  mass doesn't change noticeably.
+
 * [commit XXXXXXXXX]: Models with CP violation in the Higgs sector
   (CMSSMCPV, CMSSMCPVSemiAnalytic, MSSMCPV, NMSSMCPV): the neutral
   Goldstone boson was used in place of the lightest Higgs boson in the
