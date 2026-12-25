@@ -189,6 +189,7 @@ TEST_META := \
 		$(DIR)/test_TestSuite.m \
 		$(DIR)/test_TextFormatting.m \
 		$(DIR)/test_THDM_threshold_corrections.m \
+		$(DIR)/test_THDM_threshold_corrections_2L.m \
 		$(DIR)/test_THDM_threshold_corrections_gauge.m \
 		$(DIR)/test_ThreeLoopQCD.m \
 		$(DIR)/test_ThresholdCorrections.m \
