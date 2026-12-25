@@ -6,7 +6,7 @@
 #   <base>  commit to compare with (default: merge-base with origin/development)
 # Includes uncommitted changes. Skips templates (*.in) and generated model code.
 # Needs the checkout to be configured (config/config.h); include paths are those of a
-# FlexibleSUSY build. Exit code 1 if there are diagnostics.
+# FlexibleSUSY build. Exit code 1 if there are diagnostics, 2 if the check failed.
 # Needs clang-tidy and clang-tidy-diff (clang-tidy-diff.py in some distributions,
 # set CLANG_TIDY_DIFF).
 
@@ -25,6 +25,7 @@ root=$(git rev-parse --show-toplevel) || exit 2
 cd "$root" || exit 2
 [ -f .clang-tidy ] || { echo "tidy-check: no .clang-tidy in $root" >&2; exit 2; }
 [ -n "$base" ] || base=$(git merge-base origin/development HEAD 2>/dev/null) || base=HEAD
+git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "tidy-check: unknown commit $base" >&2; exit 2; }
 
 # include paths of a FlexibleSUSY build: module directories plus the -I paths of the
 # external libraries from the configured Makefile
@@ -67,12 +68,19 @@ if [ -z "$diff" ]; then
    exit 0
 fi
 
-out=$(printf '%s\n' "$diff" | "$tidy_diff" -p1 -quiet -j "$jobs" "${args[@]}" 2>&1 |
+out=$(printf '%s\n' "$diff" | "$tidy_diff" -p1 -quiet -j "$jobs" "${args[@]}" 2>&1)
+status=$?
+out=$(printf '%s\n' "$out" |
       grep -v -E '^[0-9]+ warnings? (and [0-9]+ errors? )?generated|^Suppressed [0-9]+ warnings|^Use -header-filter|^No relevant changes found' |
       grep -v -E '^Error while trying to load a compilation database|^Could not auto-detect compilation database|^No compilation database found|^fixed-compilation-database:|^json-compilation-database:|^Running without flags')
 if printf '%s\n' "$out" | grep -qE ': (warning|error):'; then
    printf '%s\n' "$out"
    echo "tidy-check: $(printf '%s\n' "$out" | grep -cE ': (warning|error):') diagnostic(s) on changed lines"
    exit 1
+fi
+if [ "$status" -ne 0 ]; then
+   printf '%s\n' "$out"
+   echo "tidy-check: $tidy_diff failed with exit status $status, nothing was checked" >&2
+   exit 2
 fi
 echo "tidy-check: no diagnostics on changed lines"

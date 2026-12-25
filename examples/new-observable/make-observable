@@ -72,6 +72,15 @@ cleanall() {
 
 # MAIN begin
 FSMODELDIR=${DIR}/../../models/${MODELNAME}/FlexibleSUSY.m
+# cleanall changes files that trigger the code generation of all models,
+# so check the argument first
+case $1
+in
+   SM-example-1|SM-example-2|SM-example-3|example-4|example-5|clean-all) ;;
+   *) echo "Usage: $0 SM-example-1|SM-example-2|SM-example-3|example-4|example-5|clean-all [<model>]"
+      exit 1
+      ;;
+esac
 cleanall
 case $1
 in
@@ -99,8 +108,6 @@ in
               copythings
               echo '(*REMOVE*)ExtraSLHAOutputBlocks = {{FWCOEF,{{1, FlexibleSUSYObservable`BrDLToDL[{Fd[3], Fe[2]} -> {Fd[2], Fe[2]}, {Boxes}, 1]}}}};' >> ${FSMODELDIR}
               ;;
-   clean-all) cleanall
-              ;;
-   *) exit 0;
+   clean-all) ;;
 esac
 # MAIN end

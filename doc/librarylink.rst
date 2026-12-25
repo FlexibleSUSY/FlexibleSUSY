@@ -1007,6 +1007,22 @@ Output: ``spectrum.slha``
         48     1.36052751E+03   # SignedAbsSqrt(md2(2,2))
         49     1.35170448E+03   # SignedAbsSqrt(md2(3,3))
 
+Errors
+``````
+
+If a function of the interface fails, it returns ``$Failed`` and writes
+the reason as a message ``FS<model><function>::error``, for example if
+an argument isn't a valid handle or if the spectrum hasn't been
+calculated yet:
+
+.. code-block:: mathematica
+
+    FSCMSSMToSLHA[handle]
+    (* FSCMSSMToSLHA::error: No spectrum generator set! ... *)
+
+``FS<model>OpenHandle`` and ``FS<model>Set`` return a
+``LibraryFunctionError`` instead and write the reason to ``stderr``.
+
 Redirecting info messages to a file
 ```````````````````````````````````
 

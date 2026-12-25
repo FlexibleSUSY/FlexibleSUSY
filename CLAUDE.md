@@ -293,6 +293,11 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 - **Comparing outputs in shell tests:** use `utils/numdiff.sh` (sh and awk only; `-a`/`-r` tolerances,
   `-b`, `-q`; exit status 0/1/2 as numdiff), not the numdiff program, which many distributions don't
   package (#903). Its own test is `test/test_numdiff.sh`.
+- **Shell tests must fail when something is missing:** use the helpers of `test/test.sh` (`run_sg`, `run_softsusy`,
+  `slha_entry`, `check_close`, `check_less`, `check_files_close`; tested by `test/test_shell_helpers.sh`). They fail for
+  a failing generator, SPINFO 4, a missing value or an empty file. `if test $diff -ne 1; then FAIL; else OK` passes for
+  an empty `$diff`, and `a | b` loses the exit status of `a`. In C++ tests that loop over data (files, random points),
+  check the number of points, and give random data a fixed seed (`test/random_MSSM_dataset.hpp`).
 - **Rephasing test of observables:** `test_MSSMCPV_rephasing_observables` checks that the EDMs, a_mu,
   l -> l' gamma, l -> 3l', mu -> e conversion and all decay widths of MSSMCPV don't change under an R rotation of the CP phases and a
   rephasing of the lepton fields (at a point with CP phases and lepton flavour violation). When adding a
