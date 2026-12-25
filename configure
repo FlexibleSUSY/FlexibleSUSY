@@ -2100,7 +2100,8 @@ int main() {
 
 #_____________________________________________________________________
 check_gm2calc_incl() {
-    check_header "gm2calc/gm2_version.h" "$gm2calc_inc_dir"
+    check_header "gm2calc/gm2_version.h" "$gm2calc_inc_dir" \
+	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
         if test "x$enable_gm2calc" = "xyes" ; then
             message "Error: GM2Calc's gm2_version.h must be installed if you want"
@@ -2216,7 +2217,8 @@ int main() {
 }
 
 check_higgstools_incl() {
-    check_header "Higgs/Predictions.hpp" "$higgstools_inc_dir"
+    check_header "Higgs/Predictions.hpp" "$higgstools_inc_dir" \
+	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
         if test "x$enable_higgstools" = "xyes" ; then
             message "Error: HiggsTools's Predictions.hpp must be installed if you want"
@@ -2228,7 +2230,10 @@ check_higgstools_incl() {
             return 1
         fi
     else
-        HIGGSTOOLSFLAGS="-I$higgstools_inc_dir"
+        # assume that the compiler will look in the default paths
+        if [ -n "$higgstools_inc_dir" ]; then
+            HIGGSTOOLSFLAGS="-I$higgstools_inc_dir"
+        fi
         return 0
     fi
     return 0
@@ -2270,10 +2275,12 @@ check_higgstools_libs() {
 }
 
 check_higgstools() {
-    if check_higgstools_incl && check_higgstools_libs ; then
-        enable_higgstools=yes
-    else
-        enable_higgstools=no
+    if test "x$enable_higgstools" != "xno" ; then
+        if check_higgstools_incl && check_higgstools_libs ; then
+            enable_higgstools=yes
+        else
+            enable_higgstools=no
+        fi
     fi
 }
 
@@ -2394,7 +2401,8 @@ check_static_linking() {
 
 #_____________________________________________________________________
 check_himalaya_incl() {
-    check_header "himalaya/version.hpp" "$himalaya_inc_dir"
+    check_header "himalaya/version.hpp" "$himalaya_inc_dir" \
+	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
         if test "x$enable_himalaya" = "xyes" ; then
             message "Error: Himalaya's version.hpp must be installed if you want"
