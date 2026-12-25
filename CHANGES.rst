@@ -520,6 +520,24 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Fixed wrong 2-loop corrections in the MSSM and its
+  extensions at points with (nearly) equal SUSY masses.  Affected were
+  the 2-loop corrections to the Higgs masses and the electroweak symmetry
+  breaking conditions of :math:`O(\alpha_t\alpha_s)`,
+  :math:`O(\alpha_b\alpha_s)` and :math:`O(\alpha_\tau^2)` for equal stop,
+  sbottom or stau masses, and the corrections to the top and bottom Yukawa
+  couplings and to :math:`\alpha_s` (``UseMSSMYukawa2Loop``,
+  ``UseMSSMAlphaS2Loop``) if two of the gluino, squark and higgsino masses
+  coincide.  Close to such points the corrections lost all their digits,
+  and exactly on them they could be NaN or silently 0.  In
+  ``NUHMSSMNoFVHimalaya`` with all SUSY masses at 2 TeV, for example,
+  :math:`M_3 = 2008` GeV gave no spectrum ("non-perturbative Yd").  The
+  2-loop correction to :math:`\alpha_s` was also off by up to 6% for a
+  gluino within 1% of a stop mass.  Such points now take slightly
+  longer, as the corrections are interpolated there.  Also fixed: NaN in
+  the 2-loop Higgs mass corrections for :math:`\lambda = 0` in the NMSSM
+  and for a massless bottom quark in the SM.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs

@@ -110,6 +110,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/decays/decay_corrections.hpp \
 		$(DIR)/decays/three_body_decays.hpp \
 		$(wildcard $(DIR)/decays/specializations/*/*.inc) \
+		$(DIR)/degenerate_masses.hpp \
 		$(DIR)/derivative.hpp \
 		$(DIR)/eigen_utils.hpp \
 		$(DIR)/eigen_tensor.hpp \
