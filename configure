@@ -3172,6 +3172,27 @@ If[Needs[\"SARAH\`\"] === \$Failed,
 }
 
 #_____________________________________________________________________
+remove_amplitude_cache() {
+    # Removes the FeynArts and FormCalc output that the code generation
+    # caches in Output/<SARAH model>/[<submodel>/]<eigenstates>/, after
+    # the version of the package $1 has changed.
+    local _package="$1"
+    local _output="$BASEDIR/Output"
+    local _dirs=""
+
+    [ -d "${_output}" ] || return 0
+
+    _dirs=$(find "${_output}/" -type d \
+        \( -name FeynArts -o -name FormCalc -o -name NPointFunctions \) -prune)
+    [ -n "${_dirs}" ] || return 0
+
+    message "   The ${_package} version has changed: removing the cached amplitudes in Output/"
+    find "${_output}/" -type d \
+        \( -name FeynArts -o -name FormCalc -o -name NPointFunctions \) -prune \
+        -exec rm -rf {} +
+}
+
+#_____________________________________________________________________
 check_feynarts() {
     if test "x$enable_feynarts" = "xno"; then return; fi
 
@@ -3189,6 +3210,10 @@ If[Head[FeynArts\`\$FeynArts] === List,
 Quit[0];
 EOF
     local _feynarts_is_available="$?"
+    # keep the recorded version if the check fails (e.g. for lack of a
+    # licence), so that the next configure can compare with it
+    [ "x${_feynarts_is_available}" != "x0" ] && [ -n "${oldVersion}" ] && \
+        printf "%s" "${oldVersion}" > "${feynartsconfig}"
     if test "x${_feynarts_is_available}" = "x124" ; then
         if test "x$enable_feynarts" = "xautomatic"; then
             enable_feynarts="no"
@@ -3234,29 +3259,11 @@ EOF
         exit 1
     fi
 
-   # Removing NPointFunctions, FormCalc, FeynArts output folders
-   [ "${enable_feynarts}" = "yes" ] && {
-      [ "${FEYNARTS_VERSION}" = "${oldVersion}" ] || {
-         for m in "models"/*; do
-            [ -e "$m/FlexibleSUSY.m" ] || continue
-            [ -e "$m/start.m" ] || continue
-            local eigenstate output dir
-            eigenstate=$(grep 'FSEigenstates' "$m/FlexibleSUSY.m" \
-                       | sed 's/ //g' \
-                       | sed 's/.*`\(.*\);/\1/')
-            output=$(grep -m1 'OutputDirectory' "$m/start.m" \
-                        | sed 's/ //g' \
-                        | sed 's/.*\"\(.*\)\".*/\1/')
-            output=$(echo $m | sed "s/models/${output}/")
-            dir="${output}/${eigenstate}/FeynArts"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/${eigenstate}/FormCalc"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/${eigenstate}/NPointFunctions"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-         done
-      }
-   }
+    # amplitudes calculated with another version must not be reused
+    test "x$enable_feynarts" = "xyes" && \
+        test "x${FEYNARTS_VERSION}" != "x${oldVersion}" && \
+        remove_amplitude_cache "FeynArts"
+    return 0
 }
 
 #_____________________________________________________________________
@@ -3277,6 +3284,10 @@ If[Head[FormCalc\`\$FormCalc] === List,
 Quit[0];
 EOF
     local _formcalc_is_available="$?"
+    # keep the recorded version if the check fails (e.g. for lack of a
+    # licence), so that the next configure can compare with it
+    [ "x${_formcalc_is_available}" != "x0" ] && [ -n "${oldVersion}" ] && \
+        printf "%s" "${oldVersion}" > "${formcalcconfig}"
     if test "x${_formcalc_is_available}" = "x124" ; then
         if test "x$enable_formcalc" = "xautomatic"; then
             enable_formcalc="no"
@@ -3321,28 +3332,11 @@ EOF
         exit 1
     fi
 
-   # Removing NPointFunctions, FormCalc output folders
-
-   [ "${enable_formcalc}" = "yes" ] && {
-      [ "${FORMCALC_VERSION}" = "${oldVersion}" ] || {
-         for m in "models"/*; do
-            [ -e "$m/FlexibleSUSY.m" ] || continue
-            [ -e "$m/start.m" ] || continue
-            local eigenstate output dir
-            eigenstate=$(grep 'FSEigenstates' "models/$m/FlexibleSUSY.m" \
-                         | sed 's/ //g' \
-                         | sed 's/.*`\(.*\);/\1/')
-            output=$(grep -m1 'OutputDirectory' "models/$m/start.m" \
-                     | sed 's/ //g' \
-                     | sed 's/.*\"\(.*\)\".*/\1/')
-            output=$(echo $m | sed "s/models/${output}/")
-            dir="${output}/$m/${eigenstate}/FormCalc"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/$m/${eigenstate}/NPointFunctions"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-         done
-      }
-   }
+    # amplitudes calculated with another version must not be reused
+    # (enable_formcalc can still be "automatic" here)
+    test "x$enable_formcalc" != "xno" && \
+        test "x${FORMCALC_VERSION}" != "x${oldVersion}" && \
+        remove_amplitude_cache "FormCalc"
 
     if test "x$enable_formcalc" != "xno"; then
         checking_msg "working FormCalc"
