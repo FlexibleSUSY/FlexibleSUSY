@@ -894,6 +894,19 @@ Fixed bugs
   ``/etc/os-release`` and takes the library directory from
   ``dpkg-architecture`` or, without ``dpkg-dev``, from the compiler.
 
+* [commit XXXXXXXXX]: ``configure`` didn't find the headers of GM2Calc,
+  HiggsTools and Himalaya in the default directories (``/usr/include``,
+  ``/usr/local/include`` and those in ``CPATH`` and
+  ``CPLUS_INCLUDE_PATH``), only in the directory given with
+  ``--with-gm2calc-incdir=`` etc.  Installed system-wide, these
+  libraries were therefore silently disabled, or ``configure`` stopped
+  with an error if they were requested, e.g. with ``--enable-gm2calc``.
+  Now they are found and used automatically; ``--disable-gm2calc``,
+  ``--disable-higgstools`` and ``--disable-himalaya`` switch them off
+  (``--disable-higgstools`` had no effect before if
+  ``--with-higgstools-incdir=`` and ``--with-higgstools-libdir=`` were
+  given).
+
 * [commit XXXXXXXXX]: ``configure`` and ``--build-info`` showed
   Eigen 5 as version 3.5.0 (Eigen 5 changed its version numbering).
 
