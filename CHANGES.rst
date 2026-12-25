@@ -526,6 +526,176 @@ Fixed bugs
   path or in ``LD_LIBRARY_PATH``, so the executables didn't link.  Now the
   directory in which the library was found is used.
 
+* [commit XXXXXXXXX]: After a change of a SARAH model (e.g. a new field or
+  coupling), the code generation continued to use the amplitudes of
+  ``BrLTo3L``, ``LToLConversion`` and ``BrDLToDL`` that were stored in
+  ``Output/`` for the model before the change, so the contributions of new
+  fields to these observables were silently missing.  They are now
+  recalculated when the SARAH model files or the SARAH version change.
+  If you changed a SARAH model without deleting its directory in
+  ``Output/``, generate its code again.
+
+* [commit XXXXXXXXX]: Packages exported with ``make install-src`` can be
+  configured with any loop library. Before, the source files for
+  COLLIER, LoopTools and fflite were only exported if the library was
+  enabled during the export. The packages also contain the documentation
+  of the observables and of the loop libraries now.
+
+* [commit XXXXXXXXX]: After an upgrade of FeynArts or FormCalc,
+  ``configure`` didn't remove the amplitudes calculated with the old
+  version from ``Output/`` if the name of the FlexibleSUSY model differs
+  from the one of its SARAH model (e.g. ``CMSSM``, ``MSSMNoFV``,
+  ``THDMII``), and after an upgrade of FormCalc for no model. The
+  observables calculated with them (``BrLTo3L``, ``LToLConversion``,
+  ``BrDLToDL``) were then generated from the old amplitudes. Now all
+  cached amplitudes are removed when one of the versions changes or is
+  unknown (as in the first ``configure`` run or after ``make
+  distclean``); they are recalculated in the next code generation.
+
+* [commit XXXXXXXXX]: ``configure`` didn't report that Himalaya is
+  required for models which enable the 3-loop corrections only with
+  ``UseHiggs3LoopMSSM`` or ``UseHiggs3LoopNMSSM``
+  (``CMSSMSemiAnalyticHimalaya``, ``NMSSMEFTHiggs``,
+  ``NUHNMSSMHimalaya``). Without Himalaya these models were built, but
+  the calculation failed at run time. ``configure`` now stops with an
+  error message in this case.
+
+* [commit XXXXXXXXX]: Fixed wrong 2-loop corrections in the MSSM and its
+  extensions at points with (nearly) equal SUSY masses.  Affected were
+  the 2-loop corrections to the Higgs masses and the electroweak symmetry
+  breaking conditions of :math:`O(\alpha_t\alpha_s)`,
+  :math:`O(\alpha_b\alpha_s)` and :math:`O(\alpha_\tau^2)` for equal stop,
+  sbottom or stau masses, and the corrections to the top and bottom Yukawa
+  couplings and to :math:`\alpha_s` (``UseMSSMYukawa2Loop``,
+  ``UseMSSMAlphaS2Loop``) if two of the gluino, squark and higgsino masses
+  coincide.  Close to such points the corrections lost all their digits,
+  and exactly on them they could be NaN or silently 0.  In
+  ``NUHMSSMNoFVHimalaya`` with all SUSY masses at 2 TeV, for example,
+  :math:`M_3 = 2008` GeV gave no spectrum ("non-perturbative Yd").  The
+  2-loop correction to :math:`\alpha_s` was also off by up to 6% for a
+  gluino within 1% of a stop mass.  Such points now take slightly
+  longer, as the corrections are interpolated there.  Also fixed: NaN in
+  the 2-loop Higgs mass corrections for :math:`\lambda = 0` in the NMSSM
+  and for a massless bottom quark in the SM.
+
+* [commit XXXXXXXXX]: ``THDMIIMSSMBC`` and ``HGTHDMIIMSSMBC`` (2HDM
+  matched to the MSSM) had two errors in the 1-loop threshold
+  corrections of the quartic Higgs couplings.  For different left- and
+  right-handed stop masses and a non-zero stop mixing, the corrections
+  of :math:`\lambda_6` and :math:`\lambda_7` were wrong, which changed
+  the light Higgs mass by up to about 13 GeV (``THDMIIMSSMBC`` with
+  :math:`\tan\beta = 5`, :math:`m_{Q_3} = 1` TeV, :math:`m_{U_3} = 2` TeV,
+  :math:`A_t = 3` TeV).  The
+  contributions of the Higgs field renormalization to
+  :math:`\lambda_1,\ldots,\lambda_4` had the wrong sign, also for equal
+  masses, which changed the light Higgs mass by about 1-2 GeV for
+  large stop mixing or for gauginos and higgsinos much lighter than the
+  sfermions.
+
+* [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
+  interface (all except ``FS<model>CallHiggsTools`` and
+  ``FS<model>CallLilith``) terminated the Mathematica kernel.  Now every
+  error gives a message ``FS<model><function>::error`` and the result
+  ``$Failed``.  ``FS<model>CalculateSpectrum``, ``FS<model>ToSLHA`` and
+  the ``FS<model>Get...`` functions gave ``$Failed`` without a message
+  in the notebook before, e.g. for an unknown handle.  This holds also
+  for an argument of the wrong type, e.g. ``FS<model>ToSLHA[foo]``,
+  which gave a ``LibraryFunctionError`` before; a real number was
+  rounded and used as handle.
+
+* [commit XXXXXXXXX]: The SQLite database output
+  (``--database-output-file=``, ``utils/scan-database.sh``) left out
+  parameter points for which one of the values was not a number (NaN),
+  with only an SQL error message on the screen.  These points are now
+  written, with ``NULL`` for such values.  If the database file could not
+  be opened (e.g. for lack of write permission), or if FlexibleSUSY was
+  configured without SQLite, the spectrum generator crashed; it now
+  prints an error message and continues.  Values read back from a
+  database are no longer rounded to 15 digits.
+
+* [commit XXXXXXXXX]: ``configure`` recognized the Fortran compiler only
+  if ``--with-fc`` was literally ``gfortran...`` or ``ifort...``. With a
+  path (``/usr/bin/gfortran``), a prefixed name or a wrapper
+  (``mpifort``) the flags for thread-safe code and the Fortran run-time
+  libraries were missing. The compiler is now identified by its version
+  message, and Intel's ifx and LLVM's flang are recognized too.
+  ``-fPIC`` is now also added to ``CXXFLAGS`` for shared libraries if
+  the C++ compiler is given with its path.
+
+* [commit XXXXXXXXX]: ``configure`` always linked ``libquadmath``
+  together with LoopTools, which fails on platforms without this
+  library. It is now only linked if LoopTools uses it.
+
+* [commit XXXXXXXXX]: In models with Majorana neutrinos (e.g.
+  ``GrimusNeufeld``, ``BLSM``, ``MSSMRHN``) the SLHA output contained the
+  imaginary part of the neutrino mixing matrix (e.g. ``IMUn``) without
+  its real part (``Un``) when the SM masses weren't calculated
+  (``FlexibleSUSY[3] = 0``) and the Majorana masses were forced to be
+  positive (``FlexibleSUSY[16] = 1``) or the mixing was complex.  Now
+  both blocks are written only if the SM masses are calculated, as for
+  the other SM mixing matrices.
+
+* [commit XXXXXXXXX]: Several model file settings that no shipped model
+  uses gave wrong code, code that doesn't compile, or were ignored:
+
+  - Elements of vectors and matrices (e.g. ``Yu[3,3]``) in
+    ``MatchingScaleInput``, ``EWSBInitialGuess`` and
+    ``TreeLevelEWSBSolution``, and those of input parameters in
+    ``EWSBSubstitutions``, ``ExtraSLHAOutputBlocks`` and the boundary
+    conditions of the semi-analytic solver referred to the next element
+    (index too large by 1, for the last one outside of the matrix), or
+    the code generation stopped.
+  - ``LHInput[p]`` didn't work in ``MatchingScaleInput``, nor in
+    ``InitialGuessAtSUSYScale`` for parameters that aren't read with
+    ``LHInput`` elsewhere.
+  - With the semi-analytic solver, soft-breaking parameters fixed in
+    ``LowScaleInput`` gave code that doesn't compile.
+  - In the Mathematica interface, input parameters with three indices
+    were filled with wrong elements (``[[i,j,i]]`` instead of
+    ``[[i,j,k]]``).
+  - Entries with three indices in ``ExtraSLHAOutputBlocks`` were left out
+    of the output.
+  - ``UseSMYukawa2Loop`` and ``UseMSSMYukawa2Loop`` switched on together
+    gave code that doesn't compile.
+
+  The code generation now stops with an error if
+  ``FSAuxiliaryParameterInfo`` has a wrong format, or if both
+  ``TwoScaleSolver`` and ``ShootingSolver`` are chosen for a
+  ``FlexibleEFTHiggs`` model (one silently overwrote the matching code of
+  the other).
+
+* [commit XXXXXXXXX]: ``RGIntegrate`` (``meta/RGIntegrator.m``) lost the
+  factor :math:`\log(Q_1/Q_2)` of terms with a constant logarithm in the
+  beta function, and terms of higher order if the beta functions were
+  given at different loop orders.
+
+* [commit XXXXXXXXX]: ``flexiblesusy-config`` didn't know the options
+  ``--gm2calcflags`` and ``--gm2calclibs`` listed in its help, and
+  ``--cppflags`` and ``--compile-cmd`` lacked the include directories of
+  COLLIER and LoopTools. New options: ``--enable-collier``,
+  ``--enable-lilith``, ``--lilithflags``, ``--pythonflags`` and
+  ``--pythonlibs``.
+
+* [commit XXXXXXXXX]: Fixes in the helper scripts:
+  ``utils/scan-slha.sh`` and ``utils/scan-database.sh`` accept matrix
+  elements in the scan range (``--scan-range=Yu[3:3]=1~2:10``) and 0
+  steps, and report an invalid scan range;
+  ``utils/print_slha_block.awk`` and ``utils/scan-slha.sh`` no longer
+  take decay tables for a part of the block before them;
+  ``utils/slha_sort_blocks.sh`` prints blocks that occur several times
+  only once, and the decay tables at the end; ``install-sarah --force``
+  works if SARAH is already installed, and the default version is SARAH
+  4.15.5; ``examples/new-observable/make-observable`` with an unknown
+  argument prints its usage instead of changing files, which triggered
+  the code generation of all models; ``make install-src`` stops if a
+  file can't be installed.
+
+* [commit XXXXXXXXX]: ``configure`` failed with ``sed: unterminated `s'
+  command`` if ``python3-config`` returned two different include
+  directories. ``configure`` now also prefers ``python3-config`` to the
+  ``python3.x-config`` it finds first, and searches only the directories
+  in ``$PATH``, not their subdirectories.
+
 * [commit XXXXXXXXX]: The sign of the gluino mass parameter :math:`M_3`
   was ignored in the higher-order SUSY-QCD corrections of the MSSM and
   NMSSM and their extensions: the 2- and 3-loop corrections to the Higgs
@@ -1865,6 +2035,13 @@ Fixed bugs
   "Message text not found". All errors of ``FS<M>CallHiggsTools`` and
   ``FS<M>CallLilith`` now give a message and ``$Failed``, and a missing
   HiggsSignals or HiggsBounds database gives a warning.
+
+* [commit XXXXXXXXX]: in models where FlexibleSUSY finds no soft
+  scalar masses to solve the tree-level EWSB equations for (e.g. a
+  two-Higgs-doublet model with complex ``M112`` and ``M222``), a failed
+  EWSB at loop level was also reported as a failed EWSB at tree level,
+  and a real failure at tree level could be missing in the list of
+  problems.  Masses and other results don't change.
 
 FlexibleSUSY 2.9.0 [April, 06 2025]
 ===================================

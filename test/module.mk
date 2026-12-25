@@ -55,6 +55,7 @@ TEST_SRC := \
 		$(DIR)/test_lfv_lepton_basis.cpp \
 		$(DIR)/test_lfv_wet_running.cpp \
 		$(DIR)/test_command_line_options.cpp \
+		$(DIR)/test_database.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
 		$(DIR)/test_decay_channel.cpp \
 		$(DIR)/test_decay_functions.cpp \
@@ -74,6 +75,7 @@ TEST_SRC := \
 		$(DIR)/test_hVV_4body.cpp \
 		$(DIR)/test_three_body_decays.cpp \
 		$(DIR)/test_logger.cpp \
+		$(DIR)/test_degenerate_masses.cpp \
 		$(DIR)/test_derivative.cpp \
 		$(DIR)/test_eigen_utils.cpp \
 		$(DIR)/test_ewsb_solver.cpp \
@@ -128,11 +130,15 @@ TEST_SRC := \
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
+		$(DIR)/test_flexiblesusy-config_options.sh \
 		$(DIR)/test_run_all_spectrum_generators.sh \
 		$(DIR)/test_shell_completions.sh \
+		$(DIR)/test_slha_scripts.sh \
 		$(DIR)/test_space_dir.sh \
+		$(DIR)/test_check_equal_fraction.sh \
 		$(DIR)/test_looplibrary_environment.sh \
-		$(DIR)/test_numdiff.sh
+		$(DIR)/test_numdiff.sh \
+		$(DIR)/test_shell_helpers.sh
 
 # needs a working (activated) Wolfram Engine
 ifeq ($(ENABLE_META),yes)
@@ -149,6 +155,7 @@ TEST_META := \
 		$(DIR)/test_EWSB.m \
 		$(DIR)/test_ModelFileChecks.m \
 		$(DIR)/test_FFV_form_factors_analytic.m \
+		$(DIR)/test_FlexibleSUSY_user_input.m \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
@@ -164,6 +171,7 @@ TEST_META := \
 		$(DIR)/test_MRSSM_TreeMasses.m \
 		$(DIR)/test_MRSSM_unrotated_vertices.m \
 		$(DIR)/test_NMSSM_global_symmetries.m \
+		$(DIR)/test_NPointFunctions_cache.m \
 		$(DIR)/test_Parameters.m \
 		$(DIR)/test_ReadSLHA.m \
 		$(DIR)/test_RGIntegrator.m \
@@ -518,7 +526,8 @@ endif
 ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
 		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
-		$(DIR)/test_GrimusNeufeld_ewsb.cpp
+		$(DIR)/test_GrimusNeufeld_ewsb.cpp \
+		$(DIR)/test_GrimusNeufeld_slha_mixing_blocks.cpp
 endif
 
 ifeq ($(WITH_UMSSM), yes)
@@ -1044,6 +1053,7 @@ ifeq ($(WITH_SM) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_SH += \
 		$(DIR)/test_flexiblesusy-config.sh
 TEST_META += \
+		$(DIR)/test_SM_librarylink_errors.m \
 		$(DIR)/test_SM_librarylink_higgs_constraints.m \
 		$(DIR)/test_SM_librarylink_invalid_paths.m \
 		$(DIR)/test_SM_observable_problems.m
@@ -1372,6 +1382,7 @@ $(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(LLMSSMEFTHiggs_LIB)
 $(DIR)/test_MSSMEFTHiggs_uncertainty.m.xml: $(LLMSSMEFTHiggs_LIB)
 $(DIR)/test_multiple_librarylinks.m.xml: $(LLSM_LIB) $(LLSMEFTHiggs_LIB)
 $(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: $(LLNUHMSSMNoFVHimalaya_LIB)
+$(DIR)/test_SM_librarylink_errors.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_higgs_constraints.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_invalid_paths.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_observable_problems.m.xml: $(LLSM_LIB)
@@ -1547,6 +1558,8 @@ $(DIR)/test_MRSSM2_FlexibleDecay.x: $(LIBMRSSM2)
 $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_GrimusNeufeld_slha_mixing_blocks.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
