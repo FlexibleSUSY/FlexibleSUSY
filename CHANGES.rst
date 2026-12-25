@@ -520,6 +520,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The 3- and 4-loop QCD corrections to the top pole
+  mass had the wrong sign in non-SUSY (MS-bar) models in which the top
+  quark is a field of its own, i.e. doesn't mix with the up and charm
+  quarks.  With ``FlexibleSUSY[4]`` >= 3 and ``FlexibleSUSY[13]`` >= 2
+  the top pole mass was too small by about 1 GeV, and by about 0.4 GeV
+  more with the 4-loop correction.  No model shipped with FlexibleSUSY
+  is affected.
+
 * [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``,
   ``HSSUSYSQCD``) found no spectrum when :math:`\mu` was equal to
   :math:`-M_1` or :math:`-M_2` but not to both (e.g. ``M1Input = 1000``,
