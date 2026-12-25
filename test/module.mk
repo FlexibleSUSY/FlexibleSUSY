@@ -525,6 +525,11 @@ TEST_SRC += \
 		$(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
+ifeq ($(WITH_THDMIIVEVOutput), yes)
+TEST_SRC += \
+		$(DIR)/test_THDMIIVEVOutput_ewsb.cpp
+endif
+
 ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
 		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
@@ -1817,6 +1822,8 @@ $(DIR)/test_SSMSemiAnalytic_consistent_solutions.x: $(LIBSSMSemiAnalytic) $(LIBS
 $(DIR)/test_THDMII_FlexibleDecay.x: $(LIBTHDMII)
 
 $(DIR)/test_THDMII_unitarity.x: $(LIBTHDMII)
+
+$(DIR)/test_THDMIIVEVOutput_ewsb.x: $(LIBTHDMIIVEVOutput)
 
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_ewsb.x: $(LIBTHDMIIEWSBAtMZSemiAnalytic)
 

@@ -2083,6 +2083,13 @@ Fixed bugs
   and a real failure at tree level could be missing in the list of
   problems.  Masses and other results don't change.
 
+* [commit XXXXXXXXX]: the spectrum generators of models that have
+  neither an analytic solution of the EWSB equations nor soft scalar
+  masses to solve them for at tree level (e.g. a two-Higgs-doublet
+  model with complex ``M112`` and ``M222`` and the VEVs as
+  ``EWSBOutputParameters``) crashed with a segmentation fault.  None
+  of the shipped models is affected.
+
 FlexibleSUSY 2.9.0 [April, 06 2025]
 ===================================
 
