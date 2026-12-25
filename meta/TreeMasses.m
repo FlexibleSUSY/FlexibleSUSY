@@ -1379,8 +1379,9 @@ CallMassCalculationFunction[massMatrix_TreeMasses`FSMassMatrix] :=
 
 IsSymmetric[matrix_List] := IsHermitian[matrix, Identity];
 
+(* The rule conj[m[a,b]] -> m[b,a] holds only for hermitian soft masses. *)
 IsHermitian[matrix_List, op_:Susyno`LieGroups`conj] :=
-    Module[{rows, cols, i, k, difference},
+    Module[{rows, cols, i, k, difference, hermitianMasses = Parameters`GetHermitianSoftScalarMasses[]},
            rows = Length[matrix];
            For[i = 1, i <= rows, i++,
                cols = Length[matrix[[i]]];
@@ -1390,7 +1391,7 @@ IsHermitian[matrix_List, op_:Susyno`LieGroups`conj] :=
                        Susyno`LieGroups`conj[SARAH`sum[ind_,a_,b_,expr_]] :>
                            SARAH`sum[ind,a,b,Susyno`LieGroups`conj[expr]],
                        Susyno`LieGroups`conj[m_[a_,b_]] :>
-                           m[b,a] /; MemberQ[SARAH`ListSoftBreakingScalarMasses, m]
+                           m[b,a] /; MemberQ[hermitianMasses, m]
                    };
                    If[!PossibleZeroQ[difference], Return[False];];
                   ];
