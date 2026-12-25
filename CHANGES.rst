@@ -530,6 +530,14 @@ Fixed bugs
   models don't change: only LRLR has such a vector boson, and its model
   file sets the gauge couplings without these corrections.
 
+* [commit XXXXXXXXX]: The 3- and 4-loop QCD corrections to the top pole
+  mass had the wrong sign in non-SUSY (MS-bar) models in which the top
+  quark is a field of its own, i.e. doesn't mix with the up and charm
+  quarks.  With ``FlexibleSUSY[4]`` >= 3 and ``FlexibleSUSY[13]`` >= 2
+  the top pole mass was too small by about 1 GeV, and by about 0.4 GeV
+  more with the 4-loop correction.  No model shipped with FlexibleSUSY
+  is affected.
+
 * [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``,
   ``HSSUSYSQCD``) found no spectrum when :math:`\mu` was equal to
   :math:`-M_1` or :math:`-M_2` but not to both (e.g. ``M1Input = 1000``,
@@ -827,6 +835,15 @@ Fixed bugs
   corrections still don't include CP phases; they now use the sign of
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
+
+* [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``) with the matching
+  scale ``Qmatch`` set and ``LambdaLoopOrder = 1`` found no spectrum when
+  :math:`M_1 = -\mu` or :math:`M_2 = -\mu`, e.g. for :math:`M_1 = M_2 =
+  -\mu`: derivatives of the threshold loop functions were infinite or not
+  a number there.  For :math:`M_1`, :math:`M_2` and :math:`\mu` within a
+  few per mille of each other they were inaccurate (up to about 0.1 MeV
+  in the Higgs mass at a 2 TeV point).  Results without ``Qmatch`` don't
+  change.
 
 * [commit XXXXXXXXX]: ``HSSUSY`` gave no spectrum for a negative gluino
   mass parameter (``M3Input < 0``) when :math:`|M_3|` and both stop mass
