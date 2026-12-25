@@ -105,10 +105,18 @@ int CLASSNAME::solve_iteratively(@ModelName@_mass_eigenstates& model_to_solve)
    }
 
    if (status == EWSB_solver::SUCCESS) {
-      model_to_solve.get_problems().unflag_no_ewsb();
+      if (loop_order > 0) {
+         model_to_solve.get_problems().unflag_no_ewsb();
+      } else {
+         model_to_solve.get_problems().unflag_no_ewsb_tree_level();
+      }
    } else {
       set_best_ewsb_solution(model_to_solve, x_init, std::begin(solvers), std::end(solvers));
-      model_to_solve.get_problems().flag_no_ewsb();
+      if (loop_order > 0) {
+         model_to_solve.get_problems().flag_no_ewsb();
+      } else {
+         model_to_solve.get_problems().flag_no_ewsb_tree_level();
+      }
 #ifdef ENABLE_VERBOSE
       WARNING("\t\tCould not find a solution to the EWSB equations!"
               " (requested precision: " << precision << ")");
@@ -133,9 +141,14 @@ int CLASSNAME::solve_iteratively_with(
    int status = solver->solve(x_init);
 @checkSignsOfEWSBSolution@
    if (status == EWSB_solver::SUCCESS) {
-      last_solution = solver->get_solution();
-      set_ewsb_solution(model_to_solve, last_solution);
-      has_last_solution = true;
+      const EWSB_vector_t solution = solver->get_solution();
+      set_ewsb_solution(model_to_solve, solution);
+      // keep the loop-level solution when the tree-level equations are
+      // solved in between, for the tree-level masses
+      if (loop_order > 0) {
+         last_solution = solution;
+         has_last_solution = true;
+      }
    }
 
    return status;
@@ -144,6 +157,11 @@ int CLASSNAME::solve_iteratively_with(
 /**
  * Sets EWSB output parameters from given solution.
  *
+ * The DR-bar/MS-bar masses are only calculated beyond tree level, where the
+ * tadpoles depend on them.  At tree level this function can be called by
+ * calculate_DRbar_masses() itself (via solve_ewsb_tree_level()), so
+ * calculating the masses here would lead to an endless recursion.
+ *
  * @param model model to set EWSB output parameters in
  * @param solution EWSB output parameters
  */
@@ -151,7 +169,9 @@ void CLASSNAME::set_ewsb_solution(@ModelName@_mass_eigenstates& model, const EWS
 {
 @setEWSBSolution@
 @setModelParametersFromEWSB@
-   model.calculate_DRbar_masses();
+   if (loop_order > 0) {
+      model.calculate_DRbar_masses();
+   }
 }
 
 /**
@@ -170,6 +190,7 @@ void CLASSNAME::set_best_ewsb_solution(@ModelName@_mass_eigenstates& model, cons
 {
    const auto residual = [this, &model](const EWSB_vector_t& x) {
       auto m(model);
+      m.set_ewsb_loop_order(this->loop_order);
       this->set_ewsb_solution(m, x);
       return Total(Abs(Re(m.tadpole_equations())));
    };

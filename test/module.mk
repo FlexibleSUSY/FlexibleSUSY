@@ -55,8 +55,11 @@ TEST_SRC := \
 		$(DIR)/test_lfv_lepton_basis.cpp \
 		$(DIR)/test_lfv_wet_running.cpp \
 		$(DIR)/test_command_line_options.cpp \
+		$(DIR)/test_database.cpp \
 		$(DIR)/test_decay_amplitudes.cpp \
 		$(DIR)/test_decay_channel.cpp \
+		$(DIR)/test_basic_rk_integrator.cpp \
+		$(DIR)/test_convergence_tester_drbar.cpp \
 		$(DIR)/test_decay_functions.cpp \
 		$(DIR)/test_flexibledecay_problems.cpp \
 		$(DIR)/test_decay_corrections.cpp \
@@ -74,6 +77,7 @@ TEST_SRC := \
 		$(DIR)/test_hVV_4body.cpp \
 		$(DIR)/test_three_body_decays.cpp \
 		$(DIR)/test_logger.cpp \
+		$(DIR)/test_degenerate_masses.cpp \
 		$(DIR)/test_derivative.cpp \
 		$(DIR)/test_eigen_utils.cpp \
 		$(DIR)/test_ewsb_solver.cpp \
@@ -119,6 +123,7 @@ TEST_SRC := \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
 		$(DIR)/test_standard_model_hh_deriv.cpp \
+		$(DIR)/test_standard_model_input_convergence.cpp \
 		$(DIR)/test_which.cpp \
 		$(DIR)/test_wrappers.cpp \
 		$(DIR)/test_looplibrary_softsusy.cpp \
@@ -128,11 +133,15 @@ TEST_SRC := \
 
 TEST_SH := \
 		$(DIR)/test_depgen.sh \
+		$(DIR)/test_flexiblesusy-config_options.sh \
 		$(DIR)/test_run_all_spectrum_generators.sh \
 		$(DIR)/test_shell_completions.sh \
+		$(DIR)/test_slha_scripts.sh \
 		$(DIR)/test_space_dir.sh \
+		$(DIR)/test_check_equal_fraction.sh \
 		$(DIR)/test_looplibrary_environment.sh \
-		$(DIR)/test_numdiff.sh
+		$(DIR)/test_numdiff.sh \
+		$(DIR)/test_shell_helpers.sh
 
 # needs a working (activated) Wolfram Engine
 ifeq ($(ENABLE_META),yes)
@@ -149,6 +158,8 @@ TEST_META := \
 		$(DIR)/test_EWSB.m \
 		$(DIR)/test_ModelFileChecks.m \
 		$(DIR)/test_FFV_form_factors_analytic.m \
+		$(DIR)/test_FlexibleSUSY_flags.m \
+		$(DIR)/test_FlexibleSUSY_user_input.m \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
@@ -164,6 +175,7 @@ TEST_META := \
 		$(DIR)/test_MRSSM_TreeMasses.m \
 		$(DIR)/test_MRSSM_unrotated_vertices.m \
 		$(DIR)/test_NMSSM_global_symmetries.m \
+		$(DIR)/test_NPointFunctions_cache.m \
 		$(DIR)/test_Parameters.m \
 		$(DIR)/test_ReadSLHA.m \
 		$(DIR)/test_RGIntegrator.m \
@@ -515,10 +527,16 @@ TEST_SRC += \
 		$(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
+ifeq ($(WITH_THDMIIVEVOutput), yes)
+TEST_SRC += \
+		$(DIR)/test_THDMIIVEVOutput_ewsb.cpp
+endif
+
 ifeq ($(WITH_GrimusNeufeld), yes)
 TEST_SRC += \
 		$(DIR)/test_GrimusNeufeld_Fv_masses.cpp \
-		$(DIR)/test_GrimusNeufeld_ewsb.cpp
+		$(DIR)/test_GrimusNeufeld_ewsb.cpp \
+		$(DIR)/test_GrimusNeufeld_slha_mixing_blocks.cpp
 endif
 
 ifeq ($(WITH_UMSSM), yes)
@@ -650,11 +668,6 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_NMSSM_linking.cpp
 endif
 
-ifeq ($(WITH_CMSSMNoFV),yes)
-TEST_SH += \
-		$(DIR)/test_CMSSMNoFV_profile.sh
-endif
-
 ifeq ($(WITH_SOFTSUSY) $(WITH_CMSSMNoFV),yes yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMNoFV_benchmark.cpp \
@@ -744,7 +757,6 @@ ifeq ($(WITH_CMSSM),yes)
 TEST_SH += \
 		$(DIR)/test_CMSSM_slha_doubled_blocks.sh \
 		$(DIR)/test_CMSSM_memory_leaks.sh \
-		$(DIR)/test_CMSSM_profile.sh \
 		$(DIR)/test_CMSSM_scan.sh \
 		$(DIR)/test_CMSSM_QedQcd_exception.sh \
 		$(DIR)/test_CMSSM_QedQcd_no_convergence.sh \
@@ -759,11 +771,6 @@ TEST_SRC += \
 		$(DIR)/test_CMSSM_mw_calculation.cpp \
 		$(DIR)/test_CMSSM_symmetric_beta.cpp \
 		$(DIR)/test_CMSSM_ewsb_fallback.cpp
-endif
-
-ifeq ($(WITH_NMSSM),yes)
-TEST_SH += \
-		$(DIR)/test_NMSSM_profile.sh
 endif
 
 ifeq ($(WITH_SM),yes)
@@ -991,8 +998,6 @@ endif
 ifeq ($(WITH_MSSMEFTHiggs),yes)
 TEST_SRC += \
 		$(DIR)/test_MSSMEFTHiggs_lambda_threshold_correction.cpp
-TEST_SH += \
-		$(DIR)/test_MSSMEFTHiggs_profile.sh
 endif
 ifeq ($(WITH_MSSMEFTHiggs) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
@@ -1045,6 +1050,7 @@ ifeq ($(WITH_SM) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_SH += \
 		$(DIR)/test_flexiblesusy-config.sh
 TEST_META += \
+		$(DIR)/test_SM_librarylink_errors.m \
 		$(DIR)/test_SM_librarylink_higgs_constraints.m \
 		$(DIR)/test_SM_librarylink_invalid_paths.m \
 		$(DIR)/test_SM_librarylink_no_convergence.m \
@@ -1231,7 +1237,7 @@ execute-meta-tests: $(TEST_META_XML)
 		@printf "%s\n" "All meta tests passed."
 else
 execute-meta-tests:
-		@printf "%s\n" "All meta tests passed."
+		@printf "%s\n" "No meta tests run (the meta code is disabled)."
 endif
 
 execute-compiled-tests: $(TEST_EXE_XML)
@@ -1240,20 +1246,24 @@ execute-compiled-tests: $(TEST_EXE_XML)
 execute-shell-tests: $(TEST_SH_XML)
 		@printf "%s\n" "All shell script tests passed."
 
-# creates .xml file with test result
+# Creates .xml file with test result.  The file of a failed test is removed
+# again: it is the target of the rule, so if it stayed, the next `make
+# execute-tests' would take the test as passed and not run it.
 PTR = write_test_result_file() { \
-	echo "\
-<test>\n\
-\t<name>$$2</name>\n\
-\t<date>$$(date)</date>\n\
-\t<commit>$$(git describe --tags 2> /dev/null || echo unknown)</commit>\n\
-\t<status>$$1</status>\n\
-\t<logfile>$$(basename $$4)</logfile>\n\
-</test>" > "$$3" ; \
+	{ \
+		printf "<test>\n"; \
+		printf "\t<name>%s</name>\n" "$$2"; \
+		printf "\t<date>%s</date>\n" "$$(date)"; \
+		printf "\t<commit>%s</commit>\n" "$$(git describe --tags 2> /dev/null || echo unknown)"; \
+		printf "\t<status>%s</status>\n" "$$1"; \
+		printf "\t<logfile>%s</logfile>\n" "$$(basename $$4)"; \
+		printf "</test>\n"; \
+	} > "$$3" ; \
 	if [ $$1 = 0 ]; then \
 		printf "%-66s %4s\n" "$$2" "OK"; \
 	else \
 		printf "%-66s %4s\n" "$$2" "FAILED"; \
+		rm -f "$$3"; \
 	fi; \
 	return $$1; \
 }
@@ -1273,7 +1283,7 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		Print[\"Error: syntax error in the test file\"]; Quit[1], \
 		{Syntax::sntx, Syntax::sntxf, Syntax::sntxi, Syntax::tsntxi, \
 		Syntax::bktmcp, Syntax::sntue}]; \
-		Quit[TestSuite\`GetNumberOfFailedTests[]], \
+		Quit[If[TrueQ[TestSuite\`GetNumberOfFailedTests[] == 0], 0, 1]], \
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
 
@@ -1285,12 +1295,13 @@ $(DIR)/%.sh.xml: $(DIR)/%.sh
 
 $(TEST_XML): $(TEST_ALL_XML)
 		@echo "Creating $@"
-		@echo "\
-<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-<?xml-stylesheet type=\"text/xsl\" href=\"test.xsl\"?>\n\
-<tests date=\"$$(date)\">\n\
-$$(for f in $^ ; do echo "\t<test filename=\"$$(basename $$f)\"/>"; done)\n\
-</tests>" > $@
+		@{ \
+		printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>'; \
+		printf '%s\n' '<?xml-stylesheet type="text/xsl" href="test.xsl"?>'; \
+		printf '<tests date="%s">\n' "$$(date)"; \
+		for f in $^ ; do printf '\t<test filename="%s"/>\n' "$$(basename $$f)"; done; \
+		printf '%s\n' '</tests>'; \
+		} > $@
 
 $(DIR)/test_depgen.sh.xml: $(DEPGEN_EXE)
 
@@ -1314,7 +1325,6 @@ $(DIR)/test_CMSSM_gluino.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_librarylink.m.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_librarylink_slha.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_memory_leaks.sh.xml: $(EXECMSSM_EXE)
-$(DIR)/test_CMSSM_profile.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_QedQcd_exception.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_QedQcd_no_convergence.sh.xml: $(EXECMSSM_EXE)
 $(DIR)/test_CMSSM_slha_doubled_blocks.sh.xml: $(EXECMSSM_EXE)
@@ -1327,7 +1337,6 @@ $(DIR)/test_CMSSMCPV_librarylink.m.xml: $(EXECMSSMCPV_EXE)
 $(DIR)/test_CMSSMCPV_spectrum.sh.xml: $(EXECMSSMCPV_EXE) $(EXECMSSM_EXE)
 $(DIR)/test_CMSSMCPVSemiAnalytic_spectrum.sh.xml: $(EXECMSSMCPVSemiAnalytic_EXE) $(EXECMSSMCPV_EXE)
 $(DIR)/test_CMSSMNoFV_GM2Calc.sh.xml: $(EXECMSSMNoFV_EXE)
-$(DIR)/test_CMSSMNoFV_profile.sh.xml: $(EXECMSSMNoFV_EXE)
 $(DIR)/test_CMSSMSemiAnalytic_spectrum.sh.xml: $(EXECMSSMSemiAnalytic_EXE) $(EXECMSSM_EXE)
 $(DIR)/test_CNMSSM_spectrum.sh.xml: $(EXECNMSSM_EXE) $(EXENMSSM_EXE)
 $(DIR)/test_compare_ewsb_solvers.x.xml: \
@@ -1341,10 +1350,8 @@ $(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_
 $(DIR)/test_MSSM_lfv_reference.x.xml: $(EXEMSSM_EXE)
 $(DIR)/test_MSSMEFTHiggs.sh.xml: $(EXEMSSMEFTHiggs_EXE) $(EXEHSSUSY_EXE) $(EXEMSSMMuBMu_EXE)
 $(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(EXEMSSMEFTHiggs_EXE)
-$(DIR)/test_MSSMEFTHiggs_profile.sh.xml: $(EXEMSSMEFTHiggs_EXE)
 $(DIR)/test_MSSMNoFVEFTHiggs.sh.xml: $(EXEMSSMNoFVEFTHiggs_EXE) $(EXEMSSMEFTHiggs_EXE)
 $(DIR)/test_munuSSMSemiAnalytic_spectrum.sh.xml: $(EXEmunuSSMSemiAnalytic_EXE) $(EXEmunuSSM_EXE)
-$(DIR)/test_NMSSM_profile.sh.xml: $(EXENMSSM_EXE)
 $(DIR)/test_NMSSM_slha_output.x.xml: $(EXENMSSM_EXE)
 $(DIR)/test_NMSSMEFTHiggsTwoScale.sh.xml: $(EXENMSSMEFTHiggsTwoScale_EXE) $(EXElowNMSSM_EXE)
 $(DIR)/test_NUHMSSMaltEFTHiggs.sh.xml: $(EXENUHMSSMaltEFTHiggs_EXE) $(EXENUHMSSMalt_EXE)
@@ -1376,6 +1383,7 @@ $(DIR)/test_MSSMEFTHiggs_librarylink.sh.xml: $(LLMSSMEFTHiggs_LIB)
 $(DIR)/test_MSSMEFTHiggs_uncertainty.m.xml: $(LLMSSMEFTHiggs_LIB)
 $(DIR)/test_multiple_librarylinks.m.xml: $(LLSM_LIB) $(LLSMEFTHiggs_LIB)
 $(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: $(LLNUHMSSMNoFVHimalaya_LIB)
+$(DIR)/test_SM_librarylink_errors.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_higgs_constraints.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_invalid_paths.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_no_convergence.m.xml: $(LLSM_LIB)
@@ -1552,6 +1560,8 @@ $(DIR)/test_MRSSM2_FlexibleDecay.x: $(LIBMRSSM2)
 $(DIR)/test_GrimusNeufeld_Fv_masses.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_GrimusNeufeld_ewsb.x: $(LIBGrimusNeufeld)
+
+$(DIR)/test_GrimusNeufeld_slha_mixing_blocks.x: $(LIBGrimusNeufeld)
 
 $(DIR)/test_UMSSM_pmns.x: $(LIBUMSSM)
 
@@ -1826,6 +1836,8 @@ $(DIR)/test_SSMSemiAnalytic_consistent_solutions.x: $(LIBSSMSemiAnalytic) $(LIBS
 $(DIR)/test_THDMII_FlexibleDecay.x: $(LIBTHDMII)
 
 $(DIR)/test_THDMII_unitarity.x: $(LIBTHDMII)
+
+$(DIR)/test_THDMIIVEVOutput_ewsb.x: $(LIBTHDMIIVEVOutput)
 
 $(DIR)/test_THDMIIEWSBAtMZSemiAnalytic_ewsb.x: $(LIBTHDMIIEWSBAtMZSemiAnalytic)
 

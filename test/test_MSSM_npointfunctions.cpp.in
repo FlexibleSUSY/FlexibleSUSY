@@ -58,6 +58,7 @@ using cxx_diagrams::bar;
 namespace
 {
 static constexpr int number_of_random_samples = 25;
+Point_counter counter;
 }
 
 BOOST_AUTO_TEST_SUITE(selfenergy_test_suite,
@@ -79,6 +80,8 @@ BOOST_DATA_TEST_CASE( test_selfenergies,
 
 	if( problems.have_problem() == false )
 	{
+		counter.add();
+
 		auto hh_mix = model.get_ZH();
 
 		auto fs_selfenergy_hh_unrotated =
@@ -98,6 +101,12 @@ BOOST_DATA_TEST_CASE( test_selfenergies,
 		TEST_COMPLEX_EQUALITY( np_selfenergy_hh(1,1).at(0), fs_selfenergy_hh(1,1) );
 	} else
 		BOOST_TEST( true );
+}
+
+// must be the last test case
+BOOST_AUTO_TEST_CASE( test_number_of_checked_points )
+{
+	counter.check( number_of_random_samples );
 }
 
 BOOST_AUTO_TEST_SUITE_END()

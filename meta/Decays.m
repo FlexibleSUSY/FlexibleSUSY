@@ -1811,41 +1811,48 @@ WrapCodeInLoop[indices_, checks_, code_] :=
          #-1
          ]& /@ Reverse@Range@Length[indices]));
 
-(* Symmetry factor S_gen/S_class of a diagram with the given internal lines.
+(* Symmetry factor S_gen/S_class of a diagram with the given lines.
 
    The generic expressions contain 1/S_gen, the symmetry factor of the generic
    diagram, which counts two lines between the same vertices, or a line that
    closes on one vertex, as interchangeable. Whether they are depends on the
-   fields: S_class is 2 only if they are identical self-conjugate fields.
+   fields: S_class is 2 only for
+   - a line of a self-conjugate field that closes on one vertex,
+   - two lines of the same field between two vertices that run in the same
+     direction: (hh, hh), but also (Hpm, Hpm) from a doubly charged scalar.
+     A field and its antifield, (Hpm, conj[Hpm]), aren't interchangeable.
    This reproduces RelativeCF of FeynArts.
 
-   edges            - list of {vertex1, vertex2} -> Field[n] of the generic diagram
-   fieldAssociation - list of Field[n] -> field rules of the insertion *)
-SymmetryFactorForInsertion[edges_List, fieldAssociation_List] :=
-   Module[{internal, baseField, selfConjugateQ, selfLoops, bubbles, l1, l2},
+   edges - list of {vertex1, vertex2} -> field at vertex1, with
+           vertex1 <= vertex2 (InsertionsOnEdgesForDiagram), so that the
+           fields of two lines between the same vertices can be compared *)
+SymmetryFactorForInsertion[edges_List] :=
+   Module[{internal, baseField, selfConjugateQ, sameLineQ, selfLoops, bubbles},
+      Utils`AssertOrQuit[And @@ (OrderedQ /@ Keys[edges]), SymmetryFactorForInsertion::errEdges, edges];
       (* vertices 1, 2 and 3 are the external ones *)
       internal = Cases[edges, ({a_, b_} -> f_) /; a > 3 && b > 3 :> {{a, b}, f}];
-      baseField[f_] := (f /. fieldAssociation) /. SARAH`bar | Susyno`LieGroups`conj -> Identity;
+      baseField[f_] := f /. SARAH`bar | Susyno`LieGroups`conj -> Identity;
       (* SARAH`AntiField of a Majorana fermion is conj[f] until SARAH
          defines conj[f] = f in a later step *)
       selfConjugateQ[f_] := TreeMasses`IsMajoranaFermion[baseField[f]] ||
                             SARAH`AntiField[baseField[f]] === baseField[f];
+      sameLineQ[f1_, f2_] := f1 === f2 ||
+                             (baseField[f1] === baseField[f2] && selfConjugateQ[f1]);
       selfLoops = Cases[internal, {{a_, a_}, f_} :> f];
-      bubbles = Select[GatherBy[internal, Sort[First[#]]&], Length[#] === 2&];
+      bubbles = Select[GatherBy[internal, First], Length[#] === 2&][[All, All, 2]];
       Which[
          selfLoops =!= {},
             If[selfConjugateQ[First[selfLoops]], 1, 2],
          bubbles =!= {},
-            l1 = bubbles[[1, 1, 2]];
-            l2 = bubbles[[1, 2, 2]];
-            Which[
-               GetFeynArtsTypeName[baseField[l1]] =!= GetFeynArtsTypeName[baseField[l2]], 1,
-               baseField[l1] === baseField[l2] && selfConjugateQ[l1], 1,
-               True, 2
+            If[SameQ @@ (GetFeynArtsTypeName[baseField[#]]& /@ First[bubbles]) &&
+               !sameLineQ @@ First[bubbles],
+               2, 1
             ],
          True, 1
       ]
    ];
+
+SymmetryFactorForInsertion::errEdges = "The vertices of each line must be sorted in `1`.";
 
 (* True if the vertices are those of the internal vertices of the diagram,
    up to the order of the vertices and of the fields in each vertex *)
@@ -2154,7 +2161,7 @@ WrapCodeInLoopOverInternalVertices[decay_, topology_, diagram_] :=
          (* diagram symmetry factor *)
           "\nstatic constexpr double " <> ToString@symmetryFac <> " {" <>
              ToString @
-               N[SymmetryFactorForInsertion[translation[[3]], fieldAssociation], 16] <>
+               N[SymmetryFactorForInsertion[edges], 16] <>
          "};\n" <>
 
          (* color factor *)
