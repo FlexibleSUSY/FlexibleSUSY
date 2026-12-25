@@ -520,6 +520,10 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``configure`` always linked ``libquadmath``
+  together with LoopTools, which fails on platforms without this
+  library. It is now only linked if LoopTools uses it.
+
 * [commit XXXXXXXXX]: In models with Majorana neutrinos (e.g.
   ``GrimusNeufeld``, ``BLSM``, ``MSSMRHN``) the SLHA output contained the
   imaginary part of the neutrino mixing matrix (e.g. ``IMUn``) without
