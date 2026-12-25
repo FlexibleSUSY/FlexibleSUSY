@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <iostream>
@@ -7,6 +8,8 @@
 #include "decays/@ModelName@_decays.hpp"
 #include "@ModelName@_slha_io.hpp"
 @solverIncludes@
+#include "error.hpp"
+#include "logger.hpp"
 #include "physical_input.hpp"
 
 int main(int argc, char* argv[])
@@ -69,7 +72,12 @@ int main(int argc, char* argv[])
       slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);
    }
 
-   slha_io.write_to(argc > 2 ? argv[2] : "-");
+   try {
+      slha_io.write_to(argc > 2 ? argv[2] : "-");
+   } catch (const Error& error) {
+      ERROR(error.what_detailed());
+      return EXIT_FAILURE;
+   }
 
    return 0;
 }

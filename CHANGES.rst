@@ -520,6 +520,36 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Several smaller problems were fixed:
+
+  - If the SLHA output file couldn't be written (e.g. the directory
+    doesn't exist or the disk is full), the spectrum generator returned
+    the exit status 0.  It now prints an error with the file name and
+    returns a non-zero exit status.
+  - The scale of an SLHA block written without a space after the equal
+    sign (``Block MSOFT Q=1000``) was silently read as 0.
+  - Numbers in the SLHA input that are too small for double precision
+    (e.g. ``1e-320``) stopped the program with an error; they are now
+    read as (almost) zero.  Settings in the blocks ``FlexibleSUSY`` and
+    ``FlexibleDecay`` that are ``nan`` or ``inf`` are now rejected.
+  - Masses or parameters that became NaN counted as converged in the
+    iteration of the spectrum generator and of the pole masses, unless
+    another problem was found.  Such points are now reported as not
+    converged.
+  - The convergence test skips the comparison of the parameters when the
+    scale has changed too much since the last iteration, but it did so
+    only when the scale had increased.  With a precision goal of 0.8 or
+    larger (``FlexibleSUSY[0]``) no iteration was done at all.
+  - The RG running to higher scales didn't stop at the minimum step size
+    when it approached a Landau pole, in contrast to the running to lower
+    scales.
+  - The momentum derivative of the B0 function in the loop library
+    ``softsusy`` was wrong for particles lighter than 10 MeV.  It is used
+    in the FlexibleEFTHiggs matching, where the effect is negligible
+    because of the small Yukawa couplings.
+  - The Fermi constant calculated in the SM was reported as not converged
+    if it converged in the last allowed iteration.
+
 * [commit XXXXXXXXX]: ``./configure --enable-higgstools`` without
   ``--with-higgstools-libdir=`` wrote broken linker flags
   (``-L -lHiggsTools``) when it found the HiggsTools library in a default
