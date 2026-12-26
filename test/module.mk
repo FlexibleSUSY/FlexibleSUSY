@@ -140,6 +140,7 @@ TEST_SH := \
 		$(DIR)/test_space_dir.sh \
 		$(DIR)/test_check_equal_fraction.sh \
 		$(DIR)/test_looplibrary_environment.sh \
+		$(DIR)/test_MSSM_higgs_symbols.sh \
 		$(DIR)/test_numdiff.sh \
 		$(DIR)/test_shell_helpers.sh
 
@@ -161,6 +162,7 @@ TEST_META := \
 		$(DIR)/test_FlexibleSUSY_flags.m \
 		$(DIR)/test_FlexibleSUSY_user_input.m \
 		$(DIR)/test_FunctionModifiers.m \
+		$(DIR)/test_HSSUSY_scale_variation.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_LoopMasses.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
@@ -988,7 +990,8 @@ ifeq ($(WITH_HSSUSY),yes)
 TEST_SH += \
 		$(DIR)/test_HSSUSY_SUSYHD.sh \
 		$(DIR)/test_HSSUSY_alpha_b_alpha_s.sh \
-		$(DIR)/test_HSSUSY_gluino_sign.sh
+		$(DIR)/test_HSSUSY_gluino_sign.sh \
+		$(DIR)/test_HSSUSY_uncertainty_terms.sh
 endif
 ifeq ($(WITH_HSSUSY) $(ENABLE_LIBRARYLINK),yes yes)
 TEST_META += \
@@ -1309,6 +1312,8 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
 
+$(DIR)/test_MSSM_higgs_symbols.sh.xml: $(LIB_model_specific_MSSM_higgs)
+
 $(DIR)/%.sh.xml: $(DIR)/%.sh
 		@rm -f $@ $(@:.xml=.log)
 		@$(PTR); \
@@ -1371,6 +1376,7 @@ $(DIR)/test_compare_ewsb_solvers.x.xml: \
 $(DIR)/test_HSSUSY_SUSYHD.sh.xml: $(EXEHSSUSY_EXE)
 $(DIR)/test_HSSUSY_alpha_b_alpha_s.sh.xml: $(EXEHSSUSY_EXE)
 $(DIR)/test_HSSUSY_gluino_sign.sh.xml: $(EXEHSSUSY_EXE)
+$(DIR)/test_HSSUSY_uncertainty_terms.sh.xml: $(EXEHSSUSY_EXE)
 $(DIR)/test_lowNMSSM_spectrum.sh.xml: $(EXElowNMSSM_EXE)
 $(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_EXE) $(EXElowNUHMSSM_EXE)
 $(DIR)/test_MSSM_lfv_reference.x.xml: $(EXEMSSM_EXE)

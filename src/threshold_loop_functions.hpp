@@ -42,7 +42,19 @@
 #define TCD1f0 threshold_loop_functions::D1f
 #define TCD1g0 threshold_loop_functions::D1g
 
+/// evaluates an expression that contains the squared masses TCm1, TCm2 and
+/// TCm3, which are set to a, b and c, moved apart if they are nearly equal
+#define TCWithSeparatedMasses(a, b, c, ...)                                    \
+   [&](const std::array<double, 3>& tc_masses) {                               \
+      const double TCm1 = tc_masses[0];                                        \
+      const double TCm2 = tc_masses[1];                                        \
+      const double TCm3 = tc_masses[2];                                        \
+      return (__VA_ARGS__);                                                    \
+   }(threshold_loop_functions::separate_masses({a, b, c}))
+
 #include "cextensions.hpp"
+
+#include <array>
 
 namespace flexiblesusy {
 namespace threshold_loop_functions {
@@ -134,6 +146,10 @@ double D4t(double, double, double, double, double) TCFATTR;
 
 /// \f$Q(m_1,m_2,Q)\f$ (arguments are interpreted as unsquared)
 double W(double, double, double) TCFATTR;
+
+/// moves positive squared masses apart, if they are nearly equal
+std::array<double, 3> separate_masses(std::array<double, 3>,
+                                      double min_distance = 0.05) noexcept;
 
 } // namespace threshold_loop_functions
 } // namespace flexiblesusy

@@ -531,6 +531,39 @@ Fixed bugs
   conditions at the GUT scale and is as fast as before in low-scale
   models.
 
+* [commit XXXXXXXXX]: In models with a complex symmetric mass matrix (e.g.
+  the neutralinos of the MSSM and NMSSM with CP violation, or the
+  neutrinos in the Grimus-Neufeld model), the mixing matrix of the
+  Majorana fermions could be wrong, although unitary, when the mass
+  matrix was real (no CP violation).  This happened at random for a small
+  fraction of the matrices (in tests with random matrices for up to 0.1%).
+  The masses were not affected.  The overall sign of a row of these
+  mixing matrices, which has no physical meaning, can differ from before.
+
+* [commit XXXXXXXXX]: ``HSSUSY``: two terms used for the uncertainty
+  estimate of the Higgs pole mass were wrong:
+
+  - The variation of the matching scale (``EXTPAR[203]``, ``Qmatch``)
+    for ``LambdaLoopOrder`` 1 and 2.  For example, for a SUSY scale of
+    2 TeV and ``LambdaLoopOrder = 2``, matching at half the SUSY scale
+    changed the Higgs pole mass by -0.17 GeV without stop
+    mixing (now below 0.01 GeV) and by 0.04 GeV with maximal stop mixing
+    (now 0.25 GeV).
+  - The re-parametrization in terms of the MSSM top Yukawa coupling
+    (``EXTPAR[201]``, ``DeltaYt``) for (nearly) equal masses of the
+    stops and the gluino at the SUSY scale, by about 0.1 GeV for
+    :math:`X_t = -2 M_{\text{SUSY}}`.
+
+  The Higgs pole mass itself, without these terms, does not change.
+  The uncertainties calculated with ``CalcHSSUSYDMh[]`` do.
+
+* [commit XXXXXXXXX]: NMSSM-like models with 2-loop Higgs mass
+  corrections: wrong masses of the heavy CP-even and CP-odd Higgs bosons
+  (by 10-40%), or a tachyon, if the mixing of the stops or sbottoms was
+  exactly zero (:math:`A_t = \mu\cot\beta` or :math:`A_b =
+  \mu\tan\beta`) and the right-handed squark was lighter than the
+  left-handed one, as at the example point of NMSSMEFTHiggs.
+
 * [commit XXXXXXXXX]: FlexibleEFTHiggs models with the shooting solver
   (NMSSMEFTHiggs, NUHMSSMNoFVHimalayaEFTHiggs): if a matching scale was
   set in ``FlexibleSUSY[19]``, the pole masses of the BSM particles were
@@ -912,6 +945,16 @@ Fixed bugs
   corrections still don't include CP phases; they now use the sign of
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
+
+* [commit XXXXXXXXX]: In models with the 3-loop Higgs mass corrections
+  from Himalaya (e.g. ``NUHMSSMNoFVHimalaya``), the masses of the Higgs
+  bosons were occasionally wrong when FlexibleSUSY ran with threads (the
+  default): in about 1 of 2000 runs with the same input the output
+  differed.  FlexibleSUSY and Himalaya contain the same 2-loop routines
+  and could overwrite each other's intermediate results.  The routines
+  in FlexibleSUSY now have their own names.  C++ code that calls the
+  functions in ``mssm_twoloophiggs.h`` directly must use the new names,
+  e.g. ``ddshiggsfs_`` instead of ``ddshiggs_``.
 
 * [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``) with the matching
   scale ``Qmatch`` set and ``LambdaLoopOrder = 1`` found no spectrum when
