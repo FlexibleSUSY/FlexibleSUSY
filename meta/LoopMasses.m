@@ -98,6 +98,19 @@ FillTadpoleMatrix[tadpoles_List, matrixName_:"tadpoles"] :=
            Return[result];
           ];
 
+(* geometric mean of the masses of the ten squarks other than the stops
+   (eight of the first two generations and two sbottoms), which the
+   argument msusy of mssm_twoloop_mt represents *)
+GetGeometricMeanLightSquarkMass[] :=
+    Power[
+        Times[
+            AbsSqrt[SARAH`SoftSquark[0,0]]^2, AbsSqrt[SARAH`SoftUp[0,0]], AbsSqrt[SARAH`SoftDown[0,0]],
+            AbsSqrt[SARAH`SoftSquark[1,1]]^2, AbsSqrt[SARAH`SoftUp[1,1]], AbsSqrt[SARAH`SoftDown[1,1]],
+            AbsSqrt[SARAH`SoftSquark[2,2]], AbsSqrt[SARAH`SoftDown[2,2]]
+        ],
+        1/10
+    ];
+
 FillMt2LStruct[] := "\
 double mst_1, mst_2, theta_t;
 " <> TreeMasses`CallGenerationHelperFunctionName[3, SARAH`TopSquark, "mst_1", "mst_2", "theta_t"] <> ";
@@ -108,7 +121,7 @@ const mssm_twoloop_mt::Parameters pars{
    .mg = " <> TreeMasses`CallSignedGluinoMass[] <> ",
    .mst1 = mst_1,
    .mst2 = mst_2,
-   .msusy = " <> CConversion`RValueToCFormString[Sqrt[Sqrt[Abs[SARAH`SoftSquark[2,2]] Abs[SARAH`SoftDown[2,2]]]]] <> ",
+   .msusy = " <> CConversion`RValueToCFormString[GetGeometricMeanLightSquarkMass[]] <> ",
    .xt = Sin(2*theta_t) * (Sqr(mst_1) - Sqr(mst_2)) / (2. * pars.mt),
    .Q = get_scale()
 };";
@@ -253,6 +266,40 @@ Get4LQCDMtRelations[particle_, scale_] :=
 Get4LQCDMtOvermt[particle_, scale_] := Get4LQCDMtRelations[particle, scale][[1]];
 Get4LQCDmtOverMt[particle_, scale_] := Get4LQCDMtRelations[particle, scale][[2]];
 
+(* Returns {1L, 2L, 3L, 4L} (S)QCD contributions to the self-energy of
+   the top quark, divided by the top quark mass.  They enter the pole
+   mass as
+
+     Mt = mt - mt (qcd_1l + qcd_2l + qcd_3l + qcd_4l),
+
+   i.e. each one is -(Mt/mt - 1) at its loop order.
+
+   particle - top quark multiplet
+   mass     - running top quark mass *)
+GetMtPoleQCDSelfEnergies[particle_, mass_] :=
+    Module[{scale = Global`currentScale, scheme = FlexibleSUSY`FSRenormalizationScheme,
+            deltaMtOvermt},
+           deltaMtOvermt = {
+               TwoLoopQCD`GetDeltaMPoleOverMRunningQCDOneLoop[particle, scale, scheme],
+               TwoLoopQCD`GetDeltaMPoleOverMRunningQCDTwoLoop[particle, scale, scheme],
+               (* the 3- and 4-loop corrections are only known in the MS-bar scheme *)
+               If[scheme === FlexibleSUSY`MSbar, Get3LQCDMtOvermt[particle, scale], 0],
+               If[scheme === FlexibleSUSY`MSbar, Get4LQCDMtOvermt[particle, scale], 0]
+           };
+           (* adding split-MSSM contributions if enabled *)
+           If[FlexibleSUSY`UseHiggs3LoopSplit === True,
+              deltaMtOvermt[[2]] += GetMtPoleOverMtMSbarSplitMSSM2L[particle, scale];
+             ];
+           N[SimpQCD[-#]]& /@ deltaMtOvermt /. FlexibleSUSY`M[particle] -> mass
+          ];
+
+(* Creates the definitions of the C++ variables qcd_1l, ..., qcd_4l *)
+CreateMtPoleQCDCorrections[particle_, mass_] :=
+    StringJoin @ MapIndexed[
+        AddMtPoleQCDCorrections[First[#2], #1] <> "\n"&,
+        GetMtPoleQCDSelfEnergies[particle, mass]
+    ];
+
 Do1DimScalar[particle_, particleName_String, massName_String, massMatrixName_String,
              selfEnergyFunction_String, momentum_String, tadpole_String:""] :=
     "const double p = " <> momentum <> ";\n" <>
@@ -287,29 +334,13 @@ Do1DimFermion[particle_, massMatrixName_String, selfEnergyFunctionS_String,
 Do1DimFermion[particle_ /; particle === TreeMasses`GetSMTopQuarkMultiplet[], massMatrixName_String,
               _String, _String, _String, momentum_String, type_] :=
     Module[{massName,
-            topSelfEnergyFunctionS, topSelfEnergyFunctionPL, topSelfEnergyFunctionPR,
-            qcdOneLoop, qcdTwoLoop, qcdThreeLoop, qcdFourLoop
+            topSelfEnergyFunctionS, topSelfEnergyFunctionPL, topSelfEnergyFunctionPR
            },
            massName = ToValidCSymbolString[FlexibleSUSY`M[particle]];
            topSelfEnergyFunctionS  = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[1], 1];
            topSelfEnergyFunctionPL = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[PL], 1];
            topSelfEnergyFunctionPR = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[PR], 1];
-           qcdOneLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDOneLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
-           qcdTwoLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDTwoLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
-           qcdThreeLoop = If[FlexibleSUSY`FSRenormalizationScheme === FlexibleSUSY`MSbar,
-                             N @ SimpQCD @ Get3LQCDMtOvermt[particle, Global`currentScale],
-                             0];
-           qcdFourLoop  = If[FlexibleSUSY`FSRenormalizationScheme === FlexibleSUSY`MSbar,
-                             N @ SimpQCD @ Get4LQCDMtOvermt[particle, Global`currentScale],
-                             0];
-           (* adding split-MSSM contributions if enabled *)
-           If[FlexibleSUSY`UseHiggs3LoopSplit === True,
-              qcdTwoLoop = N[SimpQCD[qcdTwoLoop - GetMtPoleOverMtMSbarSplitMSSM2L[particle, Global`currentScale]]];
-             ];
-           AddMtPoleQCDCorrections[1, qcdOneLoop] <> "\n" <>
-           AddMtPoleQCDCorrections[2, qcdTwoLoop] <> "\n" <>
-           AddMtPoleQCDCorrections[3, qcdThreeLoop] <> "\n" <>
-           AddMtPoleQCDCorrections[4, qcdFourLoop] <> "
+           CreateMtPoleQCDCorrections[particle, FlexibleSUSY`M[particle]] <> "\
 const double p = " <> momentum <> ";
 const " <> CreateCType[type] <> " self_energy_1  = " <> CastIfReal[topSelfEnergyFunctionS  <> "(p)",type] <> ";
 const " <> CreateCType[type] <> " self_energy_PL = " <> CastIfReal[topSelfEnergyFunctionPL <> "(p)",type] <> ";
@@ -654,8 +685,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
             selfEnergyMatrixType, selfEnergyMatrixCType,
             eigenArrayType, mixingMatrixType, particleName,
             topSelfEnergyFunctionS, topSelfEnergyFunctionPL, topSelfEnergyFunctionPR,
-            topTwoLoop = False, thirdGenMass, qcdCorrections = "",
-            qcdOneLoop, qcdTwoLoop, qcdThreeLoop, qcdFourLoop
+            topTwoLoop = False, qcdCorrections = ""
            },
            dim = GetDimension[particle];
            dimStr = ToString[dim];
@@ -678,25 +708,7 @@ DoMediumDiagonalization[particle_Symbol /; IsFermion[particle], inputMomentum_, 
               topSelfEnergyFunctionS  = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[1], 1];
               topSelfEnergyFunctionPL = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[PL], 1];
               topSelfEnergyFunctionPR = SelfEnergies`CreateHeavySelfEnergyFunctionName[{particle, particle}[PR], 1];
-              thirdGenMass = TreeMasses`GetThirdGenerationMass[particle];
-              qcdOneLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDOneLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
-              qcdTwoLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDTwoLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
-              (* adding split-MSSM contributions if enabled *)
-              If[FlexibleSUSY`UseHiggs3LoopSplit === True,
-                 qcdTwoLoop = N[SimpQCD[qcdTwoLoop - GetMtPoleOverMtMSbarSplitMSSM2L[particle, Global`currentScale]]];
-                ];
-              qcdThreeLoop = If[FlexibleSUSY`FSRenormalizationScheme === FlexibleSUSY`MSbar,
-                                (* contribution to self-energy => neg. sign *)
-                                N @ SimpQCD[-Get3LQCDMtOvermt[particle, Global`currentScale]],
-                                0];
-              qcdFourLoop  = If[FlexibleSUSY`FSRenormalizationScheme === FlexibleSUSY`MSbar,
-                                (* contribution to self-energy => neg. sign *)
-                                N @ SimpQCD[-Get4LQCDMtOvermt[particle, Global`currentScale]],
-                                0];
-              qcdCorrections = AddMtPoleQCDCorrections[1, qcdOneLoop /. FlexibleSUSY`M[particle] -> thirdGenMass] <> "\n" <>
-                               AddMtPoleQCDCorrections[2, qcdTwoLoop /. FlexibleSUSY`M[particle] -> thirdGenMass] <> "\n" <>
-                               AddMtPoleQCDCorrections[3, qcdThreeLoop /. FlexibleSUSY`M[particle] -> thirdGenMass] <> "\n" <>
-                               AddMtPoleQCDCorrections[4, qcdFourLoop /. FlexibleSUSY`M[particle] -> thirdGenMass] <> "\n";
+              qcdCorrections = CreateMtPoleQCDCorrections[particle, TreeMasses`GetThirdGenerationMass[particle]];
              ];
            selfEnergyFunctionS  = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[1], 1];
            selfEnergyFunctionPL = SelfEnergies`CreateSelfEnergyFunctionName[{particle,particle}[PL], 1];
@@ -1282,9 +1294,10 @@ CreateRunningDRbarMassFunction[particle_ /; particle === TreeMasses`GetSMTopQuar
               ,
               qcdOneLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDOneLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
               qcdTwoLoop = N[SimpQCD[TwoLoopQCD`GetDeltaMPoleOverMRunningQCDTwoLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
-              (* adding split-MSSM contributions if enabled *)
+              (* adding split-MSSM contributions if enabled; plus sign,
+                 because here qcdTwoLoop is + (M - m)/m at 2 loops *)
               If[FlexibleSUSY`UseHiggs3LoopSplit === True,
-                 qcdTwoLoop = N[SimpQCD[qcdTwoLoop - GetMtPoleOverMtMSbarSplitMSSM2L[particle, Global`currentScale]]];
+                 qcdTwoLoop = N[SimpQCD[qcdTwoLoop + GetMtPoleOverMtMSbarSplitMSSM2L[particle, Global`currentScale]]];
                 ];
               If[FlexibleSUSY`UseYukawa3LoopQCD === True &&
                  FlexibleSUSY`FSRenormalizationScheme =!= FlexibleSUSY`MSbar,

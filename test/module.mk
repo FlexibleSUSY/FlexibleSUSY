@@ -163,6 +163,7 @@ TEST_META := \
 		$(DIR)/test_FunctionModifiers.m \
 		$(DIR)/test_HSSUSY_scale_variation.m \
 		$(DIR)/test_LoopFunctions.m \
+		$(DIR)/test_LoopMasses.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
 		$(DIR)/test_MSSM_2L_mb.m \
 		$(DIR)/test_MSSM_2L_mt.m \
@@ -189,6 +190,7 @@ TEST_META := \
 		$(DIR)/test_TestSuite.m \
 		$(DIR)/test_TextFormatting.m \
 		$(DIR)/test_THDM_threshold_corrections.m \
+		$(DIR)/test_THDM_threshold_corrections_2L.m \
 		$(DIR)/test_THDM_threshold_corrections_gauge.m \
 		$(DIR)/test_ThreeLoopQCD.m \
 		$(DIR)/test_ThresholdCorrections.m \
@@ -985,6 +987,8 @@ endif
 ifeq ($(WITH_HSSUSY),yes)
 TEST_SH += \
 		$(DIR)/test_HSSUSY_SUSYHD.sh \
+		$(DIR)/test_HSSUSY_alpha_b_alpha_s.sh \
+		$(DIR)/test_HSSUSY_gluino_sign.sh \
 		$(DIR)/test_HSSUSY_uncertainty_terms.sh
 endif
 ifeq ($(WITH_HSSUSY) $(ENABLE_LIBRARYLINK),yes yes)
@@ -1033,6 +1037,11 @@ endif
 ifeq ($(WITH_SMEFTHiggs),yes)
 TEST_SH += \
 		$(DIR)/test_SMEFTHiggs_problems_once.sh
+endif
+
+ifeq ($(WITH_SplitMSSM),yes)
+TEST_SRC += \
+		$(DIR)/test_SplitMSSM_gluino_threshold.cpp
 endif
 
 ifeq ($(WITH_SplitMSSMEFTHiggs),yes)
@@ -1092,6 +1101,11 @@ ifeq ($(WITH_SM),yes)
 TEST_META += \
 		$(DIR)/test_SM_3loop_beta.m \
 		$(DIR)/test_SM_TreeMasses.m
+endif
+
+ifeq ($(WITH_SM) $(WITH_SMNoFV),yes yes)
+TEST_SRC += \
+		$(DIR)/test_SMNoFV_top_pole_mass.cpp
 endif
 
 ifeq ($(WITH_SMnoGUT),yes)
@@ -1356,7 +1370,8 @@ $(DIR)/test_compare_ewsb_solvers.x.xml: \
 	$(EXECMSSMGSLHybridS_EXE) $(EXECMSSMGSLHybrid_EXE) \
 	$(EXECMSSMGSLNewton_EXE)
 $(DIR)/test_HSSUSY_SUSYHD.sh.xml: $(EXEHSSUSY_EXE)
-
+$(DIR)/test_HSSUSY_alpha_b_alpha_s.sh.xml: $(EXEHSSUSY_EXE)
+$(DIR)/test_HSSUSY_gluino_sign.sh.xml: $(EXEHSSUSY_EXE)
 $(DIR)/test_HSSUSY_uncertainty_terms.sh.xml: $(EXEHSSUSY_EXE)
 $(DIR)/test_lowNMSSM_spectrum.sh.xml: $(EXElowNMSSM_EXE)
 $(DIR)/test_lowNUHMSSMSemiAnalytic_spectrum.sh.xml: $(EXElowNUHMSSMSemiAnalytic_EXE) $(EXElowNUHMSSM_EXE)
@@ -1674,6 +1689,8 @@ $(DIR)/test_NMSSMEFTHiggs_NUHNMSSMHimalaya_HSSUSY.x: $(LIBHSSUSY) $(LIBNMSSMEFTH
 
 $(DIR)/test_NUHMSSMNoFVHimalaya.x: $(LIBNUHMSSMNoFVHimalaya)
 
+$(DIR)/test_SplitMSSM_gluino_threshold.x: $(LIBSplitMSSM)
+
 $(DIR)/test_NUHMSSMNoFVHimalayaEFTHiggs.x: $(LIBNUHMSSMNoFVHimalayaEFTHiggs)
 
 $(DIR)/test_NUHMSSMNoFVHimalaya_NUHNMSSMHimalaya.x: $(LIBNUHMSSMNoFVHimalaya) $(LIBNUHNMSSMHimalaya)
@@ -1742,6 +1759,8 @@ $(DIR)/test_SM_higgs_loop_corrections.x: $(LIBSM)
 $(DIR)/test_SM_low_scale_constraint.x: $(LIBSM)
 
 $(DIR)/test_SMnoGUT_initial_guesser.x: $(LIBSMnoGUT)
+
+$(DIR)/test_SMNoFV_top_pole_mass.x: $(LIBSM) $(LIBSMNoFV)
 
 $(DIR)/test_SM_mass_eigenstates_interface.x: $(LIBSM)
 

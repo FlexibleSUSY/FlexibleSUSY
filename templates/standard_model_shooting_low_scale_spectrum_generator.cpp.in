@@ -191,7 +191,7 @@ void @ModelName@_spectrum_generator<Shooting>::run_except(
 
    VERBOSE_MSG("\t[2] shooting solver has finished ...");
 
-   susy_scale = model.get_scale();
+   susy_scale = susy_scale_constraint.get_scale();
 
    const double Mt = qedqcd.displayPoleMt();
 
