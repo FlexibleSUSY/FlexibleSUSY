@@ -414,6 +414,10 @@ Example: In the CMSSM ``LowScaleInput`` is given as follows::
           the mixing with a :math:`Z'` or the contributions of
           additional VEVs, which such formulas usually neglect, don't
           count.
+          The check therefore doesn't find a neglected VEV: if further
+          fields with a VEV contribute to :math:`M_Z`, subtract their
+          contribution in the settings.  Example: the left-handed
+          sneutrino VEVs in ``model_files/munuSSM/FlexibleSUSY.m.in``.
 
 In the low-scale constraint, the Yukawa couplings can also be built
 from the fermion masses and mixing matrices of the SLHA input:
