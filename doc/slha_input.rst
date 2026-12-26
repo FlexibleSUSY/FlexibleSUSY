@@ -102,11 +102,23 @@ maximum number of iterations has been reached.  In ``FlexibleSUSY[0]``,
 precision goal of the BVP solver can be specified.  The precision goal
 determines
 
-- the precision of the numerical solution of the RGEs,
+- the precision of the numerical solution of the RGEs (each step of the
+  integration is 10 times more precise than the precision goal, but
+  not more precise than :math:`10^{-9}` unless the goal itself is),
 
 - the precision of the numerical solution of the EWSB equations and
 
 - to test whether the BVP solver has found a convergent solution.
+
+The iteration stops when the running masses change by less than the
+precision goal (relative) between two iterations.  The precision goal
+is therefore not a strict limit on the error of the output: typically
+the masses differ from the exact solution by less than the precision
+goal, but the difference can be several times larger, e.g. close to the
+boundary of electroweak symmetry breaking or in models solved with the
+semi-analytic solver, where soft-breaking parameters are determined by
+the EWSB conditions.  To estimate the numerical error, repeat the
+calculation with a smaller precision goal.
 
 
 Maximum number of iterations (``FlexibleSUSY[1]``)

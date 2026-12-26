@@ -650,7 +650,7 @@ std::string CLASSNAME::name() const
 void CLASSNAME::run_to(double scale, double eps)
 {
    if (eps < 0.0)
-      eps = precision;
+      eps = get_running_precision_for(precision);
    @ModelName@_soft_parameters::run_to(scale, eps);
 }
 
