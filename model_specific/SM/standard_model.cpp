@@ -1331,7 +1331,7 @@ void Standard_model::set(const Eigen::ArrayXd& pars)
 void Standard_model::run_to(double scale, double eps)
 {
    if (eps < 0.0)
-      eps = precision;
+      eps = get_running_precision_for(precision);
    Beta_function::run_to(scale, eps);
 }
 

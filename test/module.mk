@@ -445,6 +445,7 @@ ifneq ($(findstring semi_analytic,$(SOLVERS)),)
 ifeq ($(WITH_CMSSMSemiAnalytic), yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMSemiAnalytic_ewsb.cpp \
+		$(DIR)/test_CMSSMSemiAnalytic_precision_goal.cpp \
 		$(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
@@ -1810,6 +1811,8 @@ $(DIR)/test_CMSSMSemiAnalytic_ewsb.x: $(LIBCMSSMSemiAnalytic)
 $(DIR)/test_CMSSMSemiAnalytic_consistent_solutions.x: $(LIBCMSSMSemiAnalytic) $(LIBCMSSM)
 
 $(DIR)/test_CMSSMSemiAnalytic_ewsb_solution.x: $(LIBCMSSMSemiAnalytic) $(LIBCMSSM)
+
+$(DIR)/test_CMSSMSemiAnalytic_precision_goal.x: $(LIBCMSSMSemiAnalytic)
 
 $(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMSemiAnalytic)
 
