@@ -209,6 +209,7 @@ LIBLNK_LIBEXT="$SHARED_LIB_EXT"
 LIBLNK_MAKE_LIB_CMD="$SHARED_LIB_CMD"
 LOOPFUNCFLAGS=""
 LOOPFUNCLIBS=""
+GM2CALC_EXE=""
 COLLIERFLAGS=""
 COLLIERLIBS=""
 LDFLAGS="$SHARED_LDFLAGS"
@@ -2134,7 +2135,8 @@ int main() {
 
 #_____________________________________________________________________
 check_gm2calc_incl() {
-    check_header "gm2calc/gm2_version.h" "$gm2calc_inc_dir"
+    check_header "gm2calc/gm2_version.h" "$gm2calc_inc_dir" \
+	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
         if test "x$enable_gm2calc" = "xyes" ; then
             message "Error: GM2Calc's gm2_version.h must be installed if you want"
@@ -2182,6 +2184,29 @@ check_gm2calc_libs() {
 }
 
 #_____________________________________________________________________
+check_gm2calc_exe() {
+    # Searches for GM2Calc's executable, which the tests compare with.
+    # $1 is GM2Calc's installation prefix, if known.
+    GM2CALC_EXE=""
+
+    local _dir
+    for _dir in "${1:+$1/bin}" \
+                "${gm2calc_lib_dir:+$gm2calc_lib_dir/../bin}" \
+                "${gm2calc_inc_dir:+$gm2calc_inc_dir/../bin}" ; do
+        if [ -n "${_dir}" ] && [ -x "${_dir}/gm2calc.x" ] ; then
+            GM2CALC_EXE="$(cd "${_dir}" && pwd)/gm2calc.x"
+            break
+        fi
+    done
+
+    if [ -z "${GM2CALC_EXE}" ] ; then
+        exists_in_path "gm2calc.x" && GM2CALC_EXE="$cmd"
+    fi
+
+    logmsg "GM2Calc executable: ${GM2CALC_EXE:-not found}"
+}
+
+#_____________________________________________________________________
 check_gm2calc() {
     if test "x$enable_gm2calc" != "xno" ; then
         local gm2calc_name=""
@@ -2211,11 +2236,13 @@ check_gm2calc() {
             }
             enable_gm2calc=yes
             message "ok (version ${GM2CALC_VERSION})"
+            check_gm2calc_exe "$(PKG_CONFIG_PATH=. pkg-config ${gm2calc_name} --variable=prefix)"
             return
         }
 
         if check_gm2calc_incl && check_gm2calc_libs ; then
             enable_gm2calc=yes
+            check_gm2calc_exe
         else
             enable_gm2calc=no
         fi
@@ -2250,7 +2277,8 @@ int main() {
 }
 
 check_higgstools_incl() {
-    check_header "Higgs/Predictions.hpp" "$higgstools_inc_dir"
+    check_header "Higgs/Predictions.hpp" "$higgstools_inc_dir" \
+	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
         if test "x$enable_higgstools" = "xyes" ; then
             message "Error: HiggsTools's Predictions.hpp must be installed if you want"
@@ -2262,7 +2290,10 @@ check_higgstools_incl() {
             return 1
         fi
     else
-        HIGGSTOOLSFLAGS="-I$higgstools_inc_dir"
+        # assume that the compiler will look in the default paths
+        if [ -n "$higgstools_inc_dir" ]; then
+            HIGGSTOOLSFLAGS="-I$higgstools_inc_dir"
+        fi
         return 0
     fi
     return 0
@@ -2290,24 +2321,25 @@ check_higgstools_libs() {
 	         message "       HiggsTools library."
 	         exit 1
 	     fi
-        if [ -z "$higgstools_lib_dir" ]; then
-           HIGGSTOOLSLIBS="-L$higgstools_lib_dir ${HIGGSTOOLSLIBS_}"
+        # found_dir also covers a library that was found without
+        # --with-higgstools-libdir=, e.g. in LD_LIBRARY_PATH, where the
+        # linker does not search
+        if [ "x$enable_static" = xyes ]; then
+           HIGGSTOOLSLIBS="-L$found_dir -Wl,-Bstatic $HIGGSTOOLSLIBS_ -Wl,-Bdynamic"
         else
-           if [ "x$enable_static" = xyes ]; then
-              HIGGSTOOLSLIBS="-L$higgstools_lib_dir -Wl,-Bstatic $HIGGSTOOLSLIBS_ -Wl,-Bdynamic"
-           else
-              HIGGSTOOLSLIBS="-L$higgstools_lib_dir -Wl,-rpath,$higgstools_lib_dir,-Bdynamic $HIGGSTOOLSLIBS_"
-           fi
+           HIGGSTOOLSLIBS="-L$found_dir -Wl,-rpath,$found_dir,-Bdynamic $HIGGSTOOLSLIBS_"
         fi
     fi
     return 0
 }
 
 check_higgstools() {
-    if check_higgstools_incl && check_higgstools_libs ; then
-        enable_higgstools=yes
-    else
-        enable_higgstools=no
+    if test "x$enable_higgstools" != "xno" ; then
+        if check_higgstools_incl && check_higgstools_libs ; then
+            enable_higgstools=yes
+        else
+            enable_higgstools=no
+        fi
     fi
 }
 
@@ -2442,7 +2474,8 @@ check_static_linking() {
 
 #_____________________________________________________________________
 check_himalaya_incl() {
-    check_header "himalaya/version.hpp" "$himalaya_inc_dir"
+    check_header "himalaya/version.hpp" "$himalaya_inc_dir" \
+	"$default_inc_paths"
     if test "x$found_hdr" = "x" ; then
         if test "x$enable_himalaya" = "xyes" ; then
             message "Error: Himalaya's version.hpp must be installed if you want"
@@ -2535,7 +2568,7 @@ check_required_libs() {
 
             # early continue to skip expensive Mathematica kernel
             # calls, if possible
-            grep 'UseSMYukawa2Loop\|aMuonGM2Calc\|aMuonGM2CalcUncertainty\|FSHimalayaMh23L' "${model_file}" > /dev/null 2>&1 || continue
+            grep 'UseSMYukawa2Loop\|aMuonGM2Calc\|aMuonGM2CalcUncertainty\|FSHimalayaMh23L\|UseHiggs3LoopMSSM\|UseHiggs3LoopNMSSM' "${model_file}" > /dev/null 2>&1 || continue
 
             mma_symbol_is "${model_file}" "${MATH}" "UseSMYukawa2Loop" "True" && {
                 message "   TSIL is required to build $model_name"
@@ -3220,6 +3253,27 @@ If[Needs[\"SARAH\`\"] === \$Failed,
 }
 
 #_____________________________________________________________________
+remove_amplitude_cache() {
+    # Removes the FeynArts and FormCalc output that the code generation
+    # caches in Output/<SARAH model>/[<submodel>/]<eigenstates>/, after
+    # the version of the package $1 has changed.
+    local _package="$1"
+    local _output="$BASEDIR/Output"
+    local _dirs=""
+
+    [ -d "${_output}" ] || return 0
+
+    _dirs=$(find "${_output}/" -type d \
+        \( -name FeynArts -o -name FormCalc -o -name NPointFunctions \) -prune)
+    [ -n "${_dirs}" ] || return 0
+
+    message "   The ${_package} version has changed: removing the cached amplitudes in Output/"
+    find "${_output}/" -type d \
+        \( -name FeynArts -o -name FormCalc -o -name NPointFunctions \) -prune \
+        -exec rm -rf {} +
+}
+
+#_____________________________________________________________________
 check_feynarts() {
     if test "x$enable_feynarts" = "xno"; then return; fi
 
@@ -3237,6 +3291,10 @@ If[Head[FeynArts\`\$FeynArts] === List,
 Quit[0];
 EOF
     local _feynarts_is_available="$?"
+    # keep the recorded version if the check fails (e.g. for lack of a
+    # licence), so that the next configure can compare with it
+    [ "x${_feynarts_is_available}" != "x0" ] && [ -n "${oldVersion}" ] && \
+        printf "%s" "${oldVersion}" > "${feynartsconfig}"
     if test "x${_feynarts_is_available}" = "x124" ; then
         if test "x$enable_feynarts" = "xautomatic"; then
             enable_feynarts="no"
@@ -3282,29 +3340,11 @@ EOF
         exit 1
     fi
 
-   # Removing NPointFunctions, FormCalc, FeynArts output folders
-   [ "${enable_feynarts}" = "yes" ] && {
-      [ "${FEYNARTS_VERSION}" = "${oldVersion}" ] || {
-         for m in "models"/*; do
-            [ -e "$m/FlexibleSUSY.m" ] || continue
-            [ -e "$m/start.m" ] || continue
-            local eigenstate output dir
-            eigenstate=$(grep 'FSEigenstates' "$m/FlexibleSUSY.m" \
-                       | sed 's/ //g' \
-                       | sed 's/.*`\(.*\);/\1/')
-            output=$(grep -m1 'OutputDirectory' "$m/start.m" \
-                        | sed 's/ //g' \
-                        | sed 's/.*\"\(.*\)\".*/\1/')
-            output=$(echo $m | sed "s/models/${output}/")
-            dir="${output}/${eigenstate}/FeynArts"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/${eigenstate}/FormCalc"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/${eigenstate}/NPointFunctions"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-         done
-      }
-   }
+    # amplitudes calculated with another version must not be reused
+    test "x$enable_feynarts" = "xyes" && \
+        test "x${FEYNARTS_VERSION}" != "x${oldVersion}" && \
+        remove_amplitude_cache "FeynArts"
+    return 0
 }
 
 #_____________________________________________________________________
@@ -3325,6 +3365,10 @@ If[Head[FormCalc\`\$FormCalc] === List,
 Quit[0];
 EOF
     local _formcalc_is_available="$?"
+    # keep the recorded version if the check fails (e.g. for lack of a
+    # licence), so that the next configure can compare with it
+    [ "x${_formcalc_is_available}" != "x0" ] && [ -n "${oldVersion}" ] && \
+        printf "%s" "${oldVersion}" > "${formcalcconfig}"
     if test "x${_formcalc_is_available}" = "x124" ; then
         if test "x$enable_formcalc" = "xautomatic"; then
             enable_formcalc="no"
@@ -3369,28 +3413,11 @@ EOF
         exit 1
     fi
 
-   # Removing NPointFunctions, FormCalc output folders
-
-   [ "${enable_formcalc}" = "yes" ] && {
-      [ "${FORMCALC_VERSION}" = "${oldVersion}" ] || {
-         for m in "models"/*; do
-            [ -e "$m/FlexibleSUSY.m" ] || continue
-            [ -e "$m/start.m" ] || continue
-            local eigenstate output dir
-            eigenstate=$(grep 'FSEigenstates' "models/$m/FlexibleSUSY.m" \
-                         | sed 's/ //g' \
-                         | sed 's/.*`\(.*\);/\1/')
-            output=$(grep -m1 'OutputDirectory' "models/$m/start.m" \
-                     | sed 's/ //g' \
-                     | sed 's/.*\"\(.*\)\".*/\1/')
-            output=$(echo $m | sed "s/models/${output}/")
-            dir="${output}/$m/${eigenstate}/FormCalc"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-            dir="${output}/$m/${eigenstate}/NPointFunctions"
-            [ -d "${dir}" ] && { rm -rf ${dir}; }
-         done
-      }
-   }
+    # amplitudes calculated with another version must not be reused
+    # (enable_formcalc can still be "automatic" here)
+    test "x$enable_formcalc" != "xno" && \
+        test "x${FORMCALC_VERSION}" != "x${oldVersion}" && \
+        remove_amplitude_cache "FormCalc"
 
     if test "x$enable_formcalc" != "xno"; then
         checking_msg "working FormCalc"
@@ -3566,7 +3593,8 @@ update_module_mk() {
     message -n "   Updating model-specific modules in $mkfile ... "
     local ho
     ho="$(get_model_specific_corrections "$model_file" "$math_cmd")"
-    sed -i -e "s|^\(MOD${name}_MOD[[:space:]]*:=\).*$|\1 $ho|" "$mkfile"
+    sed -i.bak -e "s|^\(MOD${name}_MOD[[:space:]]*:=\).*$|\1 $ho|" "$mkfile" &&
+        rm -f "$mkfile.bak"
     message "($ho)"
     logmsg "   Depends on model-specific modules: ${ho}"
 }
@@ -3805,32 +3833,35 @@ enable_defines() {
 }
 
 #_____________________________________________________________________
+# Replaces the line(s) of file $1 that contain $2 by $2$3, or appends the
+# line if there is none.
+set_metaflag() {
+   local file_="$1" key_="$2" line_="$2$3" old_
+
+   old_=$(grep "$key_" "$file_")
+   [ "$old_" = "$line_" ] && return
+
+   if [ -n "$old_" ]; then
+      # -i.bak: GNU and BSD sed both accept a suffix attached to -i
+      sed -i.bak "s/${key_}.*/${line_}/g" "$file_" && rm -f "$file_.bak"
+   else
+      echo "$line_" >> "$file_"
+   fi
+}
+
+#_____________________________________________________________________
+# prints True if $1 is "yes", otherwise False
+to_wl_bool() {
+   if [ "$1" = yes ]; then echo True; else echo False; fi
+}
+
+#_____________________________________________________________________
 add_metaflags() {
-   local tlib_ lib_
-   tlib_='FSLoopLibraries = { FSSOFTSUSY'
-   lib_="${tlib_}"
-   test ${enable_looptools} = 'yes' && lib_="${lib_}, FSLoopTools"
-   test ${enable_fflite} = 'yes' && lib_="${lib_}, FSFFlite"
-   test ${enable_collier} = 'yes' && lib_="${lib_}, FSCOLLIER"
-   lib_="${lib_} };"
+   local libs_=''
+   test ${enable_looptools} = 'yes' && libs_="${libs_}, FSLoopTools"
+   test ${enable_fflite} = 'yes' && libs_="${libs_}, FSFFlite"
+   test ${enable_collier} = 'yes' && libs_="${libs_}, FSCOLLIER"
 
-   local tfa_ fa_
-   tfa_='FSFeynArtsAvailable = '
-   fa_="${tfa_}$(test ${enable_feynarts} = 'yes' && echo 'True' || echo 'False');"
-
-   local tfc_ fc_
-   tfc_='FSFormCalcAvailable = '
-   fc_="${tfc_}$(test ${enable_formcalc} = 'yes' && echo 'True' || echo 'False');"
-
-   local tcol_ col_
-   tcol_='FSEnableColors = '
-   col_="${tcol_}$(test ${enable_colors} = 'yes' && echo 'True' || echo 'False');"
-
-   local tcom_ com_
-   tcom_='FSEnableCompile = '
-   com_="${tcom_}$(test ${enable_compile} = 'yes' && echo 'True' || echo 'False');"
-
-   local c_=''
    local fs_=''
    for m in ${MODELS}; do
       fs_="${m}/FlexibleSUSY.m"
@@ -3840,31 +3871,11 @@ add_metaflags() {
       # the lines below are appended: start them on a new line
       [ -n "$(tail -c 1 "$fs_")" ] && echo >> "$fs_"
 
-      c_=$(grep "$tlib_" $fs_)
-      if [ "$c_" != "$lib_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tlib_}.*/${lib_}/g" $fs_ || echo "$lib_" >> $fs_
-      fi
-
-      c_=$(grep "$tfa_" $fs_)
-      if [ "$c_" != "$fa_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tfa_}.*/${fa_}/g" $fs_ || echo "$fa_" >> $fs_
-      fi
-
-      c_=$(grep "$tfc_" $fs_)
-      if [ "$c_" != "$fc_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tfc_}.*/${fc_}/g" $fs_ || echo "$fc_" >> $fs_
-      fi
-
-      c_=$(grep "$tcol_" $fs_)
-      if [ "$c_" != "$col_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tcol_}.*/${col_}/g" $fs_ || echo "$col_" >> $fs_
-      fi
-
-      c_=$(grep "$tcom_" $fs_)
-      if [ "$c_" != "$com_" ]; then
-         [ "$c_" != '' ] && sed -i "s/${tcom_}.*/${com_}/g" $fs_ || echo "$com_" >> $fs_
-      fi
-
+      set_metaflag "$fs_" 'FSLoopLibraries = { FSSOFTSUSY' "${libs_} };"
+      set_metaflag "$fs_" 'FSFeynArtsAvailable = ' "$(to_wl_bool "${enable_feynarts}");"
+      set_metaflag "$fs_" 'FSFormCalcAvailable = ' "$(to_wl_bool "${enable_formcalc}");"
+      set_metaflag "$fs_" 'FSEnableColors = ' "$(to_wl_bool "${enable_colors}");"
+      set_metaflag "$fs_" 'FSEnableCompile = ' "$(to_wl_bool "${enable_compile}");"
    done
 }
 
@@ -3926,6 +3937,7 @@ replace_markers() {
 	-e "s|@ENABLE_VERBOSE@|$enable_verbose|"  \
 	-e "s|@GM2CALCLIBS@|$GM2CALCLIBS|"        \
 	-e "s|@GM2CALCFLAGS@|$GM2CALCFLAGS|"      \
+	-e "s|@GM2CALC_EXE@|$GM2CALC_EXE|"        \
 	-e "s|@HIGGSTOOLSLIBS@|$HIGGSTOOLSLIBS|"      \
 	-e "s|@HIGGSTOOLSFLAGS@|$HIGGSTOOLSFLAGS|"    \
 	-e "s|@HIMALAYALIBS@|$HIMALAYALIBS|"      \

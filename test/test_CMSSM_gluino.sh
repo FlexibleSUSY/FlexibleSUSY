@@ -11,7 +11,12 @@ input="$BASEDIR/test_CMSSM_gluino.spc.in"
 output="$BASEDIR/test_CMSSM_gluino.spc.out"
 softsusy_output="$BASEDIR/test_CMSSM_gluino.softsusy.spc.out"
 
-rel_error="0.00001"
+# The gluino masses differ by 2.2e-4, like the running M3 at the SUSY
+# scale (2.4e-4).  This is the size of higher-order effects: 1-loop
+# instead of 2-loop threshold corrections shift the mass by 2.1e-3.  The
+# loop correction to the mass is 7 %, so a wrong sign of M3 in it would
+# still be found.
+rel_error="0.0005"
 
 if test ! -x "$mssm_exe"; then
     echo "Error: CMSSM spectrum generator not found: $mssm_exe"
@@ -37,7 +42,7 @@ echo "SoftsusyNMSSM SLHA output file: $softsusy_output"
 
 # the sign of the mass is a convention
 mg_mssm=$(slha_entry "$output" MASS 1000021 | sed 's/^-//')
-mg_softsusy=$(slha_entry "$output" MASS 1000021 | sed 's/^-//')
+mg_softsusy=$(slha_entry "$softsusy_output" MASS 1000021 | sed 's/^-//')
 
 echo "FlexibleSUSY gluino pole mass: $mg_mssm"
 echo "SoftSUSY     gluino pole mass: $mg_softsusy"

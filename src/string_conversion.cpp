@@ -20,6 +20,7 @@
 #include "error.hpp"
 #include <cerrno>
 #include <climits>
+#include <cmath>
 #include <cstdlib>
 
 namespace flexiblesusy {
@@ -83,7 +84,8 @@ double to_double(const char* s)
 
    const double d = std::strtod(s, &end);
 
-   if (errno == ERANGE) {
+   // underflow (subnormal number or 0) isn't an error
+   if (errno == ERANGE && std::abs(d) > 1.0) {
       errno = 0;
       throw ReadError("range error occurred in conversion to double");
    }

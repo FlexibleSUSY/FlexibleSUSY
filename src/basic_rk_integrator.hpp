@@ -24,6 +24,7 @@
 #ifndef BASIC_RK_INTEGRATOR_H
 #define BASIC_RK_INTEGRATOR_H
 
+#include <cmath>
 #include <functional>
 
 #include "rk.hpp"
@@ -147,7 +148,7 @@ void Basic_rk_integrator<StateType, Derivs, Stepper>::operator()(
    double tolerance) const
 {
    const double guess = (start - end) * 0.1; // first step size
-   const double hmin = (start - end) * tolerance * 1.0e-5;
+   const double hmin = std::abs(start - end) * tolerance * 1.0e-5;
    const auto rkqs = [this] (
       StateType& y, const StateType& dydx, double& x, double htry,
       double eps, const StateType& yscal, Derivs derivs,

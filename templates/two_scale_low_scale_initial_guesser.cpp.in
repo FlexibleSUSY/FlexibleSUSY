@@ -22,6 +22,7 @@
 #include "lowe.h"
 #include "error.hpp"
 #include "ew_input.hpp"
+#include "raii.hpp"
 #include "wrappers.hpp"
 
 #include <Eigen/Core>
@@ -176,15 +177,18 @@ void @ModelName@_initial_guesser<Two_scale>::guess_soft_parameters()
 
    model->run_to(susy_scale_guess, running_precision);
 
-   // set EWSB loop order to 0 temporarily
-   const auto lo = model->get_ewsb_loop_order();
-   model->set_ewsb_loop_order(0);
+   {
+      // set EWSB loop order to 0 temporarily
+      const auto restore_loop_order = make_raii_guard(
+         [this, lo = model->get_ewsb_loop_order()] () {
+            this->model->set_ewsb_loop_order(lo);
+         });
+      model->set_ewsb_loop_order(0);
 
-   // apply susy-scale constraint
-   susy_constraint.set_model(model);
-   susy_constraint.apply();
-
-   model->set_ewsb_loop_order(lo);
+      // apply susy-scale constraint
+      susy_constraint.set_model(model);
+      susy_constraint.apply();
+   }
 
    model->run_to(low_scale_guess, running_precision);
 

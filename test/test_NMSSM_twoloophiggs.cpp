@@ -263,3 +263,34 @@ BOOST_AUTO_TEST_CASE(test_sign_of_gluino_mass)
       }
    }
 }
+
+// lambda = 0 with finite v_S: the singlet decouples, all elements with a
+// singlet index vanish (they contain lambda^2/mu with mu = lambda v_S)
+BOOST_AUTO_TEST_CASE(test_lambda_0)
+{
+   const Point p;
+   const double cxt = std::sqrt(1. - p.sxt * p.sxt);
+   const auto higgs = [&](double lam) {
+      return nmssm_twoloophiggs::
+         self_energy_higgs_2loop_at_as_nmssm_with_tadpoles(
+            p.mt, p.mg, p.mst12, p.mst22, p.sxt, cxt, p.scale2, p.tanb, p.vev2,
+            lam, 500., p.as);
+   };
+   const auto pseudoscalar = [&](double lam) {
+      return nmssm_twoloophiggs::
+         self_energy_pseudoscalar_2loop_at_as_nmssm_with_tadpoles(
+            p.mt, p.mg, p.mst12, p.mst22, p.sxt, cxt, p.scale2, p.tanb, p.vev2,
+            lam, 500., p.as);
+   };
+
+   const Eigen::Matrix3d h = higgs(0.);
+   const Eigen::Matrix3d a = pseudoscalar(0.);
+
+   BOOST_REQUIRE(h.allFinite());
+   BOOST_REQUIRE(a.allFinite());
+   BOOST_CHECK_GT(std::abs(h(1, 1)), 1.);
+   BOOST_CHECK_SMALL((h - higgs(1e-10)).cwiseAbs().maxCoeff(), 1e-4);
+   BOOST_CHECK_SMALL((a - pseudoscalar(1e-10)).cwiseAbs().maxCoeff(), 1e-4);
+   BOOST_CHECK_SMALL(h.col(2).cwiseAbs().maxCoeff(), 1e-10);
+   BOOST_CHECK_SMALL(a.cwiseAbs().maxCoeff(), 1e-10);
+}

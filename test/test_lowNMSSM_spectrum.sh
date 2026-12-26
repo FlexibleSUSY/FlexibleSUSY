@@ -9,7 +9,8 @@ BASEDIR=$(dirname $0)
 lowmssm_input="$BASEDIR/test_lowNMSSM_pseudoscalar.in.spc"
 lowmssm_output="$BASEDIR/test_lowNMSSM_spectrum_lowNMSSM.out.spc"
 softsusy_output="$BASEDIR/test_lowNMSSM_spectrum_SoftsusyNMSSM.out.spc"
-rel_error="0.00005"
+# the lightest Higgs masses differ by 3.9e-5
+rel_error="0.0001"
 
 softsusy_exe="$BASEDIR/../test/SOFTSUSY/run_softpoint.x"
 lowmssm_exe="$BASEDIR/../models/lowNMSSM/run_lowNMSSM.x"
@@ -37,7 +38,7 @@ echo "SoftsusyNMSSM SLHA input file:  $lowmssm_input"
 echo "SoftsusyNMSSM SLHA output file: $softsusy_output"
 
 mh_lownmssm=$(slha_entry "$lowmssm_output" MASS 25)
-mh_softsusy=$(slha_entry "$lowmssm_output" MASS 25)
+mh_softsusy=$(slha_entry "$softsusy_output" MASS 25)
 
 if check_close "Mh in SOFTSUSY and lowNMSSM" "$mh_softsusy" "$mh_lownmssm" "$rel_error"; then
     echo "Test status: OK"

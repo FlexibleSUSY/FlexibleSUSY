@@ -22,9 +22,12 @@
 #include "mssm_twoloop_as.hpp"
 #include "Cl2.hpp"
 #include "Li2.hpp"
+#include "degenerate_masses.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <initializer_list>
 #include <limits>
 #include <ostream>
 
@@ -52,27 +55,6 @@ namespace {
    bool is_zero(T a, T prec = std::numeric_limits<T>::epsilon())
    {
       return std::abs(a) < prec;
-   }
-
-   template <typename T>
-   bool is_equal(T a, T b, T prec = std::numeric_limits<T>::epsilon())
-   {
-      return is_zero(a - b, prec);
-   }
-
-   template <typename T>
-   bool is_equal_rel(T a, T b, T prec = std::numeric_limits<T>::epsilon())
-   {
-      if (is_equal(a, b, std::numeric_limits<T>::epsilon())) {
-         return true;
-      }
-
-      if (std::abs(a) < std::numeric_limits<T>::epsilon() ||
-          std::abs(b) < std::numeric_limits<T>::epsilon()) {
-         return false;
-      }
-
-      return std::abs((a - b)/a) < prec;
    }
 
    Real LambdaSquared(Real x, Real y) noexcept
@@ -158,17 +140,14 @@ namespace {
       return 1/(power2(m1) + power2(m2) + power2(m3) - 2*(m1*m2 + m1*m3 + m2*m3));
    }
 
-   /// calculates sin(theta)
-   Real calc_sin_theta(Real mf, Real xf, Real msf12, Real msf22) noexcept
+   /// calculates sfermion mixing parameter X_f from the mixing angle
+   Real calc_xf(Real mf, Real theta, Real msf12, Real msf22) noexcept
    {
-      if (is_zero(mf, 1e-10l) || is_zero(xf, 1e-10l)) {
+      if (is_zero(mf, 1e-10l)) {
          return 0;
       }
 
-      const Real sin_2theta = 2*mf*xf / (msf12 - msf22);
-      const Real theta = 0.5l*std::asin(sin_2theta);
-
-      return std::sin(theta);
+      return std::sin(2 * theta) * (msf12 - msf22) / (2 * mf);
    }
 
    /// calculates Higgs mixing angle from squarde Higgs masses and tan(beta)
@@ -180,47 +159,85 @@ namespace {
       return 0.5l*std::asin(sin_2alpha);
    }
 
-   /// shift gluino mass (of any sign) away from mst1 and mst2 if too close
-   Real shift_mg(Real mg, Real mst1, Real mst2) noexcept
+   /// moves m by a relative amount of about 1e-9 if it coincides with one of
+   /// the others
+   Real separate(Real m, std::initializer_list<Real> others) noexcept
    {
-      if (is_equal_rel(std::min(mst1, mst2), std::abs(mg), 0.01l)) {
-         return mg * 0.98l;
+      constexpr Real eps = 1e-9l;
+      Real result = m;
+
+      // each of the others can exclude at most two values
+      for (std::size_t n = 0; n <= 2 * others.size(); n++) {
+         result = m * (1 + n * eps);
+         if (std::none_of(others.begin(), others.end(), [result](Real o) {
+                return std::abs(std::abs(result) - std::abs(o)) <
+                       0.5l * eps * std::abs(o);
+             })) {
+            break;
+         }
       }
 
-      if (is_equal_rel(std::max(mst1, mst2), std::abs(mg), 0.01l)) {
-         return mg * 1.02l;
-      }
+      return result;
+   }
 
-      return mg;
+   /**
+    * The formulas below are 0/0 if the two stops, the two sbottoms, the
+    * gluino and a sbottom, or mu and a stop or sbottom have the same mass,
+    * but don't lose digits close to these points.
+    */
+   Parameters separate_equal_masses(Parameters pars) noexcept
+   {
+      pars.mst1 = separate(pars.mst1, {pars.mst2});
+      pars.msb1 = separate(pars.msb1, {pars.msb2});
+      pars.mg = separate(pars.mg, {pars.msb1, pars.msb2});
+      pars.mu = separate(pars.mu, {pars.mst1, pars.mst2, pars.msb1, pars.msb2});
+
+      return pars;
+   }
+
+   /// evaluates f(pars) for a function with spurious poles at mu = msq and msq
+   /// +- mt
+   template <typename F>
+   Real evaluate_near_degenerate_mu(const Parameters& pars, const F& f)
+   {
+      const Real mt = pars.mt;
+      const std::array<Singular_pair<Real>, 12> pairs = {{{0, 1},
+                                                          {0, 1, mt},
+                                                          {0, 1, -mt},
+                                                          {0, 2},
+                                                          {0, 2, mt},
+                                                          {0, 2, -mt},
+                                                          {0, 3},
+                                                          {0, 3, mt},
+                                                          {0, 3, -mt},
+                                                          {0, 4},
+                                                          {0, 4, mt},
+                                                          {0, 4, -mt}}};
+
+      return evaluate_near_degenerate_masses(
+         std::array<Real, 5>{pars.mu, pars.mst1, pars.mst2, pars.msb1,
+                             pars.msb2},
+         std::array<Real, 5>{0.09l, 0, 0, 0, 0}, pairs,
+         [&pars, &f](const std::array<Real, 5>& m) {
+            Parameters p = pars;
+            p.mu = m[0];
+            return f(separate_equal_masses(p));
+         });
    }
 
 } // anonymous namespace
 
-/**
- * @brief 2-loop \f$O(\alpha_s^2)\f$ contributions to \f$\Delta g_3^{(2L)}\f$ [hep-ph/0509048, arXiv:0810.5101]
- *
- * The function returns \f$\Delta g_3^{(2L)}\f$ which appears in
- * conversion of the strong \f$\overline{\text{MS}}\f$ gauge coupling
- * of the Standard Model with 5 active quark flavours,
- * \f$g_3^{\text{SM(5)},\overline{\text{MS}}}\f$, to the strong
- * \f$\overline{\text{DR}}\f$ gauge coupling of the full MSSM
- * \f$g_3^{\text{MSSM},\overline{\text{DR}}}\f$,
- * \f{align*}{
-  g_3^{\text{SM(5)},\overline{\text{MS}}} =
-  g_3^{\text{MSSM},\overline{\text{DR}}} \left[
-     1 + \Delta g_3^{(1L)} + \Delta g_3^{(2L)}
-  \right]
- * \f}
- */
-Real delta_alpha_s_2loop_as_as(const Parameters& pars)
+namespace
+{
+
+/// general formula, singular for equal masses
+Real delta_alpha_s_2loop_as_as_general(const Parameters& pars)
 {
    const Real g3        = pars.g3;
-   const Real xt        = pars.xt;
-   const Real xb        = pars.xb;
    const Real mt        = pars.mt;
    const Real mt2       = power2(pars.mt);
    const Real mb        = pars.mb;
-   const Real mg        = shift_mg(pars.mg, pars.mst1, pars.mst2);
+   const Real mg = pars.mg;
    const Real mg2       = power2(mg);
    const Real mg4       = power2(mg2);
    const Real mg6       = mg2*mg4;
@@ -239,8 +256,10 @@ Real delta_alpha_s_2loop_as_as(const Parameters& pars)
    const Real msd24     = power2(msd22);
    const Real msd26     = msd22*msd24;
    const Real Q2        = power2(pars.Q);
-   const Real snt       = calc_sin_theta(mt, xt, mst12, mst22);
-   const Real snb       = calc_sin_theta(mb, xb, msb12, msb22);
+   const Real snt       = std::sin(pars.theta_t);
+   const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
+   const Real snb       = std::sin(pars.theta_b);
+   const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
    const Real invdmst   = 1/(mst12 - mst22);
    const Real invdmsb1g = 1/(msb12 - mg2);
    const Real invdmsb2g = 1/(msb22 - mg2);
@@ -617,8 +636,11 @@ Real delta_alpha_s_2loop_as_as(const Parameters& pars)
    return power4(g3) * result * twoLoop;
 }
 
+} // anonymous namespace
+
 /**
- * @brief 2-loop \f$O(\alpha_t\alpha_s)\f$ contributions to \f$\Delta g_3^{(2L)}\f$ [arXiv:1009.5455]
+ * @brief 2-loop \f$O(\alpha_s^2)\f$ contributions to \f$\Delta g_3^{(2L)}\f$
+ [hep-ph/0509048, arXiv:0810.5101]
  *
  * The function returns \f$\Delta g_3^{(2L)}\f$ which appears in
  * conversion of the strong \f$\overline{\text{MS}}\f$ gauge coupling
@@ -633,12 +655,40 @@ Real delta_alpha_s_2loop_as_as(const Parameters& pars)
   \right]
  * \f}
  */
-Real delta_alpha_s_2loop_at_as(const Parameters& pars)
+Real delta_alpha_s_2loop_as_as(const Parameters& pars)
+{
+   const Real mt = pars.mt;
+   const std::array<Singular_pair<Real>, 8> pairs = {{{0, 2},
+                                                      {1, 2},
+                                                      {2, 3},
+                                                      {2, 3, mt},
+                                                      {2, 3, -mt},
+                                                      {2, 4},
+                                                      {2, 4, mt},
+                                                      {2, 4, -mt}}};
+
+   // The cancellations at mg = mst +- mt become stronger for mst >> mt and
+   // need larger steps.
+   return evaluate_near_degenerate_masses(
+      std::array<Real, 5>{pars.msd1, pars.msd2, pars.mg, pars.mst1, pars.mst2},
+      std::array<Real, 5>{0.02l, 0.02l, -0.09l, 0, 0}, pairs,
+      [&pars](const std::array<Real, 5>& m) {
+         Parameters p = pars;
+         p.msd1 = m[0];
+         p.msd2 = m[1];
+         p.mg = m[2];
+         return delta_alpha_s_2loop_as_as_general(separate_equal_masses(p));
+      });
+}
+
+namespace
+{
+
+/// general formula, singular for equal masses
+Real delta_alpha_s_2loop_at_as_general(const Parameters& pars)
 {
    const Real g3        = pars.g3;
    const Real yt        = pars.yt;
-   const Real xt        = pars.xt;
-   const Real xb        = pars.xb;
    const Real mt        = pars.mt;
    const Real mt2       = power2(pars.mt);
    const Real mb        = pars.mb;
@@ -666,8 +716,10 @@ Real delta_alpha_s_2loop_at_as(const Parameters& pars)
    const Real sb        = tb / std::sqrt(1. + power2(tb));
    const Real cb        = 1. / std::sqrt(1. + power2(tb));
    const Real Q2        = power2(pars.Q);
-   const Real snt       = calc_sin_theta(mt, xt, mst12, mst22);
-   const Real snb       = calc_sin_theta(mb, xb, msb12, msb22);
+   const Real snt       = std::sin(pars.theta_t);
+   const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
+   const Real snb       = std::sin(pars.theta_b);
+   const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
    const Real alpha     = calc_alpha(mh2, mH2, tb);
    const Real sa        = std::sin(alpha);
    const Real ca        = std::cos(alpha);
@@ -2072,8 +2124,11 @@ Real delta_alpha_s_2loop_at_as(const Parameters& pars)
    return power2(g3) * power2(yt) * result * twoLoop;
 }
 
+} // anonymous namespace
+
 /**
- * @brief 2-loop \f$O(\alpha_b\alpha_s)\f$ contributions to \f$\Delta g_3^{(2L)}\f$ [arXiv:1009.5455]
+ * @brief 2-loop \f$O(\alpha_t\alpha_s)\f$ contributions to \f$\Delta
+ g_3^{(2L)}\f$ [arXiv:1009.5455]
  *
  * The function returns \f$\Delta g_3^{(2L)}\f$ which appears in
  * conversion of the strong \f$\overline{\text{MS}}\f$ gauge coupling
@@ -2088,12 +2143,19 @@ Real delta_alpha_s_2loop_at_as(const Parameters& pars)
   \right]
  * \f}
  */
-Real delta_alpha_s_2loop_ab_as(const Parameters& pars)
+Real delta_alpha_s_2loop_at_as(const Parameters& pars)
+{
+   return evaluate_near_degenerate_mu(pars, delta_alpha_s_2loop_at_as_general);
+}
+
+namespace
+{
+
+/// general formula, singular for equal masses
+Real delta_alpha_s_2loop_ab_as_general(const Parameters& pars)
 {
    const Real g3        = pars.g3;
    const Real yb        = pars.yb;
-   const Real xt        = pars.xt;
-   const Real xb        = pars.xb;
    const Real mt        = pars.mt;
    const Real mt2       = power2(pars.mt);
    const Real mb        = pars.mb;
@@ -2121,8 +2183,10 @@ Real delta_alpha_s_2loop_ab_as(const Parameters& pars)
    const Real sb        = tb / std::sqrt(1. + power2(tb));
    const Real cb        = 1. / std::sqrt(1. + power2(tb));
    const Real Q2        = power2(pars.Q);
-   const Real snt       = calc_sin_theta(mt, xt, mst12, mst22);
-   const Real snb       = calc_sin_theta(mb, xb, msb12, msb22);
+   const Real snt       = std::sin(pars.theta_t);
+   const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
+   const Real snb       = std::sin(pars.theta_b);
+   const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
    const Real alpha     = calc_alpha(mh2, mH2, tb);
    const Real sa        = std::sin(alpha);
    const Real ca        = std::cos(alpha);
@@ -3241,6 +3305,30 @@ Real delta_alpha_s_2loop_ab_as(const Parameters& pars)
    return power2(g3) * power2(yb) * result * twoLoop;
 }
 
+} // anonymous namespace
+
+/**
+ * @brief 2-loop \f$O(\alpha_b\alpha_s)\f$ contributions to \f$\Delta
+ g_3^{(2L)}\f$ [arXiv:1009.5455]
+ *
+ * The function returns \f$\Delta g_3^{(2L)}\f$ which appears in
+ * conversion of the strong \f$\overline{\text{MS}}\f$ gauge coupling
+ * of the Standard Model with 5 active quark flavours,
+ * \f$g_3^{\text{SM(5)},\overline{\text{MS}}}\f$, to the strong
+ * \f$\overline{\text{DR}}\f$ gauge coupling of the full MSSM
+ * \f$g_3^{\text{MSSM},\overline{\text{DR}}}\f$,
+ * \f{align*}{
+  g_3^{\text{SM(5)},\overline{\text{MS}}} =
+  g_3^{\text{MSSM},\overline{\text{DR}}} \left[
+     1 + \Delta g_3^{(1L)} + \Delta g_3^{(2L)}
+  \right]
+ * \f}
+ */
+Real delta_alpha_s_2loop_ab_as(const Parameters& pars)
+{
+   return evaluate_near_degenerate_mu(pars, delta_alpha_s_2loop_ab_as_general);
+}
+
 std::ostream& operator<<(std::ostream& out, const Parameters& pars)
 {
    out <<
@@ -3257,8 +3345,8 @@ std::ostream& operator<<(std::ostream& out, const Parameters& pars)
       "msb2 = " <<  pars.msb2 << '\n' <<
       "msd1 = " <<  pars.msd1 << '\n' <<
       "msd2 = " <<  pars.msd2 << '\n' <<
-      "xt   = " <<  pars.xt   << '\n' <<
-      "xb   = " <<  pars.xb   << '\n' <<
+      "theta_t = " <<  pars.theta_t << '\n' <<
+      "theta_b = " <<  pars.theta_b << '\n' <<
       "mw   = " <<  pars.mw   << '\n' <<
       "mz   = " <<  pars.mz   << '\n' <<
       "mh   = " <<  pars.mh   << '\n' <<

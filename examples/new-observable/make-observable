@@ -12,6 +12,12 @@ fi
 # absolute path to this script
 DIR=$(cd "$BASEDIR" && pwd | sed 's/ /\\\\ /g')
 
+# sed_in_place <expression> <file>
+# (GNU and BSD sed both accept a suffix attached to -i)
+sed_in_place() {
+   sed -i.bak "$1" "$2" && rm -f "$2.bak"
+}
+
 setvariables() {
    TEMPLATES=$(echo ${DIR}/${EXAMPLEDIR}/*hpp.in)
    TEMPLATES=${TEMPLATES#"${DIR}/${EXAMPLEDIR}/"}
@@ -59,9 +65,9 @@ cleanall() {
       fi
    done
 
-   sed -i "s/(\*RESTORE \(.*\)\*)/\1/g" ${DIR}/../../meta/NPointFunctions/Topologies.m
-   sed -i '/(\*REMOVE\*)/d' ${DIR}/../../meta/NPointFunctions/Topologies.m
-   sed -i '/(\*REMOVE\*)/d' ${DIR}/../../models/${MODELNAME}/FlexibleSUSY.m
+   sed_in_place "s/(\*RESTORE \(.*\)\*)/\1/g" ${DIR}/../../meta/NPointFunctions/Topologies.m
+   sed_in_place '/(\*REMOVE\*)/d' ${DIR}/../../meta/NPointFunctions/Topologies.m
+   sed_in_place '/(\*REMOVE\*)/d' ${DIR}/../../models/${MODELNAME}/FlexibleSUSY.m
 }
 
 # MAIN begin
@@ -90,8 +96,8 @@ in
               copythings
               echo '(*REMOVE*)ExtraSLHAOutputBlocks = {{FWCOEF,{{1, FlexibleSUSYObservable`ExampleLeptonSE[Fe@1, {Sunsets}]}}}};' >> ${FSMODELDIR}
               cd ${DIR}/../../meta/NPointFunctions
-              sed -i 's/End\[\];/(*RESTORE End\[\];*)/g' Topologies.m
-              sed -i 's/EndPackage\[\];/(*RESTORE EndPackage\[\];*)/g' Topologies.m
+              sed_in_place 's/End\[\];/(*RESTORE End\[\];*)/g' Topologies.m
+              sed_in_place 's/EndPackage\[\];/(*RESTORE EndPackage\[\];*)/g' Topologies.m
               echo '(*REMOVE*)AllTopologies[{1, 1}] = {sunset->{1,0,0,1,0,2,0},tadpole->{1,0,1,0,0,1,1},fermi->{tadpole,sunset}};End[];EndPackage[];' >> Topologies.m
               ;;
    example-4) EXAMPLEDIR=post-processing
