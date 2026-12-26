@@ -331,8 +331,8 @@ deltaLambda5Phi1L = 0;
 deltaLambda6Phi1L = 0; (* wrong in arxiv:hep-ph/9307201, Eq. (6.17) *)
 deltaLambda7Phi1L = 0; (* wrong in arxiv:hep-ph/9307201, Eq. (6.17) *)
 
-(* 2-loop corrections O(alpha_t^2 alpha_s), arxiv:1508.00576;
-   the gluino is part of the EFT *)
+(* 2-loop corrections O(alpha_t^2 alpha_s), derived from
+   arxiv:1407.4081, Eq. (35); the gluino is part of the EFT *)
 { deltaLambda1th2L, deltaLambda2th2L, deltaLambda3th2L, deltaLambda4th2L,
   deltaLambda5th2L, deltaLambda6th2L, deltaLambda7th2L } =
     GetTHDMThresholds2LAtAs[Yu[3,3], g3, At, \[Mu], MSUSY, v2/v1,

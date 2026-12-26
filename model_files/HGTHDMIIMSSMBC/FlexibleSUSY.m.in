@@ -176,8 +176,8 @@ HighPoleMassPrecision    = {hh};
 MediumPoleMassPrecision  = {};
 LowPoleMassPrecision     = {};
 
-(* 2-loop corrections O(alpha_t^2 alpha_s), arxiv:1508.00576;
-   the gluino is part of the EFT *)
+(* 2-loop corrections O(alpha_t^2 alpha_s), derived from
+   arxiv:1407.4081, Eq. (35); the gluino is part of the EFT *)
 { deltaLambda1th2L, deltaLambda2th2L, deltaLambda3th2L, deltaLambda4th2L,
   deltaLambda5th2L, deltaLambda6th2L, deltaLambda7th2L } =
     GetTHDMThresholds2LAtAs[Yu[3,3], g3, AuInput[3,3], \[Mu], MSUSY, v2/v1,
