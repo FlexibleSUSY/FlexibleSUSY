@@ -34,6 +34,17 @@ c     ADDED by ALEX: guards against NANs when sin theta is zero!
       endif
 c     end of addition by ALEX
 
+c     guard against the division by sin(2*theta) = 0 when cos theta is
+c     zero (no mixing, T1 is the mass of the right-handed squark)
+      if (dabs(ct).lt.eps_st) then
+         if (ct.ge.0.0d0) then
+            ct = eps_st
+         else
+            ct = -eps_st
+         endif
+         st = sign(sqrt(1.d0-ct*ct), st)
+      endif
+
 c     ADDED by ALEX: guards against NANs when T1 == T2
       if (dabs((T1-T2)/T1).lt.eps_t1) then
          if (T1.gt.T2) then
