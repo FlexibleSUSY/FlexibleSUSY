@@ -520,6 +520,14 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: NMSSM models with 2-loop threshold corrections to
+  :math:`\alpha_s` (``UseMSSMAlphaS2Loop``, e.g.
+  NUHNMSSMHimalaya): the correction assumed that the two lightest CP-even
+  and the heaviest CP-odd Higgs bosons are the ones of the MSSM.  With a
+  light singlet and small :math:`\tan\beta`, valid points could fail
+  with "non-perturbative" problems.  Otherwise the effect was small, about
+  :math:`10^{-5}` in :math:`g_3` and 1 MeV in :math:`M_h`.
+
 * [commit XXXXXXXXX]: The loop function B1 of the softsusy loop library
   (``FlexibleSUSY[31] = 0``, the default in the shipped SLHA input files)
   was numerically unstable for small momenta, p < 0.01 m, when the

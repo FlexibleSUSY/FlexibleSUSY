@@ -188,6 +188,15 @@ model->" <> TreeMasses`CallGenerationHelperFunctionName[3, SARAH`TopSquark, "mst
 model->" <> TreeMasses`CallGenerationHelperFunctionName[3, SARAH`BottomSquark, "msb_1", "msb_2", "theta_b"] <> ";
 model->" <> TreeMasses`CallGenerationHelperFunctionName[2, SARAH`BottomSquark, "msd_1", "msd_2", "theta_d"] <> ";
 
+const double tan_beta = model->get_" <> CConversion`RValueToCFormString[SARAH`VEVSM2] <>
+   "() / model->get_" <> CConversion`RValueToCFormString[SARAH`VEVSM1] <> "();
+const auto higgs = mssm_higgs_doublets::calculate_parameters(
+   model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`HiggsBoson]] <> "(),
+   model->get_" <> CConversion`ToValidCSymbolString[TreeMasses`FindMixingMatrixSymbolFor[SARAH`HiggsBoson]] <> "(),
+   model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`PseudoScalar]] <> "(),
+   model->get_" <> CConversion`ToValidCSymbolString[TreeMasses`FindMixingMatrixSymbolFor[SARAH`PseudoScalar]] <> "(),
+   tan_beta);
+
 mssm_twoloop_as::Parameters pars;
 pars.g3   = model->get_" <> CConversion`RValueToCFormString[SARAH`strongCoupling /. Parameters`ApplyGUTNormalization[]] <> "();
 pars.yt   = model->get_" <> CConversion`RValueToCFormString[Parameters`GetThirdGeneration[SARAH`UpYukawa]] <> ";
@@ -205,15 +214,14 @@ pars.theta_t = theta_t;
 pars.theta_b = theta_b;
 pars.mw   = model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`VectorW]] <> "();
 pars.mz   = model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`VectorZ]] <> "();
-pars.mh   = model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`HiggsBoson]] <>"(0);
-pars.mH   = model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`HiggsBoson]] <> "(1);
+pars.mh   = higgs.mh;
+pars.mH   = higgs.mH;
 pars.mC   = model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`ChargedHiggs]] <>
    "(" <> ToString[TreeMasses`GetDimensionStartSkippingGoldstones[SARAH`ChargedHiggs]-1] <> ");
-pars.mA   = model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`PseudoScalar]] <>
-   "(" <> ToString[TreeMasses`GetDimensionStartSkippingGoldstones[SARAH`PseudoScalar]-1] <> ");
+pars.mA   = higgs.mA;
+pars.alpha = higgs.alpha;
 pars.mu   = " <> CConversion`RValueToCFormString[Parameters`GetEffectiveMu[]] <> ";
-pars.tb   = model->get_" <> CConversion`RValueToCFormString[SARAH`VEVSM2] <>
-   "() / model->get_" <> CConversion`RValueToCFormString[SARAH`VEVSM1] <> "();
+pars.tb   = tan_beta;
 pars.Q    = model->get_scale();
 
 delta_alpha_s_2loop =
@@ -623,7 +631,9 @@ GetTwoLoopThresholdHeaders[] :=
               result = result <> "#include \"sm_fourloop_as.hpp\"\n";
              ];
            If[FlexibleSUSY`UseMSSMAlphaS2Loop === True,
-              result = result <> "#include \"mssm_twoloop_as.hpp\"\n";
+              result = result <>
+                       "#include \"mssm_higgs_doublets.hpp\"\n" <>
+                       "#include \"mssm_twoloop_as.hpp\"\n";
              ];
            result
           ];

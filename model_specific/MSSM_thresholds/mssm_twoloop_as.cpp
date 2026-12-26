@@ -150,15 +150,6 @@ namespace {
       return std::sin(2 * theta) * (msf12 - msf22) / (2 * mf);
    }
 
-   /// calculates Higgs mixing angle from squarde Higgs masses and tan(beta)
-   Real calc_alpha(Real mh2, Real mH2, Real tb) noexcept
-   {
-      const Real beta = std::atan(tb);
-      const Real sin_2alpha = -(mH2 + mh2)/(mH2 - mh2) * std::sin(2*beta);
-
-      return 0.5l*std::asin(sin_2alpha);
-   }
-
    /// moves m by a relative amount of about 1e-9 if it coincides with one of
    /// the others
    Real separate(Real m, std::initializer_list<Real> others) noexcept
@@ -720,9 +711,8 @@ Real delta_alpha_s_2loop_at_as_general(const Parameters& pars)
    const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
    const Real snb       = std::sin(pars.theta_b);
    const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
-   const Real alpha     = calc_alpha(mh2, mH2, tb);
-   const Real sa        = std::sin(alpha);
-   const Real ca        = std::cos(alpha);
+   const Real sa        = std::sin(pars.alpha);
+   const Real ca        = std::cos(pars.alpha);
    const Real At        = xt + mu*cb/sb;
    const Real invdmst   = 1/(mst12 - mst22);
    const Real invdct    = 1/(mC2 - mt2);
@@ -2187,9 +2177,8 @@ Real delta_alpha_s_2loop_ab_as_general(const Parameters& pars)
    const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
    const Real snb       = std::sin(pars.theta_b);
    const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
-   const Real alpha     = calc_alpha(mh2, mH2, tb);
-   const Real sa        = std::sin(alpha);
-   const Real ca        = std::cos(alpha);
+   const Real sa        = std::sin(pars.alpha);
+   const Real ca        = std::cos(pars.alpha);
    const Real Ab        = xb + mu*sb/cb;
    const Real invdmst   = 1/(mst12 - mst22);
    const Real invdct    = 1/(mC2 - mt2);
@@ -3353,6 +3342,7 @@ std::ostream& operator<<(std::ostream& out, const Parameters& pars)
       "mH   = " <<  pars.mH   << '\n' <<
       "mC   = " <<  pars.mC   << '\n' <<
       "mA   = " <<  pars.mA   << '\n' <<
+      "alpha = " <<  pars.alpha << '\n' <<
       "mu   = " <<  pars.mu   << '\n' <<
       "tb   = " <<  pars.tb   << '\n' <<
       "Q    = " <<  pars.Q    << '\n';

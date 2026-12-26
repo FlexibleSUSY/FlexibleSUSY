@@ -36,6 +36,12 @@ using Real = long double;
  *    sq_1 = cos(theta_q) sq_L + sin(theta_q) sq_R ,
  *
  * i.e. sin(2 theta_q) = 2 m_q X_q / (msq1^2 - msq2^2).
+ *
+ * The CP-even Higgs mixing angle is defined by
+ *
+ *    h = -sin(alpha) phi_d + cos(alpha) phi_u ,
+ *
+ * i.e. alpha = beta - pi/2 in the decoupling limit.
  */
 struct Parameters {
     Real g3{};    ///< MSSM strong gauge coupling DR-bar
@@ -58,6 +64,7 @@ struct Parameters {
     Real mH{};    ///< MSSM heavy CP-even Higgs mass DR-bar
     Real mC{};    ///< MSSM charged Higgs mass DR-bar
     Real mA{};    ///< MSSM CP-odd Higgs mass DR-bar
+    Real alpha{}; ///< MSSM CP-even Higgs mixing angle DR-bar
     Real mu{};    ///< MSSM mu superpotential parameter DR-bar
     Real tb{};    ///< MSSM tan(beta) DR-bar
     Real Q{};     ///< renormalization scale
