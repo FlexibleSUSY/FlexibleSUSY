@@ -48,11 +48,29 @@ DeltaVBbox::usage="";
 CreateDeltaVBContributions::usage="";
 GetNeutrinoIndex::usage="";
 CreateDeltaVBCalculation::usage="";
+DeltaVBtree::usage="Returns the squared W couplings of the charged
+leptons and neutrinos, |g_L|^2 + |g_R|^2, as a DeltaVB entry, in models with
+more than 3 charged leptons or neutrinos ({} otherwise)";
+HasExtraLeptons::usage="True if the SM charged leptons or neutrinos are
+one multiplet with more than 3 generations (e.g. vector-like leptons)";
+TreeLevelCouplingRatio::usage="Returns the C++ body of the function that
+calculates the ratio G_mu^2/G_0^2 of the tree-level muon decay amplitude
+to the one with SM couplings";
+UseNPointFunctionsForDeltaVB::usage="True if the BSM vertex, box and
+wave-function corrections of the muon decay are calculated with
+NPointFunctions (see FlexibleSUSY`FSDeltaVBNPointFunctions), after
+InitMuonDecay[]";
+CreateDeltaVBNPointFunctions::usage="Returns {vertices, headers, code} of
+the NPointFunctions amplitudes of the muon decay and of the C++ function
+delta_vb_npointfunctions(model) that calculates delta_VB^BSM from them
+({{}, \"\", \"\"} if they aren't used)";
 
 Begin["`Private`"];
 
 MuonDecayWorks = True;
 muonDecayProblems = {};
+extraLeptons = False;
+useNPointFunctions = False;
 
 CheckMuonDecayRunning[] := MuonDecayWorks;
 
@@ -88,12 +106,65 @@ InitMuonDecay[eigenstates_:FlexibleSUSY`FSEigenstates] :=
            MuonDecayWorks = True;
            muonDecayProblems = {};
            CheckMuonDecayInputRequirements[];
+           extraLeptons = FindExtraLeptons[];
+           useNPointFunctions = DecideDeltaVBNPointFunctions[FlexibleSUSY`FSDeltaVBNPointFunctions];
+           If[extraLeptons && !useNPointFunctions &&
+              FlexibleSUSY`FSWeakMixingAngleInput =!= FlexibleSUSY`FSMassW,
+              Utils`FSFancyWarning[
+                 "There are more than 3 charged leptons or neutrinos: the muon decay (Delta r) ",
+                 "includes the tree-level change of the W couplings of e and mu by their mixing, ",
+                 "but not the BSM vertex, box and wave-function corrections, which need ",
+                 "FeynArts and FormCalc (NPointFunctions)."]];
            (*enable usage of routine SARAH`InsFields*)
            SA`CurrentStates = eigenstates;
            SARAH`InitVertexCalculation[eigenstates, False];
            SARAH`ReadVertexList[eigenstates, False, False, True];
            SARAH`MakeCouplingLists;
           ];
+
+(* True if the SM charged leptons or neutrinos are a single multiplet with
+   more than 3 generations, e.g. with vector-like leptons that mix with
+   them.  The e and mu are then the two lightest charged leptons. *)
+FindExtraLeptons[] :=
+    Module[{nu = TreeMasses`GetSMNeutralLeptons[], ch = TreeMasses`GetSMChargedLeptons[]},
+           Length[nu] == 1 && Length[ch] == 1 &&
+           TreeMasses`GetDimension[nu[[1]]] >= 3 && TreeMasses`GetDimension[ch[[1]]] >= 3 &&
+           (TreeMasses`GetDimension[nu[[1]]] > 3 || TreeMasses`GetDimension[ch[[1]]] > 3)
+          ];
+
+HasExtraLeptons[] := extraLeptons;
+
+UseNPointFunctionsForDeltaVB[] := useNPointFunctions;
+
+(* whether delta_VB^BSM is calculated with NPointFunctions: by default
+   (Automatic) where the analytic calculation below doesn't apply, i.e. with
+   more than 3 charged leptons or neutrinos, if FeynArts and FormCalc are
+   available and the model doesn't take the W mass as input *)
+DecideDeltaVBNPointFunctions[False] := False;
+
+DecideDeltaVBNPointFunctions[Automatic] :=
+    extraLeptons && FlexibleSUSY`FSFeynArtsAvailable === True &&
+    FlexibleSUSY`FSFormCalcAvailable === True &&
+    FlexibleSUSY`FSWeakMixingAngleInput =!= FlexibleSUSY`FSMassW;
+
+DecideDeltaVBNPointFunctions[True] :=
+    Module[{nu = TreeMasses`GetSMNeutralLeptons[], ch = TreeMasses`GetSMChargedLeptons[]},
+           Utils`AssertOrQuit[
+              FlexibleSUSY`FSFeynArtsAvailable === True && FlexibleSUSY`FSFormCalcAvailable === True,
+              WeinbergAngle::npf, "they need FeynArts and FormCalc"];
+           Utils`AssertOrQuit[
+              Length[nu] == 1 && Length[ch] == 1 &&
+              TreeMasses`GetDimension[nu[[1]]] >= 3 && TreeMasses`GetDimension[ch[[1]]] >= 3,
+              WeinbergAngle::npf,
+              "the charged leptons and the neutrinos must each be one field with at least 3 generations"];
+           True
+          ];
+
+DecideDeltaVBNPointFunctions[x_] :=
+    Utils`AssertOrQuit[False, WeinbergAngle::npf,
+                       "FSDeltaVBNPointFunctions must be Automatic, True or False, not " <> ToString[x]];
+
+WeinbergAngle::npf = "The BSM corrections to the muon decay can't be calculated with NPointFunctions: `1`.";
 
 DefSMhyperCoupling[] :=
     Module[{result},
@@ -144,6 +215,17 @@ DefVWSelfEnergy[] :=
            result <> "Re(model->" <> SelfEnergies`CreateSelfEnergyFunctionName[{SARAH`VectorW, SARAH`VectorW}, 1] <> "(p));"
           ];
 
+(* prefactor c of the Yukawa coupling y in the mass matrix entries that
+   contain it, c y, e.g. v/Sqrt[2] *)
+YukawaToMassPrefactorFromEntries[fermion_, yukawa_] :=
+    Module[{entries, polynom},
+           entries = Select[Flatten[{SARAH`MassMatrix[fermion]}], !FreeQ[#, yukawa]&];
+           polynom = Factor[Plus @@ entries];
+           If[Head[polynom] === Times,
+              Times @@ Select[List @@ polynom, FreeQ[#, yukawa]&],
+              1]
+          ];
+
 YukawaMatching[] :=
     Module[{fermion, yukawa, result, prefactor},
            fermion = {TreeMasses`GetSMTopQuarkMultiplet[],
@@ -153,6 +235,10 @@ YukawaMatching[] :=
            If[(Parameters`GetParameterDimensions /@ yukawa) != {{3, 3}, {3, 3}, {3, 3}},
               DisableMuonDecay["Not all SM Yukawas are 3x3 matrices"];];
            prefactor = Table[ThresholdCorrections`YukawaToMassPrefactor[fermion[[i]], yukawa[[i]]], {i, 3}];
+           (* with extra charged leptons the mass matrix has entries without
+              the SM Yukawa: take the prefactor from those with it *)
+           If[extraLeptons,
+              prefactor[[3]] = YukawaToMassPrefactorFromEntries[fermion[[3]], yukawa[[3]]]];
            If[!(And @@ Not /@ NumericQ /@ prefactor),
               DisableMuonDecay["Prefactors of SM Yukawas cannot be determined"];];
            If[!MuonDecayWorks,
@@ -464,7 +550,7 @@ CompleteWaveResult[particle_, includeGoldstones_] :=
 (*returns the complete wave-function renormalization part of deltaVB*)
 DeltaVBwave[includeGoldstones_:False] :=
     Module[{neutrinofields, neutrinoresult, chargedleptonfields, chargedleptonresult},
-           If[!MuonDecayWorks,
+           If[!MuonDecayWorks || extraLeptons || useNPointFunctions,
               Return[{}]];
            neutrinofields = TreeMasses`GetSMNeutralLeptons[];
            If[Length[neutrinofields] == 1,
@@ -682,7 +768,7 @@ CompleteVertexResult[part1_, part2_, includeGoldstones_] :=
 (*returns the complete vertex part of deltaVB*)
 DeltaVBvertex[includeGoldstones_:False] :=
     Module[{neutrinofields, chargedleptonfields, result},
-           If[!MuonDecayWorks,
+           If[!MuonDecayWorks || extraLeptons || useNPointFunctions,
               Return[{}]];
            neutrinofields = TreeMasses`GetSMNeutralLeptons[];
            chargedleptonfields = TreeMasses`GetSMChargedLeptons[];
@@ -815,7 +901,7 @@ CompleteBoxResult[part1_, part2_, part3_, part4_, includeGoldstones_] :=
 (*returns the complete box part of deltaVB*)
 DeltaVBbox[includeGoldstones_:False] :=
     Module[{neutrinofields, chargedleptonfields, result},
-           If[!MuonDecayWorks,
+           If[!MuonDecayWorks || extraLeptons || useNPointFunctions,
               Return[{}]];
            neutrinofields = TreeMasses`GetSMNeutralLeptons[];
            chargedleptonfields = TreeMasses`GetSMChargedLeptons[];
@@ -935,6 +1021,9 @@ PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fsvertex, {__}
 PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, {___}}, _]] :=
     "deltaVB box contribution";
 
+PrintDeltaVBContributionName[WeinbergAngle`DeltaVB[{WeinbergAngle`fstree, {___}}, _]] :=
+    "squared tree-level W couplings of the leptons";
+
 (*creates C++ code for needed couplings and all parts of deltaVB*)
 (*based on CreateNPointFunctions from SelfEnergies.m*)
 CreateDeltaVBContributions[deltaVBcontris_List, vertexRules_List] :=
@@ -955,7 +1044,7 @@ CreateDeltaVBContributions[deltaVBcontris_List, vertexRules_List] :=
 
 GetNeutrinoIndex[] :=
     Module[{k, neutrinofield, chargedleptonfield, coupl, result = ""},
-           If[!MuonDecayWorks,
+           If[!MuonDecayWorks || extraLeptons || useNPointFunctions,
               Return["return 0;"]];
            neutrinofield = TreeMasses`GetSMNeutralLeptons[];
            If[Length[neutrinofield] == 3,
@@ -1008,12 +1097,60 @@ CreateContributionCall[deltaVBcontri_ /; MatchQ[deltaVBcontri,
 
 CreateContributionCall[0] := "0."; (*needed in case of an error*)
 
+(* squared W coupling |g_L|^2 + |g_R|^2 of the charged lepton gO1 and the
+   neutrino gO2, for the tree-level muon decay amplitude in models with
+   more than 3 charged leptons or neutrinos *)
+DeltaVBtree[] :=
+    Module[{nu, ch, cp},
+           If[!MuonDecayWorks || !extraLeptons,
+              Return[{}]];
+           nu = TreeMasses`GetSMNeutralLeptons[][[1]];
+           ch = TreeMasses`GetSMChargedLeptons[][[1]];
+           cp = SARAH`Cp[SARAH`bar[nu][{SARAH`gO2}], ch[{SARAH`gO1}], GetWPlusBoson[]];
+           {WeinbergAngle`DeltaVB[{WeinbergAngle`fstree, {SARAH`gO1, SARAH`gO2}},
+                                  Abs[cp[SARAH`PL]]^2 + Abs[cp[SARAH`PR]]^2]}
+          ];
+
+(* body of calculate_tree_level_coupling_ratio(): G_mu^2/G_0^2, the
+   squared tree-level muon decay amplitude relative to the one with SM
+   couplings g2/Sqrt[2], summed over the neutrinos lighter than the muon.
+   e and mu are the two lightest charged leptons. *)
+TreeLevelCouplingRatio[] :=
+    Module[{nu, ch, mnu, mch},
+           If[!MuonDecayWorks || !extraLeptons,
+              Return["return 1.;"]];
+           nu = TreeMasses`GetSMNeutralLeptons[][[1]];
+           ch = TreeMasses`GetSMChargedLeptons[][[1]];
+           mnu = "model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[nu]];
+           mch = "model->get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[ch]];
+           DefSMleftCoupling[] <> "\n" <>
+           "const double m_mu = " <> mch <> "(1);\n" <>
+           "double sum_e = 0., sum_mu = 0.;\n\n" <>
+           "for (int i = 0; i < " <> ToString[TreeMasses`GetDimension[nu]] <> "; i++) {\n" <>
+           "   if (" <> mnu <> "(i) < m_mu) {\n" <>
+           "      sum_e += Re(delta_vb_tree(0, i));\n" <>
+           "      sum_mu += Re(delta_vb_tree(1, i));\n" <>
+           "   }\n" <>
+           "}\n\n" <>
+           "return sum_e * sum_mu / Sqr(0.5 * Sqr(g2));"
+          ];
+
 (*creates C++ code for calling the different functions contributing to deltaVB*)
+CreateDeltaVBCalculation[_List] /; useNPointFunctions && MuonDecayWorks :=
+    "const std::complex<double> a1 = 0.;\n" <>
+    "const std::complex<double> deltaV = 0.;\n" <>
+    "const std::complex<double> deltaZ = 0.;\n" <>
+    "const auto npf = delta_vb_npointfunctions(*model);\n" <>
+    "const double delta = npf.other;\n" <>
+    "const double delta_box = npf.box;";
+
 CreateDeltaVBCalculation[deltaVBcontris_List] :=
     Module[{k, type, result = "", boxcontri, vertexcontris, wavecontris},
            If[!(TreeMasses`FindMixingMatrixSymbolFor[TreeMasses`GetSMNeutralLeptons[][[1]]] === Null),
               Utils`FSFancyWarning["Neutrino mixing is not considered in muon decay"]];
            type = CConversion`CreateCType[CConversion`ScalarType[CConversion`complexScalarCType]];
+           result = "const int FveIdx = get_neutrino_index(0);\n" <>
+                    "const int FvmIdx = get_neutrino_index(1);\n\n";
            boxcontri = Cases[deltaVBcontris, WeinbergAngle`DeltaVB[{WeinbergAngle`fsbox, __}, _]];
            If[boxcontri === {},
               boxcontri = 0,
@@ -1035,7 +1172,146 @@ CreateDeltaVBCalculation[deltaVBcontris_List] :=
            For[k = 1, k <= Length[wavecontris], k++,
                If[k > 1, result = result <> " + "];
                result = result <> CreateContributionCall[wavecontris[[k]]]];
-           result <> ";"
+           result <> ";\nconst double delta = 0.;\nconst double delta_box = 0.;"
+          ];
+
+(* zero external momenta in the loop functions and the vector boson
+   propagator at q^2 = 0, as in the observables BrLTo3L etc. *)
+muonDecayZeroMomenta = {
+   SARAH`sum[__] -> 0,
+   LoopTools`B0i[i_, _, mm__] :> LoopTools`B0i[i, 0, mm],
+   LoopTools`C0i[i_, Repeated[_, {3}], mm__] :> LoopTools`C0i[i, Sequence @@ Array[0&, 3], mm],
+   LoopTools`D0i[i_, Repeated[_, {6}], mm__] :> LoopTools`D0i[i, Sequence @@ Array[0&, 6], mm]
+};
+
+muonDecayZeroMomentumPropagator = {
+   Plus[Power[m_[_[{_}]], 2], Times[-1, Power[m_[v_NPointFunctions`GenericV], 2]]] :> -m[v]^2
+};
+
+(* basis of the 4-fermion operators <3|..|1> <4|..|2> (as in BrLTo3L); the
+   amplitude of the muon decay is the coefficient of V_LL *)
+MuonDecayBasis[npf_] :=
+    Module[{fields, sp, dc},
+           fields = Flatten @ NPointFunctions`GetProcess @ npf;
+           sp[i_] := SARAH`DiracSpinor[fields[[i]], 0, 0];
+           dc[a_, b__, c_] := NPointFunctions`DiracChain[sp @ a, b, sp @ c];
+           With[{l = SARAH`Lorentz, R = 6, L = 7},
+                {"S_LL" -> dc[3, L, 1] dc[4, L, 2],
+                 "S_LR" -> dc[3, L, 1] dc[4, R, 2],
+                 "S_RL" -> dc[3, R, 1] dc[4, L, 2],
+                 "S_RR" -> dc[3, R, 1] dc[4, R, 2],
+                 "V_LL" -> dc[3, R, l @ 1, 1] dc[4, R, l @ 1, 2],
+                 "V_LR" -> dc[3, R, l @ 1, 1] dc[4, L, l @ 1, 2],
+                 "V_RL" -> dc[3, L, l @ 1, 1] dc[4, R, l @ 1, 2],
+                 "V_RR" -> dc[3, L, l @ 1, 1] dc[4, L, l @ 1, 2],
+                 "T_LL" -> dc[3, -L, l @ 1, l @ 2, 1] dc[4, -L, l @ 1, l @ 2, 2],
+                 "T_RR" -> dc[3, -R, l @ 1, l @ 2, 1] dc[4, -R, l @ 1, l @ 2, 2]}]
+          ];
+
+(* basis of the 2-point function from the spinors and the momentum of its
+   chains: c0 = P_R, c1 = p-slash P_L (Sigma_L), c2 = P_L, c3 = p-slash P_R *)
+SelfEnergyBasis[npf_] :=
+    Module[{chains, l, r, p, basis},
+           chains = DeleteDuplicates @ Cases[NPointFunctions`GetSubexpressions @ npf,
+                                             _NPointFunctions`DiracChain, Infinity];
+           Utils`AssertOrQuit[chains =!= {}, WeinbergAngle::npf,
+                              "the lepton self-energy has no Dirac chain"];
+           l = chains[[1, 1]];
+           r = chains[[1, -1]];
+           p = FirstCase[chains, NPointFunctions`DiracChain[_, _, m_, _] :> m, SARAH`Mom[1]];
+           basis = {"c0" -> NPointFunctions`DiracChain[l, 6, r],
+                    "c1" -> NPointFunctions`DiracChain[l, 6, p, r],
+                    "c2" -> NPointFunctions`DiracChain[l, 7, r],
+                    "c3" -> NPointFunctions`DiracChain[l, 7, p, r]};
+           Utils`AssertOrQuit[SubsetQ[basis[[All, 2]], chains], WeinbergAngle::npf,
+                              "the lepton self-energy has Dirac chains outside the basis"];
+           basis
+          ];
+
+(* {vertices, C++ function} of one NPointFunction of the muon decay *)
+MuonDecayNPF[in_List, out_List, process_Symbol, loops_Integer, name_String, skip_] :=
+    Module[{npf, basis, twoPoint = (Length[in] == 1)},
+           Print["Calculating the muon decay amplitude ", name, " with NPointFunctions ..."];
+           npf = NPointFunctions`NPointFunction[in, out,
+                    NPointFunctions`OnShellFlag -> !twoPoint,
+                    NPointFunctions`UseCache -> True,
+                    NPointFunctions`ZeroExternalMomenta ->
+                       Which[twoPoint, False, process === muonDecayVertex, NPointFunctions`ExceptLoops, True, True],
+                    NPointFunctions`KeepProcesses -> {process},
+                    NPointFunctions`LoopLevel -> loops,
+                    NPointFunctions`Observable -> FlexibleSUSYObservable`MuonDecay[],
+                    NPointFunctions`Regularize -> FlexibleSUSY`FSRenormalizationScheme];
+           If[twoPoint,
+              (* Sigma_L at p^2 = 0: p^2 (SARAH`sum) appears only in the loop
+                 functions, p-slash only in the Dirac chains *)
+              npf = npf /. muonDecayZeroMomenta;
+              basis = SelfEnergyBasis[npf],
+              npf = npf /. muonDecayZeroMomenta /. muonDecayZeroMomentumPropagator;
+              basis = MuonDecayBasis[npf]];
+           npf = WilsonCoeffs`InterfaceToMatching[npf, basis];
+           (* delta_VB needs only V_LL and Sigma_L *)
+           {npf, basis} = MuonDecayKeepCoefficient[npf, basis, If[twoPoint, "c1", "V_LL"]];
+           {NPointFunctions`VerticesForNPointFunction[npf],
+            NPointFunctions`CreateCXXFunctions[npf, name, Identity, basis, skip, skip][[2]]}
+          ];
+
+(* keeps the coefficient of one basis element in the generic sums and drops
+   the sums without it, with their summation rules, combinatorial and colour
+   factors, so that the C++ code calculates only what is used *)
+MuonDecayKeepCoefficient[npf_, basis_List, name_String] :=
+    Module[{k = FirstPosition[basis[[All, 1]], name][[1]], res = npf, sums, pos},
+           sums = npf[[2, 1, 1]] /. NPointFunctions`GenericSum[c_List, rest___] :>
+                     NPointFunctions`GenericSum[{c[[k]]}, rest];
+           pos = Position[sums, NPointFunctions`GenericSum[{0}, ___], {1}];
+           (* keep one (zero) sum, if all of them are zero *)
+           If[Length[pos] === Length[sums], pos = Rest[pos]];
+           res[[2, 1]] = Delete[#, pos]& /@ ReplacePart[npf[[2, 1]], 1 -> sums];
+           {res, {basis[[k]]}}
+          ];
+
+CreateDeltaVBNPointFunctions[] :=
+    Module[{lep, nu, npfs, massLep, massNu, model = FlexibleSUSY`FSModelName, call},
+           If[!useNPointFunctions || !MuonDecayWorks,
+              Return[{{}, "", ""}]];
+           Needs["NPointFunctions`"];
+           Needs["WilsonCoeffs`"];
+           lep = TreeMasses`GetSMChargedLeptons[][[1]];
+           nu = TreeMasses`GetSMNeutralLeptons[][[1]];
+           (* the tree level keeps the SM fields, the loops skip those with SM
+              fields only (part of delta_VB^SM) and with Goldstone bosons *)
+           npfs = {MuonDecayNPF[{lep, nu}, {nu, lep}, muonDecayTree, 0, "muon_decay_tree", False],
+                   MuonDecayNPF[{lep, nu}, {nu, lep}, muonDecayBoxes, 1, "muon_decay_boxes", True],
+                   MuonDecayNPF[{lep, nu}, {nu, lep}, muonDecayVertex, 1, "muon_decay_vertex", True],
+                   MuonDecayNPF[{lep}, {lep}, muonDecaySelfEnergy, 1, "muon_decay_self_energy_lepton", True],
+                   MuonDecayNPF[{nu}, {nu}, muonDecaySelfEnergy, 1, "muon_decay_self_energy_neutrino", True]};
+           massLep = "model.get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[lep]] <> "()";
+           massNu = "model.get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[nu]] <> "()";
+           call = "\
+/// delta_VB^BSM from the NPointFunctions amplitudes of the muon decay,
+/// boxes normalized to the DR-bar tree level, and the rest
+muon_decay::Delta_vb delta_vb_npointfunctions(const " <> model <> "_mass_eigenstates& model)
+{
+   using namespace " <> model <> "_cxx_diagrams::npointfunctions;
+   constexpr int V_LL = 0;    // the only coefficient of the 4-fermion amplitudes
+   constexpr int Sigma_L = 0; // p-slash P_L, the only one of the self-energies
+
+   return muon_decay::delta_vb(
+      " <> massLep <> ", " <> massNu <> ",
+      [&](const std::array<int, 4>& i) { return muon_decay_tree(model, i, {}).at(V_LL); },
+      [&](const std::array<int, 4>& i) { return muon_decay_boxes(model, i, {}).at(V_LL); },
+      [&](const std::array<int, 4>& i) { return muon_decay_vertex(model, i, {}).at(V_LL); },
+      [&](const std::array<int, 2>& i) { return muon_decay_self_energy_lepton(model, i, {}).at(Sigma_L); },
+      [&](const std::array<int, 2>& i) { return muon_decay_self_energy_neutrino(model, i, {}).at(Sigma_L); });
+}
+";
+           {DeleteDuplicates[Join @@ npfs[[All, 1]]],
+            "#include \"cxx_qft/" <> model <> "_qft.hpp\"\n#include \"muon_decay_amplitudes.hpp\"\n" <>
+               NPointFunctions`CreateCXXHeaders[],
+            "namespace " <> model <> "_cxx_diagrams {\nnamespace npointfunctions {\n\n" <>
+               "using cxx_diagrams::bar;\nusing cxx_diagrams::conj;\n\n" <>
+               StringRiffle[npfs[[All, 2]], "\n\n"] <>
+               "\n\n} // namespace npointfunctions\n} // namespace " <> model <> "_cxx_diagrams\n\n" <>
+               "namespace {\n\n" <> call <> "\n} // anonymous namespace\n"}
           ];
 
 End[];

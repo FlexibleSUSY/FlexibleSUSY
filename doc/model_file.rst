@@ -451,12 +451,63 @@ With ``Automatic``, the weak mixing angle is calculated from
 :math:`G_F` if FlexibleSUSY's :math:`\Delta r` calculation supports the
 model, and otherwise from :math:`M_W`, with a warning during the code
 generation that gives the reason.  :math:`\Delta r` needs, among other
-things, the 3 light neutrinos of the SM (no additional neutrino mass
-eigenstates) and the SM-like VEV defined through the VEVs of the model
+things, the SM charged leptons and neutrinos as one field each, with at
+least 3 generations, one W boson, and the SM-like VEV defined through the VEVs of the model
 (in SARAH's ``parameters.m``, e.g. ``DependenceSPheno -> Sqrt[v1^2 +
 v2^2]`` for the parameter with ``Description -> "EW-VEV"``).  Models
 for which :math:`\Delta r` isn't possible should set ``FSMassW``
 explicitly.
+
+If the charged leptons or the neutrinos have more than 3 generations,
+e.g. with vector-like leptons that mix with the SM leptons (the
+electron and the muon are then the two lightest charged leptons),
+:math:`\Delta r` includes the tree-level change of the W couplings of
+the electron and the muon by the mixing, which changes the muon decay
+amplitude, :math:`G_\mu = G_F^{(0)}\sqrt{R}` with
+
+.. math::
+
+   R = \frac{\sum_i \left(|g_L^{e\nu_i}|^2 + |g_R^{e\nu_i}|^2\right)
+             \sum_j \left(|g_L^{\mu\nu_j}|^2 + |g_R^{\mu\nu_j}|^2\right)}
+            {(g_2^2/2)^2} ,
+
+summed over the neutrinos lighter than the muon.  The BSM vertex, box
+and wave-function corrections of the muon decay in such models are
+calculated with NPointFunctions if FeynArts and FormCalc are available
+(see ``FSDeltaVBNPointFunctions`` below), and left out otherwise (a
+warning is printed during the code generation).
+
+The BSM vertex, box and wave-function corrections of the muon decay,
+:math:`\delta_{\text{VB}}^{\text{BSM}}`, are calculated with analytic
+expressions for loops with fermions and scalars (Eqs. (C.13)-(C.20) of
+`hep-ph/9606211 <https://arxiv.org/abs/hep-ph/9606211>`_ for the MSSM).  These assume 3 charged leptons and 3
+neutrinos, and one neutrino mass eigenstate for each charged lepton.
+The variable ``FSDeltaVBNPointFunctions`` chooses to calculate them
+with NPointFunctions instead, from the amplitudes of
+:math:`\mu\,\nu_j \to \nu_k\, e` and the self-energies of the leptons
+at zero external momenta, summed over the neutrinos lighter than the
+muon, so that the result doesn't depend on the basis of the neutrinos:
+
+========================================= =================================================================
+ Value of ``FSDeltaVBNPointFunctions``     Calculation of :math:`\delta_{\text{VB}}^{\text{BSM}}`
+========================================= =================================================================
+ ``Automatic`` (default)                   NPointFunctions with more than 3 charged leptons or neutrinos
+                                           (if FeynArts and FormCalc are available and the weak mixing
+                                           angle isn't calculated from :math:`M_W`), analytic otherwise
+ ``True``                                  NPointFunctions (needs FeynArts and FormCalc)
+ ``False``                                 analytic
+========================================= =================================================================
+
+Both calculations leave out loops with vector bosons and Goldstone
+bosons, and loops with SM fields only, which are part of the SM
+corrections; with more than 3 generations the SM fields are the first 3.
+NPointFunctions also leaves out the self-energies on the neutrino legs
+that turn a light neutrino into a heavy one (suppressed by the
+light-heavy mixing).
+The boxes are normalized as in the analytic calculation, with
+:math:`\hat{s}^2 \hat{c}^2 M_Z^2/(2\pi\hat{\alpha})` and the pole mass
+:math:`M_Z`, so that both calculations give the same result where both
+apply.
 
 Example: Automatically chose most precise method to determine the weak
 mixing angle::

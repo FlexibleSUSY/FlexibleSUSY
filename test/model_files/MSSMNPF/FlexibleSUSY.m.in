@@ -1,0 +1,103 @@
+
+FSModelName = "@CLASSNAME@";
+FSEigenstates = SARAH`EWSB;
+FSDefaultSARAHModel = MSSM;
+
+(* The MSSM with the BSM muon-decay corrections of Delta r calculated with
+   NPointFunctions, to compare them with the analytic ones of the MSSM
+   (test/test_MSSM_delta_vb_npf.cpp).  Everything the comparison doesn't
+   need is switched off. *)
+
+FSDeltaVBNPointFunctions = True;
+FSCalculateDecays = False;
+FSUnitarityConstraints = False;
+
+(* MSSM input parameters *)
+
+MINPAR = {
+    {3, TanBeta},
+    {4, Sign[\[Mu]]}
+};
+
+EXTPAR = {
+    {0, Qin},
+    {21, mHd2IN},
+    {22, mHu2IN}
+};
+
+FSAuxiliaryParameterInfo = {
+    {Aeij, { LesHouches -> AEIN,
+             ParameterDimensions -> {3,3}, (* 3x3 matrix *)
+             InputParameter -> True
+           } },
+    {Adij, { LesHouches -> ADIN,
+             ParameterDimensions -> {3,3}, (* 3x3 matrix *)
+             InputParameter -> True
+           } },
+    {Auij, { LesHouches -> AUIN,
+             ParameterDimensions -> {3,3}, (* 3x3 matrix *)
+             InputParameter -> True
+           } }
+};
+
+EWSBOutputParameters = { B[\[Mu]], \[Mu] };
+
+SUSYScale = Sqrt[Product[M[Su[i]]^(Abs[ZU[i,3]]^2 + Abs[ZU[i,6]]^2), {i,6}]];
+
+SUSYScaleFirstGuess = LowEnergyConstant[MZ];
+
+SUSYScaleInput = {};
+
+HighScale = Qin;
+
+HighScaleFirstGuess = Qin;
+
+HighScaleInput = {
+   {T[Ye], Aeij*Ye},
+   {T[Yd], Adij*Yd},
+   {T[Yu], Auij*Yu},
+   {mHd2, mHd2IN},
+   {mHu2, mHu2IN},
+   {mq2, LHInput[mq2]},
+   {ml2, LHInput[ml2]},
+   {md2, LHInput[md2]},
+   {mu2, LHInput[mu2]},
+   {me2, LHInput[me2]},
+   {MassB, LHInput[MassB]},
+   {MassWB,LHInput[MassWB]},
+   {MassG, LHInput[MassG]}
+};
+
+LowScale = LowEnergyConstant[MZ];
+
+LowScaleFirstGuess = LowEnergyConstant[MZ];
+
+LowScaleInput = {
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic},
+   {vd, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Cos[ArcTan[TanBeta]]},
+   {vu, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Sin[ArcTan[TanBeta]]}
+};
+
+InitialGuessAtLowScale = {
+   {vd, LowEnergyConstant[vev] Cos[ArcTan[TanBeta]]},
+   {vu, LowEnergyConstant[vev] Sin[ArcTan[TanBeta]]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+InitialGuessAtHighScale = {
+   {\[Mu]   , 1.0},
+   {B[\[Mu]], 0.0}
+};
+
+PotentialLSPParticles = { Chi, Sv, Su, Sd, Se, Cha, Glu };
+
+DefaultPoleMassPrecision = LowPrecision;
+HighPoleMassPrecision    = {};
+MediumPoleMassPrecision  = {};
+LowPoleMassPrecision     = {};
+
+ExtraSLHAOutputBlocks = {};
