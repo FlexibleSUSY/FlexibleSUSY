@@ -60,8 +60,8 @@ public:
       pole_mass_scale,       ///< [17] renormalization scale at which the pole masses are calculated
       eft_pole_mass_scale,   ///< [18] renormalization scale at which the pole masses are calculated in the EFT
       eft_matching_scale,    ///< [19] renormalization scale at which the EFT is matched to the full model
-      eft_matching_loop_order_up, ///< [20] loop order at which the gauge and Yukawa couplings of the full model are calculated from the EFT ones (upwards matching)
-      eft_matching_loop_order_down, ///< [21] loop order at which lambda of the SM is calculated from the full model parameters at the matching scale (downwards matching)
+      eft_matching_loop_order_up, ///< [20] unused (the upwards matching uses eft_matching_loop_order_down), kept so that existing input stays valid
+      eft_matching_loop_order_down, ///< [21] loop order of the matching between the full model and the SM (both directions)
       eft_higgs_index,       ///< [22] index of SM-Higgs in Higgs multiplet
       calculate_bsm_masses,  ///< [23] calculate BSM pole masses
       threshold_corrections, ///< [24] individual threshold correction loop orders

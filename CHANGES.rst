@@ -2311,6 +2311,15 @@ Fixed bugs
   ``EWSBOutputParameters``) crashed with a segmentation fault.  None
   of the shipped models is affected.
 
+* [commit XXXXXXXXX]: the loop order of the upwards matching in
+  FlexibleEFTHiggs models (``FlexibleSUSY[20]``,
+  ``eftMatchingLoopOrderUp``) was documented as a working setting, but
+  has no effect: the matching is performed at the loop order given in
+  ``FlexibleSUSY[21]`` in both directions.  The entry is now documented
+  as unused.  It is still accepted, so existing input files stay valid,
+  and results don't change.  The documentation of ``FlexibleSUSY[21]``
+  now also lists the loop orders 2 and 3 of the shooting solver.
+
 FlexibleSUSY 2.9.0 [April, 06 2025]
 ===================================
 

@@ -52,7 +52,7 @@ const std::array<std::string, Spectrum_generator_settings::NUMBER_OF_OPTIONS> de
    "pole mass renormalization scale (0 = SUSY scale)",
    "pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))",
    "EFT matching scale (0 = SUSY scale)",
-   "EFT loop order for upwards matching",
+   "EFT loop order for upwards matching (unused)",
    "EFT loop order for downwards matching",
    "EFT index of SM-like Higgs in the BSM model",
    "calculate BSM pole masses",
@@ -315,8 +315,8 @@ void Spectrum_generator_settings::set(const Spectrum_generator_settings::Setting
  * | pole_mass_scale                  | any double >= 0                                  | 0 (= SUSY scale)                 |
  * | eft_pole_mass_scale              | any double >= 0                                  | 0 (= minimum of {Mt, SUSY scale})|
  * | eft_matching_scale               | any double >= 0                                  | 0 (= SUSY scale)                 |
- * | eft_matching_loop_order_up       | 0, 1, 2                                          | 2 (= 2-loop)                     |
- * | eft_matching_loop_order_down     | 0, 1                                             | 1 (= 1-loop)                     |
+ * | eft_matching_loop_order_up       | any integer >= 0 (unused)                        | 2                                |
+ * | eft_matching_loop_order_down     | 0, 1, 2, 3 (2, 3: shooting solver only)          | 1 (= 1-loop)                     |
  * | eft_higgs_index                  | any integer >= 0                                 | 0 (= lightest)                   |
  * | calculate_bsm_masses             | 0 (no) or 1 (yes)                                | 1 (= yes)                        |
  * | threshold_corrections            | any integer >= 0                                 | 124111421                        |
