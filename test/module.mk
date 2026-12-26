@@ -570,6 +570,11 @@ TEST_SRC += \
 		$(DIR)/test_S3_delta_vb.cpp
 endif
 
+ifeq ($(WITH_LRLR),yes)
+TEST_SRC += \
+		$(DIR)/test_LRLR_gauge_couplings.cpp
+endif
+
 # tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
 ifeq ($(WITH_InertLFV),yes)
 TEST_SRC += \
@@ -1566,6 +1571,7 @@ $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
 $(DIR)/test_BLSMVectorDecays_FlexibleDecay.x: $(LIBBLSMVectorDecays)
+$(DIR)/test_LRLR_gauge_couplings.x: $(LIBLRLR)
 $(DIR)/test_LRLRVectorDecays_FlexibleDecay.x: $(LIBLRLRVectorDecays)
 
 $(DIR)/test_MSSMCPV_FlexibleDecay.x: $(LIBMSSMCPV)

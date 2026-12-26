@@ -85,8 +85,8 @@ struct Point {
 };
 
 /**
- * The point of model_files/LRLR/LesHouches.in.LRLR (M_W' ~ 560 GeV,
- * M_Z' ~ 750, 1200 GeV), with tree-level masses everywhere, so that the
+ * An unphysical point with light new particles (M_W' ~ 570 GeV,
+ * M_Z' ~ 820, 1540 GeV), with tree-level masses everywhere, so that the
  * Ward identities hold exactly.
  */
 Point make_point()
@@ -94,7 +94,7 @@ Point make_point()
    Loop_library::set(1);
 
    LRLRVectorDecays_slha_io slha_io;
-   slha_io.read_from_file("model_files/LRLR/LesHouches.in.LRLR");
+   slha_io.read_from_file("test/data/LRLRVectorDecays/sub_tev.in");
 
    softsusy::QedQcd qedqcd;
    Physical_input physical_input;
@@ -171,8 +171,9 @@ BOOST_AUTO_TEST_CASE(test_crossing_Zp_to_h_gamma)
       BOOST_TEST_MESSAGE("Z'_1 -> hh(" << i << ") gamma: " << vvs.form_factor
                                        << ", " << vvs.form_factor_p);
       BOOST_REQUIRE_GT(std::abs(vvs.form_factor_p), 0.);
-      BOOST_CHECK_SMALL(rel_diff(vvs.form_factor_p, -svv.form_factor_21),
-                        1e-10);
+      // COLLIER loses digits when M_hh is close to M_Z'1, as for hh(4)
+      // (7e-10; 1e-13 with LoopTools)
+      BOOST_CHECK_SMALL(rel_diff(vvs.form_factor_p, -svv.form_factor_21), 1e-8);
    }
 }
 
