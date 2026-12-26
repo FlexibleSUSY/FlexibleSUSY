@@ -136,7 +136,7 @@ SetInputParameterArgumentsAndType[{par_, CConversion`MatrixType[st_, dim1_, dim2
                   Table[j, {j, 1, dim2}]], 1];
 
 SetInputParameterArgumentsAndType[{par_, CConversion`TensorType[st_, dim1_, dim2_, dim3_]}] :=
-    Flatten[Outer[ParAndType[CConversion`ToValidCSymbol[par], st, #1, #2, #] &,
+    Flatten[Outer[ParAndType[CConversion`ToValidCSymbol[par], st, #1, #2, #3] &,
                   Table[i, {i, 1, dim1}],
                   Table[j, {j, 1, dim2}],
                   Table[k, {k, 1, dim3}]], 2];
@@ -569,10 +569,8 @@ DLLEXPORT int FS" <> modelName <> "CalculateDecays(
    if (!check_number_of_args(link, 1, \"FS" <> modelName <> "CalculateDecays\"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, \"FS" <> modelName <> "CalculateDecays\", [&] {
+      auto& data = find_data(get_handle_from(link));
 
       if (data.get_model_scale() == 0.) {
          put_message(link,
@@ -600,12 +598,7 @@ DLLEXPORT int FS" <> modelName <> "CalculateDecays(
       }
 
       data.put_decays(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, \"FS" <> modelName <> "CalculateDecays\", \"error\", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }\n";
 
 CalculateNormalizedEffectiveCouplings[modelName_] :=
@@ -618,18 +611,11 @@ DLLEXPORT int FS" <> modelName <> "CalculateNormalizedEffectiveCouplings(
    if (!check_number_of_args(link, 1, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\", [&] {
+      auto& data = find_data(get_handle_from(link));
       data.calculate_normalized_effc();
       data.put_eff_couplings(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\", \"error\", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }\n";
 
 End[];

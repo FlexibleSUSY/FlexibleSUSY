@@ -2,6 +2,7 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_CMSSM_high_scale_constraint
 
+#include "error_count.hpp"
 #include "test.hpp"
 #include <Eigen/Dense>
 #include <boost/test/unit_test.hpp>
@@ -130,6 +131,8 @@ BOOST_AUTO_TEST_CASE( test_unification_condition )
    TEST_CLOSE(m.get_TYu(), input.Azero * m.get_Yu(), 1.0e-6);
    TEST_CLOSE(m.get_TYd(), input.Azero * m.get_Yd(), 1.0e-6);
    TEST_CLOSE(m.get_TYe(), input.Azero * m.get_Ye(), 1.0e-6);
+
+   BOOST_CHECK_EQUAL(get_errors(), 0);
 }
 
 BOOST_AUTO_TEST_CASE( test_mx_calculation )
@@ -154,6 +157,8 @@ BOOST_AUTO_TEST_CASE( test_mx_calculation )
 
    BOOST_CHECK_CLOSE_FRACTION(CMSSM_sugra_constraint.get_scale(),
                               mssm_sugra_constraint.get_scale(), 1.0e-13);
+
+   BOOST_CHECK_EQUAL(get_errors(), 0);
 }
 
 BOOST_AUTO_TEST_CASE(test_mx_calculation_ignores_stale_errno)
@@ -177,4 +182,6 @@ BOOST_AUTO_TEST_CASE(test_mx_calculation_ignores_stale_errno)
    constraint.update_scale();
 
    BOOST_CHECK_EQUAL(constraint.get_scale(), mx);
+
+   BOOST_CHECK_EQUAL(get_errors(), 0);
 }

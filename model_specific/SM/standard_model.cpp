@@ -847,8 +847,20 @@ std::string Standard_model::name() const
    return "Standard model";
 }
 
+/**
+ * Determines the running parameters iteratively from the low-energy
+ * input and runs them to the current scale (if it is set).
+ *
+ * @throw NoConvergenceError if the iteration does not converge, e.g. if
+ * it oscillates (very heavy top quark or Higgs boson) or if parameters or
+ * masses are not finite
+ */
 void Standard_model::initialise_from_input(const softsusy::QedQcd& qedqcd_)
 {
+   // usually less than 10 iterations are needed, but several 100 for a
+   // very heavy top quark or Higgs boson (e.g. 700 for mh = 600 GeV)
+   constexpr int max_iterations = 1000;
+
    const double scale = get_scale();
    qedqcd = qedqcd_;
 
@@ -866,7 +878,13 @@ void Standard_model::initialise_from_input(const softsusy::QedQcd& qedqcd_)
    const double alpha_s  = qedqcd.displayAlpha(softsusy::ALPHAS);
    const double mz_pole  = qedqcd.displayPoleMZ();
 
-   while (!converged) {
+   for (int iteration = 0; !converged; ++iteration) {
+      if (iteration == max_iterations) {
+         throw NoConvergenceError(
+            max_iterations, "Determination of the Standard Model parameters "
+                            "from the input did not converge.");
+      }
+
       calculate_DRbar_masses();
 
       double mz_run = mz_pole;
@@ -1224,7 +1242,12 @@ double Standard_model::max_rel_diff(const Standard_model& old) const
 
 bool Standard_model::check_convergence(const Standard_model& old) const
 {
-   return max_rel_diff(old) < precision;
+   // max_rel_diff() can miss NaNs: they compare as false
+   const bool is_finite = IsFinite(get()) && IsFinite(Mhh) && IsFinite(MVZ) &&
+                          IsFinite(MVWp) && IsFinite(MFd) && IsFinite(MFu) &&
+                          IsFinite(MFe);
+
+   return is_finite && max_rel_diff(old) < precision;
 }
 
 Eigen::ArrayXd Standard_model::get() const
@@ -4642,7 +4665,7 @@ void Standard_model::calculate_Mhh_pole()
    } while (diff > precision
             && iteration < number_of_mass_iterations);
 
-   if (diff > precision)
+   if (!(diff <= precision)) // true for NaN
       problems.flag_no_pole_mass_convergence(standard_model_info::hh);
    else
       problems.unflag_no_pole_mass_convergence(standard_model_info::hh);
@@ -4689,8 +4712,10 @@ void Standard_model::calculate_MFd_pole()
    #ifdef CHECK_EIGENVALUE_ERROR
       double eigenvalue_error;
       fs_svd(M_1loop, eigen_values, mix_Vd, mix_Ud, eigenvalue_error);
-      problems.flag_bad_mass(standard_model_info::Fd, eigenvalue_error > precision
-         * Abs(eigen_values(0)));
+      // don't clear the flag of another eigenvalue
+      if (eigenvalue_error > precision * Abs(eigen_values(0))) {
+         problems.flag_bad_mass(standard_model_info::Fd);
+      }
    #else
       fs_svd(M_1loop, eigen_values, mix_Vd, mix_Ud);
    #endif
@@ -4778,8 +4803,10 @@ void Standard_model::calculate_MFu_pole()
    #ifdef CHECK_EIGENVALUE_ERROR
       double eigenvalue_error;
       fs_svd(M_loop, eigen_values, mix_Vu, mix_Uu, eigenvalue_error);
-      problems.flag_bad_mass(standard_model_info::Fu, eigenvalue_error > precision
-         * Abs(eigen_values(0)));
+      // don't clear the flag of another eigenvalue
+      if (eigenvalue_error > precision * Abs(eigen_values(0))) {
+         problems.flag_bad_mass(standard_model_info::Fu);
+      }
    #else
       fs_svd(M_loop, eigen_values, mix_Vu, mix_Uu);
    #endif
@@ -4809,8 +4836,10 @@ void Standard_model::calculate_MFe_pole()
    #ifdef CHECK_EIGENVALUE_ERROR
       double eigenvalue_error;
       fs_svd(M_1loop, eigen_values, mix_Ve, mix_Ue, eigenvalue_error);
-      problems.flag_bad_mass(standard_model_info::Fe, eigenvalue_error > precision
-         * Abs(eigen_values(0)));
+      // don't clear the flag of another eigenvalue
+      if (eigenvalue_error > precision * Abs(eigen_values(0))) {
+         problems.flag_bad_mass(standard_model_info::Fe);
+      }
    #else
       fs_svd(M_1loop, eigen_values, mix_Ve, mix_Ue);
    #endif

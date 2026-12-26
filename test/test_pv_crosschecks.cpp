@@ -39,6 +39,9 @@ using namespace flexiblesusy;
 
 const double eps = numeric_limits<double>::min();
 
+/// number of points generated (and to be checked) for each function
+constexpr size_t points_per_function = 10000;
+
 template<class T, class U>
 struct LoopFunc {
     LoopFunc(size_t nargs_) : nargs(nargs_) {}
@@ -275,10 +278,10 @@ bool check_point(map<string, LoopFunc<T, U>*>& funcs, string& line, double tol)
 BOOST_AUTO_TEST_CASE(fflite_generate_points)
 {
     cout << scientific << setprecision(17);
-    static constexpr size_t n = 10000;
-    generate_points<complex<double>, complex<double> >(ccfuncs, n);
-    generate_points<        double , complex<double> >(rcfuncs, n);
-    generate_points<        double ,         double  >(rrfuncs, n);
+    generate_points<complex<double>, complex<double>>(ccfuncs,
+                                                      points_per_function);
+    generate_points<double, complex<double>>(rcfuncs, points_per_function);
+    generate_points<double, double>(rrfuncs, points_per_function);
 }
 
 #elif defined(ENABLE_LOOPTOOLS)
@@ -287,17 +290,25 @@ BOOST_AUTO_TEST_CASE(looptools_check_points)
 {
    static constexpr double tol = 1e-9;
    string line;
+   size_t n_checked = 0;
    while (getline(cin, line)) {
       const bool checked =
          check_point(rrfuncs, line, tol) ||
          check_point(rcfuncs, line, tol) ||
          check_point(ccfuncs, line, tol);
+      if (checked) {
+         n_checked++;
+      }
       if (!checked && (is_point_for(rrfuncs, line) ||
                        is_point_for(rcfuncs, line) ||
                        is_point_for(ccfuncs, line))) {
          BOOST_ERROR("could not read point: " + line);
       }
    }
+   // an empty or truncated input must not pass
+   BOOST_CHECK_EQUAL(n_checked,
+                     points_per_function *
+                        (rrfuncs.size() + rcfuncs.size() + ccfuncs.size()));
 }
 
 #else
@@ -305,11 +316,16 @@ BOOST_AUTO_TEST_CASE(looptools_check_points)
 BOOST_AUTO_TEST_CASE(softsusy_check_points)
 {
     string line;
+    size_t n_checked = 0;
     while (getline(cin, line)) {
-	if (!check_point(rrfuncs, line, 3e-7) && is_point_for(rrfuncs, line)) {
-	    BOOST_ERROR("could not read point: " + line);
-	}
+       if (check_point(rrfuncs, line, 3e-7)) {
+          n_checked++;
+       } else if (is_point_for(rrfuncs, line)) {
+          BOOST_ERROR("could not read point: " + line);
+       }
     }
+    // an empty or truncated input must not pass
+    BOOST_CHECK_EQUAL(n_checked, points_per_function * rrfuncs.size());
 }
 
 #endif

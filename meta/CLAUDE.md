@@ -78,8 +78,8 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   `S[n]`. `NPointFunctions/MakeModelFile.m` removes such names from `realVar` before `MakeFeynArts`. Complex superfields
   `S`, `T` (MRSSM) don't change the model file. Renaming such fields in a copy of the SARAH model isn't transparent: SARAH
   derives parameter names from field names (soft masses `m<S>2`, Dirac masses `MD<B><S>`), which then no longer match
-  `parameters.m`. The FeynArts model file is cached in `Output/<model>/<eigenstates>/FeynArts/` and written again only
-  when it is older than `MakeModelFile.m`.
+  `parameters.m`. The FeynArts model file is cached in `Output/<model>/<eigenstates>/FeynArts/` and written again
+  when its stamp `FSModelFileStamp.m` (SARAH version + hash of the SARAH model files and `MakeModelFile.m`) differs.
 - **Global symmetries in SARAH models:** `Global` lists them (e.g. `{Z[2], RParity}` in the MSSM,
   `{U[1], RSymmetry}` in the MRSSM), with charges per superfield component; `SA`ChargeGlobal[field,
   sym]` gives them for mass eigenstates too. Z[N] charges are phases (`-1`, `Exp[2 Pi I/3]`), and
@@ -157,7 +157,8 @@ and the physics conventions of the generated code are in `templates/CLAUDE.md`.
   fermionic chain"), and diagrams with W bosons can leave FormCalc abbreviations `PairN` (k_i.k_j)
   that the C++ conversion doesn't handle (set them to 0 at zero external momenta). The results are
   cached in `Output/<SARAH model>/<eigenstates>/NPointFunctions/`, keyed by the newest file time of
-  the observable's directory.
+  the observable's directory and the NPointFunctions code, and by the stamp of the FeynArts model file (see above), so
+  that an edited SARAH model isn't combined with old class insertions.
   FormCalc's Fierz rearrangement (`FermionOrder`, here {3, 1, 4, 2}) of one-loop amplitudes is wrong with
   `Dimension -> 4` (e.g. -2 instead of +1 for crossed Goldstone boxes, checked with FeynArts/FormCalc alone), right
   with `Dimension -> D`: compute every box topology that needs Fierz in D dimensions (`regularization[1]`; UV-finite

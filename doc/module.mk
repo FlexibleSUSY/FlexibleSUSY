@@ -9,17 +9,28 @@ DOC_MK       := $(DIR)/module.mk
 MODELS_DOC_DIR := $(DIR)/models
 
 DOC_TMPL     := \
+		$(DIR)/add_loop_library.rst \
 		$(DIR)/claude_code.rst \
 		$(DIR)/create_model_with_claude.rst \
 		$(DIR)/FlexibleEFTHiggs.rst \
 		$(DIR)/librarylink.rst \
+		$(DIR)/loop_libraries.rst \
 		$(DIR)/meta_code.rst \
 		$(DIR)/mainpage.dox.in \
 		$(DIR)/extra_u1_gauge_bosons.rst \
 		$(DIR)/model_file.rst \
 		$(DIR)/models.rst \
+		$(DIR)/observables.rst \
 		$(DIR)/performance.rst \
+		$(DIR)/references.bib \
 		$(DIR)/slha_input.rst
+
+DOC_OBSERVABLES := \
+		$(DIR)/observables/b_physics.rst \
+		$(DIR)/observables/FlexibleDecay.rst \
+		$(DIR)/observables/lepton_physics.rst \
+		$(DIR)/observables/LFV.rst \
+		$(DIR)/observables/unitarity.rst
 
 DOC_INSTALL_DIR := $(INSTALL_DIR)/$(DIR)
 
@@ -52,6 +63,7 @@ ifneq ($(INSTALL_DIR),)
 install-src::
 		$(Q)install -d $(DOC_INSTALL_DIR)
 		$(Q)install -m u=rw,g=r,o=r $(DOC_TMPL) $(DOC_INSTALL_DIR)
+		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(DOC_OBSERVABLES)
 		$(Q)install -m u=rw,g=r,o=r $(DOC_MK) $(DOC_INSTALL_DIR)
 		$(Q)install -m u=rw,g=r,o=r $(DOXYFILE) $(DOC_INSTALL_DIR)
 		$(Q)install -d $(INSTALL_DIR)/$(IMAGE_DIR)

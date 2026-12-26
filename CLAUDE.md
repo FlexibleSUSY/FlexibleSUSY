@@ -265,7 +265,9 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 - **Running test sets:** `make alltest` only builds the tests. `make execute-tests` runs
   all of them, and `make execute-compiled-tests`, `make execute-meta-tests` and
   `make execute-shell-tests` run one kind. They write `test/*.xml` and
-  `test/*.log`, summarized in `test/test.xml`. `make -B <target>` forces a rebuild, and
+  `test/*.log`, summarized in `test/test.xml`. Only a passed test keeps its `.xml`, so the next
+  call runs the failed tests again and skips the passed ones (also after a change of
+  `FLEXIBLESUSY_LOOP_LIBRARY`: run `make clean-test-log` before switching). `make -B <target>` forces a rebuild, and
   `make clean-test-log` or `make clean-test` clean up.
 - **A single Mathematica test:** `make test/test_<name>.m.xml`. It needs the `meta/`
   directory on the Mathematica path, which the rule adds. A meta test loads SARAH,
@@ -293,6 +295,11 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 - **Comparing outputs in shell tests:** use `utils/numdiff.sh` (sh and awk only; `-a`/`-r` tolerances,
   `-b`, `-q`; exit status 0/1/2 as numdiff), not the numdiff program, which many distributions don't
   package (#903). Its own test is `test/test_numdiff.sh`.
+- **Shell tests must fail when something is missing:** use the helpers of `test/test.sh` (`run_sg`, `run_softsusy`,
+  `slha_entry`, `check_close`, `check_less`, `check_files_close`; tested by `test/test_shell_helpers.sh`). They fail for
+  a failing generator, SPINFO 4, a missing value or an empty file. `if test $diff -ne 1; then FAIL; else OK` passes for
+  an empty `$diff`, and `a | b` loses the exit status of `a`. In C++ tests that loop over data (files, random points),
+  check the number of points, and give random data a fixed seed (`test/random_MSSM_dataset.hpp`).
 - **Rephasing test of observables:** `test_MSSMCPV_rephasing_observables` checks that the EDMs, a_mu,
   l -> l' gamma, l -> 3l', mu -> e conversion and all decay widths of MSSMCPV don't change under an R rotation of the CP phases and a
   rephasing of the lepton fields (at a point with CP phases and lepton flavour violation). When adding a
@@ -394,6 +401,11 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   the new `a[0]` for the second element.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
   shells, such as zsh, parse `$VAR:path` as a modifier.
+  Scripts must also work on macOS (bash 3.2, BSD tools): write `sed -i.bak ... && rm -f <file>.bak` (`sed -i` without
+  suffix differs between GNU and BSD), `sed -E` instead of `\?`, `\+`, `\|`, no `\n` in a sed replacement, `printf`
+  instead of `echo` with `\n` or `\t`, no `mapfile`, `${a[@]+"${a[@]}"}` for arrays that can be empty under `set -u`, and no
+  slash after the source directory of `cp -r`. To test without a Mac: the container images `bash:3.2` and
+  `chimeralinux/chimera` (FreeBSD's sed, cp, sh).
 
 ## Debugging and profiling
 

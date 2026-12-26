@@ -22,6 +22,8 @@ EXTPAR = {
 
 EWSBOutputParameters = { M112, M222 };
 
+Needs["THDMThresholds2LAtAs`", FileNameJoin[{Directory[], "meta", "THDM", "Thresholds_2L_AtAs.m"}]];
+
 (* The high scale where we match to the MSSM *)
 HighScale = MSUSY;
 
@@ -316,64 +318,7 @@ deltaLambda5Phi1L = 0;
 deltaLambda6Phi1L = 0; (* wrong in arxiv:hep-ph/9307201, Eq. (6.17) *)
 deltaLambda7Phi1L = 0; (* wrong in arxiv:hep-ph/9307201, Eq. (6.17) *)
 
-(* arxiv:1508.00576, Eq. (59) *)
-deltaLambda1th2L = With[{
-    kappa = 1/(4 Pi)^2,
-    ht = Yu[3,3],
-    muMS = \[Mu] / MSUSY
-    },
-    (
-        -4/3 kappa^2 ht^4 g3^2 muMS^4
-    )
-];
-
-(* arxiv:1508.00576, Eq. (60) *)
-deltaLambda2th2L = With[{
-    kappa = 1/(4 Pi)^2,
-    ht = Yu[3,3],
-    muMS = \[Mu] / MSUSY,
-    AtMS = At / MSUSY
-    },
-    (
-        16 kappa^2 ht^4 g3^2 (-2 AtMS + 1/3 AtMS^3 - 1/12 AtMS^4)
-    )
-];
-
-(* arxiv:1508.00576, Eq. (61) *)
-deltaLambda3th2L = With[{
-    kappa = 1/(4 Pi)^2,
-    ht = Yu[3,3],
-    muMS = \[Mu] / MSUSY,
-    AtMS = At / MSUSY
-    },
-    (
-        2 kappa^2 ht^4 g3^2 AtMS muMS^2 (1 - 1/2 AtMS)
-    )
-];
-
-deltaLambda4th2L = deltaLambda3th2L;
-deltaLambda5th2L = 0;
-
-(* arxiv:1508.00576, Eq. (62) *)
-deltaLambda6th2L = With[{
-    kappa = 1/(4 Pi)^2,
-    ht = Yu[3,3],
-    muMS = \[Mu] / MSUSY,
-    AtMS = At / MSUSY
-    },
-    (
-        4/3 kappa^2 ht^4 g3^2 muMS^3 (-1 + AtMS)
-    )
-];
-
-(* arxiv:1508.00576, Eq. (63) *)
-deltaLambda7th2L = With[{
-    kappa = 1/(4 Pi)^2,
-    ht = Yu[3,3],
-    muMS = \[Mu] / MSUSY,
-    AtMS = At / MSUSY
-    },
-    (
-        4 kappa^2 ht^4 g3^2 muMS (2 - AtMS^2 + 1/3 AtMS^3)
-    )
-];
+(* 2-loop corrections O(alpha_t^2 alpha_s), arxiv:1508.00576 *)
+{ deltaLambda1th2L, deltaLambda2th2L, deltaLambda3th2L, deltaLambda4th2L,
+  deltaLambda5th2L, deltaLambda6th2L, deltaLambda7th2L } =
+    GetTHDMThresholds2LAtAs[Yu[3,3], g3, At, \[Mu], MSUSY, v2/v1];

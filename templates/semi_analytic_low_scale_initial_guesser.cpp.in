@@ -209,6 +209,7 @@ void @ModelName@_initial_guesser<Semi_analytic>::solve_susy_parameters()
          this->model->set_ewsb_loop_order(old_loop_order);
          this->low_constraint.set_sm_parameters(old_low_sm_parameters);
          this->susy_constraint.set_sm_parameters(old_susy_sm_parameters);
+         this->low_constraint.set_is_initial_guess(false);
       });
 
    Threshold_corrections temp_thresholds;
@@ -247,8 +248,6 @@ void @ModelName@_initial_guesser<Semi_analytic>::solve_susy_parameters()
    initial_solver.add(&low_constraint, model);
    initial_solver.add(&susy_constraint, model);
    initial_solver.solve();
-
-   low_constraint.set_is_initial_guess(false);
 }
 
 void @ModelName@_initial_guesser<Semi_analytic>::guess_soft_parameters()

@@ -263,3 +263,79 @@ BOOST_AUTO_TEST_CASE(test_sign_of_gluino_mass)
       }
    }
 }
+
+// At zero mixing it must not matter whether the lighter squark is
+// left-handed (theta = 0) or right-handed (theta = pi/2, where
+// cos(theta) is zero up to rounding errors).
+// The tolerance is the effect of the mixing of 1e-5, by which the
+// routine replaces zero mixing (Xb = 6 GeV vs. mu tan(beta) = 5850 GeV).
+BOOST_AUTO_TEST_CASE(test_zero_mixing_right_handed_squark_lighter)
+{
+   using Function =
+      Eigen::Matrix3d (*)(double, double, double, double, double, double,
+                          double, double, double, double, double, double);
+
+   const auto check = [](Function f, double mq, double m12, double m22,
+                         double tanb) {
+      const Point p;
+      const auto calc = [&](double m12_, double m22_, double s, double c) {
+         return f(mq, p.mg, m12_, m22_, s, c, p.scale2, tanb, p.vev2, p.lam,
+                  p.svev(), p.as);
+      };
+      const double pi_half = std::numbers::pi / 2;
+      const Eigen::Matrix3d left = calc(m12, m22, 0., 1.);
+
+      for (const double theta : {pi_half, -pi_half}) {
+         const Eigen::Matrix3d right =
+            calc(m22, m12, std::sin(theta), std::cos(theta));
+         BOOST_TEST_CONTEXT("theta = " << theta << ", mq = " << mq)
+         {
+            BOOST_CHECK_SMALL((right - left).cwiseAbs().maxCoeff() /
+                                 left.cwiseAbs().maxCoeff(),
+                              5e-3);
+         }
+      }
+   };
+
+   using namespace nmssm_twoloophiggs;
+   const Point p;
+   check(self_energy_higgs_2loop_at_as_nmssm_with_tadpoles, p.mt, p.mst12,
+         p.mst22, p.tanb);
+   check(self_energy_pseudoscalar_2loop_at_as_nmssm_with_tadpoles, p.mt,
+         p.mst12, p.mst22, p.tanb);
+   check(self_energy_higgs_2loop_ab_as_nmssm_with_tadpoles, p.mb, p.msb12,
+         p.msb22, 1. / p.tanb);
+   check(self_energy_pseudoscalar_2loop_ab_as_nmssm_with_tadpoles, p.mb,
+         p.msb12, p.msb22, 1. / p.tanb);
+}
+
+// lambda = 0 with finite v_S: the singlet decouples, all elements with a
+// singlet index vanish (they contain lambda^2/mu with mu = lambda v_S)
+BOOST_AUTO_TEST_CASE(test_lambda_0)
+{
+   const Point p;
+   const double cxt = std::sqrt(1. - p.sxt * p.sxt);
+   const auto higgs = [&](double lam) {
+      return nmssm_twoloophiggs::
+         self_energy_higgs_2loop_at_as_nmssm_with_tadpoles(
+            p.mt, p.mg, p.mst12, p.mst22, p.sxt, cxt, p.scale2, p.tanb, p.vev2,
+            lam, 500., p.as);
+   };
+   const auto pseudoscalar = [&](double lam) {
+      return nmssm_twoloophiggs::
+         self_energy_pseudoscalar_2loop_at_as_nmssm_with_tadpoles(
+            p.mt, p.mg, p.mst12, p.mst22, p.sxt, cxt, p.scale2, p.tanb, p.vev2,
+            lam, 500., p.as);
+   };
+
+   const Eigen::Matrix3d h = higgs(0.);
+   const Eigen::Matrix3d a = pseudoscalar(0.);
+
+   BOOST_REQUIRE(h.allFinite());
+   BOOST_REQUIRE(a.allFinite());
+   BOOST_CHECK_GT(std::abs(h(1, 1)), 1.);
+   BOOST_CHECK_SMALL((h - higgs(1e-10)).cwiseAbs().maxCoeff(), 1e-4);
+   BOOST_CHECK_SMALL((a - pseudoscalar(1e-10)).cwiseAbs().maxCoeff(), 1e-4);
+   BOOST_CHECK_SMALL(h.col(2).cwiseAbs().maxCoeff(), 1e-10);
+   BOOST_CHECK_SMALL(a.cwiseAbs().maxCoeff(), 1e-10);
+}

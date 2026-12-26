@@ -9,7 +9,7 @@
 
 for makefile in "$@"; do
     grep '\\[^[:space:]]' "$makefile" > /dev/null &&
-    { sed -i -e 's,\\\([^[:space:]]\),/\1,g' "$makefile" || exit; }
+    { sed -i.bak -e 's,\\\([^[:space:]]\),/\1,g' "$makefile" && rm -f "$makefile.bak" || exit; }
 done
 
 exit 0
