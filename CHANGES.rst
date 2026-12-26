@@ -520,6 +520,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: In models with a complex symmetric mass matrix (e.g.
+  the neutralinos of the MSSM and NMSSM with CP violation, or the
+  neutrinos in the Grimus-Neufeld model), the mixing matrix of the
+  Majorana fermions could be wrong, although unitary, when the mass
+  matrix was real (no CP violation).  This happened at random for a small
+  fraction of the matrices (in tests with random matrices for up to 0.1%).
+  The masses were not affected.  The overall sign of a row of these
+  mixing matrices, which has no physical meaning, can differ from before.
+
 * [commit XXXXXXXXX]: ``HSSUSY``: two terms used for the uncertainty
   estimate of the Higgs pole mass were wrong:
 

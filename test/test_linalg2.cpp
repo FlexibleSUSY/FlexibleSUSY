@@ -20,6 +20,7 @@
 #include <cmath>
 #include <complex>
 #include <iostream>
+#include <random>
 #include "linalg2.hpp"
 #include "config.h"
 
@@ -782,6 +783,55 @@ BOOST_AUTO_TEST_CASE(test_diagonalize_symmetric_errbd)
    Array<double, 4, 1> u_errbd;
    fs_diagonalize_symmetric_errbd(m, s, &u, &s_errbd, &u_errbd);
    BOOST_CHECK(u.isUnitary());
+}
+
+// The Takagi factorization uses the square root of a unitary matrix.  For
+// real matrices this matrix has a degenerate eigenvalue -1, which rounding
+// errors spread over both sides of the branch cut of the square root.
+template<int N>
+void check_symmetric_reconstruction(const Matrix<complex<double>, N, N>& m)
+{
+   Array<double, N, 1> s;
+   Matrix<complex<double>, N, N> u;
+   diagonalize_symmetric(m, s, u);
+
+   const double du =
+      (u * u.adjoint() - Matrix<complex<double>, N, N>::Identity())
+         .cwiseAbs()
+         .maxCoeff();
+   const double dm = (u * s.matrix().asDiagonal() * u.transpose() - m)
+                        .cwiseAbs()
+                        .maxCoeff();
+   BOOST_REQUIRE_SMALL(du, 1e-13);
+   BOOST_REQUIRE_SMALL(dm, 1e-11 * s(0));
+}
+
+BOOST_AUTO_TEST_CASE(test_diagonalize_symmetric_real_in_complex)
+{
+   std::mt19937 generator(1); // fixed seed: reproducible test
+   std::uniform_real_distribution<double> distribution(-1., 1.);
+   const auto random = [&] { return distribution(generator); };
+
+   for (int n = 0; n < 20000; n++) {
+      // two Dirac fermions: pairs of equal singular values
+      Matrix<complex<double>, 4, 4> dirac =
+         Matrix<complex<double>, 4, 4>::Zero();
+      for (int i = 0; i < 2; i++) {
+         for (int k = 2; k < 4; k++) {
+            dirac(i, k) = dirac(k, i) = random();
+         }
+      }
+      check_symmetric_reconstruction(dirac);
+
+      // Majorana fermions
+      Matrix<complex<double>, 4, 4> majorana;
+      for (int i = 0; i < 4; i++) {
+         for (int k = i; k < 4; k++) {
+            majorana(i, k) = majorana(k, i) = random();
+         }
+      }
+      check_symmetric_reconstruction(majorana);
+   }
 }
 
 BOOST_AUTO_TEST_CASE(test_max_deviation_up_to_row_phases)
