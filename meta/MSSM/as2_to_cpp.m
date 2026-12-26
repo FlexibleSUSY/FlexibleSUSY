@@ -179,6 +179,12 @@ using Real = long double;
  *    sq_1 = cos(theta_q) sq_L + sin(theta_q) sq_R ,
  *
  * i.e. sin(2 theta_q) = 2 m_q X_q / (msq1^2 - msq2^2).
+ *
+ * The CP-even Higgs mixing angle is defined by
+ *
+ *    h = -sin(alpha) phi_d + cos(alpha) phi_u ,
+ *
+ * i.e. alpha = beta - pi/2 in the decoupling limit.
  */
 struct Parameters {
     Real g3{};    ///< MSSM strong gauge coupling DR-bar
@@ -201,6 +207,7 @@ struct Parameters {
     Real mH{};    ///< MSSM heavy CP-even Higgs mass DR-bar
     Real mC{};    ///< MSSM charged Higgs mass DR-bar
     Real mA{};    ///< MSSM CP-odd Higgs mass DR-bar
+    Real alpha{}; ///< MSSM CP-even Higgs mixing angle DR-bar
     Real mu{};    ///< MSSM mu superpotential parameter DR-bar
     Real tb{};    ///< MSSM tan(beta) DR-bar
     Real Q{};     ///< renormalization scale
@@ -394,15 +401,6 @@ namespace {
       return std::sin(2 * theta) * (msf12 - msf22) / (2 * mf);
    }
 
-   /// calculates Higgs mixing angle from squarde Higgs masses and tan(beta)
-   Real calc_alpha(Real mh2, Real mH2, Real tb) noexcept
-   {
-      const Real beta = std::atan(tb);
-      const Real sin_2alpha = -(mH2 + mh2)/(mH2 - mh2) * std::sin(2*beta);
-
-      return 0.5l*std::asin(sin_2alpha);
-   }
-
    /// shift gluino mass away from mst1 and mst2 if too close
    Real shift_mg(Real mg, Real mst1, Real mst2) noexcept
    {
@@ -535,9 +533,8 @@ Real delta_alpha_s_2loop_at_as(const Parameters& pars)
    const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
    const Real snb       = std::sin(pars.theta_b);
    const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
-   const Real alpha     = calc_alpha(mh2, mH2, tb);
-   const Real sa        = std::sin(alpha);
-   const Real ca        = std::cos(alpha);
+   const Real sa        = std::sin(pars.alpha);
+   const Real ca        = std::cos(pars.alpha);
    const Real At        = xt + mu*cb/sb;
    const Real invdmst   = 1/(mst12 - mst22);
    const Real invdct    = 1/(mC2 - mt2);
@@ -612,9 +609,8 @@ Real delta_alpha_s_2loop_ab_as(const Parameters& pars)
    const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
    const Real snb       = std::sin(pars.theta_b);
    const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
-   const Real alpha     = calc_alpha(mh2, mH2, tb);
-   const Real sa        = std::sin(alpha);
-   const Real ca        = std::cos(alpha);
+   const Real sa        = std::sin(pars.alpha);
+   const Real ca        = std::cos(pars.alpha);
    const Real Ab        = xb + mu*sb/cb;
    const Real invdmst   = 1/(mst12 - mst22);
    const Real invdct    = 1/(mC2 - mt2);
@@ -662,6 +658,7 @@ std::ostream& operator<<(std::ostream& out, const Parameters& pars)
       \"mH   = \" <<  pars.mH   << '\\n' <<
       \"mC   = \" <<  pars.mC   << '\\n' <<
       \"mA   = \" <<  pars.mA   << '\\n' <<
+      \"alpha = \" <<  pars.alpha << '\\n' <<
       \"mu   = \" <<  pars.mu   << '\\n' <<
       \"tb   = \" <<  pars.tb   << '\\n' <<
       \"Q    = \" <<  pars.Q    << '\\n';
