@@ -68,9 +68,7 @@ Te[2,2] = AmuInput YeMSSM[2,2];
 HighScaleInput = {
     {\[Lambda], lambdaTree
                 + UnitStep[LambdaLoopOrder-1] (lambda1LReg + lambda1LPhi)
-                + UnitStep[LambdaLoopOrder-2] (
-                  If[IsCloseRel[msq2[3,3],msu2[3,3],0.01],
-                     lambda2LPhiMSqMSuDegenerate, lambda2LPhiFull])},
+                + UnitStep[LambdaLoopOrder-2] lambda2LPhi},
     {g1u      , gYuTree + UnitStep[LambdaLoopOrder-1] gYu1L},
     {g1d      , gYdTree + UnitStep[LambdaLoopOrder-1] gYd1L},
     {g2u      , g2uTree + UnitStep[LambdaLoopOrder-1] g2u1L},
@@ -210,6 +208,34 @@ ExtraSLHAOutputBlocks = {
 (*** Split-MSSM boundary conditions to the MSSM ***)
 (* Taken from arXiv:1407.4081 *)
 
+(* The gluino is not part of the EFT.  Therefore the 2-loop correction
+   O(alpha_t^2 alpha_s) is the one of HSSUSY, which depends on M3
+   (arXiv:1407.4081, Eq. (36) and its generalization), and not
+   Eq. (34) for split supersymmetry.
+
+   HSSUSY_corrections.m defines g2u and g2d, which are parameters of
+   this model, and symbols which are redefined below. *)
+Block[{g2u, g2d, MuInput = \[Mu]},
+    Get[FileNameJoin[{Directory[], "meta", "SM", "HSSUSY_corrections.m"}]];
+];
+
+lambda2LPhi = Which[IsCloseRel[SCALE^2,msq2[3,3],0.01] &&
+    IsCloseRel[SCALE^2,msu2[3,3],0.01] &&
+    IsCloseRel[SCALE,Abs[M3Input],0.01],
+    lambda2LPhiHSSAlphaTAlphaSDegenerate,
+    IsCloseRel[M3Input^2,msq2[3,3],0.01] &&
+    IsCloseRel[M3Input^2,msu2[3,3],0.01],
+    lambda2LPhiHSSAlphaTAlphaSMQMUM3Degenerate,
+    IsCloseRel[M3Input^2,msq2[3,3],0.01],
+    lambda2LPhiHSSAlphaTAlphaSMQM3Degenerate,
+    IsCloseRel[M3Input^2,msu2[3,3],0.01],
+    lambda2LPhiHSSAlphaTAlphaSMUM3Degenerate,
+    IsCloseRel[msu2[3,3]/M3Input^2,msq2[3,3]/M3Input^2,0.01],
+    lambda2LPhiHSSAlphaTAlphaSX1X2Degenerate,
+    True,
+    lambda2LPhiHSSAlphaTAlphaSFull
+];
+
 (* abbreviations *)
 xQU = Sqrt[Abs[msq2[3,3]/msu2[3,3]]];
 At = AtInput;
@@ -264,39 +290,6 @@ lambda1LPhi = 1/(4 Pi)^2 (
     + 3/4 Yu[3,3]^2 xtt Cos[2 ArcTan[TanBeta]] (3/5 g1^2 TCF[3][xQU] + g2^2 TCF[4][xQU])
     - 0.25 Yu[3,3]^2 xtt Cos[2 ArcTan[TanBeta]]^2 (3/5 g1^2 + g2^2) TCF[5][xQU]
     );
-
-(* arXiv:1407.4081, Eq. (35),
-   Valid in the limit MSUSY = MQ[3,3] = MU[3,3] *)
-lambda2LPhiDegenerate = - (g3^2 Yu[3,3]^4)/(32 Pi^4) (
-    3 - 2 xtt + xtt^2 / 6
-);
-
-(* arXiv:1407.4081, Eq. (34) in the limit MSUSY != MQ[3,3] = MU[3,3]
-   Limit[lambda2LPhiFull, xQU -> 1] *)
-lambda2LPhiMSqMSuDegenerate = (
-    (g3^2*(-18 + 12*xtt - xtt^2 + 6*(4 - 12*xtt + xtt^2)*
-           Log[msq2[3, 3]/SCALE^2] - 36*Log[msq2[3, 3]/SCALE^2]^2)*
-     Yu[3, 3]^4)/(192*Pi^4)
-);
-
-(* arXiv:1407.4081, Eq. (34) *)
-lambda2LPhiFull = - (g3^2 Yu[3,3]^4)/(32 Pi^4) (
-    3
-    + 4 Log[xQU]
-    + 8 Log[xQU]^2
-    + 6 (Log[msq2[3,3]/SCALE^2])^2
-    - 4 (1 + 3 Log[xQU]) Log[msq2[3,3]/SCALE^2]
-    + xtt (
-        + (12 xQU Log[xQU])/(xQU^2 - 1) (2 Log[msq2[3,3]/SCALE^2] - 1)
-        - (16 xQU (xQU^2 - 2) Log[xQU]^2)/(xQU^2 - 1)^2
-    )
-    + xtt^2 (
-        + (6 xQU^2 (5 + xQU^2) Log[xQU])/(xQU^2 - 1)^3
-        + (4 xQU^2 (xQU^4 - 4 xQU^2 - 5) (Log[xQU])^2)/(xQU^2 - 1)^4
-        - (10 xQU^2)/(xQU^2 - 1)^2
-        + (12 xQU^2)/(xQU^2 - 1)^2 (1 - (xQU^2 + 1)/(xQU^2 - 1) Log[xQU]) Log[msq2[3,3]/SCALE^2]
-    )
-);
 
 (* arXiv:1407.4081, Eq. (5) *)
 gYuTree = Sqrt[3/5] g1 Sin[ArcTan[TanBeta]];
