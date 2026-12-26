@@ -527,6 +527,14 @@ Fixed bugs
   \mu\tan\beta`) and the right-handed squark was lighter than the
   left-handed one, as at the example point of NMSSMEFTHiggs.
 
+* [commit XXXXXXXXX]: NMSSM models with 2-loop threshold corrections to
+  :math:`\alpha_s` (``UseMSSMAlphaS2Loop``, e.g.
+  NUHNMSSMHimalaya): the correction assumed that the two lightest CP-even
+  and the heaviest CP-odd Higgs bosons are the ones of the MSSM.  With a
+  light singlet and small :math:`\tan\beta`, valid points could fail
+  with "non-perturbative" problems.  Otherwise the effect was small, about
+  :math:`10^{-5}` in :math:`g_3` and 1 MeV in :math:`M_h`.
+
 * [commit XXXXXXXXX]: MSSM and NMSSM models with 2-loop threshold
   corrections to :math:`\alpha_s` (``UseMSSMAlphaS2Loop``; the models
   with Himalaya): the 2-loop correction contained a spurious squared
