@@ -98,6 +98,19 @@ FillTadpoleMatrix[tadpoles_List, matrixName_:"tadpoles"] :=
            Return[result];
           ];
 
+(* geometric mean of the masses of the ten squarks other than the stops
+   (eight of the first two generations and two sbottoms), which the
+   argument msusy of mssm_twoloop_mt represents *)
+GetGeometricMeanLightSquarkMass[] :=
+    Power[
+        Times[
+            AbsSqrt[SARAH`SoftSquark[0,0]]^2, AbsSqrt[SARAH`SoftUp[0,0]], AbsSqrt[SARAH`SoftDown[0,0]],
+            AbsSqrt[SARAH`SoftSquark[1,1]]^2, AbsSqrt[SARAH`SoftUp[1,1]], AbsSqrt[SARAH`SoftDown[1,1]],
+            AbsSqrt[SARAH`SoftSquark[2,2]], AbsSqrt[SARAH`SoftDown[2,2]]
+        ],
+        1/10
+    ];
+
 FillMt2LStruct[] := "\
 double mst_1, mst_2, theta_t;
 " <> TreeMasses`CallGenerationHelperFunctionName[3, SARAH`TopSquark, "mst_1", "mst_2", "theta_t"] <> ";
@@ -108,7 +121,7 @@ const mssm_twoloop_mt::Parameters pars{
    .mg = " <> TreeMasses`CallSignedGluinoMass[] <> ",
    .mst1 = mst_1,
    .mst2 = mst_2,
-   .msusy = " <> CConversion`RValueToCFormString[Sqrt[Sqrt[Abs[SARAH`SoftSquark[2,2]] Abs[SARAH`SoftDown[2,2]]]]] <> ",
+   .msusy = " <> CConversion`RValueToCFormString[GetGeometricMeanLightSquarkMass[]] <> ",
    .xt = Sin(2*theta_t) * (Sqr(mst_1) - Sqr(mst_2)) / (2. * pars.mt),
    .Q = get_scale()
 };";
@@ -1281,9 +1294,10 @@ CreateRunningDRbarMassFunction[particle_ /; particle === TreeMasses`GetSMTopQuar
               ,
               qcdOneLoop = N[SimpQCD[-TwoLoopQCD`GetDeltaMPoleOverMRunningQCDOneLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
               qcdTwoLoop = N[SimpQCD[TwoLoopQCD`GetDeltaMPoleOverMRunningQCDTwoLoop[particle, Global`currentScale, FlexibleSUSY`FSRenormalizationScheme]]];
-              (* adding split-MSSM contributions if enabled *)
+              (* adding split-MSSM contributions if enabled; plus sign,
+                 because here qcdTwoLoop is + (M - m)/m at 2 loops *)
               If[FlexibleSUSY`UseHiggs3LoopSplit === True,
-                 qcdTwoLoop = N[SimpQCD[qcdTwoLoop - GetMtPoleOverMtMSbarSplitMSSM2L[particle, Global`currentScale]]];
+                 qcdTwoLoop = N[SimpQCD[qcdTwoLoop + GetMtPoleOverMtMSbarSplitMSSM2L[particle, Global`currentScale]]];
                 ];
               If[FlexibleSUSY`UseYukawa3LoopQCD === True &&
                  FlexibleSUSY`FSRenormalizationScheme =!= FlexibleSUSY`MSbar,

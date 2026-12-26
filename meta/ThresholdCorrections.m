@@ -175,6 +175,20 @@ delta_alpha_s_4loop = das_4L - 2. * das_1L * das_3L - Power2(das_2L) + 3. * Powe
 
 ";
 
+(* The 2-loop functions zeta_2 are the 2-loop part of the decoupling
+   constant zeta_g of g3(SM(5)) = zeta_g g3(MSSM).  With the 1-loop part
+   delta_1 calculated with alpha_s(SM(5)), i.e. alphaS, the expansion of
+
+      alpha_s(SM(5)) = alpha_s(MSSM) (1 - delta_alpha_s)
+
+   in alpha_s(SM(5)) is
+
+      delta_alpha_s = delta_1 + 3/4 delta_1^2 - 2 zeta_2 .
+
+   (In terms of alpha_s(MSSM) the coefficient of delta_1^2 would be
+   -1/4.)  The leading logarithms of the two 2-loop terms cancel, because
+   the 1-loop running of 1/alpha_s is linear.  zeta_2 is calculated with
+   alpha_s(SM(5)) too, as the rest of the expansion. *)
 CalculateDeltaAlpha2LMSSM[] :=
 "if (model->get_thresholds() > 1 && model->get_threshold_corrections().alpha_s > 1) {\n" <>
 IndentText["\
@@ -189,7 +203,7 @@ model->" <> TreeMasses`CallGenerationHelperFunctionName[3, SARAH`BottomSquark, "
 model->" <> TreeMasses`CallGenerationHelperFunctionName[2, SARAH`BottomSquark, "msd_1", "msd_2", "theta_d"] <> ";
 
 mssm_twoloop_as::Parameters pars;
-pars.g3   = model->get_" <> CConversion`RValueToCFormString[SARAH`strongCoupling /. Parameters`ApplyGUTNormalization[]] <> "();
+pars.g3   = Sqrt(4. * Pi * alphaS);
 pars.yt   = model->get_" <> CConversion`RValueToCFormString[Parameters`GetThirdGeneration[SARAH`UpYukawa]] <> ";
 pars.yb   = model->get_" <> CConversion`RValueToCFormString[Parameters`GetThirdGeneration[SARAH`DownYukawa]] <> ";
 pars.mt   = model->get_" <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMTopQuarkMultiplet[],True,True]] <> ";
@@ -217,7 +231,7 @@ pars.tb   = model->get_" <> CConversion`RValueToCFormString[SARAH`VEVSM2] <>
 pars.Q    = model->get_scale();
 
 delta_alpha_s_2loop =
-   - Sqr(delta_alpha_s_1loop)/4.
+   + 3./4. * Sqr(delta_alpha_s_1loop)
    - 2.*(
       + mssm_twoloop_as::delta_alpha_s_2loop_as_as(pars)
       + mssm_twoloop_as::delta_alpha_s_2loop_at_as(pars)
