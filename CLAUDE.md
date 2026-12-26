@@ -265,7 +265,9 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 - **Running test sets:** `make alltest` only builds the tests. `make execute-tests` runs
   all of them, and `make execute-compiled-tests`, `make execute-meta-tests` and
   `make execute-shell-tests` run one kind. They write `test/*.xml` and
-  `test/*.log`, summarized in `test/test.xml`. `make -B <target>` forces a rebuild, and
+  `test/*.log`, summarized in `test/test.xml`. Only a passed test keeps its `.xml`, so the next
+  call runs the failed tests again and skips the passed ones (also after a change of
+  `FLEXIBLESUSY_LOOP_LIBRARY`: run `make clean-test-log` before switching). `make -B <target>` forces a rebuild, and
   `make clean-test-log` or `make clean-test` clean up.
 - **A single Mathematica test:** `make test/test_<name>.m.xml`. It needs the `meta/`
   directory on the Mathematica path, which the rule adds. A meta test loads SARAH,
@@ -399,6 +401,11 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   the new `a[0]` for the second element.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
   shells, such as zsh, parse `$VAR:path` as a modifier.
+  Scripts must also work on macOS (bash 3.2, BSD tools): write `sed -i.bak ... && rm -f <file>.bak` (`sed -i` without
+  suffix differs between GNU and BSD), `sed -E` instead of `\?`, `\+`, `\|`, no `\n` in a sed replacement, `printf`
+  instead of `echo` with `\n` or `\t`, no `mapfile`, `${a[@]+"${a[@]}"}` for arrays that can be empty under `set -u`, and no
+  slash after the source directory of `cp -r`. To test without a Mac: the container images `bash:3.2` and
+  `chimeralinux/chimera` (FreeBSD's sed, cp, sh).
 
 ## Debugging and profiling
 

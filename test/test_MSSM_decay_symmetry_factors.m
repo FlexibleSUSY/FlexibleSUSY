@@ -22,7 +22,10 @@
 
 (* Tests the symmetry factor S_gen/S_class of the 1-loop decay diagrams
    (Decays`Private`SymmetryFactorForInsertion), which corresponds to
-   FeynArts' RelativeCF, with fields of the MSSM. *)
+   FeynArts' RelativeCF, with fields of the MSSM. Two parallel lines of the
+   same charged field occur only in models with e.g. doubly charged scalars
+   (LRLR), but the factor depends only on the fields of the lines, so they
+   are tested with fields of the MSSM too. *)
 
 Get["utils/load-FlexibleSUSY.m"];
 
@@ -33,26 +36,20 @@ Start["MSSM"];
 
 sf = Decays`Private`SymmetryFactorForInsertion;
 
-(* Field[1], Field[2], Field[3] are the external fields at the external
-   vertices 1, 2 and 3, the internal fields follow *)
-assoc[internal__] :=
-   MapIndexed[Field[First[#2]] -> #1&, {hh, VP, VP, internal}];
+(* The lines are {vertex1, vertex2} -> field at vertex1 with
+   vertex1 <= vertex2. The vertices 1, 2 and 3 are the external ones. *)
 
 (* tadpole-like diagram: a line from vertex 4 that closes on itself *)
-selfLoopEdges = {{1, 4} -> Field[1], {2, 5} -> Field[2], {3, 5} -> Field[3],
-                 {4, 5} -> Field[4], {4, 4} -> Field[5]};
-
-selfLoop[f_] := sf[selfLoopEdges, assoc[hh, f]];
+selfLoop[f_] := sf[{{1, 4} -> hh, {2, 5} -> VP, {3, 5} -> VP,
+                    {4, 4} -> f, {4, 5} -> hh}];
 
 (* bubble: two lines between the internal vertices 4 and 5 *)
-bubbleEdges = {{1, 4} -> Field[1], {2, 5} -> Field[2], {3, 5} -> Field[3],
-               {4, 5} -> Field[4], {5, 4} -> Field[5]};
-
-bubble[f1_, f2_] := sf[bubbleEdges, assoc[f1, f2]];
+bubble[f1_, f2_] := sf[{{1, 4} -> hh, {2, 5} -> VP, {3, 5} -> VP,
+                        {4, 5} -> f1, {4, 5} -> f2}];
 
 (* triangle: no two lines between the same vertices *)
-triangleEdges = {{1, 4} -> Field[1], {2, 5} -> Field[2], {3, 6} -> Field[3],
-                 {4, 5} -> Field[4], {5, 6} -> Field[5], {6, 4} -> Field[6]};
+triangle[f1_, f2_, f3_] := sf[{{1, 4} -> hh, {2, 5} -> VP, {3, 6} -> VP,
+                               {4, 5} -> f1, {4, 6} -> f2, {5, 6} -> f3}];
 
 Print["testing self-loops ..."];
 
@@ -82,6 +79,14 @@ TestEquality[bubble[conj[Su], Su], 2];
 TestEquality[bubble[VWm, conj[VWm]], 2];
 TestEquality[bubble[Cha, bar[Cha]], 2];
 TestEquality[bubble[Fu, bar[Fu]], 2];
+(* the same complex field in both lines, in the same direction: the lines are
+   interchangeable *)
+TestEquality[bubble[Hpm, Hpm], 1];
+TestEquality[bubble[conj[Hpm], conj[Hpm]], 1];
+TestEquality[bubble[VWm, VWm], 1];
+TestEquality[bubble[conj[VWm], conj[VWm]], 1];
+TestEquality[bubble[Fu, Fu], 1];
+TestEquality[bubble[bar[Fu], bar[Fu]], 1];
 (* different fields of the same generic type *)
 TestEquality[bubble[hh, Ah], 2];
 TestEquality[bubble[VZ, VP], 2];
@@ -92,29 +97,18 @@ TestEquality[bubble[hh, VZ], 1];
 TestEquality[bubble[Hpm, VWm], 1];
 TestEquality[bubble[Su, VG], 1];
 
-(* the order of the vertices of a line doesn't matter *)
-TestEquality[
-   sf[bubbleEdges /. ({5, 4} -> f_) :> ({4, 5} -> f), assoc[hh, hh]],
-   1
-];
-TestEquality[
-   sf[bubbleEdges /. ({5, 4} -> f_) :> ({4, 5} -> f), assoc[Hpm, conj[Hpm]]],
-   2
-];
-
 Print["testing triangles ..."];
 
-TestEquality[sf[triangleEdges, assoc[Fu, Fu, Fu]], 1];
-TestEquality[sf[triangleEdges, assoc[hh, hh, hh]], 1];
-TestEquality[sf[triangleEdges, assoc[Hpm, VWm, Hpm]], 1];
+TestEquality[triangle[Fu, bar[Fu], Fu], 1];
+TestEquality[triangle[hh, hh, hh], 1];
+TestEquality[triangle[Hpm, conj[VWm], Hpm], 1];
 
 Print["testing lines at external vertices ..."];
 
 (* two lines between an external and an internal vertex, and a line
    that closes on an external vertex, are not internal lines *)
 TestEquality[
-   sf[{{1, 4} -> Field[1], {1, 4} -> Field[4], {2, 4} -> Field[2],
-       {3, 4} -> Field[3], {1, 1} -> Field[5]}, assoc[hh, hh]],
+   sf[{{1, 1} -> hh, {1, 4} -> hh, {1, 4} -> hh, {2, 4} -> VP, {3, 4} -> VP}],
    1
 ];
 

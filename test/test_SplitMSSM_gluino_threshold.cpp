@@ -3,7 +3,9 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "models/SplitMSSM/SplitMSSM_input_parameters.hpp"
 #include "models/SplitMSSM/SplitMSSM_two_scale_spectrum_generator.hpp"
+#include "spectrum_generator_settings.hpp"
 
 using namespace flexiblesusy;
 

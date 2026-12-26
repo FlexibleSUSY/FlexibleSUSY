@@ -203,7 +203,7 @@ model->" <> TreeMasses`CallGenerationHelperFunctionName[3, SARAH`BottomSquark, "
 model->" <> TreeMasses`CallGenerationHelperFunctionName[2, SARAH`BottomSquark, "msd_1", "msd_2", "theta_d"] <> ";
 
 mssm_twoloop_as::Parameters pars;
-pars.g3   = Sqrt(4. * Pi * alphaS); // alpha_s(SM(5)), as in delta_alpha_s_1loop
+pars.g3   = Sqrt(4. * Pi * alphaS);
 pars.yt   = model->get_" <> CConversion`RValueToCFormString[Parameters`GetThirdGeneration[SARAH`UpYukawa]] <> ";
 pars.yb   = model->get_" <> CConversion`RValueToCFormString[Parameters`GetThirdGeneration[SARAH`DownYukawa]] <> ";
 pars.mt   = model->get_" <> CConversion`RValueToCFormString[TreeMasses`GetThirdGenerationMass[TreeMasses`GetSMTopQuarkMultiplet[],True,True]] <> ";
@@ -539,7 +539,10 @@ try {
    }
 
    MODEL->get_problems().unflag_no_sinThetaW_convergence();
-} catch (const Error& e) {
+} catch (const NoSinThetaWConvergenceError& e) {
+   VERBOSE_MSG(e.what_detailed());
+   MODEL->get_problems().flag_no_sinThetaW_convergence();
+} catch (const NonPerturbativeSinThetaW& e) {
    VERBOSE_MSG(e.what_detailed());
    MODEL->get_problems().flag_no_sinThetaW_convergence();
 }"
