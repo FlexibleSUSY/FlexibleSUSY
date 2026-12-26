@@ -1036,6 +1036,11 @@ TEST_SH += \
 		$(DIR)/test_SMEFTHiggs_problems_once.sh
 endif
 
+ifeq ($(WITH_SplitMSSM),yes)
+TEST_SRC += \
+		$(DIR)/test_SplitMSSM_gluino_threshold.cpp
+endif
+
 ifeq ($(WITH_SplitMSSMEFTHiggs),yes)
 TEST_SH += \
 		$(DIR)/test_SplitMSSMEFTHiggs.sh
@@ -1679,6 +1684,8 @@ $(DIR)/test_NMSSMEFTHiggs.x: $(LIBNMSSMEFTHiggs)
 $(DIR)/test_NMSSMEFTHiggs_NUHNMSSMHimalaya_HSSUSY.x: $(LIBHSSUSY) $(LIBNMSSMEFTHiggs) $(LIBNUHNMSSMHimalaya)
 
 $(DIR)/test_NUHMSSMNoFVHimalaya.x: $(LIBNUHMSSMNoFVHimalaya)
+
+$(DIR)/test_SplitMSSM_gluino_threshold.x: $(LIBSplitMSSM)
 
 $(DIR)/test_NUHMSSMNoFVHimalayaEFTHiggs.x: $(LIBNUHMSSMNoFVHimalayaEFTHiggs)
 
