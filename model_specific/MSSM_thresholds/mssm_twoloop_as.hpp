@@ -29,6 +29,14 @@ namespace mssm_twoloop_as {
 
 using Real = long double;
 
+/**
+ * The squarks 1 and 2 can be given in any order of their masses.  The
+ * mixing angles are defined by
+ *
+ *    sq_1 = cos(theta_q) sq_L + sin(theta_q) sq_R ,
+ *
+ * i.e. sin(2 theta_q) = 2 m_q X_q / (msq1^2 - msq2^2).
+ */
 struct Parameters {
     Real g3{};    ///< MSSM strong gauge coupling DR-bar
     Real yt{};    ///< MSSM top Yukawa coupling DR-bar
@@ -36,14 +44,14 @@ struct Parameters {
     Real mt{};    ///< MSSM top mass DR-bar
     Real mb{};    ///< MSSM bottom mass DR-bar
     Real mg{};    ///< MSSM gluino mass DR-bar (with the sign of M3)
-    Real mst1{};  ///< MSSM light stop mass DR-bar
-    Real mst2{};  ///< MSSM heavy stop mass DR-bar
-    Real msb1{};  ///< MSSM light sbottom mass DR-bar
-    Real msb2{};  ///< MSSM heavy sbottom mass DR-bar
-    Real msd1{};  ///< MSSM light sdown mass DR-bar
-    Real msd2{};  ///< MSSM heavy sdown mass DR-bar
-    Real xt{};    ///< MSSM stop mixing parameter DR-bar
-    Real xb{};    ///< MSSM sbottom mixing parameter DR-bar
+    Real mst1{};  ///< MSSM stop 1 mass DR-bar
+    Real mst2{};  ///< MSSM stop 2 mass DR-bar
+    Real msb1{};  ///< MSSM sbottom 1 mass DR-bar
+    Real msb2{};  ///< MSSM sbottom 2 mass DR-bar
+    Real msd1{};  ///< MSSM sdown 1 mass DR-bar
+    Real msd2{};  ///< MSSM sdown 2 mass DR-bar
+    Real theta_t{}; ///< MSSM stop mixing angle DR-bar
+    Real theta_b{}; ///< MSSM sbottom mixing angle DR-bar
     Real mw{};    ///< MSSM W boson mass DR-bar
     Real mz{};    ///< MSSM Z boson mass DR-bar
     Real mh{};    ///< MSSM light CP-even Higgs mass DR-bar

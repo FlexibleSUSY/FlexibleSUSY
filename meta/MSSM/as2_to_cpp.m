@@ -172,6 +172,14 @@ namespace mssm_twoloop_as {
 
 using Real = long double;
 
+/**
+ * The squarks 1 and 2 can be given in any order of their masses.  The
+ * mixing angles are defined by
+ *
+ *    sq_1 = cos(theta_q) sq_L + sin(theta_q) sq_R ,
+ *
+ * i.e. sin(2 theta_q) = 2 m_q X_q / (msq1^2 - msq2^2).
+ */
 struct Parameters {
     Real g3{};    ///< MSSM strong gauge coupling DR-bar
     Real yt{};    ///< MSSM top Yukawa coupling DR-bar
@@ -179,14 +187,14 @@ struct Parameters {
     Real mt{};    ///< MSSM top mass DR-bar
     Real mb{};    ///< MSSM bottom mass DR-bar
     Real mg{};    ///< MSSM gluino mass DR-bar
-    Real mst1{};  ///< MSSM light stop mass DR-bar
-    Real mst2{};  ///< MSSM heavy stop mass DR-bar
-    Real msb1{};  ///< MSSM light sbottom mass DR-bar
-    Real msb2{};  ///< MSSM heavy sbottom mass DR-bar
-    Real msd1{};  ///< MSSM light sdown mass DR-bar
-    Real msd2{};  ///< MSSM heavy sdown mass DR-bar
-    Real xt{};    ///< MSSM stop mixing parameter DR-bar
-    Real xb{};    ///< MSSM sbottom mixing parameter DR-bar
+    Real mst1{};  ///< MSSM stop 1 mass DR-bar
+    Real mst2{};  ///< MSSM stop 2 mass DR-bar
+    Real msb1{};  ///< MSSM sbottom 1 mass DR-bar
+    Real msb2{};  ///< MSSM sbottom 2 mass DR-bar
+    Real msd1{};  ///< MSSM sdown 1 mass DR-bar
+    Real msd2{};  ///< MSSM sdown 2 mass DR-bar
+    Real theta_t{}; ///< MSSM stop mixing angle DR-bar
+    Real theta_b{}; ///< MSSM sbottom mixing angle DR-bar
     Real mw{};    ///< MSSM W boson mass DR-bar
     Real mz{};    ///< MSSM Z boson mass DR-bar
     Real mh{};    ///< MSSM light CP-even Higgs mass DR-bar
@@ -376,17 +384,14 @@ namespace {
       return 1/(power2(m1) + power2(m2) + power2(m3) - 2*(m1*m2 + m1*m3 + m2*m3));
    }
 
-   /// calculates sin(theta)
-   Real calc_sin_theta(Real mf, Real xf, Real msf12, Real msf22) noexcept
+   /// calculates sfermion mixing parameter X_f from the mixing angle
+   Real calc_xf(Real mf, Real theta, Real msf12, Real msf22) noexcept
    {
-      if (is_zero(mf, 1e-10l) || is_zero(xf, 1e-10l)) {
+      if (is_zero(mf, 1e-10l)) {
          return 0;
       }
 
-      const Real sin_2theta = 2*mf*xf / (msf12 - msf22);
-      const Real theta = 0.5l*std::asin(sin_2theta);
-
-      return std::sin(theta);
+      return std::sin(2 * theta) * (msf12 - msf22) / (2 * mf);
    }
 
    /// calculates Higgs mixing angle from squarde Higgs masses and tan(beta)
@@ -433,8 +438,6 @@ namespace {
 Real delta_alpha_s_2loop_as_as(const Parameters& pars)
 {
    const Real g3        = pars.g3;
-   const Real xt        = pars.xt;
-   const Real xb        = pars.xb;
    const Real mt        = pars.mt;
    const Real mt2       = power2(pars.mt);
    const Real mb        = pars.mb;
@@ -457,8 +460,10 @@ Real delta_alpha_s_2loop_as_as(const Parameters& pars)
    const Real msd24     = power2(msd22);
    const Real msd26     = msd22*msd24;
    const Real Q2        = power2(pars.Q);
-   const Real snt       = calc_sin_theta(mt, xt, mst12, mst22);
-   const Real snb       = calc_sin_theta(mb, xb, msb12, msb22);
+   const Real snt       = std::sin(pars.theta_t);
+   const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
+   const Real snb       = std::sin(pars.theta_b);
+   const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
    const Real invdmst   = 1/(mst12 - mst22);
    const Real invdmsb1g = 1/(msb12 - mg2);
    const Real invdmsb2g = 1/(msb22 - mg2);
@@ -499,8 +504,6 @@ Real delta_alpha_s_2loop_at_as(const Parameters& pars)
 {
    const Real g3        = pars.g3;
    const Real yt        = pars.yt;
-   const Real xt        = pars.xt;
-   const Real xb        = pars.xb;
    const Real mt        = pars.mt;
    const Real mt2       = power2(pars.mt);
    const Real mb        = pars.mb;
@@ -528,8 +531,10 @@ Real delta_alpha_s_2loop_at_as(const Parameters& pars)
    const Real sb        = tb / std::sqrt(1. + power2(tb));
    const Real cb        = 1. / std::sqrt(1. + power2(tb));
    const Real Q2        = power2(pars.Q);
-   const Real snt       = calc_sin_theta(mt, xt, mst12, mst22);
-   const Real snb       = calc_sin_theta(mb, xb, msb12, msb22);
+   const Real snt       = std::sin(pars.theta_t);
+   const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
+   const Real snb       = std::sin(pars.theta_b);
+   const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
    const Real alpha     = calc_alpha(mh2, mH2, tb);
    const Real sa        = std::sin(alpha);
    const Real ca        = std::cos(alpha);
@@ -576,8 +581,6 @@ Real delta_alpha_s_2loop_ab_as(const Parameters& pars)
 {
    const Real g3        = pars.g3;
    const Real yb        = pars.yb;
-   const Real xt        = pars.xt;
-   const Real xb        = pars.xb;
    const Real mt        = pars.mt;
    const Real mt2       = power2(pars.mt);
    const Real mb        = pars.mb;
@@ -605,8 +608,10 @@ Real delta_alpha_s_2loop_ab_as(const Parameters& pars)
    const Real sb        = tb / std::sqrt(1. + power2(tb));
    const Real cb        = 1. / std::sqrt(1. + power2(tb));
    const Real Q2        = power2(pars.Q);
-   const Real snt       = calc_sin_theta(mt, xt, mst12, mst22);
-   const Real snb       = calc_sin_theta(mb, xb, msb12, msb22);
+   const Real snt       = std::sin(pars.theta_t);
+   const Real xt        = calc_xf(mt, pars.theta_t, mst12, mst22);
+   const Real snb       = std::sin(pars.theta_b);
+   const Real xb        = calc_xf(mb, pars.theta_b, msb12, msb22);
    const Real alpha     = calc_alpha(mh2, mH2, tb);
    const Real sa        = std::sin(alpha);
    const Real ca        = std::cos(alpha);
@@ -649,8 +654,8 @@ std::ostream& operator<<(std::ostream& out, const Parameters& pars)
       \"msb2 = \" <<  pars.msb2 << '\\n' <<
       \"msd1 = \" <<  pars.msd1 << '\\n' <<
       \"msd2 = \" <<  pars.msd2 << '\\n' <<
-      \"xt   = \" <<  pars.xt   << '\\n' <<
-      \"xb   = \" <<  pars.xb   << '\\n' <<
+      \"theta_t = \" <<  pars.theta_t << '\\n' <<
+      \"theta_b = \" <<  pars.theta_b << '\\n' <<
       \"mw   = \" <<  pars.mw   << '\\n' <<
       \"mz   = \" <<  pars.mz   << '\\n' <<
       \"mh   = \" <<  pars.mh   << '\\n' <<
