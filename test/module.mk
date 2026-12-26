@@ -636,6 +636,9 @@ TEST_SRC += \
 endif
 
 ifeq ($(WITH_munuSSM) $(WITH_munuSSMSemiAnalytic), yes yes)
+TEST_SRC += \
+		$(DIR)/test_munuSSM_mz.cpp
+
 TEST_SH += \
 		$(DIR)/test_munuSSMSemiAnalytic_spectrum.sh
 endif
@@ -1861,6 +1864,8 @@ $(DIR)/test_lowNUHMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBlowNUHMSSMSem
 $(DIR)/test_lowNUHMSSMSemiAnalytic_consistent_solutions.x: $(LIBlowNUHMSSMSemiAnalytic) $(LIBlowNUHMSSM)
 
 $(DIR)/test_munuSSM_amm.x: $(LIBmunuSSM)
+
+$(DIR)/test_munuSSM_mz.x: $(LIBmunuSSM) $(LIBmunuSSMSemiAnalytic)
 
 $(DIR)/test_munuSSMSemiAnalytic_ewsb.x: $(LIBmunuSSMSemiAnalytic)
 

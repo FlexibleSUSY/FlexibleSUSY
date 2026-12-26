@@ -52,18 +52,18 @@ Block SMINPUTS               # Standard Model inputs
    23   1.040000000e-01      # ms(2 GeV) MS-bar
    24   1.270000000e+00      # mc(mc) MS-bar
 Block MINPAR                 # Input parameters
-    1   500                  # m0
-    2   300                  # m12
-    3   10                   # TanBeta
-    5   -10                  # Azero
+    1   2500                 # m0
+    2   1200                 # m12
+    3   20                   # TanBeta
+    5   -4500                # Azero
 Block EXTPAR                 # Input parameters
-   61   0.3                  # LambdaInput
-   62   0.1                  # KappaInput
-   65   10                   # vR1Input
-   200  10                   # vL1Input
-   201  10                   # vL2Input
-   202  10                   # vL3Input
+   61   0.1                  # LambdaInput
+   62   0.5                  # KappaInput
+   65   8000                 # vRInput
+   200  1.0e-4               # vL1Input
+   201  3.5e-4               # vL2Input
+   202  3.5e-4               # vL3Input
 Block YVIN
-    1   0.01                    # Yv(1)
-    2   0.01                    # Yv(2)
-    3   0.01                    # Yv(3)
+    1   1.0e-7               # Yv(1)
+    2   1.0e-7               # Yv(2)
+    3   1.0e-7               # Yv(3)

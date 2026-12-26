@@ -520,6 +520,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: munuSSM, munuSSMSemiAnalytic: the Higgs VEVs were
+  fixed from :math:`M_Z` without the contribution of the left-handed
+  sneutrino VEVs.  For sneutrino VEVs of a few GeV or more, the W and Z
+  masses were too large (by 0.25% for ``vL1Input`` = ``vL2Input`` =
+  ``vL3Input`` = 10 GeV).  For realistic values (below about 1 MeV) the
+  effect is negligible.  The example SLHA inputs of both models now have
+  sneutrino VEVs and neutrino Yukawa couplings that give a neutrino mass
+  of about 0.05 eV, SUSY particles in the TeV range and
+  :math:`M_h \approx 120` GeV; the previous ones had a 10 MeV neutrino
+  and a Higgs boson of 8 GeV.
+
 * [commit XXXXXXXXX]: ``LRLR``: the U(1) gauge couplings ``g1L`` and
   ``g1R`` were set from a wrong formula and were more than 20% too small.  The
   electromagnetic coupling was therefore too small
