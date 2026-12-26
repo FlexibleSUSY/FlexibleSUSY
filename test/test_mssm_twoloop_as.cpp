@@ -2,8 +2,11 @@
 #define BOOST_TEST_MODULE test_mssm_twoloop_as
 
 #include "mssm_twoloop_as.hpp"
+#include "sfermions.hpp"
 #include <boost/test/unit_test.hpp>
 #include <cmath>
+#include <numbers>
+#include <utility>
 #include <vector>
 
 using namespace flexiblesusy;
@@ -15,6 +18,16 @@ struct Results {
    Real das_at_as{};
    Real das_ab_as{};
 };
+
+/// mixing angle of the sfermions, where sfermion 1 is the more left-handed one
+Real mixing_angle(Real mf, Real xf, Real msf1, Real msf2)
+{
+   if (xf == 0) {
+      return 0;
+   }
+
+   return 0.5l * std::asin(2 * mf * xf / (msf1 * msf1 - msf2 * msf2));
+}
 
 Parameters make_point(Real MS, Real tb, Real xt)
 {
@@ -32,8 +45,8 @@ Parameters make_point(Real MS, Real tb, Real xt)
    pars.msb2 = MS * 1.3;
    pars.msd1 = MS * 1.4;
    pars.msd2 = MS * 1.5;
-   pars.xt   = xt;
-   pars.xb   = xt * 1.1;
+   pars.theta_t = mixing_angle(pars.mt, xt, pars.mst1, pars.mst2);
+   pars.theta_b = mixing_angle(pars.mb, xt * 1.1l, pars.msb1, pars.msb2);
    pars.mw   = 83.0l;
    pars.mz   = 91.0l;
    pars.mh   = 125.0l;
@@ -78,8 +91,8 @@ BOOST_AUTO_TEST_CASE(test_sign_of_gluino_mass)
       wrong_sign.mg = -pars.mg;
       Parameters mirror = pars;
       mirror.mg = -pars.mg;
-      mirror.xt = -pars.xt;
-      mirror.xb = -pars.xb;
+      mirror.theta_t = -pars.theta_t;
+      mirror.theta_b = -pars.theta_b;
       mirror.mu = -pars.mu;
 
       BOOST_TEST_CONTEXT("mg = " << mg)
@@ -148,8 +161,8 @@ BOOST_AUTO_TEST_CASE(test_equal_masses)
          pars.msb2 = d.msb2 * (1 + eps);
          pars.msd1 = d.msd1 * (1 + 23 * eps);
          pars.msd2 = d.msd2 * (1 + 31 * eps);
-         pars.xt = d.xt;
-         pars.xb = d.xb;
+         pars.theta_t = mixing_angle(pars.mt, d.xt, pars.mst1, pars.mst2);
+         pars.theta_b = mixing_angle(pars.mb, d.xb, pars.msb1, pars.msb2);
          pars.mw = 80;
          pars.mz = 91;
          pars.mh = 120;
@@ -172,6 +185,94 @@ BOOST_AUTO_TEST_CASE(test_equal_masses)
                                        d.das_at_as, 1e-4l);
             BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_ab_as(pars),
                                        d.das_ab_as, 1e-4l);
+         }
+      }
+   }
+}
+
+// The numbering of the two mass eigenstates is a convention.
+BOOST_AUTO_TEST_CASE(test_order_of_squarks)
+{
+   const Real half_pi = std::numbers::pi_v<Real> / 2;
+
+   // X_t = X_b / 1.1
+   for (const Real xt : {0.l, 10.l, 300.l, -500.l}) {
+      const Parameters pars = make_point(1000.0l, 10.0l, xt);
+
+      Parameters stops = pars;
+      std::swap(stops.mst1, stops.mst2);
+      stops.theta_t += half_pi;
+
+      Parameters sbottoms = pars;
+      std::swap(sbottoms.msb1, sbottoms.msb2);
+      sbottoms.theta_b += half_pi;
+
+      for (const auto& swapped : {stops, sbottoms}) {
+         BOOST_TEST_CONTEXT("xt = " << xt << ", swapped: " << swapped)
+         {
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_as_as(swapped),
+                                       delta_alpha_s_2loop_as_as(pars), 1e-10l);
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_at_as(swapped),
+                                       delta_alpha_s_2loop_at_as(pars), 1e-10l);
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_ab_as(swapped),
+                                       delta_alpha_s_2loop_ab_as(pars), 1e-10l);
+         }
+      }
+   }
+}
+
+// For X_q = 0 sfermions::diagonalize_sfermions_2x2() returns the lighter
+// squark first, i.e. theta = pi/2 if it is the right-handed one, and
+// otherwise the more left-handed one.
+BOOST_AUTO_TEST_CASE(test_vanishing_mixing)
+{
+   const auto make_pars = [](double ml, double mr, double xt, double xb) {
+      Parameters pars = make_point(1500.0l, 10.0l, 0.0l);
+      const double vu = 240;
+      const double vd = 24;
+
+      sfermions::Mass_data data;
+      data.ml2 = ml * ml;
+      data.mr2 = mr * mr;
+      data.vd = vd;
+      data.vu = vu;
+
+      const auto set = [&data](Real& msq1, Real& msq2, Real& theta) {
+         double m12 = 0;
+         double m22 = 0;
+         theta = sfermions::diagonalize_sfermions_2x2(data, m12, m22);
+         msq1 = std::sqrt(m12);
+         msq2 = std::sqrt(m22);
+      };
+
+      data.T3 = sfermions::Isospin[sfermions::up];
+      data.yf = static_cast<double>(pars.mt) * std::numbers::sqrt2 / vu;
+      data.Tyf = data.yf * xt;
+      set(pars.mst1, pars.mst2, pars.theta_t);
+
+      data.T3 = sfermions::Isospin[sfermions::down];
+      data.yf = static_cast<double>(pars.mb) * std::numbers::sqrt2 / vd;
+      data.Tyf = data.yf * xb;
+      set(pars.msb1, pars.msb2, pars.theta_b);
+
+      return pars;
+   };
+
+   for (const auto& [ml, mr] : {std::pair{1300., 1900.}, {1900., 1300.}}) {
+      const Parameters limit = make_pars(ml, mr, 1e-2, 1e-2);
+
+      for (const auto& [xt, xb] : {std::pair{0., 0.}, {0., 1e-2}, {1e-2, 0.}}) {
+         const Parameters pars = make_pars(ml, mr, xt, xb);
+
+         BOOST_TEST_CONTEXT("ml = " << ml << ", mr = " << mr << ", xt = " << xt
+                                    << ", xb = " << xb)
+         {
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_as_as(pars),
+                                       delta_alpha_s_2loop_as_as(limit), 1e-4l);
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_at_as(pars),
+                                       delta_alpha_s_2loop_at_as(limit), 1e-4l);
+            BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_ab_as(pars),
+                                       delta_alpha_s_2loop_ab_as(limit), 1e-4l);
          }
       }
    }
