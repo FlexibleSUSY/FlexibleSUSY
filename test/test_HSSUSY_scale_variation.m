@@ -48,34 +48,34 @@ Get[FileNameJoin[{"meta", "SM", "HSSUSY_scale_variation.m"}]];
 };
 
 (* loop functions, arXiv:1407.4081 *)
-log[x_] := Log[x^2];
-F1[x_] := x log[x]/(x^2 - 1);
-F2[x_] := 6 x^2 (2 - 2 x^2 + (1 + x^2) log[x])/(x^2 - 1)^3;
-F3[x_] := 2 x (5 (1 - x^2) + (1 + 4 x^2) log[x])/(3 (x^2 - 1)^2);
-F4[x_] := 2 x (x^2 - 1 - log[x])/(x^2 - 1)^2;
-F5[x_] := 3 x (1 - x^4 + 2 x^2 log[x])/(1 - x^2)^3;
-F6[x_] := (x^2 - 3)/(4 (1 - x^2)) + x^2 (x^2 - 2) log[x]/(2 (1 - x^2)^2);
-F9[x_, y_] := 2/(x^2 - y^2) (x^2 log[x]/(x^2 - 1) - y^2 log[y]/(y^2 - 1));
-g[x_] := -3 (x^4 - 6 x^2 + 1)/(2 (x^2 - 1)^2) + 3 x^4 (x^2 - 3) log[x]/(x^2 - 1)^3;
-f1[r_] := 6 (r^2 + 3) r^2/(7 (r^2 - 1)^2) + 6 (r^2 - 5) r^4 log[r]/(7 (r^2 - 1)^3);
-f2[r_] := 2 (r^2 + 11) r^2/(9 (r^2 - 1)^2) + 2 (5 r^2 - 17) r^4 log[r]/(9 (r^2 - 1)^3);
-f3[r_] := 2 (r^4 + 9 r^2 + 2)/(3 (r^2 - 1)^2) + 2 (r^4 - 7 r^2 - 6) r^2 log[r]/(3 (r^2 - 1)^3);
-f4[r_] := 2 (5 r^4 + 25 r^2 + 6)/(7 (r^2 - 1)^2) + 2 (r^4 - 19 r^2 - 18) r^2 log[r]/(7 (r^2 - 1)^3);
-f5[a_, b_] := 3/4 ((1 + (a + b)^2 - a^2 b^2)/((a^2 - 1) (b^2 - 1)) +
-    a^3 (a^2 + 1) log[a]/((a^2 - 1)^2 (a - b)) - b^3 (b^2 + 1) log[b]/((a - b) (b^2 - 1)^2));
-f6[a_, b_] := 6/7 ((a^2 + b^2 + a b - a^2 b^2)/((a^2 - 1) (b^2 - 1)) +
-    a^5 log[a]/((a^2 - 1)^2 (a - b)) - b^5 log[b]/((a - b) (b^2 - 1)^2));
-f7[a_, b_] := 6 ((1 + a b)/((a^2 - 1) (b^2 - 1)) +
-    a^3 log[a]/((a^2 - 1)^2 (a - b)) - b^3 log[b]/((a - b) (b^2 - 1)^2));
-f8[a_, b_] := 3/2 ((a + b)/((a^2 - 1) (b^2 - 1)) +
-    a^4 log[a]/((a^2 - 1)^2 (a - b)) - b^4 log[b]/((a - b) (b^2 - 1)^2));
+LogSq[x_] := Log[x^2];
+F1[x_] := x LogSq[x]/(x^2 - 1);
+F2[x_] := 6 x^2 (2 - 2 x^2 + (1 + x^2) LogSq[x])/(x^2 - 1)^3;
+F3[x_] := 2 x (5 (1 - x^2) + (1 + 4 x^2) LogSq[x])/(3 (x^2 - 1)^2);
+F4[x_] := 2 x (x^2 - 1 - LogSq[x])/(x^2 - 1)^2;
+F5[x_] := 3 x (1 - x^4 + 2 x^2 LogSq[x])/(1 - x^2)^3;
+F6[x_] := (x^2 - 3)/(4 (1 - x^2)) + x^2 (x^2 - 2) LogSq[x]/(2 (1 - x^2)^2);
+F9[x_, y_] := 2/(x^2 - y^2) (x^2 LogSq[x]/(x^2 - 1) - y^2 LogSq[y]/(y^2 - 1));
+GTilde[x_] := -3 (x^4 - 6 x^2 + 1)/(2 (x^2 - 1)^2) + 3 x^4 (x^2 - 3) LogSq[x]/(x^2 - 1)^3;
+Fth1[r_] := 6 (r^2 + 3) r^2/(7 (r^2 - 1)^2) + 6 (r^2 - 5) r^4 LogSq[r]/(7 (r^2 - 1)^3);
+Fth2[r_] := 2 (r^2 + 11) r^2/(9 (r^2 - 1)^2) + 2 (5 r^2 - 17) r^4 LogSq[r]/(9 (r^2 - 1)^3);
+Fth3[r_] := 2 (r^4 + 9 r^2 + 2)/(3 (r^2 - 1)^2) + 2 (r^4 - 7 r^2 - 6) r^2 LogSq[r]/(3 (r^2 - 1)^3);
+Fth4[r_] := 2 (5 r^4 + 25 r^2 + 6)/(7 (r^2 - 1)^2) + 2 (r^4 - 19 r^2 - 18) r^2 LogSq[r]/(7 (r^2 - 1)^3);
+Fth5[a_, b_] := 3/4 ((1 + (a + b)^2 - a^2 b^2)/((a^2 - 1) (b^2 - 1)) +
+    a^3 (a^2 + 1) LogSq[a]/((a^2 - 1)^2 (a - b)) - b^3 (b^2 + 1) LogSq[b]/((a - b) (b^2 - 1)^2));
+Fth6[a_, b_] := 6/7 ((a^2 + b^2 + a b - a^2 b^2)/((a^2 - 1) (b^2 - 1)) +
+    a^5 LogSq[a]/((a^2 - 1)^2 (a - b)) - b^5 LogSq[b]/((a - b) (b^2 - 1)^2));
+Fth7[a_, b_] := 6 ((1 + a b)/((a^2 - 1) (b^2 - 1)) +
+    a^3 LogSq[a]/((a^2 - 1)^2 (a - b)) - b^3 LogSq[b]/((a - b) (b^2 - 1)^2));
+Fth8[a_, b_] := 3/2 ((a + b)/((a^2 - 1) (b^2 - 1)) +
+    a^4 LogSq[a]/((a^2 - 1)^2 (a - b)) - b^4 LogSq[b]/((a - b) (b^2 - 1)^2));
 
 Clausen2[t_] := Im[PolyLog[2, Exp[I t]]];
 
-phi[x_, y_, z_] :=
+Phi[x_, y_, z_] :=
     Module[{u = x/z, v = y/z, l2, l, a, b},
         If[z < Max[x, y],
-           Return[If[x > y, phi[z, y, x] z/x, phi[z, x, y] z/y]]];
+           Return[If[x > y, Phi[z, y, x] z/x, Phi[z, x, y] z/y]]];
         l2 = (1 - u - v)^2 - 4 u v;
         l = Sqrt[Abs[l2]];
         If[l2 < 0,
@@ -88,15 +88,15 @@ phi[x_, y_, z_] :=
     ];
 
 loopFunctions = {
-    TPhi -> phi,
+    TPhi -> Phi,
     TDelta -> Function[{x, y, z}, x^2 + y^2 + z^2 - 2 (x y + x z + y z)],
-    TCF[9] -> F9, TCf0 -> F5, TCg0 -> g, TCD1f0 -> F5', TCD1g0 -> g',
+    TCF[9] -> F9, TCf0 -> F5, TCg0 -> GTilde, TCD1f0 -> F5', TCD1g0 -> GTilde',
     Sequence @@ MapIndexed[(TCF[First[#2]]   -> #1)&          , {F1, F2, F3, F4, F5, F6}],
     Sequence @@ MapIndexed[(TCD1F[First[#2]] -> #1')&         , {F1, F2, F3, F4, F5}],
-    Sequence @@ MapIndexed[(TCf[First[#2]]   -> #1)&          , {f1, f2, f3, f4, f5, f6, f7, f8}],
-    Sequence @@ MapIndexed[(TCD1f[First[#2]] -> #1')&         , {f1, f2, f3, f4}],
-    Sequence @@ MapIndexed[(TCD10f[4 + First[#2]] -> Derivative[1,0][#1])&, {f5, f6, f7, f8}],
-    Sequence @@ MapIndexed[(TCD01f[4 + First[#2]] -> Derivative[0,1][#1])&, {f5, f6, f7, f8}]
+    Sequence @@ MapIndexed[(TCf[First[#2]]   -> #1)&          , {Fth1, Fth2, Fth3, Fth4, Fth5, Fth6, Fth7, Fth8}],
+    Sequence @@ MapIndexed[(TCD1f[First[#2]] -> #1')&         , {Fth1, Fth2, Fth3, Fth4}],
+    Sequence @@ MapIndexed[(TCD10f[4 + First[#2]] -> Derivative[1,0][#1])&, {Fth5, Fth6, Fth7, Fth8}],
+    Sequence @@ MapIndexed[(TCD01f[4 + First[#2]] -> Derivative[0,1][#1])&, {Fth5, Fth6, Fth7, Fth8}]
 };
 
 prec = 60;
@@ -106,7 +106,7 @@ prec = 60;
 x = 10^-12;
 
 (* couplings: {g1, g2, g3, gt, gb, gtau} *)
-couplings[c_List] :=
+Couplings[c_List] :=
     Thread[{g1, g2, g3, Yu[3,3], Yd[3,3], Ye[3,3]} -> SetPrecision[x c, prec]];
 
 nonDegenerate = {
@@ -120,7 +120,7 @@ nonDegenerate = {
 };
 
 (* all masses equal to 2 TeV up to differences of relative O(d) *)
-nearlyDegenerate[Xt_, d_] := {
+NearlyDegenerate[Xt_, d_] := {
     TanBeta -> 7, MuInput -> 2000 (1 + 4 d), mAInput -> 2000 (1 - 5 d),
     M1Input -> 2000 (1 + 6 d), M2Input -> 2000 (1 - 6 d), M3Input -> 2000 (1 - 2 d),
     AtInput -> 2000 (Xt + (1 + 4 d)/7), AbInput -> 0, AtauInput -> 0,
@@ -128,43 +128,43 @@ nearlyDegenerate[Xt_, d_] := {
     (msq2 | msu2 | msd2 | msl2 | mse2)[_,_] -> 2000^2 (1 + d)
 };
 
-eval[expr_, point_, c_, scale_, Qm_:0] :=
+Eval[expr_, point_, c_, scale_, Qm_:0] :=
     N[expr /. TCWithSeparatedMasses[m1_, m2_, m3_, e_] :> (e /. {TCm1 -> m1, TCm2 -> m2, TCm3 -> m3}) /.
       {DeltaEFT -> 0, Abs[a_] :> a} /. SCALE -> scale /. Qmatch -> Qm /.
-      point /. couplings[c] /. loopFunctions, 16];
+      point /. Couplings[c] /. loopFunctions, 16];
 
 scale = 1600;
 
 (* minus the explicit logarithms *)
-minusLogs[expr_, point_, c_, Qm_] :=
-    -(eval[expr, point, c, Qm] - eval[expr, point, c, scale]);
+MinusLogs[expr_, point_, c_, Qm_] :=
+    -(Eval[expr, point, c, Qm] - Eval[expr, point, c, scale]);
 
-testLogs[shift_, threshold_, point_, c_, eps_] :=
-    TestCloseRel[eval[shift, point, c, scale, #], minusLogs[threshold, point, c, #], eps]& /@ {900, 3000};
+TestLogs[shift_, threshold_, point_, c_, eps_] :=
+    TestCloseRel[Eval[shift, point, c, scale, #], MinusLogs[threshold, point, c, #], eps]& /@ {900, 3000};
 
 Print["testing 1-loop scale variation ..."];
 
-testLogs[deltaLambdaQmatch1L,
+TestLogs[deltaLambdaQmatch1L,
          lambda1LReg + lambda1LPhi + lambda1LChi1 + lambda1LChi2 + lambda1Lbottom + lambda1Ltau,
          nonDegenerate, {46/100, 64/100, 1, 8/10, 3/10, 1/4}, 10^-12];
 
 Print["testing 2-loop scale variation ..."];
 
 (* O(at as) for mQ3 = mU3 != M3 is implemented for the exact masses. *)
-testLogs[deltaLambdaQmatch2L - (deltaLambdaQmatch2L /. g3 -> 0),
+TestLogs[deltaLambdaQmatch2L - (deltaLambdaQmatch2L /. g3 -> 0),
          lambda2LPhiHSSAlphaTAlphaSX1X2Degenerate,
          nonDegenerate /. (msu2[3,3] -> _) -> (msu2[3,3] -> 2000^2 (1 + 10^-8)),
          {0, 0, 1, 8/10, 0, 0}, 10^-6];
 
 (* The masses in the general formulas are shifted by up to 4% in the
    corrections with bottom and tau, and mA by 1% in O(at^2). *)
-testLogs[deltaLambdaQmatch2L, lambda2LHSSTau, nonDegenerate, {0, 0, 0, 0, 0, 1/4}, 5 10^-2];
-testLogs[deltaLambdaQmatch2L, alphaT2,
+TestLogs[deltaLambdaQmatch2L, lambda2LHSSTau, nonDegenerate, {0, 0, 0, 0, 0, 1/4}, 5 10^-2];
+TestLogs[deltaLambdaQmatch2L, alphaT2,
          nonDegenerate, {0, 0, 0, 8/10, 0, 0}, 10^-2];
-testLogs[deltaLambdaQmatch2L,
+TestLogs[deltaLambdaQmatch2L,
          alphaTAlphaS + alphaT2,
          nonDegenerate, {0, 0, 1, 8/10, 0, 0}, 10^-2];
-testLogs[deltaLambdaQmatch2L,
+TestLogs[deltaLambdaQmatch2L,
          lambda2LPhiHSSAlphaBAlphaSFull + lambda2LHSSAlphaTAlphaBGeneric,
          nonDegenerate, {0, 0, 1, 0, 3/10, 0}, 10^-1];
 
@@ -172,21 +172,21 @@ Print["testing 3-loop scale variation ..."];
 
 (* O(at as^2): lambda3LATASASDegenerate contains the terms up to O(Xt^2).
    The coefficients of g3^4 Yt^4 are extracted with g3 >> Yt. *)
-testLogs[deltaLambdaQmatch3L, lambda3LATASASDegenerate,
-         nearlyDegenerate[#, 10^-7], {0, 0, 1, 10^-12, 0, 0}, 10^-5]& /@ {0, 1/100, -1/100};
+TestLogs[deltaLambdaQmatch3L, lambda3LATASASDegenerate,
+         NearlyDegenerate[#, 10^-7], {0, 0, 1, 10^-12, 0, 0}, 10^-5]& /@ {0, 1/100, -1/100};
 
 (* coefficient of Log[Qmatch/SCALE]^n without the loop factor *)
-leadingLog[n_, expr_, c_] :=
+LeadingLog[n_, expr_, c_] :=
     N[Coefficient[
-        eval[expr /. Log[Qmatch/SCALE] -> y, nonDegenerate, c, scale], y, n] (4 Pi)^(2 n)/x^(2 n + 2), 12];
+        Eval[expr /. Log[Qmatch/SCALE] -> y, nonDegenerate, c, scale], y, n] (4 Pi)^(2 n)/x^(2 n + 2), 12];
 
-TestCloseRel[leadingLog[3, deltaLambdaQmatch3L, {0, 0, 1, 1, 0, 0}], 2944 - 960 - 396, 10^-8];
+TestCloseRel[LeadingLog[3, deltaLambdaQmatch3L, {0, 0, 1, 1, 0, 0}], 2944 - 960 - 396, 10^-8];
 
 Print["testing shift from yt^MSSM ..."];
 
 (* The masses in the general formula are shifted by 2%. *)
-TestCloseRel[eval[lambda3LAtAsAsYtShift   , nearlyDegenerate[#, 10^-3], {0, 0, 1, 8/10, 0, 0}, scale],
-             eval[lambda3LAtAsAsYtShiftDeg, nearlyDegenerate[#, 10^-3], {0, 0, 1, 8/10, 0, 0}, scale],
+TestCloseRel[Eval[lambda3LAtAsAsYtShift   , NearlyDegenerate[#, 10^-3], {0, 0, 1, 8/10, 0, 0}, scale],
+             Eval[lambda3LAtAsAsYtShiftDeg, NearlyDegenerate[#, 10^-3], {0, 0, 1, 8/10, 0, 0}, scale],
              5 10^-2]& /@ {-2, -1, 0, 1, 2};
 
 PrintTestSummary[];
