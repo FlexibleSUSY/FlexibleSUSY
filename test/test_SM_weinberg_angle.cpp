@@ -3,11 +3,14 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "conversion.hpp"
 #include "SM_two_scale_model.hpp"
+#include "conversion.hpp"
+#include "logger.hpp"
 #include "standard_model.hpp"
 #include "test_SM.hpp"
-#include "logger.hpp"
+#include "wrappers.hpp"
+
+#include <cmath>
 
 #define private public
 
@@ -35,6 +38,38 @@ BOOST_AUTO_TEST_CASE( test_delta_vb )
       wein.calculate_delta_vb_sm(outsin);
 
    BOOST_CHECK_CLOSE_FRACTION(fs_delta_vb, 0.0096639639254316526, 1.0e-16);
+}
+
+// rho^(2)(m_h/m_t) is given by two expansions in (m_h/m_t)^2 and
+// (m_t/m_h)^2, which must agree where they are joined
+BOOST_AUTO_TEST_CASE(test_rho_2_continuity)
+{
+   static constexpr double eps = 1e-10;
+   const double below = Weinberg_angle::rho_2(1.9 - eps);
+   const double above = Weinberg_angle::rho_2(1.9 + eps);
+
+   BOOST_CHECK_CLOSE_FRACTION(below, above, 0.02);
+}
+
+BOOST_AUTO_TEST_CASE(test_rho_2_limits)
+{
+   const double Pi2 = Pi * Pi;
+
+   // light Higgs boson: 19 - 2 Pi^2 - 4 Pi m_h/m_t [hep-ph/9205238, Eq. (9)
+   // for m_h = 0]
+   const double x = 1e-4;
+   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(x),
+                              19 - 2 * Pi2 - 4 * Pi * x, 1e-5);
+
+   // heavy Higgs boson [hep-ph/9205238, Eq. (10)], r = (m_t/m_h)^2
+   const double r = 1. / Sqr(20.);
+   const double lr = std::log(r);
+   const double rho_2_heavy =
+      49. / 4 + Pi2 + 27. / 2 * lr + 3. / 2 * Sqr(lr) +
+      r / 3 * (2 - 12 * Pi2 + 12 * lr - 27 * Sqr(lr)) +
+      Sqr(r) / 48 * (1613 - 240 * Pi2 - 1500 * lr - 720 * Sqr(lr));
+
+   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(20.), rho_2_heavy, 1e-4);
 }
 
 BOOST_AUTO_TEST_CASE( test_delta_r_hat )
