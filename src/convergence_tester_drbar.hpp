@@ -25,6 +25,8 @@
 #include "numerics2.hpp"
 #include "wrappers.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <functional>
 #include <limits>
 
@@ -70,19 +72,21 @@ private:
    double accuracy_goal{1e-4};              ///< accuracy goal
    double current_accuracy{std::numeric_limits<double>::infinity()}; ///< current accuracy
 
-   double scale_difference() const;         ///< absolute scale difference
-   double rel_scale_difference() const;     ///< relative scale difference
+   double scale_difference() const;         ///< signed scale difference
+   double rel_scale_difference() const;     ///< |relative scale difference|
    void run_to_scale();                     ///< runs models to comparison scale
 };
 
+/**
+ * The maximum number of iterations is at least 2, because the first
+ * iteration has no predecessor to compare with.
+ */
 template <class Model>
-Convergence_tester_DRbar<Model>::Convergence_tester_DRbar
-(const Model* model_, double accuracy_goal_, const Scale_getter& sg)
-   : Convergence_tester()
-   , model(model_)
-   , scale_getter(sg)
-   , max_it(static_cast<int>(-log10(accuracy_goal_) * 10))
-   , accuracy_goal(accuracy_goal_)
+Convergence_tester_DRbar<Model>::Convergence_tester_DRbar(
+   const Model* model_, double accuracy_goal_, const Scale_getter& sg)
+   : Convergence_tester(), model(model_), scale_getter(sg),
+     max_it(std::max(2, static_cast<int>(-std::log10(accuracy_goal_) * 10))),
+     accuracy_goal(accuracy_goal_)
 {
    if (!model)
       throw SetupError("Convergence_tester_DRbar<Model>: "
@@ -131,7 +135,7 @@ double Convergence_tester_DRbar<Model>::rel_scale_difference()
    const double diff = scale_difference();
    const double last_scale = last_iteration_model.get_scale();
    if (!is_zero(last_scale))
-      return diff / last_scale;
+      return std::abs(diff / last_scale);
    return std::numeric_limits<double>::infinity();
 }
 

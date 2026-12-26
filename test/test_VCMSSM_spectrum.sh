@@ -6,6 +6,8 @@
 # spectrums are the same.
 
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 UTILSDIR=${BASEDIR}/../utils
 print_block="$UTILSDIR/print_slha_block.awk"
 print_block_entry="$UTILSDIR/print_slha_block_entry.awk"
@@ -20,7 +22,6 @@ rel_error="1.7e-2"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd="$UTILSDIR/numdiff.sh"
 vcmssm_exe="$BASEDIR/../models/VCMSSM/run_VCMSSM.x"
 cmssm_exe="$BASEDIR/../models/CMSSM/run_CMSSM.x"
 
@@ -98,7 +99,7 @@ set_parameter_output_scale $vcmssm_slha $vcmssm_input
 
 # generate VCMSSM point
 echo -n "running VCMSSM point ..."
-$vcmssm_exe --slha-input-file=$vcmssm_input --slha-output-file=$vcmssm_output
+run_sg "$vcmssm_exe" "$vcmssm_input" "$vcmssm_output" || exit 1
 echo "done"
 echo "VCMSSM SLHA input file:  $vcmssm_input"
 echo "VCMSSM SLHA output file: $vcmssm_output"
@@ -118,7 +119,7 @@ match_input_blocks $vcmssm_input $cmssm_input $tb_sol
 
 # generate CMSSM point
 echo -n "running CMSSM point ..."
-$cmssm_exe --slha-input-file=$cmssm_input --slha-output-file=$cmssm_output
+run_sg "$cmssm_exe" "$cmssm_input" "$cmssm_output" || exit 1
 echo "done"
 echo "CMSSM SLHA input file:  $cmssm_input"
 echo "CMSSM SLHA output file: $cmssm_output"
@@ -138,25 +139,9 @@ echo ""
 echo "comparing files $vcmssm_output and $cmssm_output ..."
 echo "required relative agreement: $rel_error"
 
-diff=`$numdiff_cmd\
- --absolute-tolerance=1.0e-12\
- --relative-tolerance=$rel_error\
- $vcmssm_output $cmssm_output`
-
-diff_without_comments=`echo $diff | $sed_cmd -e '/^ *#/d' | $sed_cmd -e '/^+++/d'`
-
 exit_code=0
 
-if [ -n "$diff_without_comments" ]; then
-    echo "Error: difference between $vcmssm_output and $cmssm_output larger than $rel_error"
-    echo "$diff"
-    echo ""
-    echo "Test result: FAIL"
-    exit_code=1
-else
-    echo "$diff"
-    echo ""
-    echo "Test result: OK"
-fi
+check_files_close 1.0e-12 "$rel_error" \
+                  "$vcmssm_output" "$cmssm_output" || exit_code=1
 
 exit $exit_code

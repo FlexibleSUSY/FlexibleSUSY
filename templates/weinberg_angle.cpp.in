@@ -210,7 +210,7 @@ std::pair<double,double> CLASSNAME::calculate(double sinThetaW_start)
                   << " sinThetaW_new=" << sinThetaW_new
                   << " fudged = " << fudged);
 
-      not_converged = precision >= precision_goal;
+      not_converged = !(precision < precision_goal); // true for NaN
 
       sinThetaW_old = sinThetaW_new;
       iteration++;

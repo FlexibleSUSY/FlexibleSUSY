@@ -28,8 +28,11 @@ namespace flexiblesusy
 {
 namespace boost_test_tools
 {
+/// infinite sequence of random signs, the same in each run for a given seed
 class random_sign_dataset
 {
+   std::mt19937::result_type seed;
+
 public:
   using sample = int;
   enum { arity = 1 };
@@ -43,19 +46,22 @@ public:
     int random_sign( void )
     { return distribution( generator ) ? -1 : 1; }
   public:
-    iterator() :
-    generator( std::random_device{}() ), distribution( 0.5 ),
-    sign(random_sign()) {}
+     explicit iterator(std::mt19937::result_type seed)
+        : generator(seed), distribution(0.5), sign(random_sign())
+     {
+     }
 
     int operator*() const { return sign; }
     void operator++()
     { sign = random_sign(); }
   };
-  
+
+  explicit random_sign_dataset(std::mt19937::result_type seed_) : seed(seed_) {}
+
   boost::unit_test::data::size_t size() const
   { return boost::unit_test::data::BOOST_TEST_DS_INFINITE_SIZE; }
 
-  iterator begin() const { return iterator(); }
+  iterator begin() const { return iterator(seed); }
 };
 }
 }

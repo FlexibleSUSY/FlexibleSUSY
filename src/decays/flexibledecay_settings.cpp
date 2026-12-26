@@ -49,6 +49,13 @@ bool is_integer(double value)
    return std::modf(value, &intpart) == 0.0;
 }
 
+void assert_finite(double value, const char* quantity)
+{
+   if (!std::isfinite(value)) {
+      throw SetupError(std::string(quantity) + " must be a finite number");
+   }
+}
+
 void assert_bool(double value, const char* quantity)
 {
    if (value != 0.0 && value != 1.0) {
@@ -118,6 +125,8 @@ std::string FlexibleDecay_settings::get_description(Settings o) const
 
 void FlexibleDecay_settings::set(Settings o, double value)
 {
+   assert_finite(value, descriptions.at(o).c_str());
+
    switch (o) {
    case calculate_decays: // 0 [bool]
       assert_bool(value, descriptions.at(o).c_str());

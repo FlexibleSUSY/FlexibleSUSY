@@ -75,7 +75,6 @@ void @ModelName@_susy_scale_constraint<Semi_analytic>::apply()
 @applyConstraint@
 @calculateSMHiggsPoleMass@
 @saveBoundaryValueParameters@
-@temporaryResetting@
 }
 
    const @ModelName@_input_parameters& @ModelName@_susy_scale_constraint<Semi_analytic>::get_input_parameters() const

@@ -59,6 +59,8 @@ jobs:
              --number-of-jobs=2 \
              --directory=release/$FS_TAG \
              --with-models=$models \
+             --with-gm2calc-incdir=$FS_DEPENDENCIES_DIR/GM2Calc/include \
+             --with-gm2calc-libdir=$FS_DEPENDENCIES_DIR/GM2Calc/lib64 \
              --with-himalaya-incdir=$FS_DEPENDENCIES_DIR/Himalaya/include \
              --with-himalaya-libdir=$FS_DEPENDENCIES_DIR/Himalaya/lib64 \
              --with-tsil-incdir=$FS_DEPENDENCIES_DIR/tsil \
