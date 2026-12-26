@@ -1,8 +1,11 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE test_mssm_twoloop_as
 
+#include "mssm_higgs_doublets.hpp"
 #include "mssm_twoloop_as.hpp"
 #include "sfermions.hpp"
+#include <Eigen/Core>
+#include <Eigen/Eigenvalues>
 #include <boost/test/unit_test.hpp>
 #include <cmath>
 #include <numbers>
@@ -29,6 +32,16 @@ Real mixing_angle(Real mf, Real xf, Real msf1, Real msf2)
    return 0.5l * std::asin(2 * mf * xf / (msf1 * msf1 - msf2 * msf2));
 }
 
+/// tree-level mixing angle of the CP-even Higgs bosons of the MSSM for mA > mZ
+Real higgs_mixing_angle(Real mh, Real mH, Real tb)
+{
+   const Real mh2 = mh * mh;
+   const Real mH2 = mH * mH;
+
+   return -0.5l *
+          std::asin((mH2 + mh2) / (mH2 - mh2) * std::sin(2 * std::atan(tb)));
+}
+
 Parameters make_point(Real MS, Real tb, Real xt)
 {
    Parameters pars;
@@ -53,6 +66,7 @@ Parameters make_point(Real MS, Real tb, Real xt)
    pars.mH   = MS * 1.6;
    pars.mC   = MS * 1.7;
    pars.mA   = MS * 1.8;
+   pars.alpha = higgs_mixing_angle(pars.mh, pars.mH, tb);
    pars.mu   = MS * 1.9;
    pars.tb   = tb;
    pars.Q    = MS * 2.0;
@@ -171,6 +185,7 @@ BOOST_AUTO_TEST_CASE(test_equal_masses)
          pars.mA = 1501;
          pars.mu = d.mu * (1 + 43 * eps);
          pars.tb = 10;
+         pars.alpha = higgs_mixing_angle(pars.mh, pars.mH, pars.tb);
          pars.Q = 1800;
 
          BOOST_TEST_CONTEXT("mg = " << d.mg << ", mst1 = " << d.mst1
@@ -273,6 +288,116 @@ BOOST_AUTO_TEST_CASE(test_vanishing_mixing)
                                        delta_alpha_s_2loop_at_as(limit), 1e-4l);
             BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_ab_as(pars),
                                        delta_alpha_s_2loop_ab_as(limit), 1e-4l);
+         }
+      }
+   }
+}
+
+// The numbering of the two CP-even Higgs bosons is a convention, too.
+BOOST_AUTO_TEST_CASE(test_order_of_higgs_bosons)
+{
+   for (const Real alpha : {-0.1l, -0.7l, -1.4l, 0.3l}) {
+      Parameters pars = make_point(1000.0l, 10.0l, 300.0l);
+      pars.alpha = alpha;
+
+      Parameters swapped = pars;
+      std::swap(swapped.mh, swapped.mH);
+      swapped.alpha += std::numbers::pi_v<Real> / 2;
+
+      BOOST_TEST_CONTEXT("alpha = " << alpha)
+      {
+         BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_at_as(swapped),
+                                    delta_alpha_s_2loop_at_as(pars), 1e-10l);
+         BOOST_CHECK_CLOSE_FRACTION(delta_alpha_s_2loop_ab_as(swapped),
+                                    delta_alpha_s_2loop_ab_as(pars), 1e-10l);
+      }
+   }
+}
+
+namespace
+{
+
+/// calculates the MSSM Higgs parameters from CP-even and CP-odd mass matrices
+template <int N>
+mssm_higgs_doublets::Parameters
+diagonalize(const Eigen::Matrix<double, N, N>& mm_hh,
+            const Eigen::Matrix<double, N, N>& mm_ah, double tb)
+{
+   using Matrix = Eigen::Matrix<double, N, N>;
+   const Eigen::SelfAdjointEigenSolver<Matrix> hh(mm_hh);
+   const Eigen::SelfAdjointEigenSolver<Matrix> ah(mm_ah);
+   const Eigen::Array<double, N, 1> mhh = hh.eigenvalues().cwiseSqrt();
+   const Eigen::Array<double, N, 1> mah = ah.eigenvalues().cwiseSqrt();
+   const Matrix zh = hh.eigenvectors().transpose();
+   const Matrix za = ah.eigenvectors().transpose();
+
+   return mssm_higgs_doublets::calculate_parameters(mhh, zh, mah, za, tb);
+}
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE(test_higgs_doublets)
+{
+   const double mz = 91;
+
+   for (const double tb : {1.5, 10., 50.}) {
+      for (const double ma : {40., 80., 100., 500., 3000.}) {
+         const double beta = std::atan(tb);
+         const double sb = std::sin(beta);
+         const double cb = std::cos(beta);
+         const double ma2 = ma * ma;
+         const double mz2 = mz * mz;
+
+         Eigen::Matrix2d mm_hh;
+         mm_hh << ma2 * sb * sb + mz2 * cb * cb, -(ma2 + mz2) * sb * cb,
+            -(ma2 + mz2) * sb * cb, ma2 * cb * cb + mz2 * sb * sb;
+         // with the gauge-fixing term in Feynman gauge
+         Eigen::Matrix2d mm_ah;
+         mm_ah << ma2 * sb * sb + mz2 * cb * cb, (ma2 - mz2) * sb * cb,
+            (ma2 - mz2) * sb * cb, ma2 * cb * cb + mz2 * sb * sb;
+
+         const double root =
+            std::sqrt(std::pow(ma2 + mz2, 2) -
+                      4 * ma2 * mz2 * std::pow(std::cos(2 * beta), 2));
+         const double mh = std::sqrt((ma2 + mz2 - root) / 2);
+         const double mH = std::sqrt((ma2 + mz2 + root) / 2);
+         // cos(2 alpha) and sin(2 alpha) fix the quadrant
+         const double alpha =
+            0.5 * std::atan2(-(ma2 + mz2) * std::sin(2 * beta),
+                             -(ma2 - mz2) * std::cos(2 * beta));
+
+         const auto check = [&](const mssm_higgs_doublets::Parameters& pars) {
+            BOOST_CHECK_CLOSE_FRACTION(pars.mh, mh, 1e-9);
+            BOOST_CHECK_CLOSE_FRACTION(pars.mH, mH, 1e-12);
+            BOOST_CHECK_CLOSE_FRACTION(pars.alpha, alpha, 1e-10);
+            BOOST_CHECK_CLOSE_FRACTION(pars.mA, ma, 1e-10);
+         };
+
+         BOOST_TEST_CONTEXT("tan(beta) = " << tb << ", mA = " << ma)
+         {
+            check(diagonalize<2>(mm_hh, mm_ah, tb));
+
+            // singlets below, between and above the doublets, with and
+            // without mixing
+            for (const double ms : {30., 200., 5000.}) {
+               for (const double mixing : {0., 0.1}) {
+                  Eigen::Matrix3d mm_hh_3 = Eigen::Matrix3d::Zero();
+                  mm_hh_3.topLeftCorner<2, 2>() = mm_hh;
+                  mm_hh_3(2, 2) = ms * ms;
+                  mm_hh_3(0, 2) = mm_hh_3(2, 0) = mixing * mh * ms;
+                  Eigen::Matrix3d mm_ah_3 = Eigen::Matrix3d::Zero();
+                  mm_ah_3.topLeftCorner<2, 2>() = mm_ah;
+                  mm_ah_3(2, 2) = 1.21 * ms * ms;
+                  // the Goldstone boson doesn't mix
+                  mm_ah_3(0, 2) = mm_ah_3(2, 0) = mixing * ma * ms * sb;
+                  mm_ah_3(1, 2) = mm_ah_3(2, 1) = mixing * ma * ms * cb;
+
+                  BOOST_TEST_CONTEXT("ms = " << ms << ", mixing = " << mixing)
+                  {
+                     check(diagonalize<3>(mm_hh_3, mm_ah_3, tb));
+                  }
+               }
+            }
          }
       }
    }
