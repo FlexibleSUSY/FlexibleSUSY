@@ -520,6 +520,17 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The renormalization group running is now 10 times
+  more precise than the precision goal (``FlexibleSUSY[0]``).  Before, it
+  was only as precise as the goal, and its errors could shift the
+  spectrum by much more than the goal, independently of the number of
+  iterations: at the example point of CMSSMSemiAnalytic with the
+  default goal :math:`10^{-4}` by up to 0.3% in the masses (now 0.03%), in
+  the CMSSM typically by less than 0.01%, but by up to 0.2% at some points.
+  The calculation of the spectrum takes 15-50% longer in models with
+  conditions at the GUT scale and is as fast as before in low-scale
+  models.
+
 * [commit XXXXXXXXX]: In models with a complex symmetric mass matrix (e.g.
   the neutralinos of the MSSM and NMSSM with CP violation, or the
   neutrinos in the Grimus-Neufeld model), the mixing matrix of the
