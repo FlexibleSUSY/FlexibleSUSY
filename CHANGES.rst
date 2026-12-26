@@ -520,6 +520,12 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: FlexibleEFTHiggs models with the shooting solver
+  (NMSSMEFTHiggs, NUHMSSMNoFVHimalayaEFTHiggs): if a matching scale was
+  set in ``FlexibleSUSY[19]``, the pole masses of the BSM particles were
+  calculated at the matching scale instead of the SUSY scale, and the
+  matching scale was written to the output as ``SUSYScale``.
+
 * [commit XXXXXXXXX]: NMSSM models with 2-loop threshold corrections to
   :math:`\alpha_s` (``UseMSSMAlphaS2Loop``, e.g.
   NUHNMSSMHimalaya): the correction assumed that the two lightest CP-even
