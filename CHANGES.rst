@@ -520,6 +520,24 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: MSSM and NMSSM models with 2-loop threshold
+  corrections to :math:`\alpha_s` (``UseMSSMAlphaS2Loop``; the models
+  with Himalaya): the 2-loop correction contained a spurious squared
+  logarithm of the SUSY scale over :math:`M_Z`.  The
+  :math:`\overline{DR}` coupling :math:`g_3` was too small, by 1.2% at 2
+  TeV and 2.5% at 20 TeV, and :math:`M_h` too large, by 0.8 GeV at the
+  example point of NUHMSSMNoFVHimalaya and 3 GeV at 20 TeV.
+
+* [commit XXXXXXXXX]: SplitMSSM: the 2-loop contribution of the gluino to
+  the running top mass had the wrong sign.  :math:`M_h` was too large, by
+  1.7 GeV at the example point and more for a heavier spectrum.
+
+* [commit XXXXXXXXX]: MSSM and NMSSM models with 2-loop SUSY-QCD
+  corrections to the top mass (``UseMSSMYukawa2Loop``): the squarks of
+  the first two generations were assumed to have the masses of the
+  sbottoms.  If they were heavier, :math:`M_h` was too large, e.g. by
+  1.7 GeV in NUHMSSMNoFVHimalaya for 10 TeV and stops at 2 TeV.
+
 * [commit XXXXXXXXX]: The loop function B1 of the softsusy loop library
   (``FlexibleSUSY[31] = 0``, the default in the shipped SLHA input files)
   was numerically unstable for small momenta, p < 0.01 m, when the
@@ -878,6 +896,17 @@ Fixed bugs
   few per mille of each other they were inaccurate (up to about 0.1 MeV
   in the Higgs mass at a 2 TeV point).  Results without ``Qmatch`` don't
   change.
+
+* [commit XXXXXXXXX]: The threshold loop function F9, used in the matching
+  of the quartic Higgs coupling to the MSSM (e.g. in ``HSSUSY``), was
+  wrong by up to a few percent for extreme mass ratios: one stop mass
+  parameter within 1% of :math:`|M_3|` and the other one more than 100
+  times smaller, or both more than 10000 times smaller than :math:`|M_3|`.
+  F6 was wrong by about :math:`10^{-8}` for nearly equal masses.  F8 was
+  infinite for one argument equal to 0 and the other one below
+  :math:`10^{-5}`, and wrong by about :math:`10^{-6}` for one mass ratio
+  within 1% of 1 and the other one below 0.01.  The Higgs mass doesn't
+  change for realistic spectra.
 
 * [commit XXXXXXXXX]: ``HSSUSY`` gave no spectrum for a negative gluino
   mass parameter (``M3Input < 0``) when :math:`|M_3|` and both stop mass
