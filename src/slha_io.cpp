@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -299,13 +300,30 @@ struct real_suffix<double> {
 
 namespace detail {
 
+/**
+ * Reads the scale from a block definition.  Accepts any spacing around the
+ * equal sign ("Q= 1000", "Q=1000", "Q = 1000").
+ */
 bool read_scale(const SLHAea::Line& line, double& scale)
 {
-   if (line.is_block_def() && line.size() > 3 && line[2] == "Q=") {
-      scale = to_double(line[3].c_str());
-      return true;
+   if (!line.is_block_def()) {
+      return false;
    }
-   return false;
+
+   std::string def;
+   for (std::size_t i = 2; i < line.size() && def.size() <= 2; i++) {
+      if (line[i].starts_with('#')) {
+         break;
+      }
+      def += line[i];
+   }
+
+   if (def.size() <= 2 || !def.starts_with("Q=")) {
+      return false;
+   }
+
+   scale = to_double(def.c_str() + 2);
+   return true;
 }
 
 template <typename T>
@@ -950,10 +968,21 @@ void SLHA_io::set_unitarity_infinite_s(
    }
 }
 
+/**
+ * Writes the SLHA data to a file.
+ *
+ * @param file_name file name
+ * @exception WriteError if the file can't be opened or written
+ */
 void SLHA_io::write_to_file(const std::string& file_name) const
 {
    std::ofstream ofs(file_name);
-   write_to_stream(ofs);
+   ofs << *data;
+   ofs.close(); // flushes, sets failbit on error
+
+   if (!ofs) {
+      throw WriteError("cannot write SLHA file \"" + file_name + "\"");
+   }
 }
 
 void SLHA_io::write_to_stream(std::ostream& ostr) const

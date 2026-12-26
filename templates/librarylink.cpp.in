@@ -726,7 +726,7 @@ void Model_data::put_warnings(MLINK link) const
 
    for (const auto& m: solvers) {
       MLPutRule(link, m.get_solver_name());
-      mathlink_format_problems(link, m);
+      mathlink_format_warnings(link, m);
    }
 
    MLEndPacket(link);
@@ -918,8 +918,8 @@ template <typename Solver_type>
 void @ModelName@_spectrum_impl<Solver_type>::fill_slha_io(@ModelName@_slha_io& slha_io,
        const Spectrum_generator_settings& settings, const FlexibleDecay_settings& flexibledecay_settings) const
 {
-   const auto& problems = std::get<0>(models).get_problems();
-   const auto force_output = std::get<0>(models).do_force_output();
+   // problems of all models and of the solver (e.g. no convergence)
+   const auto force_output = settings.get(Spectrum_generator_settings::force_output);
 
    slha_io.set_spinfo(problems);
    if (!problems.have_problem() || force_output) {

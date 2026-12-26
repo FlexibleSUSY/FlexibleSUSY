@@ -147,4 +147,35 @@ lit = {
 
 TestEquality[conv - lit // Simplify, Table[0, {i,1,7}]];
 
+Print["testing exchange of left- and right-handed stops ..."];
+
+(* Without gauge couplings and with y_t only, the potential of the
+   neutral Higgs fields is symmetric under the exchange m_Q3 <-> m_U3.
+   It depends on lambda_3 + lambda_4 only; the two aren't symmetric
+   separately, because the charged Higgs fields couple to the
+   left-handed sbottom, too. *)
+stopsOnly = {
+    gY -> 0, g2 -> 0,
+    Yd[__] :> 0, Ye[__] :> 0, Td[__] :> 0, Te[__] :> 0,
+    Yu[i_, j_] :> 0 /; i < 3 || j < 3,
+    Tu[i_, j_] :> 0 /; i < 3 || j < 3,
+    Yu[3, 3] -> 4/5, Tu[3, 3] -> 8/5,
+    Conjugate[p_] :> p, Abs[p_] :> p, Re[p_] :> p,
+    mse[_] :> 1, msd[_] :> 1, msl[_] :> 1,
+    Mu -> 1, M1 -> 1, M2 -> 1, Q -> 1
+};
+
+lambdaStops[mq_, mu_] := N[
+    GetTHDMThresholds1L[loopOrder -> {0, 1}] //. stopsOnly /.
+    { msq[_] :> mq, msu[_] :> mu } //. GetTHDMThresholds1LLoopFunctions[],
+    30];
+
+neutral[lam_] := {lam[[1]], lam[[2]], lam[[3]] + lam[[4]], lam[[5]], lam[[6]], lam[[7]]};
+
+TestCloseRel[neutral[lambdaStops[1, 2]], neutral[lambdaStops[2, 1]], 10^-20];
+
+(* h_t^4 terms of lambda_{6,7} from the 4th derivatives of the 1-loop
+   effective potential of the stops, for m_Q3 = 1, m_U3 = 2, A_t = 2 *)
+TestCloseRel[lambdaStops[1, 2][[{6, 7}]], {0.00053690496, -0.0050439826}, 10^-7];
+
 PrintTestSummary[];

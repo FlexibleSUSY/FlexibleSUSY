@@ -514,6 +514,21 @@ Calculate pole masses of BSM particles (``FlexibleSUSY[23]``)
 Enable/disable (1/0) the calculation of the pole masses of
 non-Standard Model particles.
 
+If it is disabled, the masses and mixing matrices of these particles
+are left out of the SLHA output (blocks ``MASS``, ``NMIX``, ``USQMIX``,
+...).  The mass of the W boson is always written, and so are the masses
+of the CP-even Higgs bosons (without their mixing matrix) if they are
+calculated for another purpose: in FlexibleEFTHiggs models the mass of
+the SM-like Higgs boson, and in models that predict the W boson mass
+from the Fermi constant (``FSWeakMixingAngleInput = FSFermiConstant``)
+those of the whole Higgs multiplet.  The Mathematica interface returns
+zero for the masses and mixing matrices that weren't calculated, and so
+do blocks defined in ``ExtraSLHAOutputBlocks`` that contain them
+(``Pole[...]``).
+
+.. note:: The setting is enabled automatically if the decays are
+   calculated (``FlexibleDecay[0] = 1``).
+
 Individual threshold corrections (``FlexibleSUSY[24]``)
 ```````````````````````````````````````````````````````
 

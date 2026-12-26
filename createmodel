@@ -503,10 +503,16 @@ fi
 set -- $(find -L $model_file_dir -type f -iname LesHouches.in\* -not -iname \*~ -exec basename {} \; | tr '\n' ' ')
 SLHA_input_files="$*"
 
-SLHA_input_files_in_mk=$(echo "$SLHA_input_files" |
-    sed -e 's/ / \\\\\\n/g' \
-        -e 's,^\(.\),		$(DIR)/\1,' \
-        -e 's,\\n\(.\),\\n		$(DIR)/\1,g')
+# list with one file per line, for the replacement part of the sed command
+# below, where '\\' is a backslash and a backslash before a newline is a newline
+# ('\n' isn't portable there)
+SLHA_input_files_in_mk=
+for f in ${SLHA_input_files}; do
+    [ -n "${SLHA_input_files_in_mk}" ] &&
+        SLHA_input_files_in_mk="${SLHA_input_files_in_mk}"' \\\
+'
+    SLHA_input_files_in_mk="${SLHA_input_files_in_mk}		\$(DIR)/${f}"
+done
 
 message -n "  Creating Makefile module $targetdir/module.mk ... "
 sed -e "s|@DIR@|$targetdir|g"			  \

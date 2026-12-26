@@ -128,6 +128,10 @@ public:
    /// to HiggsTools and Lilith were subtracted); a negative result is
    /// set to 0, with a warning if it is larger than rounding errors
    void calculate_undetected_br();
+   /// sets the total, undetected and two-body widths from the decays of
+   /// the particle; to be called once, when all its decays (also the
+   /// three-body ones) are calculated and the unphysical widths removed
+   void set_widths(Decays_list const&);
 };
 
 /// Whether a decay of a neutral Higgs boson into the fermions bar(F)[i1]
@@ -181,6 +185,12 @@ public:
    void set_invisible_width(std::string const& p, double);
    /// adds to the invisible width of p (e.g. of a three-body decay)
    void add_invisible_width(std::string const& p, double);
+   /// calls NeutralHiggsEffectiveCouplings::set_widths() for each particle
+   /// with its list of decays in decay_table (a range of Decays_list),
+   /// found by the PDG code; particles without PDG code (whose calculation
+   /// was interrupted) are left out
+   template <typename Decay_table>
+   void set_widths(Decay_table const& decay_table);
    void push_back(NeutralHiggsEffectiveCouplings el)
    {
       effective_coupling_list.push_back(std::move(el));
@@ -282,6 +292,24 @@ private:
    List_type decays{};
    double total_width{0.};
 };
+
+template <typename Decay_table>
+void EffectiveCoupling_list::set_widths(Decay_table const& decay_table)
+{
+   for (auto& effC : effective_coupling_list) {
+      if (effC.pdgid == 0) {
+         continue;
+      }
+      const auto decays =
+         std::find_if(std::begin(decay_table), std::end(decay_table),
+                      [&effC](Decays_list const& d) {
+                         return d.get_particle_id() == effC.pdgid;
+                      });
+      if (decays != std::end(decay_table)) {
+         effC.set_widths(*decays);
+      }
+   }
+}
 
 /// sort decays w.r.t. their width
 std::vector<Decay> sort_decays_list(const Decays_list&);

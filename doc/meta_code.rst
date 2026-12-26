@@ -322,6 +322,21 @@ Output::
        3*At*ht^4*Mu^3*D0[msq[3], msq[3], msq[3], msq[3]],
        3*At*ht^4*Mu*(C0[msq[3], msq[3], msu[3]] + C0[msq[3], msu[3], msu[3]] + At^2*D0[msq[3], msq[3], msq[3], msq[3]]) }
 
+``meta/THDM/Thresholds_2L_AtAs.m`` contains the 2-loop threshold
+corrections :math:`O(h_t^4 g_3^2)` of the THDM to the MSSM from
+[1508.00576]_ for equal stop and gluino masses :math:`M_S`, as functions
+of the top Yukawa coupling of the THDM: the 2-loop terms from the
+relation between the top Yukawa couplings of the MSSM and the THDM are
+included.  They are omitted with ``lightGluino -> True``, for a THDM that
+contains the gluino.
+
+Example::
+
+    Get["meta/THDM/Thresholds_2L_AtAs.m"];
+
+    {l1, l2, l3, l4, l5, l6, l7} =
+        GetTHDMThresholds2LAtAs[yt, g3, At, Mu, MS, TanBeta]
+
 MSSM
 ''''
 
@@ -403,6 +418,7 @@ References
 .. [1009.5455] `C10-06-06.1 <https://inspirehep.net/record/871111>`_ [`arXiv:1009.5455 <https://arxiv.org/abs/1009.5455>`_]
 .. [1303.4364] `Nucl.Phys. B875 (2013) 552-565 <https://inspirehep.net/record/1224266>`_ [`arXiv:1303.4364 <https://arxiv.org/abs/1303.4364>`_]
 .. [1504.05200] `JHEP 1507 (2015) 159 <https://inspirehep.net/record/1362483>`_ [`arXiv:1504.05200 <https://arxiv.org/abs/1504.05200>`_]
+.. [1508.00576] Phys.Rev. D92 (2015) no.7, 075032 [`arXiv:1508.00576 <https://arxiv.org/abs/1508.00576>`_]
 .. [1508.00912] `Phys.Rev. D92 (2015) no.5, 054029 <https://inspirehep.net/record/1386688>`_ [`arXiv:1508.00912 <https://arxiv.org/abs/1508.00912>`_]
 .. [1508.02680] `Phys.Lett. B762 (2016) 151-156 <https://inspirehep.net/record/1387530>`_ [`arXiv:1508.02680 <https://arxiv.org/abs/1508.02680>`_]
 .. [1604.00853] `JHEP 1606 (2016) 175 <https://inspirehep.net/record/1441223>`_ [`arXiv:1604.00853 <https://arxiv.org/abs/1604.00853>`_]

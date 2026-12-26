@@ -193,12 +193,10 @@ PrintExtraParameters[parameters_List, streamName_String, macro_:Global`EXTRAPARA
           ];
 
 WriteSLHAMass[p:TreeMasses`FSMassMatrix[_,massESSymbols_List,_]] :=
-    Module[{massMatrices},
-           massMatrices = DeleteDuplicates[TreeMasses`FSMassMatrix[0, #, Null]& /@ massESSymbols];
-           StringJoin[WriteSLHAMass /@ massMatrices]
-          ];
+    StringJoin[WriteSLHAMass /@ SplitMassMatrix[p]];
 
-WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
+(* members: the 1-based members of the multiplet to write (All or a list) *)
+WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix, members_:All] :=
     Module[{result = "", eigenstateName, eigenstateNameStr, massNameStr,
             pdgList, pdg, dim, i},
            eigenstateName = TreeMasses`GetMassEigenstate[massMatrix];
@@ -223,7 +221,7 @@ WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
               ,
               For[i = 1, i <= dim, i++,
                   pdg = Abs[pdgList[[i]]];
-                  If[pdg != 0,
+                  If[pdg != 0 && (members === All || MemberQ[members, i]),
                      eigenstateNameStr = CConversion`RValueToCFormString[eigenstateName] <> "(" <> ToString[i] <> ")";
                      massNameStr = CConversion`RValueToCFormString[FlexibleSUSY`M[eigenstateName[i-1]]];
                      result = result <> "<< FORMAT_MASS(" <> ToString[pdg] <>
@@ -234,22 +232,59 @@ WriteSLHAMass[massMatrix_TreeMasses`FSMassMatrix] :=
            Return[result];
           ];
 
+SplitMassMatrix[TreeMasses`FSMassMatrix[_, massESSymbols_List, _]] :=
+    DeleteDuplicates[TreeMasses`FSMassMatrix[0, #, Null]& /@ massESSymbols];
+
+SplitMassMatrix[massMatrix_TreeMasses`FSMassMatrix] := {massMatrix};
+
+(* writes the mass entries (created by WriteSLHAMass) to the stream *)
+WriteSLHAMassEntries["", _String] := "";
+
+WriteSLHAMassEntries[entries_String, streamName_String] :=
+    streamName <> "\n" <> TextFormatting`IndentText[entries] <> ";\n";
+
+(* Masses of the Higgs multiplet can be calculated although the BSM pole
+   masses are switched off: the SM-like one in the EFT (FlexibleEFTHiggs;
+   its index is chosen at run-time, FlexibleSUSY[22]), and all of them for
+   the prediction of MW from the Fermi constant (see
+   LoopMasses`CalculateSMHiggsPoleMass).  The others are zero. *)
+WriteCalculatedSLHAHiggsMasses[massMatrices_List, streamName_String] :=
+    Module[{higgs, dim, mass},
+           higgs = Select[massMatrices, (TreeMasses`GetMassEigenstate[#] === TreeMasses`GetHiggsBoson[])&];
+           If[higgs === {}, Return[""]];
+           dim = TreeMasses`GetDimension[TreeMasses`GetHiggsBoson[]];
+           mass = CConversion`RValueToCFormString[
+               FlexibleSUSY`M[If[dim == 1, TreeMasses`GetHiggsBoson[], TreeMasses`GetHiggsBoson[][#-1]]]]&;
+           StringJoin[
+               ("if (LOCALPHYSICAL(" <> mass[#] <> ") != 0.) {\n" <>
+                TextFormatting`IndentText[
+                    WriteSLHAMassEntries[WriteSLHAMass[First[higgs], {#}], streamName]] <>
+                "}\n")& /@
+               Select[Range[dim], (WriteSLHAMass[First[higgs], {#}] =!= "")&]]
+          ];
+
 CreateSLHAMassBlockStream[massMatrices_List, blockName_String:"MASS", streamName_String:"mass"] :=
-    Module[{smMasses, susyMasses,
-            smMassesStr = "", susyMassesStr = ""},
-           smMasses = Select[massMatrices, (IsSMParticle[TreeMasses`GetMassEigenstate[#]])&];
-           (* filter out MW, because MW should always appear in the output *)
-           smMasses = Select[smMasses, (TreeMasses`GetMassEigenstate[#] =!= SARAH`VectorW)&];
-           susyMasses = Complement[massMatrices, smMasses];
-           (smMassesStr = smMassesStr <> WriteSLHAMass[#])& /@ smMasses;
-           (susyMassesStr = susyMassesStr <> WriteSLHAMass[#])& /@ susyMasses;
-           susyMassesStr = streamName <> " << \"Block " <> blockName <> "\\n\"\n" <>
-                           TextFormatting`IndentText[susyMassesStr] <> ";\n\n";
-           smMassesStr = "if (write_sm_masses) {\n" <>
-                         TextFormatting`IndentText[streamName <> "\n" <>
-                             TextFormatting`IndentText[smMassesStr] <> ";"] <>
-                         "\n}\n\n";
-           "std::ostringstream " <> streamName <> ";\n\n" <> susyMassesStr <> smMassesStr
+    Module[{singleMasses, wMasses, smMasses, susyMasses, higgsStr, writeEntries},
+           (* split mass matrices with several eigenstates (gamma-Z-Z', W-W'),
+              so that each state is written with the SM or the BSM masses *)
+           singleMasses = Flatten[SplitMassMatrix /@ massMatrices];
+           (* MW should always appear in the output *)
+           wMasses = Select[singleMasses, (TreeMasses`GetMassEigenstate[#] === SARAH`VectorW)&];
+           smMasses = Select[singleMasses, (IsSMParticle[TreeMasses`GetMassEigenstate[#]])&];
+           smMasses = Select[smMasses, FreeQ[wMasses, #]&];
+           susyMasses = Complement[singleMasses, smMasses, wMasses];
+           writeEntries = WriteSLHAMassEntries[StringJoin[WriteSLHAMass /@ #], streamName]&;
+           higgsStr = WriteCalculatedSLHAHiggsMasses[susyMasses, streamName];
+           "std::ostringstream " <> streamName <> ";\n\n" <>
+           streamName <> " << \"Block " <> blockName <> "\\n\";\n" <>
+           writeEntries[wMasses] <> "\n" <>
+           "if (write_bsm_masses) {\n" <>
+           TextFormatting`IndentText[writeEntries[susyMasses]] <>
+           If[higgsStr === "", "", "} else {\n" <> TextFormatting`IndentText[higgsStr]] <>
+           "}\n\n" <>
+           "if (write_sm_masses) {\n" <>
+           TextFormatting`IndentText[writeEntries[smMasses]] <>
+           "}\n\n"
           ];
 
 WriteSLHAMassBlock[massMatrices_List, blockName_String:"MASS", streamName_String:"mass"] :=
@@ -404,7 +439,7 @@ WriteSLHAMajoranaMatrixImagPart[{mixingMatrix_, lesHouchesName_}] :=
 
 WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :=
     Module[{result, mixingMatrices, smMix, susyMix, majoranaMix, complexMix,
-            smMixStr = "", susyMixStr = "", majoranaMixStr = ""},
+            smMixStr = "", susyMixStr = ""},
            mixingMatrices = GetSLHAMixingMatrices[lesHouchesParameters];
            smMix = Flatten[TreeMasses`FindMixingMatrixSymbolFor /@ SARAH`SMParticles];
            smMix = Select[mixingMatrices, MemberQ[smMix,#[[1]]]&];
@@ -428,12 +463,12 @@ WriteSLHAMixingMatricesBlocks[lesHouchesParameters_List, massMatrices_List:{}] :
               (Majorana neutrinos) *)
            (smMixStr = smMixStr <> WriteSLHAMajoranaMatrixImagPart[#])& /@
                Select[majoranaMix, MemberQ[smMix, #]&];
-           (majoranaMixStr = majoranaMixStr <> WriteSLHAMajoranaMatrixImagPart[#])& /@
+           (susyMixStr = susyMixStr <> WriteSLHAMajoranaMatrixImagPart[#])& /@
                Select[majoranaMix, FreeQ[smMix, #]&];
-           result = susyMixStr <> "\n" <>
-                    "if (write_sm_mixing_matrics) {\n" <>
-                    TextFormatting`IndentText[smMixStr] <> "}\n\n" <>
-                    majoranaMixStr;
+           result = "if (write_bsm_mixing_matrices) {\n" <>
+                    TextFormatting`IndentText[susyMixStr] <> "}\n\n" <>
+                    "if (write_sm_mixing_matrices) {\n" <>
+                    TextFormatting`IndentText[smMixStr] <> "}\n";
            Return[result];
           ];
 

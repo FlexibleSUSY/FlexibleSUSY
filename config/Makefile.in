@@ -312,7 +312,7 @@ distclean::
 	$(Q)-rm -f Makefile
 	$(Q)-rm -f $(FSCONFIG)
 	$(Q)-rm -f $(SARAH_DEP_GEN)
-	$(Q)-rm -f config.boost config.log config.math config.sarah config.status
+	$(Q)-rm -f config.boost config.feynarts config.formcalc config.log config.math config.sarah config.status
 
 librarylink: allll
 	@true

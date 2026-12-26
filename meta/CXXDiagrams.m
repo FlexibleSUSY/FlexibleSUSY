@@ -379,6 +379,7 @@ ColourIndexOfField[field_ /; TreeMasses`ColorChargedQ[field]]:=
 FeynmanDiagramsOfType[adjacencyMatrix_List,externalFields_List, bothLoopOrientations_:False] :=
 	Module[{externalVertices = externalFields[[All,1]],
 			internalVertices,externalRules, internalFieldCouplings,
+			keepBothLoopOrientations,
 			unspecifiedEdgesLess,unspecifiedEdgesEqual,
 			insertFieldRulesLess,insertFieldRulesGreater,insertFieldRulesEqual,
 			fieldsToInsert,
@@ -411,10 +412,14 @@ not symmetric"];
 	unresolvedFieldCouplings = internalFieldCouplings
 		/. insertFieldRulesLess /. insertFieldRulesGreater /. insertFieldRulesEqual;
 
-   If[bothLoopOrientations && !MemberQ[adjacencyMatrix, el_ /; el > 1, 2], SA`CheckSameVertices = False];
+	keepBothLoopOrientations = bothLoopOrientations && !MemberQ[adjacencyMatrix, el_ /; el > 1, 2];
+
+	(* With SA`CheckSameVertices === True SARAH drops diagrams with the
+	 * same vertices, i.e. the second loop orientation. *)
 	resolvedFields = If[fieldsToInsert === {}, {{}},
-		SARAH`InsFields[{C @@@ unresolvedFieldCouplings,
-			fieldsToInsert}][[All,2]]];
+		Block[{SA`CheckSameVertices = !keepBothLoopOrientations},
+			SARAH`InsFields[{C @@@ unresolvedFieldCouplings,
+				fieldsToInsert}][[All,2]]]];
 
 	If[resolvedFields === {}, Return[{}]];
 
@@ -430,7 +435,7 @@ not symmetric"];
 	 * SA`CheckSameVertices === True, but it is better to not depend on
 	 * some internal SARAH state. *)
 
-   If[bothLoopOrientations && !MemberQ[adjacencyMatrix, el_ /; el > 1, 2],
+   If[keepBothLoopOrientations,
       diagrams,
 	   DeleteDuplicates[diagrams,
 		   (And @@ ((Sort[#[[1]]] === Sort[#[[2]]] &) /@
@@ -909,7 +914,7 @@ GaugeStructureOfVertexLorentzPart[
 	Collect[fullExpr, sum[___]],
 	scalar_ sum[j1_, 1, 3, SARAH`Lam[c1__] SARAH`Lam[c2__]] +
      scalar_ sum[j2_, 1, 3, SARAH`Lam[c3__] SARAH`Lam[c4__]] /;
-         MemberQ[{c1}, j1] && MemberQ[{c2}, j2] && MemberQ[{c3}, j2] && MemberQ[{c4}, j2]
+         MemberQ[{c1}, j1] && MemberQ[{c2}, j1] && MemberQ[{c3}, j2] && MemberQ[{c4}, j2]
 ] := Collect[fullExpr, sum[___]] /. scalar_ sum[j1_, 1, 3, SARAH`Lam[c1__] SARAH`Lam[c2__]] +
 		scalar_ sum[j2_, 1, 3, SARAH`Lam[c3__] SARAH`Lam[c4__]] :>
 {scalar, GellMannVertex[c1] GellMannVertex[c2] + GellMannVertex[c3] GellMannVertex[c4], lorentzStructure} /;
@@ -1029,8 +1034,7 @@ CombineChiralParts[gaugeParts_List] :=
  * in the given list.
  **)
 CombineQuadrupleVectorPartsInGroup[gaugeParts_List] :=
-	Module[{g12g34Parts, g13g24Parts, g14g23Parts,
-			parts1And2, parts1And3, parts2And3, vvvvParts},
+	Module[{g12g34Parts, g13g24Parts, g14g23Parts, lorentzStructure},
 		g12g34Parts = Cases[gaugeParts,
 			{_, _, TwoMetricVertex[lIndex1_, lIndex2_, lIndex3_, lIndex4_]} /;
 			OrderedQ[{lIndex1, lIndex2, lIndex3, lIndex4}]
@@ -1051,36 +1055,14 @@ CombineQuadrupleVectorPartsInGroup[gaugeParts_List] :=
 indices encountered:" <> ToString[gaugeParts]
 		];
 
-		parts1And2 = Flatten[Cases[g13g24Parts,
-			{part2Scalar_, #[[2]], #[[3]][[{1, 3, 2, 4}]]} :>
-			{{#[[1]], part2Scalar}, #[[2]], #[[3]]}] & /@ g12g34Parts, 1];
+		lorentzStructure = QuadrupleVectorVertex @@ Sort[List @@ gaugeParts[[1, 3]]];
 
-		vvvvParts = Flatten[Cases[g14g23Parts,
-			{part3Scalar_, #[[2]], #[[3]][[{1, 4, 2, 3}]]} :>
-			{{#[[1, 1]], #[[1, 2]], part3Scalar}, #[[2]],
-				QuadrupleVectorVertex @@ #[[3]]}] & /@
-			parts1And2, 1];
-
-		{g12g34Parts, g13g24Parts, g14g23Parts, parts1And2} = Complement[#,
-			vvvvParts, SameTest -> (#1[[2]] == #2[[2]] &)] & /@
-			{g12g34Parts, g13g24Parts, g14g23Parts, parts1And2};
-
-		parts1And3 = Flatten[Cases[g13g24Parts,
-			{part3Scalar_, #[[2]], #[[3]][[{1, 4, 2, 3}]]} :>
-			{{#[[1]], part3Scalar}, #[[2]], #[[3]]}] & /@ g14g23Parts, 1];
-
-		parts2And3 = Flatten[Cases[g13g24Parts,
-			{part3Scalar_, #[[2]], #[[3]][[{1, 4, 2, 3}]]} :>
-			{{#[[1]], part3Scalar}, #[[2]], #[[3]]}] & /@ g13g24Parts, 1];
-
-		Join[vvvvParts,
-			{{#[[1, 1]], #[[1, 2]], 0}, #[[2]],
-				QuadrupleVectorVertex @@ #[[3]]} & /@ parts1And2,
-			{{#[[1, 1]], 0, #[[1, 2]]}, #[[2]],
-				QuadrupleVectorVertex @@ #[[3]]} & /@ parts1And3,
-			{{0, #[[1, 1]], #[[1, 2]]}, #[[2]],
-				QuadrupleVectorVertex @@ #[[3]]} & /@ parts2And3
-		]
+		(* the coefficient is 0 for a missing metric structure *)
+		Function[colour,
+			{Total[Cases[#, {scalar_, c_, _} /; c === colour :> scalar]] & /@
+				{g12g34Parts, g13g24Parts, g14g23Parts},
+				colour, lorentzStructure}] /@
+			DeleteDuplicates[gaugeParts[[All, 2]]]
 	]
 
 (** \brief Given a list of gauge (colour and Lorentz) structures
