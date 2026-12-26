@@ -520,6 +520,20 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: ``LRLR``: the U(1) gauge couplings ``g1L`` and
+  ``g1R`` were set from a wrong formula and were more than 20% too small.  The
+  electromagnetic coupling was therefore too small
+  (:math:`1/\alpha_{\text{em}} = 177` instead of 128 at the Z mass),
+  the Z mass was 88.7 GeV, and the couplings of the photon, Z and Z'
+  bosons and the decay widths were wrong.  The gauge couplings and the
+  VEV ``vHL`` are now calculated from the input values of
+  :math:`\alpha_{\text{em}}`, :math:`\alpha_s`, :math:`M_W` and
+  :math:`M_Z`, including the threshold corrections if they are switched
+  on; before, these input values had no effect on them.  The shipped
+  input file is a new example point with the SM fermion masses, a Higgs
+  boson of 125 GeV and new particles above 1.4 TeV (W' at 5.7 TeV); the
+  old one had, for example, an electron of 15 GeV.
+
 * [commit XXXXXXXXX]: In models with a complex symmetric mass matrix (e.g.
   the neutralinos of the MSSM and NMSSM with CP violation, or the
   neutrinos in the Grimus-Neufeld model), the mixing matrix of the
