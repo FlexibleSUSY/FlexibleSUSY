@@ -29,7 +29,7 @@
    #include <mutex>
    #define LOCK_MUTEX() std::lock_guard<std::mutex> lg(mtx_mssm)
    namespace flexiblesusy {namespace mssm_twoloophiggs {
-      static std::mutex mtx_mssm; /// locks MSSM fortran functions
+   static std::mutex mtx_mssm; /// protects the common block listderivFS
    } // namespace mssm_twoloophiggs
 } // namespace flexiblesusy
 #else
@@ -52,8 +52,8 @@ Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_at_as_mssm_general(
 {
    Eigen::Matrix<double, 2, 1> result;
 
-   ewsb2loop_(&mt2, &mg, &mst12, &mst22, &sxt, &cxt, &scale2,
-              &mu, &tanb, &vev2, &gs, &result(0), &result(1));
+   ewsb2loopfs_(&mt2, &mg, &mst12, &mst22, &sxt, &cxt, &scale2, &mu, &tanb,
+                &vev2, &gs, &result(0), &result(1));
 
    // workaround for intel or Eigen bug causing unexpected behaviour
    // of result.allFinite()
@@ -72,9 +72,9 @@ Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_at_as_mssm_with_tadpoles_gen
 {
    Eigen::Matrix<double, 2, 2> result;
 
-   dszhiggs_(&mt2, &mg, &mst12, &mst22, &sxt, &cxt, &scale2, &mu,
-             &tanb, &vev2, &gs, &scheme,
-             &result(0,0), &result(1,1), &result(0,1));
+   dszhiggsfs_(&mt2, &mg, &mst12, &mst22, &sxt, &cxt, &scale2, &mu, &tanb,
+               &vev2, &gs, &scheme, &result(0, 0), &result(1, 1),
+               &result(0, 1));
 
    result(1,0) = result(0,1);
 
@@ -88,8 +88,8 @@ double self_energy_pseudoscalar_2loop_at_as_mssm_with_tadpoles_general(
 {
    double result;
 
-   dszodd_(&mt2, &mg, &mst12, &mst22, &sxt, &cxt, &scale2, &mu,
-           &tanb, &vev2, &gs, &result);
+   dszoddfs_(&mt2, &mg, &mst12, &mst22, &sxt, &cxt, &scale2, &mu, &tanb, &vev2,
+             &gs, &result);
 
    return -result;
 }
@@ -162,9 +162,8 @@ Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_at_at_mssm(
    {
       LOCK_MUTEX();
 
-      ddstad_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22,
-              &sxt, &cxt, &sxb, &cxb, &scale2, &mu, &tanb, &vev2,
-              &result(0), &result(1));
+      ddstadfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
+                &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result(0), &result(1));
    }
 
    // workaround for intel or Eigen bug causing unexpected behaviour
@@ -200,8 +199,8 @@ Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_atau_atau_mssm(
       [&](double m12, double m22, double sx, double cx) {
          Eigen::Matrix<double, 2, 1> result;
 
-         tausqtad_(&mtau2, &mA2, &msv2, &m12, &m22, &sx, &cx, &scale2, &mu,
-                   &tanb, &vev2, &result(0), &result(1));
+         tausqtadfs_(&mtau2, &mA2, &msv2, &m12, &m22, &sx, &cx, &scale2, &mu,
+                     &tanb, &vev2, &result(0), &result(1));
 
          // workaround for intel or Eigen bug causing unexpected behaviour
          // of result.allFinite()
@@ -237,9 +236,9 @@ Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_at_at_mssm_with_tadpoles(
    {
       LOCK_MUTEX();
 
-      ddshiggs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22,
-                &sxt, &cxt, &sxb, &cxb, &scale2, &mu, &tanb, &vev2,
-                &result(0,0), &result(0,1), &result(1,1));
+      ddshiggsfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
+                  &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result(0, 0),
+                  &result(0, 1), &result(1, 1));
    }
 
    result(1,0) = result(0,1);
@@ -271,9 +270,9 @@ Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_atau_atau_mssm_with_tadpoles
       [&](double m12, double m22, double sx, double cx) {
          Eigen::Matrix<double, 2, 2> result;
 
-         tausqhiggs_(&mtau2, &mA2, &msv2, &m12, &m22, &sx, &cx, &scale2, &mu,
-                     &tanb, &vev2, &scheme, &result(0, 0), &result(1, 1),
-                     &result(0, 1));
+         tausqhiggsfs_(&mtau2, &mA2, &msv2, &m12, &m22, &sx, &cx, &scale2, &mu,
+                       &tanb, &vev2, &scheme, &result(0, 0), &result(1, 1),
+                       &result(0, 1));
 
          result(1, 0) = result(0, 1);
 
@@ -305,8 +304,8 @@ double self_energy_pseudoscalar_2loop_at_at_mssm_with_tadpoles(
    {
       LOCK_MUTEX();
 
-      ddsodd_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22,
-              &sxt, &cxt, &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result);
+      ddsoddfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
+                &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result);
    }
 
    return -result;
@@ -332,8 +331,8 @@ double self_energy_pseudoscalar_2loop_atau_atau_mssm_with_tadpoles(
       [&](double m12, double m22, double sx, double cx) {
          double result = 0;
 
-         tausqodd_(&mtau2, &mA2, &msv2, &m12, &m22, &sx, &cx, &scale2, &mu,
-                   &tanb, &vev2, &result);
+         tausqoddfs_(&mtau2, &mA2, &msv2, &m12, &m22, &sx, &cx, &scale2, &mu,
+                     &tanb, &vev2, &result);
 
          return -result;
       });

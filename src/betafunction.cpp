@@ -25,6 +25,7 @@
 #include "basic_rk_integrator.hpp"
 #include "error.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace flexiblesusy {
@@ -114,6 +115,32 @@ Eigen::ArrayXd Beta_function::derivatives(double x, const Eigen::ArrayXd& y)
    set_scale(exp(x));
    set(y);
    return beta();
+}
+
+/**
+ * Returns the RG running precision to be used to calculate a spectrum
+ * with the given precision goal.
+ *
+ * The running precision limits the relative error of each Runge-Kutta
+ * step.  The errors add up over the steps and are amplified by the
+ * boundary conditions (e.g. in soft-breaking parameters fixed by the
+ * EWSB conditions).  They shift the solution of the boundary value
+ * problem, which more iterations can't correct.  Therefore, the
+ * running must be more precise than the precision goal.
+ *
+ * The running precision is not decreased below 1e-9, unless the
+ * precision goal is smaller, because in large models the integration
+ * can then need too many steps.
+ *
+ * @param precision_goal precision goal of the spectrum
+ *
+ * @return RG running precision
+ */
+double Beta_function::get_running_precision_for(double precision_goal)
+{
+   constexpr double lower_limit = 1.0e-9;
+
+   return std::max(0.1 * precision_goal, std::min(precision_goal, lower_limit));
 }
 
 /**

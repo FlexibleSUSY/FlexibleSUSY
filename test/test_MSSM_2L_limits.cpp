@@ -42,9 +42,8 @@ Eigen::Matrix<double, 2, 2> calc_dMh_at_as_PS(Point p)
    double S11, S22, S12;
    int OS = 0;
 
-   dszhiggs_(
-      &p.mt2, &p.mg, &p.mst12, &p.mst22, &p.st, &p.ct,
-      &p.q2, &p.mu, &p.tb, &p.v2, &p.g3, &OS, &S11, &S22, &S12);
+   dszhiggsfs_(&p.mt2, &p.mg, &p.mst12, &p.mst22, &p.st, &p.ct, &p.q2, &p.mu,
+               &p.tb, &p.v2, &p.g3, &OS, &S11, &S22, &S12);
 
    Eigen::Matrix<double, 2, 2> result;
    result << S11, S12, S12, S22;
@@ -57,9 +56,9 @@ Eigen::Matrix<double, 2, 2> calc_dMh_at_at_PS(Point p)
 {
    double S11, S22, S12;
 
-   ddshiggs_(&p.mt2, &p.mb2, &p.mA2, &p.mst12, &p.mst22, &p.msb12, &p.msb22,
-             &p.st, &p.ct, &p.sb, &p.cb, &p.q2, &p.mu, &p.tb, &p.v2,
-             &S11, &S12, &S22);
+   ddshiggsfs_(&p.mt2, &p.mb2, &p.mA2, &p.mst12, &p.mst22, &p.msb12, &p.msb22,
+               &p.st, &p.ct, &p.sb, &p.cb, &p.q2, &p.mu, &p.tb, &p.v2, &S11,
+               &S12, &S22);
 
    Eigen::Matrix<double, 2, 2> result;
    result << S11, S12, S12, S22;
@@ -72,8 +71,8 @@ double calc_dMA_at_as_PS(Point p)
 {
    double result;
 
-   dszodd_(&p.mt2, &p.mg, &p.mst12, &p.mst22, &p.st, &p.ct, &p.q2,
-           &p.mu, &p.tb, &p.v2, &p.g3, &result);
+   dszoddfs_(&p.mt2, &p.mg, &p.mst12, &p.mst22, &p.st, &p.ct, &p.q2, &p.mu,
+             &p.tb, &p.v2, &p.g3, &result);
 
    return result;
 }
@@ -83,9 +82,8 @@ Eigen::Matrix<double, 2, 1> calc_tad_at_as_PS(Point p)
 {
    double t1, t2;
 
-   ewsb2loop_(
-      &p.mt2, &p.mg, &p.mst12, &p.mst22, &p.st, &p.ct,
-      &p.q2, &p.mu, &p.tb, &p.v2, &p.g3, &t1, &t2);
+   ewsb2loopfs_(&p.mt2, &p.mg, &p.mst12, &p.mst22, &p.st, &p.ct, &p.q2, &p.mu,
+                &p.tb, &p.v2, &p.g3, &t1, &t2);
 
    Eigen::Matrix<double, 2, 1> result;
    result << t1, t2;
@@ -98,9 +96,8 @@ Eigen::Matrix<double, 2, 1> calc_tad_at_at_PS(Point p)
 {
    double t1, t2;
 
-   ddstad_(&p.mt2, &p.mb2, &p.mA2, &p.mst12, &p.mst22, &p.msb12, &p.msb22,
-           &p.st, &p.ct, &p.sb, &p.cb, &p.q2, &p.mu, &p.tb, &p.v2,
-           &t1, &t2);
+   ddstadfs_(&p.mt2, &p.mb2, &p.mA2, &p.mst12, &p.mst22, &p.msb12, &p.msb22,
+             &p.st, &p.ct, &p.sb, &p.cb, &p.q2, &p.mu, &p.tb, &p.v2, &t1, &t2);
 
    Eigen::Matrix<double, 2, 1> result;
    result << t1, t2;

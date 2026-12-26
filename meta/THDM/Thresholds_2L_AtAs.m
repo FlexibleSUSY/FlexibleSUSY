@@ -21,15 +21,16 @@
 *)
 
 (* Implementation of the THDM 2-loop threshold corrections O(h_t^4 g3^2)
-   from arxiv:1508.00576 *)
+   from arxiv:1508.00576 and arxiv:1407.4081 *)
 
 BeginPackage["THDMThresholds2LAtAs`"];
 
 GetTHDMThresholds2LAtAs::usage = "GetTHDMThresholds2LAtAs[yt, g3, At,
  mu, MS, tanb] returns the list of the 2-loop threshold corrections
  O(yt^4 g3^2) for lambda_1 ... lambda_7 at the scale MS, using the
- convention of arxiv:hep-ph/9307201 and arxiv:1508.00576.  The stop and
- gluino masses are assumed to be equal to MS.
+ convention of arxiv:hep-ph/9307201 and arxiv:1508.00576.  The stop
+ masses are assumed to be equal to MS, and the gluino mass, too, unless
+ lightGluino -> True is set.
 
  yt is the top Yukawa coupling of the THDM.  The 2-loop corrections of
  arxiv:1508.00576, Eqs. (59)-(63), belong to 1-loop corrections written
@@ -44,8 +45,8 @@ GetTHDMThresholds2LAtAs::usage = "GetTHDMThresholds2LAtAs[yt, g3, At,
 
     lightGluino -> True
 
- omits these terms.  To be used if the gluino is part of the THDM: then
- the stop-gluino loop is suppressed by M3/MS.";
+ returns the corrections for a gluino that is part of the THDM, up to
+ terms suppressed by M3/MS.  At is then given in the DR-bar scheme.";
 
 lightGluino::usage = "Option of GetTHDMThresholds2LAtAs.";
 
@@ -80,13 +81,39 @@ lambda2LAtAs[a_, m_] := {
     4 m (2 - a^2 + a^3/3)
 };
 
+(* As lambda2LAtAs, but for a light gluino, M3 << MS.
+
+   For M3 = 0 the 2-loop effective potential depends on A_t and mu only
+   through the doublet w = At H2 - mu H1 (stop mixing), in even powers.
+   It is symmetric under the exchange of left- and right-handed
+   (s)quarks, so its terms O(h_t^4 g3^2) are
+
+      1/2 [ c0 |H2|^4 + c1/2 (|H2|^2 |w|^2 + |H2^+ w|^2) + c2 |w|^4 ].
+
+   The coefficients c_i follow from the correction for one light Higgs
+   doublet, arxiv:1407.4081, Eq. (35),
+
+      c0 + c1 x^2 + c2 x^4 = -8 (3 - 2 x^2 + x^4/6),   x = Xt/MS. *)
+lambda2LAtAsLightGluino[a_, m_] := {
+    -4/3 m^4,
+    -24 + 16 a^2 - 4/3 a^4,
+    4/3 m^2 (3 - a^2),
+    4/3 m^2 (3 - a^2),
+    -4/3 m^2 a^2,
+    4/3 m^3 a,
+    4/3 m a (a^2 - 6)
+};
+
 Options[GetTHDMThresholds2LAtAs] = { lightGluino -> False };
 
 GetTHDMThresholds2LAtAs[yt_, g3_, At_, mu_, MS_, tanb_, OptionsPattern[]] :=
     Module[{a = At/MS, m = mu/MS, ytShift},
         (* (h_t^4 - yt^4)/yt^4 at O(g3^2/(4 Pi)^2) *)
-        ytShift = If[OptionValue[lightGluino], 0, 16/3 (a - m/tanb)];
-        yt^4 g3^2/(4 Pi)^4 (lambda2LAtAs[a, m] + ytShift lambda1LAtAt[a, m])
+        ytShift = 16/3 (a - m/tanb);
+        yt^4 g3^2/(4 Pi)^4 If[OptionValue[lightGluino],
+            lambda2LAtAsLightGluino[a, m],
+            lambda2LAtAs[a, m] + ytShift lambda1LAtAt[a, m]
+        ]
     ];
 
 End[];
