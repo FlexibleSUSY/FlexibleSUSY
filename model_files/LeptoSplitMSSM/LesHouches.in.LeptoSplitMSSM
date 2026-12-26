@@ -56,7 +56,7 @@ Block EXTPAR                 # Input parameters
     0   2000                 # MSUSY
     1   500                  # M1(MEWSB)
     2   500                  # M2(MEWSB)
-    3   2000                 # M3(MEWSB)
+    3   2000                 # M3(MSUSY)
     4   500                  # Mu(MEWSB)
     5   2000                 # mA(MSUSY)
     6   173.34               # MEWSB

@@ -48,7 +48,7 @@ TestEquality[Simplify[lambdaTree - GetTHDMThresholds1L[loopOrder -> {1,0}]],
 
 Print["testing THDM flags ..."];
 
-zeroFlags = { flagSferm -> 0, flagIno -> 0, flagdg -> 0 };
+zeroFlags = { flagSferm -> 0, flagIno -> 0, flagdg -> 0, flagMSDRlam -> 0 };
 
 TestEquality[Simplify[lambdaTree - GetTHDMThresholds1L[flags -> zeroFlags]],
              Table[0, {i,1,7}]];
@@ -129,10 +129,10 @@ TestEquality[lamThDiff, Table[0, {i,1,7}]];
 Print["testing MS-DR conversion ..."];
 
 (* tag MS-DR conversion terms and filter them out *)
-conv = Coefficient[
+conv[fl_List] := Coefficient[
     GetTHDMThresholds1L[loopOrder -> {0, k (4 Pi)^2},
                         flags -> Join[{flagMSDRg2 -> tag, flagMSDRlam -> tag},
-                                      GetTHDMThresholds1LFlags[]]],
+                                      fl, GetTHDMThresholds1LFlags[]]],
     tag
 ] /. gRules;
 
@@ -145,7 +145,19 @@ lit = {
     0, 0, 0
 };
 
-TestEquality[conv - lit // Simplify, Table[0, {i,1,7}]];
+TestEquality[conv[{}] - lit // Simplify, Table[0, {i,1,7}]];
+
+(* the conversion terms don't depend on the gauginos and Higgsinos, so
+   they are needed also if these are part of the THDM *)
+TestEquality[conv[{flagIno -> 0}] - lit // Simplify, Table[0, {i,1,7}]];
+
+(* light Higgs boson: [1407.4081] Eq. (9) *)
+TestEquality[
+    With[{c = Cos[b], s = Sin[b], l = conv[{flagIno -> 0}]},
+         Simplify[c^4 l[[1]] + s^4 l[[2]] + 2 s^2 c^2 (l[[3]] + l[[4]] + l[[5]])
+                  + k (gY^4/4 + g2^2 gY^2/2 + (3/4 - Cos[2 b]^2/6) g2^4)]],
+    0
+];
 
 Print["testing exchange of left- and right-handed stops ..."];
 

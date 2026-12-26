@@ -527,6 +527,12 @@ Fixed bugs
   \mu\tan\beta`) and the right-handed squark was lighter than the
   left-handed one, as at the example point of NMSSMEFTHiggs.
 
+* [commit XXXXXXXXX]: FlexibleEFTHiggs models with the shooting solver
+  (NMSSMEFTHiggs, NUHMSSMNoFVHimalayaEFTHiggs): if a matching scale was
+  set in ``FlexibleSUSY[19]``, the pole masses of the BSM particles were
+  calculated at the matching scale instead of the SUSY scale, and the
+  matching scale was written to the output as ``SUSYScale``.
+
 * [commit XXXXXXXXX]: NMSSM models with 2-loop threshold corrections to
   :math:`\alpha_s` (``UseMSSMAlphaS2Loop``, e.g.
   NUHNMSSMHimalaya): the correction assumed that the two lightest CP-even
@@ -767,6 +773,22 @@ Fixed bugs
   small by a factor 2 (a mistake in Eq. (61) of `arXiv:1508.00576
   <https://arxiv.org/abs/1508.00576>`_), which only matters for small
   :math:`\tan\beta`.
+
+* [commit XXXXXXXXX]: Matching to the MSSM at 2 loops
+  (``LambdaLoopOrder = 2``): the :math:`O(\alpha_t^2\alpha_s)`
+  corrections of the quartic Higgs couplings didn't fit the particle
+  content below the SUSY scale.  ``LeptoSplitMSSM``, which has no
+  gluino, used the formula for a light gluino, and the input parameter
+  ``M3Input`` (``EXTPAR`` entry 3) had no effect.  It now uses the
+  formula of ``HSSUSY``, which depends on ``M3Input``, so this parameter
+  must be set to a non-zero value.  The light Higgs mass changes by
+  +0.7 GeV for the example input and by -1.3 GeV for the opposite sign
+  of :math:`A_t`.  ``HGTHDMIIMSSMBC``, which contains the gluino, used
+  the formula for a heavy one; the effect is up to 0.3 GeV for SUSY
+  masses of 2 TeV.  Also, the 1-loop conversion of the quartic
+  couplings from the DR-bar to the MS-bar scheme was missing in
+  ``HGTHDMIIMSSMBC``, which lowers the light Higgs mass by about 0.25
+  GeV.
 
 * [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
   interface (all except ``FS<model>CallHiggsTools`` and
