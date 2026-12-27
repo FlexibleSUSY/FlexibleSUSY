@@ -94,6 +94,29 @@ double self_energy_pseudoscalar_2loop_at_as_mssm_with_tadpoles_general(
    return -result;
 }
 
+/// elements of a 2x2 sfermion mass matrix
+struct Sfermion_mass_matrix {
+   double ll, rr, lr;
+
+   Sfermion_mass_matrix(double msf12, double msf22, double sx, double cx)
+      : ll(msf12 * sqr(cx) + msf22 * sqr(sx)),
+        rr(msf12 * sqr(sx) + msf22 * sqr(cx)), lr((msf12 - msf22) * sx * cx)
+   {
+   }
+
+   /// calculates the masses (msf12 >= msf22) and the mixing angle
+   void diagonalize(double& msf12, double& msf22, double& sx, double& cx) const
+   {
+      const double sum = ll + rr;
+      const double diff = std::hypot(ll - rr, 2 * lr);
+      const double theta = 0.5 * std::atan2(2 * lr, ll - rr);
+      msf12 = 0.5 * (sum + diff);
+      msf22 = 0.5 * (sum - diff);
+      sx = std::sin(theta);
+      cx = std::cos(theta);
+   }
+};
+
 /**
  * Evaluates f(msf12, msf22, sx, cx) for a function of the sfermion masses
  * and mixing angle with spurious poles at msf12 = msf22.  Such a function
@@ -112,21 +135,102 @@ auto evaluate_near_degenerate_sfermions(double msf12, double msf22, double sx,
       return f(msf12, msf22, sx, cx);
    }
 
-   const double ll = msf12 * sqr(cx) + msf22 * sqr(sx);
-   const double rr = msf12 * sqr(sx) + msf22 * sqr(cx);
-   const double lr = delta * sx * cx;
+   const Sfermion_mass_matrix matrix(msf12, msf22, sx, cx);
    constexpr std::array<Singular_pair<double>, 1> pairs = {{{0, 1}}};
 
    return evaluate_near_degenerate_masses(
-      std::array<double, 2>{ll, rr}, std::array<double, 2>{step, 0.}, pairs,
-      [&f, lr](const std::array<double, 2>& m) {
-         const double sum = m[0] + m[1];
-         const double diff = std::hypot(m[0] - m[1], 2 * lr);
-         const double theta = 0.5 * std::atan2(2 * lr, m[0] - m[1]);
-
-         return f(0.5 * (sum + diff), 0.5 * (sum - diff), std::sin(theta),
-                  std::cos(theta));
+      std::array<double, 2>{matrix.ll, matrix.rr},
+      std::array<double, 2>{step, 0.}, pairs,
+      [&f, &matrix](const std::array<double, 2>& m) {
+         auto shifted = matrix;
+         shifted.ll = m[0];
+         shifted.rr = m[1];
+         double m12 = 0;
+         double m22 = 0;
+         double s = 0;
+         double c = 0;
+         shifted.diagonalize(m12, m22, s, c);
+         return f(m12, m22, s, c);
       });
+}
+
+/// squark masses and mixing angles, on which the O(at^2) routines depend
+struct Squark_mixing {
+   double mst12, mst22, msb12, msb22, sxt, cxt, sxb, cxb;
+};
+
+/**
+ * Evaluates f(m) for a function of the stop and sbottom masses and
+ * mixing angles with spurious poles at equal stop or sbottom masses and
+ * at vanishing stop or sbottom mixing.  f is smooth in the elements of
+ * the squark mass matrices.  Close to the poles, the LL and LR elements
+ * are therefore moved away from them in both directions along a line,
+ * and f is interpolated from 6 points, as in
+ * evaluate_near_degenerate_masses().
+ *
+ * Moving LL and LR together keeps the mixing angle of degenerate, unmixed
+ * squarks away from zero at all points.
+ *
+ * @param mt2 squared top mass
+ * @param mb2 squared bottom mass
+ * @param m squark masses and mixing angles
+ * @param f function of Squark_mixing
+ */
+template <typename F>
+auto evaluate_near_squark_poles(double mt2, double mb2, const Squark_mixing& m,
+                                const F& f) -> decltype(f(m))
+{
+   // step sizes of LL (relative) and of X_q = LR/m_q (relative to the
+   // squark mass).  Different steps for stops and sbottoms keep them apart
+   // from each other when all of them are degenerate.
+   constexpr double step_t = 0.05;
+   constexpr double step_b = 0.035;
+   constexpr double step_x = 0.1;
+
+   const Sfermion_mass_matrix stop(m.mst12, m.mst22, m.sxt, m.cxt);
+   const Sfermion_mass_matrix sbottom(m.msb12, m.msb22, m.sxb, m.cxb);
+
+   const auto ll_step = [](double m12, double m22, double ll, double step) {
+      const bool is_close =
+         std::abs(m12 - m22) < 0.5 * step * std::max(m12, m22);
+      return is_close ? step * ll : 0.;
+   };
+   const auto lr_step = [](double mq2, const Sfermion_mass_matrix& mat) {
+      const double h = step_x * std::sqrt(mq2 * std::max(mat.ll, mat.rr));
+      return std::abs(mat.lr) < 0.5 * h ? h : 0.;
+   };
+
+   const double dll_t = ll_step(m.mst12, m.mst22, stop.ll, step_t);
+   const double dll_b = ll_step(m.msb12, m.msb22, sbottom.ll, step_b);
+   const double dlr_t = lr_step(mt2, stop);
+   const double dlr_b = lr_step(mb2, sbottom);
+
+   if (dll_t == 0 && dll_b == 0 && dlr_t == 0 && dlr_b == 0) {
+      return f(m);
+   }
+
+   const auto shifted = [&](int k) -> decltype(f(m)) {
+      auto t = stop;
+      auto b = sbottom;
+      auto p = m;
+      if (dll_t != 0 || dlr_t != 0) {
+         t.ll += k * dll_t;
+         t.lr += k * dlr_t;
+         t.diagonalize(p.mst12, p.mst22, p.sxt, p.cxt);
+      }
+      if (dll_b != 0 || dlr_b != 0) {
+         b.ll += k * dll_b;
+         b.lr += k * dlr_b;
+         b.diagonalize(p.msb12, p.msb22, p.sxb, p.cxb);
+      }
+      return f(p);
+   };
+
+   const auto even = [&](int k) -> decltype(f(m)) {
+      return shifted(k) + shifted(-k);
+   };
+
+   return (15 * even(1) - 6 * even(2) + even(3)) / 20;
 }
 
 } // anonymous namespace
@@ -157,22 +261,27 @@ Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_at_at_mssm(
    double sxt, double cxt, double sxb, double cxb,
    double scale2, double mu, double tanb, double vev2)
 {
-   Eigen::Matrix<double, 2, 1> result;
+   return evaluate_near_squark_poles(
+      mt2, mb2, {mst12, mst22, msb12, msb22, sxt, cxt, sxb, cxb},
+      [&](Squark_mixing m) {
+         Eigen::Matrix<double, 2, 1> result;
 
-   {
-      LOCK_MUTEX();
+         {
+            LOCK_MUTEX();
 
-      ddstadfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
-                &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result(0), &result(1));
-   }
+            ddstadfs_(&mt2, &mb2, &mA2, &m.mst12, &m.mst22, &m.msb12, &m.msb22,
+                      &m.sxt, &m.cxt, &m.sxb, &m.cxb, &scale2, &mu, &tanb,
+                      &vev2, &result(0), &result(1));
+         }
 
-   // workaround for intel or Eigen bug causing unexpected behaviour
-   // of result.allFinite()
-   if (!std::isfinite(result(0)) || !std::isfinite(result(1))) {
-       result.setZero();
-   }
+         // workaround for intel or Eigen bug causing unexpected behaviour
+         // of result.allFinite()
+         if (!std::isfinite(result(0)) || !std::isfinite(result(1))) {
+            result.setZero();
+         }
 
-   return -result;
+         return Eigen::Matrix<double, 2, 1>(-result);
+      });
 }
 
 Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_ab_as_mssm(
@@ -231,19 +340,24 @@ Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_at_at_mssm_with_tadpoles(
    double sxt, double cxt, double sxb, double cxb,
    double scale2, double mu, double tanb, double vev2)
 {
-   Eigen::Matrix<double, 2, 2> result;
+   return evaluate_near_squark_poles(
+      mt2, mb2, {mst12, mst22, msb12, msb22, sxt, cxt, sxb, cxb},
+      [&](Squark_mixing m) {
+         Eigen::Matrix<double, 2, 2> result;
 
-   {
-      LOCK_MUTEX();
+         {
+            LOCK_MUTEX();
 
-      ddshiggsfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
-                  &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result(0, 0),
-                  &result(0, 1), &result(1, 1));
-   }
+            ddshiggsfs_(&mt2, &mb2, &mA2, &m.mst12, &m.mst22, &m.msb12,
+                        &m.msb22, &m.sxt, &m.cxt, &m.sxb, &m.cxb, &scale2, &mu,
+                        &tanb, &vev2, &result(0, 0), &result(0, 1),
+                        &result(1, 1));
+         }
 
-   result(1,0) = result(0,1);
+         result(1, 0) = result(0, 1);
 
-   return -result;
+         return Eigen::Matrix<double, 2, 2>(-result);
+      });
 }
 
 Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_ab_as_mssm_with_tadpoles(
@@ -299,16 +413,21 @@ double self_energy_pseudoscalar_2loop_at_at_mssm_with_tadpoles(
    double sxt, double cxt, double sxb, double cxb,
    double scale2, double mu, double tanb, double vev2)
 {
-   double result;
+   return evaluate_near_squark_poles(
+      mt2, mb2, {mst12, mst22, msb12, msb22, sxt, cxt, sxb, cxb},
+      [&](Squark_mixing m) {
+         double result = 0;
 
-   {
-      LOCK_MUTEX();
+         {
+            LOCK_MUTEX();
 
-      ddsoddfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
-                &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result);
-   }
+            ddsoddfs_(&mt2, &mb2, &mA2, &m.mst12, &m.mst22, &m.msb12, &m.msb22,
+                      &m.sxt, &m.cxt, &m.sxb, &m.cxb, &scale2, &mu, &tanb,
+                      &vev2, &result);
+         }
 
-   return -result;
+         return -result;
+      });
 }
 
 double self_energy_pseudoscalar_2loop_ab_as_mssm_with_tadpoles(
