@@ -1,7 +1,5 @@
 #include <cstdlib>
-#include <fstream>
-#include <string>
-#include <iostream>
+#include <tuple>
 
 #include "config.h"
 
@@ -10,7 +8,10 @@
 @solverIncludes@
 #include "error.hpp"
 #include "logger.hpp"
+#include "loop_libraries/loop_library.hpp"
+#include "lowe.h"
 #include "physical_input.hpp"
+#include "spectrum_generator_settings.hpp"
 
 int main(int argc, char* argv[])
 {
@@ -23,53 +24,72 @@ int main(int argc, char* argv[])
       return EXIT_FAILURE;
    }
 
-   std::ifstream ifs(argv[1]);
-   std::string slha_input {
-      std::istreambuf_iterator<char>(ifs),
-      std::istreambuf_iterator<char>()
-   };
-
-   std::stringstream istr(slha_input);
-
    using namespace flexiblesusy;
-   @ModelName@_slha_io slha_io;
-   slha_io.read_from_stream(istr);
 
+   @ModelName@_slha_io slha_io;
    softsusy::QedQcd qedqcd;
+   Physical_input physical_input; // extra non-SLHA physical input
    @ModelName@_input_parameters input;
    Spectrum_generator_settings settings;
    FlexibleDecay_settings flexibledecay_settings;
 
-   // extract the input parameters from spectrum string
-   slha_io.fill(settings);
-   slha_io.fill(flexibledecay_settings);
-   slha_io.fill(qedqcd);
-   slha_io.fill(input);
-
-   @ModelName@_spectrum_generator<@solver@> spectrum_generator;
+   // extract the input parameters from the spectrum file
+   try {
+      slha_io.read_from_source(argv[1]);
+      slha_io.fill(settings);
+      slha_io.fill(flexibledecay_settings);
+      slha_io.fill(qedqcd);
+      slha_io.fill(input);
+      slha_io.fill(physical_input);
+   } catch (const Error& error) {
+      ERROR(error.what_detailed());
+      return EXIT_FAILURE;
+   }
 
    settings.set(Spectrum_generator_settings::calculate_sm_masses, 1.0);
    settings.set(Spectrum_generator_settings::calculate_bsm_masses, 1.0);
-   settings.set(Spectrum_generator_settings::loop_library, 1.0);
+
+   // the loop-induced decays need COLLIER or LoopTools: if the loop
+   // library of the input is another one, use one of them if configured
+   Loop_library::set(static_cast<int>(
+      settings.get(Spectrum_generator_settings::loop_library)));
+   if (!loop_library_for_loop_decays()) {
+#if defined(ENABLE_COLLIER)
+      settings.set(Spectrum_generator_settings::loop_library, 1.0);
+#elif defined(ENABLE_LOOPTOOLS)
+      settings.set(Spectrum_generator_settings::loop_library, 2.0);
+#endif
+   }
+
+   @ModelName@_spectrum_generator<@solver@> spectrum_generator;
    spectrum_generator.set_settings(settings);
+   spectrum_generator.set_parameter_output_scale(
+      slha_io.get_parameter_output_scale());
 
    spectrum_generator.run(qedqcd, input);
 
-   @ModelName@_slha m = std::get<0>(spectrum_generator.get_models_slha());
+   const auto problems = spectrum_generator.get_problems();
+   slha_io.set_spinfo(problems);
 
-   Loop_library::set(1);
-   Physical_input physical_input;
-   @ModelName@_decays decays(m, qedqcd, physical_input, flexibledecay_settings);
-   decays.calculate_decays();
+   // without a valid spectrum there are no decays to calculate
+   if (!problems.have_problem() ||
+       settings.get(Spectrum_generator_settings::force_output)) {
+      const @ModelName@_slha m = std::get<0>(spectrum_generator.get_models_slha());
 
-   // an error in the decay calculation leaves the decay table incomplete
-   const bool show_decays = !decays.get_problems().have_problem() ||
-       settings.get(Spectrum_generator_settings::force_output);
+      @ModelName@_decays decays(m, qedqcd, physical_input, flexibledecay_settings);
+      decays.calculate_decays();
 
-   slha_io.set_dcinfo(decays.get_problems());
+      // an error in the decay calculation leaves the decay table incomplete
+      const bool show_decays = !decays.get_problems().have_problem() ||
+          settings.get(Spectrum_generator_settings::force_output);
 
-   if (show_decays) {
-      slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);
+      slha_io.set_dcinfo(decays.get_problems());
+
+      if (show_decays) {
+         slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);
+      }
+   } else {
+      ERROR("The decays are not calculated, because the spectrum has problems (see SPINFO).");
    }
 
    try {
@@ -79,5 +99,5 @@ int main(int argc, char* argv[])
       return EXIT_FAILURE;
    }
 
-   return 0;
+   return spectrum_generator.get_exit_code();
 }
