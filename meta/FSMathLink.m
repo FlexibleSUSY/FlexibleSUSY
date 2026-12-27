@@ -330,7 +330,7 @@ CreateSpectrumDecaysEffCCalculation[modelName_] :=
 CreateModelDecaysCalculation[modelName_] :=
     Module[{prototype = "", body = "", function = ""},
            prototype = "void " <> CreateModelDecaysCalculationName[] <> "();";
-           body = "check_spectrum_pointer();\n" <>
+           body = "require_valid_spectrum();\n" <>
                   "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {\n" <>
                   TextFormatting`IndentText["spectrum->" <> CreateSpectrumDecaysCalculationName[] <>
                                             "(qedqcd, physical_input, flexibledecay_settings);\n"] <>
@@ -363,32 +363,38 @@ CreateModelDecaysEffCCalculation[modelName_] :=
           ];
 
 FillDecaysSLHAData[] :=
-    "const auto& decays_problems = decays.get_problems();\n" <>
-    "slha_io.set_dcinfo(decays_problems);\n" <>
-    "// an error in the decay calculation leaves the decay table incomplete\n" <>
-    "if (!decays_problems.have_problem() || force_output) {\n" <>
+    "// nothing to write if the decays haven't been calculated: the empty decay\n" <>
+    "// table would give DECAY blocks with a total width of 0\n" <>
+    "if (decays_settings) {\n" <>
     TextFormatting`IndentText[
-       "slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);\n" <>
-       "// the effective couplings need the loop-induced decays\n" <>
-       "if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && loop_library_for_loop_decays()) {\n" <>
-          TextFormatting`IndentText["slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());\n"] <>
-       "}\n" <>
-       "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) && loop_library_for_loop_decays()) {\n" <>
-          TextFormatting`IndentText[
-             "slha_io.set_normalized_effectivecouplings_block(get_normalized_higgs_effc());\n" <>
-             "slha_io.set_imnormalized_effectivecouplings_block(get_normalized_higgs_effc());\n"
-          ] <>
-       "}\n" <>
-       "// results of FS<M>CallHiggsTools and FS<M>CallLilith, if called\n" <>
-       "if (higgssignals.has_value()) {\n" <>
-          TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", higgssignals.value());\n"] <>
-       "}\n" <>
-       "if (!higgsbounds.empty()) {\n" <>
-          TextFormatting`IndentText["slha_io.set_higgsbounds(higgsbounds);\n"] <>
-       "}\n" <>
-       "if (lilith.has_value()) {\n" <>
-          TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"LILITH\", lilith.value());\n"] <>
-       "}\n"
+        "const auto& decays_problems = decays.get_problems();\n" <>
+        "slha_io.set_dcinfo(decays_problems);\n" <>
+        "// an error in the decay calculation leaves the decay table incomplete\n" <>
+        "if (!decays_problems.have_problem() || force_output) {\n" <>
+        TextFormatting`IndentText[
+           "slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);\n" <>
+           "// the effective couplings need the loop-induced decays\n" <>
+           "if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && loop_library_for_loop_decays()) {\n" <>
+              TextFormatting`IndentText["slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());\n"] <>
+           "}\n" <>
+           "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) && loop_library_for_loop_decays()) {\n" <>
+              TextFormatting`IndentText[
+                 "slha_io.set_normalized_effectivecouplings_block(get_normalized_higgs_effc());\n" <>
+                 "slha_io.set_imnormalized_effectivecouplings_block(get_normalized_higgs_effc());\n"
+              ] <>
+           "}\n" <>
+           "// results of FS<M>CallHiggsTools and FS<M>CallLilith, if called\n" <>
+           "if (higgssignals.has_value()) {\n" <>
+              TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", higgssignals.value());\n"] <>
+           "}\n" <>
+           "if (!higgsbounds.empty()) {\n" <>
+              TextFormatting`IndentText["slha_io.set_higgsbounds(higgsbounds);\n"] <>
+           "}\n" <>
+           "if (lilith.has_value()) {\n" <>
+              TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"LILITH\", lilith.value());\n"] <>
+           "}\n"
+        ] <>
+        "}\n"
     ] <>
     "}";
 

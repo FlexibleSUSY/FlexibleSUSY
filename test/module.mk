@@ -812,6 +812,7 @@ TEST_SRC += \
 		$(DIR)/test_SM_yukawa_convention.cpp \
 		$(DIR)/test_SM_weinberg_angle.cpp
 TEST_SH += \
+		$(DIR)/test_SM_invalid_point_output.sh \
 		$(DIR)/test_SM_observable_problems.sh
 endif
 
@@ -1398,6 +1399,7 @@ $(DIR)/test_NMSSMEFTHiggsTwoScale.sh.xml: $(EXENMSSMEFTHiggsTwoScale_EXE) $(EXEl
 $(DIR)/test_NUHMSSMaltEFTHiggs.sh.xml: $(EXENUHMSSMaltEFTHiggs_EXE) $(EXENUHMSSMalt_EXE)
 $(DIR)/test_NUTNMSSM.sh.xml: $(EXENUTNMSSM_EXE)
 $(DIR)/test_SM_decays_without_loop_library.sh.xml: $(EXESM_EXE)
+$(DIR)/test_SM_invalid_point_output.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SM_observable_problems.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SMEFTHiggs.sh.xml: $(EXESMEFTHiggs_EXE) $(EXESMHighPrecision_EXE)
 $(DIR)/test_SMEFTHiggs_problems_once.sh.xml: $(EXESMEFTHiggs_EXE)
