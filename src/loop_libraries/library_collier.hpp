@@ -25,7 +25,7 @@
 #include <complex>
 #include <cstddef>
 #include <initializer_list>
-#include <unordered_map>
+#include <vector>
 
 #define REDEFINE(R, ARGS, NAME)                                                \
    std::complex<double> NAME ARGS noexcept override;
@@ -39,10 +39,15 @@ namespace looplibrary
  * Remembers tensor coefficients by the arguments passed to COLLIER
  * (momenta, masses and the renormalization scale).  The generated 1-loop
  * decay amplitudes ask for the same B and C tensors many times (MSSM:
- * 80% of the B and 30% of the C calls repeat).  COLLIER's own global
- * cache doesn't fit: it identifies integrals by their position in a fixed
- * sequence of calls.  The cache is cleared when it is full.  Like COLLIER
- * itself, it isn't thread-safe.
+ * 80% of the B and 30% of the C calls repeat), and the self-energies
+ * for the same B0, B1 and B00 (MSSM: 41% of the B0, 54% of the B1 and
+ * B00 calls).  COLLIER's own global cache doesn't fit: it identifies
+ * integrals by their position in a fixed sequence of calls.
+ *
+ * The cache is a direct-mapped table of fixed size: a new entry replaces
+ * the one in its slot.  So a lookup costs a hash and one comparison, and
+ * nothing is allocated after the table.  Like COLLIER itself, it isn't
+ * thread-safe.
  */
 template <std::size_t N, typename Coeff>
 class Tensor_cache
@@ -55,21 +60,29 @@ public:
    /// stores the coefficients; does nothing if memory can't be allocated
    void insert(const Key&, const Coeff&) noexcept;
    /// removes all entries
-   void clear() noexcept { map.clear(); }
+   void clear() noexcept;
 
 private:
-   static constexpr std::size_t max_size = 10000;
+   /// number of slots, a power of 2
+   static constexpr std::size_t n_slots = 2048;
 
-   struct Hash {
-      std::size_t operator()(const Key&) const noexcept;
+   struct Slot {
+      Key key{};
+      Coeff coeff{};
+      bool used{false};
    };
-   std::unordered_map<Key, Coeff, Hash> map{};
+
+   /// allocated at the first insertion
+   std::vector<Slot> slots{};
+
+   static std::size_t slot_index(const Key&) noexcept;
 };
 
 class Collier : public Loop_library_interface
 {
 private:
    double current_mu2_uv;
+   Tensor_cache<6, std::complex<double>> b0_cache{};
    Tensor_cache<6, Bcoeff_t> b_cache{};
    Tensor_cache<10, Ccoeff_t> c_cache{};
    Tensor_cache<15, Dcoeff_t> d_cache{};

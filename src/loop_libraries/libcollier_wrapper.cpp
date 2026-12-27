@@ -20,22 +20,6 @@
 #define STR(a) #a
 #define IMPL(a) STR(a ## _impl)
 
-#define two_point(NAME,N1,N2) \
-@subroutine DUMMY(NAME)(res, p10, m02, m12) bind(C, name=IMPL(NAME))\
-@   complex(C_DOUBLE_COMPLEX), intent(in) :: p10 \
-@   complex(C_DOUBLE_COMPLEX), intent(in) :: m02, m12 \
-@   complex(C_DOUBLE_COMPLEX), intent(out) :: res \
-@   complex(REAL64), allocatable :: Bcoeff(:,:), Bcoeffuv(:,:) \
-@\
-@   allocate(Bcoeff(0:1, 0:2)) \
-@   allocate(Bcoeffuv(0:1, 0:2)) \
-@   call B_cll(Bcoeff, Bcoeffuv, p10, m02, m12, 2) \
-@\
-@   res = Bcoeff(N1,N2) \
-@\
-@   deallocate(Bcoeff, Bcoeffuv) \
-@end
-
 #define three_point(NAME,N1,N2,N3) \
 @subroutine DUMMY(NAME)(res, p10, p21, p20, m02, m12, m22) bind(C, name=IMPL(NAME)) \
 @   complex(C_DOUBLE_COMPLEX), intent(in) :: p10, p21, p20 \
@@ -119,9 +103,6 @@ contains
 
       call B0_cll(res, p10, m02, m12)
    end
-
-   two_point(B1,0,1)
-   two_point(B00,1,0)
 
    subroutine DB0_dummy(res, p10, m02, m12) bind(C, name='DB0_impl')
       complex(C_DOUBLE_COMPLEX), intent(in) :: p10
