@@ -823,7 +823,7 @@ Fixed bugs
   - ``FlexibleDecay[2]`` accepted values above 99 (e.g. 141), of which
     only the last two digits were used.  They are now an error.
   - In models with BSM down-type quarks in the same field as the SM ones,
-    the top-induced correction to H, A -> q qbar was also applied to the
+    the top-induced correction to A -> q qbar was also applied to the
     BSM quarks, for which it isn't valid.  No shipped model is affected.
 
 * [commit XXXXXXXXX]: When the code generation stopped with an error in
