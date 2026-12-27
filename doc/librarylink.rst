@@ -540,7 +540,11 @@ decays and of the normalized effective couplings, their results are written as w
 the blocks ``HIGGSSIGNALS``, ``HIGGSBOUNDS`` and ``LILITH``.  Likewise,
 the block ``FlexibleSUSYUnitarity`` is written only if
 ``FS<model>CalculateUnitarity`` has been called since the last
-calculation of the spectrum.
+calculation of the spectrum, and the ``DECAY`` blocks and ``DCINFO`` only if
+``FS<model>CalculateDecays`` has been.  If the spectrum has a problem (e.g. a
+tachyon or no convergence, see ``FS<model>GetProblems``), it is listed in
+the block ``SPINFO``, and the spectrum, the observables and the unitarity
+constraints are only written with ``forceOutput -> 1``.
 
 .. _SLHA1: https://inspirehep.net/record/632863
 .. _SLHA2: https://inspirehep.net/record/777216

@@ -1036,6 +1036,25 @@ Fixed bugs
   (``SPINFO`` entry 4) and the spectrum is only written if the output is
   forced (``FlexibleSUSY[12] = 1``), as ``run_<model>.x`` does.
 
+* [commit XXXXXXXXX]: Outputs of decays that weren't calculated and of
+  points with an invalid spectrum (e.g. with tachyons or without
+  convergence) were corrected:
+
+  - ``run_<model>.x`` and ``run_cmd_line_<model>.x`` (for points with an
+    invalid spectrum) and ``FS<model>ToSLHA`` of the Mathematica
+    interface (also for valid points, if ``FS<model>CalculateDecays``
+    hadn't been called) wrote ``DECAY`` blocks with a total width of 0,
+    as if the particles were stable.  Now the ``DECAY`` blocks and ``DCINFO`` are only written if
+    the decays were calculated.
+  - ``FS<model>CalculateDecays`` tried to calculate the decays of points
+    with an invalid spectrum, and usually failed with an unrelated error
+    (e.g. "Down-type quark cannot be massless").  Now it gives an error
+    with the problems of the spectrum and returns ``$Failed``, unless the
+    output is forced (``forceOutput -> 1``).
+  - ``FS<model>ToSLHA`` wrote the block ``FlexibleSUSYUnitarity`` of such
+    points without a spectrum.  Now it is only written if the output is
+    forced, as in ``run_<model>.x``.
+
 * [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
   HiggsTools or Lilith switched on, models whose SM fermion fields
   contain BSM particles (e.g. the charginos in munuSSM, vector-like
