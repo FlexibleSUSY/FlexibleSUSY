@@ -520,6 +520,24 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The beta-function zero threshold
+  (``FlexibleSUSY[14]``) is now 0 by default, also in the shipped SLHA
+  input files and in the Mathematica interface (``betaZeroThreshold``).
+  Before, it was 1e-11: every component of the beta-functions below
+  1e-11 was set to zero, whatever the size of the parameter.  Parameters
+  with such small beta-functions, e.g. Yukawa couplings below about
+  1e-9, did not run at all, and a beta-function close to the threshold
+  could make the RG running fail with "RG integration failed (too many
+  steps)" (seen in a model with complex flavour violation and a small CKM
+  phase, run to the GUT scale).  The threshold was a workaround for
+  rounding noise in the imaginary parts of complex parameters at points
+  where they vanish (e.g. CMSSMCPV with some phases set to zero).  The RG
+  running now measures the error of each entry of a complex parameter or
+  matrix relative to the size of the whole parameter, so that this noise
+  no longer makes the running fail.  Results change only where a
+  beta-function was below 1e-11, and within the precision of the RG
+  running elsewhere.
+
 * [commit XXXXXXXXX]: ``HSSUSY`` and other models with
   ``UseSMYukawa2Loop = True`` (with TSIL): the 2-loop corrections
   :math:`O(\alpha_t\alpha_s)` and :math:`O(\alpha_t^2)` to the running

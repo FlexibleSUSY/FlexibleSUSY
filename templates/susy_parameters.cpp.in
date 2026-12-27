@@ -22,6 +22,7 @@
 #include "functors.hpp"
 
 #include <iostream>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -87,6 +88,13 @@ Eigen::ArrayXd @ModelName@_susy_parameters::get() const
 @display@
 
    return pars;
+}
+
+std::vector<int> @ModelName@_susy_parameters::get_parameter_blocks() const
+{
+   return {
+@parameterBlocks@
+   };
 }
 
 void @ModelName@_susy_parameters::print() const

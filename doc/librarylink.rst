@@ -216,7 +216,7 @@ Output
       higgs2loopCorrectionAtauAtau -> 1,
       forceOutput -> 0,
       top2loopCorrectionsQCD -> 1,
-      betaZeroThreshold -> 1.*10^-11,
+      betaZeroThreshold -> 0.,
       forcePositiveMasses -> 0,
       poleMassScale -> 0.,
       parameterOutputScale -> 0. }
@@ -584,7 +584,7 @@ Output: ``spectrum.slha``
         11     1.00000000E+00   # Higgs 2-loop corrections O(alpha_tau^2)
         12     0.00000000E+00   # force output
         13     3.00000000E+00   # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L, 3 = 4L)
-        14     1.00000000E-11   # beta-function zero threshold
+        14     0.00000000E+00   # beta-function zero threshold
         15     1.00000000E+00   # calculate all observables
         16     0.00000000E+00   # force positive majorana masses
         17     0.00000000E+00   # pole mass renormalization scale (0 = SUSY scale)

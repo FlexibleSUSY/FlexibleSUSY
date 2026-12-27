@@ -11,6 +11,9 @@
 #include "error.hpp"
 #include "logger.hpp"
 
+#include <cmath>
+#include <vector>
+
 using namespace flexiblesusy;
 using namespace softsusy;
 
@@ -147,4 +150,91 @@ BOOST_AUTO_TEST_CASE(test_running_precision_for_precision_goal)
                      1e-10);
    BOOST_CHECK_CLOSE(Beta_function::get_running_precision_for(1e-10), 1e-10,
                      1e-10);
+}
+
+BOOST_AUTO_TEST_CASE(test_block_scale_floor)
+{
+   Eigen::ArrayXd y(5);
+   y << 1., -3., 0., 1e-20, -2e-20;
+
+   // rel = 0.5 keeps the expected values exact
+   const auto floor = block_scale_floor(y, {2, 1, 2}, 0.5);
+
+   BOOST_REQUIRE_EQUAL(floor.size(), 5);
+   BOOST_CHECK_EQUAL(floor(0), 1.5);
+   BOOST_CHECK_EQUAL(floor(1), 1.5);
+   BOOST_CHECK_EQUAL(floor(2), 0.);
+   BOOST_CHECK_EQUAL(floor(3), 1e-20);
+   BOOST_CHECK_EQUAL(floor(4), 1e-20);
+
+   BOOST_CHECK_THROW(block_scale_floor(y, {2, 2}, 1e-12), SetupError);
+   BOOST_CHECK_THROW(block_scale_floor(y, {2, 2, 2}, 1e-12), SetupError);
+   BOOST_CHECK_THROW(block_scale_floor(y, {2, 0, 3}, 1e-12), SetupError);
+}
+
+namespace
+{
+
+/**
+ * A complex coupling z = re + i im with beta(z) = 0.1 z^3, so that
+ * Im(z) stays 0 analytically.  Its beta function gets rounding noise
+ * of 1e-16 that jumps with the scale, as in the generated models at
+ * CP-conserving points.
+ */
+class Noisy_complex_model : public Beta_function
+{
+public:
+   explicit Noisy_complex_model(bool with_blocks_) : with_blocks(with_blocks_)
+   {
+      set_scale(100.);
+      set_number_of_parameters(2);
+      set_loops(1);
+   }
+   Eigen::ArrayXd get() const override { return pars; }
+   void set(const Eigen::ArrayXd& s) override { pars = s; }
+   Eigen::ArrayXd beta() const override
+   {
+      const double noise = 1e-16 * std::sin(1e6 * std::log(get_scale()));
+      Eigen::ArrayXd beta(2);
+      beta(0) = 0.1 * pars(0) * pars(0) * pars(0);
+      beta(1) = noise;
+      return beta;
+   }
+   std::vector<int> get_parameter_blocks() const override
+   {
+      if (with_blocks) {
+         return {2};
+      }
+      return {};
+   }
+
+private:
+   bool with_blocks{false};
+   Eigen::ArrayXd pars{Eigen::ArrayXd::Zero(2)};
+};
+
+} // anonymous namespace
+
+// Rounding noise in an analytically zero component must not limit the
+// step size of the RG running when the component is part of a larger
+// parameter (here a complex number).
+BOOST_AUTO_TEST_CASE(test_noise_in_zero_component)
+{
+   Eigen::ArrayXd start(2);
+   start << 0.3, 0.;
+
+   // without the parameter blocks, the noise limits the step size
+   Noisy_complex_model per_component(false);
+   per_component.set(start);
+   BOOST_CHECK_THROW(per_component.run_to(1e16), RGIntegrationError);
+
+   Noisy_complex_model blocks(true);
+   blocks.set(start);
+   BOOST_REQUIRE_NO_THROW(blocks.run_to(1e16));
+
+   // analytic solution: 1/re^2 = 1/re0^2 - 0.2 ln(Q/Q0)
+   const double re =
+      1. / std::sqrt(1. / (0.3 * 0.3) - 0.2 * std::log(1e16 / 100.));
+   BOOST_CHECK_CLOSE_FRACTION(blocks.get()(0), re, 1e-5);
+   BOOST_CHECK_SMALL(blocks.get()(1), 1e-14);
 }

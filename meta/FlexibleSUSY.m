@@ -1022,13 +1022,14 @@ WriteRGEClass[betaFun_List, anomDim_List, files_List,
            display,
            cCtorParameterList, parameterCopyInit, betaParameterList,
            anomDimPrototypes, anomDimFunctions, printParameters, parameters,
-           numberOfParameters, clearParameters,
+           numberOfParameters, parameterBlocks, clearParameters,
            singleBetaFunctionsDecls, singleBetaFunctionsDefsFiles,
            traceDefs, calcTraces, sarahTraces},
           (* extract list of parameters from the beta functions *)
           parameters = BetaFunction`GetName[#]& /@ betaFun;
           (* count number of parameters *)
           numberOfParameters = BetaFunction`CountNumberOfParameters[betaFun] + numberOfBaseClassParameters;
+          parameterBlocks = BetaFunction`CreateParameterBlocks[betaFun];
           (* create C++ functions and parameter declarations *)
           sarahTraces          = Traces`ConvertSARAHTraces[additionalTraces];
           beta                 = BetaFunction`CreateBetaFunction[betaFun];
@@ -1064,6 +1065,7 @@ WriteRGEClass[betaFun_List, anomDim_List, files_List,
                    "@anomDimPrototypes@"    -> IndentText[anomDimPrototypes],
                    "@anomDimFunctions@"     -> WrapLines[anomDimFunctions],
                    "@numberOfParameters@"   -> RValueToCFormString[numberOfParameters],
+                   "@parameterBlocks@"      -> IndentText[IndentText[WrapLines[parameterBlocks]]],
                    "@printParameters@"      -> IndentText[printParameters],
                    "@singleBetaFunctionsDecls@" -> IndentText[singleBetaFunctionsDecls],
                    "@traceDefs@"            -> IndentText[IndentText[traceDefs]],

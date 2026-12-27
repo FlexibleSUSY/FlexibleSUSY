@@ -27,7 +27,7 @@ FlexibleSUSY configuration block (FlexibleSUSY)
        11   1         # Higgs 2-loop corrections O(alpha_tau^2)
        12   0         # force output
        13   3         # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L, 3 = 4L)
-       14   1.0e-11   # beta-function zero threshold
+       14   0         # beta-function zero threshold
        15   0         # calculate all observables
        16   0         # force positive majorana masses
        17   0         # pole mass scale
@@ -71,7 +71,7 @@ or the loop order of the pole mass calculation can be selected.
  11      higgs 2-loop correction O(atau atau)     0, 1                                                      1 (= enabled)
  12      force output                             0 (no) or 1 (yes)                                         0 (= no)
  13      top quark pole QCD corrections           0 (1L), 1 (2L), 2 (3L), 3 (4L)                            3 (= 4L QCD)
- 14      beta function zero threshold             any double >= 0                                           1.0e-11
+ 14      beta function zero threshold             any double >= 0                                           0 (= no chop)
  15      calculate observables                    0 (no) or 1 (yes)                                         0 (= no)
  16      force positive Majorana masses           0 (no) or 1 (yes)                                         0 (= no)
  17      pole mass scale                          any double >= 0                                           0 (= SUSY scale)
@@ -428,9 +428,17 @@ Loop order of contributions to the top pole mass.  0 = full 1-loop, 1
 Beta-function zero threshold (``FlexibleSUSY[14]``)
 ```````````````````````````````````````````````````
 
-Below this threshold, beta-functions are treated as being exactly
-zero.  Setting this threshold to a non-zero value can avoid numerical
-problems / non-convergence problems in models with complex parameters.
+Components of the beta-functions whose absolute value is below this
+threshold are set to exactly zero.  The default is 0, which keeps all
+components.  A non-zero threshold is absolute, whatever the size and the
+mass dimension of the parameter: parameters with smaller beta-functions
+(e.g. small Yukawa couplings) then don't run at all, and a beta-function
+close to the threshold can make the RG integration fail ("RG integration
+failed (too many steps)").  It isn't needed against rounding noise in
+analytically zero entries (e.g. the imaginary parts of complex parameters
+at CP-conserving points): the RG integration measures the error of each
+entry relative to the size of the parameter (complex number or matrix) it
+belongs to.
 
 Calculate observables (``FlexibleSUSY[15]``)
 ````````````````````````````````````````````
