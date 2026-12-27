@@ -835,6 +835,9 @@ TabulateCallsInTerm[term_, termStr_String, ext_List, fixed_List, couplingHeads_L
            calls = SortBy[{CConversion`RValueToCFormString[#], #}& /@ calls, -StringLength[First[#]]&];
            Do[
                {callStr, call} = c;
+               (* RValueToCFormString writes scaleless loop functions, such as
+                  B1[0,0,0], as the number 0, which must not be searched for in str *)
+               If[StringFreeQ[callStr, "("], Continue[]];
                vars = TableIndices[call, fixed];
                extVars = Intersection[vars, extSyms];
                (* calls that depend on both external indices are evaluated for each element *)
