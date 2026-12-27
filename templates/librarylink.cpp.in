@@ -560,7 +560,8 @@ void Model_data::check_spectrum_pointer() const
 
 void Model_data::put_settings(MLINK link) const
 {
-   MLPutFunction(link, "List", Spectrum_generator_settings::NUMBER_OF_OPTIONS);
+   MLPutFunction(link, "List", Spectrum_generator_settings::NUMBER_OF_OPTIONS -
+                 Spectrum_generator_settings::NUMBER_OF_UNUSED_OPTIONS);
 
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::precision), "precisionGoal");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::max_iterations)), "maxIterations");
@@ -581,7 +582,6 @@ void Model_data::put_settings(MLINK link) const
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::pole_mass_scale), "poleMassScale");
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::eft_pole_mass_scale), "eftPoleMassScale");
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::eft_matching_scale), "eftMatchingScale");
-   MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_matching_loop_order_up)), "eftMatchingLoopOrderUp");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_matching_loop_order_down)), "eftMatchingLoopOrderDown");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_higgs_index)), "eftHiggsIndex");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::calculate_bsm_masses)), "calculateBSMMasses");
@@ -1145,7 +1145,8 @@ void Model_data::calculate_unitarity()
 
 Model_data make_data(std::span<const double> values)
 {
-   const std::ptrdiff_t n_settings = Spectrum_generator_settings::NUMBER_OF_OPTIONS,
+   const std::ptrdiff_t n_settings = Spectrum_generator_settings::NUMBER_OF_OPTIONS -
+                                     Spectrum_generator_settings::NUMBER_OF_UNUSED_OPTIONS,
       n_sm_parameters = static_cast<int>(softsusy::NUMBER_OF_LOW_ENERGY_INPUT_PARAMETERS)
                         + static_cast<int>(Physical_input::NUMBER_OF_INPUT_PARAMETERS),
       n_input_pars = @numberOfInputParameters@;
@@ -1177,7 +1178,6 @@ Model_data make_data(std::span<const double> values)
    settings.set(Spectrum_generator_settings::pole_mass_scale, pars.next());
    settings.set(Spectrum_generator_settings::eft_pole_mass_scale, pars.next());
    settings.set(Spectrum_generator_settings::eft_matching_scale, pars.next());
-   settings.set(Spectrum_generator_settings::eft_matching_loop_order_up, pars.next());
    settings.set(Spectrum_generator_settings::eft_matching_loop_order_down, pars.next());
    settings.set(Spectrum_generator_settings::eft_higgs_index, pars.next());
    settings.set(Spectrum_generator_settings::calculate_bsm_masses, pars.next());

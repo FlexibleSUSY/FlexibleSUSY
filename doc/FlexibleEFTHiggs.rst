@@ -46,7 +46,7 @@ be set to ``True``::
 
 In FlexibleEFTHiggs, the matching of the full model to the Standard
 Model is performed at the ``SUSYScale`` (except, if the value of the
-matching scale is overwritten by setting the ``FlexibleEFTHiggs[19]``
+matching scale is overwritten by setting the ``FlexibleSUSY[19]``
 to a non-zero value).
 
 The low-scale constaint is completely ignored, i.e. the variables
