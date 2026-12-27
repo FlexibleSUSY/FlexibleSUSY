@@ -102,6 +102,13 @@ IsComplexParameter::usage="";
 IsRealExpression::usage="";
 IsMatrix::usage="returns True if parameter is a matrix";
 IsSymmetricMatrixParameter::usage="returns True if parameter is a matrix";
+GetSoftScalarMasses::usage="returns SARAH's soft scalar mass parameters
+(SARAH`ListSoftBreakingScalarMasses without duplicates), or {} if SARAH
+doesn't define them (non-SUSY models)";
+GetHermitianSoftScalarMasses::usage="returns the soft scalar masses of a
+single field, m^2_{ij} phi_i^* phi_j, which are hermitian, i.e.
+GetSoftScalarMasses[] without those that mix two different fields
+(SA`ListM2ijOFF)";
 IsTensor::usage="returns True if parameter is a matrix";
 IsParameter::usage="returns True if symbol is a model/input/output/phase parameter";
 IsModelParameter::usage="returns True if parameter is a model parameter";
@@ -704,11 +711,28 @@ IsMatrix[sym_?IsInputParameter] :=
 IsMatrix[sym_?IsExtraParameter] :=
     MatchQ[GetType[sym], CConversion`MatrixType[__]];
 
+(* SARAH defines ListSoftBreakingScalarMasses only for supersymmetric
+   models; elsewhere the symbol stays undefined. *)
+GetSoftScalarMasses[] :=
+    If[ListQ[SARAH`ListSoftBreakingScalarMasses],
+       DeleteDuplicates[SARAH`ListSoftBreakingScalarMasses],
+       {}
+      ];
+
+(* The list also contains the soft masses that mix two different fields
+   with the same quantum numbers (SA`ListM2ijOFF, e.g. mlHd2 in the RPV
+   MSSM, the square meEX2 in U1xMSSM3G), which aren't hermitian.  SARAH
+   writes their entries as {{field1, field2}, {1, meEX2[gt1, gt2] ...}},
+   with the mass as a head, which FreeQ finds (Cases doesn't look at
+   heads by default). *)
+GetHermitianSoftScalarMasses[] :=
+    Select[GetSoftScalarMasses[], FreeQ[SA`ListM2ijOFF, #]&];
+
 IsSymmetricMatrixParameter[sym_[Susyno`LieGroups`i1, SARAH`i2]] :=
     IsSymmetricMatrixParameter[sym];
 
 IsSymmetricMatrixParameter[sym_] :=
-    IsMatrix[sym] && MemberQ[SARAH`ListSoftBreakingScalarMasses, sym];
+    IsMatrix[sym] && MemberQ[GetSoftScalarMasses[], sym];
 
 IsTensor[sym_[Susyno`LieGroups`i1, SARAH`i2, SARAH`i3]] :=
     IsTensor[sym];
@@ -836,7 +860,7 @@ IsRealExpression[terms_Plus] :=
 IsHermitian[a_] :=
     Or[IsScalar[a] && IsRealParameter[a],
        IsSymmetricMatrixParameter[a] && IsRealParameter[a],
-       MemberQ[SARAH`ListSoftBreakingScalarMasses, a]
+       MemberQ[GetSoftScalarMasses[], a]
       ];
 
 (* helper function which calculates the adjoint of an expression *)

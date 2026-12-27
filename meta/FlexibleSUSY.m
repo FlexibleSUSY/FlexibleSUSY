@@ -2090,7 +2090,7 @@ WriteModelClass[massMatrices_List, ewsbEquations_List,
            dependenceFunctions          = TreeMasses`CreateDependenceFunctions[];
            softScalarMasses =
                If[SARAH`SupersymmetricModel,
-                  DeleteDuplicates[SARAH`ListSoftBreakingScalarMasses],
+                  Parameters`GetSoftScalarMasses[],
                   Select[Parameters`GetModelParametersWithMassDimension[2], Parameters`IsRealParameter]
                  ];
            (* find soft Higgs masses that appear in tree-level EWSB eqs. *)
