@@ -133,26 +133,41 @@ double CLASSNAME::get_partial_width<Higgs,bar<DownTypeQuark>::type,DownTypeQuark
             deltaqq_QCDxQED_DR =
                deltaqq_QCDxQED*Sqr(DownTypeQuark::electricCharge)*alpha_red*alpha_s_red;
 
-            const double mtpole = qedqcd.displayPoleMt();
-            const double lt = std::log(Sqr(mHOS/mtpole));
-            const double lq = std::log(xDR);
-            const auto Httindices = concatenate(std::array<int, 1> {2}, std::array<int, 1> {2}, indexIn);
-            const auto Httbar = Vertex<bar<UpTypeQuark>::type, UpTypeQuark, Higgs>::evaluate(Httindices, context);
-            const auto gbHoVEV = HQQbarVertexDR_S/mdqDR;
-            if (!is_zero(gbHoVEV)) {
-               // eq. 28 of hep-ph/9505358
-               const auto Httbar_S = 0.5*(Httbar.left() + Httbar.right());
-               const auto gtHoVEV = Httbar_S/context.mass<UpTypeQuark>({2});
-               deltaPhi2_S = Sqr(alpha_s_red) * std::real(gtHoVEV/gbHoVEV) * (8/3. - Sqr(Pi/3.) - 2.0/3.0*lt + 1.0/9.0*Sqr(lq));
-            }
+            // the top-induced term holds for quarks much lighter than the top:
+            // members 4.. of the field are BSM quarks
+            if (cxx_diagrams::isSMField<DownTypeQuark>(indexOut1)) {
+               const double mtpole = qedqcd.displayPoleMt();
+               const double lt = std::log(Sqr(mHOS / mtpole));
+               const double lq = std::log(xDR);
+               const auto Httindices = concatenate(
+                  std::array<int, 1>{2}, std::array<int, 1>{2}, indexIn);
+               const auto Httbar =
+                  Vertex<bar<UpTypeQuark>::type, UpTypeQuark, Higgs>::evaluate(
+                     Httindices, context);
+               const auto gbHoVEV = HQQbarVertexDR_S / mdqDR;
+               if (!is_zero(gbHoVEV)) {
+                  // eq. 28 of hep-ph/9505358
+                  const auto Httbar_S = 0.5 * (Httbar.left() + Httbar.right());
+                  const auto gtHoVEV =
+                     Httbar_S / context.mass<UpTypeQuark>({2});
+                  deltaPhi2_S = Sqr(alpha_s_red) *
+                                std::real(gtHoVEV / gbHoVEV) *
+                                (8 / 3. - Sqr(Pi / 3.) - 2.0 / 3.0 * lt +
+                                 1.0 / 9.0 * Sqr(lq));
+               }
 
-            // don't waste time computing it in models without CPV
-            if (info::is_CP_violating_Higgs_sector) {
-               const auto gbHoVEV_P = HQQbarVertexDR_P/mdqDR;
-               if (!is_zero(gbHoVEV_P)) {
-                  const auto Httbar_P = 0.5*(Httbar.right() - Httbar.left());
-                  const auto gtHoVEV_P = Httbar_P/context.mass<UpTypeQuark>({2});
-                  deltaPhi2_P = Sqr(alpha_s_red) * std::real(gtHoVEV_P/gbHoVEV_P) * (23/6. - lt + 1.0/6.0*Sqr(lq));
+               // don't waste time computing it in models without CPV
+               if (info::is_CP_violating_Higgs_sector) {
+                  const auto gbHoVEV_P = HQQbarVertexDR_P / mdqDR;
+                  if (!is_zero(gbHoVEV_P)) {
+                     const auto Httbar_P =
+                        0.5 * (Httbar.right() - Httbar.left());
+                     const auto gtHoVEV_P =
+                        Httbar_P / context.mass<UpTypeQuark>({2});
+                     deltaPhi2_P = Sqr(alpha_s_red) *
+                                   std::real(gtHoVEV_P / gbHoVEV_P) *
+                                   (23 / 6. - lt + 1.0 / 6.0 * Sqr(lq));
+                  }
                }
             }
          }
