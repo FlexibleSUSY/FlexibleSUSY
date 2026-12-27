@@ -46,6 +46,8 @@ namespace flexiblesusy {
    @ModelName@<Semi_analytic>* model, double accuracy_goal, const Scale_getter& sg)
    : Convergence_tester_DRbar<@ModelName@<Semi_analytic> >(model, accuracy_goal, sg)
 {
+   // an accidentally small step is corrected by the outer iteration
+   set_required_steps(1);
 }
 
 double @ModelName@_susy_convergence_tester<Semi_analytic>::max_rel_diff() const

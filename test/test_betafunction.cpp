@@ -142,13 +142,10 @@ BOOST_AUTO_TEST_CASE(test_reset_keeps_number_of_parameters)
 
 BOOST_AUTO_TEST_CASE(test_running_precision_for_precision_goal)
 {
-   BOOST_CHECK_CLOSE(Beta_function::get_running_precision_for(1e-4), 1e-5,
-                     1e-10);
-   BOOST_CHECK_CLOSE(Beta_function::get_running_precision_for(1e-8), 1e-9,
-                     1e-10);
-   BOOST_CHECK_CLOSE(Beta_function::get_running_precision_for(5e-9), 1e-9,
-                     1e-10);
-   BOOST_CHECK_CLOSE(Beta_function::get_running_precision_for(1e-10), 1e-10,
+   BOOST_CHECK_CLOSE(Beta_function::get_inner_precision_for(1e-4), 1e-5, 1e-10);
+   BOOST_CHECK_CLOSE(Beta_function::get_inner_precision_for(1e-8), 1e-9, 1e-10);
+   BOOST_CHECK_CLOSE(Beta_function::get_inner_precision_for(5e-9), 1e-9, 1e-10);
+   BOOST_CHECK_CLOSE(Beta_function::get_inner_precision_for(1e-10), 1e-10,
                      1e-10);
 }
 
