@@ -1025,7 +1025,7 @@ Fixed bugs
 
 * [commit XXXXXXXXX]: FlexibleDecay: in models with BSM down-type quarks
   in the same field as the SM ones, the top-induced correction to
-  H -> q qbar was also applied to the BSM quarks, for which it isn't
+  H, A -> q qbar was also applied to the BSM quarks, for which it isn't
   valid.  No shipped model is affected.
 
 * [commit XXXXXXXXX]: In models with the 3-loop Higgs mass corrections
