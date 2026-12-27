@@ -3076,20 +3076,25 @@ else if (flexibledecay_settings.effective_couplings_needed()) {
 ];
 
 ExampleSetDecaysSLHAOutput[] := "\
+// the decays aren't calculated if the spectrum is invalid: the empty decay
+// table would give DECAY blocks with a total width of 0
+const bool decays_calculated = show_result &&
+   flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays);
 // an error in the decay calculation leaves the decay table incomplete
-const bool show_decays = !decays.get_problems().have_problem() ||
-   spectrum_generator_settings.get(Spectrum_generator_settings::force_output);
+const bool show_decays = decays_calculated &&
+   (!decays.get_problems().have_problem() ||
+    spectrum_generator_settings.get(Spectrum_generator_settings::force_output));
 
-if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
+if (decays_calculated) {
    slha_io.set_dcinfo(decays.get_problems());
 }
 
-if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
+if (show_decays) {
    slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);
 }
 
 // the effective couplings need the loop-induced decays
-if (show_decays && flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays) && loop_library_for_loop_decays()) {
+if (show_decays && loop_library_for_loop_decays()) {
    if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block)) {
       slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());
    }
@@ -3203,8 +3208,10 @@ WriteUserExample[inputParameters_List, files_List] :=
                             "@fillSLHAIO@" -> fillSLHAIO,
                             "@decaySetttingsOverride@" -> IndentText[decaySetttingsOverride],
                             "@calculateUnitarity@" -> If[FSUnitarityConstraints,
-                                 "const auto unitarityStruct = " <> FSModelName <> "_unitarity::max_scattering_eigenvalue_infinite_s(std::get<0>(models));\n" <>
-                                  "slha_io.set_unitarity_infinite_s(spectrum_generator_settings, unitarityStruct);",
+                                 "if (spectrum_generator_settings.get(Spectrum_generator_settings::calculate_observables)) {\n" <>
+                                 "            slha_io.set_unitarity_infinite_s(\n" <>
+                                 "               " <> FSModelName <> "_unitarity::max_scattering_eigenvalue_infinite_s(std::get<0>(models)));\n" <>
+                                 "         }",
                                   ""
                                ],
                             Sequence @@ GeneralReplacementRules[]
@@ -3284,9 +3291,9 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
               calculateUnitarityMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::warning = \"`1`\";\n";
               setUnitarity = "// written only if calculated with FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity\n" <>
-                             "   if (unitarityData) {\n" <>
-                             "      slha_io.set_unitarity_infinite_s(settings, *unitarityData);\n" <>
-                             "   }";
+                             "      if (unitarityData) {\n" <>
+                             "         slha_io.set_unitarity_infinite_s(*unitarityData);\n" <>
+                             "      }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,
               decaysData = FlexibleSUSY`FSModelName <> "_decays decays{};              ///< decays\n" <>

@@ -13,10 +13,13 @@ remove_block="$UTILSDIR/remove_slha_block.awk"
 semi_analytic_model="munuSSMSemiAnalytic"
 two_scale_model="munuSSM"
 
-semi_analytic_slha="$BASEDIR/../model_files/${semi_analytic_model}/LesHouches.in.${semi_analytic_model}"
+# Sneutrino VEVs of 10 GeV: at realistic values (MeV and below) the
+# lepton-flavour violating parameters are too close to the rounding errors
+# to be compared.
+slha_input="$BASEDIR/data/munuSSM/large_sneutrino_vevs.in"
+
 semi_analytic_input="$BASEDIR/test_${semi_analytic_model}_spectrum.in.spc"
 semi_analytic_output="$BASEDIR/test_${semi_analytic_model}_spectrum.out.spc"
-two_scale_slha="$BASEDIR/../model_files/${two_scale_model}/LesHouches.in.${two_scale_model}"
 two_scale_input="$BASEDIR/test_${semi_analytic_model}_spectrum_${two_scale_model}.in.spc"
 two_scale_output="$BASEDIR/test_${semi_analytic_model}_spectrum_${two_scale_model}.out.spc"
 rel_error="1.7e-2"
@@ -66,7 +69,7 @@ remove_mixing_and_input_blocks() {
 }
 
 # generate point using each solver
-cp "$semi_analytic_slha" "$semi_analytic_input"
+cp "$slha_input" "$semi_analytic_input"
 echo -n "running semi-analytic solver ..."
 run_sg "$semi_analytic_exe" "$semi_analytic_input" "$semi_analytic_output" || exit 1
 echo "done"
@@ -78,7 +81,7 @@ if test ! -r "${semi_analytic_output}"; then
     exit 1
 fi
 
-cp "$two_scale_slha" "$two_scale_input"
+cp "$slha_input" "$two_scale_input"
 echo -n "running two-scale solver ..."
 run_sg "$two_scale_exe" "$two_scale_input" "$two_scale_output" || exit 1
 echo "done"

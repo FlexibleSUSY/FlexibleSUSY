@@ -139,7 +139,9 @@ TEST_SH := \
 		$(DIR)/test_slha_scripts.sh \
 		$(DIR)/test_space_dir.sh \
 		$(DIR)/test_check_equal_fraction.sh \
+		$(DIR)/test_count_main_kernels.sh \
 		$(DIR)/test_looplibrary_environment.sh \
+		$(DIR)/test_MSSM_higgs_symbols.sh \
 		$(DIR)/test_numdiff.sh \
 		$(DIR)/test_shell_helpers.sh
 
@@ -446,6 +448,7 @@ ifneq ($(findstring semi_analytic,$(SOLVERS)),)
 ifeq ($(WITH_CMSSMSemiAnalytic), yes)
 TEST_SRC += \
 		$(DIR)/test_CMSSMSemiAnalytic_ewsb.cpp \
+		$(DIR)/test_CMSSMSemiAnalytic_precision_goal.cpp \
 		$(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.cpp
 endif
 
@@ -568,6 +571,11 @@ TEST_SRC += \
 		$(DIR)/test_S3_delta_vb.cpp
 endif
 
+ifeq ($(WITH_LRLR),yes)
+TEST_SRC += \
+		$(DIR)/test_LRLR_gauge_couplings.cpp
+endif
+
 # tree-level mu -> 3e through the inert scalars of InertLFV vs analytic result
 ifeq ($(WITH_InertLFV),yes)
 TEST_SRC += \
@@ -629,6 +637,9 @@ TEST_SRC += \
 endif
 
 ifeq ($(WITH_munuSSM) $(WITH_munuSSMSemiAnalytic), yes yes)
+TEST_SRC += \
+		$(DIR)/test_munuSSM_mz.cpp
+
 TEST_SH += \
 		$(DIR)/test_munuSSMSemiAnalytic_spectrum.sh
 endif
@@ -756,9 +767,9 @@ TEST_SRC += \
 		$(DIR)/test_BLSMVectorDecays_FlexibleDecay.cpp
 endif
 
-ifeq ($(WITH_LRLRVectorDecays) $(FLEXIBLEDECAY_LRLRVectorDecays) $(ENABLE_COLLIER) $(ENABLE_LOOPTOOLS), yes yes yes yes)
+ifeq ($(WITH_LRLR) $(FLEXIBLEDECAY_LRLR) $(ENABLE_COLLIER) $(ENABLE_LOOPTOOLS), yes yes yes yes)
 TEST_SRC += \
-		$(DIR)/test_LRLRVectorDecays_FlexibleDecay.cpp
+		$(DIR)/test_LRLR_FlexibleDecay.cpp
 endif
 
 ifeq ($(WITH_CMSSM),yes)
@@ -802,6 +813,7 @@ TEST_SRC += \
 		$(DIR)/test_SM_yukawa_convention.cpp \
 		$(DIR)/test_SM_weinberg_angle.cpp
 TEST_SH += \
+		$(DIR)/test_SM_invalid_point_output.sh \
 		$(DIR)/test_SM_observable_problems.sh
 endif
 
@@ -1310,6 +1322,8 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
 
+$(DIR)/test_MSSM_higgs_symbols.sh.xml: $(LIB_model_specific_MSSM_higgs)
+
 $(DIR)/%.sh.xml: $(DIR)/%.sh
 		@rm -f $@ $(@:.xml=.log)
 		@$(PTR); \
@@ -1386,6 +1400,7 @@ $(DIR)/test_NMSSMEFTHiggsTwoScale.sh.xml: $(EXENMSSMEFTHiggsTwoScale_EXE) $(EXEl
 $(DIR)/test_NUHMSSMaltEFTHiggs.sh.xml: $(EXENUHMSSMaltEFTHiggs_EXE) $(EXENUHMSSMalt_EXE)
 $(DIR)/test_NUTNMSSM.sh.xml: $(EXENUTNMSSM_EXE)
 $(DIR)/test_SM_decays_without_loop_library.sh.xml: $(EXESM_EXE)
+$(DIR)/test_SM_invalid_point_output.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SM_observable_problems.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SMEFTHiggs.sh.xml: $(EXESMEFTHiggs_EXE) $(EXESMHighPrecision_EXE)
 $(DIR)/test_SMEFTHiggs_problems_once.sh.xml: $(EXESMEFTHiggs_EXE)
@@ -1562,7 +1577,8 @@ $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
 $(DIR)/test_BLSMVectorDecays_FlexibleDecay.x: $(LIBBLSMVectorDecays)
-$(DIR)/test_LRLRVectorDecays_FlexibleDecay.x: $(LIBLRLRVectorDecays)
+$(DIR)/test_LRLR_gauge_couplings.x: $(LIBLRLR)
+$(DIR)/test_LRLR_FlexibleDecay.x: $(LIBLRLR)
 
 $(DIR)/test_MSSMCPV_FlexibleDecay.x: $(LIBMSSMCPV)
 
@@ -1814,6 +1830,8 @@ $(DIR)/test_CMSSMSemiAnalytic_consistent_solutions.x: $(LIBCMSSMSemiAnalytic) $(
 
 $(DIR)/test_CMSSMSemiAnalytic_ewsb_solution.x: $(LIBCMSSMSemiAnalytic) $(LIBCMSSM)
 
+$(DIR)/test_CMSSMSemiAnalytic_precision_goal.x: $(LIBCMSSMSemiAnalytic)
+
 $(DIR)/test_CMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBCMSSMSemiAnalytic)
 
 $(DIR)/test_CMSSMSemiAnalyticTemporary_boundary_values.x: $(LIBCMSSMSemiAnalyticTemporary)
@@ -1849,6 +1867,8 @@ $(DIR)/test_lowNUHMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBlowNUHMSSMSem
 $(DIR)/test_lowNUHMSSMSemiAnalytic_consistent_solutions.x: $(LIBlowNUHMSSMSemiAnalytic) $(LIBlowNUHMSSM)
 
 $(DIR)/test_munuSSM_amm.x: $(LIBmunuSSM)
+
+$(DIR)/test_munuSSM_mz.x: $(LIBmunuSSM) $(LIBmunuSSMSemiAnalytic)
 
 $(DIR)/test_munuSSMSemiAnalytic_ewsb.x: $(LIBmunuSSMSemiAnalytic)
 

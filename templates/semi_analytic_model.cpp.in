@@ -158,7 +158,8 @@ void CLASSNAME::calculate_semi_analytic_solutions(double input_scale)
    auto& solutions = get_semi_analytic_solutions();
    solutions.set_input_scale(input_scale);
    solutions.set_output_scale(get_scale());
-   solutions.calculate_coefficients(*this, get_precision());
+   solutions.calculate_coefficients(
+      *this, get_running_precision_for(get_precision()));
    solutions.evaluate_solutions(*this);
 }
 

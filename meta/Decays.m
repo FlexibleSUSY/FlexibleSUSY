@@ -495,12 +495,15 @@ StripConjugation[field_] :=
    Its numerical value is of the size of rounding errors, which a
    self-energy on an external leg can amplify (in loop-induced decays
    with heavy fermions in the loop) or turn into NaN (with
-   Den(0, 0) of a massless line). *)
+   Den(0, 0) of a massless line).
+   The gluon carries colour itself, so the vertices of gluons only (three
+   and four gluons) don't vanish, in contrast to those of photons only. *)
 IsGaugeZeroVertex[fields_List] :=
     Module[{stripped = StripConjugation /@ fields, isGaugeZero},
            isGaugeZero[gauge_, isCharged_] :=
-              MemberQ[stripped, gauge] &&
-                 !(Or @@ (isCharged /@ DeleteCases[stripped, gauge]));
+              With[{others = DeleteCases[stripped, gauge]},
+                 MemberQ[stripped, gauge] &&
+                    !(Or @@ (isCharged /@ If[others === {}, {gauge}, others]))];
            isGaugeZero[TreeMasses`GetPhoton[], TreeMasses`IsElectricallyCharged] ||
               isGaugeZero[TreeMasses`GetGluon[], TreeMasses`ColorChargedQ]
           ];

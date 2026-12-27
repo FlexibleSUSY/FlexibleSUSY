@@ -105,7 +105,7 @@ public:
    void set_spinfo(const Problems&);
    void set_spinfo(const std::vector<std::string>&, const std::vector<std::string>&);
    void set_print_imaginary_parts_of_majorana_mixings(bool);
-   void set_unitarity_infinite_s(Spectrum_generator_settings const&, UnitarityInfiniteS const&);
+   void set_unitarity_infinite_s(UnitarityInfiniteS const&);
    void write_to(const std::string&) const;
    void write_to_file(const std::string&) const;
    void write_to_stream() const;
@@ -143,8 +143,8 @@ private:
 
 /**
  * Convenience wrapper function to fill all information at once.  The
- * spectrum and the observables are only written if there is no problem
- * or if the output is forced.
+ * spectrum, the observables and the decays are only written if there is
+ * no problem or if the output is forced.
  *
  * @param problems problems of the spectrum generator: of all models and
  *    of the solver (e.g. no convergence)
@@ -169,9 +169,10 @@ void @ModelName@_slha_io::fill(
        spectrum_generator_settings.get(Spectrum_generator_settings::force_output)) {
       set_spectrum(models);
       set_extra(model, scales, observables, spectrum_generator_settings);
-   }
-   if (decays) {
-      @useDecaysData@
+      // not calculated for an invalid spectrum
+      if (decays) {
+         @useDecaysData@
+      }
    }
 }
 

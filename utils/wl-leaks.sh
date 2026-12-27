@@ -51,8 +51,7 @@ fi
 command -v "$kernel" >/dev/null 2>&1 || { echo "wl-leaks: $kernel not found (set WL_CHECK_KERNEL)" >&2; exit 2; }
 
 max_kernels=${WL_CHECK_MAX_KERNELS:-2}
-if command -v pgrep >/dev/null 2>&1 &&
-   [ "$(pgrep -x WolframKernel -a | grep -vc -- -subkernel)" -ge "$max_kernels" ]; then
+if [ "$(sh utils/count-main-kernels.sh)" -ge "$max_kernels" ]; then
    echo "wl-leaks: $max_kernels Wolfram kernels already running, not starting another (WL_CHECK_MAX_KERNELS)" >&2
    exit 2
 fi

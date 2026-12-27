@@ -529,6 +529,42 @@ Fixed bugs
   For a Higgs mass above the top quark mass the
   :math:`O(\alpha_t^2)` correction was not a number; this is fixed, too.
 
+* [commit XXXXXXXXX]: munuSSM, munuSSMSemiAnalytic: the Higgs VEVs were
+  fixed from :math:`M_Z` without the contribution of the left-handed
+  sneutrino VEVs.  For sneutrino VEVs of a few GeV or more, the W and Z
+  masses were too large (by 0.25% for ``vL1Input`` = ``vL2Input`` =
+  ``vL3Input`` = 10 GeV).  For realistic values (below about 1 MeV) the
+  effect is negligible.  The example SLHA inputs of both models now have
+  sneutrino VEVs and neutrino Yukawa couplings that give a neutrino mass
+  of about 0.05 eV, SUSY particles in the TeV range and
+  :math:`M_h \approx 120` GeV; the previous ones had a 10 MeV neutrino
+  and a Higgs boson of 8 GeV.
+
+* [commit XXXXXXXXX]: ``LRLR``: the U(1) gauge couplings ``g1L`` and
+  ``g1R`` were set from a wrong formula and were more than 20% too small.  The
+  electromagnetic coupling was therefore too small
+  (:math:`1/\alpha_{\text{em}} = 177` instead of 128 at the Z mass),
+  the Z mass was 88.7 GeV, and the couplings of the photon, Z and Z'
+  bosons and the decay widths were wrong.  The gauge couplings and the
+  VEV ``vHL`` are now calculated from the input values of
+  :math:`\alpha_{\text{em}}`, :math:`\alpha_s`, :math:`M_W` and
+  :math:`M_Z`, including the threshold corrections if they are switched
+  on; before, these input values had no effect on them.  The shipped
+  input file is a new example point with the SM fermion masses, a Higgs
+  boson of 125 GeV and new particles above 1.4 TeV (W' at 5.7 TeV); the
+  old one had, for example, an electron of 15 GeV.
+
+* [commit XXXXXXXXX]: The renormalization group running is now 10 times
+  more precise than the precision goal (``FlexibleSUSY[0]``).  Before, it
+  was only as precise as the goal, and its errors could shift the
+  spectrum by much more than the goal, independently of the number of
+  iterations: at the example point of CMSSMSemiAnalytic with the
+  default goal :math:`10^{-4}` by up to 0.3% in the masses (now 0.03%), in
+  the CMSSM typically by less than 0.01%, but by up to 0.2% at some points.
+  The calculation of the spectrum takes 15-50% longer in models with
+  conditions at the GUT scale and is as fast as before in low-scale
+  models.
+
 * [commit XXXXXXXXX]: In models with a complex symmetric mass matrix (e.g.
   the neutralinos of the MSSM and NMSSM with CP violation, or the
   neutrinos in the Grimus-Neufeld model), the mixing matrix of the
@@ -944,6 +980,16 @@ Fixed bugs
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
 
+* [commit XXXXXXXXX]: In models with the 3-loop Higgs mass corrections
+  from Himalaya (e.g. ``NUHMSSMNoFVHimalaya``), the masses of the Higgs
+  bosons were occasionally wrong when FlexibleSUSY ran with threads (the
+  default): in about 1 of 2000 runs with the same input the output
+  differed.  FlexibleSUSY and Himalaya contain the same 2-loop routines
+  and could overwrite each other's intermediate results.  The routines
+  in FlexibleSUSY now have their own names.  C++ code that calls the
+  functions in ``mssm_twoloophiggs.h`` directly must use the new names,
+  e.g. ``ddshiggsfs_`` instead of ``ddshiggs_``.
+
 * [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``) with the matching
   scale ``Qmatch`` set and ``LambdaLoopOrder = 1`` found no spectrum when
   :math:`M_1 = -\mu` or :math:`M_2 = -\mu`, e.g. for :math:`M_1 = M_2 =
@@ -998,6 +1044,31 @@ Fixed bugs
   problems of the effective theory).  Now the problem is listed
   (``SPINFO`` entry 4) and the spectrum is only written if the output is
   forced (``FlexibleSUSY[12] = 1``), as ``run_<model>.x`` does.
+
+* [commit XXXXXXXXX]: Outputs of decays that weren't calculated and of
+  points with an invalid spectrum (e.g. with tachyons or without
+  convergence) were corrected:
+
+  - ``run_<model>.x`` and ``run_cmd_line_<model>.x`` (for points with an
+    invalid spectrum) and ``FS<model>ToSLHA`` of the Mathematica
+    interface (also for valid points, if ``FS<model>CalculateDecays``
+    hadn't been called) wrote ``DECAY`` blocks with a total width of 0,
+    as if the particles were stable.  Now the ``DECAY`` blocks and ``DCINFO`` are only written if
+    the decays were calculated.
+  - ``FS<model>CalculateDecays`` tried to calculate the decays of points
+    with an invalid spectrum, and usually failed with an unrelated error
+    (e.g. "Down-type quark cannot be massless").  Now it gives an error
+    with the problems of the spectrum and returns ``$Failed``, unless the
+    output is forced (``forceOutput -> 1``).
+  - ``FS<model>ToSLHA`` wrote the block ``FlexibleSUSYUnitarity`` of such
+    points without a spectrum.  Now it is only written if the output is
+    forced, as in ``run_<model>.x``.
+
+* [commit XXXXXXXXX]: ``FS<model>ToSLHA`` of the Mathematica interface
+  left out the block ``FlexibleSUSYUnitarity`` after
+  ``FS<model>CalculateUnitarity``, unless
+  ``FS<model>CalculateObservables`` had been called too.  Now
+  ``FS<model>CalculateUnitarity`` is enough.
 
 * [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
   HiggsTools or Lilith switched on, models whose SM fermion fields

@@ -45,17 +45,17 @@
  */
 
 #define BOOST_TEST_DYN_LINK
-#define BOOST_TEST_MODULE test_LRLRVectorDecays_FlexibleDecay
+#define BOOST_TEST_MODULE test_LRLR_FlexibleDecay
 
 #include <boost/test/unit_test.hpp>
 
-#include "LRLRVectorDecays_input_parameters.hpp"
-#include "LRLRVectorDecays_mass_eigenstates.hpp"
-#include "LRLRVectorDecays_slha_io.hpp"
-#include "LRLRVectorDecays_two_scale_spectrum_generator.hpp"
-#include "cxx_qft/LRLRVectorDecays_context_base.hpp"
-#include "cxx_qft/LRLRVectorDecays_fields.hpp"
-#include "decays/LRLRVectorDecays_decays.hpp"
+#include "LRLR_input_parameters.hpp"
+#include "LRLR_mass_eigenstates.hpp"
+#include "LRLR_slha_io.hpp"
+#include "LRLR_two_scale_spectrum_generator.hpp"
+#include "cxx_qft/LRLR_context_base.hpp"
+#include "cxx_qft/LRLR_fields.hpp"
+#include "decays/LRLR_decays.hpp"
 
 #include "decays/decay_amplitudes.hpp"
 #include "decays/flexibledecay_settings.hpp"
@@ -72,34 +72,34 @@
 #include <vector>
 
 using namespace flexiblesusy;
-using namespace flexiblesusy::LRLRVectorDecays_cxx_diagrams;
+using namespace flexiblesusy::LRLR_cxx_diagrams;
 using namespace flexiblesusy::test_vector_decays;
 
 namespace
 {
 
 struct Point {
-   LRLRVectorDecays_mass_eigenstates model;
+   LRLR_mass_eigenstates model;
    softsusy::QedQcd qedqcd;
    Physical_input physical_input;
 };
 
 /**
- * The point of model_files/LRLR/LesHouches.in.LRLR (M_W' ~ 560 GeV,
- * M_Z' ~ 750, 1200 GeV), with tree-level masses everywhere, so that the
+ * An unphysical point with light new particles (M_W' ~ 570 GeV,
+ * M_Z' ~ 820, 1540 GeV), with tree-level masses everywhere, so that the
  * Ward identities hold exactly.
  */
 Point make_point()
 {
    Loop_library::set(1);
 
-   LRLRVectorDecays_slha_io slha_io;
-   slha_io.read_from_file("model_files/LRLR/LesHouches.in.LRLR");
+   LRLR_slha_io slha_io;
+   slha_io.read_from_file("test/data/LRLR/sub_tev.in");
 
    softsusy::QedQcd qedqcd;
    Physical_input physical_input;
    Spectrum_generator_settings settings;
-   LRLRVectorDecays_input_parameters input;
+   LRLR_input_parameters input;
    slha_io.fill(settings);
    slha_io.fill(qedqcd);
    slha_io.fill(physical_input);
@@ -108,12 +108,12 @@ Point make_point()
    settings.set(Spectrum_generator_settings::loop_library, 1.);
    settings.set(Spectrum_generator_settings::calculate_sm_masses, 1.);
 
-   LRLRVectorDecays_spectrum_generator<Two_scale> spectrum_generator;
+   LRLR_spectrum_generator<Two_scale> spectrum_generator;
    spectrum_generator.set_settings(settings);
    spectrum_generator.run(qedqcd, input);
    BOOST_REQUIRE(!spectrum_generator.get_problems().have_problem());
 
-   LRLRVectorDecays_mass_eigenstates model = spectrum_generator.get_model();
+   LRLR_mass_eigenstates model = spectrum_generator.get_model();
 
    model.solve_ewsb_tree_level();
    model.calculate_DRbar_masses();
@@ -156,9 +156,8 @@ std::vector<int> open_higgs_indices(const Point& point, double mass)
 BOOST_AUTO_TEST_CASE(test_crossing_Zp_to_h_gamma)
 {
    const auto point = make_point();
-   const LRLRVectorDecays_decays decays(point.model, point.qedqcd,
-                                        point.physical_input,
-                                        FlexibleDecay_settings());
+   const LRLR_decays decays(point.model, point.qedqcd, point.physical_input,
+                            FlexibleDecay_settings());
    const context_base context{&point.model};
 
    for (int i : open_higgs_indices(point, point.model.get_MVZ1p())) {
@@ -171,17 +170,17 @@ BOOST_AUTO_TEST_CASE(test_crossing_Zp_to_h_gamma)
       BOOST_TEST_MESSAGE("Z'_1 -> hh(" << i << ") gamma: " << vvs.form_factor
                                        << ", " << vvs.form_factor_p);
       BOOST_REQUIRE_GT(std::abs(vvs.form_factor_p), 0.);
-      BOOST_CHECK_SMALL(rel_diff(vvs.form_factor_p, -svv.form_factor_21),
-                        1e-10);
+      // COLLIER loses digits when M_hh is close to M_Z'1, as for hh(4)
+      // (7e-10; 1e-13 with LoopTools)
+      BOOST_CHECK_SMALL(rel_diff(vvs.form_factor_p, -svv.form_factor_21), 1e-8);
    }
 }
 
 BOOST_AUTO_TEST_CASE(test_ward_identity)
 {
    const auto point = make_point();
-   const LRLRVectorDecays_decays decays(point.model, point.qedqcd,
-                                        point.physical_input,
-                                        FlexibleDecay_settings());
+   const LRLR_decays decays(point.model, point.qedqcd, point.physical_input,
+                            FlexibleDecay_settings());
    const context_base context{&point.model};
    const auto& phys = point.model.get_physical();
    BOOST_TEST_MESSAGE("M_W = " << phys.MVWLm << ", M_W' = " << phys.MVWRm
@@ -216,9 +215,8 @@ BOOST_AUTO_TEST_CASE(test_ward_identity)
 BOOST_AUTO_TEST_CASE(test_ward_identity_photon_scalar)
 {
    const auto point = make_point();
-   const LRLRVectorDecays_decays decays(point.model, point.qedqcd,
-                                        point.physical_input,
-                                        FlexibleDecay_settings());
+   const LRLR_decays decays(point.model, point.qedqcd, point.physical_input,
+                            FlexibleDecay_settings());
    const context_base context{&point.model};
 
    // scalars without a large triplet component (DR-bar ordering:
@@ -249,9 +247,8 @@ namespace
 /// W' -> gamma Hpm(1) (tree-level masses, DR-bar ordering)
 std::array<double, 6> loop_induced_widths(const Point& point)
 {
-   LRLRVectorDecays_decays decays(point.model, point.qedqcd,
-                                  point.physical_input,
-                                  FlexibleDecay_settings());
+   LRLR_decays decays(point.model, point.qedqcd, point.physical_input,
+                      FlexibleDecay_settings());
    const context_base context{&point.model};
    return {
       decays.get_partial_width<fields::VZ1p, fields::VP, fields::VZ>(
