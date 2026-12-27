@@ -309,7 +309,7 @@ void Spectrum_generator_settings::set(const Spectrum_generator_settings::Setting
  * | higgs_2loop_correction_atau_atau | 0, 1                                             | 1 (= enabled)                    |
  * | force_output                     | 0 (no) or 1 (yes)                                | 0 (= no)                         |
  * | top_pole_qcd_corrections         | 0 (1L), 1 (2L), 2 (3L), 3 (4L)                   | 3 (= 4L QCD)                     |
- * | beta_zero_threshold              | any double >= 0                                  | 1.0e-11                          |
+ * | beta_zero_threshold              | any double >= 0                                  | 0 (= no chop)                    |
  * | calculate_observables            | 0 (no) or 1 (yes)                                | 0 (= no)                         |
  * | force_positive_masses            | 0 (no) or 1 (yes)                                | 0 (= no)                         |
  * | pole_mass_scale                  | any double >= 0                                  | 0 (= SUSY scale)                 |
@@ -346,7 +346,7 @@ void Spectrum_generator_settings::reset()
    values[force_output]                     = 0;
    values[calculate_sm_masses]              = 0.; // 0 = false
    values[top_pole_qcd_corrections]         = 3.;
-   values[beta_zero_threshold]              = 1.0e-11;
+   values[beta_zero_threshold]              = 0.0;
    values[calculate_observables]            = 0;
    values[force_positive_masses]            = 0;
    values[pole_mass_scale]                  = 0;
