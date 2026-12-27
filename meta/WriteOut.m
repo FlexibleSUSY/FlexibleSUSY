@@ -1070,9 +1070,21 @@ GetSoftSquaredMasses[] :=
 CreateSLHAYukawaName[yuk_] :=
     CConversion`ToValidCSymbolString[yuk] <> "_slha";
 
+(* True if the Yukawa coupling can be diagonalized for the SLHA output
+   with the mixing matrices of its fermions *)
+CanConvertYukawaToSLHA[yuk_] :=
+    Module[{mixings = GetMixingMatricesFor[yuk]},
+           Parameters`IsOutputParameter[mixings] &&
+           ParametersHaveSameDimension[Append[mixings, yuk]]
+          ];
+
+(* singular values, or the full matrix if it can't be diagonalized *)
 GetSLHAYukawaType[yuk_] :=
-    CConversion`ArrayType[CConversion`realScalarCType,
-                          SARAH`getDimParameters[yuk][[1]]];
+    If[CanConvertYukawaToSLHA[yuk],
+       CConversion`ArrayType[CConversion`realScalarCType,
+                             SARAH`getDimParameters[yuk][[1]]],
+       Parameters`GetType[yuk]
+      ];
 
 CreateSLHAFermionMixingMatrixName[m_] :=
     CConversion`ToValidCSymbolString[m] <> "_slha";
@@ -1117,11 +1129,9 @@ ParametersHaveSameDimension[pars_List] :=
 ConvertYukawaCouplingsToSLHA[] :=
     Module[{result = "", yuks},
            yuks = GetYukawas[];
-           Module[{dim, vL, vR},
-                  dim = SARAH`getDimParameters[#][[1]];
+           Module[{vL, vR},
                   {vL, vR} = GetMixingMatricesFor[#];
-                  If[Parameters`IsOutputParameter[{vL, vR}] &&
-                     ParametersHaveSameDimension[{vL, vR, #}],
+                  If[CanConvertYukawaToSLHA[#],
                      result = result <>
                               "fs_svd(MODELPARAMETER(" <> CConversion`ToValidCSymbolString[#] <> "), " <>
                                       CreateSLHAYukawaName[#] <> ", " <>
@@ -1131,11 +1141,12 @@ ConvertYukawaCouplingsToSLHA[] :=
                      Utils`FSFancyWarning[
                         "Cannot convert Yukawa coupling ", #,
                         " to SLHA, because ", {vL,vR}, " are not",
-                        " defined or have incompatible dimension."
+                        " defined or have incompatible dimension.",
+                        " The full matrix is written in the interaction basis."
                      ];
                      result = result <>
                               CreateSLHAYukawaName[#] <> " = MODELPARAMETER(" <>
-                              CConversion`ToValidCSymbolString[#] <> ").diagonal().real();\n";
+                              CConversion`ToValidCSymbolString[#] <> ");\n";
                     ];
            ]& /@ yuks;
            result

@@ -31,6 +31,7 @@
 #include "spectrum_generator_settings.hpp"
 #include "string_conversion.hpp"
 #include "string_format.hpp"
+#include "unitarity.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -966,16 +967,16 @@ void SLHA_io::set_sminputs(const softsusy::QedQcd& qedqcd)
    set_block(ss);
 }
 
-void SLHA_io::set_unitarity_infinite_s(
-   Spectrum_generator_settings const& spectrum_generator_settings, UnitarityInfiniteS const& unitarity)
+void SLHA_io::set_unitarity_infinite_s(UnitarityInfiniteS const& unitarity)
 {
-   if (spectrum_generator_settings.get(Spectrum_generator_settings::calculate_observables)) {
-      std::ostringstream block;
-      block << "Block FlexibleSUSYUnitarity Q= " << FORMAT_SCALE(unitarity.renScale) << '\n'
-            << FORMAT_ELEMENT(0, unitarity.allowed, "Tree-level unitarity limits fulfilled or not")
-            << FORMAT_ELEMENT(1, unitarity.maxAbsReEigenval, "max(|re(eigenvalues(a0))|)");
-      set_block(block);
-   }
+   std::ostringstream block;
+   block << "Block FlexibleSUSYUnitarity Q= "
+         << FORMAT_SCALE(unitarity.renScale) << '\n'
+         << FORMAT_ELEMENT(0, unitarity.allowed,
+                           "Tree-level unitarity limits fulfilled or not")
+         << FORMAT_ELEMENT(1, unitarity.maxAbsReEigenval,
+                           "max(|re(eigenvalues(a0))|)");
+   set_block(block);
 }
 
 /**

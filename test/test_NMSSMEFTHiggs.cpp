@@ -809,3 +809,32 @@ BOOST_AUTO_TEST_CASE( test_uncertainty )
    test_uncertainty_MSUSY_scan(20, -std::sqrt(6.0), {2e3, 5e3, 7e3, 1e4});
    test_uncertainty_MSUSY_scan(20, std::sqrt(6.0), {2e3, 5e3, 7e3, 1e4});
 }
+
+// the matching scale must not change the scale at which the BSM spectrum
+// is calculated
+BOOST_AUTO_TEST_CASE(test_susy_scale_with_matching_scale)
+{
+   Spectrum_generator_settings settings;
+   softsusy::QedQcd qedqcd;
+   NMSSMEFTHiggs_input_parameters input;
+
+   std::tie(settings, qedqcd, input) = extract_slha_input(slha_input_case_1);
+
+   settings.set(Spectrum_generator_settings::eft_matching_scale, 0);
+   NMSSMEFTHiggs_spectrum_generator<Shooting> default_scale;
+   default_scale.set_settings(settings);
+   default_scale.run(qedqcd, input);
+
+   const double susy_scale = default_scale.get_susy_scale();
+
+   settings.set(Spectrum_generator_settings::eft_matching_scale,
+                2 * susy_scale);
+   NMSSMEFTHiggs_spectrum_generator<Shooting> other_scale;
+   other_scale.set_settings(settings);
+   other_scale.run(qedqcd, input);
+
+   BOOST_REQUIRE_GT(susy_scale, 0.);
+   BOOST_CHECK_CLOSE_FRACTION(other_scale.get_susy_scale(), susy_scale, 1e-3);
+   BOOST_CHECK_CLOSE_FRACTION(other_scale.get_model().get_scale(), susy_scale,
+                              1e-3);
+}

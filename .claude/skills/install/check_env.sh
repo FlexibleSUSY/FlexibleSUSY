@@ -249,11 +249,8 @@ elif [ -z "$math_cmd" ]; then
     fi
 else
     report info "kernel command: $(command -v "$math_cmd" || echo "$math_cmd")"
-    running=0
-    if have pgrep; then
-        running=$(pgrep -x WolframKernel -a 2> /dev/null | grep -vc -- -subkernel)
-    fi
-    if [ "$running" -ge 2 ]; then
+    running=$(sh "$(dirname "$0")/../../../utils/count-main-kernels.sh")
+    if [ "${running:-0}" -ge 2 ]; then
         report warn "$running main kernels are running already: with the common 2-kernel licence a third can't start, so the kernel check is skipped"
     else
         cat > "$tmpdir/check.m" << 'EOF'

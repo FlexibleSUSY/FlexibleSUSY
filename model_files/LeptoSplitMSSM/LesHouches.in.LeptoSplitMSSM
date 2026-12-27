@@ -15,7 +15,7 @@ Block FlexibleSUSY
    11   1                    # Higgs 2-loop corrections O(alpha_tau^2)
    12   0                    # force output
    13   1                    # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L, 3 = 4L)
-   14   1.000000000e-11      # beta-function zero threshold
+   14   0                    # beta-function zero threshold
    15   1                    # calculate all observables
    16   0                    # force positive majorana masses
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
@@ -55,7 +55,7 @@ Block EXTPAR                 # Input parameters
     0   2000                 # MSUSY
     1   500                  # M1(MEWSB)
     2   500                  # M2(MEWSB)
-    3   2000                 # M3(MEWSB)
+    3   2000                 # M3(MSUSY)
     4   500                  # Mu(MEWSB)
     5   2000                 # mA(MSUSY)
     6   173.34               # MEWSB

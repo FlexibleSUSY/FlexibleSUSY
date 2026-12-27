@@ -26,7 +26,18 @@
 
 #include <Eigen/Core>
 
+#include <vector>
+
 namespace flexiblesusy {
+
+/**
+ * Returns for each component of y a fraction rel of the largest
+ * absolute value of the components of the block it belongs to.  The
+ * blocks are consecutive and blocks[i] is the number of components of
+ * block i (e.g. 2 for a complex number, 18 for a complex 3x3 matrix).
+ */
+Eigen::ArrayXd block_scale_floor(const Eigen::ArrayXd& y,
+                                 const std::vector<int>& blocks, double rel);
 
 /**
  * @class Beta_function
@@ -65,8 +76,14 @@ public:
    virtual void set(const Eigen::ArrayXd&) = 0;
    virtual Eigen::ArrayXd beta() const = 0;
 
+   /// sizes of the parameters (blocks of consecutive components) in get()
+   virtual std::vector<int> get_parameter_blocks() const { return {}; }
+
    virtual void run(double, double, double eps = -1.0);
    virtual void run_to(double, double eps = -1.0);
+
+   /// RG running precision needed to reach a given precision goal
+   static double get_running_precision_for(double precision_goal);
 
 private:
    int num_pars{0};              ///< number of parameters
@@ -75,7 +92,10 @@ private:
    double scale{0.};             ///< current renormalization scale
    double tolerance{1.e-4};      ///< running tolerance
    double min_tolerance{1.e-11}; ///< minimum tolerance allowed
-   double zero_threshold{1.e-11};///< threshold for treating values as zero
+   double zero_threshold{0.};    ///< threshold for treating values as zero
+   /// lower bound of the error scale of a component in the RG running,
+   /// relative to the largest component of its parameter
+   static constexpr double relative_scale_floor{1.e-12};
 
    Eigen::ArrayXd derivatives(double, const Eigen::ArrayXd&);
    double get_tolerance(double eps) const;

@@ -25,7 +25,9 @@
 #include "basic_rk_integrator.hpp"
 #include "error.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -34,6 +36,30 @@ namespace {
 const auto integrator = runge_kutta::Basic_rk_integrator<Eigen::ArrayXd>();
 
 } // anonymous namespace
+
+Eigen::ArrayXd block_scale_floor(const Eigen::ArrayXd& y,
+                                 const std::vector<int>& blocks, double rel)
+{
+   Eigen::ArrayXd result(y.size());
+   Eigen::Index start = 0;
+
+   for (const int size : blocks) {
+      if (size <= 0 || start + size > y.size()) {
+         throw SetupError(
+            "block_scale_floor: blocks don't match the number of parameters");
+      }
+      result.segment(start, size)
+         .setConstant(rel * y.segment(start, size).abs().maxCoeff());
+      start += size;
+   }
+
+   if (start != y.size()) {
+      throw SetupError(
+         "block_scale_floor: blocks don't match the number of parameters");
+   }
+
+   return result;
+}
 
 /**
  * Resets the scale and the settings of the RG running (loop orders,
@@ -47,7 +73,7 @@ void Beta_function::reset()
    scale = 0.0;
    tolerance = 1.e-4;
    min_tolerance = 1.0e-11;
-   zero_threshold = 1.e-11;
+   zero_threshold = 0.;
 }
 
 /**
@@ -86,9 +112,24 @@ void Beta_function::run(double x1, double x2, double eps)
          const double start = std::log(fabs(x1));
          const double end = std::log(fabs(x2));
 
-         integrator(start, end, y,
-                    [this](double x, const Eigen::ArrayXd& y) { return derivatives(x, y); },
-                    tol);
+         const auto derivs = [this](double x, const Eigen::ArrayXd& y) {
+            return derivatives(x, y);
+         };
+         const auto blocks = get_parameter_blocks();
+
+         if (blocks.empty()) {
+            integrator(start, end, y, derivs, tol);
+         } else {
+            // The error of a component is measured at least relative to
+            // a fraction of its parameter's size: a component much smaller
+            // than the others of its complex number or matrix, or rounding
+            // noise in an analytically zero one, doesn't limit the step size.
+            integrator(start, end, y, derivs, tol,
+                       [&blocks](const Eigen::ArrayXd& pars) {
+                          return block_scale_floor(pars, blocks,
+                                                   relative_scale_floor);
+                       });
+         }
 
          set_scale(x2);
          set(y);
@@ -114,6 +155,32 @@ Eigen::ArrayXd Beta_function::derivatives(double x, const Eigen::ArrayXd& y)
    set_scale(exp(x));
    set(y);
    return beta();
+}
+
+/**
+ * Returns the RG running precision to be used to calculate a spectrum
+ * with the given precision goal.
+ *
+ * The running precision limits the relative error of each Runge-Kutta
+ * step.  The errors add up over the steps and are amplified by the
+ * boundary conditions (e.g. in soft-breaking parameters fixed by the
+ * EWSB conditions).  They shift the solution of the boundary value
+ * problem, which more iterations can't correct.  Therefore, the
+ * running must be more precise than the precision goal.
+ *
+ * The running precision is not decreased below 1e-9, unless the
+ * precision goal is smaller, because in large models the integration
+ * can then need too many steps.
+ *
+ * @param precision_goal precision goal of the spectrum
+ *
+ * @return RG running precision
+ */
+double Beta_function::get_running_precision_for(double precision_goal)
+{
+   constexpr double lower_limit = 1.0e-9;
+
+   return std::max(0.1 * precision_goal, std::min(precision_goal, lower_limit));
 }
 
 /**

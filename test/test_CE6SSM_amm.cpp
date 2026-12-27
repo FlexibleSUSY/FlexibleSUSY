@@ -144,10 +144,9 @@ Block EXTPAR
    settings.set(Spectrum_generator_settings::calculate_amm, 2.0);
 
    amu = CE6SSM_amm::calculate_amm<Fe>(std::get<0>(models), qedqcd, settings, 1);
-   // updated after the inner iteration of the semi-analytic solver no
-   // longer restarted at a coarse RG running precision.  CE6SSM is
-   // constrained at the GUT scale, where small changes of the spectrum
-   // calculation (e.g. of the scale determination or of the solver's
-   // iteration) move a_mu by a few 1e-6 (see #601)
-   BOOST_CHECK_CLOSE_FRACTION(amu, 4.7798745231740463e-11, 1e-5);
+   // The reference is the converged value (precision goals 1e-6 to 1e-8).
+   // CE6SSM is constrained at the GUT scale, where small changes of the
+   // spectrum calculation (e.g. of the scale determination or of the
+   // solver's iteration) move a_mu by a few 1e-6 (see #601)
+   BOOST_CHECK_CLOSE_FRACTION(amu, 4.779281e-11, 2e-5);
 }

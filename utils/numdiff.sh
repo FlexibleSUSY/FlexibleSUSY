@@ -124,7 +124,12 @@ BEGIN {
     line = 0
     while (1) {
         r1 = (getline l1 < file1)
-        r2 = (getline l2 < file2)
+        if (file1 == file2) {
+            # both names refer to the same input stream in awk
+            r2 = r1; l2 = l1
+        } else {
+            r2 = (getline l2 < file2)
+        }
         if (r1 < 0 || r2 < 0) {
             print "Error: cannot read " (r1 < 0 ? file1 : file2) > "/dev/stderr"
             exit 2

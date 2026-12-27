@@ -520,6 +520,108 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: The beta-function zero threshold
+  (``FlexibleSUSY[14]``) is now 0 by default, also in the shipped SLHA
+  input files and in the Mathematica interface (``betaZeroThreshold``).
+  Before, it was 1e-11: every component of the beta-functions below
+  1e-11 was set to zero, whatever the size of the parameter.  Parameters
+  with such small beta-functions, e.g. Yukawa couplings below about
+  1e-9, did not run at all, and a beta-function close to the threshold
+  could make the RG running fail with "RG integration failed (too many
+  steps)" (seen in a model with complex flavour violation and a small CKM
+  phase, run to the GUT scale).  The threshold was a workaround for
+  rounding noise in the imaginary parts of complex parameters at points
+  where they vanish (e.g. CMSSMCPV with some phases set to zero).  The RG
+  running now measures the error of each entry of a complex parameter or
+  matrix relative to the size of the whole parameter, so that this noise
+  no longer makes the running fail.  Results change only where a
+  beta-function was below 1e-11, and within the precision of the RG
+  running elsewhere.
+
+* [commit XXXXXXXXX]: ``HSSUSY`` and other models with
+  ``UseSMYukawa2Loop = True`` (with TSIL): the 2-loop corrections
+  :math:`O(\alpha_t\alpha_s)` and :math:`O(\alpha_t^2)` to the running
+  top quark mass contained three errors.  They now agree with the
+  gaugeless limit of [1604.01134].  At the example point of ``HSSUSY``
+  the top Yukawa coupling decreases by 0.05% and :math:`M_h` by 67 MeV.
+  For a Higgs mass above the top quark mass the
+  :math:`O(\alpha_t^2)` correction was not a number; this is fixed, too.
+
+* [commit XXXXXXXXX]: munuSSM, munuSSMSemiAnalytic: the Higgs VEVs were
+  fixed from :math:`M_Z` without the contribution of the left-handed
+  sneutrino VEVs.  For sneutrino VEVs of a few GeV or more, the W and Z
+  masses were too large (by 0.25% for ``vL1Input`` = ``vL2Input`` =
+  ``vL3Input`` = 10 GeV).  For realistic values (below about 1 MeV) the
+  effect is negligible.  The example SLHA inputs of both models now have
+  sneutrino VEVs and neutrino Yukawa couplings that give a neutrino mass
+  of about 0.05 eV, SUSY particles in the TeV range and
+  :math:`M_h \approx 120` GeV; the previous ones had a 10 MeV neutrino
+  and a Higgs boson of 8 GeV.
+
+* [commit XXXXXXXXX]: ``LRLR``: the U(1) gauge couplings ``g1L`` and
+  ``g1R`` were set from a wrong formula and were more than 20% too small.  The
+  electromagnetic coupling was therefore too small
+  (:math:`1/\alpha_{\text{em}} = 177` instead of 128 at the Z mass),
+  the Z mass was 88.7 GeV, and the couplings of the photon, Z and Z'
+  bosons and the decay widths were wrong.  The gauge couplings and the
+  VEV ``vHL`` are now calculated from the input values of
+  :math:`\alpha_{\text{em}}`, :math:`\alpha_s`, :math:`M_W` and
+  :math:`M_Z`, including the threshold corrections if they are switched
+  on; before, these input values had no effect on them.  The shipped
+  input file is a new example point with the SM fermion masses, a Higgs
+  boson of 125 GeV and new particles above 1.4 TeV (W' at 5.7 TeV); the
+  old one had, for example, an electron of 15 GeV.
+
+* [commit XXXXXXXXX]: The renormalization group running is now 10 times
+  more precise than the precision goal (``FlexibleSUSY[0]``).  Before, it
+  was only as precise as the goal, and its errors could shift the
+  spectrum by much more than the goal, independently of the number of
+  iterations: at the example point of CMSSMSemiAnalytic with the
+  default goal :math:`10^{-4}` by up to 0.3% in the masses (now 0.03%), in
+  the CMSSM typically by less than 0.01%, but by up to 0.2% at some points.
+  The calculation of the spectrum takes 15-50% longer in models with
+  conditions at the GUT scale and is as fast as before in low-scale
+  models.
+
+* [commit XXXXXXXXX]: In models with a complex symmetric mass matrix (e.g.
+  the neutralinos of the MSSM and NMSSM with CP violation, or the
+  neutrinos in the Grimus-Neufeld model), the mixing matrix of the
+  Majorana fermions could be wrong, although unitary, when the mass
+  matrix was real (no CP violation).  This happened at random for a small
+  fraction of the matrices (in tests with random matrices for up to 0.1%).
+  The masses were not affected.  The overall sign of a row of these
+  mixing matrices, which has no physical meaning, can differ from before.
+
+* [commit XXXXXXXXX]: ``HSSUSY``: two terms used for the uncertainty
+  estimate of the Higgs pole mass were wrong:
+
+  - The variation of the matching scale (``EXTPAR[203]``, ``Qmatch``)
+    for ``LambdaLoopOrder`` 1 and 2.  For example, for a SUSY scale of
+    2 TeV and ``LambdaLoopOrder = 2``, matching at half the SUSY scale
+    changed the Higgs pole mass by -0.17 GeV without stop
+    mixing (now below 0.01 GeV) and by 0.04 GeV with maximal stop mixing
+    (now 0.25 GeV).
+  - The re-parametrization in terms of the MSSM top Yukawa coupling
+    (``EXTPAR[201]``, ``DeltaYt``) for (nearly) equal masses of the
+    stops and the gluino at the SUSY scale, by about 0.1 GeV for
+    :math:`X_t = -2 M_{\text{SUSY}}`.
+
+  The Higgs pole mass itself, without these terms, does not change.
+  The uncertainties calculated with ``CalcHSSUSYDMh[]`` do.
+
+* [commit XXXXXXXXX]: NMSSM-like models with 2-loop Higgs mass
+  corrections: wrong masses of the heavy CP-even and CP-odd Higgs bosons
+  (by 10-40%), or a tachyon, if the mixing of the stops or sbottoms was
+  exactly zero (:math:`A_t = \mu\cot\beta` or :math:`A_b =
+  \mu\tan\beta`) and the right-handed squark was lighter than the
+  left-handed one, as at the example point of NMSSMEFTHiggs.
+
+* [commit XXXXXXXXX]: FlexibleEFTHiggs models with the shooting solver
+  (NMSSMEFTHiggs, NUHMSSMNoFVHimalayaEFTHiggs): if a matching scale was
+  set in ``FlexibleSUSY[19]``, the pole masses of the BSM particles were
+  calculated at the matching scale instead of the SUSY scale, and the
+  matching scale was written to the output as ``SUSYScale``.
+
 * [commit XXXXXXXXX]: NMSSM models with 2-loop threshold corrections to
   :math:`\alpha_s` (``UseMSSMAlphaS2Loop``, e.g.
   NUHNMSSMHimalaya): the correction assumed that the two lightest CP-even
@@ -761,6 +863,35 @@ Fixed bugs
   <https://arxiv.org/abs/1508.00576>`_), which only matters for small
   :math:`\tan\beta`.
 
+* [commit XXXXXXXXX]: ``THDMIIMSSMBC`` and ``HTHDMIIMSSMBC`` at 2 loops
+  (``LambdaLoopOrder = 2``): :math:`A_t` and :math:`\mu` are now the
+  DR-bar parameters of the MSSM, as in ``HSSUSY`` and at 1 loop.
+  Before, the 2-loop corrections assumed the MS-bar scheme.  For SUSY
+  masses of 2 TeV the light Higgs mass changes by up to 0.06 GeV for
+  :math:`\tan\beta = 20` and by up to about 0.6 GeV for
+  :math:`\tan\beta = 1.5` and large negative :math:`A_t`.  The 2-loop
+  correction now agrees with ``HSSUSY`` within 0.06 GeV if all Higgs
+  bosons except the light one are heavy.  Also, the 2-loop corrections of
+  :math:`\lambda_3`, :math:`\lambda_4` and :math:`\lambda_5` are now
+  separately correct (before, only their sum), which affects the mass
+  splitting of the heavy Higgs bosons.
+
+* [commit XXXXXXXXX]: Matching to the MSSM at 2 loops
+  (``LambdaLoopOrder = 2``): the :math:`O(\alpha_t^2\alpha_s)`
+  corrections of the quartic Higgs couplings didn't fit the particle
+  content below the SUSY scale.  ``LeptoSplitMSSM``, which has no
+  gluino, used the formula for a light gluino, and the input parameter
+  ``M3Input`` (``EXTPAR`` entry 3) had no effect.  It now uses the
+  formula of ``HSSUSY``, which depends on ``M3Input``, so this parameter
+  must be set to a non-zero value.  The light Higgs mass changes by
+  +0.7 GeV for the example input and by -1.3 GeV for the opposite sign
+  of :math:`A_t`.  ``HGTHDMIIMSSMBC``, which contains the gluino, used
+  the formula for a heavy one; the effect is up to 0.3 GeV for SUSY
+  masses of 2 TeV.  Also, the 1-loop conversion of the quartic
+  couplings from the DR-bar to the MS-bar scheme was missing in
+  ``HGTHDMIIMSSMBC``, which lowers the light Higgs mass by about 0.25
+  GeV.
+
 * [commit XXXXXXXXX]: Some errors in the functions of the Mathematica
   interface (all except ``FS<model>CallHiggsTools`` and
   ``FS<model>CallLilith``) terminated the Mathematica kernel.  Now every
@@ -880,6 +1011,16 @@ Fixed bugs
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
 
+* [commit XXXXXXXXX]: In models with the 3-loop Higgs mass corrections
+  from Himalaya (e.g. ``NUHMSSMNoFVHimalaya``), the masses of the Higgs
+  bosons were occasionally wrong when FlexibleSUSY ran with threads (the
+  default): in about 1 of 2000 runs with the same input the output
+  differed.  FlexibleSUSY and Himalaya contain the same 2-loop routines
+  and could overwrite each other's intermediate results.  The routines
+  in FlexibleSUSY now have their own names.  C++ code that calls the
+  functions in ``mssm_twoloophiggs.h`` directly must use the new names,
+  e.g. ``ddshiggsfs_`` instead of ``ddshiggs_``.
+
 * [commit XXXXXXXXX]: ``HSSUSY`` (and ``HSSUSYNoMomIt``) with the matching
   scale ``Qmatch`` set and ``LambdaLoopOrder = 1`` found no spectrum when
   :math:`M_1 = -\mu` or :math:`M_2 = -\mu`, e.g. for :math:`M_1 = M_2 =
@@ -934,6 +1075,31 @@ Fixed bugs
   problems of the effective theory).  Now the problem is listed
   (``SPINFO`` entry 4) and the spectrum is only written if the output is
   forced (``FlexibleSUSY[12] = 1``), as ``run_<model>.x`` does.
+
+* [commit XXXXXXXXX]: Outputs of decays that weren't calculated and of
+  points with an invalid spectrum (e.g. with tachyons or without
+  convergence) were corrected:
+
+  - ``run_<model>.x`` and ``run_cmd_line_<model>.x`` (for points with an
+    invalid spectrum) and ``FS<model>ToSLHA`` of the Mathematica
+    interface (also for valid points, if ``FS<model>CalculateDecays``
+    hadn't been called) wrote ``DECAY`` blocks with a total width of 0,
+    as if the particles were stable.  Now the ``DECAY`` blocks and ``DCINFO`` are only written if
+    the decays were calculated.
+  - ``FS<model>CalculateDecays`` tried to calculate the decays of points
+    with an invalid spectrum, and usually failed with an unrelated error
+    (e.g. "Down-type quark cannot be massless").  Now it gives an error
+    with the problems of the spectrum and returns ``$Failed``, unless the
+    output is forced (``forceOutput -> 1``).
+  - ``FS<model>ToSLHA`` wrote the block ``FlexibleSUSYUnitarity`` of such
+    points without a spectrum.  Now it is only written if the output is
+    forced, as in ``run_<model>.x``.
+
+* [commit XXXXXXXXX]: ``FS<model>ToSLHA`` of the Mathematica interface
+  left out the block ``FlexibleSUSYUnitarity`` after
+  ``FS<model>CalculateUnitarity``, unless
+  ``FS<model>CalculateObservables`` had been called too.  Now
+  ``FS<model>CalculateUnitarity`` is enough.
 
 * [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
   HiggsTools or Lilith switched on, models whose SM fermion fields
@@ -1242,6 +1408,19 @@ Fixed bugs
   (0.14 GeV at the MRSSM2 benchmark point, 0.37 GeV at tan(beta) = 2).
   They now agree with SARAH's SPheno at identical parameters.  The other
   charginos Cha2 and all other models are not affected.
+
+* [commit XXXXXXXXX]: The SLHA output contained only the real diagonal
+  elements of a Yukawa coupling matrix that can't be diagonalized with
+  the fermion mixing matrices, because the fermions mix with other
+  particles or have no mixing matrix (e.g. the lepton Yukawa coupling of
+  munuSSM, where the leptons mix with the charginos).  Off-diagonal
+  elements were written as zeros and imaginary parts were lost.  The
+  full matrix is now written, in the interaction basis.  This matters
+  for models or boundary conditions with non-diagonal or complex
+  couplings of this kind.  At the default point of munuSSM the couplings
+  are diagonal, up to elements of about 1e-17 from the RG running.  In
+  C++, ``get_Ye_slha()`` etc. return the matrix instead of the array of
+  diagonal elements in such models.
 
 * [commit XXXXXXXXX]: The SLHA output of UMSSM didn't contain the
   gauge couplings g1, g2, g3: they were written to the block ``gauge``,

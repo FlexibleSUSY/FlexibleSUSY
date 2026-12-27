@@ -95,7 +95,9 @@ uncommitted changes), since the existing code has many findings:
    SARAH's.  It starts one kernel
    (``WL_CHECK_KERNEL``, default ``wolfram``, else ``math``) for a few
    seconds and doesn't start if ``WL_CHECK_MAX_KERNELS`` (default 2)
-   kernels already run, since common licences allow only two.
+   main kernels already run, since common licences allow only two
+   (``utils/count-main-kernels.sh`` counts them, without the parallel
+   subkernels).
 
 ``utils/wl-leaks.sh [-a] [<base>] [-- <file>...]``
    Reports variables that functions in the changed Wolfram Language

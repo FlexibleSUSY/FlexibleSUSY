@@ -28,6 +28,7 @@ ConvertSarahRGEs::usage="converts SARAH's beta functions";
 CreateBetaFunction::usage="";
 GetAllBetaFunctions::usage="";
 CountNumberOfParameters::usage="";
+CreateParameterBlocks::usage="comma-separated numbers of components of the parameters in get(), for the error scale of the RG running";
 CreateDisplayFunction::usage="";
 CreateSetFunction::usage="";
 CreateSetters::usage="";
@@ -401,6 +402,10 @@ CountNumberOfParameters[CConversion`TensorType[CConversion`complexScalarCType, d
 
 CountNumberOfParameters[betaFunctions_List] :=
     Total[CountNumberOfParameters[GetType[#]]& /@ betaFunctions];
+
+CreateParameterBlocks[betaFunctions_List] :=
+    Utils`StringJoinWithSeparator[
+        ToString[CountNumberOfParameters[GetType[#]]]& /@ betaFunctions, ", "];
 
 (* creating set function *)
 CreateSetFunction[betaFunctions_List, parameterNumberOffset_:0] :=
