@@ -836,6 +836,19 @@ Fixed bugs
   <https://arxiv.org/abs/1508.00576>`_), which only matters for small
   :math:`\tan\beta`.
 
+* [commit XXXXXXXXX]: ``THDMIIMSSMBC`` and ``HTHDMIIMSSMBC`` at 2 loops
+  (``LambdaLoopOrder = 2``): :math:`A_t` and :math:`\mu` are now the
+  DR-bar parameters of the MSSM, as in ``HSSUSY`` and at 1 loop.
+  Before, the 2-loop corrections assumed the MS-bar scheme.  For SUSY
+  masses of 2 TeV the light Higgs mass changes by up to 0.06 GeV for
+  :math:`\tan\beta = 20` and by up to about 0.6 GeV for
+  :math:`\tan\beta = 1.5` and large negative :math:`A_t`.  The 2-loop
+  correction now agrees with ``HSSUSY`` within 0.06 GeV if all Higgs
+  bosons except the light one are heavy.  Also, the 2-loop corrections of
+  :math:`\lambda_3`, :math:`\lambda_4` and :math:`\lambda_5` are now
+  separately correct (before, only their sum), which affects the mass
+  splitting of the heavy Higgs bosons.
+
 * [commit XXXXXXXXX]: Matching to the MSSM at 2 loops
   (``LambdaLoopOrder = 2``): the :math:`O(\alpha_t^2\alpha_s)`
   corrections of the quartic Higgs couplings didn't fit the particle
