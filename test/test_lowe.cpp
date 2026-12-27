@@ -28,14 +28,32 @@ BOOST_AUTO_TEST_CASE( test_to )
    BOOST_CHECK_CLOSE(lowe_Mz.displayMass(mStrange) , lowe_Mz_new.displayMass(mStrange) , 1.1e-2);
    BOOST_CHECK_CLOSE(lowe_Mz.displayMass(mCharm)   , lowe_Mz_new.displayMass(mCharm)   , 5e-2);
    BOOST_CHECK_CLOSE(lowe_Mz.displayMass(mBottom)  , lowe_Mz_new.displayMass(mBottom)  , 0.5);
-   BOOST_CHECK_CLOSE(lowe_Mz.displayMass(mElectron), lowe_Mz_new.displayMass(mElectron), 0.5);
-   BOOST_CHECK_CLOSE(lowe_Mz.displayMass(mMuon)    , lowe_Mz_new.displayMass(mMuon)    , 0.5);
-   BOOST_CHECK_CLOSE(lowe_Mz.displayMass(mTau)     , lowe_Mz_new.displayMass(mTau)     , 0.5);
+   // the lepton masses differ: toMz() runs the masses it has (here the
+   // pole masses), to() converts the pole masses to MS-bar masses first
 
    BOOST_CHECK_CLOSE(lowe_Mz.displayPoleMb(), lowe_Mz_new.displayPoleMb(), 0.5);
 
    BOOST_TEST_MESSAGE(lowe_Mz);
    BOOST_TEST_MESSAGE(lowe_Mz_new);
+}
+
+// MS-bar lepton masses at MZ, Tab. III of Xing, Zhang, Zhou,
+// arXiv:0712.1419, from the pole masses of their eq. (18) with the
+// one-loop QED relation, eq. (19), and the running of alpha
+BOOST_AUTO_TEST_CASE(test_lepton_masses_at_MZ)
+{
+   QedQcd qedqcd;
+   qedqcd.setPoleMel(0.510998918e-3);
+   qedqcd.setPoleMmuon(105.6583692e-3);
+   qedqcd.setPoleMtau(1.77699);
+   qedqcd.to(qedqcd.displayPoleMZ());
+
+   // QedQcd converts at 2 GeV, with alpha fixed below 2 GeV:
+   // 0.29%, 0.13%, 0.07% too large (3.6%, 1.4%, 0.35% before, when the
+   // pole masses were taken as the MS-bar masses at 2 GeV)
+   BOOST_CHECK_CLOSE(qedqcd.displayMass(mElectron), 0.486570161e-3, 0.4);
+   BOOST_CHECK_CLOSE(qedqcd.displayMass(mMuon), 102.7181359e-3, 0.2);
+   BOOST_CHECK_CLOSE(qedqcd.displayMass(mTau), 1.74624, 0.1);
 }
 
 BOOST_AUTO_TEST_CASE( test_to_recall )
