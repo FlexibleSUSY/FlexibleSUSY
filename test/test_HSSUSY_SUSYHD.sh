@@ -142,8 +142,8 @@ EOF
         exit_code=1
     }
 
-    # shift -0.1 GeV due to 2-loop O(at*as + at^2) corrections to mt(MZ)
-    MH=$(awk -v m="$MH" 'BEGIN { print m - 0.1 }')
+    # mean difference between HSSUSY and SUSYHD: 0.05 GeV
+    MH=$(awk -v m="$MH" 'BEGIN { print m - 0.05 }')
 
     printf "%8s\t%16s\n" ${Xt} ${MH}
     printf "%8s\t%16s\n" ${Xt} ${MH} >> "$output"
