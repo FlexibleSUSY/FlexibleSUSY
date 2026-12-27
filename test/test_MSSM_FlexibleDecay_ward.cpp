@@ -61,7 +61,6 @@
 #include "decays/decay_amplitudes.hpp"
 #include "decays/flexibledecay_problems.hpp"
 #include "decays/flexibledecay_settings.hpp"
-#include "loop_libraries/loop_library.hpp"
 #include "lowe.h"
 #include "physical_input.hpp"
 #include "spectrum_generator_settings.hpp"
@@ -93,8 +92,6 @@ struct Tree_level_point {
 
 Tree_level_point make_tree_level_point()
 {
-   Loop_library::set(-1);
-
    MSSM_slha_io slha_io;
    slha_io.read_from_file("model_files/MSSM/LesHouches.in.MSSM");
 
@@ -103,6 +100,9 @@ Tree_level_point make_tree_level_point()
    Spectrum_generator_settings settings;
    MSSM_input_parameters input;
    slha_io.fill(settings);
+   // the loop library of FLEXIBLESUSY_LOOP_LIBRARY, not the input's
+   // softsusy, which can't calculate the loop-induced decays
+   settings.set(Spectrum_generator_settings::loop_library, -1.);
    slha_io.fill(qedqcd);
    slha_io.fill(physical_input);
    slha_io.fill(input);
@@ -278,8 +278,6 @@ int count_ward_warnings(const FlexibleDecay_problems& problems,
 // (DCINFO), with the decay channel, not on the terminal
 BOOST_AUTO_TEST_CASE(test_ward_identity_warning_in_problems)
 {
-   Loop_library::set(-1);
-
    MSSM_slha_io slha_io;
    slha_io.read_from_file("model_files/MSSM/LesHouches.in.MSSM");
 
@@ -288,6 +286,9 @@ BOOST_AUTO_TEST_CASE(test_ward_identity_warning_in_problems)
    Spectrum_generator_settings settings;
    MSSM_input_parameters input;
    slha_io.fill(settings);
+   // the loop library of FLEXIBLESUSY_LOOP_LIBRARY, not the input's
+   // softsusy, which can't calculate the loop-induced decays
+   settings.set(Spectrum_generator_settings::loop_library, -1.);
    slha_io.fill(qedqcd);
    slha_io.fill(physical_input);
    slha_io.fill(input);
