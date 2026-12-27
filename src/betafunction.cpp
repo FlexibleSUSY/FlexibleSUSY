@@ -158,25 +158,29 @@ Eigen::ArrayXd Beta_function::derivatives(double x, const Eigen::ArrayXd& y)
 }
 
 /**
- * Returns the RG running precision to be used to calculate a spectrum
- * with the given precision goal.
+ * Returns the precision of the calculations done in each iteration of
+ * the boundary value problem (the RG running and the solution of the
+ * EWSB conditions), to be used to calculate a spectrum with the given
+ * precision goal.
  *
  * The running precision limits the relative error of each Runge-Kutta
  * step.  The errors add up over the steps and are amplified by the
  * boundary conditions (e.g. in soft-breaking parameters fixed by the
- * EWSB conditions).  They shift the solution of the boundary value
- * problem, which more iterations can't correct.  Therefore, the
- * running must be more precise than the precision goal.
+ * EWSB conditions).  The EWSB solver stops at a relative change of the
+ * parameters below its precision, and the Higgs mass amplifies the
+ * remaining error.  Both errors shift the solution of the boundary
+ * value problem, which more iterations can't correct.  Therefore, both
+ * must be more precise than the precision goal.
  *
- * The running precision is not decreased below 1e-9, unless the
+ * The precision is not decreased below 1e-9, unless the
  * precision goal is smaller, because in large models the integration
  * can then need too many steps.
  *
  * @param precision_goal precision goal of the spectrum
  *
- * @return RG running precision
+ * @return precision of the RG running and the EWSB solution
  */
-double Beta_function::get_running_precision_for(double precision_goal)
+double Beta_function::get_inner_precision_for(double precision_goal)
 {
    constexpr double lower_limit = 1.0e-9;
 

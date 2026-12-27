@@ -583,6 +583,18 @@ Fixed bugs
   conditions at the GUT scale and is as fast as before in low-scale
   models.
 
+* [commit XXXXXXXXX]: The electroweak symmetry breaking conditions are
+  now solved 10 times more precisely than the precision goal
+  (``FlexibleSUSY[0]``), and the iteration stops only when the running
+  masses change by less than the goal in two consecutive iterations.
+  Before, the Higgs mass kept an error of up to about 10 times the goal
+  at some points (CMSSMSemiAnalytic with m12 = 2 TeV: 0.1% at the default
+  goal :math:`10^{-4}`), and the iteration could stop early after a step
+  that was small by accident.  In the CMSSM the typical error of the
+  masses is now about 4 times smaller.  This takes about one more
+  iteration per point (the spectrum calculation takes 8-15% longer).
+  The automatic maximum number of iterations is at least 3.
+
 * [commit XXXXXXXXX]: In models with a complex symmetric mass matrix (e.g.
   the neutralinos of the MSSM and NMSSM with CP violation, or the
   neutrinos in the Grimus-Neufeld model), the mixing matrix of the

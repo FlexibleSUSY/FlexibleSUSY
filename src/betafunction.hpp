@@ -82,8 +82,9 @@ public:
    virtual void run(double, double, double eps = -1.0);
    virtual void run_to(double, double eps = -1.0);
 
-   /// RG running precision needed to reach a given precision goal
-   static double get_running_precision_for(double precision_goal);
+   /// precision of the RG running and the EWSB solution needed to reach a given
+   /// precision goal
+   static double get_inner_precision_for(double precision_goal);
 
 private:
    int num_pars{0};              ///< number of parameters

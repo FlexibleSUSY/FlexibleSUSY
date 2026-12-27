@@ -322,7 +322,7 @@ int Standard_model::get_number_of_mass_iterations() const
 void Standard_model::set_precision(double precision_)
 {
    precision = precision_;
-   ewsb_iteration_precision = precision_;
+   ewsb_iteration_precision = get_inner_precision_for(precision_);
 }
 
 void Standard_model::set_pole_mass_loop_order(int loop_order)
@@ -1332,7 +1332,7 @@ void Standard_model::set(const Eigen::ArrayXd& pars)
 void Standard_model::run_to(double scale, double eps)
 {
    if (eps < 0.0)
-      eps = get_running_precision_for(precision);
+      eps = get_inner_precision_for(precision);
    Beta_function::run_to(scale, eps);
 }
 
