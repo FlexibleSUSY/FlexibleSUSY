@@ -28,9 +28,10 @@ BeginPackage["THDMThresholds2LAtAs`"];
 GetTHDMThresholds2LAtAs::usage = "GetTHDMThresholds2LAtAs[yt, g3, At,
  mu, MS, tanb] returns the list of the 2-loop threshold corrections
  O(yt^4 g3^2) for lambda_1 ... lambda_7 at the scale MS, using the
- convention of arxiv:hep-ph/9307201 and arxiv:1508.00576.  The stop
- masses are assumed to be equal to MS, and the gluino mass, too, unless
- lightGluino -> True is set.
+ convention of arxiv:hep-ph/9307201 and arxiv:1508.00576.  At and mu are
+ the DR-bar parameters of the MSSM.  The stop masses are assumed to be
+ equal to MS, and the gluino mass, too, unless lightGluino -> True is
+ set.
 
  yt is the top Yukawa coupling of the THDM.  The 2-loop corrections of
  arxiv:1508.00576, Eqs. (59)-(63), belong to 1-loop corrections written
@@ -46,7 +47,7 @@ GetTHDMThresholds2LAtAs::usage = "GetTHDMThresholds2LAtAs[yt, g3, At,
     lightGluino -> True
 
  returns the corrections for a gluino that is part of the THDM, up to
- terms suppressed by M3/MS.  At is then given in the DR-bar scheme.";
+ terms suppressed by M3/MS.";
 
 lightGluino::usage = "Option of GetTHDMThresholds2LAtAs.";
 
@@ -65,21 +66,38 @@ lambda1LAtAt[a_, m_] := {
 };
 
 (* arxiv:1508.00576, Eqs. (59)-(63), without the prefactor
-   h_t^4 g3^2/(4 Pi)^4.
+   h_t^4 g3^2/(4 Pi)^4, for A_t and mu in the MS-bar scheme.
 
    Note: Eq. (61) is too small by a factor 2.  Expanding Eq. (58) in
    mu/tanb gives 8 a m^2 (1 - a/2) for lambda_3 + lambda_4 + lambda_5,
    because this sum enters lambda of the light Higgs with the factor
-   2 sinb^2 cosb^2. *)
+   2 sinb^2 cosb^2.
+
+   The expansion doesn't fix the three couplings separately, and
+   arxiv:1508.00576 sets lambda_5 = 0.  They follow from the effective
+   potential, which depends on A_t and mu only through the doublet
+   w = At H2 - mu H1 (stop mixing).  The terms with |H1|^2 |H2|^2 come
+   from |w|^2 Re(H2^+ w) and |w|^4, which give lambda_3 = lambda_4 =
+   lambda_5. *)
 lambda2LAtAs[a_, m_] := {
     -4/3 m^4,
     16 (-2 a + a^3/3 - a^4/12),
-    4 a m^2 (1 - a/2),
-    4 a m^2 (1 - a/2),
-    0,
+    8/3 a m^2 (1 - a/2),
+    8/3 a m^2 (1 - a/2),
+    8/3 a m^2 (1 - a/2),
     4/3 m^3 (-1 + a),
     4 m (2 - a^2 + a^3/3)
 };
+
+(* Terms to be added to lambda2LAtAs if A_t and mu are given in the
+   DR-bar scheme.  The trilinear couplings h_t A_t and h_t mu of the stops
+   are the same in both schemes, but h_t isn't, therefore
+
+      A_t(MS-bar) = A_t(DR-bar) (1 - 4/3 g3^2/(4 Pi)^2)
+
+   and likewise for mu, see arxiv:1407.4081, Eq. (36) ff. *)
+lambda2LDRbar[a_, m_] :=
+    Module[{t}, -4/3 D[lambda1LAtAt[t a, t m], t] /. t -> 1];
 
 (* As lambda2LAtAs, but for a light gluino, M3 << MS.
 
@@ -91,7 +109,8 @@ lambda2LAtAs[a_, m_] := {
       1/2 [ c0 |H2|^4 + c1/2 (|H2|^2 |w|^2 + |H2^+ w|^2) + c2 |w|^4 ].
 
    The coefficients c_i follow from the correction for one light Higgs
-   doublet, arxiv:1407.4081, Eq. (35),
+   doublet, arxiv:1407.4081, Eq. (35), for A_t and mu in the DR-bar
+   scheme,
 
       c0 + c1 x^2 + c2 x^4 = -8 (3 - 2 x^2 + x^4/6),   x = Xt/MS. *)
 lambda2LAtAsLightGluino[a_, m_] := {
@@ -112,7 +131,8 @@ GetTHDMThresholds2LAtAs[yt_, g3_, At_, mu_, MS_, tanb_, OptionsPattern[]] :=
         ytShift = 16/3 (a - m/tanb);
         yt^4 g3^2/(4 Pi)^4 If[OptionValue[lightGluino],
             lambda2LAtAsLightGluino[a, m],
-            lambda2LAtAs[a, m] + ytShift lambda1LAtAt[a, m]
+            lambda2LAtAs[a, m] + lambda2LDRbar[a, m]
+            + ytShift lambda1LAtAt[a, m]
         ]
     ];
 
