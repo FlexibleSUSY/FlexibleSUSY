@@ -1055,6 +1055,12 @@ Fixed bugs
     points without a spectrum.  Now it is only written if the output is
     forced, as in ``run_<model>.x``.
 
+* [commit XXXXXXXXX]: ``FS<model>ToSLHA`` of the Mathematica interface
+  left out the block ``FlexibleSUSYUnitarity`` after
+  ``FS<model>CalculateUnitarity``, unless
+  ``FS<model>CalculateObservables`` had been called too.  Now
+  ``FS<model>CalculateUnitarity`` is enough.
+
 * [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
   HiggsTools or Lilith switched on, models whose SM fermion fields
   contain BSM particles (e.g. the charginos in munuSSM, vector-like

@@ -2,7 +2,8 @@
 
 # For a point with an invalid spectrum (here: a Higgs tachyon), the decays
 # aren't calculated, and run_SM.x and run_cmd_line_SM.x must not write DECAY blocks with a total
-# width of 0 (bug 403).
+# width of 0 (bug 403).  run_SM.x writes the unitarity constraints only
+# with the observables, FlexibleSUSY[15] = 1 (bug 428).
 
 BASEDIR=$(dirname "$0")
 # shellcheck source=test.sh
@@ -22,11 +23,11 @@ for exe in "$sm_exe" "$cmd_line_exe"; do
     fi
 done
 
-# run_point <Lambda(Qin)> <force output>
+# run_point <Lambda(Qin)> <force output> [<calculate observables>]
 run_point() {
     {
         cat "$sm_input"
-        printf 'Block MINPAR\n    1   %s\nBlock FlexibleSUSY\n   12   %s\n' "$1" "$2"
+        printf 'Block MINPAR\n    1   %s\nBlock FlexibleSUSY\n   12   %s\n   15   %s\n' "$1" "$2" "${3:-0}"
     } > "$input"
     rm -f "$output"
     # the exit status is non-zero for an invalid point
@@ -53,6 +54,13 @@ expect no  "tachyon"        "valid point: tachyon"
 expect yes "^Block MASS"    "valid point: MASS"
 expect yes "^Block DCINFO"  "valid point: DCINFO"
 expect yes "^DECAY"         "valid point: DECAY"
+expect no  "^Block FlexibleSUSYUnitarity" "valid point, no observables: unitarity"
+
+run_point 0.192 0 1
+expect yes "^Block FlexibleSUSYUnitarity" "valid point, observables: unitarity"
+
+run_point -0.1 0 1
+expect no  "^Block FlexibleSUSYUnitarity" "tachyon, observables: unitarity"
 
 run_point -0.1 0
 expect yes "tachyon"        "tachyon: problem listed"

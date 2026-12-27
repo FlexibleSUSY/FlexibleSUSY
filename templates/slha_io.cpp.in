@@ -190,12 +190,12 @@ void @ModelName@_slha_io::set_FlexibleDecay_settings(const FlexibleDecay_setting
 }
 
 /**
- * Stores the settings (FlexibleSUSYUnitarity block) in the SLHA object.
+ * Stores the unitarity constraints (FlexibleSUSYUnitarity block) in the
+ * SLHA object.
  */
-void @ModelName@_slha_io::set_unitarity_infinite_s(
-   const flexiblesusy::Spectrum_generator_settings& spectrum_generator_settings, UnitarityInfiniteS const& unitarity)
+void @ModelName@_slha_io::set_unitarity_infinite_s(UnitarityInfiniteS const& unitarity)
 {
-   slha_io.set_unitarity_infinite_s(spectrum_generator_settings, unitarity);
+   slha_io.set_unitarity_infinite_s(unitarity);
 }
 
 /**

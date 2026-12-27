@@ -22,8 +22,7 @@ slhaOutput[iterations_, force_] :=
     Module[{handle, slha},
            handle = openHandle[iterations, force];
            Quiet[FSSMCalculateSpectrum[handle]];
-           (* FSSMToSLHA writes the unitarity block only with the observables *)
-           Quiet[FSSMCalculateObservables[handle]];
+           (* enough for the unitarity block, without the observables (bug 428) *)
            Quiet[FSSMCalculateUnitarity[handle]];
            slha = FSSMToSLHA[handle];
            FSSMCloseHandle[handle];
@@ -59,6 +58,13 @@ converged = slhaOutput[0, 0];
 TestEquality[hasNoConvergence[converged], False];
 TestEquality[hasSpectrum[converged], True];
 TestEquality[hasUnitarity[converged], True];
+(*no unitarity block if only the observables were calculated*)handle =
+   openHandle[0, 0];
+FSSMCalculateSpectrum[handle];
+FSSMCalculateObservables[handle];
+TestEquality[hasUnitarity[FSSMToSLHA[handle]], False];
+FSSMCloseHandle[handle];
+
 (* no DECAY blocks with zero width if the decays weren't calculated *)
 TestEquality[hasDecays[converged], False];
 
