@@ -111,4 +111,25 @@ TestEquality[quitStatus[CheckPlaceholders[{SelfEnergies`Tadpole[hh, 999/2 A0[m] 
              {"quit", 1}];
 TestEquality[quitStatus[CheckPlaceholders[withoutPlaceholder, "tadpoles"]], "no quit"];
 
+Print["testing tables of loop functions and vertices ..."];
+
+(* B1[0,0,0] (e.g. with p and the masses set to 0 by FSSelfEnergyRules)
+   is written as 0 in C++: it gets no table, and the other zeros of the
+   term (0.5, summation bounds) are left alone *)
+Module[{tables, terms, sum, massless, massive},
+       sum[b1_] := -1/2 SARAH`sum[gI2, 0, 2, (1/2 + b1) CpTest[gI2, gO1]];
+       massless = sum[SARAH`B1[0, 0, 0]];
+       massive  = sum[SARAH`B1[0, massSqr[gI2], 0]];
+       {tables, terms} = SelfEnergies`TabulateCalls[
+           {SARAH`B1[0, 0, 0], massless, massive} /. SARAH`sum -> FlexibleSUSY`SUM,
+           {CpTest}, {"gO1" -> {0, 2}, "gO2" -> {0, 2}}, {}];
+       TestEquality[StringCount[tables, "const auto "], 2];
+       TestEquality[StringFreeQ[tables, " = 0;"], True];
+       TestEquality[First[terms], "0"];
+       TestEquality[StringFreeQ[terms, RegularExpression["tab\\d+\\.\\d"]], {True, True, True}];
+       TestEquality[StringCount[terms, "SUM(gI2,0,2,"], {0, 1, 1}];
+       (* the vertex and the massive loop function are still stored in tables *)
+       TestEquality[StringCount[terms, RegularExpression["tab\\d+\\("]], {0, 1, 2}];
+      ];
+
 PrintTestSummary[];
