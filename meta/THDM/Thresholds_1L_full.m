@@ -568,13 +568,13 @@ lamIno[[5]] = (
     + gY^4 Mu^2 M1^2 D0[M1, M1, Abs[Mu], Abs[Mu]]
    );
 
-(* Eq. (121) *)
+(* Eq. (121), without the DREG <-> DRED conversion terms *)
 lamIno123467[i_] := (
-   g2^4 (flagMSDRlam as[i] + a2[i] D2tilde[M2, M2, Abs[Mu], Abs[Mu]] + 
+   g2^4 (a2[i] D2tilde[M2, M2, Abs[Mu], Abs[Mu]] + 
        a4[i] D4tilde[M2, M2, Abs[Mu], Abs[Mu], Q])
-    + g2^2 gY^2 (flagMSDRlam asp[i] + a2p[i] D2tilde[M1, M2, Abs[Mu], Abs[Mu]] + 
+    + g2^2 gY^2 (a2p[i] D2tilde[M1, M2, Abs[Mu], Abs[Mu]] + 
        a4p[i] D4tilde[M1, M2, Abs[Mu], Abs[Mu], Q])
-    + gY^4 (flagMSDRlam aspp[i] + a2pp[i] D2tilde[M1, M1, Abs[Mu], Abs[Mu]] + 
+    + gY^4 (a2pp[i] D2tilde[M1, M1, Abs[Mu], Abs[Mu]] + 
        a4pp[i] D4tilde[M1, M1, Abs[Mu], Abs[Mu], Q])
    );
 
@@ -584,6 +584,11 @@ lamIno[[3]] = lamIno123467[3];
 lamIno[[4]] = lamIno123467[4];
 lamIno[[6]] = lamIno123467[6];
 lamIno[[7]] = lamIno123467[7];
+
+(* DREG <-> DRED conversion of lambda_i from Eq. (121).  It comes from
+   the gauge boson loops, so it is needed also if the gauginos and
+   Higgsinos are part of the THDM (flagIno = 0). *)
+lamMSDR = Table[g2^4 as[i] + g2^2 gY^2 asp[i] + gY^4 aspp[i], {i, 1, 7}];
 
 (* Eq. (127) *)
 Yee[i_, j_]    := Module[{l1}, Summation[Conjugate[Ye[l1, i]] Ye[l1, j], {l1, 1, 3}]];
@@ -731,7 +736,7 @@ lamSferm[[7]] = lamSferm67[7];
 
 (* Eq. (116) *)
 lamHat := loopOrder0 lamTree +
-    loopOrder1 kappa (flagIno lamIno + flagSferm lamSferm);
+    loopOrder1 kappa (flagIno lamIno + flagSferm lamSferm + flagMSDRlam lamMSDR);
 
 (* Eq. (71) *)
 lamBar[[1]] := lamHat[[1]] +

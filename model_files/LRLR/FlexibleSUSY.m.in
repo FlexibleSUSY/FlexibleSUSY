@@ -74,21 +74,32 @@ LowScaleFirstGuess = LowEnergyConstant[MZ];
    which the left-right symmetric model doesn't have. *)
 FSWeakMixingAngleInput = FSMassW;
 
+(* Matching to the SM gauge couplings, assuming gR = g2, g1L = g1R and no
+   kinetic mixing.  With Q = T3L + T3R + B_L + B_R (g1L, g1R aren't GUT
+   normalized):
+
+      1/e^2  = 1/g2^2 + 1/gR^2 + 1/g1L^2 + 1/g1R^2
+      1/gY^2 = 1/gR^2 + 1/g1L^2 + 1/g1R^2
+
+   =>  g1L = g1R = Sqrt[2] gY g2 / Sqrt[g2^2 - gY^2]
+                 = Sqrt[2] e / Sqrt[Cos[2 ThetaW]]
+
+   g2 and g3 are set automatically.  vHL is fixed by
+   MW^2 = g2^2 (vHL^2 + 2 vtL^2) / 4.  The mixing of the Z with the Z' bosons
+   is neglected in the weak mixing angle: it lowers MZ by O(v^2/vR^2). *)
 LowScaleInput = {
-   {g3, LowEnergyConstant[g3SM]},
-   {g2, LowEnergyConstant[g2SM]},
    {g1L1R, 0},
    {g1R1L, 0},
-   {gR, LowEnergyConstant[g2SM]},
-   {g1L, (LowEnergyConstant[g1SM]*LowEnergyConstant[g2SM])/Sqrt[2*(-LowEnergyConstant[g1SM]^2 + LowEnergyConstant[g2SM]^2)]},
-   {g1R, (LowEnergyConstant[g1SM]*LowEnergyConstant[g2SM])/Sqrt[2*(-LowEnergyConstant[g1SM]^2 + LowEnergyConstant[g2SM]^2)]},
+   {gR, EDRbar/Sin[ThetaWDRbar]},
+   {g1L, Sqrt[2] EDRbar/Sqrt[Cos[2 ThetaWDRbar]]},
+   {g1R, Sqrt[2] EDRbar/Sqrt[Cos[2 ThetaWDRbar]]},
    {vHR, vHRInput},
    {vSE, vSEInput},
    {vSD, vSDInput},
    {vSU, vSUInput},
    {vtL, vtLInput},
    {vtR, vtRInput},
-   {vHL, Sqrt[LowEnergyConstant[vSM]^2 - 2*vtLInput^2]},
+   {vHL, Sqrt[(2 MWDRbar Sin[ThetaWDRbar]/EDRbar)^2 - 2 vtLInput^2]},
    {rho1R, rho1RInput},
    {rho2R, rho2RInput},
    {rho1L, rho1LInput},
@@ -137,8 +148,8 @@ InitialGuessAtLowScale = {
    {g1L1R, 0},
    {g1R1L, 0},
    {gR, LowEnergyConstant[g2SM]},
-   {g1L, (LowEnergyConstant[g1SM]*LowEnergyConstant[g2SM])/Sqrt[2*(-LowEnergyConstant[g1SM]^2 + LowEnergyConstant[g2SM]^2)]},
-   {g1R, (LowEnergyConstant[g1SM]*LowEnergyConstant[g2SM])/Sqrt[2*(-LowEnergyConstant[g1SM]^2 + LowEnergyConstant[g2SM]^2)]},
+   {g1L, Sqrt[2] LowEnergyConstant[gYSM] LowEnergyConstant[g2SM]/Sqrt[LowEnergyConstant[g2SM]^2 - LowEnergyConstant[gYSM]^2]},
+   {g1R, Sqrt[2] LowEnergyConstant[gYSM] LowEnergyConstant[g2SM]/Sqrt[LowEnergyConstant[g2SM]^2 - LowEnergyConstant[gYSM]^2]},
    {vHR, vHRInput},
    {vSE, vSEInput},
    {vSD, vSDInput},

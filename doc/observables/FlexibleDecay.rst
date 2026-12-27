@@ -502,6 +502,12 @@ the decays are computed as
 
     FSSMCalculateDecays[handle];
 
+If the spectrum has a problem (e.g. a tachyon or no convergence), the
+decays aren't calculated: ``FSSMCalculateDecays`` gives an error with the
+problems and returns ``$Failed``, unless the output is forced
+(``forceOutput -> 1`` in :mathematica:`fsSettings`, i.e.
+``FlexibleSUSY[12] = 1``).
+
 The normalized effective couplings and the Higgs-physics constraints are
 available as
 

@@ -9,10 +9,12 @@
 #include "mixings.hpp"
 #include "slha_io.hpp"
 #include "slhaea.h"
+#include "spectrum_generator_settings.hpp"
 #include "stopwatch.hpp"
 #include "wrappers.hpp"
 #include <Eigen/Core>
 #include <complex>
+#include <iostream>
 #include <sstream>
 #include <string>
 
@@ -958,4 +960,116 @@ BOOST_AUTO_TEST_CASE(test_write_to_unwritable_file)
    const SLHA_io io;
    BOOST_CHECK_THROW(io.write_to_file("/nonexistent-directory/out.spc"),
                      WriteError);
+}
+
+BOOST_AUTO_TEST_CASE(test_fermion_mass_eigenstate_part_complex)
+{
+   using M3 = Eigen::Matrix<std::complex<double>, 3, 3>;
+   M3 m;
+   m << std::complex<double>(0.002, 0.0001),
+      std::complex<double>(0.001, -0.0004), std::complex<double>(0.0003, 0.001),
+      std::complex<double>(0.3, -0.07), std::complex<double>(1.2, 0.1),
+      std::complex<double>(0.05, 0.02), std::complex<double>(1.4, 0.2),
+      std::complex<double>(7.0, -3.0), std::complex<double>(160., 5.0);
+
+   Eigen::Array<double, 3, 1> s;
+   M3 u, v;
+   fs_svd(m, s, u, v);
+
+   // the parts of m belonging to the mass eigenstates add up to m
+   M3 sum = M3::Zero();
+   for (int i = 0; i < 3; i++) {
+      const M3 part = fermion_mass_eigenstate_part(m, u, v, i);
+      // in the mass basis, part i is s_i at (i,i)
+      const M3 part_mass_basis = u.conjugate() * part * v.adjoint();
+      for (int k = 0; k < 3; k++) {
+         for (int l = 0; l < 3; l++) {
+            const double expected = (k == i && l == i) ? s(i) : 0.;
+            BOOST_CHECK_SMALL(std::abs(part_mass_basis(k, l) - expected),
+                              1e-12 * s.maxCoeff());
+         }
+      }
+      sum += part;
+   }
+
+   BOOST_CHECK_SMALL((sum - m).cwiseAbs().maxCoeff(), 1e-12 * s.maxCoeff());
+
+   // a matrix diagonal in the mass basis (here: a correction to the
+   // eigenstate 2 alone) is unchanged
+   const M3 delta = 0.1 * fermion_mass_eigenstate_part(m, u, v, 2);
+   const M3 delta_part = fermion_mass_eigenstate_part(delta, u, v, 2);
+   BOOST_CHECK_SMALL((delta_part - delta).cwiseAbs().maxCoeff(),
+                     1e-12 * s.maxCoeff());
+}
+
+BOOST_AUTO_TEST_CASE(test_fermion_mass_eigenstate_part_real)
+{
+   using M3 = Eigen::Matrix<double, 3, 3>;
+   M3 m;
+   m << 0.002, 0.001, 0.0003, 0.3, 1.2, 0.05, 1.4, 7.0, 160.;
+
+   Eigen::Array<double, 3, 1> s;
+   Eigen::Matrix<std::complex<double>, 3, 3> u, v;
+   fs_svd(m, s, u, v);
+
+   M3 sum = M3::Zero();
+   for (int i = 0; i < 3; i++) {
+      sum += fermion_mass_eigenstate_part(m, u, v, i);
+   }
+
+   BOOST_CHECK_SMALL((sum - m).cwiseAbs().maxCoeff(), 1e-12 * s.maxCoeff());
+
+   // for a diagonal matrix the part of the heaviest eigenstate is its
+   // element (2,2)
+   const M3 d = Eigen::Vector3d(0.002, 1.2, 160.).asDiagonal();
+   Eigen::Matrix<std::complex<double>, 3, 3> ud, vd;
+   fs_svd(d, s, ud, vd);
+   const M3 part = fermion_mass_eigenstate_part(d, ud, vd, 2);
+   M3 expected = M3::Zero();
+   expected(2, 2) = 160.;
+   BOOST_CHECK_SMALL((part - expected).cwiseAbs().maxCoeff(), 1e-12);
+}
+
+/// FlexibleSUSY[20] is no longer used: warn if it is set, don't write it
+BOOST_AUTO_TEST_CASE(test_unused_flexiblesusy_entry)
+{
+   const auto read = [](const std::string& entries,
+                        Spectrum_generator_settings& settings) {
+      std::stringstream input("Block FlexibleSUSY\n" + entries);
+      SLHA_io slha_io;
+      slha_io.read_from_stream(input);
+
+      const std::ostringstream captured;
+      auto* const old = std::cerr.rdbuf(captured.rdbuf());
+      slha_io.fill(settings);
+      std::cerr.rdbuf(old);
+
+      return captured.str();
+   };
+
+   Spectrum_generator_settings settings;
+   BOOST_CHECK(read("   19  1000\n   21  0\n", settings).empty());
+
+   const auto warning = read("   19  2000\n   20  1\n   21  2\n", settings);
+   BOOST_CHECK(warning.find("FlexibleSUSY[20] is no longer used") !=
+               std::string::npos);
+   // the neighbouring entries keep their numbers
+   BOOST_CHECK_EQUAL(
+      settings.get(Spectrum_generator_settings::eft_matching_scale), 2000.);
+   BOOST_CHECK_EQUAL(
+      settings.get(Spectrum_generator_settings::eft_matching_loop_order_down),
+      2.);
+
+   // the output can be used as input without a warning
+   SLHA_io output;
+   output.set_settings(settings);
+   std::ostringstream ostr;
+   output.write_to_stream(ostr);
+   const std::string block = ostr.str();
+   Spectrum_generator_settings settings_read;
+   BOOST_CHECK(read(block.substr(block.find('\n') + 1), settings_read).empty());
+   BOOST_CHECK_EQUAL(
+      settings_read.get(
+         Spectrum_generator_settings::eft_matching_loop_order_down),
+      2.);
 }

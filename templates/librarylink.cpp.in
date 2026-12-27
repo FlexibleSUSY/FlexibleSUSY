@@ -309,6 +309,7 @@ public:
    void put_unitarity(MLINK link) const;
    void calculate_spectrum();
    bool check_spectrum(MLINK link) const;
+   void require_valid_spectrum() const;
    void calculate_model_observables();
 @calculateModelDecaysPrototype@
    void calculate_normalized_effc();
@@ -330,6 +331,7 @@ private:
    @ModelName@_slha_io get_slha_io() const;
 
    void check_spectrum_pointer() const;
+   bool can_show_spectrum() const;
 };
 
 /// current handles
@@ -558,7 +560,8 @@ void Model_data::check_spectrum_pointer() const
 
 void Model_data::put_settings(MLINK link) const
 {
-   MLPutFunction(link, "List", Spectrum_generator_settings::NUMBER_OF_OPTIONS);
+   MLPutFunction(link, "List", Spectrum_generator_settings::NUMBER_OF_OPTIONS -
+                 Spectrum_generator_settings::NUMBER_OF_UNUSED_OPTIONS);
 
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::precision), "precisionGoal");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::max_iterations)), "maxIterations");
@@ -579,7 +582,6 @@ void Model_data::put_settings(MLINK link) const
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::pole_mass_scale), "poleMassScale");
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::eft_pole_mass_scale), "eftPoleMassScale");
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::eft_matching_scale), "eftMatchingScale");
-   MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_matching_loop_order_up)), "eftMatchingLoopOrderUp");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_matching_loop_order_down)), "eftMatchingLoopOrderDown");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_higgs_index)), "eftHiggsIndex");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::calculate_bsm_masses)), "calculateBSMMasses");
@@ -918,16 +920,16 @@ template <typename Solver_type>
 void @ModelName@_spectrum_impl<Solver_type>::fill_slha_io(@ModelName@_slha_io& slha_io,
        const Spectrum_generator_settings& settings, const FlexibleDecay_settings& flexibledecay_settings) const
 {
-   const auto& problems = std::get<0>(models).get_problems();
-   const auto force_output = std::get<0>(models).do_force_output();
+   // problems of all models and of the solver (e.g. no convergence)
+   const auto force_output = settings.get(Spectrum_generator_settings::force_output);
 
    slha_io.set_spinfo(problems);
    if (!problems.have_problem() || force_output) {
       slha_io.set_spectrum(models);
       slha_io.set_extra(std::get<0>(models), scales, observables, settings);
+      @setUnitarity@
    }
 
-   @setUnitarity@
 @fillDecaysSLHA@
 }
 
@@ -1040,8 +1042,33 @@ bool Model_data::check_spectrum(MLINK link) const
    for (const auto& s: problems.get_warning_strings())
       put_message(link, "FS@ModelName@CalculateSpectrum", "warning", s);
 
-   return !problems.have_problem() ||
+   return can_show_spectrum();
+}
+
+/******************************************************************/
+
+/// whether the spectrum has no problem, or the output is forced
+bool Model_data::can_show_spectrum() const
+{
+   check_spectrum_pointer();
+   return !spectrum->get_problems().have_problem() ||
       settings.get(Spectrum_generator_settings::force_output);
+}
+
+/******************************************************************/
+
+/**
+ * Throws an exception with the problems of the spectrum, if it has any and
+ * the output isn't forced.  To be called before calculating quantities that
+ * are meaningless for an invalid spectrum.
+ */
+void Model_data::require_valid_spectrum() const
+{
+   if (!can_show_spectrum()) {
+      throw SetupError("The spectrum is invalid (" +
+                       spectrum->get_problems().get_problem_string(", ") +
+                       "). Set fsSettings -> {forceOutput -> 1} to ignore this");
+   }
 }
 
 /******************************************************************/
@@ -1118,7 +1145,8 @@ void Model_data::calculate_unitarity()
 
 Model_data make_data(std::span<const double> values)
 {
-   const std::ptrdiff_t n_settings = Spectrum_generator_settings::NUMBER_OF_OPTIONS,
+   const std::ptrdiff_t n_settings = Spectrum_generator_settings::NUMBER_OF_OPTIONS -
+                                     Spectrum_generator_settings::NUMBER_OF_UNUSED_OPTIONS,
       n_sm_parameters = static_cast<int>(softsusy::NUMBER_OF_LOW_ENERGY_INPUT_PARAMETERS)
                         + static_cast<int>(Physical_input::NUMBER_OF_INPUT_PARAMETERS),
       n_input_pars = @numberOfInputParameters@;
@@ -1150,7 +1178,6 @@ Model_data make_data(std::span<const double> values)
    settings.set(Spectrum_generator_settings::pole_mass_scale, pars.next());
    settings.set(Spectrum_generator_settings::eft_pole_mass_scale, pars.next());
    settings.set(Spectrum_generator_settings::eft_matching_scale, pars.next());
-   settings.set(Spectrum_generator_settings::eft_matching_loop_order_up, pars.next());
    settings.set(Spectrum_generator_settings::eft_matching_loop_order_down, pars.next());
    settings.set(Spectrum_generator_settings::eft_higgs_index, pars.next());
    settings.set(Spectrum_generator_settings::calculate_bsm_masses, pars.next());

@@ -31,6 +31,7 @@
 #include "spectrum_generator_settings.hpp"
 #include "string_conversion.hpp"
 #include "string_format.hpp"
+#include "unitarity.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -171,7 +172,13 @@ void process_sminputs_tuple(softsusy::QedQcd& qedqcd, int key, double value)
 void process_flexiblesusy_tuple(Spectrum_generator_settings& settings,
                                 int key, double value)
 {
-   if (0 <= key && key < static_cast<int>(Spectrum_generator_settings::NUMBER_OF_OPTIONS)) {
+   if (key == Spectrum_generator_settings::unused_20) {
+      WARNING("FlexibleSUSY[20] is no longer used: FlexibleSUSY[21] sets the "
+              "loop order of the EFT matching in both directions.  Please "
+              "remove entry 20 from the block FlexibleSUSY.");
+   } else if (0 <= key &&
+              key < static_cast<int>(
+                       Spectrum_generator_settings::NUMBER_OF_OPTIONS)) {
       settings.set(static_cast<Spectrum_generator_settings::Settings>(key), value);
    } else {
       WARNING("Unrecognized entry in block FlexibleSUSY: " << key);
@@ -897,8 +904,12 @@ void SLHA_io::set_settings(const Spectrum_generator_settings& settings)
    ss << block_head("FlexibleSUSY", 0.0);
 
    for (int i = 0; i < Spectrum_generator_settings::NUMBER_OF_OPTIONS; i++) {
-      ss << FORMAT_ELEMENT(i, settings.get(static_cast<Spectrum_generator_settings::Settings>(i)),
-                           settings.get_description(static_cast<Spectrum_generator_settings::Settings>(i)));
+      const auto setting =
+         static_cast<Spectrum_generator_settings::Settings>(i);
+      if (!Spectrum_generator_settings::is_unused(setting)) {
+         ss << FORMAT_ELEMENT(i, settings.get(setting),
+                              settings.get_description(setting));
+      }
    }
 
    set_block(ss);
@@ -956,16 +967,16 @@ void SLHA_io::set_sminputs(const softsusy::QedQcd& qedqcd)
    set_block(ss);
 }
 
-void SLHA_io::set_unitarity_infinite_s(
-   Spectrum_generator_settings const& spectrum_generator_settings, UnitarityInfiniteS const& unitarity)
+void SLHA_io::set_unitarity_infinite_s(UnitarityInfiniteS const& unitarity)
 {
-   if (spectrum_generator_settings.get(Spectrum_generator_settings::calculate_observables)) {
-      std::ostringstream block;
-      block << "Block FlexibleSUSYUnitarity Q= " << FORMAT_SCALE(unitarity.renScale) << '\n'
-            << FORMAT_ELEMENT(0, unitarity.allowed, "Tree-level unitarity limits fulfilled or not")
-            << FORMAT_ELEMENT(1, unitarity.maxAbsReEigenval, "max(|re(eigenvalues(a0))|)");
-      set_block(block);
-   }
+   std::ostringstream block;
+   block << "Block FlexibleSUSYUnitarity Q= "
+         << FORMAT_SCALE(unitarity.renScale) << '\n'
+         << FORMAT_ELEMENT(0, unitarity.allowed,
+                           "Tree-level unitarity limits fulfilled or not")
+         << FORMAT_ELEMENT(1, unitarity.maxAbsReEigenval,
+                           "max(|re(eigenvalues(a0))|)");
+   set_block(block);
 }
 
 /**

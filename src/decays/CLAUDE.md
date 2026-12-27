@@ -99,8 +99,8 @@ The code:
   diagrams include tadpoles (T11-T14, `utils/loop_decays/README.rst`), as the decays use the tree-level vacuum
   where the 1-loop tadpoles aren't zero; without them the g^{mu nu} coefficient isn't UV finite and the Ward identity
   of an external photon fails (bug 310: THDMII H+ -> W+ gamma by a factor ~6). Diagrams with a vertex that vanishes by
-  gauge invariance but not numerically (photon with only neutral fields, gluon with only colourless ones;
-  `IsGaugeZeroVertex`) aren't generated, and the generated index loops skip a self-energy on an external line whose
+  gauge invariance but not numerically (photon with only neutral fields, gluon with only colourless ones, but not the
+  pure gluon vertices; `IsGaugeZeroVertex`) aren't generated, and the generated index loops skip a self-energy on an external line whose
   propagator is the external particle itself (`ExternalLegOfPropagator`): such a diagram multiplies the vanishing tree
   vertex by 1/(m^2 - m^2), so a vertex of rounding size gave NaN (BLSM h -> gamma Z, LRLR W' -> gamma H+ at small
   triplet VEV). Models whose scalars couple to W Z (or W' Z') at tree level with custodial-breaking couplings

@@ -23,6 +23,7 @@
 #include "@ModelName@_susy_parameters.hpp"
 
 #include <iosfwd>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -43,6 +44,7 @@ public:
 
    virtual Eigen::ArrayXd beta() const override;
    virtual Eigen::ArrayXd get() const override;
+   virtual std::vector<int> get_parameter_blocks() const override;
    virtual void print(std::ostream&) const override;
    virtual void set(const Eigen::ArrayXd&) override;
 
