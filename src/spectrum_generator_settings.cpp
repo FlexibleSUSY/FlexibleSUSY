@@ -52,7 +52,7 @@ const std::array<std::string, Spectrum_generator_settings::NUMBER_OF_OPTIONS> de
    "pole mass renormalization scale (0 = SUSY scale)",
    "pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))",
    "EFT matching scale (0 = SUSY scale)",
-   "EFT loop order for upwards matching (unused)",
+   "unused",
    "EFT loop order for downwards matching",
    "EFT index of SM-like Higgs in the BSM model",
    "calculate BSM pole masses",
@@ -230,9 +230,7 @@ void Spectrum_generator_settings::set(Settings o, double value)
    case eft_matching_scale: // 19 [double >= 0]
       assert_ge(value, 0.0, descriptions.at(o).c_str());
       break;
-   case eft_matching_loop_order_up: // 20 [int >= 0]
-      assert_integer(value, descriptions.at(o).c_str());
-      assert_ge(value, 0, descriptions.at(o).c_str());
+   case unused_20: // 20
       break;
    case eft_matching_loop_order_down: // 21 [int >= 0]
       assert_integer(value, descriptions.at(o).c_str());
@@ -315,7 +313,7 @@ void Spectrum_generator_settings::set(const Spectrum_generator_settings::Setting
  * | pole_mass_scale                  | any double >= 0                                  | 0 (= SUSY scale)                 |
  * | eft_pole_mass_scale              | any double >= 0                                  | 0 (= minimum of {Mt, SUSY scale})|
  * | eft_matching_scale               | any double >= 0                                  | 0 (= SUSY scale)                 |
- * | eft_matching_loop_order_up       | any integer >= 0 (unused)                        | 2                                |
+ * | unused_20                        | -                                                | 0                                |
  * | eft_matching_loop_order_down     | 0, 1, 2, 3 (2, 3: shooting solver only)          | 1 (= 1-loop)                     |
  * | eft_higgs_index                  | any integer >= 0                                 | 0 (= lightest)                   |
  * | calculate_bsm_masses             | 0 (no) or 1 (yes)                                | 1 (= yes)                        |
@@ -352,7 +350,7 @@ void Spectrum_generator_settings::reset()
    values[pole_mass_scale]                  = 0;
    values[eft_pole_mass_scale]              = 0;
    values[eft_matching_scale]               = 0;
-   values[eft_matching_loop_order_up]       = 2.;
+   values[unused_20]                        = 0.;
    values[eft_matching_loop_order_down]     = 1.;
    values[eft_higgs_index]                  = 0;
    values[calculate_bsm_masses]             = 1.;

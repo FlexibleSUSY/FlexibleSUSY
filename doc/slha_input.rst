@@ -33,7 +33,6 @@ FlexibleSUSY configuration block (FlexibleSUSY)
        17   0         # pole mass scale
        18   0         # pole mass scale in the EFT (0 = min(SUSY scale, Mt))
        19   0         # EFT matching scale (0 = SUSY scale)
-       20   2         # EFT loop order for upwards matching (unused)
        21   1         # EFT loop order for downwards matching (BSM -> SM)
        22   0         # EFT index of SM-like Higgs in the BSM model (0 = lightest Higgs)
        23   1         # calculate BSM pole masses
@@ -77,7 +76,7 @@ or the loop order of the pole mass calculation can be selected.
  17      pole mass scale                          any double >= 0                                           0 (= SUSY scale)
  18      EFT pole mass scale                      any double >= 0                                           0 (= minimum of {Mt, SUSY scale})
  19      EFT matching scale                       any double >= 0                                           0 (= SUSY scale)
- 20      EFT loop order for upwards matching      any integer >= 0 (unused)                                 2
+ 20      unused                                   -                                                         -
  21      EFT loop order for downwards matching    0, 1, 2, 3 (2, 3: shooting solver only)                   1 (= 1-loop)
  22      EFT Higgs index                          any integer >= 0                                          0 (= lightest)
  23      calculate pole masses of BSM particles   0 (no) or 1 (yes)                                         1 (= yes)
@@ -475,17 +474,16 @@ Using ``FlexibleSUSY[19]``, the renormalization scale at which the full
 model is matched to the Standard Model can be overwritten.  If
 unspecified or set to ``0``, the ``SUSYScale`` is used.
 
-EFT upwards matching loop order (``FlexibleSUSY[20]``)
-``````````````````````````````````````````````````````
+Unused entry (``FlexibleSUSY[20]``)
+```````````````````````````````````
 
-.. note:: This entry is unused.  It is only accepted so that existing
-   input files stay valid.
-
-With the two-scale solver, the matching of the Standard Model to the
-full BSM model ("upwards matching") is performed at the loop order given
-in ``FlexibleSUSY[21]``, because different loop orders in the two
-directions would lead to large logarithms in the Higgs mass prediction.
-The shooting solver performs no upwards matching.
+This entry was the loop order of the matching of the Standard Model to
+the full BSM model ("upwards matching").  It has no effect, and
+FlexibleSUSY prints a warning if an input file contains it: please
+remove it.  With the two-scale solver, ``FlexibleSUSY[21]`` sets the loop
+order in both directions, because different loop orders would lead to
+large logarithms in the Higgs mass prediction.  The shooting solver
+performs no upwards matching.
 
 EFT downwards matching loop order (``FlexibleSUSY[21]``)
 ````````````````````````````````````````````````````````

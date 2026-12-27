@@ -9,10 +9,12 @@
 #include "mixings.hpp"
 #include "slha_io.hpp"
 #include "slhaea.h"
+#include "spectrum_generator_settings.hpp"
 #include "stopwatch.hpp"
 #include "wrappers.hpp"
 #include <Eigen/Core>
 #include <complex>
+#include <iostream>
 #include <sstream>
 #include <string>
 
@@ -1026,4 +1028,48 @@ BOOST_AUTO_TEST_CASE(test_fermion_mass_eigenstate_part_real)
    M3 expected = M3::Zero();
    expected(2, 2) = 160.;
    BOOST_CHECK_SMALL((part - expected).cwiseAbs().maxCoeff(), 1e-12);
+}
+
+/// FlexibleSUSY[20] is no longer used: warn if it is set, don't write it
+BOOST_AUTO_TEST_CASE(test_unused_flexiblesusy_entry)
+{
+   const auto read = [](const std::string& entries,
+                        Spectrum_generator_settings& settings) {
+      std::stringstream input("Block FlexibleSUSY\n" + entries);
+      SLHA_io slha_io;
+      slha_io.read_from_stream(input);
+
+      const std::ostringstream captured;
+      auto* const old = std::cerr.rdbuf(captured.rdbuf());
+      slha_io.fill(settings);
+      std::cerr.rdbuf(old);
+
+      return captured.str();
+   };
+
+   Spectrum_generator_settings settings;
+   BOOST_CHECK(read("   19  1000\n   21  0\n", settings).empty());
+
+   const auto warning = read("   19  2000\n   20  1\n   21  2\n", settings);
+   BOOST_CHECK(warning.find("FlexibleSUSY[20] is no longer used") !=
+               std::string::npos);
+   // the neighbouring entries keep their numbers
+   BOOST_CHECK_EQUAL(
+      settings.get(Spectrum_generator_settings::eft_matching_scale), 2000.);
+   BOOST_CHECK_EQUAL(
+      settings.get(Spectrum_generator_settings::eft_matching_loop_order_down),
+      2.);
+
+   // the output can be used as input without a warning
+   SLHA_io output;
+   output.set_settings(settings);
+   std::ostringstream ostr;
+   output.write_to_stream(ostr);
+   const std::string block = ostr.str();
+   Spectrum_generator_settings settings_read;
+   BOOST_CHECK(read(block.substr(block.find('\n') + 1), settings_read).empty());
+   BOOST_CHECK_EQUAL(
+      settings_read.get(
+         Spectrum_generator_settings::eft_matching_loop_order_down),
+      2.);
 }

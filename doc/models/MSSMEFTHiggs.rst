@@ -201,7 +201,6 @@ an SLHA input file we recommend to use::
        17   0            # pole mass renormalization scale (0 = SUSY scale)
        18   0            # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
        19   0            # EFT matching scale (0 = SUSY scale)
-       20   2            # EFT loop order for upwards matching (unused)
        21   1            # EFT loop order for downwards matching
        22   0            # EFT index of SM-like Higgs in the BSM model
        23   1            # calculate BSM pole masses
@@ -236,7 +235,6 @@ In the Mathematica interface we recommend to use::
             poleMassScale -> 0,                (* FlexibleSUSY[17] *)
             eftPoleMassScale -> 0,             (* FlexibleSUSY[18] *)
             eftMatchingScale -> 0,             (* FlexibleSUSY[19] *)
-            eftMatchingLoopOrderUp -> 0,       (* FlexibleSUSY[20] (unused) *)
             eftMatchingLoopOrderDown -> 1,     (* FlexibleSUSY[21] *)
             eftHiggsIndex -> 0,                (* FlexibleSUSY[22] *)
             calculateBSMMasses -> 1,           (* FlexibleSUSY[23] *)

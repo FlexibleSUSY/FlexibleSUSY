@@ -586,7 +586,6 @@ Output: ``spectrum.slha``
         17     0.00000000E+00   # pole mass renormalization scale (0 = SUSY scale)
         18     0.00000000E+00   # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
         19     0.00000000E+00   # EFT matching scale (0 = SUSY scale)
-        20     2.00000000E+00   # EFT loop order for upwards matching (unused)
         21     1.00000000E+00   # EFT loop order for downwards matching
         22     0.00000000E+00   # EFT index of SM-like Higgs in the BSM model
         23     1.00000000E+00   # calculate BSM pole masses
