@@ -1409,6 +1409,19 @@ Fixed bugs
   They now agree with SARAH's SPheno at identical parameters.  The other
   charginos Cha2 and all other models are not affected.
 
+* [commit XXXXXXXXX]: The SLHA output contained only the real diagonal
+  elements of a Yukawa coupling matrix that can't be diagonalized with
+  the fermion mixing matrices, because the fermions mix with other
+  particles or have no mixing matrix (e.g. the lepton Yukawa coupling of
+  munuSSM, where the leptons mix with the charginos).  Off-diagonal
+  elements were written as zeros and imaginary parts were lost.  The
+  full matrix is now written, in the interaction basis.  This matters
+  for models or boundary conditions with non-diagonal or complex
+  couplings of this kind.  At the default point of munuSSM the couplings
+  are diagonal, up to elements of about 1e-17 from the RG running.  In
+  C++, ``get_Ye_slha()`` etc. return the matrix instead of the array of
+  diagonal elements in such models.
+
 * [commit XXXXXXXXX]: The SLHA output of UMSSM didn't contain the
   gauge couplings g1, g2, g3: they were written to the block ``gauge``,
   which was then replaced by the block ``GAUGE`` with the U(1)' coupling

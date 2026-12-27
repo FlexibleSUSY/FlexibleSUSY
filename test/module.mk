@@ -633,7 +633,8 @@ TEST_META += \
 		$(DIR)/test_munuSSM_TreeMasses.m
 
 TEST_SRC += \
-		$(DIR)/test_munuSSM_amm.cpp
+		$(DIR)/test_munuSSM_amm.cpp \
+		$(DIR)/test_munuSSM_slha_yukawa.cpp
 endif
 
 ifeq ($(WITH_munuSSM) $(WITH_munuSSMSemiAnalytic), yes yes)
@@ -1867,6 +1868,8 @@ $(DIR)/test_lowNUHMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBlowNUHMSSMSem
 $(DIR)/test_lowNUHMSSMSemiAnalytic_consistent_solutions.x: $(LIBlowNUHMSSMSemiAnalytic) $(LIBlowNUHMSSM)
 
 $(DIR)/test_munuSSM_amm.x: $(LIBmunuSSM)
+
+$(DIR)/test_munuSSM_slha_yukawa.x: $(LIBmunuSSM)
 
 $(DIR)/test_munuSSM_mz.x: $(LIBmunuSSM) $(LIBmunuSSMSemiAnalytic)
 
