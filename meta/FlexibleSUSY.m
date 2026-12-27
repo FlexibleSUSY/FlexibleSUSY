@@ -3208,8 +3208,10 @@ WriteUserExample[inputParameters_List, files_List] :=
                             "@fillSLHAIO@" -> fillSLHAIO,
                             "@decaySetttingsOverride@" -> IndentText[decaySetttingsOverride],
                             "@calculateUnitarity@" -> If[FSUnitarityConstraints,
-                                 "const auto unitarityStruct = " <> FSModelName <> "_unitarity::max_scattering_eigenvalue_infinite_s(std::get<0>(models));\n" <>
-                                  "slha_io.set_unitarity_infinite_s(spectrum_generator_settings, unitarityStruct);",
+                                 "if (spectrum_generator_settings.get(Spectrum_generator_settings::calculate_observables)) {\n" <>
+                                 "            slha_io.set_unitarity_infinite_s(\n" <>
+                                 "               " <> FSModelName <> "_unitarity::max_scattering_eigenvalue_infinite_s(std::get<0>(models)));\n" <>
+                                 "         }",
                                   ""
                                ],
                             Sequence @@ GeneralReplacementRules[]
@@ -3290,7 +3292,7 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                                         "FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity::warning = \"`1`\";\n";
               setUnitarity = "// written only if calculated with FS" <> FlexibleSUSY`FSModelName <> "CalculateUnitarity\n" <>
                              "      if (unitarityData) {\n" <>
-                             "         slha_io.set_unitarity_infinite_s(settings, *unitarityData);\n" <>
+                             "         slha_io.set_unitarity_infinite_s(*unitarityData);\n" <>
                              "      }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,

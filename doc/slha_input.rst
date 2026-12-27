@@ -438,7 +438,9 @@ Calculate observables (``FlexibleSUSY[15]``)
 Enable/disable (1/0) the calculation of the observables specified in
 the FlexibleSUSY model file.  See the section on observables in
 `FlexibleSUSY model file`_ for further details about how to select the
-calculation of observables in FlexibleSUSY.
+calculation of observables in FlexibleSUSY.  The setting also switches
+the calculation of the `unitarity constraints
+<observables/unitarity.rst>`__ (block ``FlexibleSUSYUnitarity``) on or off.
 
 Force positive Majorana masses (``FlexibleSUSY[16]``)
 `````````````````````````````````````````````````````
