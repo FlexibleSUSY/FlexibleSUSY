@@ -1036,9 +1036,6 @@ Fixed bugs
     loop-induced decays, it uses COLLIER or LoopTools if available.
   - ``FlexibleDecay[2]`` accepted values above 99 (e.g. 141), of which
     only the last two digits were used.  They are now an error.
-  - In models with BSM down-type quarks in the same field as the SM ones,
-    the top-induced correction to A -> q qbar was also applied to the
-    BSM quarks, for which it isn't valid.  No shipped model is affected.
 
 * [commit XXXXXXXXX]: In models with the 3-loop Higgs mass corrections
   from Himalaya (e.g. ``NUHMSSMNoFVHimalaya``), the masses of the Higgs
