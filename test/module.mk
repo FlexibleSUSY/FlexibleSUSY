@@ -766,9 +766,9 @@ TEST_SRC += \
 		$(DIR)/test_BLSMVectorDecays_FlexibleDecay.cpp
 endif
 
-ifeq ($(WITH_LRLRVectorDecays) $(FLEXIBLEDECAY_LRLRVectorDecays) $(ENABLE_COLLIER) $(ENABLE_LOOPTOOLS), yes yes yes yes)
+ifeq ($(WITH_LRLR) $(FLEXIBLEDECAY_LRLR) $(ENABLE_COLLIER) $(ENABLE_LOOPTOOLS), yes yes yes yes)
 TEST_SRC += \
-		$(DIR)/test_LRLRVectorDecays_FlexibleDecay.cpp
+		$(DIR)/test_LRLR_FlexibleDecay.cpp
 endif
 
 ifeq ($(WITH_CMSSM),yes)
@@ -1575,7 +1575,7 @@ $(DIR)/test_MSSM_self_energy_matrices.x: $(LIBMSSM)
 $(DIR)/test_MSSM_FlexibleDecay_ward.x: $(LIBMSSM)
 $(DIR)/test_BLSMVectorDecays_FlexibleDecay.x: $(LIBBLSMVectorDecays)
 $(DIR)/test_LRLR_gauge_couplings.x: $(LIBLRLR)
-$(DIR)/test_LRLRVectorDecays_FlexibleDecay.x: $(LIBLRLRVectorDecays)
+$(DIR)/test_LRLR_FlexibleDecay.x: $(LIBLRLR)
 
 $(DIR)/test_MSSMCPV_FlexibleDecay.x: $(LIBMSSMCPV)
 
