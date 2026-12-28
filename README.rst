@@ -1031,6 +1031,11 @@ separatelly from HiggsTools) as
     models/<model>/run_<model>.x --higgsbounds-dataset=/path/to/HB/datasetdir \
        --higgssignals-dataset=/path/to/HS/datasetdir
 
+The HiggsBounds dataset must match the HiggsTools version: HBDataSet 1.8
+needs HiggsTools 1.4 or higher.  Older versions of HiggsTools skip the limits
+they can't read, with a warning ("Skipping ... after read error"), and
+apply only the others.
+
 Lilith support
 ``````````````
 
