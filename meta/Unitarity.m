@@ -22,43 +22,40 @@
 
 BeginPackage["Unitarity`", {"SARAH`", "Parameters`", "CConversion`", "TreeMasses`", "TextFormatting`", "Vertices`", "CXXDiagrams`"}];
 
-GetScatteringMatrix::usage = "";
+GetScatteringMatrix::usage = "Returns the C++ type of the basis of the 2 -> 2 scalar scattering matrix and the C++ code that sets its elements for s -> infinity.";
 
 Begin["`Private`"];
 
-(* Number of two-particle states of a pair of fields.  For identical
-   fields the states |i j> and |j i> are the same, so only i <= j is
-   counted (1/Sqrt[2] for i = j is part of the amplitude).  Counting
-   both would give the symmetric state a coupling that is too large by
-   Sqrt[2] relative to |i i>, and wrong eigenvalues. *)
-ScatteringPairSize[{f_, f_}] :=
-   With[{n = TreeMasses`GetDimension[f]}, n (n + 1)/2];
-ScatteringPairSize[{f1_, f2_}] :=
-   TreeMasses`GetDimension[f1] TreeMasses`GetDimension[f2];
-ScatteringPairSize[args___] := Utils`AssertOrQuit[False, ScatteringPairSize::args, {args}];
-ScatteringPairSize::args = "Not a pair of fields: `1`";
+(* C++ type of a pair of fields, see src/cxx_qft/two_particle_states.hpp *)
+FieldPairType[{f1_, f2_}] :=
+   "Field_pair<" <> CXXNameOfField[f1] <> ", " <> CXXNameOfField[f2] <> ">";
+FieldPairType[args___] := Utils`AssertOrQuit[False, FieldPairType::args, {args}];
+FieldPairType::args = "Not a pair of fields: `1`";
 
-(* index of the first state of the i-th pair *)
-ScatteringPairOffset[pairs_List, i_Integer /; i > 0] :=
-   Plus @@ (ScatteringPairSize /@ Take[pairs, i - 1]);
+(* C++ type of the basis of the scattering matrix *)
+TwoParticleStatesType[pairs_List] :=
+   "Two_particle_states<\n" <>
+   (* two levels: the type is used in the body of a function *)
+   Nest[TextFormatting`IndentText, StringRiffle[FieldPairType /@ pairs, ",\n"], 2] <> ">";
 
-(* C++ expression for the index of a state within its pair, as a
-   string that starts with "+" (or is empty for a single state).  For
-   identical fields with n generations the state (a, b), a <= b, has
-   index a (2 n - 1 - a)/2 + b. *)
-ScatteringPairIndex[{f_, f_}, a_String, b_String] /; TreeMasses`GetDimension[f] > 1 :=
-   "+" <> a <> "*(" <> ToString[2 TreeMasses`GetDimension[f] - 1] <> "-" <> a <> ")/2+" <> b;
-ScatteringPairIndex[{f1_, f2_}, a_String, b_String] :=
-   With[{n1 = TreeMasses`GetDimension[f1], n2 = TreeMasses`GetDimension[f2]},
-      If[n1 > 1, "+" <> a, ""] <>
-      If[n2 > 1, "+" <> b <> If[n1 > 1, "*" <> ToString[n1], ""], ""]
+(* C++ code that sets the elements in -> out (and out -> in) of the
+   scattering matrix to the amplitude, a C++ expression that depends on
+   the generation indices in1, in2, out1, out2.  The loops over the
+   generations and the position in the matrix are in C++
+   (set_scattering_block()). *)
+CreateScatteringBlock[in_List, out_List, amplitude_String] :=
+   Module[{parameter},
+      (* indices of fields with one generation don't appear *)
+      parameter[name_] := If[StringContainsQ[amplitude, WordBoundary ~~ name ~~ WordBoundary],
+                             "int " <> name, "int /* " <> name <> " */"];
+      "\n// " <> ToString[in] <> "->" <> ToString[out] <> "\n" <>
+      "set_scattering_block<States, " <> FieldPairType[in] <> ", " <> FieldPairType[out] <> ">(\n" <>
+      TextFormatting`IndentText[
+         "matrix, [&](" <> StringRiffle[parameter /@ {"in1", "in2", "out1", "out2"}, ", "] <>
+         ") -> std::complex<double> {\n" <>
+         TextFormatting`IndentText[WrapLines["return " <> amplitude <> ";\n"]] <>
+         "});\n"]
    ];
-ScatteringPairIndex[args___] := Utils`AssertOrQuit[False, ScatteringPairIndex::args, {args}];
-ScatteringPairIndex::args = "Wrong arguments: `1`";
-
-(* lower bound of the loop over the second particle of a pair *)
-SecondIndexStart[{f_, f_}, first_String] := first;
-SecondIndexStart[{_, _}, _String] := "0";
 
 (* Simplify, not FullSimplify: FullSimplify (Wolfram Engine 15.0) leaks
    memory outside the kernel's own accounting (MemoryInUse), which
@@ -66,7 +63,7 @@ SecondIndexStart[{_, _}, _String] := "0";
    311 non-zero elements and made the code generation run out of memory;
    Simplify needs 0.4 GB, is 12x faster and gives 14% longer C++ code.
    The elements of a0Input are already simplified (InfiniteSLimit[]). *)
-InfiniteS[a0Input_, generationSizes_, FSScatteringPairs_] := Module[{params = Parameters`FindAllParametersClassified[a0Input], paramsCPP, mixingCPP, a0, decrementIndices, inputPars, resultInfinite, i, j},
+InfiniteS[a0Input_, FSScatteringPairs_] := Module[{params = Parameters`FindAllParametersClassified[a0Input], paramsCPP, a0, decrementIndices, inputPars, resultInfinite},
    (* CPP definitions of parameters present in the expression *)
    paramsCPP =
       StringJoin[
@@ -82,59 +79,13 @@ InfiniteS[a0Input_, generationSizes_, FSScatteringPairs_] := Module[{params = Pa
    a0 = a0 //. SARAH`sum[idx_, start_, stop_, exp_] :> FlexibleSUSY`SUM[idx, start-1, stop-1, exp];
    (* only for test
    a0 = a0 /. Delta[c1_?SarahColorIndexQ, c2_?SarahColorIndexQ] :> 1;*)
-   resultInfinite = "";
-   For[i=1, i<=Length[a0], i++,
-      For[j=i, j<=Length[a0[[i]]], j++,
-         If[a0[[i,j]] =!= 0,
-            resultInfinite = resultInfinite <> "\n// " <> ToString[FSScatteringPairs[[i]]] <> "->" <> ToString[FSScatteringPairs[[j]]] <> "\n" <>
-                     If[Count[generationSizes[[i,j]], x_/;x>1] === 0, "{\n", ""] <>
-                        If[generationSizes[[i,j,1]] > 1,
-                           "for (int in1=0; in1<" <> CXXNameOfField[First@FSScatteringPairs[[i]] /. Susyno`LieGroups`conj -> Identity] <> "::numberOfGenerations; ++in1) {\n",
-                           ""
-                        ] <>
-                        If[generationSizes[[i,j,2]] > 1,
-                           Nest[TextFormatting`IndentText, "for (int in2=" <> If[generationSizes[[i,j,1]] > 1, SecondIndexStart[FSScatteringPairs[[i]], "in1"], "0"] <> "; in2<" <> CXXNameOfField[Last@FSScatteringPairs[[i]] /. Susyno`LieGroups`conj -> Identity] <> "::numberOfGenerations; ++in2) {\n", If[generationSizes[[i,j,1]] > 1, 1, 0]],
-                           ""
-                        ] <>
-                        If[generationSizes[[i,j,3]] > 1,
-                           Nest[TextFormatting`IndentText, "for (int out1=0; out1<" <> CXXNameOfField[First@FSScatteringPairs[[j]] /. Susyno`LieGroups`conj -> Identity] <> "::numberOfGenerations; ++out1) {\n", If[generationSizes[[i,j,1]] > 1, 1, 0] +If[generationSizes[[i,j,2]] > 1, 1, 0] ],
-                           ""
-                        ] <>
-                        If[generationSizes[[i,j,4]] > 1,
-                           Nest[TextFormatting`IndentText, "for (int out2=" <> If[generationSizes[[i,j,3]] > 1, SecondIndexStart[FSScatteringPairs[[j]], "out1"], "0"] <> "; out2<" <> CXXNameOfField[Last@FSScatteringPairs[[j]] /. Susyno`LieGroups`conj -> Identity] <> "::numberOfGenerations; ++out2) {\n", If[generationSizes[[i,j,1]] > 1, 1, 0] +If[generationSizes[[i,j,2]] > 1, 1, 0] + If[generationSizes[[i,j,3]] > 1, 1, 0]],
-                           ""
-                        ] <>
-                        Nest[
-                           TextFormatting`IndentText,
-                              WrapLines["const std::complex<double> temp = " <> ToString@CForm[a0[[i,j]] /. decrementIndices] <> ";\n"] <>
-                                    With[
-                                    {
-                                       rowIdxStr = ToString[ScatteringPairOffset[FSScatteringPairs, i]] <> ScatteringPairIndex[FSScatteringPairs[[i]], "in1", "in2"],
-                                       columnIdxStr = ToString[ScatteringPairOffset[FSScatteringPairs, j]] <> ScatteringPairIndex[FSScatteringPairs[[j]], "out1", "out2"]
-                                    },
-                                    "matrix.coeffRef(" <> rowIdxStr <> ", " <> columnIdxStr <> ") = temp;\n" <>
-                                    If[ToExpression[rowIdxStr] =!= ToExpression[columnIdxStr], If[!IntegerQ@ToExpression[rowIdxStr] || !IntegerQ@ToExpression[columnIdxStr], "if (" <> rowIdxStr <> " != " <> columnIdxStr <> ") ", ""] <> "matrix.coeffRef(" <> columnIdxStr <> ", " <> rowIdxStr <> ") = std::conj(temp);\n", ""]
-                                 ],
-                              If[MemberQ[{0, 1}, Count[generationSizes[[i,j]], x_/;x>1]], 1, Count[generationSizes[[i,j]], x_/;x>1]]
-                        ] <>
-                        If[generationSizes[[i,j,4]] > 1,
-                           Nest[TextFormatting`IndentText, "}\n", If[generationSizes[[i,j,1]] > 1, 1, 0] +If[generationSizes[[i,j,2]] > 1, 1, 0] + If[generationSizes[[i,j,3]] > 1, 1, 0]],
-                           ""
-                        ] <>
-                        If[generationSizes[[i,j,3]] > 1,
-                           Nest[TextFormatting`IndentText, "}\n", If[generationSizes[[i,j,1]] > 1, 1, 0] +If[generationSizes[[i,j,2]] > 1, 1, 0] ],
-                           ""
-                        ] <>
-                        If[generationSizes[[i,j,2]] > 1,
-                           Nest[TextFormatting`IndentText, "}\n", If[generationSizes[[i,j,1]] > 1, 1, 0]],
-                           ""
-                        ] <>
-                        If[Count[generationSizes[[i,j]], x_/;x>1] ===0 || generationSizes[[i,j, 1]] > 1,
-                           "}\n",
-                           ""
-                        ]
-         ]
-      ]
+   resultInfinite = StringJoin @ Table[
+      If[a0[[i, j]] === 0,
+         "",
+         CreateScatteringBlock[FSScatteringPairs[[i]], FSScatteringPairs[[j]],
+                               ToString@CForm[a0[[i, j]] /. decrementIndices]]
+      ],
+      {i, Length[a0]}, {j, i, Length[a0]}
    ];
    TextFormatting`IndentText[paramsCPP <> inputPars <> resultInfinite]
 ];
@@ -238,7 +189,7 @@ InitScattering[] :=
       SARAH`scatteringPairs = Intersection[Sort /@ Tuples[scalars, {2}]];
    ];
 
-GetScatteringMatrix[] := Module[{generationSizes, a0InfiniteS, FSScatteringPairs},
+GetScatteringMatrix[] := Module[{a0InfiniteS, FSScatteringPairs},
    InitScattering[];
 
    (* only color neutral final states *)
@@ -262,10 +213,7 @@ GetScatteringMatrix[] := Module[{generationSizes, a0InfiniteS, FSScatteringPairs
       {i, Length[FSScatteringPairs]}, {j, Length[FSScatteringPairs]}
    ];
 
-   generationSizes = Table[{i, j}, {i, Length[FSScatteringPairs]}, {j, Length[FSScatteringPairs]}];
-   generationSizes = Apply[Join[TreeMasses`GetDimension /@ FSScatteringPairs[[#1]], TreeMasses`GetDimension /@ FSScatteringPairs[[#2]]]&, generationSizes, {2}];
-
-   {Plus @@ (ScatteringPairSize /@ FSScatteringPairs), InfiniteS[a0InfiniteS, generationSizes, FSScatteringPairs]}
+   {TwoParticleStatesType[FSScatteringPairs], InfiniteS[a0InfiniteS, FSScatteringPairs]}
 ];
 
 End[];

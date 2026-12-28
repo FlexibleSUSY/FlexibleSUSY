@@ -95,6 +95,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/convergence_tester_drbar.hpp \
 		$(DIR)/coupling_monitor.hpp \
 		$(DIR)/cxx_qft/fields.hpp \
+		$(DIR)/cxx_qft/two_particle_states.hpp \
 		$(DIR)/cxx_qft/vertices.hpp \
 		$(DIR)/database.hpp \
 		$(DIR)/decays/decay.hpp \
