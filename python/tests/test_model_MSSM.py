@@ -22,8 +22,10 @@ reference.
 """
 
 import dataclasses
+import glob
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -562,6 +564,42 @@ class MSSMHiggsToolsLilithTest(unittest.TestCase):
                 call("")
         with self.assertRaises(TypeError):
             res.higgsbounds()
+
+    def test_slha_output_has_the_dataset_of_the_last_call(self):
+        # second datasets with fewer analyses, so with different results
+        with tempfile.TemporaryDirectory() as tmp:
+            hb2, hs2 = os.path.join(tmp, "hb"), os.path.join(tmp, "hs")
+            os.mkdir(hb2)
+            os.mkdir(hs2)
+            shutil.copytree(os.path.join(HB, "singleCharge"), os.path.join(hb2, "singleCharge"))
+            shutil.copy(sorted(glob.glob(os.path.join(HS, "h125", "gamgam*.json")))[0], hs2)
+            with open(LILITH, encoding="utf-8") as f:
+                lines = [line.strip() for line in f]
+            data = [line for line in lines if line and not line.startswith("#")]
+            lilith2 = os.path.join(tmp, "one.list")
+            with open(lilith2, "w", encoding="utf-8") as f:
+                f.write(os.path.join(os.path.dirname(os.path.abspath(LILITH)), data[0]) + "\n")
+
+            res = self.model.calculate(self.model.updated(self.point, decay_settings=fs.DecaySettings()))
+            for call, name, first, second in ((res.higgsbounds, "HIGGSBOUNDS", HB, hb2),
+                                              (res.higgssignals, "HIGGSSIGNALS", HS, hs2),
+                                              (res.lilith, "LILITH", LILITH, lilith2)):
+                with self.subTest(name):
+                    def entries(block=name):
+                        blocks = res.blocks
+                        return dict(blocks.block(block).entries) if block in blocks else None
+
+                    a = call(first)
+                    slha_a = entries()
+                    b = call(second)
+                    self.assertNotEqual(a, b)
+                    self.assertNotEqual(slha_a, entries())
+                    self.assertIs(call(first), a)          # back to the first one
+                    self.assertEqual(slha_a, entries())
+            # the results of all datasets stay available without the model
+            hs_results = res.higgssignals(HS), res.higgssignals(hs2)
+            res.release()
+            self.assertEqual((res.higgssignals(HS), res.higgssignals(hs2)), hs_results)
 
     def test_slha_output_has_all_results(self):
         # calling Lilith after HiggsTools must keep the HiggsTools blocks

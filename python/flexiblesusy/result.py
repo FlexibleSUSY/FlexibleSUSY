@@ -365,9 +365,7 @@ class Result:
         decays first if needed) and cached;
         then also in the SLHA output (Result.slha)."""
         hb = self._backend.dataset_path(dataset, "HiggsBounds")
-        if hb not in self._higgsbounds:
-            self._higgsbounds[hb] = self._backend.call_higgsbounds(self, hb)
-        return self._higgsbounds[hb]
+        return self._constraint(self._higgsbounds, hb, self._backend.call_higgsbounds)
 
     def higgssignals(self, dataset: Union[str, os.PathLike]) -> SignalResult:
         """HiggsSignals alone (needs FlexibleSUSY with HiggsTools): chi^2 and
@@ -375,18 +373,26 @@ class Result:
         given path.  Calculated on the first call (the decays first if
         needed) and cached; then also in the SLHA output (Result.slha)."""
         hs = self._backend.dataset_path(dataset, "HiggsSignals")
-        if hs not in self._higgssignals:
-            self._higgssignals[hs] = self._backend.call_higgssignals(self, hs)
-        return self._higgssignals[hs]
+        return self._constraint(self._higgssignals, hs, self._backend.call_higgssignals)
 
     def lilith(self, database: Optional[str] = None) -> Optional[SignalResult]:
         """Lilith result (needs FlexibleSUSY with Lilith); None if no Higgs
         boson has a mass between 123 and 128 GeV.  The database defaults to
         the one given to Model()."""
         db = self._backend.lilith_database(database)
-        if db not in self._lilith:
-            self._lilith[db] = self._backend.call_lilith(self, db)
-        return self._lilith[db]
+        return self._constraint(self._lilith, db, self._backend.call_lilith)
+
+    def _constraint(self, cache: Dict[str, Any], dataset: str, call: Any) -> Any:
+        """Cached result of HiggsBounds, HiggsSignals or Lilith for a dataset.
+
+        The SLHA output has the results of the last call, whose dataset is
+        the last key of the cache.  So a cached result of another dataset is
+        calculated again (a few ms, as the dataset stays loaded), unless the
+        model was released and there is no SLHA output any more."""
+        if dataset not in cache or (self._state is not None and dataset != next(reversed(cache))):
+            value = call(self, dataset)
+            cache[dataset] = cache.pop(dataset, value)   # now the last key
+        return cache[dataset]
 
     def unitarity(self, finite_s: bool = False) -> UnitarityResult:
         """Tree-level unitarity constraints (only in models generated with

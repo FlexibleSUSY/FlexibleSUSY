@@ -494,7 +494,8 @@ database can be given to the model once:
 All of them use the normalized effective couplings of the Higgs bosons,
 so the decays are calculated first if needed.  The results are written
 to the SLHA output (blocks ``HIGGSSIGNALS``, ``HIGGSBOUNDS``,
-``LILITH``).
+``LILITH``).  They can be called with several datasets for the same
+result; the SLHA output then has the results of the last call.
 
 Scans
 -----
