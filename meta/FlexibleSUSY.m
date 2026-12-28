@@ -32,6 +32,7 @@ BeginPackage["FlexibleSUSY`",
               "TreeMasses`",
               "EWSB`",
               "ModelFileChecks`",
+              "CPPhases`",
               "Traces`",
               "SelfEnergies`",
               "Vertices`",
@@ -4992,6 +4993,9 @@ MakeFlexibleSUSY[OptionsPattern[]] :=
            FSDebugPrint["FlexibleSUSY", "particles (mass eigenstates): ", TreeMasses`GetParticles[]];
 
            allParameters = SetupModelParameters[susyBetaFunctionsSARAH, susyBreakingBetaFunctionsSARAH];
+
+           (* needs the real parameters, known after SetupModelParameters *)
+           CPPhases`CheckHiggsSectorCP[FSEigenstates];
 
            Needs@"Observables`";
            Observables`CheckObservables[FlexibleSUSY`ExtraSLHAOutputBlocks];
