@@ -471,7 +471,12 @@ for a list of all available observables.
 
 Note: The ``FS<model>CalculateObservables[handle]`` function assumes,
 that the pole mass spectrum has been calculated before, using the
-``FS<model>CalculateSpectrum[handle]`` function.
+``FS<model>CalculateSpectrum[handle]`` function.  If the spectrum has a
+problem (e.g. a tachyon or no convergence), the function gives an error
+and returns ``$Failed``, unless the output is forced
+(``forceOutput -> 1``).  The same holds for
+``FS<model>CalculateUnitarity[handle]`` and
+``FS<model>CalculateDecays[handle]``.
 
 .. code-block:: mathematica
 
@@ -527,6 +532,18 @@ calculated by FlexibleSUSY for this point cannot be trusted.  The
 entries ``TwoScaleSolver`` and ``Observables`` list problems of the
 solver (e.g. no convergence) and of the calculation of the
 observables, respectively.
+
+FS<model>CalculateDecays
+````````````````````````
+
+In models with decays, ``FS<model>CalculateDecays[handle]`` calculates
+the decays of the particles.  It needs the pole masses of the SM and BSM
+particles.  If one of them is switched off (``calculateStandardModelMasses
+-> 0`` is the default), the function gives a warning, switches them on in
+the handle and calculates the spectrum a second time; the observables and
+unitarity constraints calculated before are kept.  To avoid the second
+calculation, e.g. in scans, set ``calculateStandardModelMasses -> 1`` in
+``FS<model>OpenHandle[]``.
 
 FS<model>ToSLHA
 ```````````````

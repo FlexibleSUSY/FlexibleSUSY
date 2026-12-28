@@ -38,11 +38,9 @@ CreateSpectrumDecaysEffCCalculation::usage="";
 CreateModelDecaysCalculation::usage="";
 CreateSpectrumDecaysEffCInterface::usage="";
 CreateModelDecaysEffCCalculation::usage = "";
-CreateMathLinkDecaysCalculation::usage="";
 FillDecaysSLHAData::usage="";
 PutDecays::usage="";
 PutEffCouplings::usage="";
-CalculateNormalizedEffectiveCouplings::usage = "";
 
 Begin["`Private`"];
 
@@ -564,65 +562,6 @@ PutDecays[modelName_] :=
                       TextFormatting`IndentText[body] <> "}\n";
            {prototype, function}
           ];
-
-CreateMathLinkDecaysCalculation[modelName_] :=
-    "\n" <> CreateSeparatorLine[] <> "\n\n" <> "\
-DLLEXPORT int FS" <> modelName <> "CalculateDecays(
-   WolframLibraryData /* libData */, MLINK link)
-{
-   using namespace flexiblesusy::" <> modelName <> "_librarylink;
-
-   if (!check_number_of_args(link, 1, \"FS" <> modelName <> "CalculateDecays\"))
-      return LIBRARY_TYPE_ERROR;
-
-   return with_error_handling(link, \"FS" <> modelName <> "CalculateDecays\", [&] {
-      auto& data = find_data(get_handle_from(link));
-
-      if (data.get_model_scale() == 0.) {
-         put_message(link,
-            \"FS" <> modelName <> "CalculateDecays\", \"warning\",
-            \"Renormalization scale is 0.  Did you run \"
-            \"FS" <> modelName <> "CalculateSpectrum[]?\");
-      }
-
-      {
-         Redirect_output crd(link);
-         auto settings = data.get_settings();
-         auto fdSettings = data.get_fd_settings();
-         if (settings.get(flexiblesusy::Spectrum_generator_settings::calculate_sm_masses) == 0 ||
-            settings.get(flexiblesusy::Spectrum_generator_settings::calculate_bsm_masses) == 0) {
-            put_message(link,
-               \"FS" <> modelName <> "CalculateDecays\", \"warning\", \"Need SM and BSM masses. Setting flags FlexibleSUSY[3] = FlexibleSUSY[23] = 1.\");
-            settings.set(flexiblesusy::Spectrum_generator_settings::calculate_sm_masses, 1.0);
-            settings.set(flexiblesusy::Spectrum_generator_settings::calculate_bsm_masses, 1.0);
-            data.set_settings(settings);
-            fdSettings.set(flexiblesusy::FlexibleDecay_settings::calculate_normalized_effc, 1.0);
-            data.set_fd_settings(fdSettings);
-            data.calculate_spectrum();
-         }
-         data.calculate_model_decays();
-      }
-
-      data.put_decays(link);
-   });
-}\n";
-
-CalculateNormalizedEffectiveCouplings[modelName_] :=
-    "\n" <> CreateSeparatorLine[] <> "\n\n" <> "\
-DLLEXPORT int FS" <> modelName <> "CalculateNormalizedEffectiveCouplings(
-   WolframLibraryData /* libData */, MLINK link)
-{
-   using namespace flexiblesusy::" <> modelName <> "_librarylink;
-
-   if (!check_number_of_args(link, 1, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\"))
-      return LIBRARY_TYPE_ERROR;
-
-   return with_error_handling(link, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\", [&] {
-      auto& data = find_data(get_handle_from(link));
-      data.calculate_normalized_effc();
-      data.put_eff_couplings(link);
-   });
-}\n";
 
 End[];
 

@@ -1183,6 +1183,29 @@ Fixed bugs
   ``FS<model>CalculateObservables`` had been called too.  Now
   ``FS<model>CalculateUnitarity`` is enough.
 
+* [commit XXXXXXXXX]: Mathematica interface:
+
+  - If the SM or BSM pole masses were switched off
+    (``calculateStandardModelMasses -> 0`` is the default),
+    ``FS<model>CalculateDecays`` discarded the observables and unitarity
+    constraints calculated before, so ``FS<model>ToSLHA`` wrote
+    observables equal to 0 and no block ``FlexibleSUSYUnitarity``.  Now
+    they are kept.
+  - In the same case, ``FS<model>CalculateDecays`` switched
+    ``calcNormalizedEffC -> 1`` on in the handle.  Now it leaves the
+    FlexibleDecay settings unchanged.  Scripts that call
+    ``FS<model>CalculateNormalizedEffectiveCouplings`` must set
+    ``fdSettings -> {calcNormalizedEffC -> 1}`` (or ``callHiggsTools``,
+    ``callLilith``) themselves, as was already necessary with the pole
+    masses switched on.
+  - ``FS<model>CalculateObservables`` and ``FS<model>CalculateUnitarity``
+    calculated results for points with an invalid spectrum without any
+    error.  Now they give an error with the problems of the spectrum and
+    return ``$Failed``, unless the output is forced (``forceOutput ->
+    1``), as ``FS<model>CalculateDecays`` does.
+  - The example script ``run_<model>.m`` of models with decays switches the
+    SM pole masses on, so that the spectrum is calculated only once.
+
 * [commit XXXXXXXXX]: With the normalized effective Higgs couplings,
   HiggsTools or Lilith switched on, models whose SM fermion fields
   contain BSM particles (e.g. the charginos in munuSSM, vector-like

@@ -295,7 +295,9 @@ instead.
 
 If there are problems and ``Settings.force_output`` isn't set, there is
 no spectrum, as in the SLHA output: ``pole_masses``, ``mixings`` and
-``parameters`` are empty.
+``parameters`` are empty, and the methods that calculate something from
+the spectrum (``observables()``, ``amm()``, ``unitarity()``,
+``decays()``, ...) raise ``fs.BackendError``.
 
 Conventions
 ```````````
@@ -419,8 +421,9 @@ enabled in the point).  If the spectrum was calculated without them,
 ``res.decays()`` calculates it again with them, with a
 ``RuntimeWarning``, and updates ``res`` (``pole_masses``, ``problems``,
 ...); the running parameters and BSM masses stay the same, and so do the
-observables calculated before.  To avoid the extra calculation, set
-``calculate_sm_masses=True`` in points whose decays may be needed.
+observables and unitarity constraints calculated before.  To avoid the
+extra calculation, set ``calculate_sm_masses=True`` in points whose
+decays may be needed.
 
 The loop-induced decays (h → γγ, h → gg, h → Zγ) need Collier or
 LoopTools as loop library.  With softsusy or fflite, the default, they

@@ -62,6 +62,7 @@ public:
    virtual void set_observables(const @ModelName@_observables&) = 0;
 @getDecaysVirtualFunc@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
+   virtual void set_unitarity(const std::optional<UnitarityInfiniteS>&) = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
    /// whether the normalized effective couplings were calculated after the last decays
    virtual bool is_normalized_higgs_effc_calculated() const = 0;
@@ -124,6 +125,7 @@ public:
    virtual void set_observables(const @ModelName@_observables& o) override { observables = o; }
 @getSpectrumDecays@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
+   virtual void set_unitarity(const std::optional<UnitarityInfiniteS>& u) override { unitarityData = u; }
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
    virtual bool is_normalized_higgs_effc_calculated() const override { return normalized_higgs_effc_calculated; }
    virtual void set_higgsbounds_results(const std::vector<HiggsBoundsLimit>& hb) override { higgsbounds = hb; }
@@ -221,34 +223,32 @@ public:
 
    void calculate_spectrum();
    void require_valid_spectrum() const;
-   /// calculates the spectrum again (e.g. with other settings) and keeps
-   /// the observables calculated before, for spectra with the same
-   /// running parameters
-   void recalculate_spectrum_keeping_observables();
+   bool are_pole_masses_switched_off() const;
+   void calculate_missing_pole_masses();
    void calculate_model_observables();
    double calculate_amm(const std::string& field, int idx, bool uncertainty) {
-      check_spectrum_pointer();
+      require_valid_spectrum();
       return spectrum->calculate_amm(field, idx, uncertainty, qedqcd, settings);
    }
    double calculate_edm(const std::string& field, int idx) {
-      check_spectrum_pointer();
+      require_valid_spectrum();
       return spectrum->calculate_edm(field, idx, qedqcd);
    }
    double calculate_amu_gm2calc(bool uncertainty) {
-      check_spectrum_pointer();
+      require_valid_spectrum();
       return spectrum->calculate_amu_gm2calc(uncertainty, qedqcd, physical_input);
    }
    double calculate_br_l_to_l_gamma(const std::string& field, int i, int j) {
-      check_spectrum_pointer();
+      require_valid_spectrum();
       return spectrum->calculate_br_l_to_l_gamma(field, i, j, qedqcd, physical_input);
    }
    std::vector<std::complex<double>> calculate_br_l_to_3l(const std::string& variant, int i, int j, int k) {
-      check_spectrum_pointer();
+      require_valid_spectrum();
       return spectrum->calculate_br_l_to_3l(variant, i, j, k, qedqcd);
    }
    std::vector<std::complex<double>> calculate_l_to_l_conversion(
       const std::string& variant, int i, int j, const std::string& nucleus) {
-      check_spectrum_pointer();
+      require_valid_spectrum();
       return spectrum->calculate_l_to_l_conversion(variant, i, j, nucleus,
                                                    @LToLConversion_class_name@
                                                    qedqcd);

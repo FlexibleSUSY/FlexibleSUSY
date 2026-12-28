@@ -1087,6 +1087,7 @@ TEST_META += \
 		$(DIR)/test_SM_librarylink_errors.m \
 		$(DIR)/test_SM_librarylink_higgs_constraints.m \
 		$(DIR)/test_SM_librarylink_invalid_paths.m \
+		$(DIR)/test_SM_librarylink_missing_pole_masses.m \
 		$(DIR)/test_SM_librarylink_no_convergence.m \
 		$(DIR)/test_SM_observable_problems.m
 endif
@@ -1441,6 +1442,7 @@ $(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: $(LLNUHMSSMNoFVHimalaya_LIB)
 $(DIR)/test_SM_librarylink_errors.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_higgs_constraints.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_invalid_paths.m.xml: $(LLSM_LIB)
+$(DIR)/test_SM_librarylink_missing_pole_masses.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_no_convergence.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_observable_problems.m.xml: $(LLSM_LIB)
 endif

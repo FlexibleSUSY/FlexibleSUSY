@@ -1230,8 +1230,69 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
       data.put_observables(link);
    });
 }
-@mathlinkDecaysCalculationFunction@
-@mathlinkCalcNormalizedEffC@
+
+#if @modelHasDecays@ // the model has decays (FSCalculateDecays)
+
+/******************************************************************/
+
+DLLEXPORT int FS@ModelName@CalculateDecays(
+   WolframLibraryData /* libData */, MLINK link)
+{
+   using namespace flexiblesusy::@ModelName@_librarylink;
+
+   if (!check_number_of_args(link, 1, "FS@ModelName@CalculateDecays"))
+      return LIBRARY_TYPE_ERROR;
+
+   return with_error_handling(link, "FS@ModelName@CalculateDecays", [&] {
+      auto& data = find_data(get_handle_from(link));
+
+      if (data.get_model_scale() == 0.) {
+         put_message(link,
+            "FS@ModelName@CalculateDecays", "warning",
+            "Renormalization scale is 0.  Did you run "
+            "FS@ModelName@CalculateSpectrum[]?");
+      }
+
+      // before the spectrum is calculated again
+      data.require_valid_spectrum();
+
+      if (data.are_pole_masses_switched_off()) {
+         put_message(link,
+            "FS@ModelName@CalculateDecays", "warning",
+            "The decays need the SM and BSM pole masses: the spectrum is "
+            "calculated again with calculateStandardModelMasses -> 1 and "
+            "calculateBSMMasses -> 1.  Set them before "
+            "FS@ModelName@CalculateSpectrum[] to avoid this.");
+      }
+
+      {
+         Redirect_output crd(link);
+         data.calculate_missing_pole_masses();
+         data.calculate_model_decays();
+      }
+
+      data.put_decays(link);
+   });
+}
+
+/******************************************************************/
+
+DLLEXPORT int FS@ModelName@CalculateNormalizedEffectiveCouplings(
+   WolframLibraryData /* libData */, MLINK link)
+{
+   using namespace flexiblesusy::@ModelName@_librarylink;
+
+   if (!check_number_of_args(link, 1, "FS@ModelName@CalculateNormalizedEffectiveCouplings"))
+      return LIBRARY_TYPE_ERROR;
+
+   return with_error_handling(link, "FS@ModelName@CalculateNormalizedEffectiveCouplings", [&] {
+      auto& data = find_data(get_handle_from(link));
+      data.calculate_normalized_effc();
+      data.put_eff_couplings(link);
+   });
+}
+
+#endif
 
 #ifdef ENABLE_LILITH
 DLLEXPORT int FS@ModelName@CallLilith(

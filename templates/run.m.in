@@ -5,7 +5,7 @@ handle = FS@ModelName@OpenHandle[
         precisionGoal -> 1.*^-4,           (* FlexibleSUSY[0] *)
         maxIterations -> 0,                (* FlexibleSUSY[1] *)
         solver -> @defaultSolverType@,     (* FlexibleSUSY[2] *)
-        calculateStandardModelMasses -> 0, (* FlexibleSUSY[3] *)
+        calculateStandardModelMasses -> @calculateStandardModelMassesExample@, (* FlexibleSUSY[3] *)
         poleMassLoopOrder -> 4,            (* FlexibleSUSY[4] *)
         ewsbLoopOrder -> 4,                (* FlexibleSUSY[5] *)
         betaFunctionLoopOrder -> 4,        (* FlexibleSUSY[6] *)

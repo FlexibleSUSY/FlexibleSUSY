@@ -348,19 +348,47 @@ void Model_data::calculate_spectrum()
 
 /******************************************************************/
 
-void Model_data::recalculate_spectrum_keeping_observables()
+/// whether the SM or the BSM pole masses are switched off in the settings
+bool Model_data::are_pole_masses_switched_off() const
+{
+   return settings.get(Spectrum_generator_settings::calculate_sm_masses) == 0. ||
+      settings.get(Spectrum_generator_settings::calculate_bsm_masses) == 0.;
+}
+
+/******************************************************************/
+
+/**
+ * Switches the calculation of the SM and BSM pole masses on and calculates
+ * the spectrum again, if one of them was off.  The running parameters don't
+ * depend on these settings, so the observables and the unitarity constraints
+ * calculated before are kept.
+ */
+void Model_data::calculate_missing_pole_masses()
 {
    check_spectrum_pointer();
+
+   if (!are_pole_masses_switched_off()) {
+      return;
+   }
+
+   settings.set(Spectrum_generator_settings::calculate_sm_masses, 1.0);
+   settings.set(Spectrum_generator_settings::calculate_bsm_masses, 1.0);
+
+   // copies, as calculate_spectrum() replaces the spectrum
    const auto observables = spectrum->get_observables();
+   const auto unitarity = spectrum->get_unitarity();
+
    calculate_spectrum();
+
    spectrum->set_observables(observables);
+   spectrum->set_unitarity(unitarity);
 }
 
 /******************************************************************/
 
 void Model_data::calculate_model_observables()
 {
-   check_spectrum_pointer();
+   require_valid_spectrum();
    spectrum->calculate_model_observables(qedqcd,
       @LToLConversion_class_name@
       physical_input,
@@ -372,7 +400,7 @@ void Model_data::calculate_model_observables()
 
 void Model_data::calculate_unitarity()
 {
-   check_spectrum_pointer();
+   require_valid_spectrum();
    spectrum->calculate_unitarity();
 }
 
@@ -701,6 +729,8 @@ bool @ModelName@_session::calculate_decays()
       throw SetupError("The model @ModelName@ was generated without decays "
                        "(FSCalculateDecays = False).");
    }
+   // before the spectrum is calculated again
+   data->require_valid_spectrum();
    const bool recalculate = recalculate_spectrum_with_all_pole_masses();
    auto flexibledecay_settings = data->get_fd_settings();
    flexibledecay_settings.set(FlexibleDecay_settings::calculate_decays, 1.0);
@@ -723,9 +753,8 @@ bool @ModelName@_session::calculate_decays()
  * The decays need SM and BSM pole masses.  If the spectrum was
  * calculated without them (FlexibleSUSY[3] or [23] = 0), it is
  * calculated again with them, as FS@ModelName@CalculateDecays does.
- * The running parameters don't depend on these flags (only the pole
- * masses at the end of the calculation do), so the observables
- * calculated before are kept.  The spectrum is calculated with its
+ * The observables and unitarity constraints calculated before are
+ * kept (see Model_data::calculate_missing_pole_masses()).  The spectrum is calculated with its
  * loop library (FlexibleSUSY[31] of the settings); the current one is
  * restored afterwards for the decays.
  *
@@ -733,16 +762,11 @@ bool @ModelName@_session::calculate_decays()
  */
 bool @ModelName@_session::recalculate_spectrum_with_all_pole_masses()
 {
-   auto settings = data->get_settings();
-   if (settings.get(Spectrum_generator_settings::calculate_sm_masses) &&
-       settings.get(Spectrum_generator_settings::calculate_bsm_masses)) {
+   if (!data->are_pole_masses_switched_off()) {
       return false;
    }
-   settings.set(Spectrum_generator_settings::calculate_sm_masses, 1.0);
-   settings.set(Spectrum_generator_settings::calculate_bsm_masses, 1.0);
-   data->set_settings(settings);
    const int library = get_loop_library();
-   data->recalculate_spectrum_keeping_observables();
+   data->calculate_missing_pole_masses();
    if (library >= 0) {
       Loop_library::set(library);
    }

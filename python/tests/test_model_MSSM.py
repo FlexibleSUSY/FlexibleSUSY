@@ -126,6 +126,28 @@ class MSSMTest(unittest.TestCase):
         with self.assertRaises(fs.CalculationError):
             self.model.calculate(point, raise_on_problems=True)
 
+    def test_invalid_spectrum_gives_no_results(self):
+        # nothing is calculated from an invalid spectrum, unless the output
+        # is forced
+        settings = fs.Settings(max_iterations=1, precision=1e-15)
+        decay_settings = fs.DecaySettings(calculate_decays=False)
+        calculations = {
+            "observables": lambda r: r.observables(), "amm": lambda r: r.amm(1),
+            "unitarity": lambda r: r.unitarity(), "decays": lambda r: r.decays()}
+        point = self.model.updated(self.point, settings=settings, decay_settings=decay_settings)
+        res = self.model.calculate(point)
+        self.assertFalse(res.ok)
+        for name, calculate in calculations.items():
+            with self.subTest(name), self.assertRaisesRegex(fs.BackendError, "spectrum is invalid"):
+                calculate(res)
+        forced = self.model.calculate(self.model.updated(
+            point, settings=dataclasses.replace(settings, force_output=True,
+                                                calculate_sm_masses=True)))
+        self.assertFalse(forced.ok)
+        for name, calculate in calculations.items():
+            with self.subTest(name, forced=True):
+                self.assertIsNotNone(calculate(forced))
+
     def test_decays_requested(self):
         res = self.model.calculate(with_decays(self.model, self.point))
         self.assertTrue(res.ok, res.problems)
@@ -357,6 +379,7 @@ class MSSMTest(unittest.TestCase):
             res = self.model.calculate(point)
             amu = res.amm(1)
             obs = res.observables()
+            unitarity = res.unitarity()
         self.assertTrue(res.ok, res.problems)
         self.assertNotIn("Fu", res.pole_masses)                      # no SM pole masses
         chi = np.array(res.pole_masses["Chi"])
@@ -378,6 +401,10 @@ class MSSMTest(unittest.TestCase):
         low = res.blocks.block("FlexibleSUSYLowEnergy")
         ref = obs["amm_Fe_1"]
         self.assertAlmostEqual(low.get(21), ref, delta=1e-8 * abs(ref))
+        # and so are the unitarity constraints
+        self.assertIs(res.unitarity(), unitarity)
+        block = res.blocks.block("FlexibleSUSYUnitarity")
+        self.assertClose(block[1], unitarity.max_abs_re_eigenvalue, rel=1e-8)
         # the loop-induced decays are there (Collier)
         final = {tuple(sorted(c.pdg)) for c in dec.by_pdg(25).channels}
         self.assertIn((22, 22), final)

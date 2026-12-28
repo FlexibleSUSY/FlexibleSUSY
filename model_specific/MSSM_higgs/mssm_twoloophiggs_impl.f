@@ -6903,9 +6903,6 @@ c     sin theta and cos theta are kept.
       else if (dabs(ct).lt.dabs(st)) then
 c     1 - st**2 would lose the digits of a small ct
          st = sign(sqrt(1.d0-ct*ct), st)
-      else if (dabs(ct).lt.dabs(st)) then
-c     1 - st**2 would lose the digits of a small ct
-         st = sign(sqrt(1.d0-ct*ct), st)
       else
          ct = sign(sqrt(1.d0-st*st), ct)
       endif
