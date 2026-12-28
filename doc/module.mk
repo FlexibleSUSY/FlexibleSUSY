@@ -22,6 +22,7 @@ DOC_TMPL     := \
 		$(DIR)/models.rst \
 		$(DIR)/observables.rst \
 		$(DIR)/performance.rst \
+		$(DIR)/python.rst \
 		$(DIR)/references.bib \
 		$(DIR)/slha_input.rst
 

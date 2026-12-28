@@ -87,6 +87,7 @@ META_SRC     := \
 		$(DIR)/LoopFunctionsZeroMomentum.m \
 		$(DIR)/LoopMasses.m \
 		$(DIR)/ModelFileChecks.m \
+		$(DIR)/ModelMetadata.m \
 		$(DIR)/Observables.m \
 		$(DIR)/Parameters.m \
 		$(DIR)/Phases.m \

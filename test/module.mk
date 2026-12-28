@@ -143,6 +143,7 @@ TEST_SH := \
 		$(DIR)/test_looplibrary_environment.sh \
 		$(DIR)/test_MSSM_higgs_symbols.sh \
 		$(DIR)/test_numdiff.sh \
+		$(DIR)/test_python_interface.sh \
 		$(DIR)/test_shell_helpers.sh
 
 # needs a working (activated) Wolfram Engine
@@ -166,6 +167,7 @@ TEST_META := \
 		$(DIR)/test_HSSUSY_scale_variation.m \
 		$(DIR)/test_LoopFunctions.m \
 		$(DIR)/test_LoopMasses.m \
+		$(DIR)/test_ModelMetadata.m \
 		$(DIR)/test_MSSM_2L_analytic.m \
 		$(DIR)/test_MSSM_2L_mb.m \
 		$(DIR)/test_MSSM_2L_mt.m \
@@ -1324,6 +1326,12 @@ $(DIR)/%.m.xml: $(DIR)/%.m $(META_SRC)
 		Quit[If[TrueQ[TestSuite\`GetNumberOfFailedTests[] == 0], 0, 1]], \
 		Print[\"Error: test aborted\"]; Quit[1]]" | "$(MATH)" >> $(@:.xml=.log) 2>&1; \
 		write_test_result_file $$? $< $@ $(@:.xml=.log)
+
+# run the Python tests with the interpreter the Python module is built for,
+# otherwise the tests with models are skipped (unless PYTHON is set)
+ifeq ($(ENABLE_PYTHON_MODULE),yes)
+$(DIR)/test_python_interface.sh.xml: export PYTHON ?= $(PYTHON_MODULE_CMD)
+endif
 
 $(DIR)/test_MSSM_higgs_symbols.sh.xml: $(LIB_model_specific_MSSM_higgs)
 

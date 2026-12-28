@@ -5,6 +5,20 @@ SLHA input parameters
 
 .. contents:: Table of Contents
 
+Repeated blocks and entries
+---------------------------
+
+Information that appears later in the input wins: a block that appears
+more than once is read as one block, entry by entry, so a later entry
+overrides an earlier one with the same key, and the other entries are
+kept.  A program can therefore change a value of an SLHA file by
+appending a block with only that entry, for example::
+
+    Block MINPAR
+        3   20   # tan(beta), overrides the value given before
+
+The Python package (``fs.slha.read``) reads SLHA files in the same way.
+
 FlexibleSUSY configuration block (FlexibleSUSY)
 -----------------------------------------------
 
