@@ -164,26 +164,6 @@ BOOST_AUTO_TEST_CASE( MSSM_tadpole_at_as_st_0 )
    BOOST_TEST_MESSAGE("Limit st -> 0 : " << tad_fs_exact.transpose());
 }
 
-BOOST_AUTO_TEST_CASE( MSSM_tadpole_at_at_st_0 )
-{
-   Point p_close, p_exact;
-   p_close.st = 0.000000001;
-   p_exact.st = 0;
-
-   const auto tad_ps       = calc_tad_at_at_PS(p_close);
-   const auto tad_fs_close = calc_tad_at_at_FS(p_close);
-   const auto tad_fs_exact = calc_tad_at_at_FS(p_exact);
-
-   BOOST_CHECK_EQUAL(tad_ps(0), tad_fs_close(0));
-   BOOST_CHECK_EQUAL(tad_ps(1), tad_fs_close(1));
-
-   BOOST_CHECK_CLOSE(tad_ps(0), tad_fs_exact(0), 5e-5);
-   BOOST_CHECK_CLOSE(tad_ps(1), tad_fs_exact(1), 1e-5);
-
-   BOOST_TEST_MESSAGE("Pietro Slavich: " << tad_ps.transpose());
-   BOOST_TEST_MESSAGE("Limit st -> 0 : " << tad_fs_exact.transpose());
-}
-
 BOOST_AUTO_TEST_CASE( MSSM_tadpole_at_as_st_0_mst1_eq_mst2 )
 {
    {
@@ -240,30 +220,6 @@ BOOST_AUTO_TEST_CASE( MSSM_tadpole_at_as_st_0_mst1_eq_mst2 )
    }
 }
 
-BOOST_AUTO_TEST_CASE( MSSM_tadpole_at_at_st_0_mst1_eq_mst2 )
-{
-   Point p_close, p_exact;
-   p_close.st = 0.00000001;
-   p_close.mst12 = sqr(4000);
-   p_close.mst22 = sqr(4000.00001);
-   p_exact.st = 0;
-   p_exact.mst12 = sqr(4000);
-   p_exact.mst22 = sqr(4000);
-
-   const auto tad_ps       = calc_tad_at_at_PS(p_close);
-   const auto tad_fs_close = calc_tad_at_at_FS(p_close);
-   const auto tad_fs_exact = calc_tad_at_at_FS(p_exact);
-
-   BOOST_CHECK_EQUAL(tad_ps(0), tad_fs_close(0));
-   BOOST_CHECK_EQUAL(tad_ps(1), tad_fs_close(1));
-
-   BOOST_CHECK_CLOSE(tad_ps(0), tad_fs_exact(0), 1e-4);
-   BOOST_CHECK_CLOSE(tad_ps(1), tad_fs_exact(1), 1e-5);
-
-   BOOST_TEST_MESSAGE("Pietro Slavich                : " << tad_ps.transpose());
-   BOOST_TEST_MESSAGE("Limit st -> 0 and mst1 -> mst2: " << tad_fs_exact.transpose());
-}
-
 BOOST_AUTO_TEST_CASE( MSSM_dMh_at_as_st_0 )
 {
    Point p_close, p_exact;
@@ -284,30 +240,6 @@ BOOST_AUTO_TEST_CASE( MSSM_dMh_at_as_st_0 )
    BOOST_CHECK_CLOSE(dMh_ps(0,1), dMh_fs_exact(0,1), 1e-3);
    BOOST_CHECK_CLOSE(dMh_ps(1,0), dMh_fs_exact(1,0), 1e-3);
    BOOST_CHECK_CLOSE(dMh_ps(1,1), dMh_fs_exact(1,1), 1e-3);
-
-   BOOST_TEST_MESSAGE("Pietro Slavich:\n" << dMh_ps);
-   BOOST_TEST_MESSAGE("Limit st -> 0 :\n" << dMh_fs_exact);
-}
-
-BOOST_AUTO_TEST_CASE( MSSM_dMh_at_at_st_0 )
-{
-   Point p_close, p_exact;
-   p_close.st = 0.00000001;
-   p_exact.st = 0;
-
-   const auto dMh_ps       = calc_dMh_at_at_PS(p_close);
-   const auto dMh_fs_close = calc_dMh_at_at_FS(p_close);
-   const auto dMh_fs_exact = calc_dMh_at_at_FS(p_exact);
-
-   BOOST_CHECK_EQUAL(dMh_ps(0,0), dMh_fs_close(0,0));
-   BOOST_CHECK_EQUAL(dMh_ps(0,1), dMh_fs_close(0,1));
-   BOOST_CHECK_EQUAL(dMh_ps(1,0), dMh_fs_close(1,0));
-   BOOST_CHECK_EQUAL(dMh_ps(1,1), dMh_fs_close(1,1));
-
-   BOOST_CHECK_CLOSE(dMh_ps(0,0), dMh_fs_exact(0,0), 5e-2);
-   BOOST_CHECK_CLOSE(dMh_ps(0,1), dMh_fs_exact(0,1), 5e-4);
-   BOOST_CHECK_CLOSE(dMh_ps(1,0), dMh_fs_exact(1,0), 5e-4);
-   BOOST_CHECK_CLOSE(dMh_ps(1,1), dMh_fs_exact(1,1), 1e-5);
 
    BOOST_TEST_MESSAGE("Pietro Slavich:\n" << dMh_ps);
    BOOST_TEST_MESSAGE("Limit st -> 0 :\n" << dMh_fs_exact);
@@ -338,34 +270,6 @@ BOOST_AUTO_TEST_CASE( MSSM_dMh_at_as_st_0_mst1_eq_mst2 )
    BOOST_CHECK_CLOSE(dMh_ps(0,1), dMh_fs_exact(0,1), 1e-3);
    BOOST_CHECK_CLOSE(dMh_ps(1,0), dMh_fs_exact(1,0), 1e-3);
    BOOST_CHECK_CLOSE(dMh_ps(1,1), dMh_fs_exact(1,1), 2e-3);
-
-   BOOST_TEST_MESSAGE("Pietro Slavich                 :\n" << dMh_ps);
-   BOOST_TEST_MESSAGE("Limit st -> 0 and mst1 -> mst2 :\n" << dMh_fs_exact);
-}
-
-BOOST_AUTO_TEST_CASE( MSSM_dMh_at_at_st_0_mst1_eq_mst2 )
-{
-   Point p_close, p_exact;
-   p_close.st = 0.00001;
-   p_close.mst12 = sqr(4000);
-   p_close.mst22 = sqr(4000.01);
-   p_exact.st = 0;
-   p_exact.mst12 = sqr(4000);
-   p_exact.mst22 = sqr(4000);
-
-   const auto dMh_ps       = calc_dMh_at_at_PS(p_close);
-   const auto dMh_fs_close = calc_dMh_at_at_FS(p_close);
-   const auto dMh_fs_exact = calc_dMh_at_at_FS(p_exact);
-
-   BOOST_CHECK_CLOSE(dMh_ps(0,0), dMh_fs_close(0,0), 1e-6);
-   BOOST_CHECK_CLOSE(dMh_ps(0,1), dMh_fs_close(0,1), 1e-3);
-   BOOST_CHECK_CLOSE(dMh_ps(1,0), dMh_fs_close(1,0), 1e-3);
-   BOOST_CHECK_CLOSE(dMh_ps(1,1), dMh_fs_close(1,1), 2e-3);
-
-   // BOOST_CHECK_CLOSE(dMh_ps(0,0), dMh_fs_exact(0,0), 1e-3); // FAILS
-   BOOST_CHECK_CLOSE(dMh_ps(0,1), dMh_fs_exact(0,1), 15);
-   BOOST_CHECK_CLOSE(dMh_ps(1,0), dMh_fs_exact(1,0), 15);
-   BOOST_CHECK_CLOSE(dMh_ps(1,1), dMh_fs_exact(1,1), 0.007);
 
    BOOST_TEST_MESSAGE("Pietro Slavich                 :\n" << dMh_ps);
    BOOST_TEST_MESSAGE("Limit st -> 0 and mst1 -> mst2 :\n" << dMh_fs_exact);
@@ -661,6 +565,106 @@ BOOST_AUTO_TEST_CASE(MSSM_equal_sfermion_masses)
             tadpole_higgs_2loop_atau_atau_mssm(3.1, 3e6, 2e6, T1, T2, s, c, 2e6,
                                                500, 20, v2),
             2e-3);
+   }
+}
+
+// away from equal masses and vanishing mixing, the wrappers return the
+// result of the routines by P. Slavich
+BOOST_AUTO_TEST_CASE(MSSM_at_at_generic)
+{
+   Point p;
+   p.st = std::sin(0.4);
+   p.ct = std::cos(0.4);
+   p.sb = std::sin(-0.7);
+   p.cb = std::cos(-0.7);
+
+   const auto se_ps = calc_dMh_at_at_PS(p);
+   const auto se_fs = calc_dMh_at_at_FS(p);
+   const auto tad_ps = calc_tad_at_at_PS(p);
+   const auto tad_fs = calc_tad_at_at_FS(p);
+
+   BOOST_CHECK_EQUAL(se_ps(0, 0), se_fs(0, 0));
+   BOOST_CHECK_EQUAL(se_ps(0, 1), se_fs(0, 1));
+   BOOST_CHECK_EQUAL(se_ps(1, 0), se_fs(1, 0));
+   BOOST_CHECK_EQUAL(se_ps(1, 1), se_fs(1, 1));
+   BOOST_CHECK_EQUAL(tad_ps(0), tad_fs(0));
+   BOOST_CHECK_EQUAL(tad_ps(1), tad_fs(1));
+}
+
+// O((at + ab)^2) for equal squark masses and without squark mixing, where
+// the routines by P. Slavich are 0/0.  The reference values were calculated
+// with a quadruple precision version of them at relative splittings and
+// mixings of 1e-7 and less.
+BOOST_AUTO_TEST_CASE(MSSM_at_at_equal_squark_masses_no_mixing)
+{
+   struct Data {
+      double mst1, mst2, msb1, msb2;
+      std::array<double, 6>
+         result; ///< self-energies (11, 12, 22), CP-odd, tadpoles
+   };
+
+   const std::vector<Data> data = {// no mixing
+                                   {4000,
+                                    5000,
+                                    1500,
+                                    2500,
+                                    {-0.098134658, -2.57316184, 1073.642998,
+                                     -5887.67816, 1806.46606, -24415.03517}},
+                                   // equal stop masses
+                                   {4000,
+                                    4000,
+                                    1500,
+                                    2500,
+                                    {-0.11111513, -2.80702751, 1115.126309,
+                                     -4672.76520, 1601.99188, -22384.1913}},
+                                   // equal sbottom masses
+                                   {4000,
+                                    5000,
+                                    2500,
+                                    2500,
+                                    {-0.07941167, -1.83589484, 1022.978609,
+                                     -5248.41365, 1402.17937, -22265.8186}},
+                                   // all masses equal
+                                   {4000,
+                                    4000,
+                                    4000,
+                                    4000,
+                                    {-0.05508712, -0.79058128, 999.761977,
+                                     -3373.79239, 405.988966, -16227.8335}}};
+
+   for (const auto& d : data) {
+      // the limit must not depend on how it is approached
+      for (const double eps : {0., 1e-12, 1e-9, 1e-7}) {
+         const Point p;
+         const double mst12 = sqr(d.mst1) * (1 + eps), mst22 = sqr(d.mst2);
+         const double msb12 = sqr(d.msb1) * (1 + 2 * eps), msb22 = sqr(d.msb2);
+         const double s = eps, c = std::sqrt(1 - sqr(eps));
+
+         using namespace flexiblesusy::mssm_twoloophiggs;
+         const auto se = self_energy_higgs_2loop_at_at_mssm_with_tadpoles(
+            p.mt2, p.mb2, p.mA2, mst12, mst22, msb12, msb22, s, c, s, c, p.q2,
+            p.mu, p.tb, p.v2);
+         const auto se_odd =
+            self_energy_pseudoscalar_2loop_at_at_mssm_with_tadpoles(
+               p.mt2, p.mb2, p.mA2, mst12, mst22, msb12, msb22, s, c, s, c,
+               p.q2, p.mu, p.tb, p.v2);
+         const auto tad = tadpole_higgs_2loop_at_at_mssm(
+            p.mt2, p.mb2, p.mA2, mst12, mst22, msb12, msb22, s, c, s, c, p.q2,
+            p.mu, p.tb, p.v2);
+
+         BOOST_TEST_CONTEXT("mst = (" << d.mst1 << ", " << d.mst2
+                                      << "), msb = (" << d.msb1 << ", "
+                                      << d.msb2 << "), eps = " << eps)
+         {
+            BOOST_CHECK_CLOSE_FRACTION(se(0, 0), d.result[0], 1e-4);
+            BOOST_CHECK_CLOSE_FRACTION(se(0, 1), d.result[1], 1e-4);
+            BOOST_CHECK_CLOSE_FRACTION(se(1, 0), d.result[1], 1e-4);
+            BOOST_CHECK_CLOSE_FRACTION(se(1, 1), d.result[2], 1e-4);
+            BOOST_CHECK_CLOSE_FRACTION(se_odd, d.result[3], 1e-4);
+            BOOST_CHECK_CLOSE_FRACTION(tad(0), d.result[4], 1e-4);
+            BOOST_CHECK_CLOSE_FRACTION(tad(1), d.result[5], 1e-4);
+         }
+      }
    }
 }
 
