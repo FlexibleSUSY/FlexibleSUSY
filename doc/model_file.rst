@@ -809,7 +809,8 @@ Symbol          Algorithm
 ``FPIAbsolute`` fixed-point iteration, stops when the absolute change of
                 the parameters is small enough
 ``FPITadpole``  fixed-point iteration, stops when the relative change of
-                the parameters and the tadpoles are small enough
+                the parameters and the tadpoles are small enough, or
+                when the parameters change by less than 1e-10 (relative)
 ``GSLHybrid``   GSL's hybrid method
 ``GSLHybridS``  GSL's hybrid method with dynamic step size
 ``GSLBroyden``  GSL's Broyden method

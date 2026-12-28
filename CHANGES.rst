@@ -530,6 +530,15 @@ New features
 Fixed bugs
 ----------
 
+* [commit XXXXXXXXX]: Models with the EWSB solver ``FPITadpole`` in
+  ``FSEWSBSolvers``: the solver didn't check the tadpoles, but compared
+  the EWSB output parameters themselves with the precision goal.  It
+  therefore stopped only when the parameters agreed to about 14 digits,
+  which rounding errors can prevent, and then wrongly reported that no
+  EWSB solution was found (e.g. in the CMSSM with
+  :math:`\tan\beta = 40` and SUSY masses of several TeV).  No model in ``model_files/`` uses this
+  solver by default.
+
 * [commit XXXXXXXXX]: The beta-function zero threshold
   (``FlexibleSUSY[14]``) is now 0 by default, also in the shipped SLHA
   input files and in the Mathematica interface (``betaZeroThreshold``).
