@@ -28,10 +28,12 @@ extern "C" {
  * @file mssm_twoloophiggs.h
  * @brief C interface for two-loop routines from Slavich et al.
  *
- * All routines and the common block have the suffix FS: Himalaya
- * contains the same routines under their original names.  With equal
- * names Himalaya would call FlexibleSUSY's copy and share its common
- * block, which the two libraries protect with different mutexes.
+ * All routines have the suffix FS: Himalaya contains the same routines
+ * under their original names, and with equal names one library would
+ * call the other's copy.
+ *
+ * The routines have no common blocks or saved variables, so they can be
+ * called from several threads at once.
  */
 
 /**
