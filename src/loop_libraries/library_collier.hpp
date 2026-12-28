@@ -91,6 +91,7 @@ public:
    void B(Bcoeff_t&, B_ARGS) noexcept override;
    void DB(DBcoeff_t&, DB_ARGS) noexcept override;
    void C(Ccoeff_t&, C_ARGS) noexcept override;
+   void C3(C3coeff_t&, C_ARGS) noexcept override;
    void D(Dcoeff_t&, D_ARGS) noexcept override;
    bool set_delta_uv(double delta) noexcept override;
    ~Collier() noexcept override{};

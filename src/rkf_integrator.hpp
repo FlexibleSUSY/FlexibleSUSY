@@ -48,7 +48,8 @@ public:
    void operator()(double start, double end, Eigen::ArrayXd& pars,
                    const Derivs& derivs, double tol) const;
 private:
-   class DisabledOdeintError : Error {
+   class DisabledOdeintError : public Error
+   {
    public:
       explicit DisabledOdeintError(const std::string& msg) : Error(msg) {}
       virtual ~DisabledOdeintError() = default;

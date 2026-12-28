@@ -46,7 +46,8 @@
  * @param database_output_file output file for SQLite database
  * @param spectrum_file output file for the mass spectrum
  * @param rgflow_file output file for the RG flow
- * @return value of spectrum_generator::get_exit_code()
+ * @return value of spectrum_generator::get_exit_code(), or EXIT_FAILURE
+ *    if the SLHA output could not be written
  */
 template <class solver_type>
 int run_solver(flexiblesusy::@ModelName@_slha_io& slha_io,
@@ -114,6 +115,8 @@ int run_solver(flexiblesusy::@ModelName@_slha_io& slha_io,
 
    const bool show_result = !problems.have_problem() ||
       spectrum_generator_settings.get(Spectrum_generator_settings::force_output);
+   bool output_failed = false;
+
    // SLHA output
    if (!slha_output_file.empty()) {
       slha_io.set_spinfo(problems);
@@ -129,7 +132,12 @@ int run_solver(flexiblesusy::@ModelName@_slha_io& slha_io,
 
 @setDecaysSLHAOutput@
 
-      slha_io.write_to(slha_output_file);
+      try {
+         slha_io.write_to(slha_output_file);
+      } catch (const Error& error) {
+         ERROR(error.what_detailed());
+         output_failed = true;
+      }
    }
 
    if (!database_output_file.empty() && show_result) {
@@ -144,7 +152,7 @@ int run_solver(flexiblesusy::@ModelName@_slha_io& slha_io,
    if (!rgflow_file.empty())
       spectrum_generator.write_running_couplings(rgflow_file);
 
-   return spectrum_generator.get_exit_code();
+   return output_failed ? EXIT_FAILURE : spectrum_generator.get_exit_code();
 }
 
 /**

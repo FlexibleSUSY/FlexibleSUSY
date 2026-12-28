@@ -78,7 +78,8 @@ CalculateAmplitudes[amplitudeHead_, amplitudeExpr_] :=
     );
 
 (* Calculate all contributing graphs using FeynArts/FormCalc *)
-topologies = FeynArts`CreateTopologies[1, 1 -> 2, ExcludeTopologies -> Tadpoles];
+(* with the tadpole topologies (see OneLoopDecayTopologies) *)
+topologies = OneLoopDecaysUtils`OneLoopDecayTopologies[True];
 
 process = {S} -> {V, V};
 

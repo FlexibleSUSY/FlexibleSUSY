@@ -21,8 +21,9 @@
 
 #include "mssm_twoloop_mt.hpp"
 #include "Li2.hpp"
+#include "degenerate_masses.hpp"
+#include <array>
 #include <cmath>
-#include <limits>
 #include <numbers>
 
 namespace flexiblesusy {
@@ -43,31 +44,6 @@ namespace {
    constexpr double pow6(double x) noexcept { return pow2(pow3(x)); }
    constexpr double pow7(double x) noexcept { return x*pow6(x); }
    constexpr double pow8(double x) noexcept { return pow2(pow4(x)); }
-
-   bool is_zero(double a, double prec) noexcept
-   {
-      return std::abs(a) < prec;
-   }
-
-   bool is_equal(double a, double b, double prec) noexcept
-   {
-      return is_zero(a - b, prec);
-   }
-
-   bool is_equal_rel(double a, double b, double prec) noexcept
-   {
-      if (is_equal(a, b, std::numeric_limits<double>::epsilon()))
-         return true;
-
-      const double min = std::min(std::abs(a), std::abs(b));
-
-      if (min < std::numeric_limits<double>::epsilon())
-         return is_equal(a, b, prec);
-
-      const double max = std::max(std::abs(a), std::abs(b));
-
-      return is_equal(a, b, prec*max);
-   }
 
    /**
     * fin[] function from arXiv:hep-ph/0507139 .
@@ -91,16 +67,27 @@ namespace {
          2*(mm1*pow2(log1u) + mm2*pow2(log2u)))/2.;
    }
 
-   /// shift gluino mass away from mst1 and mst2 if too close
-   double shift_mg(double mg, double mst1, double mst2) noexcept
+   /**
+    * Evaluates f(pars) for a function with spurious poles at equal stop,
+    * gluino and squark masses, at fixed X_t.
+    */
+   template <typename F>
+   double evaluate_near_degenerate(const Parameters& pars, const F& f)
    {
-      if (is_equal_rel(std::min(mst1, mst2), mg, 0.0003))
-         return mg * 0.9995;
+      constexpr std::array<Singular_pair<double>, 5> pairs = {
+         {{0, 1}, {2, 0}, {2, 1}, {3, 0}, {3, 1}}};
 
-      if (is_equal_rel(std::max(mst1, mst2), mg, 0.0003))
-         return mg * 1.0005;
-
-      return mg;
+      return evaluate_near_degenerate_masses(
+         std::array<double, 4>{pars.mst1, pars.mst2, pars.mg, pars.msusy},
+         std::array<double, 4>{0.01, 0., -0.01, -0.01}, pairs,
+         [&pars, &f](const std::array<double, 4>& m) {
+            Parameters p = pars;
+            p.mst1 = m[0];
+            p.mst2 = m[1];
+            p.mg = m[2];
+            p.msusy = m[3];
+            return f(p);
+         });
    }
 
 } // anonymous namespace
@@ -118,8 +105,11 @@ double dMt_over_mt_1loop_qcd(const Parameters& pars)
    return result * g32 * oneLoop;
 }
 
-/// 1-loop SUSY contributions to Delta Mt over mt [hep-ph/0210258]
-double dMt_over_mt_1loop_susy(const Parameters& pars)
+namespace
+{
+
+/// general formula, singular for equal masses
+double dMt_over_mt_1loop_susy_general(const Parameters& pars)
 {
    const double g32    = pow2(pars.g3);
    const double mt     = pars.mt;
@@ -130,51 +120,6 @@ double dMt_over_mt_1loop_susy(const Parameters& pars)
    const double mmst2  = pow2(pars.mst2);
    const double SX     = 2*mt*pars.xt;
    const double s2t    = SX / (mmst1 - mmst2);
-
-   if (is_equal(mmst1, mmst2, 1e-6) && is_equal(mmst1, mmgl, 1e-6)) {
-      const double logmmglmmu = std::log(mmgl/mmu);
-      const double result = (4*logmmglmmu)/3.;
-
-      return result * g32 * oneLoop;
-   }
-
-   if (is_equal(mmst1, mmst2, 1e-6)) {
-      const double logmmglmmu  = std::log(mmgl/mmu);
-      const double logmmst2mmu = std::log(mmst2/mmu);
-
-      const double result =
-      (4*logmmglmmu*pow2(mmgl) - 2*(-4*mmgl*mmst2 + 2*logmmst2mmu*(2*mmgl -
-         mmst2)*mmst2 + 3*pow2(mmgl) + pow2(mmst2)))/(3.*pow2(mmgl - mmst2));
-
-      return result * g32 * oneLoop;
-   }
-
-   if (is_equal(mmgl, mmst1, 1e-6)) {
-      const double logmmglmmu  = std::log(mmgl/mmu);
-      const double logmmst2mmu = std::log(mmst2/mmu);
-
-      const double result =
-      (2*logmmst2mmu*mmst2*(-2*mmgl*(mt + mgl*s2t) + mmst2*(mt + 2*mgl*s2t)) -
-         (mmgl - mmst2)*(-(mmst2*(mt + 4*mgl*s2t)) + mmgl*(3*mt + 4*mgl*s2t)) +
-         2*logmmglmmu*(-2*mmgl*mmst2*(mt - mgl*s2t) + 2*mt*pow2(mmgl) + (mt - 2
-         *mgl*s2t)*pow2(mmst2)))/(3.*mt*pow2(mmgl - mmst2));
-
-      return result * g32 * oneLoop;
-   }
-
-   if (is_equal(mmgl, mmst2, 1e-6)) {
-      const double logmmglmmu = std::log(mmgl/mmu);
-      const double logmmst1mmu = std::log(mmst1/mmu);
-
-      const double result =
-      (2*logmmst1mmu*mmst1*(-2*mmgl*mt + mmst1*mt + 2*mgl*mmgl*s2t - 2*mgl*
-         mmst1*s2t) - (mmgl - mmst1)*(3*mmgl*mt - mmst1*mt - 4*mgl*mmgl*s2t + 4
-         *mgl*mmst1*s2t) + 2*logmmglmmu*(-2*mmgl*mmst1*(mt + mgl*s2t) + 2*mt*
-         pow2(mmgl) + (mt + 2*mgl*s2t)*pow2(mmst1)))/(3.*mt*pow2(mmgl - mmst1))
-         ;
-      return result * g32 * oneLoop;
-
-   }
 
    const double logmmglmmu  = std::log(mmgl/mmu);
    const double logmmst1mmu = std::log(mmst1/mmu);
@@ -190,6 +135,14 @@ double dMt_over_mt_1loop_susy(const Parameters& pars)
       pow2(mmst1) + pow2(mmst2)))/(pow2(mmgl - mmst1)*pow2(mmgl - mmst2))))/3.;
 
    return result * g32 * oneLoop;
+}
+
+} // anonymous namespace
+
+/// 1-loop SUSY contributions to Delta Mt over mt [hep-ph/0210258]
+double dMt_over_mt_1loop_susy(const Parameters& pars)
+{
+   return evaluate_near_degenerate(pars, dMt_over_mt_1loop_susy_general);
 }
 
 /// 1-loop full SQCD contributions to Delta Mt over mt [hep-ph/0210258]
@@ -213,12 +166,15 @@ double dMt_over_mt_2loop_qcd(const Parameters& pars)
    return result * g34 * twoLoop;
 }
 
-/// 2-loop SUSY contributions to Delta Mt over mt [hep-ph/0507139]
-double dMt_over_mt_2loop_susy(const Parameters& pars)
+namespace
+{
+
+/// general formula, singular for equal masses
+double dMt_over_mt_2loop_susy_general(const Parameters& pars)
 {
    const double g34    = pow4(pars.g3);
    const double mt     = pars.mt;
-   const double mgl    = shift_mg(pars.mg, pars.mst1, pars.mst2);
+   const double mgl = pars.mg;
    const double mmu    = pow2(pars.Q);
    const double mmt    = pow2(pars.mt);
    const double mmgl   = pow2(mgl);
@@ -227,18 +183,6 @@ double dMt_over_mt_2loop_susy(const Parameters& pars)
    const double mmsusy = pow2(pars.msusy);
    const double SX     = 2*mt*pars.xt;
    const double s2t    = SX / (mmst1 - mmst2);
-
-   if (is_equal(mmst1, mmst2, mmt) && is_equal(mmst1, pow2(pars.mg), mmt) &&
-       is_equal(mmst1, mmsusy, mmt)) {
-      const double logmmsusymmu = std::log(mmsusy/mmu);
-      const double logmmtmmu    = std::log(mmt/mmu);
-
-      const double result =
-      (1745 - 4*logmmsusymmu*(-677 + 288*logmmtmmu) + 372*pow2(logmmsusymmu))/
-         54.;
-
-      return result * g34 * twoLoop;
-   }
 
    const double logmmsusymmu = std::log(mmsusy/mmu);
    const double logmmtmmu    = std::log(mmt/mmu);
@@ -876,6 +820,14 @@ double dMt_over_mt_2loop_susy(const Parameters& pars)
       )*pow4(mmst2))/(3.*pow4(-mmgl + mmst2)));
 
    return result * g34 * twoLoop;
+}
+
+} // anonymous namespace
+
+/// 2-loop SUSY contributions to Delta Mt over mt [hep-ph/0507139]
+double dMt_over_mt_2loop_susy(const Parameters& pars)
+{
+   return evaluate_near_degenerate(pars, dMt_over_mt_2loop_susy_general);
 }
 
 /// 2-loop full SQCD contributions to Delta Mt over mt [hep-ph/0507139]

@@ -92,7 +92,6 @@ class Settings(_SLHABlockSettings):
     pole_mass_scale: Optional[float] = _entry(17)
     eft_pole_mass_scale: Optional[float] = _entry(18)
     eft_matching_scale: Optional[float] = _entry(19)
-    eft_matching_loop_order_up: Optional[int] = _entry(20)
     eft_matching_loop_order_down: Optional[int] = _entry(21)
     eft_higgs_index: Optional[int] = _entry(22)
     calculate_bsm_masses: Optional[bool] = _entry(23)

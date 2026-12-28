@@ -18,6 +18,18 @@ CollectLorentzStructures::missterms="Missing terms from form factor decompositio
 ExtractFormFactors::missterms="Could not associate the following terms with a matrix element: ``";
 CheckFormCalcVersion::usage="";
 
+OneLoopDecayTopologies::usage="returns the 1-loop topologies of a 1 -> 2 decay
+(FeynArts must be loaded).  The 10 topologies without tadpoles come first, in
+the order of FeynArts, so that their diagrams keep their names (t1 ... t10).
+With includeTadpoles = True, the 4 tadpole topologies follow (t11 ... t14: a
+tadpole at the vertex of the three external lines, and a tadpole on each
+external line).  The tadpoles are needed in a loop-induced decay when the
+external fields couple to a VEV-carrying scalar at tree level although they
+don't couple to each other, e.g. W' -> gamma H+ (W'-gamma-H+-h vertex,
+H+-G+ mixing): the 1-loop tadpoles don't vanish, as the decays solve the EWSB
+at tree level, and without them the g^{mu nu} form factor isn't gauge
+invariant and UV-finite.";
+
 MatchMomentaToCouplingFields::usage="writes the field in each SARAH`Mom[field] of a
 coupling SARAH`Cp[fields][lorentz] as it appears in fields (the same generic field
 with the same sign).  The replacement of class-level external fields by generic ones
@@ -25,6 +37,16 @@ renames the fields of the coupling, but not the ones inside SARAH`Mom, which the
 refer to a field that isn't in the coupling (e.g. Mom[-V[3]] in Cp[V[3], V[5], V[6]]).";
 
 Begin["`Private`"];
+
+OneLoopDecayTopologies[includeTadpoles_:False] :=
+    Module[{noTadpoles, all, isNoTadpole},
+           noTadpoles = FeynArts`CreateTopologies[1, 1 -> 2, FeynArts`ExcludeTopologies -> FeynArts`Tadpoles];
+           If[!TrueQ[includeTadpoles], Return[noTadpoles]];
+           all = FeynArts`CreateTopologies[1, 1 -> 2];
+           isNoTadpole = MemberQ[List @@ noTadpoles, #]&;
+           (* both parts keep the head (and options) of all *)
+           Join[Select[all, isNoTadpole], Select[all, !isNoTadpole[#]&]]
+          ];
 
 CheckFormCalcVersion[fcver_String] :=
     With[{version = StringSplit[fcver][[2]]},
@@ -239,7 +261,15 @@ LoopFunctionToFSNotationRules[] :=
      RuleDelayed[LoopTools`C0i[LoopTools`cc00, args__], SARAH`C00[args]],
      RuleDelayed[LoopTools`C0i[LoopTools`cc11, args__], SARAH`C11[args]],
      RuleDelayed[LoopTools`C0i[LoopTools`cc12, args__], SARAH`C12[args]],
-     RuleDelayed[LoopTools`C0i[LoopTools`cc22, args__], SARAH`C22[args]]
+     RuleDelayed[LoopTools`C0i[LoopTools`cc22, args__], SARAH`C22[args]],
+     (* rank 3, in the decays of vectors into vectors *)
+     RuleDelayed[LoopTools`C0i[LoopTools`cc001, args__], SARAH`C001[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc002, args__], SARAH`C002[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc111, args__], SARAH`C111[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc112, args__], SARAH`C112[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc122, args__], SARAH`C122[args]],
+     RuleDelayed[LoopTools`C0i[LoopTools`cc222, args__], SARAH`C222[args]],
+     RuleDelayed[LoopTools`C0i[id_, args__], (Print["Error: unknown loop function ", id]; Quit[1])]
     };
 
 ToFSLoopFunctions[expr_] := expr /. LoopFunctionToFSNotationRules[];

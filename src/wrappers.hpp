@@ -399,6 +399,11 @@ double MaxRelDiff(double, double) noexcept;
 
 double MaxRelDiff(const std::complex<double>&, const std::complex<double>&) noexcept;
 
+/**
+ * Largest relative difference of the elements of two matrices or
+ * vectors, or NaN if one of the differences is NaN (so that a
+ * convergence test of the form MaxRelDiff(a,b) < eps fails).
+ */
 template <class Derived>
 auto MaxRelDiff(const Eigen::PlainObjectBase<Derived>& a,
                 const Eigen::PlainObjectBase<Derived>& b)
@@ -413,7 +418,31 @@ auto MaxRelDiff(const Eigen::PlainObjectBase<Derived>& a,
    Scalar_t max = 0;
 
    for (Eigen::Index i = 0; i < a.size(); i++) {
-      max = std::max(max, MaxRelDiff(a.data()[i], b.data()[i]));
+      const Scalar_t diff = MaxRelDiff(a.data()[i], b.data()[i]);
+      if (std::isnan(diff)) {
+         return diff;
+      }
+      max = std::max(max, diff);
+   }
+
+   return max;
+}
+
+/**
+ * Largest element of a non-empty range of numbers, or NaN if one of
+ * them is NaN.  (std::max_element ignores a NaN, unless it's the first
+ * element.)
+ */
+template <class Range>
+double MaxOrNaN(const Range& range) noexcept
+{
+   double max = -std::numeric_limits<double>::infinity();
+
+   for (const double x : range) {
+      if (std::isnan(x)) {
+         return x;
+      }
+      max = std::max(max, x);
    }
 
    return max;
@@ -616,19 +645,6 @@ template<class Derived>
 auto Im(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.imag().eval())
 {
    return x.imag().eval();
-}
-
-// RelDiff /////////////////////////////////////////////////////////////
-
-template <typename T>
-T RelDiff(T a, T b, T eps = std::numeric_limits<T>::epsilon()) noexcept
-{
-   const T max = std::max(a, b);
-
-   if (std::abs(max) < eps)
-      return T();
-
-   return (a - b) / max;
 }
 
 // Round ///////////////////////////////////////////////////////////////

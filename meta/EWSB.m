@@ -1296,13 +1296,14 @@ ApplyEWSBSubstitutions[parametersFixedByEWSB_List, substitutions_List, class_Str
 
 SolveEWSBIgnoringFailures[loops_Integer] :=
     Module[{flagEWSB, unflagEWSB, warning, result, body,
-            flagFunc = "flag_no_ewsb" <> If[loops == 0, "_tree_level", ""]},
+            flag = "no_ewsb" <> If[loops == 0, "_tree_level", ""], flagFunc},
+           flagFunc = "flag_" <> flag;
            flagEWSB = "this->problems." <> flagFunc <> "();\n";
            unflagEWSB = "this->problems.un" <> flagFunc <> "();\n";
            body = "if (has_no_ewsb_flag) {\n" <> IndentText[flagEWSB]
                   <> "} else {\n" <> IndentText[unflagEWSB] <> "}\n";
            body = "[this, has_no_ewsb_flag] () {\n" <> IndentText[body] <> "}\n";
-           result = "const bool has_no_ewsb_flag = problems.no_ewsb();\n";
+           result = "const bool has_no_ewsb_flag = problems." <> flag <> "();\n";
            result = result <> "const auto save_ewsb_flag = make_raii_guard(\n"
                     <> IndentText[body] <> ");\n";
            result = result <> "problems.un" <> flagFunc <> "();\n";
@@ -1314,7 +1315,7 @@ SolveEWSBIgnoringFailures[loops_Integer] :=
              ];
            warning = "WARNING(\"solving EWSB at " <> ToString[loops]
                      <> "-loop order failed\");\n";
-           warning = "if (problems.no_ewsb()) {\n" <> IndentText[warning] <> "}\n";
+           warning = "if (problems." <> flag <> "()) {\n" <> IndentText[warning] <> "}\n";
            warning = "#ifdef ENABLE_VERBOSE\n" <> IndentText[warning] <> "#endif";
            IndentText[result] <> warning
           ];

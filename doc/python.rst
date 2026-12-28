@@ -185,7 +185,6 @@ field                                 entry
 ``pole_mass_scale``                   17
 ``eft_pole_mass_scale``               18
 ``eft_matching_scale``                19
-``eft_matching_loop_order_up``        20
 ``eft_matching_loop_order_down``      21
 ``eft_higgs_index``                   22
 ``calculate_bsm_masses``              23

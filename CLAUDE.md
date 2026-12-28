@@ -17,6 +17,7 @@ these topics from elsewhere:
 | `templates/CLAUDE.md` | Pole masses, tadpoles and EWSB, SLHA conversion, CKM matrix and quark phases, RG running, FFV form factors, signs of the photon and gluon couplings |
 | `config/CLAUDE.md` | Build system: progress counter, dependency files, stale objects in static libraries |
 | `.claude/skills/cross-check/` | Cross-checks with SARAH, SPheno, CalcHEP, NMSSMCALC; flavour references (flavio, FlavorKit) |
+| `.claude/skills/install/` | Installing FlexibleSUSY and its dependencies for a user; `check_env.sh` reports what is installed (read-only, also documented in `README.rst`) |
 | `.claude/skills/create-model/` | Creating a new model (SARAH and FlexibleSUSY files) |
 | `.claude/skills/test-change/` | Testing a change against the previous version: models, two trees, comparing generated code (`utils/compare_generated.py`) and outputs, timing, report |
 
@@ -62,7 +63,9 @@ make -j4                               # runs the meta code, then compiles
   doesn't concern a model (or its regeneration can wait), `make ENABLE_META=no ...` compiles the
   existing generated code for that one call, as `--disable-meta` would, without reconfiguring (the
   progress counter in `config/Makefile.in` runs make this way too). It also leaves out the
-  Mathematica tests and the Mathematica-generated test sources. To skip one model permanently,
+  Mathematica tests and the Mathematica-generated test sources, and the tests registered with them
+  (e.g. `test_MSSM_lfv_*`, which then fail to link when built by name: "undefined reference"); build
+  those with a normal `make` once the code is generated. To skip one model permanently,
   `touch models/<M>/00_DELETE_ME_TO_RERUN_METACODE`; the generated sources depend on the stamp
   order-only, so nothing is recompiled. Either way the model's code doesn't contain the change.
 - **Run times:** code generation takes minutes per model, and longer for large models.
@@ -126,6 +129,11 @@ make -j4                               # runs the meta code, then compiles
   "ok (not installed)" and disables the package, and the next code generation then silently leaves
   out the NPointFunctions observables (`BrLTo3L`, `LToLConversion`, `BrDLToDL`; only
   "Warning: ... FeynArts or FormCalc are disabled" in the log), so their tests aren't built.
+  It also reads the model files' flags (`UseHiggs2LoopMSSM`, ...) with a kernel to choose the
+  model-specific modules: without a licence they count as False, the line "Updating model-specific
+  modules in models/<M>/module.mk ..." shows only `(SM)`, and the compilation then fails with
+  "'mssm_twoloophiggs.hpp' file not found" (seen 2026-12-12). The FormCalc check can fail the same
+  way ("Checking for working FormCalc ... no"), which also writes `FSFormCalcAvailable = False` to `models/<M>/FlexibleSUSY.m`.
   Configure only when no other main kernel runs, and check those lines of its output.
 - **Recreating a model after its model file changed:** `models/<M>/FlexibleSUSY.m` is a copy
   made by `createmodel`, so a later change of `model_files/<M>/FlexibleSUSY.m.in` (e.g. from a
@@ -185,7 +193,8 @@ versions:
   `std::span` was tested with g++ 10 and clang 10-12 on libstdc++ 10.
 - **Not usable yet:** `<ranges>` (fails with clang 10 on libstdc++ 10), and features
   that need g++ >= 11 or later: `std::format` (13), `std::to_chars` for `double`,
-  `std::bit_cast`, `std::source_location`.
+  `std::bit_cast`, `std::source_location`. Language: lambdas that capture a structured binding
+  (`for (auto& [a, b] : m) f([&a] {...})`) need clang >= 16; use an init-capture (`[&x = a]`).
 - **Boost uses without a std replacement (checked 2026-12-05, after #909, #911):** odeint
   (`rkf_integrator.cpp`), `boost::math::chi_squared` (p-values; no incomplete gamma in std),
   `boost::core::demangle`, Boost.Preprocessor in `src/loop_libraries/` (could become variadic
@@ -298,7 +307,9 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 - **Running test sets:** `make alltest` only builds the tests. `make execute-tests` runs
   all of them, and `make execute-compiled-tests`, `make execute-meta-tests` and
   `make execute-shell-tests` run one kind. They write `test/*.xml` and
-  `test/*.log`, summarized in `test/test.xml`. `make -B <target>` forces a rebuild, and
+  `test/*.log`, summarized in `test/test.xml`. Only a passed test keeps its `.xml`, so the next
+  call runs the failed tests again and skips the passed ones (also after a change of
+  `FLEXIBLESUSY_LOOP_LIBRARY`: run `make clean-test-log` before switching). `make -B <target>` forces a rebuild, and
   `make clean-test-log` or `make clean-test` clean up.
 - **A single Mathematica test:** `make test/test_<name>.m.xml`. It needs the `meta/`
   directory on the Mathematica path, which the rule adds. A meta test loads SARAH,
@@ -306,15 +317,31 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   `PrintTestSummary[]`.
 - **Registering a test:** add it to `TEST_SRC`, `TEST_META` or `TEST_SH` in
   `test/module.mk`. Model tests are inside `ifeq ($(WITH_<M>),yes)` blocks, and a model
-  test needs a rule `$(DIR)/test_<name>.x: $(LIB<M>)`.
+  test needs a rule `$(DIR)/test_<name>.x: $(LIB<M>)`. A test that runs a model's spectrum generator
+  (`models/<M>/run_<M>.x`, from a shell script, a Mathematica test or `run_cmd` in C++) also needs
+  `$(DIR)/test_<name>.<sh|m|x>.xml: $(EXE<M>_EXE)`, and one that loads `<M>_librarylink.m` needs `$(LL<M>_LIB)`;
+  otherwise `make execute-tests` runs it before the executable exists. The model variables are empty for models
+  that aren't configured.
 - **FlexibleDecay tests** (`test_<M>_FlexibleDecay`) are only added when
   `FLEXIBLESUSY_LOOP_LIBRARY` is 1 or 2 at **make** time, and need it at run time too:
   `FLEXIBLESUSY_LOOP_LIBRARY=1 make test/test_SM_FlexibleDecay.x`.
 - **Tolerances:** many tests compare with stored reference values at tight tolerances
   (down to 1e-16). A change of the last digit can fail them without a real error.
+  Constrained GUT-boundary models amplify small input changes: in CE6SSM (alpha_GUT ~ 0.1, m0, m12, A0 as EWSB
+  outputs) a relative change of sin^2 theta_W at M_Z moves m0^2 about 50 times as much and a_mu about 25 times
+  (#601: 8e-5 gave -0.2 % in a_mu). Larger moves of such references are physical, not a sign of a bug.
+  Comparisons of the semi-analytic solver are just as sensitive: at the CMSSMSemiAnalytic example point m0Sq moves
+  about 1e5 times as much as M_W or theta_W, so compare a change at precision 1e-4 with the converged result at 1e-8
+  (did it get farther from it?), not only with the old output. CE6SSM has several EWSB solutions, and the solver can
+  land on another one after any change (also between precisions of the same version): such points differ by O(1).
 - **Comparing outputs in shell tests:** use `utils/numdiff.sh` (sh and awk only; `-a`/`-r` tolerances,
   `-b`, `-q`; exit status 0/1/2 as numdiff), not the numdiff program, which many distributions don't
   package (#903). Its own test is `test/test_numdiff.sh`.
+- **Shell tests must fail when something is missing:** use the helpers of `test/test.sh` (`run_sg`, `run_softsusy`,
+  `slha_entry`, `check_close`, `check_less`, `check_files_close`; tested by `test/test_shell_helpers.sh`). They fail for
+  a failing generator, SPINFO 4, a missing value or an empty file. `if test $diff -ne 1; then FAIL; else OK` passes for
+  an empty `$diff`, and `a | b` loses the exit status of `a`. In C++ tests that loop over data (files, random points),
+  check the number of points, and give random data a fixed seed (`test/random_MSSM_dataset.hpp`).
 - **Rephasing test of observables:** `test_MSSMCPV_rephasing_observables` checks that the EDMs, a_mu,
   l -> l' gamma, l -> 3l', mu -> e conversion and all decay widths of MSSMCPV don't change under an R rotation of the CP phases and a
   rephasing of the lepton fields (at a point with CP phases and lepton flavour violation). When adding a
@@ -366,11 +393,11 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 - **Tests with fixes:** add a test with a bug fix where possible, as a Boost.Test
   `.cpp` registered in `test/module.mk`.
 - **Compile-time data (CXXDiagrams, decays, NPointFunctions):** use the standard library
-  (`constexpr std::array`, parameter packs, fold expressions) wherever it suffices, and Boost.Hana only for
-  heterogeneous maps keyed by type, where std would need hand-written machinery (`src/type_list.hpp` for lists of
-  types). Don't use Boost.MPL or Fusion (MPL and Hana were mixed because CXXDiagrams was written for C++11, issue #239;
-  replaced in #839-#842, #909). The one exception is the type list of `BOOST_AUTO_TEST_CASE_TEMPLATE`
-  (`test_linalg2.cpp`), which must be an MPL sequence with Boost < 1.67.
+  (`constexpr std::array`, parameter packs, fold expressions, `src/type_list.hpp` for lists of types). Boost.MPL,
+  Fusion and Hana are no longer used (they were mixed because CXXDiagrams was written for C++11, issue #239; replaced
+  in #839-#842, #909, #911): don't add them back, and write a map keyed by type with the standard library (e.g. a
+  type list and an index found by a fold expression). The one exception is the type list of
+  `BOOST_AUTO_TEST_CASE_TEMPLATE` (`test_linalg2.cpp`), which must be an MPL sequence with Boost < 1.67.
 - **C++ style:** C++ code follows `.clang-format`
   (`clang-format -style=file -i <file>` from the root). Don't run it on templates:
   it breaks the `@placeholders@`.
@@ -406,10 +433,25 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
   handler, which aborts by default. Brent can't shrink the bracket below about 1e-8 |x| (sqrt of the
   machine epsilon), quad-golden stops at about 1e-6 |x|, so tighter `gsl_min_test_interval` tolerances
   run to the iteration limit.
+- **Lepton and quark masses in `softsusy::QedQcd`:** `qedqcd.displayMass(softsusy::mMuon)` (and `mElectron`, `mTau`, the
+  quarks) is the MS-bar mass at qedqcd's current scale (M_Z after `to()`), not the pole mass. For pole masses use
+  `displayPoleMel()`, `displayPoleMmuon()`, `displayPoleMtau()` (the SMINPUTS values).
+- **Light quark masses below 2 GeV:** `softsusy::QedQcd::run_to` keeps m_u, m_d and m_s fixed below 2 GeV (they are
+  defined there; `QedQcd::massBeta`), while alpha_s keeps running. Code that needs them at a lower scale, e.g. to combine
+  them with Wilson coefficients run there with QCD, must run them itself.
 - **Eigen comma initialization:** it assigns in order, so `a << a[0] + a[1], a[0];` uses
   the new `a[0]` for the second element.
+- **Fortran routines shared with other libraries:** Fortran symbols and common blocks are global, and an executable's copy
+  replaces the one of the same name in a shared library. The 2-loop routines in `model_specific/MSSM_higgs` are also in
+  Himalaya, so they have the suffix `FS` (`ddshiggsfs_`; test `test_MSSM_higgs_symbols.sh`). Give new Fortran code
+  from the literature its own names, too.
 - **Shell scripts:** prefer `bash` for scripts with variable expansion. Some interactive
   shells, such as zsh, parse `$VAR:path` as a modifier.
+  Scripts must also work on macOS (bash 3.2, BSD tools): write `sed -i.bak ... && rm -f <file>.bak` (`sed -i` without
+  suffix differs between GNU and BSD), `sed -E` instead of `\?`, `\+`, `\|`, no `\n` in a sed replacement, `printf`
+  instead of `echo` with `\n` or `\t`, no `mapfile`, `${a[@]+"${a[@]}"}` for arrays that can be empty under `set -u`, and no
+  slash after the source directory of `cp -r`. To test without a Mac: the container images `bash:3.2` and
+  `chimeralinux/chimera` (FreeBSD's sed, cp, sh).
 
 ## Debugging and profiling
 
@@ -458,6 +500,7 @@ models/<M>/run_<M>.x --slha-input-file=models/<M>/LesHouches.in.<M> --slha-outpu
 | The Mathematica interface | `doc/librarylink.rst` |
 | The Python interface | `python/README.md` |
 | FlexibleEFTHiggs | `doc/FlexibleEFTHiggs.rst` |
+| Loop libraries: capabilities, configuring, choosing at run time, which to use, UV check | `doc/loop_libraries.rst` |
 | Adding a loop library | `doc/add_loop_library.rst` |
 | Neutral gauge bosons of extra-U(1) models (mixing angles, sign of ThetaWp, light Z', loops, `ANGLES` output) | `doc/extra_u1_gauge_bosons.rst` |
 | Reusable meta code packages (loop functions, RGE integrator, SM/MSSM beta functions) | `doc/meta_code.rst` |

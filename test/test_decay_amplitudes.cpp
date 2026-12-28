@@ -113,6 +113,187 @@ BOOST_AUTO_TEST_CASE(test_VVV_square)
    BOOST_CHECK_EQUAL(amp.square(), 0.);
 }
 
+// The 1-loop amplitudes of vector decays are squared by an explicit sum
+// over the polarizations (or a trace over the fermion spins), which must
+// reproduce the analytic tree-level results.
+BOOST_AUTO_TEST_CASE(test_VFF_square_by_trace)
+{
+   Decay_amplitude_VFF amp;
+   amp.m_decay = 3000.;
+   amp.m_fermion_1 = 173.;
+   amp.m_fermion_2 = 4.;
+   amp.form_factor_left = 0.3;
+   amp.form_factor_right = std::complex<double>(-0.2, 0.1);
+
+   BOOST_CHECK_CLOSE_FRACTION(amp.square_by_trace(), amp.square(), 1e-13);
+
+   amp.form_factor_right = std::complex<double>(0., 0.3);
+   BOOST_CHECK_CLOSE_FRACTION(amp.square_by_trace(), amp.square(), 1e-13);
+
+   amp.m_fermion_1 = 0.;
+   amp.m_fermion_2 = 0.;
+   BOOST_CHECK_CLOSE_FRACTION(amp.square_by_trace(), amp.square(), 1e-13);
+
+   // closed channel
+   amp.m_fermion_1 = 2000.;
+   amp.m_fermion_2 = 1500.;
+   BOOST_CHECK_EQUAL(amp.square_by_trace(), 0.);
+}
+
+// ubar(p1) eps.p1 (a P_L + b P_R) v(p2) with massless fermions: the spin
+// sum is (|a|^2 + |b|^2) 2 p1.p2 (eps.p1)^2, and the sum over the
+// polarizations of the vector at rest gives sum (eps.p1)^2 = |p1|^2 = M^2/4
+BOOST_AUTO_TEST_CASE(test_VFF_square_momentum_form_factors)
+{
+   Decay_amplitude_VFF amp;
+   amp.m_decay = 1000.;
+   amp.m_fermion_1 = 0.;
+   amp.m_fermion_2 = 0.;
+   amp.form_factor_p_left = std::complex<double>(1e-3, 2e-3);
+   amp.form_factor_p_right = -3e-3;
+
+   const double M = amp.m_decay;
+   const double p_sq = 0.25 * M * M; // |p1|^2
+   const double p1p2 = 0.5 * M * M;
+   const double expected =
+      (std::norm(amp.form_factor_p_left) + std::norm(amp.form_factor_p_right)) *
+      2. * p1p2 * p_sq / 3.;
+
+   BOOST_CHECK_CLOSE_FRACTION(amp.square(), expected, 1e-13);
+}
+
+BOOST_AUTO_TEST_CASE(test_VVS_square_by_helicity_sum)
+{
+   Decay_amplitude_VVS amp;
+   amp.m_decay = 3000.;
+   amp.m_vector = 91.;
+   amp.m_scalar = 125.;
+   amp.form_factor = std::complex<double>(50., -20.);
+
+   BOOST_CHECK_CLOSE_FRACTION(amp.square_by_helicity_sum(), amp.square(),
+                              1e-12);
+}
+
+// V(p) -> V1(p1) S(p2) is S(-p2) -> V1(p1) V(-p) crossed: with the
+// structures of Decay_amplitude_SVV, form_factor_g = form_factor,
+// form_factor_21 = -form_factor_p and form_factor_eps = form_factor_eps,
+// and the sum over all polarizations is the same polynomial in the
+// masses as in Decay_amplitude_SVV::square(), which itself returns 0 here
+// because S -> V1 V is closed.
+BOOST_AUTO_TEST_CASE(test_VVS_square_crossing)
+{
+   Decay_amplitude_VVS amp;
+   amp.m_decay = 1000.;
+   amp.m_vector = 91.;
+   amp.m_scalar = 125.;
+   amp.form_factor = std::complex<double>(0.5, -0.2);
+   amp.form_factor_p = std::complex<double>(1e-6, 3e-6);
+   amp.form_factor_eps = std::complex<double>(-2e-6, 1e-6);
+
+   const auto ff_g = amp.form_factor;
+   const auto ff_21 = -amp.form_factor_p;
+   const auto ff_eps = amp.form_factor_eps;
+
+   // Decay_amplitude_SVV::square() with m_s = m_scalar, m_1 = m_vector,
+   // m_2 = m_decay
+   const double m_s_sq = std::pow(amp.m_scalar, 2);
+   const double m_s_4 = std::pow(amp.m_scalar, 4);
+   const double m_1_sq = std::pow(amp.m_vector, 2);
+   const double m_1_4 = std::pow(amp.m_vector, 4);
+   const double m_2_sq = std::pow(amp.m_decay, 2);
+   const double m_2_4 = std::pow(amp.m_decay, 4);
+
+   const double mgg = 0.25 * std::norm(ff_g) *
+                      (m_s_4 + m_1_4 + m_2_4 + 10. * m_1_sq * m_2_sq -
+                       2. * m_s_sq * (m_1_sq + m_2_sq)) /
+                      (m_1_sq * m_2_sq);
+   const double m33 = 0.0625 *
+                      std::pow(m_s_4 + std::pow(m_1_sq - m_2_sq, 2) -
+                                  2. * m_s_sq * (m_1_sq + m_2_sq),
+                               2) *
+                      std::norm(ff_21) / (m_1_sq * m_2_sq);
+   const double mepseps =
+      std::norm(ff_eps) *
+      (0.5 * std::pow(m_s_sq - m_1_sq - m_2_sq, 2) - 2. * m_1_sq * m_2_sq);
+   const double mg3 =
+      0.25 *
+      (m_s_4 * m_s_sq - 3. * m_s_4 * (m_1_sq + m_2_sq) -
+       std::pow(m_1_sq - m_2_sq, 2) * (m_1_sq + m_2_sq) +
+       m_s_sq * (3. * m_1_4 + 2. * m_1_sq * m_2_sq + 3. * m_2_4)) *
+      std::real(ff_g * std::conj(ff_21)) / (m_1_sq * m_2_sq);
+
+   BOOST_CHECK_CLOSE_FRACTION(3. * amp.square(), mgg + m33 + mepseps + mg3,
+                              1e-10);
+}
+
+// with a massless vector the g form factor is replaced by the one of the
+// Ward identity, -p1.p2 form_factor_p
+BOOST_AUTO_TEST_CASE(test_VVS_square_massless_vector)
+{
+   Decay_amplitude_VVS amp;
+   amp.m_decay = 1000.;
+   amp.m_vector = 0.;
+   amp.m_scalar = 125.;
+   amp.form_factor_p = std::complex<double>(1e-6, 3e-6);
+   amp.form_factor_eps = std::complex<double>(-2e-6, 1e-6);
+
+   const double sq = amp.square();
+   amp.form_factor = 123.;
+   BOOST_CHECK_EQUAL(amp.square(), sq);
+
+   // sum over the 2 polarizations of the massless vector:
+   // (|F_p|^2 + |F_eps|^2) (p1.p2)^2 (2 transverse states of V) / 3
+   const double p1p2 = 0.5 * (1000. * 1000. - 125. * 125.);
+   const double expected =
+      (std::norm(amp.form_factor_p) + std::norm(amp.form_factor_eps)) * 2. *
+      p1p2 * p1p2 / 3.;
+   BOOST_CHECK_CLOSE_FRACTION(sq, expected, 1e-12);
+}
+
+BOOST_AUTO_TEST_CASE(test_VVV_square_by_helicity_sum)
+{
+   Decay_amplitude_VVV amp;
+   amp.m_decay = 3000.;
+   amp.m_vector_1 = 80.;
+   amp.m_vector_2 = 90.;
+   amp.form_factor = std::complex<double>(0.006, 0.008);
+
+   BOOST_CHECK_CLOSE_FRACTION(amp.square_by_helicity_sum(), amp.square(),
+                              1e-11);
+
+   // the tree-level structure in terms of the 1-loop ones
+   Decay_amplitude_VVV loop;
+   loop.m_decay = amp.m_decay;
+   loop.m_vector_1 = amp.m_vector_1;
+   loop.m_vector_2 = amp.m_vector_2;
+   loop.form_factor_g12 = 2. * amp.form_factor;
+   loop.form_factor_g13 = -2. * amp.form_factor;
+   loop.form_factor_g23 = -2. * amp.form_factor;
+
+   BOOST_CHECK_CLOSE_FRACTION(loop.square(), amp.square(), 1e-11);
+}
+
+// the P-odd and P-even structures don't interfere in the width
+BOOST_AUTO_TEST_CASE(test_VVV_square_no_parity_interference)
+{
+   Decay_amplitude_VVV even, odd, both;
+   for (auto* a : {&even, &odd, &both}) {
+      a->m_decay = 2000.;
+      a->m_vector_1 = 91.;
+      a->m_vector_2 = 300.;
+   }
+   even.form_factor_g12 = both.form_factor_g12 = std::complex<double>(0.1, 0.2);
+   even.form_factor_ppp = both.form_factor_ppp =
+      std::complex<double>(1e-7, -2e-7);
+   odd.form_factor_eps_2 = both.form_factor_eps_2 =
+      std::complex<double>(0.3, -0.1);
+   odd.form_factor_eps_13 = both.form_factor_eps_13 =
+      std::complex<double>(2e-7, 1e-7);
+
+   BOOST_CHECK_CLOSE_FRACTION(both.square(), even.square() + odd.square(),
+                              1e-12);
+}
+
 // F(M) -> F(m) V(mV) with the vertex gamma^mu (L P_L + R P_R): the
 // spin-averaged |M|^2 is the bracket of FermionToFermionVectorBoson in
 // SPheno 4.0.5 (width = sqrt(lambda)/(16 Pi M^3) |M|^2),

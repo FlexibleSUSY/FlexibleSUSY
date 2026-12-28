@@ -136,7 +136,7 @@ SetInputParameterArgumentsAndType[{par_, CConversion`MatrixType[st_, dim1_, dim2
                   Table[j, {j, 1, dim2}]], 1];
 
 SetInputParameterArgumentsAndType[{par_, CConversion`TensorType[st_, dim1_, dim2_, dim3_]}] :=
-    Flatten[Outer[ParAndType[CConversion`ToValidCSymbol[par], st, #1, #2, #] &,
+    Flatten[Outer[ParAndType[CConversion`ToValidCSymbol[par], st, #1, #2, #3] &,
                   Table[i, {i, 1, dim1}],
                   Table[j, {j, 1, dim2}],
                   Table[k, {k, 1, dim3}]], 2];
@@ -308,10 +308,8 @@ CreateSpectrumDecaysEffCCalculation[modelName_] :=
            body = "if (!decays_settings) {\n" <>
                   TextFormatting`IndentText["throw SetupError(\"The normalized effective Higgs couplings need the decays: call FS" <> modelName <> "CalculateDecays first\");\n"] <>
                   "}\n" <>
-                  "// the decays collect the effective couplings only if one of these is set\n" <>
-                  "if (decays_settings->get(FlexibleDecay_settings::calculate_normalized_effc) == 0. &&\n" <>
-                  "    decays_settings->get(FlexibleDecay_settings::call_higgstools) == 0. &&\n" <>
-                  "    decays_settings->get(FlexibleDecay_settings::call_lilith) == 0.) {\n" <>
+                  "// the decays collect the effective couplings only when they are needed\n" <>
+                  "if (!decays_settings->effective_couplings_needed()) {\n" <>
                   TextFormatting`IndentText["throw SetupError(\"The decays were calculated without effective couplings: \"\n" <>
                      "\"set fdSettings -> {calcNormalizedEffC -> 1} and call FS" <> modelName <> "CalculateDecays again\");\n"] <>
                   "}\n" <>
@@ -332,7 +330,7 @@ CreateSpectrumDecaysEffCCalculation[modelName_] :=
 CreateModelDecaysCalculation[modelName_] :=
     Module[{prototype = "", body = "", function = ""},
            prototype = "void " <> CreateModelDecaysCalculationName[] <> "();";
-           body = "check_spectrum_pointer();\n" <>
+           body = "require_valid_spectrum();\n" <>
                   "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {\n" <>
                   TextFormatting`IndentText["spectrum->" <> CreateSpectrumDecaysCalculationName[] <>
                                             "(qedqcd, physical_input, flexibledecay_settings);\n"] <>
@@ -365,32 +363,38 @@ CreateModelDecaysEffCCalculation[modelName_] :=
           ];
 
 FillDecaysSLHAData[] :=
-    "const auto& decays_problems = decays.get_problems();\n" <>
-    "slha_io.set_dcinfo(decays_problems);\n" <>
-    "// an error in the decay calculation leaves the decay table incomplete\n" <>
-    "if (!decays_problems.have_problem() || force_output) {\n" <>
+    "// nothing to write if the decays haven't been calculated: the empty decay\n" <>
+    "// table would give DECAY blocks with a total width of 0\n" <>
+    "if (decays_settings) {\n" <>
     TextFormatting`IndentText[
-       "slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);\n" <>
-       "// the effective couplings need the loop-induced decays\n" <>
-       "if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && loop_library_for_loop_decays()) {\n" <>
-          TextFormatting`IndentText["slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());\n"] <>
-       "}\n" <>
-       "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) && loop_library_for_loop_decays()) {\n" <>
-          TextFormatting`IndentText[
-             "slha_io.set_normalized_effectivecouplings_block(get_normalized_higgs_effc());\n" <>
-             "slha_io.set_imnormalized_effectivecouplings_block(get_normalized_higgs_effc());\n"
-          ] <>
-       "}\n" <>
-       "// results of FS<M>CallHiggsTools and FS<M>CallLilith, if called\n" <>
-       "if (higgssignals.has_value()) {\n" <>
-          TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", higgssignals.value());\n"] <>
-       "}\n" <>
-       "if (!higgsbounds.empty()) {\n" <>
-          TextFormatting`IndentText["slha_io.set_higgsbounds(higgsbounds);\n"] <>
-       "}\n" <>
-       "if (lilith.has_value()) {\n" <>
-          TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"LILITH\", lilith.value());\n"] <>
-       "}\n"
+        "const auto& decays_problems = decays.get_problems();\n" <>
+        "slha_io.set_dcinfo(decays_problems);\n" <>
+        "// an error in the decay calculation leaves the decay table incomplete\n" <>
+        "if (!decays_problems.have_problem() || force_output) {\n" <>
+        TextFormatting`IndentText[
+           "slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);\n" <>
+           "// the effective couplings need the loop-induced decays\n" <>
+           "if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && loop_library_for_loop_decays()) {\n" <>
+              TextFormatting`IndentText["slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());\n"] <>
+           "}\n" <>
+           "if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) && loop_library_for_loop_decays()) {\n" <>
+              TextFormatting`IndentText[
+                 "slha_io.set_normalized_effectivecouplings_block(get_normalized_higgs_effc());\n" <>
+                 "slha_io.set_imnormalized_effectivecouplings_block(get_normalized_higgs_effc());\n"
+              ] <>
+           "}\n" <>
+           "// results of FS<M>CallHiggsTools and FS<M>CallLilith, if called\n" <>
+           "if (higgssignals.has_value()) {\n" <>
+              TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"HIGGSSIGNALS\", higgssignals.value());\n"] <>
+           "}\n" <>
+           "if (!higgsbounds.empty()) {\n" <>
+              TextFormatting`IndentText["slha_io.set_higgsbounds(higgsbounds);\n"] <>
+           "}\n" <>
+           "if (lilith.has_value()) {\n" <>
+              TextFormatting`IndentText["slha_io.set_hs_or_lilith(\"LILITH\", lilith.value());\n"] <>
+           "}\n"
+        ] <>
+        "}\n"
     ] <>
     "}";
 
@@ -571,10 +575,8 @@ DLLEXPORT int FS" <> modelName <> "CalculateDecays(
    if (!check_number_of_args(link, 1, \"FS" <> modelName <> "CalculateDecays\"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, \"FS" <> modelName <> "CalculateDecays\", [&] {
+      auto& data = find_data(get_handle_from(link));
 
       if (data.get_model_scale() == 0.) {
          put_message(link,
@@ -602,12 +604,7 @@ DLLEXPORT int FS" <> modelName <> "CalculateDecays(
       }
 
       data.put_decays(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, \"FS" <> modelName <> "CalculateDecays\", \"error\", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }\n";
 
 CalculateNormalizedEffectiveCouplings[modelName_] :=
@@ -620,18 +617,11 @@ DLLEXPORT int FS" <> modelName <> "CalculateNormalizedEffectiveCouplings(
    if (!check_number_of_args(link, 1, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\"))
       return LIBRARY_TYPE_ERROR;
 
-   const auto hid = get_handle_from(link);
-
-   try {
-      auto& data = find_data(hid);
+   return with_error_handling(link, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\", [&] {
+      auto& data = find_data(get_handle_from(link));
       data.calculate_normalized_effc();
       data.put_eff_couplings(link);
-   } catch (const flexiblesusy::Error& e) {
-      put_message(link, \"FS" <> modelName <> "CalculateNormalizedEffectiveCouplings\", \"error\", e.what());
-      put_error_output(link);
-   }
-
-   return LIBRARY_NO_ERROR;
+   });
 }\n";
 
 End[];

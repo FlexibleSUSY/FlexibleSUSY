@@ -113,8 +113,11 @@ Two-Higgs-doublet models and other non-supersymmetric models
      - LRmodels/LRLR
      - Left-right symmetric model with
        :math:`SU(2)_L\times SU(2)_R\times U(1)_L\times U(1)_R`
-       (arXiv:1512.07541); a large set of input parameters and seven EWSB
-       output parameters.
+       (arXiv:1512.07541), with :math:`g_R = g_2` and
+       :math:`g_{1L} = g_{1R}` matched to the SM gauge couplings; a large
+       set of input parameters and seven EWSB output parameters.  The
+       fermion masses follow from the input Yukawa couplings and VEVs
+       (universal seesaw); they aren't fitted to the SM masses.
    * - BLSM
      - B-L-SM
      - SM extended by a gauged :math:`U(1)_{B-L}` with a heavy

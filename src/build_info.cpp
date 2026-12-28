@@ -58,6 +58,18 @@ void print_version_info(std::ostream& ostr)
    const int boost_minor = (BOOST_VERSION / 100) % 1000;
    const int boost_patch = BOOST_VERSION % 100;
 
+   // Eigen >= 5 numbers its versions MAJOR.MINOR.PATCH with
+   // EIGEN_PATCH_VERSION, and keeps EIGEN_WORLD_VERSION at 3
+#ifdef EIGEN_PATCH_VERSION
+   const int eigen_major = EIGEN_MAJOR_VERSION;
+   const int eigen_minor = EIGEN_MINOR_VERSION;
+   const int eigen_patch = EIGEN_PATCH_VERSION;
+#else
+   const int eigen_major = EIGEN_WORLD_VERSION;
+   const int eigen_minor = EIGEN_MAJOR_VERSION;
+   const int eigen_patch = EIGEN_MINOR_VERSION;
+#endif
+
    ostr <<
       "FlexibleSUSY version:                   " FLEXIBLESUSY_VERSION "\n"
       "FlexibleSUSY git commit:                " GIT_COMMIT "\n"
@@ -65,8 +77,8 @@ void print_version_info(std::ostream& ostr)
       "Mathematica version:                    " << MATHEMATICA_VERSION << "\n"
       "Boost version:                          "
         << boost_major << '.' << boost_minor << '.' << boost_patch << "\n"
-      "Eigen version:                          " << EIGEN_WORLD_VERSION
-        << '.' << EIGEN_MAJOR_VERSION << '.' << EIGEN_MINOR_VERSION << "\n"
+      "Eigen version:                          "
+        << eigen_major << '.' << eigen_minor << '.' << eigen_patch << "\n"
       "GSL version:                            " << GSL_VERSION "\n"
       "GM2Calc version:                        " << GM2CALC_VERSION "\n"
       "Himalaya version:                       " << HIMALAYA_VERSION "\n"

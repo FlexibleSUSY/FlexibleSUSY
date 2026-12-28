@@ -174,7 +174,8 @@ Decay_amplitude_FFV operator*(Decay_amplitude_FFV const&, std::complex<double>);
  * @class Decay_amplitude_VSS
  * @brief generic amplitude for the decay of a vector into two scalars
  *
- * Tree-level amplitude form_factor * epsilon.(p_1 - p_2).
+ * Amplitude form_factor * epsilon.(p_1 - p_2), at tree level and at
+ * 1 loop (on shell, epsilon.(p_1 + p_2) = 0 leaves this structure only).
  */
 struct Decay_amplitude_VSS {
    double m_decay{0.};
@@ -196,9 +197,11 @@ Decay_amplitude_VSS operator*(Decay_amplitude_VSS const&, std::complex<double>);
  * @class Decay_amplitude_VFF
  * @brief generic amplitude for the decay of a vector into two fermions
  *
- * Tree-level amplitude
- * ubar(p_1) epsilon.gamma (form_factor_left P_L + form_factor_right P_R)
+ * Amplitude
+ * ubar(p_1) [epsilon.gamma (form_factor_left P_L + form_factor_right P_R)
+ *            + epsilon.p_1 (form_factor_p_left P_L + form_factor_p_right P_R)]
  * v(p_2).
+ * At tree level only form_factor_left and form_factor_right are non-zero.
  */
 struct Decay_amplitude_VFF {
    double m_decay{0.};
@@ -206,12 +209,19 @@ struct Decay_amplitude_VFF {
    double m_fermion_2{0.};
    std::complex<double> form_factor_left{0.};
    std::complex<double> form_factor_right{0.};
+   std::complex<double> form_factor_p_left{0.};
+   std::complex<double> form_factor_p_right{0.};
 
    double square() const;
+   /// spin-averaged |M|^2 from the trace over the fermion spins, summed
+   /// over the polarizations of the vector (used for the 1-loop amplitude)
+   double square_by_trace() const;
    Decay_amplitude_VFF operator+=(Decay_amplitude_VFF const& amp)
    {
       form_factor_left += amp.form_factor_left;
       form_factor_right += amp.form_factor_right;
+      form_factor_p_left += amp.form_factor_p_left;
+      form_factor_p_right += amp.form_factor_p_right;
       return *this;
    }
 };
@@ -222,7 +232,18 @@ Decay_amplitude_VFF operator*(Decay_amplitude_VFF const&, std::complex<double>);
  * @class Decay_amplitude_VVS
  * @brief generic amplitude for the decay of a vector into a vector and scalar
  *
- * Tree-level amplitude form_factor * epsilon.epsilon_1^*.
+ * Amplitude of V(p, epsilon) -> V_1(p_1, epsilon_1) S(p_2)
+ *
+ *   form_factor epsilon.epsilon_1^*
+ * + form_factor_p (epsilon.p_1) (epsilon_1^*.p_2)
+ * + form_factor_eps Eps(epsilon, epsilon_1^*, p_1, p_2),
+ *
+ * where Eps is the Levi-Civita tensor contracted with the four vectors.
+ * At tree level only form_factor is non-zero.  The 1-loop amplitude into
+ * a massless vector satisfies the Ward identity
+ * form_factor = -p_1.p_2 form_factor_p, which square() uses instead of
+ * form_factor, as for S -> V V (form_factor_p and form_factor_eps are UV
+ * finite).
  */
 struct Decay_amplitude_VVS {
    double m_decay{0.};
@@ -230,11 +251,21 @@ struct Decay_amplitude_VVS {
    double m_scalar{0.};
    double massless_vector_threshold{std::numeric_limits<double>::epsilon()};
    std::complex<double> form_factor{0.};
+   std::complex<double> form_factor_p{0.};
+   std::complex<double> form_factor_eps{0.};
 
    double square() const;
+   /// spin-averaged |M|^2 from an explicit sum over the polarizations
+   double square_by_helicity_sum() const;
+   /// relative violation of the Ward identity of a massless vector (0 if
+   /// the check doesn't apply), as
+   /// Decay_amplitude_SVV::ward_identity_violation()
+   double ward_identity_violation() const;
    Decay_amplitude_VVS operator+=(Decay_amplitude_VVS const& amp)
    {
       form_factor += amp.form_factor;
+      form_factor_p += amp.form_factor_p;
+      form_factor_eps += amp.form_factor_eps;
       return *this;
    }
 };
@@ -245,8 +276,26 @@ Decay_amplitude_VVS operator*(Decay_amplitude_VVS const&, std::complex<double>);
  * @class Decay_amplitude_VVV
  * @brief generic amplitude for the decay of a vector into two vectors
  *
- * Tree-level amplitude form_factor times the Lorentz structure of the
- * triple gauge vertex, g^{mu nu} (k_0 - k_1)^rho + cyclic.
+ * Amplitude of V(p, e) -> V_1(p_1, e_1) V_2(p_2, e_2), with e_1 and e_2
+ * standing for the conjugate polarization vectors of the final states:
+ *
+ *   form_factor times the Lorentz structure of the triple gauge vertex,
+ *      g^{mu nu} (k_0 - k_1)^rho + cyclic (tree level), which is
+ *      2 [(e.e_1)(e_2.p_1) - (e.e_2)(e_1.p_2) - (e_1.e_2)(e.p_1)]
+ *      up to an overall sign,
+ * + form_factor_g12 (e.e_1)(e_2.p_1)
+ * + form_factor_g13 (e.e_2)(e_1.p_2)
+ * + form_factor_g23 (e_1.e_2)(e.p_1)
+ * + form_factor_ppp (e.p_1)(e_1.p_2)(e_2.p_1)
+ * + form_factor_eps_2 Eps(e, e_1, e_2, p_1)
+ * + form_factor_eps_3 Eps(e, e_1, e_2, p_2)
+ * + form_factor_eps_23 Eps(e_1, e_2, p_1, p_2) (e.p_1)
+ * + form_factor_eps_13 Eps(e, e_2, p_1, p_2) (e_1.p_2)
+ * + form_factor_eps_12 Eps(e, e_1, p_1, p_2) (e_2.p_1),
+ *
+ * where Eps is the Levi-Civita tensor contracted with the four vectors.
+ * The 1-loop structures (all but form_factor) are those of FormCalc;
+ * because of Schouten identities they aren't independent.
  */
 struct Decay_amplitude_VVV {
    double m_decay{0.};
@@ -254,11 +303,31 @@ struct Decay_amplitude_VVV {
    double m_vector_2{0.};
    double massless_vector_threshold{std::numeric_limits<double>::epsilon()};
    std::complex<double> form_factor{0.};
+   std::complex<double> form_factor_g12{0.};
+   std::complex<double> form_factor_g13{0.};
+   std::complex<double> form_factor_g23{0.};
+   std::complex<double> form_factor_ppp{0.};
+   std::complex<double> form_factor_eps_2{0.};
+   std::complex<double> form_factor_eps_3{0.};
+   std::complex<double> form_factor_eps_23{0.};
+   std::complex<double> form_factor_eps_13{0.};
+   std::complex<double> form_factor_eps_12{0.};
 
    double square() const;
+   /// spin-averaged |M|^2 from an explicit sum over the polarizations
+   double square_by_helicity_sum() const;
    Decay_amplitude_VVV operator+=(Decay_amplitude_VVV const& amp)
    {
       form_factor += amp.form_factor;
+      form_factor_g12 += amp.form_factor_g12;
+      form_factor_g13 += amp.form_factor_g13;
+      form_factor_g23 += amp.form_factor_g23;
+      form_factor_ppp += amp.form_factor_ppp;
+      form_factor_eps_2 += amp.form_factor_eps_2;
+      form_factor_eps_3 += amp.form_factor_eps_3;
+      form_factor_eps_23 += amp.form_factor_eps_23;
+      form_factor_eps_13 += amp.form_factor_eps_13;
+      form_factor_eps_12 += amp.form_factor_eps_12;
       return *this;
    }
 };

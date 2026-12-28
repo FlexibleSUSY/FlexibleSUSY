@@ -30,8 +30,6 @@
 #include "numerics2.hpp"
 
 #include <cmath>
-#include <cerrno>
-#include <cstring>
 
 namespace flexiblesusy {
 
@@ -76,8 +74,6 @@ void @ModelName@_high_scale_constraint<Semi_analytic>::apply()
 @applyConstraint@
 @saveBoundaryValueParameters@
    check_non_perturbative();
-
-@temporaryResetting@
 }
 
 bool @ModelName@_high_scale_constraint<Semi_analytic>::check_non_perturbative()

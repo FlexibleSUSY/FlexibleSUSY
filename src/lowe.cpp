@@ -384,24 +384,26 @@ double QedQcd::extractPoleMb(double alphasMb)
        + flexiblesusy::to_string(get_scale()) + " instead of mb(mb)");
   }
 
-  // Following is the MSbar correction from QCD, hep-ph/9912391
+  // Following is the MSbar correction from QCD, hep-ph/9912391.  The effect
+  // of the light quark masses m_i is 1.0414 * 4/3 * sum_i m_i/mb(mb).
   double delta = 0.0;
 
   if (get_loops() > 0) {
      delta = delta + 4.0 / 3.0 * alphasMb / flexiblesusy::Pi;
   }
   if (get_loops() > 1) {
-     delta = delta + sqr(alphasMb / flexiblesusy::Pi) *
-        (9.2778 + (displayMass(mUp) + displayMass(mDown) + displayMass(mCharm) +
-                   displayMass(mStrange)) / mbPole);
+     delta =
+        delta + sqr(alphasMb / flexiblesusy::Pi) *
+                   (9.2778 + 1.0414 * 4.0 / 3.0 *
+                                (displayMass(mUp) + displayMass(mDown) +
+                                 displayMass(mCharm) + displayMass(mStrange)) /
+                                displayMass(mBottom));
   }
   if (get_loops() > 2) {
      delta = delta + 94.4182 * alphasMb / flexiblesusy::Pi * sqr(alphasMb / flexiblesusy::Pi);
   }
 
-  const double mbPole = displayMass(mBottom) * (1.0 + delta);
-
-  return mbPole;
+  return displayMass(mBottom) * (1.0 + delta);
 }
 
 /// Takes QedQcd object created at MZ and spits it out at MZ

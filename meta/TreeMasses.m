@@ -277,6 +277,19 @@ ReorderGoldstoneBosons::usage="";
 CheckPoleMassesForTachyons::usage="";
 CreateHiggsMassGetters::usage="";
 CallPseudoscalarHiggsMassGetterFunction::usage="";
+CallSignedGluinoMass::usage="returns a C++ expression for the running
+gluino mass with the sign of the gluino mass parameter.  The mass
+eigenvalue M[Gluino] is always positive (the sign is in the gluino
+phase), but the SQCD corrections from the literature contain terms odd
+in the gluino mass (times the squark mixing) and expect the signed
+parameter.  For a complex gluino mass parameter the sign is the one of
+its real part.  The argument is the prefix of the function calls,
+e.g. \"model->\".";
+CallSMLikeHiggsMassGetterFunction::usage="returns a call of the getter
+of the running (macro = \"\") or pole (macro = \"PHYSICAL\") mass of
+the Higgs boson with the given index.  The index counts the physical
+Higgs bosons (0 = lightest), without the Goldstone bosons in the
+multiplet.";
 
 GetCorrespondingVectorBosons::usage="returns list of vector bosons
 corresponding to a given goldstone boson";
@@ -287,9 +300,17 @@ channels exist, so a wrong one (e.g. a charged Goldstone without ElectricCharge 
 drops physical channels.";
 
 (* exported for the use in LoopMasses.m *)
-CallSVDFunction::usage="";
-CallDiagonalizeSymmetricFunction::usage="";
-CallDiagonalizeHermitianFunction::usage="";
+CallSVDFunction::usage="Creates a call of the singular value
+decomposition.  If the last (optional) argument is True, an imprecise
+mass is only flagged, but a flag which is already set is not cleared.
+This is needed when the matrix is diagonalized several times for the
+same particle (once for each pole mass).";
+CallDiagonalizeSymmetricFunction::usage="Creates a call of the Takagi
+diagonalization.  For the last (optional) argument see
+CallSVDFunction.";
+CallDiagonalizeHermitianFunction::usage="Creates a call of the
+diagonalization of a hermitian matrix.  For the last (optional)
+argument see CallSVDFunction.";
 GetDiagonalizationMethod::usage="GetDiagonalizationMethod[massMatrix]
 returns how the tree-level mass matrix is diagonalized: \"svd\",
 \"symmetric\" or \"hermitian\"";
@@ -1563,8 +1584,36 @@ GetHiggsName[sym_] :=
 CallHiggsMassGetterFunction[name_String] :=
     "get_M" <> name <> "()";
 
+CallSignedGluinoMass[prefix_String:""] :=
+    Module[{gluino = CConversion`ToValidCSymbolString[SARAH`Gluino]},
+           "std::copysign(" <>
+           prefix <> "get_" <> CConversion`ToValidCSymbolString[FlexibleSUSY`M[SARAH`Gluino]] <> "(), " <>
+           "Re(" <> prefix <> "get_mass_matrix_" <> gluino <> "()))"
+          ];
+
 CallPseudoscalarHiggsMassGetterFunction[] :=
     CallHiggsMassGetterFunction[GetHiggsName[SARAH`PseudoScalar]];
+
+(* vector bosons whose Goldstone bosons are members of the multiplet *)
+GetVectorsOfGoldstonesIn[particle_] :=
+    Cases[SARAH`GoldstoneGhost, {vector_, particle[{_}]} :> vector];
+
+GetHiggsGetterSuffix[""] := "";
+GetHiggsGetterSuffix["PHYSICAL"] := "_pole";
+
+CallSMLikeHiggsMassGetterFunction[obj_String, idx_String, macro_String:""] :=
+    Module[{higgs = GetHiggsBoson[], massStr},
+           massStr = CConversion`ToValidCSymbolString[FlexibleSUSY`M[higgs]];
+           Which[
+               GetVectorsOfGoldstonesIn[higgs] =!= {} && GetDimensionWithoutGoldstones[higgs] > 0,
+                  obj <> CallHiggsMassGetterFunction[GetHiggsName[higgs] <> GetHiggsGetterSuffix[macro]] <>
+                  "(" <> idx <> ")",
+               macro === "",
+                  obj <> "get_" <> massStr <> "(" <> If[GetDimension[higgs] > 1, idx, ""] <> ")",
+               True,
+                  obj <> "get_physical()." <> massStr <> If[GetDimension[higgs] > 1, "(" <> idx <> ")", ""]
+           ]
+          ];
 
 (* function that fills array with vector boson masses *)
 FillGoldstoneMassVector[targetVector_String, vectorList_List] :=
@@ -1585,12 +1634,11 @@ CreateHiggsMassGetters[particle_, macro_String] :=
             particleHiggsStr, particleGoldstoneStr,
             typeHiggs, typeGoldstone, body, name,
             dim, dimGoldstone, dimHiggs},
-           name                 = GetHiggsName[particle];
+           name                 = GetHiggsName[particle] <> GetHiggsGetterSuffix[macro];
            particleStr          = CConversion`ToValidCSymbolString[FlexibleSUSY`M[particle]];
            particleHiggsStr     = particleStr <> "_" <> name;
            particleGoldstoneStr = particleStr <> "_goldstone";
-           vectorList = Cases[SARAH`GoldstoneGhost,
-                                 {vector_, particle[{_}]} :> vector];
+           vectorList   = GetVectorsOfGoldstonesIn[particle];
            dim          = GetDimension[particle];
            dimGoldstone = Length[vectorList];
            (* number of physical (non-goldstone) particles *)
@@ -1621,7 +1669,7 @@ CreateHiggsMassGetters[particle_, macro_String] :=
                typeGoldstone <> " " <> particleGoldstoneStr <> ";\n" <>
                FillGoldstoneMassVector[particleGoldstoneStr, vectorList] <>
                "\n" <>
-               "return remove_if_equal(" <> particleStr <> ", " <>
+               "return remove_if_equal(" <> WrapMacro[particleStr, macro] <> ", " <>
                                        particleGoldstoneStr <> ");\n";
            def = typeHiggs <> " CLASSNAME::get_M" <> name <> "() const\n{\n" <>
                IndentText[body] <>
@@ -1650,23 +1698,30 @@ CheckRunningTachyon[particle_, eigenvector_String] :=
     IndentText[FlagRunningTachyon[particle]] <>
     "\n}\n";
 
-FlagBadMass[particle_String, eigenvalue_String] :=
-    "problems.flag_bad_mass(" <> FlexibleSUSY`FSModelName <> "_info::" <> particle <>
-    ", eigenvalue_error > precision * Abs(" <> eigenvalue <> "(0)));\n";
+(* keepFlag === True: do not clear a flag which is already set *)
+FlagBadMass[particle_String, eigenvalue_String, keepFlag_] :=
+    Module[{particleEnum = FlexibleSUSY`FSModelName <> "_info::" <> particle,
+            condition = "eigenvalue_error > precision * Abs(" <> eigenvalue <> "(0))"},
+           If[keepFlag,
+              "if (" <> condition <> ") {\n" <>
+              IndentText["problems.flag_bad_mass(" <> particleEnum <> ");"] <> "\n}\n",
+              "problems.flag_bad_mass(" <> particleEnum <> ", " <> condition <> ");\n"
+             ]
+          ];
 
-FlagBadMass[particles_List, eigenvalue_String] :=
-    StringJoin[FlagBadMass[#,eigenvalue]& /@ particles];
+FlagBadMass[particles_List, eigenvalue_String, keepFlag_] :=
+    StringJoin[FlagBadMass[#, eigenvalue, keepFlag]& /@ particles];
 
-FlagBadMass[particle_, eigenvalue_String] :=
-    FlagBadMass[CConversion`ToValidCSymbolString[CConversion`GetHead[particle]], eigenvalue];
+FlagBadMass[particle_, eigenvalue_String, keepFlag_] :=
+    FlagBadMass[CConversion`ToValidCSymbolString[CConversion`GetHead[particle]], eigenvalue, keepFlag];
 
-CallSVDFunction[particle_, matrix_String, eigenvalue_String, U_String, V_String] :=
+CallSVDFunction[particle_, matrix_String, eigenvalue_String, U_String, V_String, keepFlag_:False] :=
     "\
 #ifdef CHECK_EIGENVALUE_ERROR
 " <> IndentText[
 "double eigenvalue_error;
 fs_svd(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ", " <> V <> ", eigenvalue_error);\n" <>
-    If[ContainsMassless[particle],"",FlagBadMass[particle, eigenvalue]]
+    If[ContainsMassless[particle],"",FlagBadMass[particle, eigenvalue, keepFlag]]
 ] <> "#else
 " <> IndentText["\
 fs_svd(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ", " <> V <> ");"] <> "
@@ -1697,14 +1752,14 @@ FlagLargeImaginaryPart[particle_, matrix_String] :=
                CConversion`ToValidCSymbolString[CConversion`GetHead[particle]] <> ");"] <>
     "\n}\n";
 
-CallDiagonalizationFunction[particle_, matrixArg_String, eigenvalue_String, U_String, function_String] :=
+CallDiagonalizationFunction[particle_, matrixArg_String, eigenvalue_String, U_String, function_String, keepFlag_] :=
 Module[{assumedReal = IsMixingMatrixAssumedReal[particle], matrix = matrixArg},
 If[assumedReal, matrix = "Re(" <> matrixArg <> ")"];
 "#ifdef CHECK_EIGENVALUE_ERROR
 " <> IndentText[
 "double eigenvalue_error;
 " <> function <> "(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ", eigenvalue_error);\n" <>
-    If[ContainsMassless[particle],"",FlagBadMass[particle, eigenvalue]]
+    If[ContainsMassless[particle],"",FlagBadMass[particle, eigenvalue, keepFlag]]
 ] <> "#else
 " <> IndentText["\n" <> function <> "(" <> matrix <> ", " <> eigenvalue <> ", " <> U <> ");\n"
 ] <> "#endif\n" <>
@@ -1715,11 +1770,11 @@ IndentText[
 ] <> "\n"
 ];
 
-CallDiagonalizeSymmetricFunction[particle_, matrix_String, eigenvector_String, U_String] :=
-    CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_symmetric"];
+CallDiagonalizeSymmetricFunction[particle_, matrix_String, eigenvector_String, U_String, keepFlag_:False] :=
+    CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_symmetric", keepFlag];
 
-CallDiagonalizeHermitianFunction[particle_, matrix_String, eigenvector_String, U_String] :=
-    CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_hermitian"];
+CallDiagonalizeHermitianFunction[particle_, matrix_String, eigenvector_String, U_String, keepFlag_:False] :=
+    CallDiagonalizationFunction[particle, matrix, eigenvector, U, "fs_diagonalize_hermitian", keepFlag];
 
 AssignVectorBosonMassesFrom[eigenVector_List] :=
     Module[{i, ev, result = ""},

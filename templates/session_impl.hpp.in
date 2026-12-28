@@ -220,6 +220,7 @@ public:
    }
 
    void calculate_spectrum();
+   void require_valid_spectrum() const;
    /// calculates the spectrum again (e.g. with other settings) and keeps
    /// the observables calculated before, for spectra with the same
    /// running parameters
@@ -273,6 +274,7 @@ protected:
    std::unique_ptr<@ModelName@_spectrum> spectrum{nullptr}; ///< spectrum information
 
    void check_spectrum_pointer() const;
+   bool can_show_spectrum() const;
 };
 
 } // namespace @ModelName@_session_impl

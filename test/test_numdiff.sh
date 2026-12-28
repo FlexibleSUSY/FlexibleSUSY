@@ -73,6 +73,17 @@ check 0 "" ""
 check 1 "a b" "a c"
 check 1 "1.0" "1.0 # comment"
 
+printf '1 2\n3 4\n5 6\n' > "$f1"
+sh "$numdiff_cmd" "$f1" "$f1" > "$out" 2>&1
+status=$?
+if [ "$status" -eq 0 ] && [ ! -s "$out" ]; then
+    echo "ok: a file compared with itself -> 0"
+else
+    echo "FAIL: a file compared with itself returned $status, expected 0"
+    sed 's/^/  output: /' "$out"
+    errors=$((errors + 1))
+fi
+
 echo "=== numbers without tolerance ==="
 check 0 "1.0" "1.0"
 check 1 "1.0" "1.0000001"

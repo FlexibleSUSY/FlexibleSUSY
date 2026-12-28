@@ -32,13 +32,12 @@
 #include "numerics2.hpp"
 
 #ifdef ENABLE_HIMALAYA
+#include "himalaya_gluino_sign.hpp"
 #include "himalaya/HierarchyCalculator.hpp"
 #include "himalaya/version.hpp"
 #endif
 
 #include <cmath>
-#include <cerrno>
-#include <cstring>
 
 namespace flexiblesusy {
 

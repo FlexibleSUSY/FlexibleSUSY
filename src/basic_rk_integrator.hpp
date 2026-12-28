@@ -24,6 +24,7 @@
 #ifndef BASIC_RK_INTEGRATOR_H
 #define BASIC_RK_INTEGRATOR_H
 
+#include <cmath>
 #include <functional>
 
 #include "rk.hpp"
@@ -116,6 +117,12 @@ public:
    void operator()(double start, double end, StateType& ystart,
                    Derivs derivs, double tolerance) const;
 
+   /// @brief Integrates the system over an interval, with a lower bound of the
+   /// error scale
+   template <typename Scale_floor>
+   void operator()(double start, double end, StateType& ystart, Derivs derivs,
+                   double tolerance, Scale_floor scale_floor) const;
+
    /// @brief Sets the maximum number of allowed steps in the integration
    /// @param s maximum number of steps to allow
    void set_max_steps(int s) { max_steps = s; }
@@ -146,8 +153,29 @@ void Basic_rk_integrator<StateType, Derivs, Stepper>::operator()(
    double start, double end, StateType& ystart, Derivs derivs,
    double tolerance) const
 {
+   operator()(start, end, ystart, derivs, tolerance, No_scale_floor());
+}
+
+/**
+ * As above, but the error of each component is measured relative to
+ * a scale of at least scale_floor(y) (see integrateOdes()).
+ *
+ * @param[in] start initial value of the independent variable
+ * @param[in] end final value of the independent variable
+ * @param[inout] ystart initial values of the parameters
+ * @param[in] derivs function calculating the derivatives
+ * @param[in] tolerance desired accuracy to use in integration step
+ * @param[in] scale_floor function of the parameters that returns the
+ *    lower bound of the error scale of each component
+ */
+template <typename StateType, typename Derivs, typename Stepper>
+template <typename Scale_floor>
+void Basic_rk_integrator<StateType, Derivs, Stepper>::operator()(
+   double start, double end, StateType& ystart, Derivs derivs, double tolerance,
+   Scale_floor scale_floor) const
+{
    const double guess = (start - end) * 0.1; // first step size
-   const double hmin = (start - end) * tolerance * 1.0e-5;
+   const double hmin = std::abs(start - end) * tolerance * 1.0e-5;
    const auto rkqs = [this] (
       StateType& y, const StateType& dydx, double& x, double htry,
       double eps, const StateType& yscal, Derivs derivs,
@@ -156,8 +184,8 @@ void Basic_rk_integrator<StateType, Derivs, Stepper>::operator()(
                                 yscal, derivs, max_step_dir);
    };
 
-   integrateOdes(ystart, start, end, tolerance, guess, hmin,
-                 derivs, rkqs, max_steps);
+   integrateOdes(ystart, start, end, tolerance, guess, hmin, derivs, rkqs,
+                 max_steps, scale_floor);
 }
 
 } // namespace runge_kutta
