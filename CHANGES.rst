@@ -865,6 +865,17 @@ Fixed bugs
   the 2-loop Higgs mass corrections for :math:`\lambda = 0` in the NMSSM
   and for a massless bottom quark in the SM.
 
+* [commit XXXXXXXXX]: Fixed the 2-loop corrections of
+  :math:`O((\alpha_t + \alpha_b)^2)` to the Higgs masses and the
+  electroweak symmetry breaking conditions in the MSSM and NMSSM for
+  (nearly) equal stop or sbottom masses together with (nearly) vanishing
+  squark mixing.  There the corrections lost their digits: for equal
+  stop masses the self-energies were off by up to the size of the whole
+  correction, and for equal sbottom masses by much more.  With a non-zero
+  :math:`X_b`, which :math:`\mu\tan\beta` usually gives, only the
+  first case matters, and in the MSSM points that were checked it changed
+  the Higgs masses by at most :math:`10^{-5}` GeV.
+
 * [commit XXXXXXXXX]: ``THDMIIMSSMBC`` and ``HGTHDMIIMSSMBC`` (2HDM
   matched to the MSSM) had two errors in the 1-loop threshold
   corrections of the quartic Higgs couplings.  For different left- and
