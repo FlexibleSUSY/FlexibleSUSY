@@ -132,3 +132,30 @@ BOOST_AUTO_TEST_CASE(test_large_function_values)
       BOOST_CHECK_CLOSE_FRACTION(root(1), std::cbrt(3.0), 1.0e-14);
    }
 }
+
+// The first component jumps from -1e3 to +1e3 at y = 2 and has no
+// root.  The solvers approach the jump with ever smaller steps, so the
+// relative step criterion alone accepted y = 2 as a root, with a
+// residual of 1e3 (bug: GSLBroyden stalled in the EWSB of CMSSMCPV
+// with a residual of 1e55).
+BOOST_AUTO_TEST_CASE(test_no_root_at_jump)
+{
+   const auto fun = [](const EV2_t& x) -> EV2_t {
+      const double y = x(0);
+      const double z = x(1);
+      EV2_t f;
+      f << 1e3 * (std::cbrt(y - 2.0) + (y < 2.0 ? -1.0 : 1.0)), z - 1.0;
+      return f;
+   };
+
+   Root_finder<2> root_finder(fun, 100, 1.0e-5);
+   EV2_t start;
+   start << 10, 10;
+
+   for (const auto solver :
+        {Root_finder<2>::GSLHybrid, Root_finder<2>::GSLHybridS,
+         Root_finder<2>::GSLBroyden, Root_finder<2>::GSLNewton}) {
+      root_finder.set_solver_type(solver);
+      BOOST_CHECK_NE(root_finder.find_root(start), GSL_SUCCESS);
+   }
+}

@@ -59,6 +59,13 @@ the settings set a real model parameter from the PMNS matrix, and warns
 if the input phase delta is thereby changed.  Otherwise the real part of
 the complex PMNS matrix would be used, which is not unitary.";
 
+RestrictCKMToReal::usage="RestrictCKMToReal[settings] returns C++
+code that replaces the CKM matrix of the low-scale constraint by the
+real CKM matrix (e^(i delta) -> +1 or -1) if the settings set a real
+model parameter from the CKM matrix, and warns if the input phase delta
+is thereby changed.  Otherwise the real part of the complex CKM matrix
+would be used, which is not unitary.";
+
 Begin["`Private`"];
 
 allBetaFunctions = {};
@@ -669,15 +676,17 @@ CalculateScale[expr_Equal, scaleName_String] :=
            result = result <> Parameters`CreateLocalConstRefsForBetas[CreateBetasForParsIn[expr]];
            result = result <> "\n";
            result = result <> CalculateScaleFromExpr[expr, scaleName];
-           scaleReset = "ERROR(\"Overflow error during calculation of scale: \"\n"
-                        <> "      << strerror(errno) << '\\n'\n"
+           (* an over- or underflow gives an infinite, zero or subnormal
+              scale, a division by zero an infinite or NaN one.  Check the
+              value, not errno: errno is global and can be set by earlier,
+              unrelated code. *)
+           scaleReset = "ERROR(\"Invalid scale (over- or underflow) during calculation of scale:\\n\"\n"
                         <> "      << \"   current scale = \" << currentScale << '\\n'\n"
                         <> "      << \"   new scale = \" << scale << '\\n'\n"
                         <> "      << \"   resetting scale to \" << get_initial_scale_guess());\n";
            scaleReset = "#ifdef ENABLE_VERBOSE\n" <> IndentText[scaleReset] <> "#endif\n";
-           scaleReset = scaleReset <> IndentText["scale = get_initial_scale_guess();\n"]
-                        <> IndentText["errno = 0;\n"];
-           result = result <> "if (errno == ERANGE) {\n" <> scaleReset <> "}\n";
+           scaleReset = scaleReset <> IndentText["scale = get_initial_scale_guess();\n"];
+           result = result <> "if (!std::isnormal(scale) || scale < 0.) {\n" <> scaleReset <> "}\n";
            Return[result];
           ];
 
@@ -902,18 +911,21 @@ SetsRealParameterFrom[settings_List, name_String] :=
          !FreeQ[#[[2]], s_Symbol /; SymbolName[Unevaluated[s]] === name])&
     ];
 
-RestrictPMNSToReal[settings_List] :=
-    If[SetsRealParameterFrom[settings, "PMNS"],
-       "// The model parameters set from the PMNS matrix are real: use the\n" <>
-       "// real PMNS matrix, with e^(i delta) = +1 or -1 and without\n" <>
-       "// Majorana phases.\n" <>
-       "pmns = qedqcd.get_real_pmns().cast<std::complex<double> >();\n" <>
+(* C++ code that replaces the mixing matrix var (ckm or pmns) of the
+   low-scale constraint by the real matrix if a real model parameter
+   is set from the symbol name, with a warning if the phase delta of
+   the input changes *)
+RestrictMixingMatrixToReal[settings_List, name_String, var_String, extra_String] :=
+    If[SetsRealParameterFrom[settings, name],
+       "// The model parameters set from the " <> name <> " matrix are real: use the\n" <>
+       "// real " <> name <> " matrix, with e^(i delta) = +1 or -1" <> extra <> ".\n" <>
+       var <> " = qedqcd.get_real_" <> var <> "().cast<std::complex<double> >();\n" <>
        "{\n" <>
        IndentText[
-           "const double delta = qedqcd.displayPMNS().delta;\n" <>
+           "const double delta = qedqcd.display" <> name <> "().delta;\n" <>
            "if (!is_zero(std::sin(delta), 1e-10)) {\n" <>
            IndentText[
-               "WARNING(\"The parameters of this model are real, so the PMNS phase delta = \"\n" <>
+               "WARNING(\"The parameters of this model are real, so the " <> name <> " phase delta = \"\n" <>
                "        << delta << \" is replaced by \" << (std::cos(delta) >= 0 ? \"0\" : \"pi\"));\n"
            ] <>
            "}\n"
@@ -921,6 +933,12 @@ RestrictPMNSToReal[settings_List] :=
        "}\n",
        ""
       ];
+
+RestrictCKMToReal[settings_List] :=
+    RestrictMixingMatrixToReal[settings, "CKM", "ckm", ""];
+
+RestrictPMNSToReal[settings_List] :=
+    RestrictMixingMatrixToReal[settings, "PMNS", "pmns", " and without\n// Majorana phases"];
 
 End[];
 

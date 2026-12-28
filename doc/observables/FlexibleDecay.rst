@@ -9,11 +9,13 @@ FlexibleDecay
 
 FlexibleDecay [2106.05038] calculates two-body decays of the particles of a
 model at leading order. A decay that exists at tree level is calculated at
-tree level; for scalars, a decay without a tree-level amplitude is calculated
-at one loop with all particles of the model in the loop (e.g.
-:math:`h \to \gamma\gamma, gg, Z\gamma`). Known higher-order SM QED, QCD and
-electroweak corrections are added where possible. Decays of fermions and
-vectors are calculated at tree level only.  Optionally, tree-level
+tree level; for scalars and fermions, a decay without a tree-level amplitude
+is calculated at one loop with all particles of the model in the loop (e.g.
+:math:`h \to \gamma\gamma, gg, Z\gamma` or
+:math:`\tilde\chi^0_2 \to \tilde\chi^0_1 \gamma`, see
+`Loop-induced decays`_). Known higher-order SM QED, QCD and electroweak
+corrections are added where possible. Decays of vectors are calculated at tree
+level only.  Optionally, tree-level
 three-body decays of fermions and scalars are calculated, for the final
 states in which no intermediate particle can be on shell (see
 `Three-body decays`_).
@@ -60,8 +62,8 @@ and in SARAH's MSSM to
 
   FSDecayParticles = {hh, Ah, Hpm, Sd, Su, Se, Sv, Chi, Cha, Glu};
 
-Scalars decay at tree level or, if a decay doesn't exist at tree level, at
-one loop; fermions and vector bosons decay only at tree level.
+Scalars and fermions decay at tree level or, if a decay doesn't exist at
+tree level, at one loop; vector bosons decay only at tree level.
 Additional states inside the SM fermion multiplets (e.g. vector-like
 quarks mixing with the SM quarks) aren't included, since the SM
 fermions themselves aren't.
@@ -107,13 +109,14 @@ diagrams.`` doesn't appear in the ``DECAY`` blocks.
 Three-body decays
 ~~~~~~~~~~~~~~~~~
 
-Tree-level three-body decays (in development) are enabled in the model file with
+Tree-level three-body decays are enabled by default.  They are switched off in
+the model file with
 
 .. code-block:: mathematica
 
-  FSEnableThreeBodyDecays = True;
+  FSEnableThreeBodyDecays = False;
 
-(default :mathematica:`False`).  With :mathematica:`True` they are created
+(default :mathematica:`True`).  With :mathematica:`True` they are created
 for all fermions and scalars in :mathematica:`FSDecayParticles`.  They can
 also be enabled for some particles only, e.g.
 
@@ -128,8 +131,8 @@ only created for particles whose two-body decays are calculated, because
 they use the two-body widths (of the decaying particle and of the
 propagators): particles without physical decays (massless, ghosts or
 Goldstone bosons only) are removed with a warning, and with
-:mathematica:`FSCalculateDecays = False` the setting is ignored with a
-warning.  The three-body decays
+:mathematica:`FSCalculateDecays = False` the setting is ignored (with a
+warning for a list of particles).  The three-body decays
 are created in three classes of final states, with all tree-level diagrams
 with one propagator and their interference:
 
@@ -244,11 +247,56 @@ below it to the two-body width times the branching ratio above it, which
 vanishes at the threshold; the narrow-width result reaches the full width
 only a few GeV above the threshold (set by the kinematics, not by the width
 of the propagator); off-shell diagrams of final states with an on-shell
-propagator are missing (see above); loop-induced two-body decays of
-fermions (e.g. :math:`\tilde\chi^0_2 \to \tilde\chi^0_1\gamma`) are not
-calculated; for small mass differences (:math:`\lesssim 1` GeV) the decays
-into quarks should be replaced by hadronic final states
+propagator are missing (see above); for small mass differences
+(:math:`\lesssim 1` GeV) the decays into quarks should be replaced by
+hadronic final states
 (e.g. :math:`\tilde\chi^\pm \to \tilde\chi^0\pi^\pm`).
+
+Loop-induced decays
++++++++++++++++++++
+
+A decay of a scalar or a fermion without a tree-level amplitude is
+calculated at one loop. The amplitude is built from generic one-loop
+diagrams (generated with FeynArts and FormCalc, see ``utils/loop_decays``)
+for :math:`S \to SS, SV, VV, F\bar{F}` and :math:`F \to FS, FV`, summed
+over all particles of the model in the loop. Examples:
+
+* in the MSSM: :math:`h \to \gamma\gamma, gg, Z\gamma`, the radiative decays
+  :math:`\tilde\chi^0_j \to \tilde\chi^0_i \gamma` and
+  :math:`\tilde\chi^\pm_2 \to \tilde\chi^\pm_1 \gamma`, and
+  :math:`\tilde g \to \tilde\chi^0_i g` (or
+  :math:`\tilde\chi^0_i \to \tilde g g`);
+* in the MRSSM also the decays of the Dirac gluino into a neutralino and a
+  sgluon.
+
+A decay of a fermion into a fermion of the same field and a photon or gluon
+(e.g. :math:`\tilde\chi^\pm_2 \to \tilde\chi^\pm_1 \gamma`) is always
+calculated at one loop: the couplings of a massless gauge boson are diagonal
+in the mass eigenstates, so the tree-level vertex of the field doesn't
+contribute for different states.
+
+For decays into a massless vector only the gauge-invariant part of the
+amplitude enters the width: ``form_factor_21`` for :math:`S \to VV` and the
+dipole form factors for :math:`F \to F'V`, where the amplitude
+:math:`\bar u(p') [\gamma^\mu (g_L P_L + g_R P_R) + p^\mu (p_L P_L + p_R P_R)] u(p) \epsilon^*_\mu`
+gives
+
+.. math::
+
+   \frac{1}{2} \sum |\mathcal{M}|^2 = \frac{1}{4} (m^2 - m'^2)^2
+   \left(|p_L|^2 + |p_R|^2\right).
+
+The Ward identity, which fixes :math:`g_{L,R}` in terms of :math:`p_{L,R}`,
+is checked in the tests ``test_MSSM_FlexibleDecay_ward`` and
+``test_MSSMCPV_rephasing_observables``.
+
+The particles in the loops have the running masses of the model at the scale
+of the decaying particle. Codes that use pole masses in the loops (e.g.
+SARAH's SPheno for loop-induced decays) can differ by higher-order effects,
+which are large where the top-quark mass enters through Yukawa couplings: in
+:math:`\tilde\chi^0_j \to \tilde\chi^0_i \gamma` and
+:math:`\tilde g \to \tilde\chi^0_i g` with higgsino-like neutralinos up to
+a factor 3 in the width.
 
 Configuration
 +++++++++++++
@@ -303,6 +351,7 @@ The entries are:
    corrections (0 or 1).
    For example, 41 means SM corrections up to N\ :sup:`4`\ LO and NLO BSM
    corrections, 10 means NLO SM corrections only, and 0 means leading order.
+   Other values (e.g. 141 or 42) are an error.
    Not every process has corrections up to every order.
    The BSM corrections are currently the two-loop QCD corrections to the
    colored scalar loops in :math:`h \to \gamma\gamma`.
@@ -332,6 +381,11 @@ The entries are:
    same mass, and print them in the blocks ``NORMALIZEDEFFHIGGSCOUPLINGS`` and
    ``IMNORMALIZEDEFFHIGGSCOUPLINGS`` (0 = no, 1 = yes; default 0).
    They are calculated anyway when HiggsTools or Lilith is called.
+   Higgs bosons lighter than 1 GeV or heavier than 650 GeV are left out, and so
+   are not passed to HiggsTools and Lilith either: below 1 GeV the SM Higgs boson
+   of the same mass, which defines the normalization, can't be found reliably,
+   and above 650 GeV its quartic coupling :math:`\lambda = m_h^2/(2 v^2)` with
+   :math:`v \approx 246` GeV would be larger than about 3.5.
 #. Call HiggsTools (0 = no, 1 = yes; default 0).
    The results are printed in the blocks ``HIGGSBOUNDS`` and ``HIGGSSIGNALS``.
    The HiggsBounds and HiggsSignals datasets are given on the command line with
@@ -339,7 +393,8 @@ The entries are:
    Decays of a neutral Higgs boson into other neutral Higgs bosons (e.g. H → h h,
    h → a a) or into one of them and a Z boson (e.g. A → Z H) are passed to HiggsTools
    as partial widths, so that the searches for these processes apply.  Decays into
-   other BSM particles are passed as undetected.
+   other BSM particles and three-body decays are passed as undetected, invisible
+   decays (into the lightest supersymmetric particle) as invisible.
 #. Call Lilith (0 = no, 1 = yes; default 0).
    The Lilith database is given on the command line with ``--lilith-db=<file>``.
    The results are printed in the block ``LILITH``.  CP-even Higgs bosons are passed
@@ -383,6 +438,19 @@ For example:
 .. code-block::
 
    31    1    # loop library (1 = COLLIER, 2 = LoopTools)
+
+The decays are part of the output of ``run_<M>.x``.  The separate program
+``run_decays_<M>.x`` calculates only the decays, for the input parameters in an
+SLHA file (an input file or the output of ``run_<M>.x``), and writes the file
+with the decays added:
+
+.. code-block:: sh
+
+   models/SM/run_decays_SM.x spectrum.spc spectrum_with_decays.spc
+
+It recalculates the spectrum from the input parameters.  If the chosen loop
+library can't calculate the loop-induced decays, it uses COLLIER or LoopTools
+if available.
 
 LibraryLink interface
 ~~~~~~~~~~~~~~~~~~~~~
@@ -434,6 +502,12 @@ the decays are computed as
 
     FSSMCalculateDecays[handle];
 
+If the spectrum has a problem (e.g. a tachyon or no convergence), the
+decays aren't calculated: ``FSSMCalculateDecays`` gives an error with the
+problems and returns ``$Failed``, unless the output is forced
+(``forceOutput -> 1`` in :mathematica:`fsSettings`, i.e.
+``FlexibleSUSY[12] = 1``).
+
 The normalized effective couplings and the Higgs-physics constraints are
 available as
 
@@ -442,6 +516,22 @@ available as
     FSSMCalculateNormalizedEffectiveCouplings[handle];
     FSSMCallHiggsTools[handle, "/path/to/HSDataSet", "/path/to/HBDataSet"];
     FSSMCallLilith[handle, "/path/to/Lilith/data/latestRun2.list"];
+
+All three need the decays, calculated with COLLIER or LoopTools
+(``FlexibleSUSY[31] = 1`` or ``2``) and with the corresponding
+FlexibleDecay setting, ``calcNormalizedEffC``, ``callHiggsTools`` or
+``callLilith``, set to 1 (with it, the decays collect the effective
+couplings and, for HiggsTools and Lilith, the invisible widths):
+
+.. code-block:: mathematica
+
+    FSSMSet[handle, fdSettings -> { callHiggsTools -> 1, callLilith -> 1 }];
+    FSSMCalculateDecays[handle];
+
+Otherwise they give an error.  ``FSSMCallHiggsTools`` and
+``FSSMCallLilith`` use the normalized effective couplings of the last
+``FSSMCalculateDecays``, and calculate them first if
+``FSSMCalculateNormalizedEffectiveCouplings`` wasn't called after it.
 
 Example output
 ++++++++++++++

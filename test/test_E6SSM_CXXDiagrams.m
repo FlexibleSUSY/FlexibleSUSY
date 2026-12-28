@@ -27,6 +27,8 @@ Needs["CXXDiagrams`", "CXXDiagrams.m"];
 
 Start["E6SSM"];
 
+FlexibleSUSY`FSModelName = "E6SSM";
+
 {susyBetaFunctions, susyBreakingBetaFunctions} =
   FlexibleSUSY`ReadSARAHBetaFunctions[];
 allParameters =
@@ -46,7 +48,7 @@ TestEquality[
 TestEquality[
    StringContainsQ[
       CXXDiagrams`CreateVertices[{{FSI, FSI, VZ}}][[1,2]],
-      "const auto gN = MODELPARAMETER(gN);"
+      "const auto& gN = MODELPARAMETER(gN);"
    ], True
 ];
 

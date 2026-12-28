@@ -19,6 +19,7 @@
 #include "library_collier.hpp"
 #include "fortran_utils.hpp"
 #include "logger.hpp"
+#include "loop_library_interface.hpp"
 #include <boost/preprocessor/arithmetic/sub.hpp>
 #include <boost/preprocessor/cat.hpp>
 #include <boost/preprocessor/repetition/repeat.hpp>
@@ -109,6 +110,7 @@ void get_A_impl(const std::complex<double>[A_N], COLLIER_ARGS(A_ARGS_N));
 void get_B_impl(const std::complex<double>[B_N], COLLIER_ARGS(B_ARGS_N));
 void get_DB_impl(const std::complex<double>[DB_N], COLLIER_ARGS(DB_ARGS_N));
 void get_C_impl(const std::complex<double>[C_N], COLLIER_ARGS(C_ARGS_N));
+void get_C3_impl(const std::complex<double>[6], COLLIER_ARGS(C_ARGS_N));
 void get_D_impl(const std::complex<double>[D_N], COLLIER_ARGS(D_ARGS_N));
 }
 
@@ -331,6 +333,20 @@ void Collier::C(Ccoeff_t& c, C_ARGS) noexcept
    get_C_impl(c.data(), &p10, &p21, &p20, &m02, &m12, &m22);
    check_error("C", {p10, p21, p20, m02, m12, m22});
    c_cache.insert(key, c);
+}
+
+void Collier::C3(C3coeff_t& c, C_ARGS) noexcept
+{
+   const std::complex<double> p10(p10_in.real(), 0.);
+   const std::complex<double> p21(p21_in.real(), 0.);
+   const std::complex<double> p20(p20_in.real(), 0.);
+   const std::complex<double> m02 = m02_in;
+   const std::complex<double> m12 = m12_in;
+   const std::complex<double> m22 = m22_in;
+
+   set_mu2_uv(scl2_in);
+   get_C3_impl(c.data(), &p10, &p21, &p20, &m02, &m12, &m22);
+   check_error("C3", {p10, p21, p20, m02, m12, m22});
 }
 
 void Collier::D(Dcoeff_t& d, D_ARGS) noexcept

@@ -63,12 +63,16 @@ namespace flexiblesusy {
  * The iteration has converged when the sum of the absolute values of
  * the function components is below the precision goal, or when the
  * last step changed every component of x by less than
- * relative_step_tolerance times its value.  The second criterion is
- * needed when the terms of the function are so large that rounding
- * errors keep the absolute residual above the precision goal (e.g.
- * EWSB equations with VEVs of hundreds of TeV).  It is much tighter
- * than a typical precision goal, because a light mass can be the
- * small difference of large parameters determined by the root.
+ * relative_step_tolerance times its value and x is a root within
+ * this tolerance.  The second criterion is needed when the terms of
+ * the function are so large that rounding errors keep the absolute
+ * residual above the precision goal (e.g. EWSB equations with VEVs of
+ * hundreds of TeV).  It is much tighter than a typical precision
+ * goal, because a light mass can be the small difference of large
+ * parameters determined by the root.  Whether x is a root within the
+ * tolerance is estimated from the change of f under a relative change
+ * of each component of x (is_root_within_step_tolerance()): a solver
+ * that stalls far from a root also makes tiny steps.
  */
 template <std::size_t dimension>
 class Root_finder : public EWSB_solver {
@@ -95,6 +99,8 @@ public:
 private:
    /// relative step size below which x is converged
    static constexpr double relative_step_tolerance{1e-10};
+   /// relative change of x to estimate the derivatives of the function
+   static constexpr double relative_perturbation{1e-6};
 
    std::size_t max_iterations{100};    ///< maximum number of iterations
    double precision{1.e-2};            ///< precision goal
@@ -107,6 +113,7 @@ private:
    static int gsl_function(const gsl_vector*, void*, gsl_vector*);
 
    static bool is_finite(const Vector_t& v) { return v.allFinite(); }
+   bool is_root_within_step_tolerance(const Vector_t& x, const Vector_t& fx) const;
 };
 
 /**
@@ -166,8 +173,12 @@ int Root_finder<dimension>::find_root(const Vector_t& start)
 
       status = solver.test_residual(precision);
 
-      if (status == GSL_CONTINUE) {
-         status = solver.test_delta(0., relative_step_tolerance);
+      if (status == GSL_CONTINUE &&
+          solver.test_delta(0., relative_step_tolerance) == GSL_SUCCESS &&
+          is_root_within_step_tolerance(
+             to_eigen_vector<dimension>(solver.get_root().raw()),
+             to_eigen_vector<dimension>(solver.get_f().raw()))) {
+         status = GSL_SUCCESS;
       }
    } while (status == GSL_CONTINUE && iter < max_iterations);
 
@@ -176,6 +187,52 @@ int Root_finder<dimension>::find_root(const Vector_t& start)
    root = to_eigen_vector<dimension>(solver.get_root().raw());
 
    return status;
+}
+
+/**
+ * Checks whether x is a root of the function within
+ * relative_step_tolerance, i.e. whether the residual f(x) is smaller
+ * than the change of f under a relative change of x by this
+ * tolerance (a linear estimate).  This distinguishes a root whose
+ * residual is dominated by rounding errors from a point where the
+ * solver stalls with tiny steps far from a root (e.g. GSLBroyden with
+ * a residual that has grown by many orders of magnitude).
+ *
+ * @param x point
+ * @param fx function value at x
+ *
+ * @return true if |f_i(x)| <= sum_j |f_i(x + relative_step_tolerance
+ * x_j e_j) - f_i(x)| for every component i
+ */
+template <std::size_t dimension>
+bool Root_finder<dimension>::is_root_within_step_tolerance(
+   const Vector_t& x, const Vector_t& fx) const
+{
+   if (!is_finite(x) || !is_finite(fx)) {
+      return false;
+   }
+
+   Vector_t change = Vector_t::Zero();
+
+   try {
+      for (std::size_t j = 0; j < dimension; j++) {
+         Vector_t xj = x;
+         xj(j) += relative_perturbation * x(j);
+         const Vector_t fj = function(xj);
+         if (!is_finite(fj)) {
+            return false;
+         }
+         change += (fj - fx).cwiseAbs();
+      }
+   } catch (const flexiblesusy::Error&) {
+      return false;
+   }
+
+   // linear extrapolation of the change from relative_perturbation
+   // to relative_step_tolerance
+   change *= relative_step_tolerance / relative_perturbation;
+
+   return (fx.cwiseAbs().array() <= change.array()).all();
 }
 
 template <std::size_t dimension>

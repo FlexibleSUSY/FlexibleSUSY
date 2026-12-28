@@ -5,6 +5,7 @@
 
 #include "sm_fourloophiggs.hpp"
 #include "sm_threeloophiggs.hpp"
+#include "sm_twoloophiggs.hpp"
 
 #include <array>
 #include <cmath>
@@ -143,4 +144,17 @@ BOOST_AUTO_TEST_CASE(test_4loop_qcd)
             expected, 1e-4);
       }
    }
+}
+
+// massless bottom quark
+BOOST_AUTO_TEST_CASE(test_2loop_at_at_mb_0)
+{
+   const Point p;
+   const auto dmh = [&p](double mb) {
+      return sm_twoloophiggs::delta_mh_2loop_at_at_sm(0., 200., p.mt(), p.yt,
+                                                      mb);
+   };
+
+   BOOST_CHECK_GT(std::abs(dmh(0.)), 1e-3);
+   BOOST_CHECK_CLOSE_FRACTION(dmh(0.), dmh(1e-6), 1e-12);
 }

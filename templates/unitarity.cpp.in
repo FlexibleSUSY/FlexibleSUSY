@@ -26,14 +26,13 @@
 #include "@ModelName@_unitarity.hpp"
 #include "@ModelName@_mass_eigenstates.hpp"
 #include "cxx_qft/@ModelName@_fields.hpp"
+#include "cxx_qft/two_particle_states.hpp"
 
 #include "sum.hpp"
 #include "wrappers.hpp"
 
 namespace flexiblesusy {
 namespace @ModelName@_unitarity {
-
-static constexpr int size = @scatteringPairsLength@;
 
 namespace {
 
@@ -54,12 +53,17 @@ bool is_unitarity_fulfilled(double eigenval) {
 // s -> infinity limit
 UnitarityInfiniteS
 max_scattering_eigenvalue_infinite_s(@ModelName@_mass_eigenstates const& model) {
-   Eigen::MatrixXcd matrix = Eigen::MatrixXcd::Zero(size, size);
-
    using namespace @ModelName@_cxx_diagrams::fields;
+   using cxx_diagrams::Field_pair;
+   using cxx_diagrams::set_scattering_block;
+   using cxx_diagrams::Two_particle_states;
+
+   using States = @twoParticleStates@;
+
+   Eigen::MatrixXcd matrix = Eigen::MatrixXcd::Zero(States::size, States::size);
 
 @infiniteSMatrix@
-   // reinstate factor 1/(16*Pi) that was removed from temp values
+   // reinstate factor 1/(16*Pi) that was removed from the amplitudes
    matrix = matrix.unaryExpr([](std::complex<double> const& el) { return oneOver16Pi*el; });
 
    const double best_eigenval = max_abs_re_eigenvalue(matrix);

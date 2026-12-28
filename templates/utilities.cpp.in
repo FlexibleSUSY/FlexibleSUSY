@@ -313,10 +313,10 @@ void to_database(
 namespace {
 Eigen::ArrayXd extract_entry(const std::string& file_name, long long entry)
 {
-   database::Database db(file_name);
    Eigen::ArrayXd values;
 
    try {
+      database::Database db(file_name);
       values = db.extract("Point", entry);
    } catch (const flexiblesusy::Error& e) {
       ERROR(e.what_detailed());

@@ -228,16 +228,15 @@ Module[{
       npf = GetCache[inFields, outFields, npfDir, metaInfo];
       If[npf =!= Null, Return@npf];
    ];
-   (* a model file written by an older MakeModelFile.m may be wrong (e.g. without the conjugated
-      scalars of ScalarLeptoquarks), so it is written again *)
-   If[FileExistsQ[faModel <> ".mod"] === False ||
-      AbsoluteTime@FileDate[faModel <> ".mod", "Modification"] <
-      AbsoluteTime@FileDate[FileNameJoin@{FlexibleSUSY`$flexiblesusyMetaDir, "NPointFunctions", "MakeModelFile.m"}, "Modification"],
+   If[!ModelFileIsUpToDate[faModel <> ".mod"],
+      (* so that a failed generation can't leave the old file in use *)
+      If[FileExistsQ[faModel <> ".mod"], DeleteFile[faModel <> ".mod"]];
       kernel = LaunchSubkernel[];
       WriteModelFile@kernel;
       CloseKernels@kernel;
       Utils`AssertOrQuit[FileExistsQ[faModel <> ".mod"], NPointFunction::errModelFile, faModel <> ".mod"];
       WriteNamespaceFile@particleNamespaceFile;
+      WriteModelFileStamp[faModel <> ".mod"];
    ];
 
    kernel = LaunchSubkernel[];
@@ -256,10 +255,11 @@ Module[{
          },
          meta = FlexibleSUSY`$flexiblesusyMetaDir
       },
-      npf = DeleteZeroGenericSum@ParallelEvaluate[
+      npf = DeleteZeroGenericSum@Utils`ParallelEvaluateOrQuit[
          $Path = path;
          Get@FileNameJoin@{meta, "NPointFunctions", "NPointFunction.m"};
          NPointFunction[data, options],
+         "the calculation of the n-point function with FeynArts and FormCalc",
          kernel,
          DistributedContexts -> None
       ];
@@ -284,6 +284,32 @@ Module[{v, getVertex},
 ];
 VerticesForNPointFunction // secure;
 
+With[{makeModelFile = FileNameJoin@{DirectoryName@$InputFileName, "NPointFunctions", "MakeModelFile.m"}},
+(* Identifies what the FeynArts model file is made from: SARAH's version and
+   the contents of the SARAH model files and of MakeModelFile.m. The n-point
+   functions are calculated with the FeynArts model file, so the stamp is part
+   of the name of their cache files, too. *)
+ModelFileStamp[] :=
+Hash[
+   {SA`Version, FileHash[#, "SHA256"]& /@
+      {SARAH`ModelFile, SARAH`ParameterFile, SARAH`ParticleFile, makeModelFile}},
+   "SHA256", "HexString"
+];
+ModelFileStamp // secure;
+];
+
+ModelFileStampName[modelFile_String] := FileNameJoin@{DirectoryName@modelFile, "FSModelFileStamp.m"};
+ModelFileStampName // secure;
+
+WriteModelFileStamp[modelFile_String] := Put[ModelFileStamp[], ModelFileStampName@modelFile];
+WriteModelFileStamp // secure;
+
+ModelFileIsUpToDate[modelFile_String] :=
+With[{stampFile = ModelFileStampName@modelFile},
+   FileExistsQ@modelFile && FileExistsQ@stampFile && Quiet@Get@stampFile === ModelFileStamp[]
+];
+ModelFileIsUpToDate // secure;
+
 With[{dir = DirectoryName@$InputFileName},
 CacheNameForMeta[meta:{__}] :=
 Module[{inFields, outFields, dirMod = "", obsDir},
@@ -305,7 +331,8 @@ Module[{inFields, outFields, dirMod = "", obsDir},
    ];
    StringReplace[
       Utils`StringJoinWithSeparator[
-         Flatten@{inFields, "to", outFields, (#/.x_Symbol :> SymbolName@x)&/@Last/@opts , dirMod},
+         Flatten@{inFields, "to", outFields, (#/.x_Symbol :> SymbolName@x)&/@Last/@opts , dirMod,
+            "model" <> StringTake[ModelFileStamp[], 16]},
          "_",
          ToString
       ] <> ".m",
@@ -363,13 +390,14 @@ With[{currentPath = $Path,
    },
    Print["Generating FeynArts model file ..."];
    SetSharedFunction[Print];
-   ParallelEvaluate[
+   Utils`ParallelEvaluateOrQuit[
       $Path = currentPath;
       SetDirectory@currentDir;
       Block[{Print}, (* SARAH's banner *)
          Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"}
       ];
       NPointFunctions`MakeModelFile[sarahInputDirs,sarahOutputDir, sarahStartArguments, eigenstates];,
+      "the generation of the FeynArts model file",
       kernel,
       DistributedContexts -> None
    ];

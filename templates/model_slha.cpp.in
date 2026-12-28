@@ -74,6 +74,8 @@ void @ModelName@_slha::convert_to_slha()
    if (convert_masses_to_slha)
       physical_slha.convert_to_slha();
 
+   physical_slha.fix_mixing_phases_for_slha();
+
    calculate_fermion_mixings_slha();
    convert_trilinear_couplings_to_slha();
    convert_soft_squared_masses_to_slha();

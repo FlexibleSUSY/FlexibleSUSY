@@ -49,6 +49,13 @@ bool is_integer(double value)
    return std::modf(value, &intpart) == 0.0;
 }
 
+void assert_finite(double value, const char* quantity)
+{
+   if (!std::isfinite(value)) {
+      throw SetupError(std::string(quantity) + " must be a finite number");
+   }
+}
+
 void assert_bool(double value, const char* quantity)
 {
    if (value != 0.0 && value != 1.0) {
@@ -105,6 +112,12 @@ FlexibleDecay_settings::Settings_t FlexibleDecay_settings::get() const
    return s;
 }
 
+bool FlexibleDecay_settings::effective_couplings_needed() const
+{
+   return get(calculate_normalized_effc) != 0 || get(call_higgstools) != 0 ||
+          get(call_lilith) != 0;
+}
+
 std::string FlexibleDecay_settings::get_description(Settings o) const
 {
    return descriptions.at(o);
@@ -112,6 +125,8 @@ std::string FlexibleDecay_settings::get_description(Settings o) const
 
 void FlexibleDecay_settings::set(Settings o, double value)
 {
+   assert_finite(value, descriptions.at(o).c_str());
+
    switch (o) {
    case calculate_decays: // 0 [bool]
       assert_bool(value, descriptions.at(o).c_str());
@@ -123,8 +138,8 @@ void FlexibleDecay_settings::set(Settings o, double value)
    case include_higher_order_corrections: // 2 [two digits: SM 0-4, BSM 0-1]
       assert_integer(value, descriptions.at(o).c_str());
       assert_ge(value, 0, descriptions.at(o).c_str());
+      assert_le(value, 41, descriptions.at(o).c_str());
       assert_le(static_cast<int>(value) % 10, 1, descriptions.at(o).c_str());
-      assert_le(static_cast<int>(value/10) % 10, 4, descriptions.at(o).c_str());
       break;
    case use_Thomson_alpha_in_Phigamgam_and_PhigamZ: // 3 [bool]
       assert_bool(value, descriptions.at(o).c_str());

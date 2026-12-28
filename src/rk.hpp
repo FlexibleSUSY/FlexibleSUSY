@@ -155,12 +155,35 @@ double odeStepper(ArrayType& y, const ArrayType& dydx, double& x, double htry,
    return errmax > ERRCON ? SAFETY * h * std::pow(errmax,PGROW) : 5.0 * h;
 }
 
-/// Organises integration of 1st order system of ODEs
-template <typename ArrayType, typename Derivs,
-          typename Stepper = decltype(runge_kutta::odeStepper<ArrayType,Derivs>)>
+/// default lower bound of the error scale: none
+struct No_scale_floor {
+   template <typename ArrayType>
+   double operator()(const ArrayType& /* y */) const
+   {
+      return 0.;
+   }
+};
+
+/**
+ * Organises integration of 1st order system of ODEs
+ *
+ * The error of each component y_i in a step is measured relative to
+ * |y_i| + |h dy_i/dx| + scale_floor(y)_i.  The optional scale_floor
+ * gives a lower bound of this scale, e.g. a fraction of the size of
+ * the parameter (complex number, matrix) y_i is part of, so that a
+ * component that is much smaller than the other components of its
+ * parameter, or rounding noise of an analytically zero component,
+ * doesn't limit the step size.
+ */
+template <
+   typename ArrayType, typename Derivs,
+   typename Stepper = decltype(runge_kutta::odeStepper<ArrayType, Derivs>),
+   typename Scale_floor = No_scale_floor>
 void integrateOdes(ArrayType& ystart, double from, double to, double eps,
                    double h1, double hmin, Derivs derivs,
-                   Stepper rkqs = runge_kutta::odeStepper<ArrayType,Derivs>, int max_steps = 400)
+                   Stepper rkqs = runge_kutta::odeStepper<ArrayType, Derivs>,
+                   int max_steps = 400,
+                   Scale_floor scale_floor = No_scale_floor())
 {
    const int nvar = ystart.size();
    const double TINY = 1.0e-16;
@@ -174,7 +197,7 @@ void integrateOdes(ArrayType& ystart, double from, double to, double eps,
 
    for (int nstp = 0; nstp < max_steps; ++nstp) {
       dydx = derivs(x, y);
-      yscal = y.abs() + (dydx * h).abs() + TINY;
+      yscal = y.abs() + (dydx * h).abs() + scale_floor(y) + TINY;
       if ((x + h - to) * (x + h - from) > 0.0) {
          h = to - x;
       }

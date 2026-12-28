@@ -5,6 +5,7 @@
 
 #include "decays/decay.hpp"
 #include "decays/experimental_constraints.hpp"
+#include "decays/higgs_constraint_results.hpp"
 #include "error.hpp"
 #include "physical_input.hpp"
 
@@ -53,7 +54,7 @@ std::string get_env(const char* name)
    return value != nullptr ? value : "";
 }
 
-using HB_result = std::vector<std::tuple<int, double, double, std::string>>;
+using HB_result = std::vector<HiggsBoundsLimit>;
 
 struct Result {
    std::optional<SignalResult> hs;

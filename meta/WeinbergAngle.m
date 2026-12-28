@@ -174,9 +174,7 @@ DefVZVWSelfEnergies[] :=
            result = "const double sigma_Z_MZ_Model = Re(model->";
            result = result <> SelfEnergies`CreateSelfEnergyFunctionName[{SARAH`VectorZ, SARAH`VectorZ}, 1] <> "(MZ));\n";
            result = result <> "const double sigma_W_MW_Model = Re(model->";
-           result = result <> SelfEnergies`CreateSelfEnergyFunctionName[{SARAH`VectorW, SARAH`VectorW}, 1] <> "(MW));\n";
-           result = result <> "const double sigma_W_0_Model  = Re(model->";
-           result <> SelfEnergies`CreateSelfEnergyFunctionName[{SARAH`VectorW, SARAH`VectorW}, 1] <> "(0.));"
+           result <> SelfEnergies`CreateSelfEnergyFunctionName[{SARAH`VectorW, SARAH`VectorW}, 1] <> "(MW));"
           ];
 
 DeltaAlphaHatBSM[scheme_] :=
@@ -413,6 +411,20 @@ GenerateDiagramsWave[particle_] :=
            diagrs
           ];
 
+(*colour factor of a 1-loop diagram with colourless external fields: the colour
+  flows in one closed loop through all internal fields, which therefore are in the same
+  colour representation (up to conjugation); the factor is its dimension*)
+ColourDimension[field_] :=
+    Times @@ Cases[SARAH`getIndizesWI[SARAH`getBlank[field]], {SARAH`color, n_} :> n];
+
+ColourLoopFactor[intparticles_List] :=
+    Module[{dims = DeleteCases[ColourDimension /@ intparticles, 1]},
+           Which[dims === {}, 1,
+                 Equal @@ dims, First[dims],
+                 True, Utils`FSFancyWarning["Internal fields of a delta_VB diagram in different colour representations: ",
+                                            intparticles]; 1]
+          ];
+
 (*calculates contribution from given wave-function renormalization diagram*)
 WaveResult[diagr_List, includeGoldstones_] :=
     Module[{coupl, intparticles, intfermion, intscalar, result, intpartwithindex},
@@ -427,7 +439,7 @@ WaveResult[diagr_List, includeGoldstones_] :=
               Utils`FSFancyWarning["No internal scalar in wave function diagram"];
               Return[0]];
            intscalar = Select[intparticles, TreeMasses`IsScalar][[1]];
-           result = -coupl Susyno`LieGroups`conj[coupl] *
+           result = -ColourLoopFactor[intparticles] coupl Susyno`LieGroups`conj[coupl] *
                     SARAH`B1[0, SARAH`Mass2[intfermion], SARAH`Mass2[intscalar]];
            (*add sums over internal particles*)
            intpartwithindex = Reverse[Cases[intparticles, _[{_}]]];
@@ -556,7 +568,7 @@ VertexResultFSS[diagr_List, includeGoldstones_] :=
                              {SARAH`bar[p_] :> p, Susyno`LieGroups`conj[p_] :> p};
            intfermion = Select[intparticles, TreeMasses`IsFermion][[1]];
            intscalars = Select[intparticles, TreeMasses`IsScalar];
-           result = 1/2 couplSSV couplFFSout couplFFSin *
+           result = 1/2 ColourLoopFactor[intparticles] couplSSV couplFFSout couplFFSin *
                     (1/2 + SARAH`B0[0, SARAH`Mass2[intscalars[[1]]], SARAH`Mass2[intscalars[[2]]]] +
                      SARAH`Mass2[intfermion] SARAH`C0[SARAH`Mass2[intfermion], SARAH`Mass2[intscalars[[1]]],
                                                       SARAH`Mass2[intscalars[[2]]]]);
@@ -609,7 +621,7 @@ VertexResultFFS[diagr_List, includeGoldstones_] :=
                              {SARAH`bar[p_] :> p, Susyno`LieGroups`conj[p_] :> p};
            intfermions = Select[intparticles, TreeMasses`IsFermion];
            intscalar = Select[intparticles, TreeMasses`IsScalar][[1]];
-           result = couplFFSout couplFFSin *
+           result = ColourLoopFactor[intparticles] couplFFSout couplFFSin *
                     (-couplFFVPL FlexibleSUSY`M[intfermions[[1]]] FlexibleSUSY`M[intfermions[[2]]] *
                         SARAH`C0[SARAH`Mass2[intscalar], SARAH`Mass2[intfermions[[1]]],
                                  SARAH`Mass2[intfermions[[2]]]] +
@@ -768,7 +780,7 @@ BoxResult[diagr_List, includeGoldstones_] :=
               Return[0]];
            intfermions = Select[intparticles, TreeMasses`IsFermion];
            toponr = WeinbergAngle`topoNr /. diagr[[2]];
-           result = couplMu couplMuNeutr couplElNeutr couplEl;
+           result = ColourLoopFactor[intparticles] couplMu couplMuNeutr couplElNeutr couplEl;
            If[toponr == 1,
               result = result * SARAH`D27[Sequence @@ SARAH`Mass2 /@ intparticles]];
            If[toponr == 2 && TreeMasses`IsFermion[intparticles[[1]]],

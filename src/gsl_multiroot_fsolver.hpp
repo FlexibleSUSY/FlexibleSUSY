@@ -40,6 +40,7 @@ public:
    GSL_multiroot_fsolver& operator=(GSL_multiroot_fsolver&&) = delete;
 
    GSL_vector get_root() const;
+   GSL_vector get_f() const; ///< function value at the root
    int iterate();
    void print_state(std::size_t iteration) const;
    int test_residual(double precision) const noexcept;

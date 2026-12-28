@@ -17,18 +17,19 @@
 // ====================================================================
 
 #include "database.hpp"
+#include "config.h"
 #include "error.hpp"
 #include "logger.hpp"
-#include "config.h"
-#include "string_format.hpp"
+
+#include <Eigen/Core>
+
+#include <string>
+#include <vector>
+
+#ifdef ENABLE_SQLITE
 
 #include <cstddef>
 #include <limits>
-#include <sstream>
-#include <string>
-#include <iomanip>
-
-#ifdef ENABLE_SQLITE
 
 #include <sqlite3.h>
 
@@ -37,26 +38,10 @@ namespace database {
 
 namespace {
 
-double to_double(const std::string& str)
+class SQLiteError : public Error
 {
-   double d = 0.0;
-
-   try {
-      d = std::stod(str);
-   } catch (std::exception& e) {
-      throw ReadError(e.what());
-   }
-
-   return d;
-}
-
-} // anonymous namespace
-
-class SQLiteReadError : Error {
 public:
-   explicit SQLiteReadError(const std::string& msg) : Error(msg) {}
-   explicit SQLiteReadError(const char* msg) : Error(msg) {}
-   virtual ~SQLiteReadError() = default;
+   explicit SQLiteError(const std::string& msg) : Error(msg) {}
 };
 
 /**
@@ -64,45 +49,110 @@ public:
  *
  * @param file_name file name
  *
- * @return pointer to database, or 0 if database cannot be opened.
+ * @return pointer to database (never null)
  */
 sqlite3* open(const std::string& file_name)
 {
    sqlite3* db = nullptr;
 
-   const int rc = sqlite3_open(file_name.c_str(), &db);
-
-   if (rc) {
-      throw SQLiteReadError("Cannot open sqlite3 database file "
-                            + file_name + ": " + sqlite3_errmsg(db));
+   if (sqlite3_open(file_name.c_str(), &db) != SQLITE_OK) {
+      const std::string msg(sqlite3_errmsg(db));
+      // the handle must be closed even if opening failed
+      sqlite3_close(db);
+      throw SQLiteError("Cannot open sqlite3 database file " + file_name +
+                        ": " + msg);
    }
 
    return db;
 }
 
-/**
- * Callback function which fills an Eigen::ArrayXd with the data in
- * the given row.
- *
- * @param data pointer to Eigen::ArrayXd
- * @param argc number of columns
- * @param argv array of column entries
- * @param col_name array of column names
- *
- * @return 0
- */
-int extract_callback(void* data, int argc, char** argv, char** col_name)
+/// prepared SQL statement, finalized in the destructor
+class Statement
 {
-   auto values = static_cast<Eigen::ArrayXd*>(data);
-   values->conservativeResize(argc);
+public:
+   Statement(sqlite3* db_, const std::string& sql_) : db(db_), sql(sql_)
+   {
+      check(sqlite3_prepare_v2(db, sql.c_str(), -1, &stmt, nullptr));
+   }
+   Statement(const Statement&) = delete;
+   Statement(Statement&&) = delete;
+   Statement& operator=(const Statement&) = delete;
+   Statement& operator=(Statement&&) = delete;
+   ~Statement() { sqlite3_finalize(stmt); }
 
-   for (int i = 0; i < argc; i++) {
-      (*values)(i) = to_double(argv[i]);
-      VERBOSE_MSG(col_name[i] << " = " << argv[i]);
+   /// bind value to parameter (1 = first parameter); NaN is stored as NULL
+   void bind(int index, double value)
+   {
+      check(sqlite3_bind_double(stmt, index, value));
    }
 
-   return 0;
+   void bind(int index, long long value)
+   {
+      check(sqlite3_bind_int64(stmt, index, value));
+   }
+
+   /// executes the statement up to the next row, returns false if there is none
+   bool step()
+   {
+      const int rc = sqlite3_step(stmt);
+      if (rc != SQLITE_ROW && rc != SQLITE_DONE) {
+         check(rc);
+      }
+      return rc == SQLITE_ROW;
+   }
+
+   /// returns the current row; NULL is converted to NaN
+   Eigen::ArrayXd row() const
+   {
+      Eigen::ArrayXd values(sqlite3_column_count(stmt));
+
+      for (int i = 0; i < values.size(); i++) {
+         values(i) = sqlite3_column_type(stmt, i) == SQLITE_NULL
+                        ? std::numeric_limits<double>::quiet_NaN()
+                        : sqlite3_column_double(stmt, i);
+      }
+
+      return values;
+   }
+
+private:
+   sqlite3* db{nullptr};
+   sqlite3_stmt* stmt{nullptr};
+   std::string sql;
+
+   void check(int rc) const
+   {
+      if (rc != SQLITE_OK) {
+         throw SQLiteError("SQL error while executing command \"" + sql +
+                           "\": " + sqlite3_errmsg(db));
+      }
+   }
+};
+
+/// executes a SQL command that has no parameters and returns no data
+void execute(sqlite3* db, const std::string& sql)
+{
+   Statement(db, sql).step();
+   VERBOSE_MSG("SQL command \"" << sql << "\" executed successfully");
 }
+
+/// returns comma-separated list of quoted column names, each followed by suffix
+std::string join_columns(const std::vector<std::string>& names,
+                         const std::string& suffix)
+{
+   std::string result;
+
+   for (const auto& name : names) {
+      if (!result.empty()) {
+         result += ',';
+      }
+      result += '"' + name + '"' + suffix;
+   }
+
+   return result;
+}
+
+} // anonymous namespace
 
 Database::Database(const std::string& file_name)
    : db(open(file_name))
@@ -116,7 +166,9 @@ Database::~Database()
 
 /**
  * Insert a row of doubles into a table.  If the table does not exist,
- * it is created.
+ * it is created.  NaN is stored as NULL.
+ *
+ * Throws an exception (derived from Error) if the row cannot be written.
  *
  * @param table_name name of table
  * @param names vector of column names
@@ -129,118 +181,55 @@ void Database::insert(
    const std::size_t number_of_elements = data.rows();
 
    if (names.size() != number_of_elements) {
-      ERROR("number of column names (" << names.size() <<
-            ") does not match vector size (" << number_of_elements << ")!");
-      return;
+      throw SQLiteError("number of column names (" +
+                        std::to_string(names.size()) +
+                        ") does not match vector size (" +
+                        std::to_string(number_of_elements) + ")!");
    }
 
-   create_table<double>(table_name, names);
+   execute(db, "PRAGMA synchronous = OFF;");
+   execute(db, "CREATE TABLE IF NOT EXISTS " + table_name + " (" +
+                  join_columns(names, " REAL") + ");");
 
-   std::string sql("INSERT INTO " + table_name + " (");
-
+   std::string placeholders;
    for (std::size_t i = 0; i < number_of_elements; i++) {
-      sql += '"' + names[i] + '"';
-      if (i + 1 != number_of_elements)
-         sql += ',';
+      placeholders += i == 0 ? "?" : ",?";
    }
 
-   sql += ") VALUES (";
+   Statement statement(db, "INSERT INTO " + table_name + " (" +
+                              join_columns(names, "") + ") VALUES (" +
+                              placeholders + ");");
 
-   for (std::size_t i = 0; i < number_of_elements; i++) {
-      sql += flexiblesusy::to_string(data[i]);
-      if (i + 1 != number_of_elements)
-         sql += ',';
+   for (int i = 0; i < data.size(); i++) {
+      statement.bind(i + 1, data(i));
    }
 
-   sql += ");";
-
-   execute("PRAGMA synchronous = OFF;");
-   execute(sql);
+   statement.step();
 }
 
 /**
- * Extract a row of doubles from a table.
+ * Extract a row of doubles from a table.  NULL entries are returned as
+ * NaN.
+ *
+ * Throws an exception (derived from Error) if the table cannot be read.
  *
  * @param table_name name of table
  * @param row row index (0 = 1st row, 1 = 2nd row, ..., -1 = last row,
  * -2 is 2nd to last row, ...)
+ *
+ * @return row, or an empty array if the table has no such row
  */
 Eigen::ArrayXd Database::extract(const std::string& table_name, long long row)
 {
-   Eigen::ArrayXd values;
-   const std::string sql =
-      (row >= 0 ?
-       "SELECT * FROM " + table_name + " LIMIT 1 OFFSET "
-          + flexiblesusy::to_string(row) + ";" :
-       "SELECT * FROM " + table_name + " WHERE ROWID = (SELECT MAX(ROWID) - "
-          + flexiblesusy::to_string(std::abs(row + 1)) + " FROM " + table_name + ");");
+   Statement statement(
+      db, row >= 0 ? "SELECT * FROM " + table_name + " LIMIT 1 OFFSET ?;"
+                   : "SELECT * FROM " + table_name +
+                        " WHERE ROWID = (SELECT MAX(ROWID) - ? FROM " +
+                        table_name + ");");
 
-   execute(sql, extract_callback, static_cast<void*>(&values));
+   statement.bind(1, row >= 0 ? row : -(row + 1));
 
-   return values;
-}
-
-/**
- * Create a table in the database.  If the table already exists, this
- * function does nothing.
- *
- * @param table_name name of table
- * @param names names of table columns
- */
-template <typename T>
-void Database::create_table(
-   const std::string& table_name, const std::vector<std::string>& names)
-{
-   const std::size_t number_of_elements = names.size();
-   std::string sql("CREATE TABLE IF NOT EXISTS " + table_name + " (");
-
-   for (std::size_t i = 0; i < number_of_elements; i++) {
-      sql += '"' + names[i] + R"(" REAL)";
-      if (i + 1 != number_of_elements)
-         sql += ',';
-   }
-
-   sql += ");";
-
-   execute(sql);
-}
-
-/**
- * Execute a SQL command without a callback.
- *
- * @param cmd command
- */
-void Database::execute(const std::string& cmd)
-{
-   char* zErrMsg = nullptr;
-   const int rc = sqlite3_exec(db, cmd.c_str(), nullptr, nullptr, &zErrMsg);
-
-   if (rc != SQLITE_OK) {
-      ERROR("SQL error while executing command \"" << cmd << "\": " << zErrMsg);
-      sqlite3_free(zErrMsg);
-   } else {
-      VERBOSE_MSG("SQL command \"" << cmd << "\" executed successfully");
-   }
-}
-
-/**
- * Execute a SQL command using a callback function.
- *
- * @param cmd command
- * @param callback pointer to callback function
- * @param data pointer to data passed to callback function
- */
-void Database::execute(const std::string& cmd, TCallback callback, void* data)
-{
-   char* zErrMsg = nullptr;
-   const int rc = sqlite3_exec(db, cmd.c_str(), callback, data, &zErrMsg);
-
-   if (rc != SQLITE_OK) {
-      ERROR("SQL error while executing command \"" << cmd << "\": " << zErrMsg);
-      sqlite3_free(zErrMsg);
-   } else {
-      VERBOSE_MSG("SQL command \"" << cmd << "\" executed successfully");
-   }
+   return statement.step() ? statement.row() : Eigen::ArrayXd();
 }
 
 } // namespace database
@@ -251,12 +240,16 @@ void Database::execute(const std::string& cmd, TCallback callback, void* data)
 namespace flexiblesusy {
 namespace database {
 
-class DisabledSQLiteError : Error {
+namespace
+{
+
+class DisabledSQLiteError : public Error
+{
 public:
    explicit DisabledSQLiteError(const std::string& msg) : Error(msg) {}
-   explicit DisabledSQLiteError(const char* msg) : Error(msg) {}
-   virtual ~DisabledSQLiteError() = default;
 };
+
+} // anonymous namespace
 
 Database::Database(const std::string&)
 {
@@ -276,15 +269,6 @@ Eigen::ArrayXd Database::extract(const std::string&, long long)
 {
    throw DisabledSQLiteError("Cannot call extract(), because SQLite support is disabled.");
 }
-
-template <typename T>
-void Database::create_table(const std::string&, const std::vector<std::string>&)
-{
-}
-
-void Database::execute(const std::string&) {}
-
-void Database::execute(const std::string&, TCallback, void*) {}
 
 } // namespace database
 } // namespace flexiblesusy

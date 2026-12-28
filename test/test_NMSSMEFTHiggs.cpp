@@ -167,7 +167,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   0                    # EFT matching scale (0 = SUSY scale)
-   20   1                    # EFT loop order for upwards matching
    21   1                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   0                    # calculate BSM pole masses
@@ -267,7 +266,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   0                    # EFT matching scale (0 = SUSY scale)
-   20   1                    # EFT loop order for upwards matching
    21   2                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   0                    # calculate BSM pole masses
@@ -367,7 +365,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   0                    # EFT matching scale (0 = SUSY scale)
-   20   1                    # EFT loop order for upwards matching
    21   2                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   0                    # calculate BSM pole masses
@@ -467,7 +464,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   50000                    # EFT matching scale (0 = SUSY scale)
-   20   1                    # EFT loop order for upwards matching
    21   0                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   0                    # calculate BSM pole masses
@@ -566,7 +562,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   50000                    # EFT matching scale (0 = SUSY scale)
-   20   1                    # EFT loop order for upwards matching
    21   0                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   0                    # calculate BSM pole masses
@@ -813,4 +808,33 @@ BOOST_AUTO_TEST_CASE( test_uncertainty )
    test_uncertainty_MSUSY_scan(20, 0, {400, 700, 1e3, 3e3, 1e4});
    test_uncertainty_MSUSY_scan(20, -std::sqrt(6.0), {2e3, 5e3, 7e3, 1e4});
    test_uncertainty_MSUSY_scan(20, std::sqrt(6.0), {2e3, 5e3, 7e3, 1e4});
+}
+
+// the matching scale must not change the scale at which the BSM spectrum
+// is calculated
+BOOST_AUTO_TEST_CASE(test_susy_scale_with_matching_scale)
+{
+   Spectrum_generator_settings settings;
+   softsusy::QedQcd qedqcd;
+   NMSSMEFTHiggs_input_parameters input;
+
+   std::tie(settings, qedqcd, input) = extract_slha_input(slha_input_case_1);
+
+   settings.set(Spectrum_generator_settings::eft_matching_scale, 0);
+   NMSSMEFTHiggs_spectrum_generator<Shooting> default_scale;
+   default_scale.set_settings(settings);
+   default_scale.run(qedqcd, input);
+
+   const double susy_scale = default_scale.get_susy_scale();
+
+   settings.set(Spectrum_generator_settings::eft_matching_scale,
+                2 * susy_scale);
+   NMSSMEFTHiggs_spectrum_generator<Shooting> other_scale;
+   other_scale.set_settings(settings);
+   other_scale.run(qedqcd, input);
+
+   BOOST_REQUIRE_GT(susy_scale, 0.);
+   BOOST_CHECK_CLOSE_FRACTION(other_scale.get_susy_scale(), susy_scale, 1e-3);
+   BOOST_CHECK_CLOSE_FRACTION(other_scale.get_model().get_scale(), susy_scale,
+                              1e-3);
 }

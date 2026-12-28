@@ -7,9 +7,11 @@
 #define ENABLE_VERBOSE 1
 #undef ENABLE_DEBUG
 
+#include "error.hpp"
 #include "fixed_point_iterator.hpp"
 #include "wrappers.hpp"
 
+#include <cmath>
 #include <limits>
 
 using namespace flexiblesusy;
@@ -169,4 +171,90 @@ BOOST_AUTO_TEST_CASE(test_partly_non_finite)
 
    BOOST_CHECK_EQUAL(status, EWSB_solver::FAIL);
    BOOST_CHECK_EQUAL(get_number_of_calls(), 1);
+}
+
+/**
+ * Slowly converging linear iteration, x -> x + (1 - q) (x0 - x), with
+ * the contraction factor q and the fixed point x0 = (300, 1000).
+ */
+const double contraction = 0.9;
+const auto fixed_point_of_linear_step = []() -> EV2_t { return {300., 1000.}; };
+
+const auto linear_step = [](const EV2_t& x) -> EV2_t {
+   number_of_calls++;
+   return x + (1 - contraction) * (fixed_point_of_linear_step() - x);
+};
+
+/// tadpoles that vanish at the fixed point of linear_step
+const auto linear_tadpoles = [](const EV2_t& x) -> EV2_t {
+   return x - fixed_point_of_linear_step();
+};
+
+BOOST_AUTO_TEST_CASE(test_tadpole_convergence_tester)
+{
+   using Tester = fixed_point_iterator::Convergence_tester_tadpole<2>;
+
+   const double precision = 1.0e-4;
+   const Tester tester(precision, linear_tadpoles);
+   const EV2_t x0 = fixed_point_of_linear_step();
+   const EV2_t small_shift(0.1 * precision, 0.1 * precision);
+   const EV2_t large_shift(10 * precision, 10 * precision);
+
+   // small step and small tadpoles
+   BOOST_CHECK_EQUAL(tester(x0 + small_shift, x0), Tester::SUCCESS);
+   // small step, but large tadpoles
+   BOOST_CHECK_EQUAL(tester(x0 + large_shift, x0), Tester::CONTINUE);
+   // small tadpoles, but large step
+   BOOST_CHECK_EQUAL(tester(x0, 2 * x0), Tester::CONTINUE);
+   // large tadpoles, but steps of the size of rounding errors
+   BOOST_CHECK_EQUAL(tester(2 * x0, 2 * x0 * (1 + 1e-11)), Tester::SUCCESS);
+   BOOST_CHECK_EQUAL(tester(2 * x0, 2 * x0 * (1 + 1e-9)), Tester::CONTINUE);
+}
+
+BOOST_AUTO_TEST_CASE(test_tadpole_slow_convergence)
+{
+   const double precision = 1.0e-2;
+   const EV2_t start(310., 1010.);
+
+   // the relative step size alone stops the iteration too early
+   Fixed_point_iterator<2> fpi_relative(
+      linear_step, 100,
+      fixed_point_iterator::Convergence_tester_relative<2>(precision));
+
+   BOOST_REQUIRE_EQUAL(fpi_relative.solve(start), EWSB_solver::SUCCESS);
+   BOOST_CHECK_GT(linear_tadpoles(fpi_relative.get_solution()).cwiseAbs().sum(),
+                  precision);
+
+   Fixed_point_iterator<2, fixed_point_iterator::Convergence_tester_tadpole<2>>
+      fpi_tadpole(linear_step, 100,
+                  fixed_point_iterator::Convergence_tester_tadpole<2>(
+                     precision, linear_tadpoles));
+
+   reset();
+
+   BOOST_REQUIRE_EQUAL(fpi_tadpole.solve(start), EWSB_solver::SUCCESS);
+   BOOST_CHECK_LT(linear_tadpoles(fpi_tadpole.get_solution()).cwiseAbs().sum(),
+                  precision);
+
+   // the iteration stops at the first point where the sum of the
+   // tadpoles, 20 q^n, is below the precision
+   const int expected_calls = static_cast<int>(
+      std::ceil(std::log(precision / 20.) / std::log(contraction)));
+   BOOST_CHECK_EQUAL(get_number_of_calls(), expected_calls);
+}
+
+BOOST_AUTO_TEST_CASE(test_tadpole_throws)
+{
+   const auto throwing_tadpoles = [](const EV2_t& /* x */) -> EV2_t {
+      throw NonPerturbativeSinThetaW();
+   };
+
+   Fixed_point_iterator<2, fixed_point_iterator::Convergence_tester_tadpole<2>>
+      fpi(linear_step, 50,
+          fixed_point_iterator::Convergence_tester_tadpole<2>(
+             1.0e-2, throwing_tadpoles));
+
+   int status = EWSB_solver::SUCCESS;
+   BOOST_REQUIRE_NO_THROW(status = fpi.solve(EV2_t(310., 1010.)));
+   BOOST_CHECK_NE(status, EWSB_solver::SUCCESS);
 }

@@ -34,11 +34,14 @@ cd "$root" || exit 2
 [ -n "$base" ] || base=$(git merge-base origin/development HEAD 2>/dev/null) || base=HEAD
 
 if [ ${#files[@]} -eq 0 ]; then
-   mapfile -t files < <( { git diff --name-only "$base" -- '*.m' '*.wl';
-                           git ls-files --others --exclude-standard -- '*.m' '*.wl'; } | sort -u)
+   # no mapfile: macOS has bash 3.2
+   while IFS= read -r f; do files+=("$f"); done < <(
+      { git diff --name-only "$base" -- '*.m' '*.wl';
+        git ls-files --others --exclude-standard -- '*.m' '*.wl'; } | sort -u)
 fi
 existing=()
-for f in "${files[@]}"; do [ -f "$f" ] && existing+=("$f"); done
+# ${a[@]+"${a[@]}"}: with set -u, bash < 4.4 fails on an empty array
+for f in ${files[@]+"${files[@]}"}; do [ -f "$f" ] && existing+=("$f"); done
 [ ${#existing[@]} -gt 0 ] || { echo "wl-leaks: no Wolfram Language files changed relative to $base"; exit 0; }
 
 kernel=${WL_CHECK_KERNEL:-}
@@ -48,8 +51,7 @@ fi
 command -v "$kernel" >/dev/null 2>&1 || { echo "wl-leaks: $kernel not found (set WL_CHECK_KERNEL)" >&2; exit 2; }
 
 max_kernels=${WL_CHECK_MAX_KERNELS:-2}
-if command -v pgrep >/dev/null 2>&1 &&
-   [ "$(pgrep -x WolframKernel -a | grep -vc -- -subkernel)" -ge "$max_kernels" ]; then
+if [ "$(sh utils/count-main-kernels.sh)" -ge "$max_kernels" ]; then
    echo "wl-leaks: $max_kernels Wolfram kernels already running, not starting another (WL_CHECK_MAX_KERNELS)" >&2
    exit 2
 fi
@@ -60,7 +62,7 @@ for f in "${existing[@]}"; do
    if [ $all -eq 1 ] || ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then
       printf '%s\t1\t1000000000\n' "$f" >> "$ranges"
    else
-      git diff -U0 "$base" -- "$f" | sed -n 's/^@@ -[0-9,]* +\([0-9]*\)\(,\([0-9]*\)\)\? @@.*/\1 \3/p' |
+      git diff -U0 "$base" -- "$f" | sed -n -E 's/^@@ -[0-9,]* \+([0-9]+)(,([0-9]+))? @@.*/\1 \3/p' |
          while read -r start count; do
             count=${count:-1}
             [ "$count" -eq 0 ] && continue

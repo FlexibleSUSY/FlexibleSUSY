@@ -164,17 +164,16 @@ void NmssmSoftsusy::doTadpoles(double mt, double sinthDRbar) {
       double rmbsq = sqr(forLoops.mb);
       double rmtausq = sqr(forLoops.mtau);
       double s1b = 0.0, s2b = 0.0, s1tau = 0.0, s2tau = 0.0;
-      
-      ewsb2loop_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, 
-        	 &amu, &tanb, &vev2, &gs, &s1s, &s2s);
-      ddstad_(&rmtsq, &rmbsq, &mAsq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, 
-              &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &s1t, 
-      	      &s2t);
-      ewsb2loop_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq,
-        	 &amu, &cotbeta, &vev2, &gs, &s2b, &s1b);
-      tausqtad_(&rmtausq, &mAsq, &msnusq, &mstau1sq, &mstau2sq, &sintau, 
-        	&costau, &scalesq, &amu, &tanb, &vev2, &s1tau, &s2tau);
-      
+
+      ewsb2loopfs_(&rmtsq, &mg, &mst1sq, &mst2sq, &sxt, &cxt, &scalesq, &amu,
+                   &tanb, &vev2, &gs, &s1s, &s2s);
+      ddstadfs_(&rmtsq, &rmbsq, &mAsq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, &sxt,
+                &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &s1t, &s2t);
+      ewsb2loopfs_(&rmbsq, &mg, &msb1sq, &msb2sq, &sxb, &cxb, &scalesq, &amu,
+                   &cotbeta, &vev2, &gs, &s2b, &s1b);
+      tausqtadfs_(&rmtausq, &mAsq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
+                  &costau, &scalesq, &amu, &tanb, &vev2, &s1tau, &s2tau);
+
       //rescale T1 to get TS from O(at as) and T2 to get TS from
       //O(ab as): the potential depends on S only through mu_eff H_d
       //(stop mixing) and mu_eff H_u (sbottom mixing), respectively
@@ -3896,27 +3895,27 @@ bool NmssmSoftsusy::higgs(int accuracy, double piwwtMS, double /* pizztMS */,
 	 double p2w = 0.0, p2tau = 0.0;
 	 double fmasq = fabs(MAeffsq);
 	 //Corrections as in MSSM, not corrected for NMSSM,
-	 //Should be OK for MSSM states when S state is close to decoupled 
-	 ddshiggs_(&rmtsq, &rmbsq, &fmasq, &mst1sq, &mst2sq, &msb1sq, 
-		   &msb2sq, &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, 
-		   &vev2, &s11w, &s12w, &s22w);
-	 ddsodd_(&rmtsq, &rmbsq, &fmasq, &mst1sq, &mst2sq, &msb1sq, &msb2sq, 
-		 &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &p2w);
-	 
-	 double sintau = sin(displayDrBarPars().thetatau),
+	 //Should be OK for MSSM states when S state is close to decoupled
+         ddshiggsfs_(&rmtsq, &rmbsq, &fmasq, &mst1sq, &mst2sq, &msb1sq, &msb2sq,
+                     &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2,
+                     &s11w, &s12w, &s22w);
+         ddsoddfs_(&rmtsq, &rmbsq, &fmasq, &mst1sq, &mst2sq, &msb1sq, &msb2sq,
+                   &sxt, &cxt, &sxb, &cxb, &scalesq, &amu, &tanb, &vev2, &p2w);
+
+         double sintau = sin(displayDrBarPars().thetatau),
 	   costau = cos(displayDrBarPars().thetatau);
 	 double rmtausq = sqr(displayDrBarPars().mtau);
 	 int OS = 0;
 	 double mstau1sq = sqr(displayDrBarPars().me(1, 3)), 
 	   mstau2sq = sqr(displayDrBarPars().me(2, 3));
 	 double msnusq = sqr(displayDrBarPars().msnu(3));
-	 tausqhiggs_(&rmtausq, &fmasq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
-		     &costau, &scalesq, &amu, &tanb, &vev2, &OS, &s11tau, 
-		     &s22tau, &s12tau);
-	 tausqodd_(&rmtausq, &fmasq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
-		   &costau, &scalesq, &amu, &tanb, &vev2, &p2tau);
-       
-   	 /// PA: Add O(y_t^4 + y_t^2y_b^2 + y_b^4) from mssm two loop parts
+         tausqhiggsfs_(&rmtausq, &fmasq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
+                       &costau, &scalesq, &amu, &tanb, &vev2, &OS, &s11tau,
+                       &s22tau, &s12tau);
+         tausqoddfs_(&rmtausq, &fmasq, &msnusq, &mstau1sq, &mstau2sq, &sintau,
+                     &costau, &scalesq, &amu, &tanb, &vev2, &p2tau);
+
+         /// PA: Add O(y_t^4 + y_t^2y_b^2 + y_b^4) from mssm two loop parts
 	 DMS[0][0] = DMS[0][0] + s11w + sqr(sb) * p2w;
 	 DMS[0][1] = DMS[0][1] + s12w - sb * cb * p2w;
 	 DMS[1][1] = DMS[1][1] + s22w + sqr(cb) * p2w;

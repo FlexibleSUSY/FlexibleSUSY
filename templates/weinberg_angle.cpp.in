@@ -132,9 +132,15 @@ std::pair<double,double> CLASSNAME::calculate(double sinThetaW_start)
    const double mz_pole    = parameters.mz_pole;
    const double gfermi     = parameters.fermi_constant;
 
-   pizzt_MZ = calculate_self_energy_@VectorZ@(mz_pole);
+   // the model's Z self-energy at mz_pole may be known from the DR-bar Z
+   // mass, and its W self-energy at p = 0 enters the W pole mass too
+   const double pizzt_MZ_model = parameters.self_energy_Z_mz_pole ?
+      *parameters.self_energy_Z_mz_pole : model_self_energy_@VectorZ@(mz_pole);
+   const double piwwt_0_model = model_self_energy_@VectorW@(0.);
+
+   pizzt_MZ = calculate_self_energy_@VectorZ@(mz_pole, pizzt_MZ_model);
    piwwt_MW = calculate_self_energy_@VectorW@(mw_pole);
-   piwwt_0  = calculate_self_energy_@VectorW@(0.);
+   piwwt_0  = calculate_self_energy_@VectorW@(0., piwwt_0_model);
 
    // The BSM box, vertex and wave-function terms depend on the model only
    // (masses and couplings), not on sin(theta_W), which is iterated below
@@ -204,7 +210,7 @@ std::pair<double,double> CLASSNAME::calculate(double sinThetaW_start)
                   << " sinThetaW_new=" << sinThetaW_new
                   << " fudged = " << fudged);
 
-      not_converged = precision >= precision_goal;
+      not_converged = !(precision < precision_goal); // true for NaN
 
       sinThetaW_old = sinThetaW_new;
       iteration++;
@@ -217,7 +223,7 @@ std::pair<double,double> CLASSNAME::calculate(double sinThetaW_start)
       throw NoSinThetaWConvergenceError(number_of_iterations, sinThetaW_new);
 
    const double mw_pole_predicted =
-      calculate_mw_pole(sinThetaW_new, delta_vb_bsm_terms);
+      calculate_mw_pole(sinThetaW_new, delta_vb_bsm_terms, piwwt_0_model);
 
    return std::make_pair(sinThetaW_new, mw_pole_predicted);
 }
@@ -528,6 +534,21 @@ double CLASSNAME::rho_2(double r)
 }
 
 /**
+ * Returns the real part of the model's 1-loop transverse Z boson
+ * self-energy.
+ *
+ * @param p momentum
+ *
+ * @return 1-loop transverse Z boson self-energy
+ */
+double CLASSNAME::model_self_energy_@VectorZ@(double p) const
+{
+   @DefVZSelfEnergy@
+
+   return pizzt;
+}
+
+/**
  * Calculates 1-loop transverse Z boson self-energy
  * including the correction from usage of pole instead of DRbar top-quark mass.
  *
@@ -537,9 +558,23 @@ double CLASSNAME::rho_2(double r)
  */
 double CLASSNAME::calculate_self_energy_@VectorZ@(double p) const
 {
+   return calculate_self_energy_@VectorZ@(p, model_self_energy_@VectorZ@(p));
+}
+
+/**
+ * Calculates 1-loop transverse Z boson self-energy
+ * including the correction from usage of pole instead of DRbar top-quark mass.
+ *
+ * @param p momentum
+ * @param pizzt real part of the model's 1-loop transverse Z boson
+ *        self-energy at p, from model_self_energy_@VectorZ@(p)
+ *
+ * @return 1-loop transverse Z boson self-energy
+ */
+double CLASSNAME::calculate_self_energy_@VectorZ@(double p, double pizzt) const
+{
    const double mt_pole = parameters.mt_pole;
    const double mtDRbar = @GetTopMass@;
-   @DefVZSelfEnergy@
 
    double pizzt_corrected = pizzt;
 
@@ -553,6 +588,21 @@ double CLASSNAME::calculate_self_energy_@VectorZ@(double p) const
 }
 
 /**
+ * Returns the real part of the model's 1-loop transverse W boson
+ * self-energy.
+ *
+ * @param p momentum
+ *
+ * @return 1-loop transverse W boson self-energy
+ */
+double CLASSNAME::model_self_energy_@VectorW@(double p) const
+{
+   @DefVWSelfEnergy@
+
+   return piwwt;
+}
+
+/**
  * Calculates 1-loop transverse W boson self-energy
  * including the correction from usage of pole instead of DRbar top-quark mass.
  *
@@ -562,9 +612,23 @@ double CLASSNAME::calculate_self_energy_@VectorZ@(double p) const
  */
 double CLASSNAME::calculate_self_energy_@VectorW@(double p) const
 {
+   return calculate_self_energy_@VectorW@(p, model_self_energy_@VectorW@(p));
+}
+
+/**
+ * Calculates 1-loop transverse W boson self-energy
+ * including the correction from usage of pole instead of DRbar top-quark mass.
+ *
+ * @param p momentum
+ * @param piwwt real part of the model's 1-loop transverse W boson
+ *        self-energy at p, from model_self_energy_@VectorW@(p)
+ *
+ * @return 1-loop transverse W boson self-energy
+ */
+double CLASSNAME::calculate_self_energy_@VectorW@(double p, double piwwt) const
+{
    const double mt_pole = parameters.mt_pole;
    const double mtDRbar = @GetTopMass@;
-   @DefVWSelfEnergy@
 
    double piwwt_corrected = piwwt;
 
@@ -634,7 +698,8 @@ double CLASSNAME::calculate_mw_pole() const
    const double sinThetaW = gY / Sqrt(Sqr(gY) + Sqr(g2));
 
    return calculate_mw_pole(sinThetaW, include_dvb_bsm ?
-      calculate_delta_vb_bsm_terms() : Delta_vb_bsm_terms{});
+      calculate_delta_vb_bsm_terms() : Delta_vb_bsm_terms{},
+      model_self_energy_@VectorW@(0.));
 }
 
 /**
@@ -644,10 +709,13 @@ double CLASSNAME::calculate_mw_pole() const
  * @param sinThetaW sin(theta_W)
  * @param delta_vb_terms BSM box, vertex and wave-function terms from
  *        calculate_delta_vb_bsm_terms()
+ * @param sigma_W_0_Model real part of the model's 1-loop transverse W
+ *        boson self-energy at p = 0, from model_self_energy_@VectorW@(0.)
  *
  * @return W boson pole mass
  */
-double CLASSNAME::calculate_mw_pole(double sinThetaW, const Delta_vb_bsm_terms& delta_vb_terms) const
+double CLASSNAME::calculate_mw_pole(double sinThetaW, const Delta_vb_bsm_terms& delta_vb_terms,
+                                    double sigma_W_0_Model) const
 {
    @DefSMhyperCoupling@
    @DefSMleftCoupling@
@@ -670,7 +738,7 @@ double CLASSNAME::calculate_mw_pole(double sinThetaW, const Delta_vb_bsm_terms& 
    sm.set_g3(model->get_@strongCoupling@() * @ModelName@_info::normalization_@strongCoupling@ /
              standard_model_info::normalization_g3);
    sm.set_v(SMvev);
-   sm.set_Lambdax(Sqr(model->get_M@HiggsBoson(higgs_idx)@ / SMvev));
+   sm.set_Lambdax(Sqr(@SMLikeHiggsMass@ / SMvev));
 
 @YukawaMatching@
 
