@@ -20,7 +20,7 @@
 #define FIXED_POINT_ITERATOR_H
 
 #include <cmath>
-#include <limits>
+#include <functional>
 #include <string>
 #include <utility>
 #include <Eigen/Core>
@@ -113,8 +113,12 @@ public:
     * precision. The relative difference test used here is carried out
     * by applying \a is_equal_rel() to each element of the vector. If the
     * relative difference is below the precision, it is tested whether
-    * the tadpoles are below the precision. If the tadpoles are larger
-    * than the precision, CONTINUE is returned.
+    * the sum of the absolute values of the tadpoles at \a a is below the
+    * precision. If it is larger than the precision, CONTINUE is
+    * returned, unless \a a and \a b agree within
+    * \a relative_step_tolerance. This is needed when the terms of the
+    * tadpoles are so large that rounding errors keep their sum above
+    * the precision (see also Root_finder).
     *
     * @param a first vector
     * @param b second vector
@@ -126,9 +130,7 @@ public:
          return CONTINUE;
       }
 
-      static const double eps = 10*std::pow(10., -std::numeric_limits<double>::digits10);
-
-      if (is_equal_rel(a, b, eps)) {
+      if (is_equal_rel(a, b, relative_step_tolerance)) {
          return SUCCESS;
       }
 
@@ -136,12 +138,21 @@ public:
    }
 
 private:
+   /// relative step size below which the iteration has converged
+   static constexpr double relative_step_tolerance{1e-10};
+
    double precision;                 ///< precision goal
    const Function_t tadpole_function; ///< function to calculate tadpole
 
+   /// tests whether the sum of the absolute tadpoles is below the precision
    int check_tadpoles(const Vector_t& x) const {
-      const double res = x.cwiseAbs().sum();
-      return res < precision ? SUCCESS : CONTINUE;
+      try {
+         const double res = tadpole_function(x).cwiseAbs().sum();
+         return res < precision ? SUCCESS : CONTINUE;
+      } catch (const flexiblesusy::Error&) {
+         // x is not a solution if the tadpoles can't be calculated there
+         return CONTINUE;
+      }
    }
 };
 
