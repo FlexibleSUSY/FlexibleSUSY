@@ -47,7 +47,6 @@ RunPoint[QEW_] :=
                    poleMassScale -> 0,                (* FlexibleSUSY[17] *)
                    eftPoleMassScale -> 0,             (* FlexibleSUSY[18] *)
                    eftMatchingScale -> 0,             (* FlexibleSUSY[19] *)
-                   eftMatchingLoopOrderUp -> 2,       (* FlexibleSUSY[20] *)
                    eftMatchingLoopOrderDown -> 1,     (* FlexibleSUSY[21] *)
                    eftHiggsIndex -> 0,                (* FlexibleSUSY[22] *)
                    calculateBSMMasses -> 1,           (* FlexibleSUSY[23] *)

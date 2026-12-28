@@ -25,6 +25,7 @@
 #include <numbers>
 #include <tsil_cpp.h>
 #include <cmath>
+#include <complex>
 
 /**
  * @file sm_twoloop_mt.cpp
@@ -354,7 +355,7 @@ TSIL_COMPLEXCPP delta2mixed(TSIL_REAL t, TSIL_REAL h, TSIL_REAL yt,
       - 2.0L*h2*(3.0L*Ihtt + t*(-6.0L - 51.0L*Bht - 8.0L*PI2
       + 72.0L*M0ttht*t + 12.0L*Tbar0ht - 24.0L*Th0t))
       - 6.0L*h3*(1.0L + Bht - 4.0L*M0ttht*t + Th0t) + h*t*(-54.0L*Ah
-      + 84.0L*Ihtt + t*(333.0L - 288.0L*Bht - 61.0L*PI2
+      + 84.0L*Ihtt + t*(333.0L - 288.0L*Bht - 46.0L*PI2
       + 24.0L*M00t00*t + 192.0L*M0ttht*t + 96.0L*Tbar0ht - 60.0L*Th0t
       - 96.0L*Uthtt))))/(9.0L*h*t2*v2);
 
@@ -442,8 +443,11 @@ TSIL_COMPLEXCPP delta2Higgs(TSIL_REAL t, TSIL_REAL h, TSIL_REAL yt,
    const auto t4 = t2*t2;
    const auto Logt = std::log(t);
    const auto Logh = std::log(h);
-   const auto Logtmh = std::log(t-h);
-   const auto Log1mth = std::log(t/h-1.0L);
+   // real part for h > t, too (threshold of h and massless Goldstone
+   // bosons and bottom quarks at h = t)
+   const auto Logtmh = std::log(std::abs(t - h));
+   const auto Logtmh2 = Logtmh * Logtmh + (h > t ? PI2 : 0.0L);
+   const auto Log1mth = std::log(std::abs(t / h - 1.0L));
    const auto Logt2 = Logt*Logt;
    const auto Logh2 = Logh*Logh;
    const auto Ah = TSIL_A_(h,qq);
@@ -499,13 +503,14 @@ TSIL_COMPLEXCPP delta2Higgs(TSIL_REAL t, TSIL_REAL h, TSIL_REAL yt,
       + 384.0L*t3*Uhtht - 96.0L*h*t2*Uhtt0 - 24.0L*h2*t*Ut0h0
       - 144.0L*h2*t*Uth00 + 528.0L*h*t2*Uth00 - 288.0L*h2*t*Uthhh
       + 432.0L*h*t2*Uthhh - 864.0L*h*t2*Uthtt + 2688.0L*t3*Uthtt
-      + (4.0L*(3.0L*h4*(7.0L - 12.0L*PI2) + 3.0L*h3*(22.0L
-      + 19.0L*PI2)*t + h2*(33.0L - 23.0L*PI2)*t2 + 2.0L*h*(13.0L*PI2
+      + (4.0L*(h4*(454.0L - 34.0L*PI2) - h3*(675.0L
+      - 54.0L*PI2)*t + h2*(221.0L - 22.0L*PI2)*t2
+      - 18.0L*h2*t2*(Logh - Logt) + 2.0L*h*(13.0L*PI2
       - 72.0L*(1.0L+2.0L*q+q2))*t3 - 24.0L*(PI2 - 6.0L*(1.0L+2.0L*q
       + q2))*t4 + 3.0L*h*(h - t)*t*(h + 2.0L*t)*Logh2 - 6.0L*t2*(-2.0L*h
       + 3.0L*t)*(-h + 4.0L*t)*Logt + 36.0L*(h - t)*t3*Logt2
-      + 3.0L*h*Logtmh*(2.0L*t*(-5.0L*h2 + h*t + t2)
-      - (-h + t)*(-4.0L*h2 + h*t + 2.0L*t2)*Logtmh)
+      + 3.0L*h*(2.0L*t*(-5.0L*h2 + h*t + t2)*Logtmh
+      - (-h + t)*(-4.0L*h2 + h*t + 2.0L*t2)*Logtmh2)
       + 6.0L*h*Logh*(h*t*(h + 5.0L*t) + (-h + t)*(2.0L*t2*Logt
       + h*(-2.0L*h + t)*Logtmh)) + 18.0L*h4*Log1mth
       + 6.0L*h*t*(-h + t)*((-h - 2.0L*t)*Diloga
@@ -575,12 +580,16 @@ TSIL_COMPLEXCPP deltamt2mixed(TSIL_REAL g3, TSIL_REAL t, TSIL_REAL h,
 TSIL_COMPLEXCPP deltamt2Higgs(TSIL_REAL t, TSIL_REAL h, TSIL_REAL yt,
    TSIL_REAL T, TSIL_REAL qq)
 {
-   const auto sl = SigmaL(t, h, yt, t, qq);
-   const auto sr = SigmaR(t, h, yt, t, qq);
+   const auto ss = std::real(SigmaS(t, h, yt, t, qq));
+   const auto sl = std::real(SigmaL(t, h, yt, t, qq));
+   const auto sr = std::real(SigmaR(t, h, yt, t, qq));
 
+   // The pole mass is defined by the real part of the pole of the
+   // propagator and the 1-loop self-energies are evaluated at real p^2:
+   // products of self-energies contain their real parts only.
    const auto a = (k2*(-delta2Higgs(t, h, yt, qq)
       + 3.0L*sl*sl + 6.0L*sl*sr + 3.0L*sr*sr
-      + 4.0L*(SigmaS(t, h, yt, t, qq)*std::sqrt(t)
+      + 4.0L*(ss*std::sqrt(t)
       + (sr + sl)*t)*(dSigmaRds(t, h, yt, T, qq)
       + dSigmaLds(t, h, yt, T, qq))))/2.0L;
 
@@ -602,9 +611,9 @@ TSIL_COMPLEXCPP Sigma2SHiggs(TSIL_REAL t, TSIL_REAL h,
    TSIL_REAL yt, TSIL_REAL T, TSIL_REAL qq)
 {
    const auto mt = std::sqrt(t);
-   const auto ss = SigmaS(t, h, yt, t, qq);
-   const auto sl = SigmaL(t, h, yt, t, qq);
-   const auto sr = SigmaR(t, h, yt, t, qq);
+   const auto ss = std::real(SigmaS(t, h, yt, t, qq));
+   const auto sl = std::real(SigmaL(t, h, yt, t, qq));
+   const auto sr = std::real(SigmaR(t, h, yt, t, qq));
 
    const auto a = (k2*(ss*(ss
       + 4.0L*(sl + sr)*mt)
@@ -665,11 +674,12 @@ TSIL_COMPLEXCPP deltamt2Higgsspheno(TSIL_REAL t, TSIL_REAL h,
    TSIL_REAL yt, TSIL_REAL T, TSIL_REAL qq)
 {
    const auto mt = std::sqrt(t);
-   const auto sl = SigmaL(t, h, yt, t, qq);
-   const auto sr = SigmaR(t, h, yt, t, qq);
+   const auto ss = std::real(SigmaS(t, h, yt, t, qq));
+   const auto sl = std::real(SigmaL(t, h, yt, t, qq));
+   const auto sr = std::real(SigmaR(t, h, yt, t, qq));
 
    const auto a = (k2*(-delta2Higgs(t, h, yt, qq)
-      + (sl + sr)*(sl + sr) + 4.0L*(SigmaS(t, h, yt, t, qq)
+      + (sl + sr)*(sl + sr) + 4.0L*(ss
       + (sl + sr)*mt)*(mt*(dSigmaLds(t, h, yt, T, qq)
       + dSigmaRds(t, h, yt, T, qq)) + dSigmaSds(t, h, yt, T, qq))))
    /2.0L;
@@ -692,11 +702,11 @@ TSIL_COMPLEXCPP Sigma2SHiggsspheno(TSIL_REAL t,
    TSIL_REAL h, TSIL_REAL yt, TSIL_REAL qq)
 {
    const auto mt = std::sqrt(t);
-   const auto ss = SigmaS(t, h, yt, t, qq);
+   const auto ss = std::real(SigmaS(t, h, yt, t, qq));
+   const auto sl = std::real(SigmaL(t, h, yt, t, qq));
+   const auto sr = std::real(SigmaR(t, h, yt, t, qq));
 
-   const auto a =
-      (k2*ss*(2.0L*(SigmaL(t, h, yt, t, qq) + SigmaR(t, h, yt, t, qq))
-      + ss/mt))/2.0L;
+   const auto a = (k2*ss*(2.0L*(sl + sr) + ss/mt))/2.0L;
 
    return a;
 }

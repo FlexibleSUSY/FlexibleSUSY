@@ -30,53 +30,57 @@
 
 #include "lowe.h"
 
+#include <random>
+
 namespace flexiblesusy
 {
 namespace boost_test_tools
 {
 namespace detail
 {
-static auto random_MSSM_dataset( void ) -> decltype(
-	boost::unit_test::data::random( 5.0, 30.0 ) ^
-	boost_test_tools::random_sign_dataset{} ^
-	boost::unit_test::data::random( 1.94e+16, 1.95e+16 ) ^
-	boost::unit_test::data::random( 500000.0, 10000000.0 ) ^
-	boost::unit_test::data::random( 500000.0, 10000000.0 ) ^
-	boost::unit_test::data::random( 700.0, 3000.0 ) ^
-	boost::unit_test::data::random( 700.0, 3000.0 ) ^
-	boost::unit_test::data::random( 700.0, 3000.0 )
-)
+/// Infinite sequence of uniformly distributed random numbers.  The seed is
+/// fixed, so that a failure can be reproduced (by default Boost.Test takes
+/// the seed from std::random_device).
+inline auto random_uniform(double begin, double end, unsigned seed)
 {
-	auto TanBeta_random = boost::unit_test::data::random( 5.0, 30.0 );
-	auto signMu_random = boost_test_tools::random_sign_dataset{};
-	auto Q_random = boost::unit_test::data::random( 1.94e+16, 1.95e+16 );
-	auto mHd2IN_random = boost::unit_test::data::random( 500000.0, 10000000.0 );
-	auto mHu2IN_random = boost::unit_test::data::random( 500000.0, 10000000.0 );
-	auto MassBInput_random = boost::unit_test::data::random( 700.0, 3000.0 );
-	auto MassWBInput_random = boost::unit_test::data::random( 700.0, 3000.0 );
-	auto MassGInput_random = boost::unit_test::data::random( 700.0, 3000.0 );
-	
-	return (
-		std::move(TanBeta_random) ^ std::move(signMu_random) ^
-		std::move(Q_random) ^ std::move(mHd2IN_random) ^
-		std::move(mHu2IN_random) ^ std::move(MassBInput_random) ^
-		std::move(MassWBInput_random) ^ std::move(MassGInput_random)
-	);
+   namespace data = boost::unit_test::data;
+   return data::random((data::seed = seed,
+                        data::distribution =
+                           std::uniform_real_distribution<double>(begin, end)));
 }
 }
 
-static auto random_MSSM_dataset( int number_of_random_samples ) ->
-decltype(
-	boost::unit_test::data::xrange( 1, number_of_random_samples + 1 ) ^
-	detail::random_MSSM_dataset()
-)
+/// Random MSSM parameter points, the same ones in each run.  Each parameter
+/// has its own seed, as equal seeds would correlate the parameters.
+inline auto random_MSSM_dataset(int number_of_random_samples)
 {
-	auto random_datset =
-		boost::unit_test::data::xrange( 1, number_of_random_samples + 1 ) ^
-		detail::random_MSSM_dataset();
-	
-	return random_datset;
+   return boost::unit_test::data::xrange(1, number_of_random_samples + 1) ^
+          detail::random_uniform(5.0, 30.0, 1) ^            // TanBeta
+          random_sign_dataset(2) ^                          // SignMu
+          detail::random_uniform(1.94e+16, 1.95e+16, 3) ^   // Qin
+          detail::random_uniform(500000.0, 10000000.0, 4) ^ // mHd2IN
+          detail::random_uniform(500000.0, 10000000.0, 5) ^ // mHu2IN
+          detail::random_uniform(700.0, 3000.0, 6) ^        // MassBInput
+          detail::random_uniform(700.0, 3000.0, 7) ^        // MassWBInput
+          detail::random_uniform(700.0, 3000.0, 8);         // MassGInput
 }
+
+/// Counts the points of a test that were checked, i.e. not skipped because
+/// of a problem in the spectrum.
+class Point_counter
+{
+   int checked = 0;
+
+public:
+   void add() { checked++; }
+   /// fails if less than a quarter of the points were checked
+   void check(int number_of_samples) const
+   {
+      BOOST_TEST_MESSAGE(checked << " of " << number_of_samples
+                                 << " points checked");
+      BOOST_CHECK_GE(4 * checked, number_of_samples);
+   }
+};
 
 #define FS_TEST_MSSM_PARAMETER_SEQUENCE TanBeta, SignMu, Qin, mHd2IN, \
 	mHu2IN, MassBInput, MassWBInput, MassGInput

@@ -88,4 +88,14 @@ For[i = 1, i <= Length[betas], i++,
     TestEquality[Simplify[deriv - beta], Table[0,{i,1,Length[betas[[i]]]}]];
    ];
 
+Print["Testing constant logarithms in the beta functions ..."];
+
+TestEquality[RGIntegrate[{{g, a Log[x]}}, Q1, Q2],
+             {g[Q1] -> g[Q2] + a Log[x] Log[Q1/Q2]}];
+
+Print["Testing beta functions with different loop orders ..."];
+
+TestEquality[RGIntegrate[{{g, a g l, b g^2}, {l, c l}}, Q1, Q2],
+             RGIntegrate[{{g, a g l, b g^2}, {l, c l, 0}}, Q1, Q2]];
+
 PrintTestSummary[];

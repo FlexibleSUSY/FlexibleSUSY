@@ -495,7 +495,7 @@ IndexArray[f_, idx_String] :=
    invisible width of the Higgs boson (for HiggsTools and Lilith) *)
 AddInvisibleWidth[decay:FSThreeBodyDecay[initial_, {f1_, f2_, v_}, __]] :=
     "// with Z -> nu nubar invisible if LSPs\n" <>
-    "if (needs_invisible_width() && is_invisible_LSP<" <> CXXField[f1] <> ">(context, out_idx_1) && " <>
+    "if (flexibledecay_settings.effective_couplings_needed() && is_invisible_LSP<" <> CXXField[f1] <> ">(context, out_idx_1) && " <>
     "is_invisible_LSP<" <> CXXField[f2] <> ">(context, out_idx_2)) {\n" <>
     TextFormatting`IndentText[
        "// the Higgs states run in parallel\n" <>

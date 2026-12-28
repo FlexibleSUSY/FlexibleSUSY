@@ -22,6 +22,7 @@
 #include "mssm_twoloop_mb.hpp"
 #include "Cl2.hpp"
 #include "Li2.hpp"
+#include "degenerate_masses.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -47,12 +48,6 @@ namespace {
    bool is_zero(T a, T prec = std::numeric_limits<T>::epsilon()) noexcept
    {
       return std::abs(a) < prec;
-   }
-
-   template <typename T>
-   bool is_equal(T a, T b, T prec = std::numeric_limits<T>::epsilon()) noexcept
-   {
-      return is_zero(a - b, prec);
    }
 
    /**
@@ -163,24 +158,11 @@ namespace {
 
 } // anonymous namespace
 
-/**
- * The function returns the 2-loop SQCD (QCD + SUSY) relation between
- * the Standard Model MS-bar bottom mass
- * \f$m_b^{\text{SM},\overline{\text{MS}}}\f$ and the MSSM DR-bar
- * bottom mass \f$m_b^{\text{MSSM},\overline{\text{DR}}}\f$,
- * Eq. (61) of [arxiv:0707.0650].  The relation has the form
- *
- * \f[
-    m_b^{\text{SM},\overline{\text{MS}}} =
-    m_b^{\text{MSSM},\overline{\text{DR}}} \left[
-       1 + \left(\frac{\Delta m_b}{m_b}\right)_{1L}
-         + \left(\frac{\Delta m_b}{m_b}\right)_{2L}
-    \right]
-   \f]
- *
- * The function returns \f$(\Delta m_b/m_b)_{2L}\f$.
- */
-double delta_mb_2loop(const Parameters& pars)
+namespace
+{
+
+/// general formula, singular for equal masses
+double delta_mb_2loop_general(const Parameters& pars)
 {
    const double g3      = pars.g3;
    const double Xt      = pars.xt;
@@ -1604,6 +1586,61 @@ double delta_mb_2loop(const Parameters& pars)
      )))))/3.);
 
    return pow4(g3) * result * twoLoop;
+}
+
+} // anonymous namespace
+
+/**
+ * The function returns the 2-loop SQCD (QCD + SUSY) relation between
+ * the Standard Model MS-bar bottom mass
+ * \f$m_b^{\text{SM},\overline{\text{MS}}}\f$ and the MSSM DR-bar
+ * bottom mass \f$m_b^{\text{MSSM},\overline{\text{DR}}}\f$,
+ * Eq. (61) of [arxiv:0707.0650].  The relation has the form
+ *
+ * \f[
+    m_b^{\text{SM},\overline{\text{MS}}} =
+    m_b^{\text{MSSM},\overline{\text{DR}}} \left[
+       1 + \left(\frac{\Delta m_b}{m_b}\right)_{1L}
+         + \left(\frac{\Delta m_b}{m_b}\right)_{2L}
+    \right]
+   \f]
+ *
+ * The function returns \f$(\Delta m_b/m_b)_{2L}\f$.
+ */
+double delta_mb_2loop(const Parameters& pars)
+{
+   const double mt = pars.mt;
+   const std::array<Singular_pair<double>, 16> pairs = {{{0, 1},
+                                                         {2, 0},
+                                                         {2, 1},
+                                                         {3, 4},
+                                                         {3, 0, mt},
+                                                         {3, 0, -mt},
+                                                         {3, 1, mt},
+                                                         {3, 1, -mt},
+                                                         {4, 0, mt},
+                                                         {4, 0, -mt},
+                                                         {4, 1, mt},
+                                                         {4, 1, -mt},
+                                                         {2, 3, mt},
+                                                         {2, 3, -mt},
+                                                         {2, 4, mt},
+                                                         {2, 4, -mt}}};
+
+   // at fixed X_t and X_b
+   return evaluate_near_degenerate_masses(
+      std::array<double, 5>{pars.msb1, pars.msb2, pars.mg, pars.mst1,
+                            pars.mst2},
+      std::array<double, 5>{-0.01, 0., -0.02, 0.02, 0.01}, pairs,
+      [&pars](const std::array<double, 5>& m) {
+         Parameters p = pars;
+         p.msb1 = m[0];
+         p.msb2 = m[1];
+         p.mg = m[2];
+         p.mst1 = m[3];
+         p.mst2 = m[4];
+         return delta_mb_2loop_general(p);
+      });
 }
 
 } // namespace mssm_twoloop_mb

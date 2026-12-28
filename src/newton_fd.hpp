@@ -22,6 +22,7 @@
 #include <Eigen/Core>
 
 #include <functional>
+#include <vector>
 
 namespace flexiblesusy
 {
@@ -62,6 +63,18 @@ struct Newton_fd_settings {
 Newton_fd_result newton_fd(
    const std::function<Eigen::VectorXd(const Eigen::VectorXd&)>& f,
    const Eigen::VectorXd& x, const Newton_fd_settings& settings);
+
+/**
+ * Returns the component-wise median of the second half of the given
+ * points (all of the same size), e.g. of the iterates of an iteration
+ * that oscillates around a solution without converging.  The first
+ * half is ignored, as it can still depend on the initial guess.
+ *
+ * @param points points, in the order of the iteration
+ * @return median, or an empty vector if there are no points
+ */
+Eigen::VectorXd
+median_of_second_half(const std::vector<Eigen::VectorXd>& points);
 
 } // namespace flexiblesusy
 

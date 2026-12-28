@@ -144,23 +144,23 @@ Block YVIN
    settings.set(Spectrum_generator_settings::calculate_amm, 1.5);
 
    double ae = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 0);
-   BOOST_CHECK_CLOSE_FRACTION(ae, 2.6446830584990924e-14, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(ae, 2.6458868148033343e-14, 1e-6);
 
    double amu = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 1);
-   BOOST_CHECK_CLOSE_FRACTION(amu, 1.1611951789138059e-09, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(amu, 1.161465204360549e-09, 1e-6);
 
    double atau = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 2);
-   BOOST_CHECK_CLOSE_FRACTION(atau, 3.3270233432999144e-07, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(atau, 3.3275110247804558e-07, 1e-6);
 
    // 1L + 2L QED + Barr-Zee
    settings.set(Spectrum_generator_settings::calculate_amm, 2.0);
 
    ae = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 0);
-   BOOST_CHECK_CLOSE_FRACTION(ae, 2.8104782433925457e-14, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(ae, 2.8116617127902851e-14, 1e-6);
 
    amu = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 1);
-   BOOST_CHECK_CLOSE_FRACTION(amu, 1.2322769694221897e-09, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(amu, 1.2325404593466247e-09, 1e-6);
 
    atau = munuSSM_amm::calculate_amm<Cha>(m, qedqcd, settings, 2);
-   BOOST_CHECK_CLOSE_FRACTION(atau, 3.5285438487474914e-07, 1e-6);
+   BOOST_CHECK_CLOSE_FRACTION(atau, 3.5290177455936872e-07, 1e-6);
 }

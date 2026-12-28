@@ -61,4 +61,22 @@ TestEquality[CConversion`ProtectTensorProducts[conj[x[i]] f[j],i,j],
 TestEquality[CConversion`ProtectTensorProducts[x[i] conj[f[j]],i,j],
              CConversion`TensorProd[x,conj[f]][i,j]];
 
+Print["testing CreateParameterBlocks[] ..."];
+
+Module[{real, complex, betas},
+       real    = CConversion`realScalarCType;
+       complex = CConversion`complexScalarCType;
+       betas = {
+           BetaFunction`BetaFunction[g1, CConversion`ScalarType[real], {}],
+           BetaFunction`BetaFunction[mu, CConversion`ScalarType[complex], {}],
+           BetaFunction`BetaFunction[Yu, CConversion`MatrixType[real, 3, 3], {}],
+           BetaFunction`BetaFunction[mq2, CConversion`MatrixType[complex, 3, 3], {}]
+       };
+       TestEquality[BetaFunction`CreateParameterBlocks[betas], "1, 2, 9, 18"];
+       TestEquality[BetaFunction`CreateParameterBlocks[{}], ""];
+       (* the blocks must cover all parameters *)
+       TestEquality[Total[ToExpression["{" <> BetaFunction`CreateParameterBlocks[betas] <> "}"]],
+                    BetaFunction`CountNumberOfParameters[betas]];
+];
+
 PrintTestSummary[];

@@ -38,6 +38,12 @@ SARAH/SPheno. When in doubt about a result or a model definition:
   and re-matched to SM inputs (v from alpha(0), sin^2 theta_W = 0.2229 fixed, top Yukawa from the pole m_t), so its
   stops, m_A etc. differ from its MASS block, and S, T can differ from a DR-bar evaluation at M_SUSY by 20-30%.
   Compare at the parameters SPheno uses inside `CalculateLowEnergyConstraints`.
+- **Dipoles in SARAH's SPheno per diagram** (l -> l' gamma, a_l): `CalculateGamma2l` in `FlavorKit_LFV_<M>.f90`
+  accumulates `OA2lSL/SR` (dipole) and `OA1L/R` (monopole) diagram by diagram, then multiplies the sum by `oo16pi2` after
+  the last diagram. When printing per-diagram contributions (differences of the running sums), take the last one before
+  that factor, or it looks wildly off. The couplings `cpl...` are complex variables, the loop-function results
+  (`int1`, ...) too; print them as complex. `K2L = -OA2lSL/(2 e m_l)` and the width `m^5 alpha (|K2L|^2 + |K2R|^2)/4`
+  (`Calculate_LLpGamma`); compare diagram ratios within each code rather than absolute normalizations.
 - **CP phases:** a rephasing test checks phase handling without a second code. An R rotation
   (Hu, Hd R-charge 0, matter 1) moves a phase from M_i and A_f onto mu (M_i, A_f -> e^{-i phi},
   mu -> e^{i phi}, B mu and the vevs unchanged); all masses must stay the same. Native SPheno

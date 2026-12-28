@@ -5,6 +5,8 @@
 #include "spectrum_generator_settings.hpp"
 #include "error.hpp"
 
+#include <limits>
+
 #include <string>
 
 using namespace flexiblesusy;
@@ -169,12 +171,11 @@ BOOST_AUTO_TEST_CASE( test_set_invalid )
    BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_scale, 0.0));
    BOOST_CHECK_THROW(s.set(Spectrum_generator_settings::eft_matching_scale, -1.0), flexiblesusy::Error);
 
-   // 20 [int]
-   BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, 0));
-   BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, 1));
-   BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, 2));
-   BOOST_CHECK_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, -1), flexiblesusy::Error);
-   BOOST_CHECK_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, 0.1), flexiblesusy::Error);
+   // 20 (unused)
+   BOOST_CHECK(Spectrum_generator_settings::is_unused(
+      Spectrum_generator_settings::unused_20));
+   BOOST_CHECK(!Spectrum_generator_settings::is_unused(
+      Spectrum_generator_settings::eft_matching_loop_order_down));
 
    // 21 [int]
    BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_down, 0));
@@ -350,4 +351,18 @@ BOOST_AUTO_TEST_CASE(test_inconsistency_warnings_available_orders)
       warnings2[0].find(
          "with the 2, 3-loop tadpoles, but without the Higgs self-energies") !=
       std::string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(test_set_non_finite)
+{
+   Spectrum_generator_settings s;
+
+   for (const double x : {std::numeric_limits<double>::quiet_NaN(),
+                          std::numeric_limits<double>::infinity()}) {
+      for (int i = 0; i < Spectrum_generator_settings::NUMBER_OF_OPTIONS; i++) {
+         BOOST_CHECK_THROW(
+            s.set(static_cast<Spectrum_generator_settings::Settings>(i), x),
+            SetupError);
+      }
+   }
 }

@@ -4,6 +4,8 @@
 # for real input parameters
 
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 UTILSDIR=${BASEDIR}/../utils
 
 cmssm_input=$(
@@ -20,7 +22,6 @@ ccmssm_output="$BASEDIR/test_cCMSSM_cCMSSM.out.spc"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd="$UTILSDIR/numdiff.sh"
 cmssm_exe="$BASEDIR/../models/CMSSM/run_CMSSM.x"
 ccmssm_exe="$BASEDIR/../models/cCMSSM/run_cCMSSM.x"
 
@@ -67,61 +68,39 @@ remove_comments() {
     $sed_cmd -e 's/ *#\(.*\)//'
 }
 
+# prints an SLHA block without comments
+print_block() {
+    $awk_cmd -f "$UTILSDIR/print_slha_block.awk" -v block="$2" -v omit_comments=1 "$1" | remove_comments
+}
+
+# prints the blocks to compare, always in the same order
 print_blocks_to_compare() {
-    tee \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=GAUGE              -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=YU                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=YD                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=YE                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=TU                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=TD                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=TE                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=MSQ2               -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=MSU2               -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=MSD2               -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=MSL2               -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=MSE2               -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=Phases             -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=FlexibleSUSYOutput -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=ALPHA              -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=HMIX               -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=Au                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=Ad                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=Ae                 -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=MSOFT              -v omit_comments=1 | remove_comments) \
-        >($awk_cmd -f $UTILSDIR/print_slha_block.awk -v block=MASS               -v omit_comments=1 | remove_comments | apply_abs) \
-        > /dev/null
+    local block
+
+    for block in GAUGE YU YD YE TU TD TE MSQ2 MSU2 MSD2 MSL2 MSE2 Phases \
+                 FlexibleSUSYOutput ALPHA HMIX Au Ad Ae MSOFT ; do
+        print_block "$1" "$block"
+    done
+    print_block "$1" MASS | apply_abs
 }
 
 # generate CMSSM point
 echo -n "running CMSSM point ... "
-echo "$cmssm_input" | $cmssm_exe --slha-input-file=- --slha-output-file=$cmssm_output
+echo "$cmssm_input" | run_sg "$cmssm_exe" - "$cmssm_output" || exit 1
 echo "done"
 echo "CMSSM SLHA output file: $cmssm_output"
 
 # generate cCMSSM point
 echo -n "running cCMSSM point ... "
-echo "$cmssm_input" | $ccmssm_exe --slha-input-file=- --slha-output-file=$ccmssm_output
+echo "$cmssm_input" | run_sg "$ccmssm_exe" - "$ccmssm_output" || exit 1
 echo "done"
 echo "cCMSSM SLHA output file: $ccmssm_output"
 
 # extract blocks that we want to compare
-echo "$(cat "$cmssm_output"  | print_blocks_to_compare)" > "$cmssm_output"
-echo "$(cat "$ccmssm_output" | print_blocks_to_compare)" > "$ccmssm_output"
+echo "$(print_blocks_to_compare "$cmssm_output")" > "$cmssm_output"
+echo "$(print_blocks_to_compare "$ccmssm_output")" > "$ccmssm_output"
 
 echo ""
 echo "comparing files: $cmssm_output and $ccmssm_output ..."
 
-$numdiff_cmd $cmssm_output $ccmssm_output
-exit_code=$?
-
-if [ "x$exit_code" != "x0" ]; then
-    echo "Error: difference between $cmssm_output and $ccmssm_output"
-    echo ""
-    echo "Test result: FAIL"
-else
-    echo ""
-    echo "Test result: OK"
-fi
-
-exit $exit_code
+check_files_close 0 0 "$cmssm_output" "$ccmssm_output"

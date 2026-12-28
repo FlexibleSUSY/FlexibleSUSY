@@ -445,7 +445,7 @@ double self_energy_higgs_2loop_at_at_sm(
    const double r = mb2/mt2;
    const double LogT = std::log(mt2 / Q2);
    const double LogT2 = sqr(LogT);
-   const double LogTB = 0.5*std::log(r);
+   const double LogTB = r > 0 ? 0.5 * std::log(r) : 0; // enters as r^2 log(r)
    const double LogTB2 = sqr(LogTB);
 
    const double result =
@@ -480,7 +480,7 @@ double tadpole_higgs_2loop_at_at_sm(
    const double r = mb2/mt2;
    const double LogT = std::log(mt2 / Q2);
    const double LogT2 = sqr(LogT);
-   const double LogTB = 0.5*std::log(r);
+   const double LogTB = r > 0 ? 0.5 * std::log(r) : 0; // enters as r^2 log(r)
    const double LogTB2 = sqr(LogTB);
 
    const double result =

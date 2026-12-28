@@ -63,6 +63,12 @@ TestEquality[count[-VTHDM[0, 0] /. m12 -> 0, thdmFields, thdmReal, thdmFamilies]
 TestEquality[count[-VTHDM[0, 0], thdmFields, Join[thdmReal, {m12, l5}], thdmFamilies], 0];
 (* general 2HDM: 4 complex parameters, 2 rotations of the U(2) Higgs basis (without hypercharge) *)
 TestEquality[count[-VTHDM[l6, l7], thdmFields, thdmReal, thdmFamilies], 2];
+(* phases of fields are conventions: a phase of H2, E^(I eta) or a symbol, doesn't change the count *)
+withPhase[ph_, cph_] := Expand[-VTHDM[l6, l7] /. {cj[f:(H2p | H20)] :> cph cj[f], f:(H2p | H20) :> ph f}];
+TestEquality[Expand[RemoveFieldPhases[withPhase[E^(I eta), E^(-I eta)], {E^(I eta)}] + VTHDM[l6, l7]], 0];
+TestEquality[Expand[RemoveFieldPhases[withPhase[phaseH2, cj[phaseH2]], {phaseH2}] + VTHDM[l6, l7]], 0];
+TestEquality[count[RemoveFieldPhases[withPhase[E^(I eta), E^(-I eta)], {E^(I eta), E^(I eta)}],
+                   thdmFields, thdmReal, thdmFamilies], 2];
 (* without the U(2) rotations among H1 and H2 only one phase would be removed *)
 TestEquality[count[-VTHDM[l6, l7], thdmFields, thdmReal, {{member[{H1p, H10}]}, {member[{H2p, H20}]}}], 3];
 

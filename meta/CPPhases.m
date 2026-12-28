@@ -74,6 +74,9 @@ LagFFS[GaugeES]) into a list of {monomial, coefficient} pairs, with all
 index sums written out.  Only terms whose fields all satisfy keep[name]
 are used.";
 
+RemoveFieldPhases::usage = "RemoveFieldPhases[lag, phases] sets the
+phases of fields, given as E^(I eta) or as a symbol, to 1 in lag.";
+
 SARAHFieldFamilies::usage = "SARAHFieldFamilies[keep] returns the field
 families of the SARAH model for CountPhysicalPhases: multiplets (and,
 in SUSY models, the scalar and the fermion components separately) with
@@ -190,13 +193,21 @@ SplitTerm[t_, fields_List] :=
            {Times @@ fs, Times @@ Complement[fac, fs]}
           ];
 
+(* rules that set a phase to 1, in all its powers and in the conjugate:
+   the Lagrangian contains E^(-I eta) and E^(2 I eta) besides E^(I eta) *)
+FieldPhaseRules[HoldPattern[Power[E, x_]]] :=
+    With[{vars = Alternatives @@ Variables[x]},
+         {HoldPattern[Power[E, y_]] /; !FreeQ[y, vars] :> 1}];
+FieldPhaseRules[p_] := {HoldPattern[Susyno`LieGroups`conj[p]] -> 1, p -> 1};
+
+RemoveFieldPhases[lag_, phases_List] := lag /. Flatten[FieldPhaseRules /@ phases];
+
 SARAHLagrangianPolynomial[lag_, keep_:(True&)] :=
     Module[{ranges = FieldIndexRanges[], fields, phases, terms},
            fields = Keys[ranges];
            (* phases of fields (DEFINITION[GaugeES][Phases]) are a convention *)
            phases = SARAH`DEFINITION[SARAH`GaugeES][SARAH`Phases];
-           phases = If[ListQ[phases], #[[2]] -> 1& /@ phases, {}];
-           terms = Expand[lag /. phases];
+           terms = Expand[RemoveFieldPhases[lag, If[ListQ[phases], phases[[All, 2]], {}]]];
            terms = If[Head[terms] === Plus, List @@ terms, {terms}];
            terms = Select[terms, And @@ (keep /@ DeleteCases[FieldHead /@ Select[TermFactors[#], IsFieldFactor[#, fields]&], None])&];
            terms = StripSpinorIndex[terms, fields];

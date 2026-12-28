@@ -52,7 +52,7 @@ const std::array<std::string, Spectrum_generator_settings::NUMBER_OF_OPTIONS> de
    "pole mass renormalization scale (0 = SUSY scale)",
    "pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))",
    "EFT matching scale (0 = SUSY scale)",
-   "EFT loop order for upwards matching",
+   "unused",
    "EFT loop order for downwards matching",
    "EFT index of SM-like Higgs in the BSM model",
    "calculate BSM pole masses",
@@ -71,6 +71,13 @@ bool is_integer(double value)
 {
    double intpart;
    return std::modf(value, &intpart) == 0.0;
+}
+
+void assert_finite(double value, const char* quantity)
+{
+   if (!std::isfinite(value)) {
+      throw SetupError(std::string(quantity) + " must be a finite number");
+   }
 }
 
 void assert_bool(double value, const char* quantity)
@@ -153,6 +160,8 @@ std::string Spectrum_generator_settings::get_description(Settings o) const
 
 void Spectrum_generator_settings::set(Settings o, double value)
 {
+   assert_finite(value, descriptions.at(o).c_str());
+
    switch (o) {
    case precision: // 0 [double > 0]
       assert_gt(value, 0.0, descriptions.at(o).c_str());
@@ -203,7 +212,7 @@ void Spectrum_generator_settings::set(Settings o, double value)
       assert_integer(value, descriptions.at(o).c_str());
       assert_ge(value, 0, descriptions.at(o).c_str());
       break;
-   case beta_zero_threshold: // 14 [double > 0]
+   case beta_zero_threshold: // 14 [double >= 0]
       assert_ge(value, 0.0, descriptions.at(o).c_str());
       break;
    case calculate_observables: // 15 [bool]
@@ -221,9 +230,7 @@ void Spectrum_generator_settings::set(Settings o, double value)
    case eft_matching_scale: // 19 [double >= 0]
       assert_ge(value, 0.0, descriptions.at(o).c_str());
       break;
-   case eft_matching_loop_order_up: // 20 [int >= 0]
-      assert_integer(value, descriptions.at(o).c_str());
-      assert_ge(value, 0, descriptions.at(o).c_str());
+   case unused_20: // 20
       break;
    case eft_matching_loop_order_down: // 21 [int >= 0]
       assert_integer(value, descriptions.at(o).c_str());
@@ -284,41 +291,41 @@ void Spectrum_generator_settings::set(const Spectrum_generator_settings::Setting
 /**
  * Resets all spectrum generator settings to their defaults.
  *
- * | enum                             | possible values                                 | default value                    |
- * |----------------------------------|-------------------------------------------------|----------------------------------|
- * | precision                        | any positive double                             | 1.0e-4                           |
- * | max_iterations                   | any positive double                             | 0 (= automatic)                  |
- * | solver                           | 0 (all), 1 (two-scale) or 2 (semi-analytic)     | 0 (= all)                        |
- * | calculate_sm_masses              | 0 (no) or 1 (yes)                               | 0 (= no)                         |
- * | pole_mass_loop_order             | 0, 1, 2, 3, 4                                   | 4 (= 4-loop)                     |
- * | ewsb_loop_order                  | 0, 1, 2, 3, 4                                   | 4 (= 4-loop)                     |
- * | beta_loop_order                  | 0, 1, 2, 3, 4                                   | 4 (= 4-loop)                     |
- * | threshold_corrections_loop_order | 0, 1, 2, 3, 4                                   | 4 (= 4-loop)                     |
- * | higgs_2loop_correction_at_as     | 0, 1                                            | 1 (= enabled)                    |
- * | higgs_2loop_correction_ab_as     | 0, 1                                            | 1 (= enabled)                    |
- * | higgs_2loop_correction_at_at     | 0, 1                                            | 1 (= enabled)                    |
- * | higgs_2loop_correction_atau_atau | 0, 1                                            | 1 (= enabled)                    |
- * | force_output                     | 0 (no) or 1 (yes)                               | 0 (= no)                         |
- * | top_pole_qcd_corrections         | 0 (1L), 1 (2L), 2 (3L), 3 (4L)                  | 3 (= 4L QCD)                     |
- * | beta_zero_threshold              | any positive double                             | 1.0e-11                          |
- * | calculate_observables            | 0 (no) or 1 (yes)                               | 0 (= no)                         |
- * | force_positive_masses            | 0 (no) or 1 (yes)                               | 0 (= no)                         |
- * | pole_mass_scale                  | any positive double                             | 0 (= SUSY scale)                 |
- * | eft_pole_mass_scale              | any positive double                             | 0 (= minimum of {Mt, SUSY scale})|
- * | eft_matching_scale               | any positive double                             | 0 (= SUSY scale)                 |
- * | eft_matching_loop_order_up       | 0, 1, 2                                         | 2 (= 2-loop)                     |
- * | eft_matching_loop_order_down     | 0, 1                                            | 1 (= 1-loop)                     |
- * | eft_higgs_index                  | any integer >= 0                                | 0 (= lightest)                   |
- * | calculate_bsm_masses             | 0 (no) or 1 (yes)                               | 1 (= yes)                        |
- * | threshold_corrections            | positive integer                                | 124111421                        |
- * | higgs_3loop_ren_scheme_atb_as2   | 0 (DR'), 1 (MDR'), 2 (H3m)                      | 0 (= DR')                        |
- * | higgs_3loop_correction_at_as2    | 0, 1                                            | 1 (= enabled)                    |
- * | higgs_3loop_correction_ab_as2    | 0, 1                                            | 1 (= enabled)                    |
- * | higgs_3loop_correction_at2_as    | 0, 1                                            | 1 (= enabled)                    |
- * | higgs_3loop_correction_at3       | 0, 1                                            | 1 (= enabled)                    |
- * | higgs_4loop_correction_at_as3    | 0, 1                                            | 1 (= enabled)                    |
- * | loop_library                     | 0(Softsusy),1(Collier),2(Looptools),3(fflite)   | 0 (= Softsusy)                   |
- * | calculate_amm                    | 0(no),1(1L),1.5(1L+2LQED),2(1L+2LQED+Barr-Zee)  | 2 (= 1L+2LQED+Barr-Zee)          |
+ * | enum                             | possible values                                  | default value                    |
+ * |----------------------------------|--------------------------------------------------|----------------------------------|
+ * | precision                        | any positive double                              | 1.0e-4                           |
+ * | max_iterations                   | any integer >= 0                                 | 0 (= automatic)                  |
+ * | solver                           | 0(all),1(two-scale),2(semi-anal.),4(shooting)    | 0 (= all)                        |
+ * | calculate_sm_masses              | 0 (no) or 1 (yes)                                | 0 (= no)                         |
+ * | pole_mass_loop_order             | 0, 1, 2, 3, 4                                    | 4 (= 4-loop)                     |
+ * | ewsb_loop_order                  | 0, 1, 2, 3, 4                                    | 4 (= 4-loop)                     |
+ * | beta_loop_order                  | 0, 1, 2, 3, 4, 5                                 | 4 (= 4-loop)                     |
+ * | threshold_corrections_loop_order | 0, 1, 2, 3, 4                                    | 4 (= 4-loop)                     |
+ * | higgs_2loop_correction_at_as     | 0, 1                                             | 1 (= enabled)                    |
+ * | higgs_2loop_correction_ab_as     | 0, 1                                             | 1 (= enabled)                    |
+ * | higgs_2loop_correction_at_at     | 0, 1                                             | 1 (= enabled)                    |
+ * | higgs_2loop_correction_atau_atau | 0, 1                                             | 1 (= enabled)                    |
+ * | force_output                     | 0 (no) or 1 (yes)                                | 0 (= no)                         |
+ * | top_pole_qcd_corrections         | 0 (1L), 1 (2L), 2 (3L), 3 (4L)                   | 3 (= 4L QCD)                     |
+ * | beta_zero_threshold              | any double >= 0                                  | 0 (= no chop)                    |
+ * | calculate_observables            | 0 (no) or 1 (yes)                                | 0 (= no)                         |
+ * | force_positive_masses            | 0 (no) or 1 (yes)                                | 0 (= no)                         |
+ * | pole_mass_scale                  | any double >= 0                                  | 0 (= SUSY scale)                 |
+ * | eft_pole_mass_scale              | any double >= 0                                  | 0 (= minimum of {Mt, SUSY scale})|
+ * | eft_matching_scale               | any double >= 0                                  | 0 (= SUSY scale)                 |
+ * | unused_20                        | -                                                | 0                                |
+ * | eft_matching_loop_order_down     | 0, 1, 2, 3 (2, 3: shooting solver only)          | 1 (= 1-loop)                     |
+ * | eft_higgs_index                  | any integer >= 0                                 | 0 (= lightest)                   |
+ * | calculate_bsm_masses             | 0 (no) or 1 (yes)                                | 1 (= yes)                        |
+ * | threshold_corrections            | any integer >= 0                                 | 124111421                        |
+ * | higgs_3loop_ren_scheme_atb_as2   | 0 (DR'), 1 (MDR'), 2 (H3m)                       | 0 (= DR')                        |
+ * | higgs_3loop_correction_at_as2    | 0, 1                                             | 1 (= enabled)                    |
+ * | higgs_3loop_correction_ab_as2    | 0, 1                                             | 1 (= enabled)                    |
+ * | higgs_3loop_correction_at2_as    | 0, 1                                             | 1 (= enabled)                    |
+ * | higgs_3loop_correction_at3       | 0, 1                                             | 1 (= enabled)                    |
+ * | higgs_4loop_correction_at_as3    | 0, 1                                             | 1 (= enabled)                    |
+ * | loop_library                     | -1,0(Softsusy),1(Collier),2(LoopTools),3(fflite) | -1 (= environment, else 0)       |
+ * | calculate_amm                    | 0(no),1(1L),1.5(1L+2LQED),2(1L+2LQED+Barr-Zee)   | 2 (= 1L+2LQED+Barr-Zee)          |
  */
 void Spectrum_generator_settings::reset()
 {
@@ -337,13 +344,13 @@ void Spectrum_generator_settings::reset()
    values[force_output]                     = 0;
    values[calculate_sm_masses]              = 0.; // 0 = false
    values[top_pole_qcd_corrections]         = 3.;
-   values[beta_zero_threshold]              = 1.0e-11;
+   values[beta_zero_threshold]              = 0.0;
    values[calculate_observables]            = 0;
    values[force_positive_masses]            = 0;
    values[pole_mass_scale]                  = 0;
    values[eft_pole_mass_scale]              = 0;
    values[eft_matching_scale]               = 0;
-   values[eft_matching_loop_order_up]       = 2.;
+   values[unused_20]                        = 0.;
    values[eft_matching_loop_order_down]     = 1.;
    values[eft_higgs_index]                  = 0;
    values[calculate_bsm_masses]             = 1.;

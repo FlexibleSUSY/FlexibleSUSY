@@ -152,10 +152,6 @@ void @ModelName@_spectrum_generator<Semi_analytic>::run_except(const softsusy::Q
 
    calculate_spectrum();
 
-   // copy calculated W pole mass
-   model.get_physical().M@VectorW@
-      = low_scale_constraint.get_sm_parameters().displayPoleMW();
-
    // run to output scale (if scale > 0)
    if (!is_zero(parameter_output_scale))
       model.run_to(parameter_output_scale);

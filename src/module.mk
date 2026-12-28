@@ -95,6 +95,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/convergence_tester_drbar.hpp \
 		$(DIR)/coupling_monitor.hpp \
 		$(DIR)/cxx_qft/fields.hpp \
+		$(DIR)/cxx_qft/two_particle_states.hpp \
 		$(DIR)/cxx_qft/vertices.hpp \
 		$(DIR)/database.hpp \
 		$(DIR)/decays/decay.hpp \
@@ -110,6 +111,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/decays/decay_corrections.hpp \
 		$(DIR)/decays/three_body_decays.hpp \
 		$(wildcard $(DIR)/decays/specializations/*/*.inc) \
+		$(DIR)/degenerate_masses.hpp \
 		$(DIR)/derivative.hpp \
 		$(DIR)/eigen_utils.hpp \
 		$(DIR)/eigen_tensor.hpp \
@@ -131,6 +133,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/gsl_utils.hpp \
 		$(DIR)/gsl_vector.hpp \
 		$(DIR)/harmonic.hpp \
+		$(DIR)/himalaya_gluino_sign.hpp \
 		$(DIR)/horner.hpp \
 		$(DIR)/index_table.hpp \
 		$(DIR)/loop_corrections.hpp \
@@ -223,6 +226,21 @@ endif
 # remove duplicates in case multiple solvers are used
 LIBFLEXI_SRC := $(sort $(LIBFLEXI_SRC))
 LIBFLEXI_HDR := $(sort $(LIBFLEXI_HDR))
+
+# Files that are only compiled if a loop library is enabled.  install-src
+# exports them always, so that the exported package can be configured with
+# any loop library.
+LIBFLEXI_OPTIONAL := \
+		$(DIR)/fortran_utils.cpp \
+		$(DIR)/fortran_utils.hpp \
+		$(DIR)/libfortran_utils.f90 \
+		$(DIR)/loop_libraries/libcollier_wrapper.cpp \
+		$(DIR)/loop_libraries/library_collier.cpp \
+		$(DIR)/loop_libraries/library_collier.hpp \
+		$(DIR)/loop_libraries/library_fflite.cpp \
+		$(DIR)/loop_libraries/library_fflite.hpp \
+		$(DIR)/loop_libraries/library_looptools.cpp \
+		$(DIR)/loop_libraries/library_looptools.hpp
 
 LIBAUX := ''
 LIBAUX_SRC := ''
@@ -355,7 +373,7 @@ all-$(MODNAME): $(LIBFLEXI)
 
 ifneq ($(INSTALL_DIR),)
 install-src::
-		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBAUX_SRC) $(LIBFLEXI_MK)
+		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(sort $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBFLEXI_OPTIONAL)) $(LIBFLEXI_MK)
 endif
 
 clean-$(MODNAME)-dep:

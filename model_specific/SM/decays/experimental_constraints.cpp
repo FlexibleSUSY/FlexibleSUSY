@@ -34,6 +34,7 @@
 #include "decays/standard_model_decays.hpp"
 #include "error.hpp"
 #include "experimental_constraints.hpp"
+#include "logger.hpp"
 
 #include <gsl/gsl_min.h>
 #include <gsl/gsl_errno.h>
@@ -394,10 +395,6 @@ EffectiveCoupling_list get_normalized_effective_couplings(
    Spectrum_generator_settings const& spectrum_generator_settings,
    FlexibleDecay_settings const& flexibledecay_settings)
 {
-   // make sure we don't compute input for the EFFHIGGSCOUPLINGS block in the
-   // built in SM
-   auto flexibledecay_settings_ = flexibledecay_settings;
-
    EffectiveCoupling_list normalized_effc_list;
    for (auto const& el : bsm_input) {
 
@@ -415,13 +412,20 @@ EffectiveCoupling_list get_normalized_effective_couplings(
       standard_model::Standard_model sm {};
       set_sm_settings_matching_bsm(sm, spectrum_generator_settings);
       sm.set_physical_input(physical_input);
-      sm.initialise_from_input(qedqcd);
+      try {
+         sm.initialise_from_input(qedqcd);
+      } catch (const Error& error) {
+         WARNING("Cannot construct normalization for effective coupling of " +
+                 el.particle + ": " + error.what());
+         continue;
+      }
       set_sm_lambda_to_match_bsm_mh(sm, mass, el.particle);
       sm.calculate_pole_masses();
 
       if (sm.get_physical().Mhh > 0) {
          // calculate decays in the SM equivalent
-         flexiblesusy::Standard_model_decays sm_decays(sm, qedqcd, physical_input, flexibledecay_settings_);
+         flexiblesusy::Standard_model_decays sm_decays(
+            sm, qedqcd, physical_input, flexibledecay_settings);
          sm_decays.calculate_decays();
          const auto sm_input = sm_decays.get_neutral_higgs_effc();
 

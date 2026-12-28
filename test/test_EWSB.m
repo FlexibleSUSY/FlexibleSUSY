@@ -515,4 +515,14 @@ TestEquality[EWSB`FindSignedRootsInSolution[{\[Mu] -> B[\[Mu]] + Sign[\[Mu]] Sqr
 (* Sign[] not multiplying a square root: not imposed (warning) *)
 TestEquality[EWSB`FindSignedRootsInSolution[{\[Mu] -> Sign[\[Mu]] mHd2}, {\[Mu], B[\[Mu]]}], {}];
 
+Print["testing that SolveEWSBIgnoringFailures saves the flag that it restores ..."];
+
+(* all problem flags appearing in the generated code *)
+usedEWSBFlags[loops_] :=
+    Union[StringCases[EWSB`SolveEWSBIgnoringFailures[loops],
+                      "problems." ~~ ("unflag_" | "flag_" | "") ~~ flag : ("no_ewsb" ~~ ("_tree_level" | "")) ~~ "()" :> flag]];
+
+TestEquality[usedEWSBFlags[0], {"no_ewsb_tree_level"}];
+TestEquality[usedEWSBFlags[1], {"no_ewsb"}];
+
 PrintTestSummary[];
