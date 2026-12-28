@@ -59,10 +59,14 @@ FindSARAHTraces[expr_, sarahTraces_List] :=
 
 (* Soft scalar masses m^2_{ij} phi_i^* phi_j of a single field, which
    are hermitian.  SARAH`ListSoftBreakingScalarMasses also contains
-   those that mix two different fields (SA`ListM2ijOFF), which aren't. *)
+   those that mix two different fields (SA`ListM2ijOFF), which aren't.
+   SARAH defines the list only for supersymmetric models. *)
 GetHermitianSoftScalarMasses[] :=
-    Complement[DeleteDuplicates[SARAH`ListSoftBreakingScalarMasses],
-               Cases[SA`ListM2ijOFF, _Symbol, Infinity]];
+    If[TrueQ[SARAH`SupersymmetricModel] && ListQ[SARAH`ListSoftBreakingScalarMasses],
+       Complement[DeleteDuplicates[SARAH`ListSoftBreakingScalarMasses],
+                  Cases[SA`ListM2ijOFF, _Symbol, Infinity]],
+       {}
+      ];
 
 (* SARAH (4.15.5) writes hermitian soft masses conjugated inside some
    traces of TraceAbbr, e.g. trace[Yd, Adj[Yd], conj[md2]] and
