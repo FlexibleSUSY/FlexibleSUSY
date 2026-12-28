@@ -2827,9 +2827,9 @@ WriteBToSGammaClass[decays_List, files_List] :=
 
 WriteUnitarityClass[files_List] :=
     Module[{res},
-      res = If[FSUnitarityConstraints, Unitarity`GetScatteringMatrix[], {0, ""}];
+      res = If[FSUnitarityConstraints, Unitarity`GetScatteringMatrix[], {"Two_particle_states<>", ""}];
       WriteOut`ReplaceInFiles[files,
-        {"@scatteringPairsLength@" -> ToString@res[[1]],
+        {"@twoParticleStates@" -> res[[1]],
          "@infiniteSMatrix@" -> res[[2]],
          Sequence @@ GeneralReplacementRules[]
         }];
