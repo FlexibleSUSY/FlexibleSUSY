@@ -37,6 +37,7 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -143,11 +144,10 @@ int CLASSNAME::solve_iteratively_with(
    if (status == EWSB_solver::SUCCESS) {
       const EWSB_vector_t solution = solver->get_solution();
       set_ewsb_solution(model_to_solve, solution);
-      // keep the loop-level solution when the tree-level equations are
-      // solved in between, for the tree-level masses
+      // keep only the loop-level solutions, not those of the tree-level
+      // equations solved in between, for the tree-level masses
       if (loop_order > 0) {
-         last_solution = solution;
-         has_last_solution = true;
+         solutions.push_back(solution);
       }
    }
 
@@ -298,10 +298,15 @@ Eigen::VectorXd CLASSNAME::get_fixed_ewsb_residual() const
 
 Eigen::VectorXd CLASSNAME::get_last_ewsb_solution() const
 {
-   if (has_last_solution) {
-      return last_solution;
+   if (solutions.empty()) {
+      return Eigen::VectorXd();
    }
-   return Eigen::VectorXd();
+   return solutions.back();
+}
+
+std::vector<Eigen::VectorXd> CLASSNAME::get_ewsb_solutions() const
+{
+   return {solutions.cbegin(), solutions.cend()};
 }
 
 int CLASSNAME::solve_tree_level(@ModelName@_mass_eigenstates& model)

@@ -1830,6 +1830,21 @@ Fixed bugs
   same result, and so do points at which also the Newton search fails;
   these take about 3 times longer.
 
+* [commit XXXXXXXXX]: Close to the boundary of electroweak symmetry
+  breaking the CMSSM can have two solutions for the same input, one of
+  them with \|mu\| below about M_Z/2.  Which of them the two-scale solver
+  returned could depend on the precision goal: e.g. at m0 = 3000 GeV,
+  m12 = 200 GeV, tan(beta) = 10, A0 = 0 it was mu = 16 GeV for the
+  precision goals 1e-4 and 1e-10 and mu = 108 GeV for the goals in
+  between.  The Newton search for the EWSB output parameters now starts
+  close to the solution around which the iteration oscillates, here
+  mu = 108 GeV.  It also finds a solution more often: at 270 CMSSM
+  points with a known solution at \|mu\| = 100 - 400 GeV, 234 instead of
+  212 are valid at the precision goal 1e-4, and 226 instead of 218 at
+  1e-5.  A few points that were valid before are now reported as
+  invalid (3 of 180 at each of these precision goals).  Points at which
+  the iteration converges give the same result as before.
+
 * [commit XXXXXXXXX]: ``./configure --enable-static`` succeeded even when
   the static libraries the executables need (e.g. ``libc.a``,
   ``libgsl.a``) weren't installed, and the build then failed at the end

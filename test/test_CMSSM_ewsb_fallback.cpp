@@ -162,3 +162,26 @@ Block MINPAR
    // mu of the semi-analytic solver: 100 GeV
    BOOST_CHECK_SMALL(result.mu - 100., 0.5);
 }
+
+// The point has a second solution with mu = 23 GeV.  The last solution
+// of the EWSB equations found by the oscillating iteration is close to
+// it, but the iteration oscillates around mu = 100 GeV.
+BOOST_AUTO_TEST_CASE(test_point_with_two_solutions)
+{
+   const std::string minpar = R"(
+Block MINPAR
+    1   4.0275676531e+03 # m0
+    2   5.0000000000e+02 # m12
+    3   1.0000000000e+01 # TanBeta
+    4   1.0000000000e+00 # SignMu
+    5   5.0000000000e+02 # Azero
+)";
+
+   const auto result = run_CMSSM(minpar);
+
+   BOOST_TEST_MESSAGE(result.problems);
+   BOOST_CHECK(!result.problems.have_problem());
+
+   // mu of the semi-analytic solver: 100 GeV
+   BOOST_CHECK_SMALL(result.mu - 100., 0.5);
+}

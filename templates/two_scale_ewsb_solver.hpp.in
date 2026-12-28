@@ -34,6 +34,8 @@
 
 #include <Eigen/Core>
 
+#include <vector>
+
 namespace flexiblesusy {
 
 class EWSB_solver;
@@ -71,6 +73,8 @@ public:
    Eigen::VectorXd get_fixed_ewsb_residual() const;
    /// EWSB output parameters of the last successful iterative solution (empty if none)
    Eigen::VectorXd get_last_ewsb_solution() const;
+   /// EWSB output parameters of all successful iterative solutions, in order
+   std::vector<Eigen::VectorXd> get_ewsb_solutions() const;
 private:
    static constexpr int number_of_ewsb_equations = @numberOfEWSBEquations@;
    using EWSB_vector_t = Eigen::Matrix<double,number_of_ewsb_equations,1>;
@@ -87,8 +91,7 @@ private:
    bool fixed_outputs{false};     ///< keep the EWSB output parameters fixed
    EWSB_vector_t fixed_ewsb_outputs{EWSB_vector_t::Zero()}; ///< fixed EWSB output parameters
    EWSB_vector_t fixed_ewsb_residual{EWSB_vector_t::Zero()}; ///< tadpole equations with fixed outputs
-   bool has_last_solution{false}; ///< an iterative solution has been found
-   EWSB_vector_t last_solution{EWSB_vector_t::Zero()}; ///< last iterative solution
+   std::vector<EWSB_vector_t> solutions{}; ///< iterative solutions found so far
 
    void set_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_vector_t&);
    template <typename It> void set_best_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_vector_t&, It, It);
