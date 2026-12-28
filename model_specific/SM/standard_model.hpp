@@ -40,6 +40,7 @@
 #include <iosfwd>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <Eigen/Core>
 
@@ -168,6 +169,7 @@ public:
    int solve_ewsb();            ///< solve EWSB at ewsb_loop_order level
 
    virtual Eigen::ArrayXd beta() const override;
+   virtual std::vector<int> get_parameter_blocks() const override;
    virtual Eigen::ArrayXd get() const override;
    void print() const;
    void print(std::ostream&) const;

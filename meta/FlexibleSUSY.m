@@ -1022,13 +1022,14 @@ WriteRGEClass[betaFun_List, anomDim_List, files_List,
            display,
            cCtorParameterList, parameterCopyInit, betaParameterList,
            anomDimPrototypes, anomDimFunctions, printParameters, parameters,
-           numberOfParameters, clearParameters,
+           numberOfParameters, parameterBlocks, clearParameters,
            singleBetaFunctionsDecls, singleBetaFunctionsDefsFiles,
            traceDefs, calcTraces, sarahTraces},
           (* extract list of parameters from the beta functions *)
           parameters = BetaFunction`GetName[#]& /@ betaFun;
           (* count number of parameters *)
           numberOfParameters = BetaFunction`CountNumberOfParameters[betaFun] + numberOfBaseClassParameters;
+          parameterBlocks = BetaFunction`CreateParameterBlocks[betaFun];
           (* create C++ functions and parameter declarations *)
           sarahTraces          = Traces`ConvertSARAHTraces[additionalTraces];
           beta                 = BetaFunction`CreateBetaFunction[betaFun];
@@ -1064,6 +1065,7 @@ WriteRGEClass[betaFun_List, anomDim_List, files_List,
                    "@anomDimPrototypes@"    -> IndentText[anomDimPrototypes],
                    "@anomDimFunctions@"     -> WrapLines[anomDimFunctions],
                    "@numberOfParameters@"   -> RValueToCFormString[numberOfParameters],
+                   "@parameterBlocks@"      -> IndentText[IndentText[WrapLines[parameterBlocks]]],
                    "@printParameters@"      -> IndentText[printParameters],
                    "@singleBetaFunctionsDecls@" -> IndentText[singleBetaFunctionsDecls],
                    "@traceDefs@"            -> IndentText[IndentText[traceDefs]],
@@ -2825,9 +2827,9 @@ WriteBToSGammaClass[decays_List, files_List] :=
 
 WriteUnitarityClass[files_List] :=
     Module[{res},
-      res = If[FSUnitarityConstraints, Unitarity`GetScatteringMatrix[], {0, ""}];
+      res = If[FSUnitarityConstraints, Unitarity`GetScatteringMatrix[], {"Two_particle_states<>", ""}];
       WriteOut`ReplaceInFiles[files,
-        {"@scatteringPairsLength@" -> ToString@res[[1]],
+        {"@twoParticleStates@" -> res[[1]],
          "@infiniteSMatrix@" -> res[[2]],
          Sequence @@ GeneralReplacementRules[]
         }];
@@ -3248,17 +3250,11 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
             numberOfObservables, putObservables,
             inputPars, outPars, requestedObservables, defaultSolverType,
             solverIncludes = "", runEnabledSolvers = "",
-            decaysData = "", calculateDecaysVirtualFunc = "", calculateDecaysEffCVirtualFunc = "", calculateSpectrumDecaysPrototype = "", calculateSpectrumDecaysEffCPrototype = "",
-            calculateSpectrumDecaysFunction = "", calculateModelDecaysPrototype = "",
-            (* overwritten below for a model with decays *)
-            calculateModelDecaysEffCFunction = "\nvoid Model_data::calculate_normalized_effc()\n{\n   // the model has no decays, so no normalized effective couplings\n}\n",
-            calculateSpectrumDecaysEffCFunction = "",
-            calculateModelDecaysFunction = "", fillDecaysSLHA = "", getDecaysVirtualFunc = "",
-            getSpectrumDecays = "", putDecaysPrototype = "", putDecaysFunction = "", putEffCPrototype = "", putEffCFunction = "", callLilithMessages = "", callHiggsToolsMessages = "",
-            mathlinkDecaysCalculationFunction = "", loadCalculateDecaysFunction = "",
-            mathlinkCalcNormalizedEffC = "", loadCalculateEffCFunction = "", loadCallHiggsToolsFunction = "", loadCallLilithFunction = "",
+            callLilithMessages = "", callHiggsToolsMessages = "",
+            loadCalculateDecaysFunction = "",
+            loadCalculateEffCFunction = "", loadCallHiggsToolsFunction = "", loadCallLilithFunction = "",
             setUnitarity = "", loadCalculateUnitarityFunction = "", calculateUnitarityMessages = "",
-            calculateDecaysMessages = "", calculateDecaysExample = "", decaysIncludes = "", fdDefaultSettings = "",
+            calculateDecaysMessages = "", calculateDecaysExample = "", fdDefaultSettings = "",
             addFDOptions1 = "", addFDOptions2 = "", setFDOptions = "", setDecayOptions = "", fillFDSettings = "",
             loadGetFDSettingsFunction = "", getFDSettingsInSet = "",
             decayIndex = "const std::ptrdiff_t n_fd_settings = 0;"},
@@ -3296,24 +3292,6 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
                              "      }";
            ];
            If[FlexibleSUSY`FSCalculateDecays,
-              decaysData = FlexibleSUSY`FSModelName <> "_decays decays{};              ///< decays\n" <>
-                           "std::optional<FlexibleDecay_settings> decays_settings{}; ///< settings of the decays, if calculated";
-              getDecaysVirtualFunc = FSMathLink`CreateSpectrumDecaysGetterInterface[FlexibleSUSY`FSModelName];
-              getSpectrumDecays = CreateSpectrumDecaysGetter[FlexibleSUSY`FSModelName];
-              calculateDecaysVirtualFunc = FSMathLink`CreateSpectrumDecaysInterface[FlexibleSUSY`FSModelName];
-              calculateDecaysEffCVirtualFunc = FSMathLink`CreateSpectrumDecaysEffCInterface[FlexibleSUSY`FSModelName];
-              {calculateSpectrumDecaysPrototype, calculateSpectrumDecaysFunction} =
-                  FSMathLink`CreateSpectrumDecaysCalculation[FlexibleSUSY`FSModelName];
-              {calculateSpectrumDecaysEffCPrototype, calculateSpectrumDecaysEffCFunction} =
-                  FSMathLink`CreateSpectrumDecaysEffCCalculation[FlexibleSUSY`FSModelName];
-              {calculateModelDecaysPrototype, calculateModelDecaysFunction} =
-                  FSMathLink`CreateModelDecaysCalculation[FlexibleSUSY`FSModelName];
-              calculateModelDecaysEffCFunction =
-                  FSMathLink`CreateModelDecaysEffCCalculation[FlexibleSUSY`FSModelName];
-              fillDecaysSLHA = FSMathLink`FillDecaysSLHAData[];
-              {putDecaysPrototype, putDecaysFunction} = FSMathLink`PutDecays[FlexibleSUSY`FSModelName];
-              {putEffCPrototype, putEffCFunction} = FSMathLink`PutEffCouplings[FlexibleSUSY`FSModelName];
-              mathlinkDecaysCalculationFunction = FSMathLink`CreateMathLinkDecaysCalculation[FlexibleSUSY`FSModelName];
               loadCalculateDecaysFunction = "FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays = LibraryFunctionLoad[lib" <>
                                             FlexibleSUSY`FSModelName <> ", \"FS" <> FlexibleSUSY`FSModelName <>
                                             "CalculateDecays\", LinkObject, LinkObject];\n";
@@ -3340,8 +3318,6 @@ WriteMathLink[inputParameters_List, extraSLHAOutputBlocks_List, files_List] :=
               callHiggsToolsMessages = "\n" <> "FS" <> FlexibleSUSY`FSModelName <> "CallHiggsTools::error = \"`1`\";\n" <>
                                         "FS" <> FlexibleSUSY`FSModelName <> "CallHiggsTools::warning = \"`1`\";\n";
               calculateDecaysExample = "decays      = FS" <> FlexibleSUSY`FSModelName <> "CalculateDecays[handle];\n";
-              decaysIncludes = "#include \"loop_libraries/loop_library.hpp\"";
-              mathlinkCalcNormalizedEffC = FSMathLink`CalculateNormalizedEffectiveCouplings[FlexibleSUSY`FSModelName];
               fdDefaultSettings =
 "\nfdDefaultSettings = {
    minBRtoPrint -> 1*^-5,
@@ -3410,24 +3386,9 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@solverIncludes@" -> solverIncludes,
                             "@runEnabledSolvers@" -> runEnabledSolvers,
                             "@defaultSolverType@" -> defaultSolverType,
-                            "@calculateDecaysVirtualFunc@" -> IndentText[calculateDecaysVirtualFunc],
-                            "@calculateDecaysEffCVirtualFunc@" -> IndentText[calculateDecaysEffCVirtualFunc],
-                            "@calculateSpectrumDecaysPrototype@" -> IndentText[calculateSpectrumDecaysPrototype],
-                            "@calculateSpectrumDecaysEffCPrototype@" -> IndentText[calculateSpectrumDecaysEffCPrototype],
-                            "@calculateSpectrumDecaysFunction@" -> calculateSpectrumDecaysFunction,
-                            "@calculateSpectrumDecaysEffCFunction@" -> calculateSpectrumDecaysEffCFunction,
-                            "@calculateModelDecaysPrototype@" -> IndentText[calculateModelDecaysPrototype],
-                            "@calculateModelDecaysFunction@" -> calculateModelDecaysFunction,
-                            "@calculateModelDecaysEffCFunction@" -> calculateModelDecaysEffCFunction,
-                            "@decaysData@" -> IndentText[decaysData],
-                            "@fillDecaysSLHA@" -> IndentText[fillDecaysSLHA],
-                            "@getDecaysVirtualFunc@" -> IndentText[getDecaysVirtualFunc],
-                            "@getSpectrumDecays@" -> IndentText[getSpectrumDecays],
-                            "@putDecaysPrototype@" -> IndentText[putDecaysPrototype],
-                            "@putDecaysFunction@" -> putDecaysFunction,
-                            "@putEffCPrototype@" -> IndentText[putEffCPrototype],
-                            "@putEffCFunction@" -> putEffCFunction,
-                            "@mathlinkDecaysCalculationFunction@" -> mathlinkDecaysCalculationFunction,
+                            (* the decays need the SM pole masses *)
+                            "@calculateStandardModelMassesExample@" -> If[FlexibleSUSY`FSCalculateDecays, "1", "0"],
+                            "@modelHasDecays@" -> If[FlexibleSUSY`FSCalculateDecays, "1", "0"],
                             "@loadCalculateDecaysFunction@" -> loadCalculateDecaysFunction,
                             "@loadCalculateEffCFunction@" -> loadCalculateEffCFunction,
                             "@loadCallHiggsToolsFunction@" -> loadCallHiggsToolsFunction,
@@ -3436,7 +3397,6 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@loadCallLilithFunction@" -> loadCallLilithFunction,
                             "@calculateDecaysMessages@" -> calculateDecaysMessages,
                             "@calculateDecaysExample@" -> calculateDecaysExample,
-                            "@decaysIncludes@" -> decaysIncludes,
                             "@fdDefaultSettings@" -> fdDefaultSettings,
                             "@addFDOptions1@" -> IndentText[addFDOptions1],
                             "@addFDOptions2@" -> addFDOptions2,
@@ -3446,7 +3406,6 @@ fillFDSettings = "data.set_fd_settings(flexibledecay_settings);\n"
                             "@setDecayOptions@" -> IndentText @ setDecayOptions,
                             "@fillFDSettings@" -> fillFDSettings,
                             "@decayIndex@" -> decayIndex,
-                            "@mathlinkCalcNormalizedEffC@" -> mathlinkCalcNormalizedEffC,
                             "@loadCalculateUnitarityFunction@" -> loadCalculateUnitarityFunction,
                             "@calculateUnitarityMessages@" -> calculateUnitarityMessages,
                             "@setUnitarity@" -> setUnitarity,

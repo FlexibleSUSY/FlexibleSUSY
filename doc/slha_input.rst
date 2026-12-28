@@ -27,13 +27,12 @@ FlexibleSUSY configuration block (FlexibleSUSY)
        11   1         # Higgs 2-loop corrections O(alpha_tau^2)
        12   0         # force output
        13   3         # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L, 3 = 4L)
-       14   1.0e-11   # beta-function zero threshold
+       14   0         # beta-function zero threshold
        15   0         # calculate all observables
        16   0         # force positive majorana masses
        17   0         # pole mass scale
        18   0         # pole mass scale in the EFT (0 = min(SUSY scale, Mt))
        19   0         # EFT matching scale (0 = SUSY scale)
-       20   2         # EFT loop order for upwards matching (SM -> BSM)
        21   1         # EFT loop order for downwards matching (BSM -> SM)
        22   0         # EFT index of SM-like Higgs in the BSM model (0 = lightest Higgs)
        23   1         # calculate BSM pole masses
@@ -71,14 +70,14 @@ or the loop order of the pole mass calculation can be selected.
  11      higgs 2-loop correction O(atau atau)     0, 1                                                      1 (= enabled)
  12      force output                             0 (no) or 1 (yes)                                         0 (= no)
  13      top quark pole QCD corrections           0 (1L), 1 (2L), 2 (3L), 3 (4L)                            3 (= 4L QCD)
- 14      beta function zero threshold             any double >= 0                                           1.0e-11
+ 14      beta function zero threshold             any double >= 0                                           0 (= no chop)
  15      calculate observables                    0 (no) or 1 (yes)                                         0 (= no)
  16      force positive Majorana masses           0 (no) or 1 (yes)                                         0 (= no)
  17      pole mass scale                          any double >= 0                                           0 (= SUSY scale)
  18      EFT pole mass scale                      any double >= 0                                           0 (= minimum of {Mt, SUSY scale})
  19      EFT matching scale                       any double >= 0                                           0 (= SUSY scale)
- 20      EFT loop order for upwards matching      0, 1, 2                                                   2 (= 2-loop)
- 21      EFT loop order for downwards matching    0, 1                                                      1 (= 1-loop)
+ 20      unused                                   -                                                         -
+ 21      EFT loop order for downwards matching    0, 1, 2, 3 (2, 3: shooting solver only)                   1 (= 1-loop)
  22      EFT Higgs index                          any integer >= 0                                          0 (= lightest)
  23      calculate pole masses of BSM particles   0 (no) or 1 (yes)                                         1 (= yes)
  24      individual threshold corrections         any integer >= 0                                          124111421
@@ -102,17 +101,16 @@ maximum number of iterations has been reached.  In ``FlexibleSUSY[0]``,
 precision goal of the BVP solver can be specified.  The precision goal
 determines
 
-- the precision of the numerical solution of the RGEs (each step of the
-  integration is 10 times more precise than the precision goal, but
-  not more precise than :math:`10^{-9}` unless the goal itself is),
-
-- the precision of the numerical solution of the EWSB equations and
+- the precision of the numerical solution of the RGEs (of each step of
+  the integration) and of the EWSB equations, which are solved 10 times
+  more precisely than the precision goal, but not more precisely than
+  :math:`10^{-9}` unless the goal itself is smaller, and
 
 - to test whether the BVP solver has found a convergent solution.
 
 The iteration stops when the running masses change by less than the
-precision goal (relative) between two iterations.  The precision goal
-is therefore not a strict limit on the error of the output: typically
+precision goal (relative) in two consecutive iterations.  The precision
+goal is therefore not a strict limit on the error of the output: typically
 the masses differ from the exact solution by less than the precision
 goal, but the difference can be several times larger, e.g. close to the
 boundary of electroweak symmetry breaking or in models solved with the
@@ -428,9 +426,17 @@ Loop order of contributions to the top pole mass.  0 = full 1-loop, 1
 Beta-function zero threshold (``FlexibleSUSY[14]``)
 ```````````````````````````````````````````````````
 
-Below this threshold, beta-functions are treated as being exactly
-zero.  Setting this threshold to a non-zero value can avoid numerical
-problems / non-convergence problems in models with complex parameters.
+Components of the beta-functions whose absolute value is below this
+threshold are set to exactly zero.  The default is 0, which keeps all
+components.  A non-zero threshold is absolute, whatever the size and the
+mass dimension of the parameter: parameters with smaller beta-functions
+(e.g. small Yukawa couplings) then don't run at all, and a beta-function
+close to the threshold can make the RG integration fail ("RG integration
+failed (too many steps)").  It isn't needed against rounding noise in
+analytically zero entries (e.g. the imaginary parts of complex parameters
+at CP-conserving points): the RG integration measures the error of each
+entry relative to the size of the parameter (complex number or matrix) it
+belongs to.
 
 Calculate observables (``FlexibleSUSY[15]``)
 ````````````````````````````````````````````
@@ -489,14 +495,16 @@ Using ``FlexibleSUSY[19]``, the renormalization scale at which the full
 model is matched to the Standard Model can be overwritten.  If
 unspecified or set to ``0``, the ``SUSYScale`` is used.
 
-EFT upwards matching loop order (``FlexibleSUSY[20]``)
-``````````````````````````````````````````````````````
+Unused entry (``FlexibleSUSY[20]``)
+```````````````````````````````````
 
-.. note:: Only used if ``FlexibleEFTHiggs == True``
-
-Using ``FlexibleSUSY[20]``, the loop order for the matching of the
-Standard Model to the full BSM model can be selected ("upwards
-matching").  If unspecified, the loop order is set to ``2``.
+This entry was the loop order of the matching of the Standard Model to
+the full BSM model ("upwards matching").  It has no effect, and
+FlexibleSUSY prints a warning if an input file contains it: please
+remove it.  With the two-scale solver, ``FlexibleSUSY[21]`` sets the loop
+order in both directions, because different loop orders would lead to
+large logarithms in the Higgs mass prediction.  The shooting solver
+performs no upwards matching.
 
 EFT downwards matching loop order (``FlexibleSUSY[21]``)
 ````````````````````````````````````````````````````````
@@ -505,7 +513,14 @@ EFT downwards matching loop order (``FlexibleSUSY[21]``)
 
 Using ``FlexibleSUSY[21]``, the loop order for the matching of the BSM
 model to the Standard Model can be selected ("downwards matching").
-If unspecified, the loop order is set to ``1``.
+If unspecified, the loop order is set to ``1``.  With the two-scale
+solver the same loop order is used for the upwards matching.
+
+The loop orders ``2`` and ``3`` are only available with the shooting
+solver, in models with 2- and 3-loop corrections to the Higgs mass
+(``NUHMSSMNoFVHimalayaEFTHiggs``, where 3 loops require Himalaya, and
+``NMSSMEFTHiggs``).  The two-scale solver performs a 1-loop matching for
+all values greater than ``0``.
 
 EFT index of SM-like Higgs (``FlexibleSUSY[22]``)
 `````````````````````````````````````````````````

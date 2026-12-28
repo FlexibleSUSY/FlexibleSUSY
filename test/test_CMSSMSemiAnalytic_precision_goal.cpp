@@ -10,20 +10,30 @@
 
 #include <Eigen/Core>
 
+#include <cmath>
+
 using namespace flexiblesusy;
 
 namespace
 {
 
-/// up-type squark, neutralino and gluino masses for a given precision goal
-Eigen::ArrayXd calculate_masses(double precision_goal)
+CMSSMSemiAnalytic_input_parameters make_input(double m12, double tan_beta,
+                                              double mu)
 {
    CMSSMSemiAnalytic_input_parameters input;
-   input.m12 = 500.;
-   input.TanBeta = 10.;
+   input.m12 = m12;
+   input.TanBeta = tan_beta;
    input.Azero = 0.;
-   input.MuInput = 622.64193;
+   input.MuInput = mu;
 
+   return input;
+}
+
+/// lightest Higgs, up-type squark, slepton, neutralino and gluino masses for a
+/// given precision goal
+Eigen::ArrayXd calculate_masses(const CMSSMSemiAnalytic_input_parameters& input,
+                                double precision_goal)
+{
    softsusy::QedQcd qedqcd;
    qedqcd.to(qedqcd.displayPoleMZ());
 
@@ -38,8 +48,9 @@ Eigen::ArrayXd calculate_masses(double precision_goal)
 
    const auto physical = generator.get_model().get_physical();
    Eigen::ArrayXd masses(physical.MSu.size() + physical.MSe.size() +
-                         physical.MChi.size() + 1);
-   masses << physical.MSu, physical.MSe, physical.MChi, physical.MGlu;
+                         physical.MChi.size() + 2);
+   masses << physical.Mhh(0), physical.MSu, physical.MSe, physical.MChi,
+      physical.MGlu;
 
    return masses.abs();
 }
@@ -55,12 +66,30 @@ Eigen::ArrayXd calculate_masses(double precision_goal)
  */
 BOOST_AUTO_TEST_CASE( test_masses_reach_precision_goal )
 {
-   const Eigen::ArrayXd exact = calculate_masses(1e-8);
+   const auto input = make_input(500., 10., 622.64193);
+   const Eigen::ArrayXd exact = calculate_masses(input, 1e-8);
 
    for (const double goal : {1e-4, 1e-5}) {
       const double max_rel_diff =
-         (calculate_masses(goal) / exact - 1.).abs().maxCoeff();
+         (calculate_masses(input, goal) / exact - 1.).abs().maxCoeff();
       BOOST_TEST_MESSAGE("goal " << goal << ": " << max_rel_diff / goal);
       BOOST_CHECK_LT(max_rel_diff, 10 * goal);
    }
+}
+
+/**
+ * The EWSB solution must be more precise than the precision goal, too:
+ * with an EWSB precision equal to the goal M_h differs from the exact
+ * value by 9 times the goal at this point.
+ */
+BOOST_AUTO_TEST_CASE(test_higgs_mass_reaches_precision_goal)
+{
+   const auto input = make_input(2000., 5., 1500.);
+   const double goal = 1e-4;
+   const double exact = calculate_masses(input, 1e-8)(0);
+   const double rel_diff =
+      std::abs(calculate_masses(input, goal)(0) / exact - 1.);
+
+   BOOST_TEST_MESSAGE("M_h: " << rel_diff / goal);
+   BOOST_CHECK_LT(rel_diff, 2 * goal);
 }

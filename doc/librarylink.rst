@@ -216,7 +216,7 @@ Output
       higgs2loopCorrectionAtauAtau -> 1,
       forceOutput -> 0,
       top2loopCorrectionsQCD -> 1,
-      betaZeroThreshold -> 1.*10^-11,
+      betaZeroThreshold -> 0.,
       forcePositiveMasses -> 0,
       poleMassScale -> 0.,
       parameterOutputScale -> 0. }
@@ -471,7 +471,12 @@ for a list of all available observables.
 
 Note: The ``FS<model>CalculateObservables[handle]`` function assumes,
 that the pole mass spectrum has been calculated before, using the
-``FS<model>CalculateSpectrum[handle]`` function.
+``FS<model>CalculateSpectrum[handle]`` function.  If the spectrum has a
+problem (e.g. a tachyon or no convergence), the function gives an error
+and returns ``$Failed``, unless the output is forced
+(``forceOutput -> 1``).  The same holds for
+``FS<model>CalculateUnitarity[handle]`` and
+``FS<model>CalculateDecays[handle]``.
 
 .. code-block:: mathematica
 
@@ -527,6 +532,18 @@ calculated by FlexibleSUSY for this point cannot be trusted.  The
 entries ``TwoScaleSolver`` and ``Observables`` list problems of the
 solver (e.g. no convergence) and of the calculation of the
 observables, respectively.
+
+FS<model>CalculateDecays
+````````````````````````
+
+In models with decays, ``FS<model>CalculateDecays[handle]`` calculates
+the decays of the particles.  It needs the pole masses of the SM and BSM
+particles.  If one of them is switched off (``calculateStandardModelMasses
+-> 0`` is the default), the function gives a warning, switches them on in
+the handle and calculates the spectrum a second time; the observables and
+unitarity constraints calculated before are kept.  To avoid the second
+calculation, e.g. in scans, set ``calculateStandardModelMasses -> 1`` in
+``FS<model>OpenHandle[]``.
 
 FS<model>ToSLHA
 ```````````````
@@ -584,13 +601,12 @@ Output: ``spectrum.slha``
         11     1.00000000E+00   # Higgs 2-loop corrections O(alpha_tau^2)
         12     0.00000000E+00   # force output
         13     3.00000000E+00   # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L, 3 = 4L)
-        14     1.00000000E-11   # beta-function zero threshold
+        14     0.00000000E+00   # beta-function zero threshold
         15     1.00000000E+00   # calculate all observables
         16     0.00000000E+00   # force positive majorana masses
         17     0.00000000E+00   # pole mass renormalization scale (0 = SUSY scale)
         18     0.00000000E+00   # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
         19     0.00000000E+00   # EFT matching scale (0 = SUSY scale)
-        20     2.00000000E+00   # EFT loop order for upwards matching
         21     1.00000000E+00   # EFT loop order for downwards matching
         22     0.00000000E+00   # EFT index of SM-like Higgs in the BSM model
         23     1.00000000E+00   # calculate BSM pole masses

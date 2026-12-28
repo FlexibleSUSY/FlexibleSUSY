@@ -3,8 +3,11 @@
 # Checks that the Fortran symbols of model_specific/MSSM_higgs have
 # FlexibleSUSY's own names (suffix FS).  Himalaya contains the same
 # routines under their original names.  If FlexibleSUSY used these names
-# too, Himalaya would call FlexibleSUSY's copy and share its common block
-# without a common lock, which makes the Higgs masses irreproducible.
+# too, one library would call the other's copy, whose arguments differ
+# (makederiv) and whose common block isn't protected by a common lock.
+#
+# Also checks that the routines have no common blocks or saved variables,
+# because they are called from several threads without a lock.
 
 BASEDIR=$(dirname "$0")
 libdir="$BASEDIR/../model_specific/MSSM_higgs"
@@ -34,6 +37,15 @@ for obj in mssm_twoloophiggs_impl.o dilogc.o; do
                error=1 ;;
         esac
     done
+
+    # common (C), initialized (D) and zero-initialized (B) data
+    static_data=$(nm "$libdir/$obj" |
+                      awk 'NF == 3 && $2 ~ /^[CcDdBb]$/ { print $3 }')
+
+    if [ -n "$static_data" ]; then
+        echo "FAIL: $obj has static data: $static_data"
+        error=1
+    fi
 done
 
 if [ "$error" -eq 0 ]; then

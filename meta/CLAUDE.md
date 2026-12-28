@@ -225,3 +225,7 @@ unused), and takes the vertices from SARAH's vertex lists (`ScatteringVertices`)
 `SARAH`Vertex[]` but can be factorized differently, so the generated expressions can look different from those of
 `Vertex[]`; check changes here by comparing the scattering matrices numerically (write `matrix` to a file in
 `max_scattering_eigenvalue_infinite_s` of `<M>_unitarity.cpp` in both trees), not only the generated code.
+The meta code emits only the list of field pairs (`Two_particle_states<Field_pair<...>, ...>`) and one amplitude per
+block `in -> out` as a lambda of the generation indices. The numbering of the states, the loops over the generations and
+the hermitian filling are in `src/cxx_qft/two_particle_states.hpp` (`set_scattering_block`), tested with mock fields in
+`test_two_particle_states`. In blocks `in -> in` only the elements on and above the diagonal are evaluated.

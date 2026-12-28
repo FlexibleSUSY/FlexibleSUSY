@@ -64,12 +64,11 @@ fsDefaultSettings = {
       higgs2loopCorrectionAtauAtau -> 1, (* FlexibleSUSY[11] *)
       forceOutput -> 0,                  (* FlexibleSUSY[12] *)
       topPoleQCDCorrections -> 3,        (* FlexibleSUSY[13] *)
-      betaZeroThreshold -> 1.*^-11,      (* FlexibleSUSY[14] *)
+      betaZeroThreshold -> 0.,          (* FlexibleSUSY[14] *)
       forcePositiveMasses -> 0,          (* FlexibleSUSY[16] *)
       poleMassScale -> 0,                (* FlexibleSUSY[17] *)
       eftPoleMassScale -> 0,             (* FlexibleSUSY[18] *)
       eftMatchingScale -> 0,             (* FlexibleSUSY[19] *)
-      eftMatchingLoopOrderUp -> 2,       (* FlexibleSUSY[20] *)
       eftMatchingLoopOrderDown -> 1,     (* FlexibleSUSY[21] *)
       eftHiggsIndex -> 0,                (* FlexibleSUSY[22] *)
       calculateBSMMasses -> 1,           (* FlexibleSUSY[23] *)
@@ -154,7 +153,6 @@ FS@ModelName@OpenHandle[OptionsPattern[]] :=
             OptionValue[poleMassScale],
             OptionValue[eftPoleMassScale],
             OptionValue[eftMatchingScale],
-            OptionValue[eftMatchingLoopOrderUp],
             OptionValue[eftMatchingLoopOrderDown],
             OptionValue[eftHiggsIndex],
             OptionValue[calculateBSMMasses],
@@ -235,7 +233,6 @@ FS@ModelName@Set[handle_Integer, p:OptionsPattern[]] :=
             OptionValue[poleMassScale],
             OptionValue[eftPoleMassScale],
             OptionValue[eftMatchingScale],
-            OptionValue[eftMatchingLoopOrderUp],
             OptionValue[eftMatchingLoopOrderDown],
             OptionValue[eftHiggsIndex],
             OptionValue[calculateBSMMasses],

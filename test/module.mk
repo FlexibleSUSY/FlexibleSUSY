@@ -119,6 +119,7 @@ TEST_SRC := \
 		$(DIR)/test_string_utils.cpp \
 		$(DIR)/test_threshold_corrections.cpp \
 		$(DIR)/test_threshold_loop_functions.cpp \
+		$(DIR)/test_two_particle_states.cpp \
 		$(DIR)/test_type_list.cpp \
 		$(DIR)/test_spectrum_generator_settings.cpp \
 		$(DIR)/test_standard_model_G_fermi.cpp \
@@ -633,7 +634,8 @@ TEST_META += \
 		$(DIR)/test_munuSSM_TreeMasses.m
 
 TEST_SRC += \
-		$(DIR)/test_munuSSM_amm.cpp
+		$(DIR)/test_munuSSM_amm.cpp \
+		$(DIR)/test_munuSSM_slha_yukawa.cpp
 endif
 
 ifeq ($(WITH_munuSSM) $(WITH_munuSSMSemiAnalytic), yes yes)
@@ -840,7 +842,8 @@ TEST_SRC += \
 endif
 ifeq ($(ENABLE_COLLIER),yes)
 TEST_SH += \
-		$(DIR)/test_SM_decays_without_loop_library.sh
+		$(DIR)/test_SM_decays_without_loop_library.sh \
+		$(DIR)/test_SM_run_decays.sh
 endif
 endif
 
@@ -1083,6 +1086,7 @@ TEST_META += \
 		$(DIR)/test_SM_librarylink_errors.m \
 		$(DIR)/test_SM_librarylink_higgs_constraints.m \
 		$(DIR)/test_SM_librarylink_invalid_paths.m \
+		$(DIR)/test_SM_librarylink_missing_pole_masses.m \
 		$(DIR)/test_SM_librarylink_no_convergence.m \
 		$(DIR)/test_SM_observable_problems.m
 endif
@@ -1402,6 +1406,7 @@ $(DIR)/test_NUTNMSSM.sh.xml: $(EXENUTNMSSM_EXE)
 $(DIR)/test_SM_decays_without_loop_library.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SM_invalid_point_output.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SM_observable_problems.sh.xml: $(EXESM_EXE)
+$(DIR)/test_SM_run_decays.sh.xml: $(EXESM_EXE)
 $(DIR)/test_SMEFTHiggs.sh.xml: $(EXESMEFTHiggs_EXE) $(EXESMHighPrecision_EXE)
 $(DIR)/test_SMEFTHiggs_problems_once.sh.xml: $(EXESMEFTHiggs_EXE)
 $(DIR)/test_SMEFTHiggs_sm_input_error.sh.xml: $(EXESMEFTHiggs_EXE)
@@ -1430,6 +1435,7 @@ $(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: $(LLNUHMSSMNoFVHimalaya_LIB)
 $(DIR)/test_SM_librarylink_errors.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_higgs_constraints.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_invalid_paths.m.xml: $(LLSM_LIB)
+$(DIR)/test_SM_librarylink_missing_pole_masses.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_librarylink_no_convergence.m.xml: $(LLSM_LIB)
 $(DIR)/test_SM_observable_problems.m.xml: $(LLSM_LIB)
 endif
@@ -1867,6 +1873,8 @@ $(DIR)/test_lowNUHMSSMSemiAnalytic_semi_analytic_solutions.x: $(LIBlowNUHMSSMSem
 $(DIR)/test_lowNUHMSSMSemiAnalytic_consistent_solutions.x: $(LIBlowNUHMSSMSemiAnalytic) $(LIBlowNUHMSSM)
 
 $(DIR)/test_munuSSM_amm.x: $(LIBmunuSSM)
+
+$(DIR)/test_munuSSM_slha_yukawa.x: $(LIBmunuSSM)
 
 $(DIR)/test_munuSSM_mz.x: $(LIBmunuSSM) $(LIBmunuSSMSemiAnalytic)
 

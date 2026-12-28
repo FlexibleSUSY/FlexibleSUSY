@@ -48,6 +48,8 @@ public:
    double get_current_accuracy() const { return current_accuracy; }
    /// set maximum number of iterations
    void set_max_iterations(int it) { max_it = it; }
+   /// set number of consecutive iterations that must reach the accuracy goal
+   void set_required_steps(int n) { required_steps = n; }
    /// set scale getter
    template <typename F>
    void set_scale_getter(F&& sg) { scale_getter = std::forward<F>(sg); }
@@ -69,6 +71,8 @@ private:
    Scale_getter scale_getter{};             ///< function to retrieve scale
    int it_count{0};                ///< iteration
    int max_it{40};                 ///< maximum number of iterations
+   int required_steps{2}; ///< consecutive iterations that must reach the goal
+   int reached_steps{0};  ///< consecutive iterations that reached the goal
    double accuracy_goal{1e-4};              ///< accuracy goal
    double current_accuracy{std::numeric_limits<double>::infinity()}; ///< current accuracy
 
@@ -78,14 +82,15 @@ private:
 };
 
 /**
- * The maximum number of iterations is at least 2, because the first
- * iteration has no predecessor to compare with.
+ * The maximum number of iterations is at least 3, because the first
+ * iteration has no predecessor to compare with and two consecutive
+ * iterations must reach the accuracy goal.
  */
 template <class Model>
 Convergence_tester_DRbar<Model>::Convergence_tester_DRbar(
    const Model* model_, double accuracy_goal_, const Scale_getter& sg)
    : Convergence_tester(), model(model_), scale_getter(sg),
-     max_it(std::max(2, static_cast<int>(-std::log10(accuracy_goal_) * 10))),
+     max_it(std::max(3, static_cast<int>(-std::log10(accuracy_goal_) * 10))),
      accuracy_goal(accuracy_goal_)
 {
    if (!model)
@@ -93,6 +98,12 @@ Convergence_tester_DRbar<Model>::Convergence_tester_DRbar(
                        "model pointer must not be zero!");
 }
 
+/**
+ * Returns true if the accuracy goal was reached in the last
+ * required_steps iterations.  A single small step isn't enough: the
+ * steps don't decrease monotonically, so one can be small by accident
+ * far away from the solution.
+ */
 template <class Model>
 bool Convergence_tester_DRbar<Model>::accuracy_goal_reached()
 {
@@ -118,8 +129,9 @@ bool Convergence_tester_DRbar<Model>::accuracy_goal_reached()
    // save old model parameters
    last_iteration_model = current_model;
    ++it_count;
+   reached_steps = precision_reached ? reached_steps + 1 : 0;
 
-   return precision_reached;
+   return reached_steps >= required_steps;
 }
 
 template <class Model>
@@ -155,6 +167,7 @@ template <class Model>
 void Convergence_tester_DRbar<Model>::restart()
 {
    it_count = 0;
+   reached_steps = 0;
    current_model = Model();
    last_iteration_model = Model();
 }

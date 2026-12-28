@@ -327,8 +327,10 @@ corrections :math:`O(h_t^4 g_3^2)` of the THDM to the MSSM from
 [1508.00576]_ for equal stop and gluino masses :math:`M_S`, as functions
 of the top Yukawa coupling of the THDM: the 2-loop terms from the
 relation between the top Yukawa couplings of the MSSM and the THDM are
-included.  ``lightGluino -> True`` gives the corrections for a THDM that
-contains the gluino (:math:`M_3 \ll M_S`), derived from [1407.4081]_.
+included.  :math:`A_t` and :math:`\mu` are the
+:math:`\overline{\text{DR}}` parameters of the MSSM.
+``lightGluino -> True`` gives the corrections for a THDM that contains
+the gluino (:math:`M_3 \ll M_S`), derived from [1407.4081]_.
 
 Example::
 

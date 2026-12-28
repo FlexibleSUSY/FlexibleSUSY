@@ -41,7 +41,9 @@
 #include "standard_model_two_scale_model.hpp"
 #include "lowe.h"
 #include "@ModelName@_unitarity.hpp"
-@decaysIncludes@
+#if @modelHasDecays@
+#include "loop_libraries/loop_library.hpp"
+#endif
 
 #include <mathlink.h>
 #include "mathlink_utils.hpp"
@@ -188,8 +190,12 @@ public:
    virtual void fill_slha_io(@ModelName@_slha_io&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) const = 0;
    virtual double get_model_scale() const = 0;
    virtual const @ModelName@_observables& get_observables() const = 0;
-@getDecaysVirtualFunc@
+   virtual void set_observables(const @ModelName@_observables&) = 0;
+#if @modelHasDecays@
+   virtual const @ModelName@_decays& get_decays() const = 0;
+#endif
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
+   virtual void set_unitarity(const std::optional<UnitarityInfiniteS>&) = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
    /// whether the normalized effective couplings were calculated after the last decays
    virtual bool is_normalized_higgs_effc_calculated() const = 0;
@@ -208,8 +214,10 @@ public:
       @LToLConversion_named_argument@
       const Physical_input&,
       const Spectrum_generator_settings&) = 0;
-@calculateDecaysVirtualFunc@
-@calculateDecaysEffCVirtualFunc@
+#if @modelHasDecays@
+   virtual void calculate_model_decays(const softsusy::QedQcd&, const Physical_input&, const FlexibleDecay_settings&) = 0;
+   virtual void calculate_normalized_effc(const Physical_input&, const softsusy::QedQcd&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) = 0;
+#endif
    virtual void calculate_unitarity() = 0;
 };
 
@@ -225,8 +233,13 @@ public:
    virtual void fill_slha_io(@ModelName@_slha_io&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) const override;
    virtual double get_model_scale() const override { return std::get<0>(models).get_scale(); }
    virtual const @ModelName@_observables& get_observables() const override { return observables; }
-@getSpectrumDecays@
+   virtual void set_observables(const @ModelName@_observables& o) override { observables = o; }
+#if @modelHasDecays@
+   virtual const @ModelName@_decays& get_decays() const override { return decays; }
+   virtual const std::optional<FlexibleDecay_settings>& get_decays_settings() const override { return decays_settings; }
+#endif
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
+   virtual void set_unitarity(const std::optional<UnitarityInfiniteS>& u) override { unitarityData = u; }
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
    virtual bool is_normalized_higgs_effc_calculated() const override { return normalized_higgs_effc_calculated; }
    virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) override { higgssignals = hs; higgsbounds = hb; }
@@ -239,8 +252,10 @@ public:
       @LToLConversion_named_argument@
       const Physical_input&,
       const Spectrum_generator_settings&) override;
-@calculateSpectrumDecaysPrototype@
-@calculateSpectrumDecaysEffCPrototype@
+#if @modelHasDecays@
+   virtual void calculate_model_decays(const softsusy::QedQcd&, const Physical_input&, const FlexibleDecay_settings&) override;
+   virtual void calculate_normalized_effc(const Physical_input&, const softsusy::QedQcd&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) override;
+#endif
    virtual void calculate_unitarity() override;
 private:
    std::tuple<@ModelTypes@> models{};        ///< running parameters and pole masses
@@ -255,7 +270,10 @@ private:
    std::optional<SignalResult> higgssignals {};
    std::vector<HiggsBoundsLimit> higgsbounds {};
    std::optional<SignalResult> lilith {};
-@decaysData@
+#if @modelHasDecays@
+   @ModelName@_decays decays{};              ///< decays
+   std::optional<FlexibleDecay_settings> decays_settings{}; ///< settings of the decays, if calculated
+#endif
 };
 
 class Model_data {
@@ -299,8 +317,10 @@ public:
    void put_input_parameters(MLINK link) const;
    void put_observables(MLINK link) const;
    void put_slha(MLINK link) const;
-@putDecaysPrototype@
-@putEffCPrototype@
+#if @modelHasDecays@
+   void put_decays(MLINK link) const;
+   void put_eff_couplings(MLINK link) const;
+#endif
    void put_problems(MLINK link) const;
    void put_warnings(MLINK link) const;
    void put_model_spectra(MLINK link) const;
@@ -308,10 +328,14 @@ public:
    void put_lilith_results(MLINK, std::optional<SignalResult> const&) const;
    void put_unitarity(MLINK link) const;
    void calculate_spectrum();
+   bool are_pole_masses_switched_off() const;
+   void calculate_missing_pole_masses();
    bool check_spectrum(MLINK link) const;
    void require_valid_spectrum() const;
    void calculate_model_observables();
-@calculateModelDecaysPrototype@
+#if @modelHasDecays@
+   void calculate_model_decays();
+#endif
    void calculate_normalized_effc();
    void calculate_unitarity();
    double get_model_scale() const {
@@ -560,7 +584,8 @@ void Model_data::check_spectrum_pointer() const
 
 void Model_data::put_settings(MLINK link) const
 {
-   MLPutFunction(link, "List", Spectrum_generator_settings::NUMBER_OF_OPTIONS);
+   MLPutFunction(link, "List", Spectrum_generator_settings::NUMBER_OF_OPTIONS -
+                 Spectrum_generator_settings::NUMBER_OF_UNUSED_OPTIONS);
 
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::precision), "precisionGoal");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::max_iterations)), "maxIterations");
@@ -581,7 +606,6 @@ void Model_data::put_settings(MLINK link) const
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::pole_mass_scale), "poleMassScale");
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::eft_pole_mass_scale), "eftPoleMassScale");
    MLPutRuleTo(link, settings.get(Spectrum_generator_settings::eft_matching_scale), "eftMatchingScale");
-   MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_matching_loop_order_up)), "eftMatchingLoopOrderUp");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_matching_loop_order_down)), "eftMatchingLoopOrderDown");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::eft_higgs_index)), "eftHiggsIndex");
    MLPutRuleTo(link, static_cast<int>(settings.get(Spectrum_generator_settings::calculate_bsm_masses)), "calculateBSMMasses");
@@ -905,8 +929,57 @@ void @ModelName@_spectrum_impl<Solver_type>::calculate_model_observables(
       settings,
       scales.pole_mass_scale);
 }
-@calculateSpectrumDecaysFunction@
-@calculateSpectrumDecaysEffCFunction@
+
+#if @modelHasDecays@
+
+/******************************************************************/
+
+template <typename Solver_type>
+void @ModelName@_spectrum_impl<Solver_type>::calculate_model_decays(
+   const softsusy::QedQcd& qedqcd,
+   const Physical_input& physical_input,
+   const FlexibleDecay_settings& flexibledecay_settings)
+{
+   // the normalized effective couplings and the HiggsTools and Lilith
+   // results of earlier decays are outdated
+   normalized_higgs_effc = EffectiveCoupling_list{};
+   normalized_higgs_effc_calculated = false;
+   higgssignals.reset();
+   higgsbounds.clear();
+   lilith.reset();
+   decays_settings.reset();
+   decays = @ModelName@_decays(std::get<0>(models), qedqcd, physical_input, flexibledecay_settings);
+   decays.calculate_decays();
+   decays_settings = flexibledecay_settings;
+}
+
+/******************************************************************/
+
+template <typename Solver_type>
+void @ModelName@_spectrum_impl<Solver_type>::calculate_normalized_effc(
+   const Physical_input& physical_input,
+   const softsusy::QedQcd& qedqcd,
+   const Spectrum_generator_settings& settings,
+   const FlexibleDecay_settings& flexibledecay_settings)
+{
+   if (!decays_settings) {
+      throw SetupError("The normalized effective Higgs couplings need the decays: call FS@ModelName@CalculateDecays first");
+   }
+   // the decays collect the effective couplings only when they are needed
+   if (!decays_settings->effective_couplings_needed()) {
+      throw SetupError("The decays were calculated without effective couplings: "
+                       "set fdSettings -> {calcNormalizedEffC -> 1} and call FS@ModelName@CalculateDecays again");
+   }
+   normalized_higgs_effc = get_normalized_effective_couplings(decays.get_neutral_higgs_effc(), physical_input, qedqcd, settings, flexibledecay_settings);
+   normalized_higgs_effc_calculated = true;
+   // HiggsTools and Lilith results of the previous couplings are outdated
+   higgssignals.reset();
+   higgsbounds.clear();
+   lilith.reset();
+}
+
+#endif
+
 /******************************************************************/
 
 template <typename Solver_type>
@@ -930,7 +1003,36 @@ void @ModelName@_spectrum_impl<Solver_type>::fill_slha_io(@ModelName@_slha_io& s
       @setUnitarity@
    }
 
-@fillDecaysSLHA@
+#if @modelHasDecays@
+   // nothing to write if the decays haven't been calculated: the empty decay
+   // table would give DECAY blocks with a total width of 0
+   if (decays_settings) {
+      const auto& decays_problems = decays.get_problems();
+      slha_io.set_dcinfo(decays_problems);
+      // an error in the decay calculation leaves the decay table incomplete
+      if (!decays_problems.have_problem() || force_output) {
+         slha_io.set_decays(decays.get_decay_table(), flexibledecay_settings);
+         // the effective couplings need the loop-induced decays
+         if (flexibledecay_settings.get(FlexibleDecay_settings::print_effc_block) && loop_library_for_loop_decays()) {
+            slha_io.set_effectivecouplings_block(decays.get_effhiggscouplings_block_input());
+         }
+         if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) && loop_library_for_loop_decays()) {
+            slha_io.set_normalized_effectivecouplings_block(get_normalized_higgs_effc());
+            slha_io.set_imnormalized_effectivecouplings_block(get_normalized_higgs_effc());
+         }
+         // results of FS<M>CallHiggsTools and FS<M>CallLilith, if called
+         if (higgssignals.has_value()) {
+            slha_io.set_hs_or_lilith("HIGGSSIGNALS", higgssignals.value());
+         }
+         if (!higgsbounds.empty()) {
+            slha_io.set_higgsbounds(higgsbounds);
+         }
+         if (lilith.has_value()) {
+            slha_io.set_hs_or_lilith("LILITH", lilith.value());
+         }
+      }
+   }
+#endif
 }
 
 /******************************************************************/
@@ -948,8 +1050,144 @@ void Model_data::put_observables(MLINK link) const
 
    MLEndPacket(link);
 }
-@putDecaysFunction@
-@putEffCFunction@
+
+#if @modelHasDecays@
+
+/******************************************************************/
+
+void Model_data::put_decays(MLINK link) const
+{
+   check_spectrum_pointer();
+   const auto& decays = spectrum->get_decays();
+   const auto& decays_problems = decays.get_problems();
+   for (const auto& s: decays_problems.get_problem_strings()) {
+      put_message(link, "FS@ModelName@CalculateDecays", "error", s);
+   }
+   // an error in the decay calculation leaves the decay table incomplete
+   if (decays_problems.have_problem() &&
+       !settings.get(Spectrum_generator_settings::force_output)) {
+      put_error_output(link);
+      return;
+   }
+   const auto& decay_table = decays.get_decay_table();
+   const auto number_of_decays = decay_table.size();
+
+   MLPutFunction(link, "List", 1);
+   MLPutRule(link, @ModelName@_info::model_name);
+   MLPutFunction(link, "List", number_of_decays);
+
+   auto is_invalid_decay = [&] (const auto& decays_list, const auto& decay) {
+      return !(decays_list.get_total_width() > 0.)
+             || this->get_fd_settings().get(FlexibleDecay_settings::min_br_to_print) > decay.second.get_width()/decays_list.get_total_width();
+   };
+
+   for (const auto& decays_list : decay_table) {
+      const auto pid = decays_list.get_particle_id();
+      int n_decays = 0;
+      for (const auto& decay : decays_list) {
+         if (is_invalid_decay(decays_list, decay)) {
+            continue;
+         }
+         n_decays++;
+      }
+      const auto multiplet_and_index_pair = @ModelName@_info::get_multiplet_and_index_from_pdg(pid);
+      if (multiplet_and_index_pair.second) {
+         MLPutFunction(link, "Rule", 2);
+         MLPutFunction(link, multiplet_and_index_pair.first.c_str(), 1);
+         MLPutInteger(link, multiplet_and_index_pair.second.value());
+      }
+      else {
+         MLPutRule(link, multiplet_and_index_pair.first.c_str());
+      }
+      MLPutFunction(link, "List", 3);
+      MLPut(link, pid);
+      MLPut(link, decays_list.get_total_width());
+      MLPutFunction(link, "List", n_decays);
+
+      for (const auto& decay : decays_list) {
+         if (is_invalid_decay(decays_list, decay)) {
+            continue;
+         }
+         const auto& final_states = decay.second.get_final_state_particle_ids();
+         MLPutFunction(link, "List", 3);
+         MLPut(link, pid);
+         MLPutFunction(link, "List", final_states.size());
+         for (const auto id : final_states) {
+            MLPut(link, id);
+         }
+         MLPut(link, decay.second.get_width());
+      }
+   }
+
+   MLEndPacket(link);
+}
+
+/******************************************************************/
+
+void Model_data::put_eff_couplings(MLINK link) const
+{
+   check_spectrum_pointer();
+   auto const& effc = get_normalized_higgs_effc();
+
+   const auto number_of_states = effc.size();
+   MLPutFunction(link, "List", 1);
+   MLPutRule(link, @ModelName@_info::model_name);
+   MLPutFunction(link, "List", number_of_states);
+
+   for (const auto& d : effc) {
+      const auto multiplet_and_index_pair = @ModelName@_info::get_multiplet_and_index_from_pdg(d.pdgid);
+      if (multiplet_and_index_pair.second) {
+         MLPutFunction(link, "Rule", 2);
+         MLPutFunction(link, multiplet_and_index_pair.first.c_str(), 1);
+         MLPutInteger(link, multiplet_and_index_pair.second.value());
+      }
+      else {
+         MLPutRule(link, multiplet_and_index_pair.first.c_str());
+      }
+      MLPutFunction(link, "List", 2);
+      MLPut(link, d.pdgid);
+      MLPutFunction(link, "List", 14);
+
+      std::array<std::pair<std::pair<int, int>, double>, 5> bosonChannel {
+         std::pair<std::pair<int, int>, double> {{-24, 24}, d.WW.second},
+         std::pair<std::pair<int, int>, double> {{23, 23}, d.ZZ.second},
+         std::pair<std::pair<int, int>, double> {{22, 23}, d.Zgam.second},
+         std::pair<std::pair<int, int>, double> {{21, 21}, d.gg.second},
+         std::pair<std::pair<int, int>, double> {{22, 22}, d.gamgam.second}
+      };
+      for (const auto& el : bosonChannel) {
+         MLPutFunction(link, "List", 3);
+         MLPut(link, d.pdgid);
+         MLPutFunction(link, "List", 2);
+         MLPut(link, el.first.first);
+         MLPut(link, el.first.second);
+         MLPut(link, el.second);
+      }
+      std::array<std::pair<int, std::complex<double>>, 9> fermionChannel {
+         std::pair<int, std::complex<double>> {1, d.dd.second},
+         std::pair<int, std::complex<double>> {2, d.uu.second},
+         std::pair<int, std::complex<double>> {3, d.ss.second},
+         std::pair<int, std::complex<double>> {4, d.cc.second},
+         std::pair<int, std::complex<double>> {5, d.bb.second},
+         std::pair<int, std::complex<double>> {6, d.tt.second},
+         std::pair<int, std::complex<double>> {11, d.ee.second},
+         std::pair<int, std::complex<double>> {13, d.mumu.second},
+         std::pair<int, std::complex<double>> {15, d.tautau.second}
+      };
+      for (const auto& el : fermionChannel) {
+         MLPutFunction(link, "List", 3);
+         MLPut(link, d.pdgid);
+         MLPutFunction(link, "List", 2);
+         MLPut(link, -el.first);
+         MLPut(link, el.first);
+         MLPut(link, el.second);
+      }
+   }
+
+   MLEndPacket(link);
+}
+
+#endif
 
 #ifdef ENABLE_LILITH
 void Model_data::put_lilith_results(MLINK link, std::optional<SignalResult> const& ll) const
@@ -1089,16 +1327,87 @@ void Model_data::calculate_spectrum()
 
 /******************************************************************/
 
-void Model_data::calculate_model_observables()
+/// whether the SM or the BSM pole masses are switched off in the settings
+bool Model_data::are_pole_masses_switched_off() const
+{
+   return settings.get(Spectrum_generator_settings::calculate_sm_masses) == 0. ||
+      settings.get(Spectrum_generator_settings::calculate_bsm_masses) == 0.;
+}
+
+/******************************************************************/
+
+/**
+ * Switches the calculation of the SM and BSM pole masses on and calculates
+ * the spectrum again, if one of them was off.  The running parameters don't
+ * depend on these settings, so the observables and the unitarity constraints
+ * calculated before are kept.
+ */
+void Model_data::calculate_missing_pole_masses()
 {
    check_spectrum_pointer();
+
+   if (!are_pole_masses_switched_off()) {
+      return;
+   }
+
+   settings.set(Spectrum_generator_settings::calculate_sm_masses, 1.0);
+   settings.set(Spectrum_generator_settings::calculate_bsm_masses, 1.0);
+
+   // copies, as calculate_spectrum() replaces the spectrum
+   const auto observables = spectrum->get_observables();
+   const auto unitarity = spectrum->get_unitarity();
+
+   calculate_spectrum();
+
+   spectrum->set_observables(observables);
+   spectrum->set_unitarity(unitarity);
+}
+
+/******************************************************************/
+
+void Model_data::calculate_model_observables()
+{
+   require_valid_spectrum();
    spectrum->calculate_model_observables(qedqcd,
       @LToLConversion_class_name@
       physical_input,
       settings);
 }
-@calculateModelDecaysFunction@
-@calculateModelDecaysEffCFunction@
+
+#if @modelHasDecays@
+
+/******************************************************************/
+
+void Model_data::calculate_model_decays()
+{
+   require_valid_spectrum();
+   if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
+      spectrum->calculate_model_decays(qedqcd, physical_input, flexibledecay_settings);
+   }
+}
+
+#endif
+
+/******************************************************************/
+
+void Model_data::calculate_normalized_effc()
+{
+#if @modelHasDecays@
+   check_spectrum_pointer();
+   if (flexibledecay_settings.get(FlexibleDecay_settings::calculate_decays)) {
+      // the effective couplings need the loop-induced decays
+      if (loop_library_for_loop_decays()) {
+         spectrum->calculate_normalized_effc(physical_input, qedqcd, settings, flexibledecay_settings);
+      }
+      else {
+         WARNING("The effective Higgs couplings need the loop-induced decays, which need COLLIER or LoopTools (FlexibleSUSY[31] = 1 or 2). They are skipped.");
+      }
+   }
+#else
+   // the model has no decays, so no normalized effective couplings
+#endif
+}
+
 /******************************************************************/
 
 /**
@@ -1137,7 +1446,7 @@ const EffectiveCoupling_list& Model_data::get_normalized_higgs_effc_for_constrai
 
 void Model_data::calculate_unitarity()
 {
-   check_spectrum_pointer();
+   require_valid_spectrum();
    spectrum->calculate_unitarity();
 }
 
@@ -1145,7 +1454,8 @@ void Model_data::calculate_unitarity()
 
 Model_data make_data(std::span<const double> values)
 {
-   const std::ptrdiff_t n_settings = Spectrum_generator_settings::NUMBER_OF_OPTIONS,
+   const std::ptrdiff_t n_settings = Spectrum_generator_settings::NUMBER_OF_OPTIONS -
+                                     Spectrum_generator_settings::NUMBER_OF_UNUSED_OPTIONS,
       n_sm_parameters = static_cast<int>(softsusy::NUMBER_OF_LOW_ENERGY_INPUT_PARAMETERS)
                         + static_cast<int>(Physical_input::NUMBER_OF_INPUT_PARAMETERS),
       n_input_pars = @numberOfInputParameters@;
@@ -1177,7 +1487,6 @@ Model_data make_data(std::span<const double> values)
    settings.set(Spectrum_generator_settings::pole_mass_scale, pars.next());
    settings.set(Spectrum_generator_settings::eft_pole_mass_scale, pars.next());
    settings.set(Spectrum_generator_settings::eft_matching_scale, pars.next());
-   settings.set(Spectrum_generator_settings::eft_matching_loop_order_up, pars.next());
    settings.set(Spectrum_generator_settings::eft_matching_loop_order_down, pars.next());
    settings.set(Spectrum_generator_settings::eft_higgs_index, pars.next());
    settings.set(Spectrum_generator_settings::calculate_bsm_masses, pars.next());
@@ -1528,8 +1837,69 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
       data.put_observables(link);
    });
 }
-@mathlinkDecaysCalculationFunction@
-@mathlinkCalcNormalizedEffC@
+
+#if @modelHasDecays@ // the model has decays (FSCalculateDecays)
+
+/******************************************************************/
+
+DLLEXPORT int FS@ModelName@CalculateDecays(
+   WolframLibraryData /* libData */, MLINK link)
+{
+   using namespace flexiblesusy::@ModelName@_librarylink;
+
+   if (!check_number_of_args(link, 1, "FS@ModelName@CalculateDecays"))
+      return LIBRARY_TYPE_ERROR;
+
+   return with_error_handling(link, "FS@ModelName@CalculateDecays", [&] {
+      auto& data = find_data(get_handle_from(link));
+
+      if (data.get_model_scale() == 0.) {
+         put_message(link,
+            "FS@ModelName@CalculateDecays", "warning",
+            "Renormalization scale is 0.  Did you run "
+            "FS@ModelName@CalculateSpectrum[]?");
+      }
+
+      // before the spectrum is calculated again
+      data.require_valid_spectrum();
+
+      if (data.are_pole_masses_switched_off()) {
+         put_message(link,
+            "FS@ModelName@CalculateDecays", "warning",
+            "The decays need the SM and BSM pole masses: the spectrum is "
+            "calculated again with calculateStandardModelMasses -> 1 and "
+            "calculateBSMMasses -> 1.  Set them before "
+            "FS@ModelName@CalculateSpectrum[] to avoid this.");
+      }
+
+      {
+         Redirect_output crd(link);
+         data.calculate_missing_pole_masses();
+         data.calculate_model_decays();
+      }
+
+      data.put_decays(link);
+   });
+}
+
+/******************************************************************/
+
+DLLEXPORT int FS@ModelName@CalculateNormalizedEffectiveCouplings(
+   WolframLibraryData /* libData */, MLINK link)
+{
+   using namespace flexiblesusy::@ModelName@_librarylink;
+
+   if (!check_number_of_args(link, 1, "FS@ModelName@CalculateNormalizedEffectiveCouplings"))
+      return LIBRARY_TYPE_ERROR;
+
+   return with_error_handling(link, "FS@ModelName@CalculateNormalizedEffectiveCouplings", [&] {
+      auto& data = find_data(get_handle_from(link));
+      data.calculate_normalized_effc();
+      data.put_eff_couplings(link);
+   });
+}
+
+#endif
 
 #ifdef ENABLE_LILITH
 DLLEXPORT int FS@ModelName@CallLilith(

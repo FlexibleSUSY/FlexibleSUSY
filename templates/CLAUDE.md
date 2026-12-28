@@ -67,6 +67,8 @@ they use (pole masses, EWSB, SLHA conversion, RG running, observables).
   basis (sfermion mixings: z -> z diag(vL^dagger, vR^T), PR #802). To check an SLHA output, rebuild
   Z^dagger m^2 Z from the mixing and MASS blocks at tree-level pole masses (`FlexibleSUSY[4] = [5] = 0`)
   and compare it with the soft-mass blocks; mixing matrices must be unitary including their `IM` blocks.
+  A Yukawa matrix that has no mixing matrices of its own dimension (`WriteOut`CanConvertYukawaToSLHA`: NoFV models, U1xMSSM3G,
+  Ye of munuSSM) isn't rotated: `Y_slha` is then the full matrix in the interaction basis, not an array of singular values.
   Inputs in the super-CKM basis must be rotated with the same matrices: `SLHA[ZDL]` in a model file becomes
   a local copy of `model->get_ZDL_slha()` after `calculate_fermion_mixings_slha()` (SVD of the current Yukawas, then
   `to_pdg_convention`), which the constraint calls first (#940; `Constraint.m` replaces `SLHA[m]` by a symbol before the C++

@@ -1,7 +1,8 @@
 (* FSSMToSLHA must list a missing convergence of the solver in SPINFO,
    and write the spectrum of such a point only if the output is forced.
    The same holds for the unitarity constraints, and FSSMCalculateDecays
-   must not calculate the decays of such a point (bug 403). *)
+   must not calculate the decays of such a point (bug 403), nor
+   FSSMCalculateObservables and FSSMCalculateUnitarity their results. *)
 
 Needs["TestSuite`", "TestSuite.m"];
 
@@ -88,7 +89,7 @@ TestEquality[decays, $Failed];
 TestEquality[isRejected[messages], True];
 TestEquality[hasDecays[slha], False];
 
-(* without SM masses FSSMCalculateDecays calculates the spectrum again *)
+(* the same with the SM masses switched off *)
 {decays, messages, slha} = decaysOutput[1, 0, 0];
 TestEquality[decays, $Failed];
 TestEquality[isRejected[messages], True];
@@ -98,5 +99,34 @@ TestEquality[hasDecays[slha], False];
 TestEquality[MatchQ[decays, {SM -> _List}], True];
 TestEquality[isRejected[messages], False];
 TestEquality[hasDecays[slha], True];
+
+(* {result, messages} of FSSMCalculateObservables or FSSMCalculateUnitarity *)
+calculate[function_, iterations_, force_] :=
+    Module[{handle, result, stream, messages},
+           handle = openHandle[iterations, force];
+           Quiet[FSSMCalculateSpectrum[handle]];
+           stream = OpenWrite[PageWidth -> Infinity];
+           Block[{$Messages = {stream}}, result = function[handle]];
+           messages = ReadString[Close[stream]] /. EndOfFile -> "";
+           FSSMCloseHandle[handle];
+           {result, messages}
+          ];
+
+Do[
+   {result, messages} = calculate[function, 0, 0];
+   TestEquality[MatchQ[result, {SM -> _List}], True];
+   TestEquality[StringContainsQ[messages, "The spectrum is invalid"], False];
+
+   {result, messages} = calculate[function, 1, 0];
+   TestEquality[result, $Failed];
+   TestEquality[StringContainsQ[messages, "The spectrum is invalid"], True];
+   TestEquality[StringContainsQ[messages, "no convergence"], True];
+
+   {result, messages} = calculate[function, 1, 1];
+   TestEquality[MatchQ[result, {SM -> _List}], True];
+   TestEquality[StringContainsQ[messages, "The spectrum is invalid"], False];
+   ,
+   {function, {FSSMCalculateObservables, FSSMCalculateUnitarity}}
+];
 
 PrintTestSummary[];

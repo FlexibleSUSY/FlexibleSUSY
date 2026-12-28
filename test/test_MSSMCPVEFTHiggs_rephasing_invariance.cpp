@@ -133,7 +133,6 @@ Result run(const Point& p, int loop_order = 1)
    settings.set(Spectrum_generator_settings::beta_loop_order, 2);
    settings.set(Spectrum_generator_settings::threshold_corrections_loop_order,
                 1);
-   settings.set(Spectrum_generator_settings::eft_matching_loop_order_up, 1);
    settings.set(Spectrum_generator_settings::eft_matching_loop_order_down, 1);
    settings.set(Spectrum_generator_settings::eft_higgs_index, higgs_index);
    settings.set(Spectrum_generator_settings::calculate_sm_masses, 1);

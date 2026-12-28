@@ -66,24 +66,25 @@ TestEquality[
 
 Print["testing 2-loop corrections in the limit of heavy Higgs bosons ..."];
 
-(* [1508.00576] Eq. (58) *)
-TestEquality[
-    Simplify[light2L[] - 16/3 x 6 x^2 (1 - x^2/12) - 16 (-2 x + x^3/3 - x^4/12)],
-    0
-];
-
 (* [1407.4081] Eq. (36) *)
 hssusy = Simplify[
     lambda2LPhiHSSAlphaTAlphaSDegenerate/(ytSM^4 g3^2/(4 Pi)^4) //.
     { Yu[3,3] -> ytSM, signM3 -> 1, xt -> x SCALE }
 ];
 
-(* The parameters of [1508.00576] are given in the MS-bar scheme, the
-   ones of [1407.4081] in the DR-bar scheme:
-   Xt(MS-bar) = Xt(DR-bar) (1 - 4/3 g3^2/(4 Pi)^2) *)
-schemeShift = -4/3 x D[6 x^2 (1 - x^2/12), x];
+TestEquality[Simplify[light2L[] - hssusy], 0];
 
-TestEquality[Simplify[light2L[] + schemeShift - hssusy], 0];
+(* [1508.00576] Eq. (58), in terms of the MSSM top Yukawa coupling and of
+   Xt in the MS-bar scheme:
+   Xt(MS-bar) = Xt(DR-bar) (1 - 4/3 g3^2/(4 Pi)^2) *)
+lambda1LLight = 6 x^2 (1 - x^2/12);
+schemeShift = -4/3 x D[lambda1LLight, x];
+
+TestEquality[
+    Simplify[light2L[] - 16/3 x lambda1LLight - schemeShift
+             - 16 (-2 x + x^3/3 - x^4/12)],
+    0
+];
 
 Print["testing 2-loop corrections with a light gluino ..."];
 
@@ -103,27 +104,54 @@ lightM3[xt_] := N[
 TestCloseRel[lightM3[#], N[light2L[lightGluino -> True] /. x -> #, 30], 10^-6]& /@
     {-2, 1/2, 1, 2};
 
-(* lambda_i from the potential of the Higgs doublets *)
-dot[p_, q_] := p[[1]] q[[1]] + p[[2]] q[[2]];
-H1 = {p1, r1};
-H2 = {p2, r2};
+Print["testing lambda_i against the potential of the Higgs doublets ..."];
+
+(* complex doublets, given by their real and imaginary parts *)
+H1 = {p1 + I q1, r1 + I s1};
+H2 = {p2 + I q2, r2 + I s2};
 w  = a H2 - m H1;
 
-potential = 1/2 (- 24 dot[H2, H2]^2
-                 + 8 dot[H2, H2] dot[w, w] + 8 dot[H2, w]^2
-                 - 4/3 dot[w, w]^2);
+(* p^+ q *)
+dot[p_, q_] := ComplexExpand[Conjugate[p]] . q;
+re[z_] := ComplexExpand[Re[z]];
+abs2[z_] := ComplexExpand[Re[z]^2 + Im[z]^2];
 
-lam = GetTHDMThresholds2LAtAs[1, 4 Pi, a, m, 1, tb, lightGluino -> True] (4 Pi)^2;
+(* potential that gives lambda = Sum[c[[n + 1]] x^n, {n, 0, 4}] for one
+   light doublet, w = x H2 *)
+potential[c_List] := 1/2 (
+    c[[1]] dot[H2, H2]^2
+    + c[[2]] dot[H2, H2] re[dot[H2, w]]
+    + c[[3]]/2 (dot[H2, H2] dot[w, w] + abs2[dot[H2, w]])
+    + c[[4]] dot[w, w] re[dot[H2, w]]
+    + c[[5]] dot[w, w]^2
+);
+
+potential2HDM[l_List] := (
+    l[[1]]/2 dot[H1, H1]^2 + l[[2]]/2 dot[H2, H2]^2
+    + l[[3]] dot[H1, H1] dot[H2, H2] + l[[4]] abs2[dot[H1, H2]]
+    + l[[5]] re[dot[H1, H2]^2]
+    + 2 (l[[6]] dot[H1, H1] + l[[7]] dot[H2, H2]) re[dot[H1, H2]]
+);
+
+(* tanb = Infinity removes the terms from the relation between the top
+   Yukawa couplings that depend on mu/tanb *)
+lambda2L[opts___] :=
+    GetTHDMThresholds2LAtAs[1, 4 Pi, a, m, 1, Infinity, opts] (4 Pi)^2;
+
+(* the terms from h_t = yt / (1 - 4/3 g3^2/(4 Pi)^2 Xt/MS) are of
+   the form (At - mu/tanb) lambda1L *)
+ytShift = 16/3 a (lambda1L /. yt -> 1) (4 Pi)^2;
 
 TestEquality[
-    Expand[
-        potential - (
-            lam[[1]]/2 dot[H1, H1]^2 + lam[[2]]/2 dot[H2, H2]^2
-            + lam[[3]] dot[H1, H1] dot[H2, H2]
-            + (lam[[4]] + lam[[5]]) dot[H1, H2]^2
-            + 2 (lam[[6]] dot[H1, H1] + lam[[7]] dot[H2, H2]) dot[H1, H2]
-        )
-    ],
+    Expand[potential[PadRight[
+               CoefficientList[hssusy - 16/3 x lambda1LLight, x], 5]]
+           - potential2HDM[lambda2L[] - ytShift]],
+    0
+];
+
+TestEquality[
+    Expand[potential[{-24, 0, 16, 0, -4/3}]
+           - potential2HDM[lambda2L[lightGluino -> True]]],
     0
 ];
 

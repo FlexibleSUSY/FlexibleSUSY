@@ -95,3 +95,26 @@ BOOST_AUTO_TEST_CASE(test_no_root)
    BOOST_CHECK(!res.converged);
    BOOST_CHECK_LE(res.evaluations, 30);
 }
+
+BOOST_AUTO_TEST_CASE(test_median_of_second_half)
+{
+   const auto vec = [](double a, double b) {
+      Eigen::VectorXd v(2);
+      v << a, b;
+      return v;
+   };
+
+   BOOST_CHECK_EQUAL(median_of_second_half({}).size(), 0);
+   BOOST_CHECK_EQUAL(median_of_second_half({vec(1., 2.)}), vec(1., 2.));
+
+   // the first two points are ignored, odd number of remaining points
+   BOOST_CHECK_EQUAL(
+      median_of_second_half({vec(1e10, 0.), vec(-1e10, 0.), vec(3., -1.),
+                             vec(1., 5.), vec(2., 1e10)}),
+      vec(2., 5.));
+
+   // even number of remaining points
+   BOOST_CHECK_EQUAL(median_of_second_half({vec(1e10, 0.), vec(-1e10, 0.),
+                                            vec(3., -1.), vec(1., 5.)}),
+                     vec(2., 2.));
+}

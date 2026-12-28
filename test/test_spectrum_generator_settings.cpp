@@ -171,12 +171,11 @@ BOOST_AUTO_TEST_CASE( test_set_invalid )
    BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_scale, 0.0));
    BOOST_CHECK_THROW(s.set(Spectrum_generator_settings::eft_matching_scale, -1.0), flexiblesusy::Error);
 
-   // 20 [int]
-   BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, 0));
-   BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, 1));
-   BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, 2));
-   BOOST_CHECK_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, -1), flexiblesusy::Error);
-   BOOST_CHECK_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_up, 0.1), flexiblesusy::Error);
+   // 20 (unused)
+   BOOST_CHECK(Spectrum_generator_settings::is_unused(
+      Spectrum_generator_settings::unused_20));
+   BOOST_CHECK(!Spectrum_generator_settings::is_unused(
+      Spectrum_generator_settings::eft_matching_loop_order_down));
 
    // 21 [int]
    BOOST_CHECK_NO_THROW(s.set(Spectrum_generator_settings::eft_matching_loop_order_down, 0));
