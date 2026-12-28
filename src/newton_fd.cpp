@@ -23,7 +23,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <functional>
+#include <vector>
 
 namespace flexiblesusy
 {
@@ -117,6 +119,29 @@ newton_fd(const std::function<Eigen::VectorXd(const Eigen::VectorXd&)>& f,
    }
 
    return res;
+}
+
+Eigen::VectorXd
+median_of_second_half(const std::vector<Eigen::VectorXd>& points)
+{
+   if (points.empty()) {
+      return {};
+   }
+
+   const std::size_t first = points.size() / 2;
+   const std::size_t n = points.size() - first;
+   Eigen::VectorXd median(points.back().size());
+   std::vector<double> values(n);
+
+   for (Eigen::Index c = 0; c < median.size(); ++c) {
+      for (std::size_t i = 0; i < n; ++i) {
+         values[i] = points[first + i](c);
+      }
+      std::sort(values.begin(), values.end());
+      median(c) = 0.5 * (values[(n - 1) / 2] + values[n / 2]);
+   }
+
+   return median;
 }
 
 } // namespace flexiblesusy
