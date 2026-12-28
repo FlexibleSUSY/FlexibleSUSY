@@ -188,8 +188,10 @@ public:
    virtual void fill_slha_io(@ModelName@_slha_io&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) const = 0;
    virtual double get_model_scale() const = 0;
    virtual const @ModelName@_observables& get_observables() const = 0;
+   virtual void set_observables(const @ModelName@_observables&) = 0;
 @getDecaysVirtualFunc@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const = 0;
+   virtual void set_unitarity(const std::optional<UnitarityInfiniteS>&) = 0;
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const = 0;
    /// whether the normalized effective couplings were calculated after the last decays
    virtual bool is_normalized_higgs_effc_calculated() const = 0;
@@ -225,8 +227,10 @@ public:
    virtual void fill_slha_io(@ModelName@_slha_io&, const Spectrum_generator_settings&, const FlexibleDecay_settings&) const override;
    virtual double get_model_scale() const override { return std::get<0>(models).get_scale(); }
    virtual const @ModelName@_observables& get_observables() const override { return observables; }
+   virtual void set_observables(const @ModelName@_observables& o) override { observables = o; }
 @getSpectrumDecays@
    virtual const std::optional<UnitarityInfiniteS>& get_unitarity() const override { return unitarityData; };
+   virtual void set_unitarity(const std::optional<UnitarityInfiniteS>& u) override { unitarityData = u; }
    virtual const EffectiveCoupling_list& get_normalized_higgs_effc() const override { return normalized_higgs_effc; };
    virtual bool is_normalized_higgs_effc_calculated() const override { return normalized_higgs_effc_calculated; }
    virtual void set_higgstools_results(const std::optional<SignalResult>& hs, const std::vector<HiggsBoundsLimit>& hb) override { higgssignals = hs; higgsbounds = hb; }
@@ -308,6 +312,8 @@ public:
    void put_lilith_results(MLINK, std::optional<SignalResult> const&) const;
    void put_unitarity(MLINK link) const;
    void calculate_spectrum();
+   bool are_pole_masses_switched_off() const;
+   void calculate_missing_pole_masses();
    bool check_spectrum(MLINK link) const;
    void require_valid_spectrum() const;
    void calculate_model_observables();
@@ -1089,9 +1095,47 @@ void Model_data::calculate_spectrum()
 
 /******************************************************************/
 
-void Model_data::calculate_model_observables()
+/// whether the SM or the BSM pole masses are switched off in the settings
+bool Model_data::are_pole_masses_switched_off() const
+{
+   return settings.get(Spectrum_generator_settings::calculate_sm_masses) == 0. ||
+      settings.get(Spectrum_generator_settings::calculate_bsm_masses) == 0.;
+}
+
+/******************************************************************/
+
+/**
+ * Switches the calculation of the SM and BSM pole masses on and calculates
+ * the spectrum again, if one of them was off.  The running parameters don't
+ * depend on these settings, so the observables and the unitarity constraints
+ * calculated before are kept.
+ */
+void Model_data::calculate_missing_pole_masses()
 {
    check_spectrum_pointer();
+
+   if (!are_pole_masses_switched_off()) {
+      return;
+   }
+
+   settings.set(Spectrum_generator_settings::calculate_sm_masses, 1.0);
+   settings.set(Spectrum_generator_settings::calculate_bsm_masses, 1.0);
+
+   // copies, as calculate_spectrum() replaces the spectrum
+   const auto observables = spectrum->get_observables();
+   const auto unitarity = spectrum->get_unitarity();
+
+   calculate_spectrum();
+
+   spectrum->set_observables(observables);
+   spectrum->set_unitarity(unitarity);
+}
+
+/******************************************************************/
+
+void Model_data::calculate_model_observables()
+{
+   require_valid_spectrum();
    spectrum->calculate_model_observables(qedqcd,
       @LToLConversion_class_name@
       physical_input,
@@ -1137,7 +1181,7 @@ const EffectiveCoupling_list& Model_data::get_normalized_higgs_effc_for_constrai
 
 void Model_data::calculate_unitarity()
 {
-   check_spectrum_pointer();
+   require_valid_spectrum();
    spectrum->calculate_unitarity();
 }
 
@@ -1528,8 +1572,69 @@ DLLEXPORT int FS@ModelName@CalculateObservables(
       data.put_observables(link);
    });
 }
-@mathlinkDecaysCalculationFunction@
-@mathlinkCalcNormalizedEffC@
+
+#if @modelHasDecays@ // the model has decays (FSCalculateDecays)
+
+/******************************************************************/
+
+DLLEXPORT int FS@ModelName@CalculateDecays(
+   WolframLibraryData /* libData */, MLINK link)
+{
+   using namespace flexiblesusy::@ModelName@_librarylink;
+
+   if (!check_number_of_args(link, 1, "FS@ModelName@CalculateDecays"))
+      return LIBRARY_TYPE_ERROR;
+
+   return with_error_handling(link, "FS@ModelName@CalculateDecays", [&] {
+      auto& data = find_data(get_handle_from(link));
+
+      if (data.get_model_scale() == 0.) {
+         put_message(link,
+            "FS@ModelName@CalculateDecays", "warning",
+            "Renormalization scale is 0.  Did you run "
+            "FS@ModelName@CalculateSpectrum[]?");
+      }
+
+      // before the spectrum is calculated again
+      data.require_valid_spectrum();
+
+      if (data.are_pole_masses_switched_off()) {
+         put_message(link,
+            "FS@ModelName@CalculateDecays", "warning",
+            "The decays need the SM and BSM pole masses: the spectrum is "
+            "calculated again with calculateStandardModelMasses -> 1 and "
+            "calculateBSMMasses -> 1.  Set them before "
+            "FS@ModelName@CalculateSpectrum[] to avoid this.");
+      }
+
+      {
+         Redirect_output crd(link);
+         data.calculate_missing_pole_masses();
+         data.calculate_model_decays();
+      }
+
+      data.put_decays(link);
+   });
+}
+
+/******************************************************************/
+
+DLLEXPORT int FS@ModelName@CalculateNormalizedEffectiveCouplings(
+   WolframLibraryData /* libData */, MLINK link)
+{
+   using namespace flexiblesusy::@ModelName@_librarylink;
+
+   if (!check_number_of_args(link, 1, "FS@ModelName@CalculateNormalizedEffectiveCouplings"))
+      return LIBRARY_TYPE_ERROR;
+
+   return with_error_handling(link, "FS@ModelName@CalculateNormalizedEffectiveCouplings", [&] {
+      auto& data = find_data(get_handle_from(link));
+      data.calculate_normalized_effc();
+      data.put_eff_couplings(link);
+   });
+}
+
+#endif
 
 #ifdef ENABLE_LILITH
 DLLEXPORT int FS@ModelName@CallLilith(
