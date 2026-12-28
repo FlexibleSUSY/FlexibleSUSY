@@ -1,0 +1,73 @@
+(* Test model for bug 208: SM + a second Higgs doublet without vev (no Z2),
+   with lepton-flavour violating Yukawa couplings Xe conj[Hu].l.e of the
+   second doublet.  Only Xe(2,3), Xe(3,2), Xe(1,3), Xe(3,1) != 0 give
+   mu -> 3e and mu -> e conversion first at one loop, through loops with
+   tau leptons and H0, A0, Hp. *)
+
+FSModelName = "@CLASSNAME@";
+FSEigenstates = SARAH`EWSB;
+FSDefaultSARAHModel = InertLFV;
+FSRGELoopOrder = 0;
+OnlyLowEnergyFlexibleSUSY = True;
+
+MINPAR = {
+    {1, Lambda1IN},
+    {2, Lambda2IN},
+    {3, Lambda3IN},
+    {4, Lambda4IN},
+    {5, Lambda5IN},
+    {6, MHUIN}
+};
+
+EWSBOutputParameters = { MHD };
+
+SUSYScale = LowScale;
+SUSYScaleFirstGuess = LowScaleFirstGuess;
+SUSYScaleInput = {};
+
+LowScale = LowEnergyConstant[MZ];
+LowScaleFirstGuess = LowScale;
+LowScaleInput = {
+   {v, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic},
+   {Lambda1, Lambda1IN},
+   {Lambda2, Lambda2IN},
+   {Lambda3, Lambda3IN},
+   {Lambda4, Lambda4IN},
+   {Lambda5, Lambda5IN},
+   {MHU, MHUIN},
+   {Xe, LHInput[Xe]}
+};
+
+InitialGuessAtLowScale = {
+   {v, LowEnergyConstant[vev]},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+DefaultPoleMassPrecision = MediumPrecision;
+HighPoleMassPrecision    = {hh};
+MediumPoleMassPrecision  = {};
+LowPoleMassPrecision     = {};
+
+ExtraSLHAOutputBlocks = {
+   {FlexibleSUSYLowEnergy,
+      {
+         {26, FlexibleSUSYObservable`BrLToLGamma[Fe[2] -> {Fe[1], VP}]},
+         {30, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 1]},
+         {31, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Vectors, 1]},
+         {32, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Scalars, 1]},
+         {33, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, Boxes, 1]},
+         {34, FlexibleSUSYObservable`BrLTo3L[Fe, 2 -> {1, 1, 1}, All, 0]},
+         {40, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 1]},
+         {41, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, Vectors, 1]},
+         {42, FlexibleSUSYObservable`LToLConversion[Fe, 2 -> 1, Al, All, 0]}
+      }
+   }
+};
+
+FSCalculateDecays = False;
+FSUnitarityConstraints = False;

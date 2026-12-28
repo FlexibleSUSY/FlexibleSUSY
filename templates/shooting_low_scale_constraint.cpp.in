@@ -83,6 +83,8 @@ void @ModelName@_low_scale_constraint<Shooting>::apply()
 @initialSetting@
 
    model->calculate_DRbar_masses();
+   // the threshold corrections skip the Goldstone bosons by their index
+   model->reorder_DRbar_masses();
    update_scale();
    qedqcd.run_to(scale, 1.0e-5);
    calculate_DRbar_gauge_couplings();
@@ -158,6 +160,8 @@ void @ModelName@_low_scale_constraint<Shooting>::initialize()
 
    ckm = qedqcd.get_complex_ckm();
    pmns = qedqcd.get_complex_pmns();
+@restrictCKMToReal@
+@restrictPMNSToReal@
    upQuarksDRbar.setZero();
    downQuarksDRbar.setZero();
    downLeptonsDRbar.setZero();
@@ -211,19 +215,23 @@ void @ModelName@_low_scale_constraint<Shooting>::calculate_threshold_corrections
    // interface variables
    mZ_run = mz_pole;
    mW_run = mw_pole;
+   std::optional<double> self_energy_Z_mz_pole;
 
-   if (model->get_thresholds() && model->get_threshold_corrections().mz > 0)
-      mZ_run = model->calculate_M@VectorZ@_DRbar(mz_pole);
+   if (model->get_thresholds() && model->get_threshold_corrections().mz > 0) {
+      self_energy_Z_mz_pole = Re(model->self_energy_@VectorZ@_1loop(mz_pole));
+      mZ_run = model->calculate_M@VectorZ@_DRbar(mz_pole, *self_energy_Z_mz_pole);
+   }
 
    if (model->get_thresholds() && model->get_threshold_corrections().mw > 0)
       mW_run = model->calculate_M@VectorW@_DRbar(mw_pole);
 
    AlphaS = alpha_s_drbar;
    e_run = e_drbar;
-   ThetaWDRbar = calculate_theta_w();
+   ThetaWDRbar = calculate_theta_w(self_energy_Z_mz_pole);
 }
 
-double @ModelName@_low_scale_constraint<Shooting>::calculate_theta_w()
+double @ModelName@_low_scale_constraint<Shooting>::calculate_theta_w(
+   [[maybe_unused]] std::optional<double> self_energy_Z_mz_pole)
 {
    check_model_ptr();
 

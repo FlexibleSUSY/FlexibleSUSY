@@ -137,12 +137,6 @@ lowNUHMSSMSemiAnalytic<Semi_analytic> initialize_semi_analytic_model(
 
    semi_analytic_model.calculate_semi_analytic_solutions(susy_scale);
 
-   lowNUHMSSMSemiAnalytic_ewsb_solver<Semi_analytic> ewsb_solver;
-   ewsb_solver.set_semi_analytic_solutions(
-      &(semi_analytic_model.get_semi_analytic_solutions()));
-   semi_analytic_model.set_ewsb_solver(
-      std::make_shared<lowNUHMSSMSemiAnalytic_ewsb_solver<Semi_analytic> >(ewsb_solver));
-
    semi_analytic_model.solve_ewsb();
    semi_analytic_model.calculate_DRbar_masses();
 
@@ -309,14 +303,6 @@ lowNUHMSSMSemiAnalytic<Semi_analytic> run_single_semi_analytic_iteration(
    double precision)
 {
    lowNUHMSSMSemiAnalytic<Semi_analytic> next_model(model);
-
-   lowNUHMSSMSemiAnalytic_semi_analytic_solutions& solutions(
-      next_model.get_semi_analytic_solutions());
-
-   lowNUHMSSMSemiAnalytic_ewsb_solver<Semi_analytic> ewsb_solver;
-   ewsb_solver.set_semi_analytic_solutions(&solutions);
-   next_model.set_ewsb_solver(
-      std::make_shared<lowNUHMSSMSemiAnalytic_ewsb_solver<Semi_analytic> >(ewsb_solver));
 
    lowNUHMSSMSemiAnalytic_susy_scale_constraint<Semi_analytic> susy_scale_constraint;
    lowNUHMSSMSemiAnalytic_low_scale_constraint<Semi_analytic> low_scale_constraint;

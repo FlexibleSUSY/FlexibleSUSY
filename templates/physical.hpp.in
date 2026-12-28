@@ -30,6 +30,7 @@ struct @ModelName@_physical {
    void clear();
    void convert_to_hk();   ///< converts pole masses to HK convention
    void convert_to_slha(); ///< converts pole masses to SLHA convention
+   void fix_mixing_phases_for_slha(); ///< fixes phases of complex scalar mixings
    Eigen::ArrayXd get() const; ///< returns array with all masses and mixings
    void set(const Eigen::ArrayXd&); ///< set all masses and mixings
    Eigen::ArrayXd get_masses() const; ///< returns array with all masses

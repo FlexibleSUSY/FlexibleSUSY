@@ -27,7 +27,6 @@ BeginPackage["Vertices`", {
     "SelfEnergies`",
     "Parameters`",
     "TreeMasses`",
-    "LatticeUtils`",
     "Utils`"}
 ]
 
@@ -35,6 +34,10 @@ VertexRules::usage;
 ToCpPattern::usage="ToCpPattern[cp] converts field indices inside cp to patterns, e.g. ToCpPattern[Cp[bar[UFd[{gO1}]], Sd[{gI1}], Glu[{1}]][PL]] === Cp[bar[UFd[{gO1_}]], Sd[{gI1_}], Glu[{1}]][PL].";
 ToCp::usage="ToCp[cpPattern] converts field index patterns inside cpPattern to symbols, e.g. ToCp@Cp[bar[UFd[{gO1_}]], Sd[{gI1_}], Glu[{1}]][PL] === Cp[bar[UFd[{gO1}]], Sd[{gI1}], Glu[{1}]][PL].";
 FieldIndexList::usage;
+FixDiagonalization::usage="FixDiagonalization[massMatrices] replaces the mixing matrix z of each
+Majorana mass matrix TreeMasses`FSMassMatrix[m, f, z] by {z, z}, as such a matrix is diagonalized
+as m = z^T diag z (SARAH's specification doesn't distinguish it from a hermitian matrix).  The
+result is the form of the mass matrices that VertexRules expects.";
 SortCp::usage="SortCp[cp] sorts fields in cp into SARAH internal order.";
 SortCps::usage="SortCps[nPointFunctions] sorts all SARAH`Cp[] and SARAH`Cp[][] in nPointFunctions.";
 EnforceCpColorStructures::usage;
@@ -79,6 +82,71 @@ SarahDummyIndexQ::usage="Checks if an index is a dummy index. Returns True for i
 SortFieldsInCp::usage="";
 
 Begin["`Private`"]
+
+FixDiagonalization[fsMassMatrices_List] := FixDiagonalization/@fsMassMatrices;
+
+(*
+   Diagonalization conventions of SARAH:
+
+      SVD: m = u^T diag v,
+	where u and v are the 1st and the 2nd mixing matrices from
+	DEFINITION[_][MatterSector]
+
+      hermitian: m = z^dagger diag z
+
+   According to the SARAH documentation, the specification of the
+   neutraliino mass matrix is indistinguishable from that of a
+   hermitian matrix even though it must be diagonalized as
+
+      symmetric: m = u^T diag u
+
+   This leads to the following amendment:
+ *)
+FixDiagonalization[TreeMasses`FSMassMatrix[m_, f_, z_Symbol]?MajoranaMassMatrixQ] :=
+    TreeMasses`FSMassMatrix[m, f, {z, z}];
+
+FixDiagonalization[m_TreeMasses`FSMassMatrix] := m;
+
+MajoranaMassMatrixQ[TreeMasses`FSMassMatrix[_?MatrixQ, _, _]?MajoranaMassQ] := True;
+
+MajoranaMassMatrixQ[_TreeMasses`FSMassMatrix] := False;
+
+MajoranaMassQ[TreeMasses`FSMassMatrix[_, _?MajoranaQ, _]] := True;
+
+MajoranaMassQ[_TreeMasses`FSMassMatrix] := False;
+
+MajoranaQ[field_] := MemberQ[SARAH`MajoranaPart, field];
+
+SingleCase[args__] := Module[{
+	cases = Cases[args]
+    },
+    Assert[Length[cases] === 1];
+    First[cases]
+];
+
+SetAttributes[Done, HoldFirst];
+
+Done[exp_, msg__] := Module[{
+	result,
+	time
+    },
+    WriteString["stdout", msg];
+    result = Timing[exp];
+    If[(time = Round[First[result] 1*^3]) === 0,
+       time = ToString[Round[First[result] 1*^6]] <> " us",
+       time = ToString[time] <> " ms"];
+    WriteString["stdout", time];
+    Last[result]
+];
+
+SetAttributes[DoneLn, HoldFirst];
+
+DoneLn[exp_, msg__] := Module[{
+	result = Done[exp, msg]
+    },
+    WriteString["stdout", "\n"];
+    result
+];
 
 LoadVerticesIfNecessary[] :=
    If[Head[SARAH`VertexList3] === Symbol || Length[SARAH`VertexList3] === 0,
@@ -579,11 +647,44 @@ Block[{
     Fold[If[IsUnrotated[#2],
 	    RewriteUnrotatedField[
 		#1, lorentz, #2,
-		SingleCase[massMatrices,
-			   _[_,FieldHead@ToRotatedField[#2],z_] :> z]],
+		OrderDiracMixingMatrices[
+		    FieldHead@ToRotatedField[#2],
+		    SingleCase[massMatrices,
+			       _[_,FieldHead@ToRotatedField[#2],z_] :> z]]],
 	    #1]&,
 	 vertex, RestoreBarOnMajorana[uFields, lorentz]]
 ];
+
+(* RewriteUnrotatedField expects the two mixing matrices {u, v} of a
+   Dirac fermion such that u rotates its left-handed Weyl spinor and v
+   its right-handed one.  The pair comes in the order of SARAH's mixing
+   list, which needn't be this order: the MRSSM has Cha1 -> {Lp1,
+   conj[Lm1]} with the mixing {{Lm1, UM1}, {Lp1, UP1}}, so UP1 rotates
+   the left-handed component.  Order the pair by SARAH's DiracSpinors
+   definition. *)
+OrderDiracMixingMatrices[_, z_Symbol] := z;
+
+OrderDiracMixingMatrices[field_Symbol, {u_Symbol, v_Symbol}] :=
+    Module[{components, weylToMatrix, zl, zr},
+           components = Cases[SARAH`DEFINITION[FlexibleSUSY`FSEigenstates][SARAH`DiracSpinors],
+                              Rule[f_, c:{_, _}] /; f === field :> c];
+           weylToMatrix = Flatten @ Cases[
+               SARAH`DEFINITION[#][SARAH`MatterSector]& /@ SARAH`NameOfStates,
+               {{_List, _List}, {{w1_Symbol, z1_Symbol}, {w2_Symbol, z2_Symbol}}} :>
+                   {w1 -> z1, w2 -> z2},
+               Infinity];
+           If[components === {}, Return[{u, v}]];
+           {zl, zr} = (First[components] /.
+                           HoldPattern[Susyno`LieGroups`conj[w_]] :> w) /. weylToMatrix;
+           Which[zl === u || zr === v, {u, v},
+                 zl === v || zr === u, {v, u},
+                 True, {u, v}]
+          ];
+
+OrderDiracMixingMatrices[args___] :=
+    Utils`AssertOrQuit[False, OrderDiracMixingMatrices::errUnknownInput, {args}];
+
+OrderDiracMixingMatrices::errUnknownInput = "Unknown input `1`: expected a field and a mixing matrix or a pair of them.";
 
 RestoreBarOnMajorana[uFields_List, lorentz_] :=
     RestoreBarOnMajoranaUntil[2, uFields];

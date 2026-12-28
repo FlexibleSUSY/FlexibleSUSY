@@ -34,6 +34,8 @@
 
 #include <Eigen/Core>
 
+#include <vector>
+
 namespace flexiblesusy {
 
 class EWSB_solver;
@@ -60,6 +62,19 @@ public:
    virtual double get_precision() const override { return precision; }
 
    virtual int solve(@ModelName@_mass_eigenstates&) override;
+
+   /// keeps the EWSB output parameters fixed (Newton search on the EWSB outputs)
+   void set_fixed_ewsb_outputs(const Eigen::VectorXd&);
+   /// solves the EWSB equations again
+   void unset_fixed_ewsb_outputs();
+   /// initial guess of the EWSB output parameters for the given model
+   Eigen::VectorXd get_ewsb_outputs_guess(const @ModelName@_mass_eigenstates&) const;
+   /// tadpole equations at the last solve() with fixed EWSB outputs
+   Eigen::VectorXd get_fixed_ewsb_residual() const;
+   /// EWSB output parameters of the last successful iterative solution (empty if none)
+   Eigen::VectorXd get_last_ewsb_solution() const;
+   /// EWSB output parameters of all successful iterative solutions, in order
+   std::vector<Eigen::VectorXd> get_ewsb_solutions() const;
 private:
    static constexpr int number_of_ewsb_equations = @numberOfEWSBEquations@;
    using EWSB_vector_t = Eigen::Matrix<double,number_of_ewsb_equations,1>;
@@ -73,10 +88,15 @@ private:
    int number_of_iterations{100}; ///< maximum number of iterations
    int loop_order{2};             ///< loop order to solve EWSB at
    double precision{1.e-5};       ///< precision goal
+   bool fixed_outputs{false};     ///< keep the EWSB output parameters fixed
+   EWSB_vector_t fixed_ewsb_outputs{EWSB_vector_t::Zero()}; ///< fixed EWSB output parameters
+   EWSB_vector_t fixed_ewsb_residual{EWSB_vector_t::Zero()}; ///< tadpole equations with fixed outputs
+   std::vector<EWSB_vector_t> solutions{}; ///< iterative solutions found so far
 
-   void set_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_solver*);
-   template <typename It> void set_best_ewsb_solution(@ModelName@_mass_eigenstates&, It, It);
+   void set_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_vector_t&);
+   template <typename It> void set_best_ewsb_solution(@ModelName@_mass_eigenstates&, const EWSB_vector_t&, It, It);
 
+   int solve_fixed(@ModelName@_mass_eigenstates&);
    int solve_tree_level(@ModelName@_mass_eigenstates&);
    int solve_iteratively(@ModelName@_mass_eigenstates&);
    int solve_iteratively_at(@ModelName@_mass_eigenstates&, int);

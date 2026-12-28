@@ -1,0 +1,164 @@
+FSModelName = "@CLASSNAME@";
+FSEigenstates = SARAH`EWSB;
+FSDefaultSARAHModel = MSSM/CPV;
+OnlyLowEnergyFlexibleSUSY = True;
+FlexibleEFTHiggs = True;
+UseHiggs2LoopMSSM = False;
+
+MINPAR = {
+    {3, TanBeta}
+};
+
+EXTPAR = {
+    {0, MSUSY},
+    {1, ReM1Input},
+    {2, ReM2Input},
+    {3, ReM3Input},
+    {23, ReMuInput},
+    {24, mA2Input},
+    {100, etaInput}
+};
+
+IMEXTPAR = {
+    {1, ImM1Input},
+    {2, ImM2Input},
+    {3, ImM3Input},
+    {23, ImMuInput}
+};
+
+FSAuxiliaryParameterInfo = {
+    {mq2Input,  { LesHouches -> MSQ2IN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {mu2Input,  { LesHouches -> MSU2IN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {md2Input,  { LesHouches -> MSD2IN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {ml2Input,  { LesHouches -> MSL2IN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {me2Input,  { LesHouches -> MSE2IN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {ReAuInput, { LesHouches -> AUIN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {ReAdInput, { LesHouches -> ADIN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {ReAeInput, { LesHouches -> AEIN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {ImAuInput, { LesHouches -> IMAUIN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {ImAdInput, { LesHouches -> IMADIN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } },
+    {ImAeInput, { LesHouches -> IMAEIN,
+                  ParameterDimensions -> {3,3},
+                  InputParameter -> True
+                } }
+};
+
+RealParameters = {};
+
+EWSBOutputParameters = { mHu2, mHd2, Im[B[\[Mu]]] };
+FSSolveEWSBTreeLevelFor = EWSBOutputParameters;
+
+SUSYScale = MSUSY;
+
+SUSYScaleFirstGuess = MSUSY;
+
+SUSYScaleInput = {
+    {vu, Sqrt[vu^2 + vd^2] Sin[ArcTan[TanBeta]]},
+    {vd, Sqrt[vu^2 + vd^2] Cos[ArcTan[TanBeta]]},
+    {T[Ye], ReAeInput Ye + I ImAeInput Ye},
+    {T[Yd], ReAdInput Yd + I ImAdInput Yd},
+    {T[Yu], ReAuInput Yu + I ImAuInput Yu},
+    {mq2, mq2Input},
+    {ml2, ml2Input},
+    {md2, md2Input},
+    {mu2, mu2Input},
+    {me2, me2Input},
+    {MassB, ReM1Input + I ImM1Input},
+    {MassWB, ReM2Input + I ImM2Input},
+    {MassG, ReM3Input + I ImM3Input},
+    {\[Mu], ReMuInput + I ImMuInput},
+    {B[\[Mu]], mA2Input/(vu/vd + vd/vu) + I Im[B[\[Mu]]]},
+    {eta, etaInput}
+};
+
+InitialGuessAtSUSYScale = {
+    {vu, LowEnergyConstant[vev] Sin[ArcTan[TanBeta]]},
+    {vd, LowEnergyConstant[vev] Cos[ArcTan[TanBeta]]},
+    {T[Ye], ReAeInput Ye + I ImAeInput Ye},
+    {T[Yd], ReAdInput Yd + I ImAdInput Yd},
+    {T[Yu], ReAuInput Yu + I ImAuInput Yu},
+    {mq2, mq2Input},
+    {ml2, ml2Input},
+    {md2, md2Input},
+    {mu2, mu2Input},
+    {me2, me2Input},
+    {MassB, ReM1Input + I ImM1Input},
+    {MassWB, ReM2Input + I ImM2Input},
+    {MassG, ReM3Input + I ImM3Input},
+    {\[Mu], ReMuInput + I ImMuInput},
+    {B[\[Mu]], mA2Input/(TanBeta + 1/TanBeta)},
+    {eta, etaInput}
+};
+
+LowScale = LowEnergyConstant[MZ];
+
+LowScaleFirstGuess = LowEnergyConstant[MZ];
+
+LowScaleInput = {
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic},
+   {vd, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Cos[ArcTan[TanBeta]]},
+   {vu, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Sin[ArcTan[TanBeta]]}
+};
+
+InitialGuessAtLowScale = {
+   {vd, LowEnergyConstant[vev] Cos[ArcTan[TanBeta]]},
+   {vu, LowEnergyConstant[vev] Sin[ArcTan[TanBeta]]},
+   {\[Mu]   , LowEnergyConstant[MZ]},
+   {B[\[Mu]], LowEnergyConstant[MZ]^2},
+   {Yu, Automatic},
+   {Yd, Automatic},
+   {Ye, Automatic}
+};
+
+PotentialLSPParticles = {Chi, Sv, Su, Sd, Se, Cha, Glu};
+
+(* VEV is the SM-like VEV in the MSSM *)
+MatchingScaleInput = {
+    {vu, VEV Sin[ArcTan[vu/vd]]},
+    {vd, VEV Cos[ArcTan[vu/vd]]}
+};
+
+(* Test model: MSSMCPV with FlexibleEFTHiggs, for the rephasing test
+   test_MSSMCPVEFTHiggs_rephasing_invariance.  Decays, unitarity and
+   low-energy observables are switched off. *)
+FSCalculateDecays = False;
+FSUnitarityConstraints = False;
+
+ExtraSLHAOutputBlocks = {
+   {FlexibleSUSYOutput, NoScale,
+           {{0, Hold[HighScale]},
+            {1, Hold[SUSYScale]},
+            {2, Hold[LowScale]} } }
+};

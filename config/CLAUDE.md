@@ -24,6 +24,15 @@ cover `configure`, `config/Makefile.in` and the `module.mk` files.
   back, with ccache) stayed outdated in the library. Build trees configured before that still use it
   (see `Makefile`); reconfigure them, or delete the library before rebuilding. If results look
   inconsistent, compare the archived object with `ar x` + `md5sum`.
+- **Libraries are rebuilt from scratch:** `ar cr` only adds or replaces members, so an object whose
+  source file is gone (a merge that deletes a `src/` file, or a code generation that writes fewer
+  `<M>_vertices_<k>.cpp` or `<M>_decay_amplitudes_<k>.cpp` files) would stay in the archive, and its
+  outdated symbols could still be linked. Every rule that runs `MODULE_MAKE_LIB_CMD` therefore removes
+  the library first (`rm -f $@`); new library rules must do the same. Models created before need
+  `./createmodel -f` and `configure` to get this rule (their `module.mk` comes from
+  `templates/module.mk.in`). Likewise, the meta code deletes the numbered files of an earlier code
+  generation before writing new ones (`WriteCXXDiagramClass`, `WriteDecayAmplitudesFiles`); a new
+  generator of numbered files must do so too.
 - **Dependency files and missing headers:** `depgen -MI` silently skips headers that don't exist
   yet, so a `.d` file created before the code generation lists no generated headers (nor the `src/`
   headers included through them). Test `.d` files therefore depend on every model's

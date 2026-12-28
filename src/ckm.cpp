@@ -21,6 +21,7 @@
 #include "ew_input.hpp"
 
 #include <cmath>
+#include <complex>
 #include <limits>
 
 namespace flexiblesusy {
@@ -288,11 +289,21 @@ void CKM_parameters::to_pdg_convention(Eigen::Matrix<std::complex<double>,3,3>& 
       const double c23 = std::sqrt(1 - sqr(s23));
       const double side1 = s12*s23;
       const double side2 = c12*c23*s13;
-      const double cosdelta = sanitize_hypot(
-         is_zero(side1*side2) ? 1 // delta is removable
-         : (sqr(side1)+sqr(side2)-std::norm(ckm(2,0))) / (2*side1*side2));
-      const double sindelta = std::sqrt(1 - sqr(cosdelta));
-      const std::complex<double> p(cosdelta, sindelta); // Exp[I delta]
+      // cos(delta) from |V_td|, sin(delta) from the Jarlskog invariant
+      // J = s12 c12 s23 c23 s13 c13^2 sin(delta), which keeps
+      // sin(delta) precise near delta = 0 or pi (sqrt(1 - cos^2)
+      // would give |sin(delta)| ~ 1e-8 from rounding for a real CKM
+      // matrix)
+      std::complex<double> p(1., 0.); // Exp[I delta]
+      if (!is_zero(side1 * side2)) {  // otherwise delta is removable
+         const double jcp = std::imag(ckm(1, 2) * std::conj(ckm(0, 2)) *
+                                      ckm(0, 1) * std::conj(ckm(1, 1)));
+         const double cosdelta =
+            (sqr(side1) + sqr(side2) - std::norm(ckm(2, 0))) /
+            (2 * side1 * side2);
+         const double sindelta = jcp / (side1 * side2 * c13_sq);
+         p = std::polar(1., std::atan2(sindelta, cosdelta));
+      }
       calc_phase_factors(ckm, p, o, l, r);
       const Eigen::Array<double,2,2>
          imagBL{(o * l * ckm * r).bottomLeftCorner<2,2>().imag()};

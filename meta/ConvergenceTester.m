@@ -149,7 +149,7 @@ GetYukawaMatricesToCompare[] :=
                            Length[Parameters`GetParameterDimensions[#]] == 2)&];
 
 CreateCompareFunction[parameters_List] :=
-    Module[{result, numberOfParameters, i, offset = 0},
+    Module[{result, numberOfParameters, i, offset = 0, ctype},
            numberOfParameters = CountNumberOfParameters[parameters];
            If[numberOfParameters == 0,
               Print["Error: no parameters specified for the convergence test!"];
@@ -166,7 +166,7 @@ CreateCompareFunction[parameters_List] :=
               Print["  numberOfParameters = ", numberOfParameters, ", offset = ", offset];
              ];
            result = result <>
-                    "\nreturn *std::max_element(diff.cbegin(), diff.cend());\n";
+                    "\nreturn MaxOrNaN(diff);\n";
            Return[result];
           ];
 

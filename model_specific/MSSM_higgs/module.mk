@@ -67,10 +67,12 @@ endif
 ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIB_model_specific_MSSM_higgs): $(LIB_model_specific_MSSM_higgs_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(FLIBS) $(THREADLIBS)
 else
 $(LIB_model_specific_MSSM_higgs): $(LIB_model_specific_MSSM_higgs_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 

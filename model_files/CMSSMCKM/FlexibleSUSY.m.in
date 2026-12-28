@@ -30,16 +30,16 @@ HighScale = g1 == g2;
 HighScaleFirstGuess = 2.0 10^16;
 
 HighScaleInput = {
-   {T[Ye], MatMul[Tp[ZER], LHInput[T[Ye]], ZEL]},
-   {T[Yd], MatMul[Tp[ZDR], LHInput[T[Yd]], ZDL]},
-   {T[Yu], MatMul[Tp[ZUR], LHInput[T[Yu]], ZUL]},
+   {T[Ye], MatMul[Tp[SLHA[ZER]], LHInput[T[Ye]], SLHA[ZEL]]},
+   {T[Yd], MatMul[Tp[SLHA[ZDR]], LHInput[T[Yd]], SLHA[ZDL]]},
+   {T[Yu], MatMul[Tp[SLHA[ZUR]], LHInput[T[Yu]], SLHA[ZUL]]},
    {mHd2, mHd2IN},
    {mHu2, mHu2IN},
-   {mq2, MatMul[Adj[ZDL], LHInput[mq2], ZDL]},
-   {ml2, MatMul[Adj[ZEL], LHInput[ml2], ZEL]},
-   {md2, MatMul[Tp[ZDR], LHInput[md2], Conj[ZDR]]},
-   {mu2, MatMul[Tp[ZUR], LHInput[mu2], Conj[ZUR]]},
-   {me2, MatMul[Tp[ZER], LHInput[me2], Conj[ZER]]},
+   {mq2, MatMul[Adj[SLHA[ZDL]], LHInput[mq2], SLHA[ZDL]]},
+   {ml2, MatMul[Adj[SLHA[ZEL]], LHInput[ml2], SLHA[ZEL]]},
+   {md2, MatMul[Tp[SLHA[ZDR]], LHInput[md2], Conj[SLHA[ZDR]]]},
+   {mu2, MatMul[Tp[SLHA[ZUR]], LHInput[mu2], Conj[SLHA[ZUR]]]},
+   {me2, MatMul[Tp[SLHA[ZER]], LHInput[me2], Conj[SLHA[ZER]]]},
    {MassB, LHInput[MassB]},
    {MassWB,LHInput[MassWB]},
    {MassG, LHInput[MassG]}

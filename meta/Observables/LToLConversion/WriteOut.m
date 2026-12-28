@@ -1,13 +1,16 @@
 WriteOut`WriteObservable[
    blockName_,
-   obs:FlexibleSUSYObservable`LToLConversion[_, iI_ -> iO_, _, contr_, loopN_]
+   obs:FlexibleSUSYObservable`LToLConversion[field_, iI_ -> iO_, _, contr_, loopN_]
 ] :=
 Switch[blockName,
    "FlexibleSUSYLowEnergy",
       "Re(observables." <> Observables`GetObservableName@obs <> "(0))",
    "FWCOEF"|"IMFWCOEF",
-      Module[{lep, type},
-         lep = StringJoin[{iO, iI} /. {0 -> "11", 1 -> "13", 2 -> "15"}];
+      Module[{lep, type, pdg},
+         (* the FLHA code of a lepton is its PDG code; the generation
+            indices are 1-based here *)
+         pdg[i_] := ToString@Abs@Parameters`GetPDGCodesForParticle[field][[i]];
+         lep = pdg[iO] <> pdg[iI];
          type = blockName /. {"FWCOEF"->"Re", "IMFWCOEF"->"Im"};
          StringReplace[
             {

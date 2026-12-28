@@ -76,7 +76,7 @@ Block MODSEL                 # Select model
 Block FlexibleSUSY
     0   1.000000000e-05      # precision goal
     1   10000                # max. iterations (0 = automatic)
-    2   0                    # algorithm (0 = two_scale, 1 = lattice)
+    2   0                    # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic)
     3   1                    # calculate SM pole masses
     4   2                    # pole mass loop order
     5   2                    # EWSB loop order
@@ -90,7 +90,6 @@ Block FlexibleSUSY
    13   1                    # Top quark 2-loop corrections QCD
    14   1.000000000e-11      # beta-function zero threshold
    15   0                    # calculate all observables
-   20   2                    # EFT loop order for upwards matching
    21   1                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   1                    # calculate BSM pole masses

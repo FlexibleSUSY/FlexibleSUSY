@@ -31,6 +31,14 @@ MakeModelFile[sarahInputDirs_, sarahOutputDir_, sarahStartArguments:{__String}, 
    SARAH`SARAH@SARAH`OutputDirectory = sarahOutputDir;
    (* the model was already initialized in the main kernel: don't print it again *)
    Block[{Print}, SARAH`Start @@ sarahStartArguments];
+   (* SARAH writes the FeynArts field classes with its own symbols S, F, V,
+      U, T, so a symbol of the model with such a name is the same symbol.
+      SARAH's conj[x] is x when x or its head is in realVar: a real field S,
+      such as the singlet S of ScalarLeptoquarks, would drop the conjugation
+      of every FeynArts scalar S[n] in the model file. Complex fields with
+      such names (S and T of the MRSSM) don't change the model file. *)
+   SARAH`realVar = DeleteCases[SARAH`realVar,
+      s_Symbol /; MemberQ[{"S", "F", "V", "U", "T"}, SymbolName@s]];
    SA`CurrentStates = eigenstates;
    SARAH`InitVertexCalculation[eigenstates, False];
    SARAH`partDefinition = SARAH`ParticleDefinitions@eigenstates;

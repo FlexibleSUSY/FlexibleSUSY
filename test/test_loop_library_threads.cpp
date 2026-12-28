@@ -21,6 +21,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "config.h"
 #include "loop_libraries/loop_library.hpp"
 #include "loop_libraries/loop_library_interface.hpp"
 
@@ -72,4 +73,59 @@ BOOST_AUTO_TEST_CASE(test_concurrent_initialization)
       BOOST_CHECK_EQUAL(libs[i], &Loop_library::get());
       BOOST_CHECK_EQUAL(results[i], results[0]);
    }
+}
+
+// One thread switches the loop library while others use it, as when a
+// program chooses another library between calculations while threads
+// of an earlier one still hold references to the previous library.
+// Each thread must get a valid library: libraries are never destroyed.
+BOOST_AUTO_TEST_CASE(test_switch_while_in_use)
+{
+   Loop_library::set(0);
+   auto& softsusy = Loop_library::get();
+   const auto reference = softsusy.B0(0., 100., 200., 300.);
+
+   const unsigned number_of_threads = 8;
+   const int number_of_switches = 2000;
+   std::atomic<bool> stop{false};
+   std::atomic<int> errors{0};
+   std::vector<std::thread> threads;
+   threads.reserve(number_of_threads);
+
+   for (unsigned i = 0; i < number_of_threads; i++) {
+      threads.emplace_back([&] {
+         while (!stop.load()) {
+            auto& lib = Loop_library::get();
+            if (Loop_library::get_type() == Loop_library::Library::Undefined) {
+               errors++;
+            }
+            // compute only with softsusy: the Fortran libraries aren't
+            // meant to be called from several threads at once
+            if (&lib == &softsusy &&
+                lib.B0(0., 100., 200., 300.) != reference) {
+               errors++;
+            }
+         }
+      });
+   }
+
+   for (int i = 0; i < number_of_switches; i++) {
+#ifdef ENABLE_COLLIER
+      Loop_library::set(i % 2 == 0 ? 1 : 0);
+#elif defined(ENABLE_LOOPTOOLS)
+      Loop_library::set(i % 2 == 0 ? 2 : 0);
+#else
+      Loop_library::set(0);
+#endif
+   }
+
+   stop.store(true);
+
+   for (auto& t : threads) {
+      t.join();
+   }
+
+   BOOST_CHECK_EQUAL(errors.load(), 0);
+   Loop_library::set(0);
+   BOOST_CHECK_EQUAL(&Loop_library::get(), &softsusy);
 }

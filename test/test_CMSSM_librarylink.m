@@ -268,6 +268,23 @@ FSCMSSMCalculateObservables[handle];
 
 TestEquality[StringFreeQ[FSCMSSMToSLHA[handle], "FlexibleSUSYUnitarity"], True];
 
+(* FSCMSSMCalculateDecays calculates the spectrum again, as the SM pole masses
+   are switched off (settings), and keeps the observables and the unitarity
+   constraints *)
+FSCMSSMCalculateUnitarity[handle];
+keptQuantities = {
+    {amuSLHA          , {0}, {FlexibleSUSYLowEnergy, 21}},
+    {unitarityMaxEigen, {0}, {FlexibleSUSYUnitarity, 1}}
+};
+beforeDecays = ReadSLHAString[FSCMSSMToSLHA[handle], keptQuantities];
+Quiet[FSCMSSMCalculateDecays[handle]];
+afterDecays = ReadSLHAString[FSCMSSMToSLHA[handle], keptQuantities];
+
+TestEquality[calculateStandardModelMasses /. FSCMSSMGetSettings[handle], 1];
+TestEquality[(amuSLHA /. beforeDecays) > 0, True];
+TestEquality[(unitarityMaxEigen /. beforeDecays) > 0, True];
+TestEquality[afterDecays, beforeDecays];
+
 FSCMSSMCloseHandle[handle];
 
 PrintTestSummary[];

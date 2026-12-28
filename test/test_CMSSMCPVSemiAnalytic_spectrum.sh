@@ -8,6 +8,8 @@
 # same.
 
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 UTILSDIR="${BASEDIR}/../utils"
 print_block="$UTILSDIR/print_slha_block.awk"
 print_block_entry="$UTILSDIR/print_slha_block_entry.awk"
@@ -25,7 +27,6 @@ rel_error="1.7e-2"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd="$UTILSDIR/numdiff.sh"
 semi_analytic_exe="$BASEDIR/../models/${semi_analytic_model}/run_${semi_analytic_model}.x"
 two_scale_exe="$BASEDIR/../models/${two_scale_model}/run_${two_scale_model}.x"
 
@@ -66,7 +67,23 @@ remove_mixing_and_input_blocks() {
         | $awk_cmd -f "$remove_block" -v block=EXTPAR \
         | $awk_cmd -f "$remove_block" -v block=SPINFO \
         | $awk_cmd -f "$remove_block" -v block=MODSEL \
-        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY
+        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY \
+        | $awk_cmd -f "$remove_block" -v block=UULMIX \
+        | $awk_cmd -f "$remove_block" -v block=UDLMIX \
+        | $awk_cmd -f "$remove_block" -v block=UURMIX \
+        | $awk_cmd -f "$remove_block" -v block=UDRMIX \
+        | $awk_cmd -f "$remove_block" -v block=UELMIX \
+        | $awk_cmd -f "$remove_block" -v block=UERMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUULMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUDLMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUURMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUDRMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUELMIX \
+        | $awk_cmd -f "$remove_block" -v block=IMUERMIX \
+        | $awk_cmd -f "$remove_block" -v block=FlexibleDecay \
+        | $awk_cmd -f "$remove_block" -v block=EFFHIGGSCOUPLINGS \
+        | $awk_cmd -f "$remove_block" -v block=DCINFO \
+        | $awk_cmd -f "$remove_block" -v block=DECAY
 }
 
 remove_extra_blocks() {
@@ -105,8 +122,7 @@ match_input_blocks() {
 # generate point using semi-analytic solver
 cp $semi_analytic_slha $semi_analytic_input
 echo -n "running semi-analytic solver ..."
-$semi_analytic_exe --slha-input-file=$semi_analytic_input \
-                   --slha-output-file=$semi_analytic_output
+run_sg "$semi_analytic_exe" "$semi_analytic_input" "$semi_analytic_output" || exit 1
 echo "done"
 echo "$semi_analytic_model SLHA input file:  $semi_analytic_input"
 echo "$semi_analytic_model SLHA output file: $semi_analytic_output"
@@ -128,14 +144,7 @@ match_input_blocks $semi_analytic_input $two_scale_input $m0_sol
 
 # generate point using the two-scale solver
 echo -n "running two-scale solver ..."
-$two_scale_exe --slha-input-file=$two_scale_input --slha-output-file=$two_scale_output
-
-[ "x$?" != "x0" ] && {
-    echo "\nError: two-scale solver failed:"
-    cat $two_scale_output
-    exit 1
-}
-
+run_sg "$two_scale_exe" "$two_scale_input" "$two_scale_output" || exit 1
 echo "done"
 echo "$two_scale_model SLHA input file:  $two_scale_input"
 echo "$two_scale_model SLHA output file: $two_scale_output"
@@ -161,25 +170,9 @@ echo ""
 echo "comparing files $semi_analytic_output and $two_scale_output ..."
 echo "required relative agreement: $rel_error"
 
-diff=`$numdiff_cmd\
- --absolute-tolerance=1.0e-09\
- --relative-tolerance=$rel_error\
- $semi_analytic_output $two_scale_output`
-
-diff_without_comments=`echo $diff | $sed_cmd -e '/^ *#/d' | $sed_cmd -e '/^+++/d'`
-
 exit_code=0
 
-if [ -n "$diff_without_comments" ]; then
-    echo "Error: difference between $semi_analytic_output and  $two_scale_output larger than $rel_error"
-    echo "$diff"
-    echo ""
-    echo "Test result: FAIL"
-    exit_code=1
-else
-    echo "$diff"
-    echo ""
-    echo "Test result: OK"
-fi
+check_files_close 1.0e-09 "$rel_error" \
+                  "$semi_analytic_output" "$two_scale_output" || exit_code=1
 
 exit $exit_code

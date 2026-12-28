@@ -13,6 +13,11 @@
 #include "lowe.h"
 #include "wrappers.hpp"
 
+#include <cmath>
+#include <cstdio>
+#include <limits>
+#include <string>
+
 using namespace flexiblesusy;
 
 void setup_CMSSM(CMSSM_mass_eigenstates& m, const CMSSM_input_parameters& input)
@@ -215,4 +220,35 @@ BOOST_AUTO_TEST_CASE( test_CMSSM_read_write )
    BOOST_REQUIRE((qedqcd1.display_input() - qedqcd2.display_input()).cwiseAbs().maxCoeff() < 1e-10);
    BOOST_REQUIRE((physical_input1.get() - physical_input2.get()).cwiseAbs().maxCoeff() < 1e-10);
    BOOST_REQUIRE((obs1.get() - obs2.get()).cwiseAbs().maxCoeff() < 1e-10);
+}
+
+BOOST_AUTO_TEST_CASE(test_CMSSM_database_nan)
+{
+   const std::string db_file("test/test_CMSSM_database_nan.db");
+   std::remove(db_file.c_str());
+
+   CMSSM_mass_eigenstates model;
+   model.set_scale(1000.);
+   model.set_g1(0.5);
+   model.set_g2(std::numeric_limits<double>::quiet_NaN());
+
+   CMSSM_database::to_database(db_file, model);
+
+   const auto tmp = CMSSM_database::from_database(db_file, 0);
+
+   BOOST_CHECK_EQUAL(tmp.get_scale(), 1000.);
+   BOOST_CHECK_EQUAL(tmp.get_g1(), 0.5);
+   BOOST_CHECK(std::isnan(tmp.get_g2()));
+
+   std::remove(db_file.c_str());
+}
+
+BOOST_AUTO_TEST_CASE(test_CMSSM_database_cannot_open)
+{
+   const std::string db_file("test/no/such/directory/x.db");
+   const CMSSM_mass_eigenstates model;
+
+   // must print an error, but not throw
+   BOOST_CHECK_NO_THROW(CMSSM_database::to_database(db_file, model));
+   BOOST_CHECK_NO_THROW(CMSSM_database::from_database(db_file, 0));
 }

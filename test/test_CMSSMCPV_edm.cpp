@@ -59,7 +59,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   0                    # EFT matching scale (0 = SUSY scale)
-   20   2                    # EFT loop order for upwards matching
    21   1                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   1                    # calculate BSM pole masses
@@ -643,11 +642,11 @@ Block UURMIX
    using CMSSMCPV_cxx_diagrams::fields::Fe;
 
    auto de = CMSSMCPV_edm::calculate_edm<Fe>(m, qedqcd, 0);
-   BOOST_CHECK_CLOSE_FRACTION(de, -3.2103128259718866e-13, eps);
+   BOOST_CHECK_CLOSE_FRACTION(de, -2.7732698852933299e-13, eps);
 
    auto dmu = CMSSMCPV_edm::calculate_edm<Fe>(m, qedqcd, 1);
-   BOOST_CHECK_CLOSE_FRACTION(dmu, -6.6380036570347626e-11, eps);
+   BOOST_CHECK_CLOSE_FRACTION(dmu, -6.0914509700873944e-11, eps);
 
    auto dtau = CMSSMCPV_edm::calculate_edm<Fe>(m, qedqcd, 2);
-   BOOST_CHECK_CLOSE_FRACTION(dtau, -1.1209226809367614e-09, eps);
+   BOOST_CHECK_CLOSE_FRACTION(dtau, -1.0605482532785865e-09, eps);
 }

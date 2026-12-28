@@ -25,6 +25,7 @@
 #include <boost/preprocessor/seq/transform.hpp>
 #include <array>
 #include <complex>
+#include <limits>
 
 #define ARGS_TYPE(R, COMMA, ELEM) std::complex<double> ELEM,
 #define VIRTUAL(R, ARGS, NAME) virtual std::complex<double> NAME ARGS = 0;
@@ -72,6 +73,8 @@ using Bcoeff_t = std::array<std::complex<double>, B_N>;
 using DBcoeff_t = std::array<std::complex<double>, DB_N>;
 using Ccoeff_t = std::array<std::complex<double>, C_N>;
 using Dcoeff_t = std::array<std::complex<double>, D_N>;
+/// rank-3 coefficients of the three-point function, see C3()
+using C3coeff_t = std::array<std::complex<double>, 6>;
 
 constexpr int aa0  = 0;
 
@@ -86,6 +89,14 @@ constexpr int cc00 = 3;
 constexpr int cc11 = 4;
 constexpr int cc12 = 5;
 constexpr int cc22 = 6;
+
+/// indices of the rank-3 coefficients in C3coeff_t
+constexpr int cc001 = 0;
+constexpr int cc002 = 1;
+constexpr int cc111 = 2;
+constexpr int cc112 = 3;
+constexpr int cc122 = 4;
+constexpr int cc222 = 5;
 
 constexpr int dd0  = 0;
 constexpr int dd1  = 1;
@@ -193,6 +204,25 @@ public:
    virtual void DB(DBcoeff_t&, DB_ARGS) = 0;
    virtual void C(Ccoeff_t&, C_ARGS) = 0;
    virtual void D(Dcoeff_t&, D_ARGS) = 0;
+   /**
+    * Fills c with the rank-3 Passarino-Veltman coefficients C001, C002,
+    * C111, C112, C122, C222 (in this order, see cc001, ...; conventions as
+    * for C()), which the 1-loop decays of vectors need.  Only COLLIER and
+    * LoopTools provide them; the other libraries fill c with NaN, as
+    * loop-induced decays are only calculated with COLLIER or LoopTools.
+    */
+   virtual void C3(C3coeff_t& c, C_ARGS) noexcept
+   {
+      (void)p10_in;
+      (void)p21_in;
+      (void)p20_in;
+      (void)m02_in;
+      (void)m12_in;
+      (void)m22_in;
+      (void)scl2_in;
+      c.fill(std::complex<double>(std::numeric_limits<double>::quiet_NaN(),
+                                  std::numeric_limits<double>::quiet_NaN()));
+   }
    /**
     * Sets the UV-divergent constant Delta = 2/(4-D) - gamma_E + log(4 pi)
     * that the loop functions contain (0 in MS-bar/DR-bar, the default).

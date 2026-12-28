@@ -36,6 +36,7 @@
 #include "index_table.hpp"
 #include "wrappers.hpp"
 #include "linalg2.hpp"
+#include "mixings.hpp"
 #include "logger.hpp"
 #include "error.hpp"
 #include "loop_libraries/loop_library.hpp"
@@ -164,9 +165,9 @@ int CLASSNAME::get_number_of_mass_iterations() const
 void CLASSNAME::set_precision(double precision_)
 {
    precision = precision_;
-   ewsb_iteration_precision = precision_;
+   ewsb_iteration_precision = get_inner_precision_for(precision_);
    if (ewsb_solver) {
-      ewsb_solver->set_precision(precision_);
+      ewsb_solver->set_precision(ewsb_iteration_precision);
    }
 }
 
@@ -231,6 +232,11 @@ Problems& CLASSNAME::get_problems()
 void CLASSNAME::set_ewsb_solver(const std::shared_ptr<@ModelName@_ewsb_solver_interface>& solver)
 {
    ewsb_solver = solver;
+}
+
+std::shared_ptr<@ModelName@_ewsb_solver_interface> CLASSNAME::get_ewsb_solver() const
+{
+   return ewsb_solver;
 }
 
 /**
@@ -644,7 +650,7 @@ std::string CLASSNAME::name() const
 void CLASSNAME::run_to(double scale, double eps)
 {
    if (eps < 0.0)
-      eps = precision;
+      eps = get_inner_precision_for(precision);
    @ModelName@_soft_parameters::run_to(scale, eps);
 }
 

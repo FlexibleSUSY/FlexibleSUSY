@@ -502,7 +502,7 @@ fA[mt_, mg_, msqu_, msqd_, s2t_, Q_] :=
 
 (* Eq. (C4) of arxiv:hep-ph/0105096 *)
 GetMSSMCPOddHiggsLoopMass2LAlphaTAlphaS[parameters_List] :=
-    Module[{FA, FA1L, CF = 4/3, Nc = 3, h = 1/(16 Pi^2)},
+    Module[{FA, FA1L, CF = 4/3, Nc = 3, h = 1/(16 Pi^2), unit},
            unit = g3^2 CF Nc h^2;
            FA1L = (mst1^2 (1 - Log[mst1^2/Q^2]) - mst2^2 (1 - Log[mst2^2/Q^2]));
            FA = unit (

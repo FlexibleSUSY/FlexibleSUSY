@@ -78,6 +78,13 @@ void test_to_double()
    CHECK(to_double("inf") == std::numeric_limits<double>::infinity());
    // CHECK(to_double("nan") == std::numeric_limits<double>::quiet_NaN());
 
+   // underflow isn't an error
+   CHECK(to_double("4e-320") == 4e-320);
+   CHECK(to_double("-4e-320") == -4e-320);
+   CHECK(to_double("1e-400") == 0.0);
+
+   CHECK_THROW(to_double("1e400"));
+   CHECK_THROW(to_double("-1e400"));
    CHECK_THROW(to_double("a"));
    CHECK_THROW(to_double("1.0a"));
 }

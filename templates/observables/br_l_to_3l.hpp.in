@@ -25,8 +25,15 @@
 #ifndef @ModelName@_@include_guard@_H
 #define @ModelName@_@include_guard@_H
 #include "lowe.h"
+#include "observables/lfv_running/wet_adm.hpp"
+
+#include <Eigen/Core>
+
+#include <complex>
 
 namespace flexiblesusy {
+
+class @ModelName@_mass_eigenstates;
 namespace @namespace@ {
 
 @calculate_prototypes@

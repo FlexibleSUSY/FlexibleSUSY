@@ -38,6 +38,12 @@ SARAH/SPheno. When in doubt about a result or a model definition:
   and re-matched to SM inputs (v from alpha(0), sin^2 theta_W = 0.2229 fixed, top Yukawa from the pole m_t), so its
   stops, m_A etc. differ from its MASS block, and S, T can differ from a DR-bar evaluation at M_SUSY by 20-30%.
   Compare at the parameters SPheno uses inside `CalculateLowEnergyConstraints`.
+- **Dipoles in SARAH's SPheno per diagram** (l -> l' gamma, a_l): `CalculateGamma2l` in `FlavorKit_LFV_<M>.f90`
+  accumulates `OA2lSL/SR` (dipole) and `OA1L/R` (monopole) diagram by diagram, then multiplies the sum by `oo16pi2` after
+  the last diagram. When printing per-diagram contributions (differences of the running sums), take the last one before
+  that factor, or it looks wildly off. The couplings `cpl...` are complex variables, the loop-function results
+  (`int1`, ...) too; print them as complex. `K2L = -OA2lSL/(2 e m_l)` and the width `m^5 alpha (|K2L|^2 + |K2R|^2)/4`
+  (`Calculate_LLpGamma`); compare diagram ratios within each code rather than absolute normalizations.
 - **CP phases:** a rephasing test checks phase handling without a second code. An R rotation
   (Hu, Hd R-charge 0, matter 1) moves a phase from M_i and A_f onto mu (M_i, A_f -> e^{-i phi},
   mu -> e^{i phi}, B mu and the vevs unchanged); all masses must stay the same. Native SPheno
@@ -75,6 +81,15 @@ References for flavour observables and their cross-checks:
   B -> K l l, B -> X_{d,s} nu nu, K -> pi nu nu, Delta M_{B_s,d}, Delta M_K, eps_K, P -> l nu) is the
   reference set of what FlexibleSUSY should cover. Its appendix A defines the operator basis
   (L = sum C_i O_i, dipoles normalized with e m_l) of SPheno's coefficients.
+- Hisano et al. [hep-ph/9510309]: MSSM l -> l' gamma, l -> 3l and mu-e conversion with general slepton and squark
+  mixing (neutralino and chargino penguins and boxes), the reference of `test_MSSM_lfv_reference`. Three corrections are
+  needed: the neutralino Z penguin (their F_L^(n), F_R^(n)) must be halved (their erratum, PLB 397 (1997) 357); the terms
+  N^R*_j N^R*_i N^L_i N^L_i of the scalar and tensor boxes B3 and B4 (from the fermion-number-violating Majorana
+  diagrams) must be doubled; and the dipole term of their mu -> 3e rate needs the constant of Kuno and Okada,
+  16/3 ln(m_mu/m_e) - 22/3 instead of 16/3 ln(m_mu/(2 m_e)) - 14/9 (+10% in a dipole-dominated BR). Their dipole also
+  neglects the m_e insertion (2e-4). Their Z penguins are only complete without left-right slepton mixing and Yukawa
+  couplings; a generic fermion-scalar penguin at zero momenta (vertex on the fermion line, on the scalar line, and the
+  leg of the incoming lepton) is easy to evaluate and checkable with the photon Ward identity.
 - SARAH/SPheno's full 1-loop B_{s,d} -> l l [1212.5074]: DR-bar, 't Hooft-Feynman gauge, no 2-loop QCD;
   H = 1/(16 pi^2) sum C O, and the Passarino-Veltman convention D0(PB) = -D0(DRT) of its appendix A,
   needed when comparing SPheno's box coefficients.

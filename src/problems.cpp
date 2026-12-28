@@ -72,6 +72,7 @@ void Problems::clear()
    failed_rg_integration = FailedRGIntegration{};
    failed_minimum.clear();
    failed_root.clear();
+   inconsistent_mixing_angles.clear();
    exception_msg = "";
    failed_ewsb = false;
    failed_ewsb_tree_level = false;
@@ -93,6 +94,7 @@ void Problems::add(const Problems& other)
    map_or(non_pert_pars, other.non_pert_pars);
    map_or(failed_minimum, other.failed_minimum);
    map_or(failed_root, other.failed_root);
+   map_or(inconsistent_mixing_angles, other.inconsistent_mixing_angles);
 
    if (exception_msg.empty() && !other.exception_msg.empty())
       exception_msg = other.exception_msg;
@@ -141,6 +143,8 @@ unsigned Problems::number_of_warnings() const
 {
    unsigned count = 0;
    if (have_bad_mass()) count++;
+   if (have_inconsistent_mixing_angles())
+      count++;
    return count;
 }
 
@@ -237,6 +241,12 @@ std::vector<std::string> Problems::get_warning_strings() const
    for (int i = 0; i < n_particles; ++i) {
       if (bad_masses[i])
          strings.emplace_back("Warning: imprecise M" + particle_names->get(i));
+   }
+
+   for (const auto& m : inconsistent_mixing_angles) {
+      strings.emplace_back("Warning: mixing angles inconsistent with " +
+                           m.first + " (deviation " +
+                           flexiblesusy::to_string(m.second) + ")");
    }
 
    return strings;
@@ -403,6 +413,12 @@ void Problems::flag_no_root(const std::string& msg, int status)
    failed_root[msg] = status;
 }
 
+void Problems::flag_inconsistent_mixing_angles(const std::string& mixing_matrix,
+                                               double deviation)
+{
+   inconsistent_mixing_angles[mixing_matrix] = deviation;
+}
+
 void Problems::unflag_bad_mass(int particle)
 {
    bad_masses.at(particle) = false;
@@ -492,6 +508,12 @@ void Problems::unflag_no_minimum(const std::string& msg)
 void Problems::unflag_no_root(const std::string& msg)
 {
    failed_root.erase(msg);
+}
+
+void Problems::unflag_inconsistent_mixing_angles(
+   const std::string& mixing_matrix)
+{
+   inconsistent_mixing_angles.erase(mixing_matrix);
 }
 
 bool Problems::is_bad_mass(int particle) const
@@ -592,6 +614,11 @@ bool Problems::no_minimum() const
 bool Problems::no_root() const
 {
    return !failed_root.empty();
+}
+
+bool Problems::have_inconsistent_mixing_angles() const
+{
+   return !inconsistent_mixing_angles.empty();
 }
 
 std::vector<int> Problems::get_bad_masses() const

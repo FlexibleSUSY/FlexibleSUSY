@@ -157,7 +157,11 @@ Module[{ampsGen, feynAmps, generic, chains, subs, zeroedRules},
       },
       chains,
       subs
-   ] /. ExternalMomentaRules[tree, $zeroExternalMomenta]
+   ] /. ExternalMomentaRules[tree, $zeroExternalMomenta] //.
+      If[MemberQ[{OperatorsOnly, ExceptLoops}, $zeroExternalMomenta],
+         ZeroMomentumBosonPropagatorRules[],
+         {}
+      ]
 ];
 CalculateAmplitudes // secure;
 

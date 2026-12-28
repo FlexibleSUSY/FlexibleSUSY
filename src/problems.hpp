@@ -52,6 +52,11 @@ public:
    void flag_no_G_fermi_convergence();
    void flag_no_minimum(const std::string& msg, int status);
    void flag_no_root(const std::string& msg, int status);
+   /// warning: the mixing angles (e.g. ThetaW, ThetaWp) don't reproduce
+   /// the mixing matrix of this name, through which the vertices are
+   /// written in terms of the angles
+   void flag_inconsistent_mixing_angles(const std::string& mixing_matrix,
+                                        double deviation);
 
    void unflag_bad_mass(int particle);
    void unflag_all_bad_masses();
@@ -71,6 +76,7 @@ public:
    void unflag_no_G_fermi_convergence();
    void unflag_no_minimum(const std::string& msg);
    void unflag_no_root(const std::string& msg);
+   void unflag_inconsistent_mixing_angles(const std::string& mixing_matrix);
 
    bool is_bad_mass(int particle) const;
    bool is_running_tachyon(int particle) const;
@@ -83,6 +89,7 @@ public:
    bool have_non_perturbative_parameter() const;
    bool have_failed_rg_integration() const;
    bool have_failed_pole_mass_convergence() const;
+   bool have_inconsistent_mixing_angles() const;
    bool no_ewsb() const;
    bool no_ewsb_tree_level() const;
    bool no_GFermi_convergence() const;
@@ -142,6 +149,9 @@ private:
    FailedRGIntegration failed_rg_integration;         ///< failed RG integration
    std::map<std::string, int> failed_minimum; ///< no minimum found (message, status code)
    std::map<std::string, int> failed_root; ///< no root found (message, status code)
+   /// mixing matrices not reproduced by the mixing angles (name, largest
+   /// deviation)
+   std::map<std::string, double> inconsistent_mixing_angles;
    std::string exception_msg;          ///< exception message
    bool failed_ewsb{false};            ///< no EWSB
    bool failed_ewsb_tree_level{false}; ///< no tree-level EWSB

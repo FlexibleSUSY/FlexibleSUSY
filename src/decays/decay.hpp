@@ -37,6 +37,10 @@
 
 namespace flexiblesusy {
 
+/// branching ratio of the Z boson into neutrinos, Gamma(invisible)/Gamma(Z)
+/// (PDG: 20.000 +- 0.055 %); used for the invisible width of h -> Z LSP LSP
+constexpr double BR_Z_to_invisible = 0.2;
+
 class Decay {
 public:
 
@@ -124,7 +128,32 @@ public:
    /// to HiggsTools and Lilith were subtracted); a negative result is
    /// set to 0, with a warning if it is larger than rounding errors
    void calculate_undetected_br();
+   /// sets the total, undetected and two-body widths from the decays of
+   /// the particle; to be called once, when all its decays (also the
+   /// three-body ones) are calculated and the unphysical widths removed
+   void set_widths(Decays_list const&);
 };
+
+/// Whether a decay of a neutral Higgs boson into the fermions bar(F)[i1]
+/// F[i2] is a channel of EffectiveCoupling_list (HiggsTools, Lilith): both
+/// fermions must be SM members of F (members 1-3 of an SM fermion field;
+/// heavier members, such as vector-like leptons or the munuSSM charginos,
+/// are BSM), and of the same flavour unless flavour_violation_allowed (lepton
+/// flavour violating channels are passed as widths). Other channels have no
+/// entry and are counted as undetected.
+template <typename F, typename Indices1, typename Indices2>
+bool is_effective_coupling_channel(Indices1 const& i1, Indices2 const& i2,
+                                   bool flavour_violation_allowed)
+{
+   if (!cxx_diagrams::isSMField<F>(i1) || !cxx_diagrams::isSMField<F>(i2)) {
+      return false;
+   }
+   if constexpr (F::numberOfGenerations > 1) {
+      // the first field index is the generation
+      return flavour_violation_allowed || i1.at(0) == i2.at(0);
+   }
+   return true;
+}
 
 class EffectiveCoupling_list {
 public:
@@ -145,19 +174,35 @@ public:
    /// adds the effective coupling and the partial width of a decay of
    /// particle p into the final state fs (PDG codes); for the lepton
    /// flavour violating final states (e mu, e tau, mu tau) only the
-   /// partial width is used, as HiggsTools takes widths for them
+   /// partial width is used, as HiggsTools takes widths for them; an
+   /// unknown final state gives a warning, as callers pass only channels
+   /// for which is_effective_coupling_channel() holds
    void add_coupling(std::string const& p, std::array<int, 2> const& fs,
                      std::pair<std::string, double> const&, double partialW);
    void add_coupling(std::string const& p, std::array<int, 2> const& fs,
                      std::pair<std::string, std::complex<double>> const&,
                      double partialW);
    void set_invisible_width(std::string const& p, double);
-   void push_back(NeutralHiggsEffectiveCouplings&& el) { effective_coupling_list.push_back(el); };
+   /// adds to the invisible width of p (e.g. of a three-body decay)
+   void add_invisible_width(std::string const& p, double);
+   /// calls NeutralHiggsEffectiveCouplings::set_widths() for each particle
+   /// with its list of decays in decay_table (a range of Decays_list),
+   /// found by the PDG code; particles without PDG code (whose calculation
+   /// was interrupted) are left out
+   template <typename Decay_table>
+   void set_widths(Decay_table const& decay_table);
+   void push_back(NeutralHiggsEffectiveCouplings el)
+   {
+      effective_coupling_list.push_back(std::move(el));
+   }
 
    std::size_t size() const noexcept { return effective_coupling_list.size(); }
 
 private:
    std::vector<NeutralHiggsEffectiveCouplings> effective_coupling_list {};
+
+   /// the entry of particle p, added if there is none
+   NeutralHiggsEffectiveCouplings& find_or_create(std::string const& p);
 };
 
 /**
@@ -248,6 +293,24 @@ private:
    double total_width{0.};
 };
 
+template <typename Decay_table>
+void EffectiveCoupling_list::set_widths(Decay_table const& decay_table)
+{
+   for (auto& effC : effective_coupling_list) {
+      if (effC.pdgid == 0) {
+         continue;
+      }
+      const auto decays =
+         std::find_if(std::begin(decay_table), std::end(decay_table),
+                      [&effC](Decays_list const& d) {
+                         return d.get_particle_id() == effC.pdgid;
+                      });
+      if (decays != std::end(decay_table)) {
+         effC.set_widths(*decays);
+      }
+   }
+}
+
 /// sort decays w.r.t. their width
 std::vector<Decay> sort_decays_list(const Decays_list&);
 
@@ -279,6 +342,20 @@ std::string create_process_string(
       field_as_string<FieldOut1>(out1) + " " + field_as_string<FieldOut2>(out2);
 
    return process_string;
+}
+
+template <typename FieldIn, typename FieldOut1, typename FieldOut2,
+          typename FieldOut3>
+std::string create_process_string(
+   std::array<int, FieldIn::numberOfFieldIndices> const in,
+   std::array<int, FieldOut1::numberOfFieldIndices> const out1,
+   std::array<int, FieldOut2::numberOfFieldIndices> const out2,
+   std::array<int, FieldOut3::numberOfFieldIndices> const out3)
+{
+   return field_as_string<FieldIn>(in) + " -> " +
+          field_as_string<FieldOut1>(out1) + " " +
+          field_as_string<FieldOut2>(out2) + " " +
+          field_as_string<FieldOut3>(out3);
 }
 
 /**
@@ -314,6 +391,26 @@ double final_state_vector_mass(
    }
 }
 
+/**
+ * Mass of a particle in the final state of a decay: for a vector boson
+ * final_state_vector_mass(), otherwise the physical mass.
+ *
+ * @param context context of the model
+ * @param mz_pole input pole mass of the Z boson
+ * @param indices field indices of the particle
+ */
+template <class Field, class Context>
+double final_state_mass(
+   const Context& context, double mz_pole,
+   const typename cxx_diagrams::field_indices<Field>::type& indices)
+{
+   if constexpr (cxx_diagrams::fields::is_vector<Field>::value) {
+      return final_state_vector_mass<Field>(context, mz_pole, indices);
+   } else {
+      return context.template physical_mass<Field>(indices);
+   }
+}
+
 // returns a squared color generator for a 3 point amplitude with FieldIn, FieldOut1 and FieldOut2
 // averaged over inital state colors
 // the generator is guessed from color representations of FieldIn, FieldOut1 and FieldOut2
@@ -339,7 +436,8 @@ constexpr double squared_color_generator() noexcept {
          return 8.;
       }
       else {
-         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>, "Unknow colour structure in decay");
+         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>,
+                       "Unknown colour structure in decay");
       }
    }
    else if constexpr (cxx_diagrams::fields::is_triplet<FieldIn>) {
@@ -351,14 +449,14 @@ constexpr double squared_color_generator() noexcept {
          return 1.;
       }
       // 3 -> 3, 8
-      else if constexpr (
-         (cxx_diagrams::fields::is_triplet<FieldIn> && cxx_diagrams::fields::is_octet<FieldOut2>)
-         || (cxx_diagrams::fields::is_octet<FieldOut1> && cxx_diagrams::fields::is_triplet<FieldOut2>)
-      ) {
+      else if constexpr ((cxx_diagrams::fields::is_triplet<FieldOut1> &&
+                          cxx_diagrams::fields::is_octet<FieldOut2>) ||
+                         (cxx_diagrams::fields::is_octet<FieldOut1> &&
+                          cxx_diagrams::fields::is_triplet<FieldOut2>)) {
          return 16/3.;
-      }
-      else {
-         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>, "Unknow colour structure in decay");
+      } else {
+         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>,
+                       "Unknown colour structure in decay");
       }
    }
    else if constexpr (cxx_diagrams::fields::is_anti_triplet<FieldIn>) {
@@ -370,14 +468,14 @@ constexpr double squared_color_generator() noexcept {
          return 1.;
       }
       // -3 -> -3, 8
-      else if constexpr (
-         (cxx_diagrams::fields::is_anti_triplet<FieldIn> && cxx_diagrams::fields::is_octet<FieldOut2>)
-         || (cxx_diagrams::fields::is_octet<FieldOut1> && cxx_diagrams::fields::is_anti_triplet<FieldOut2>)
-      ) {
+      else if constexpr ((cxx_diagrams::fields::is_anti_triplet<FieldOut1> &&
+                          cxx_diagrams::fields::is_octet<FieldOut2>) ||
+                         (cxx_diagrams::fields::is_octet<FieldOut1> &&
+                          cxx_diagrams::fields::is_anti_triplet<FieldOut2>)) {
          return 16/3.;
-      }
-      else {
-         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>, "Unknow colour structure in decay");
+      } else {
+         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>,
+                       "Unknown colour structure in decay");
       }
    }
    else if constexpr (cxx_diagrams::fields::is_octet<FieldIn>) {
@@ -414,7 +512,8 @@ constexpr double squared_color_generator() noexcept {
          return 3.;
       }
       else {
-         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>, "Unknow colour structure in decay");
+         static_assert(always_false<FieldIn, FieldOut1, FieldOut2>,
+                       "Unknown colour structure in decay");
       }
    }
 }
@@ -515,27 +614,6 @@ HVV_4body_result hVV_width(double x, int offshell_VV_decays,
    }
    return {single_off_shell, 0.};
 }
-
-enum PDG_id_pairs: int {
-   dd = 0,
-   uu = 1,
-   ss = 2,
-   cc = 3,
-   bb = 4,
-   tt = 5,
-   ee = 6,
-   mumu = 7,
-   tautau = 8,
-   WW = 9,
-   ZZ = 10,
-   gamgam = 11,
-   Zgam = 12,
-   gg = 13,
-   emu = 14,
-   etau = 15,
-   mutau = 16,
-   NUMBER_OF_PDG_IDS
-};
 
 } // namespace flexiblesusy
 

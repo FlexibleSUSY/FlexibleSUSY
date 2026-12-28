@@ -4,6 +4,8 @@
 
 collier_lib_dir=
 collier_inc_dir=
+gm2calc_lib_dir=
+gm2calc_inc_dir=
 himalaya_lib_dir=
 himalaya_inc_dir=
 loop_libraries=
@@ -27,6 +29,8 @@ Options:
   --number-of-jobs=         Number of parallel makefile jobs (default: ${number_of_jobs})
   --with-collier-libdir=    Path to search for COLLIER libraries
   --with-collier-incdir=    Path to search for COLLIER modules
+  --with-gm2calc-libdir=    Path to search for GM2Calc library
+  --with-gm2calc-incdir=    Path to search for GM2Calc header
   --with-himalaya-libdir=   Path to search for Himalaya library
   --with-himalaya-incdir=   Path to search for Himalaya header
   --with-loop-libraries=    Comma separated list of loop libraries to be enabled
@@ -53,6 +57,8 @@ if test $# -gt 0 ; then
             --number-of-jobs=*)        number_of_jobs=$optarg ;;
             --with-collier-libdir=*)   collier_lib_dir=$optarg ;;
             --with-collier-incdir=*)   collier_inc_dir=$optarg ;;
+            --with-gm2calc-libdir=*)   gm2calc_lib_dir=$optarg ;;
+            --with-gm2calc-incdir=*)   gm2calc_inc_dir=$optarg ;;
             --with-himalaya-incdir=*)  himalaya_inc_dir=$optarg ;;
             --with-himalaya-libdir=*)  himalaya_lib_dir=$optarg ;;
             --with-loop-libraries=*)   loop_libraries=$optarg ;;
@@ -122,6 +128,8 @@ done
 ./configure \
     --with-collier-libdir="${collier_lib_dir}" \
     --with-collier-incdir="${collier_inc_dir}" \
+    --with-gm2calc-libdir="${gm2calc_lib_dir}" \
+    --with-gm2calc-incdir="${gm2calc_inc_dir}" \
     --with-himalaya-libdir="${himalaya_lib_dir}" \
     --with-himalaya-incdir="${himalaya_inc_dir}" \
     --with-loop-libraries="${loop_libraries}" \

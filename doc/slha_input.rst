@@ -15,7 +15,7 @@ FlexibleSUSY configuration block (FlexibleSUSY)
     Block FlexibleSUSY
         0   1.0e-04   # precision goal
         1   0         # max. iterations (0 = automatic)
-        2   0         # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic)
+        2   0         # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic, 4 = shooting)
         3   0         # calculate SM pole masses
         4   4         # pole mass loop order
         5   4         # EWSB loop order
@@ -27,13 +27,12 @@ FlexibleSUSY configuration block (FlexibleSUSY)
        11   1         # Higgs 2-loop corrections O(alpha_tau^2)
        12   0         # force output
        13   3         # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L, 3 = 4L)
-       14   1.0e-11   # beta-function zero threshold
+       14   0         # beta-function zero threshold
        15   0         # calculate all observables
        16   0         # force positive majorana masses
        17   0         # pole mass scale
        18   0         # pole mass scale in the EFT (0 = min(SUSY scale, Mt))
        19   0         # EFT matching scale (0 = SUSY scale)
-       20   2         # EFT loop order for upwards matching (SM -> BSM)
        21   1         # EFT loop order for downwards matching (BSM -> SM)
        22   0         # EFT index of SM-like Higgs in the BSM model (0 = lightest Higgs)
        23   1         # calculate BSM pole masses
@@ -44,7 +43,7 @@ FlexibleSUSY configuration block (FlexibleSUSY)
        28   1         # Higgs 3-loop corrections O(alpha_t^2 alpha_s)
        29   1         # Higgs 3-loop corrections O(alpha_t^3)
        30   1         # Higgs 4-loop corrections O(alpha_t alpha_s^3)
-       31   0         # Loop library to use (0 = softsusy, 1 = COLLIER, 2 = LoopTools, 3 = fflite)
+       31  -1         # Loop library to use (-1 = environment, 0 = softsusy, 1 = COLLIER, 2 = LoopTools, 3 = fflite)
        32   2         # anomalous magnetic moments (0 = no, 1 = 1L, 1.5 = 1L + 2L QED logs, 2 = 1L + 2L QED logs + 2L Barr-Zee)
 
 **Description**:
@@ -54,43 +53,43 @@ calculation at run-time.  For example, in the ``FlexibleSUSY`` block the
 renormalization group running precsision, the beta function loop order
 or the loop order of the pole mass calculation can be selected.
 
-======= ======================================== ===================================================== ======================================
- index   description                              possible values                                       default value
-======= ======================================== ===================================================== ======================================
-  0      precision goal                           any positive double                                   1.0e-4
-  1      max. number of iterations                any positive double                                   0 (= automatic)
-  2      BC solver                                0 (all), 1 (two-scale) or 2 (semi-analytic)           0 (= all)
-  3      calculate SM pole masses                 0 (no) or 1 (yes)                                     0 (= no)
-  4      pole mass loop order                     0, 1, 2, 3, 4                                         4 (= 4-loop)
-  5      EWSB loop order                          0, 1, 2, 3, 4                                         4 (= 4-loop)
-  6      beta function loop order                 0, 1, 2, 3, 4, 5                                      4 (= 4-loop)
-  7      threshold corrections loop order         0, 1, 2, 3, 4                                         4 (= 4-loop)
-  8      higgs 2-loop correction O(at as)         0, 1                                                  1 (= enabled)
-  9      higgs 2-loop correction O(ab as)         0, 1                                                  1 (= enabled)
- 10      higgs 2-loop correction O(at at)         0, 1                                                  1 (= enabled)
- 11      higgs 2-loop correction O(atau atau)     0, 1                                                  1 (= enabled)
- 12      force output                             0 (no) or 1 (yes)                                     0 (= no)
- 13      top quark pole QCD corrections           0 (1L), 1 (2L), 2 (3L), 3 (4L)                        3 (= 4L QCD)
- 14      beta function zero threshold             any positive double                                   1.0e-11
- 15      calculate observables                    0 (no) or 1 (yes)                                     0 (= no)
- 16      force positive Majorana masses           0 (no) or 1 (yes)                                     0 (= no)
- 17      pole mass scale                          any positive double                                   0 (= SUSY scale)
- 18      EFT pole mass scale                      any positive double                                   0 (= minimum of {Mt, SUSY scale})
- 19      EFT matching scale                       any positive double                                   0 (= SUSY scale)
- 20      EFT loop order for upwards matching      0, 1, 2                                               2 (= 2-loop)
- 21      EFT loop order for downwards matching    0, 1                                                  1 (= 1-loop)
- 22      EFT Higgs index                          any integer >= 0                                      0 (= lightest)
- 23      calculate pole masses of BSM particles   0 (no) or 1 (yes)                                     1 (= yes)
- 24      individual threshold corrections         positive integer                                      124111421
- 25      ren. scheme for higgs 3L corrections     0 (DR'), 1 (MDR'), 2 (H3m)                            0 (= DR')
- 26      higgs 3-loop correction O(at as^2)       0, 1                                                  1 (= enabled)
- 27      higgs 3-loop correction O(ab as^2)       0, 1                                                  1 (= enabled)
- 28      higgs 3-loop correction O(at^2 as)       0, 1                                                  1 (= enabled)
- 29      higgs 3-loop correction O(at^3)          0, 1                                                  1 (= enabled)
- 30      higgs 4-loop correction O(at as^3)       0, 1                                                  1 (= enabled)
- 31      Loop library to use                      0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite)  0 (= softsusy)
- 32      anomalous magnetic moments               0 (no), 1 (1L), 1.5 (+ 2L QED), 2 (+ 2L Barr-Zee)     2 (= 1L + 2L QED + 2L Barr-Zee)
-======= ======================================== ===================================================== ======================================
+======= ======================================== ========================================================= ======================================
+ index   description                              possible values                                           default value
+======= ======================================== ========================================================= ======================================
+  0      precision goal                           any positive double                                       1.0e-4
+  1      max. number of iterations                any integer >= 0                                          0 (= automatic)
+  2      BC solver                                0 (all), 1 (two-scale), 2 (semi-an.), 4 (shooting)        0 (= all)
+  3      calculate SM pole masses                 0 (no) or 1 (yes)                                         0 (= no)
+  4      pole mass loop order                     0, 1, 2, 3, 4                                             4 (= 4-loop)
+  5      EWSB loop order                          0, 1, 2, 3, 4                                             4 (= 4-loop)
+  6      beta function loop order                 0, 1, 2, 3, 4, 5                                          4 (= 4-loop)
+  7      threshold corrections loop order         0, 1, 2, 3, 4                                             4 (= 4-loop)
+  8      higgs 2-loop correction O(at as)         0, 1                                                      1 (= enabled)
+  9      higgs 2-loop correction O(ab as)         0, 1                                                      1 (= enabled)
+ 10      higgs 2-loop correction O(at at)         0, 1                                                      1 (= enabled)
+ 11      higgs 2-loop correction O(atau atau)     0, 1                                                      1 (= enabled)
+ 12      force output                             0 (no) or 1 (yes)                                         0 (= no)
+ 13      top quark pole QCD corrections           0 (1L), 1 (2L), 2 (3L), 3 (4L)                            3 (= 4L QCD)
+ 14      beta function zero threshold             any double >= 0                                           0 (= no chop)
+ 15      calculate observables                    0 (no) or 1 (yes)                                         0 (= no)
+ 16      force positive Majorana masses           0 (no) or 1 (yes)                                         0 (= no)
+ 17      pole mass scale                          any double >= 0                                           0 (= SUSY scale)
+ 18      EFT pole mass scale                      any double >= 0                                           0 (= minimum of {Mt, SUSY scale})
+ 19      EFT matching scale                       any double >= 0                                           0 (= SUSY scale)
+ 20      unused                                   -                                                         -
+ 21      EFT loop order for downwards matching    0, 1, 2, 3 (2, 3: shooting solver only)                   1 (= 1-loop)
+ 22      EFT Higgs index                          any integer >= 0                                          0 (= lightest)
+ 23      calculate pole masses of BSM particles   0 (no) or 1 (yes)                                         1 (= yes)
+ 24      individual threshold corrections         any integer >= 0                                          124111421
+ 25      ren. scheme for higgs 3L corrections     0 (DR'), 1 (MDR'), 2 (H3m)                                0 (= DR')
+ 26      higgs 3-loop correction O(at as^2)       0, 1                                                      1 (= enabled)
+ 27      higgs 3-loop correction O(ab as^2)       0, 1                                                      1 (= enabled)
+ 28      higgs 3-loop correction O(at^2 as)       0, 1                                                      1 (= enabled)
+ 29      higgs 3-loop correction O(at^3)          0, 1                                                      1 (= enabled)
+ 30      higgs 4-loop correction O(at as^3)       0, 1                                                      1 (= enabled)
+ 31      Loop library to use                      -1, 0 (softsusy), 1 (COLLIER), 2 (LoopTools), 3 (fflite)  -1 (= environment, else 0)
+ 32      anomalous magnetic moments               0 (no), 1 (1L), 1.5 (+ 2L QED), 2 (+ 2L Barr-Zee)         2 (= 1L + 2L QED + 2L Barr-Zee)
+======= ======================================== ========================================================= ======================================
 
 Precision goal (``FlexibleSUSY[0]``)
 ````````````````````````````````````
@@ -102,11 +101,22 @@ maximum number of iterations has been reached.  In ``FlexibleSUSY[0]``,
 precision goal of the BVP solver can be specified.  The precision goal
 determines
 
-- the precision of the numerical solution of the RGEs,
-
-- the precision of the numerical solution of the EWSB equations and
+- the precision of the numerical solution of the RGEs (of each step of
+  the integration) and of the EWSB equations, which are solved 10 times
+  more precisely than the precision goal, but not more precisely than
+  :math:`10^{-9}` unless the goal itself is smaller, and
 
 - to test whether the BVP solver has found a convergent solution.
+
+The iteration stops when the running masses change by less than the
+precision goal (relative) in two consecutive iterations.  The precision
+goal is therefore not a strict limit on the error of the output: typically
+the masses differ from the exact solution by less than the precision
+goal, but the difference can be several times larger, e.g. close to the
+boundary of electroweak symmetry breaking or in models solved with the
+semi-analytic solver, where soft-breaking parameters are determined by
+the EWSB conditions.  To estimate the numerical error, repeat the
+calculation with a smaller precision goal.
 
 
 Maximum number of iterations (``FlexibleSUSY[1]``)
@@ -126,9 +136,19 @@ where :math:`p` is the precision goal specified in
 BVP solver (``FlexibleSUSY[2]``)
 ````````````````````````````````
 
-Choses the boundary value problem (BVP) solver: 0 = all that are
-enabled (starting with the two-scale solver, if present), 1 =
-two-scale solver (if present), 2 = semi-analytic solver (if present).
+Chooses the boundary value problem (BVP) solver:
+
+- 0 = all solvers of the model, in the order in which they are given in
+  ``FSBVPSolvers`` in the `FlexibleSUSY model file`_.  The next solver
+  is only tried if the previous one fails.
+- 1 = two-scale solver
+- 2 = semi-analytic solver
+- 4 = shooting solver (some ``FlexibleEFTHiggs`` models, e.g.
+  ``NMSSMEFTHiggs``)
+
+A solver can only be chosen if the model was generated with it
+(``FSBVPSolvers``, by default only the two-scale solver); otherwise the
+spectrum generator stops with "unknown solver type".
 
 Calculate pole masses of Standard Model particles (``FlexibleSUSY[3]``)
 ```````````````````````````````````````````````````````````````````````
@@ -137,21 +157,53 @@ Calculate pole masses of Standard Model particles: 0 = do not
 calculate Standard Model pole masses, 1 = calculate the Standard Model
 pole masses.
 
+The mixing matrices of the Standard Model particles (real and imaginary
+parts, e.g. ``UELMIX`` or the neutrino mixing matrix) are only written to
+the SLHA output if this option is set to 1.
+
 Pole mass loop order (``FlexibleSUSY[4]``)
 ``````````````````````````````````````````
 
 Maximum pole mass loop order.  0 = tree-level, 1 = 1-loop, 2 = 2-loop
-(if available), 3 = 3-loop (if available).
+(if available), 3 = 3-loop (if available), 4 = 4-loop (if available).
+A higher value than the model has is allowed and gives the highest
+available order, without a message (see the table below).
 
 EWSB loop order (``FlexibleSUSY[5]``)
 `````````````````````````````````````
 
 Maximum loop order of the electroweak symmetry breaking (EWSB)
 equations.  0 = tree-level, 1 = 1-loop, 2 = 2-loop (if available), 3 =
-3-loop (if available).
+3-loop (if available), 4 = 4-loop (if available).
 
 .. important:: The EWSB loop order should always be set to the same
                value as the pole mass loop order!
+
+The Higgs pole masses are calculated at the loop-corrected minimum of
+the potential, so at each loop order the Higgs self-energy needs the
+tadpoles of the same order.  The tadpoles of the EWSB conditions are
+available only up to 1 loop, or up to 2 loops with the MSSM and NMSSM
+2-loop corrections.  The higher-order Higgs mass corrections contain
+their own tadpoles, so they need no tadpoles in the EWSB conditions:
+
+============================================= ======================== ===============================
+Model file flags                              Higgs self-energies      Tadpoles in the EWSB conditions
+============================================= ======================== ===============================
+none                                          1-loop                   1-loop
+``UseHiggs2LoopMSSM``, ``UseHiggs2LoopNMSSM`` 1-, 2-loop               1-, 2-loop
+``UseHiggs3LoopMSSM``, ``UseHiggs3LoopNMSSM`` + 3-loop (with tadpoles) (unchanged)
+``UseHiggs2LoopSM``                           + 2-loop (with tadpoles) 1-loop
+``UseHiggs3LoopSM``, ``UseHiggs3LoopSplit``   + 3-loop (with tadpoles) 1-loop
+``UseHiggs4LoopSM``                           + 4-loop (with tadpoles) 1-loop
+============================================= ======================== ===============================
+
+The spectrum generator warns (once per run) if the two settings select
+a self-energy without the tadpoles of its order, or tadpoles without
+the self-energy, e.g. ``FlexibleSUSY[4] = 2`` with ``FlexibleSUSY[5] =
+1`` in the MSSM with 2-loop corrections, or ``FlexibleSUSY[5] = 0``
+with a non-zero pole mass loop order.  Settings that differ only above
+the available orders, e.g. ``FlexibleSUSY[4] = 3`` and
+``FlexibleSUSY[5] = 2`` in the SM, are consistent and give no warning.
 
 beta-function loop order (``FlexibleSUSY[6]``)
 ``````````````````````````````````````````````
@@ -257,7 +309,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +
@@ -267,19 +319,19 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
   where :math:`\Sigma_{t}^{S}(p)`, :math:`\Sigma_{t}^{L}(p)`,
   :math:`\Sigma_{t}^{R}(p)` denote the scalar, left- and right-handed
   parts of the top self-energy without the gluon contribution.  The
-  1-loop SM-QCD contribution :math:`m_t^{(1),\text{QCD}}` reads in the
+  1-loop SM-QCD contribution :math:`\Delta m_t^{(1),\text{QCD}}` reads in the
   :math:`\overline{\text{DR}}` scheme
 
   .. math::
 
-    \Delta m_t^{(1),\text{QCD}} &=
+    \Delta m_t^{(1),\text{QCD}} =
        -\frac{g_3^2}{12 \pi^2} \left[5-3 \log\left(\frac{m_t^2}{Q^2}\right)\right],
 
   and in the :math:`\overline{\text{MS}}` scheme
 
   .. math::
 
-    \Delta m_t^{(1),\text{QCD}} &=
+    \Delta m_t^{(1),\text{QCD}} =
        -\frac{g_3^2}{12 \pi^2} \left[4-3 \log\left(\frac{m_t^2}{Q^2}\right)\right].
 
   If the threshold correction loop order is set to ``2``,
@@ -287,7 +339,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +
@@ -299,7 +351,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    \Delta m_t^{(2),\text{QCD}} &= \left(\Delta
+    \Delta m_t^{(2),\text{QCD}} = \left(\Delta
       m_t^{(1),\text{QCD}}\right)^2
     - \frac{g_3^4}{4608 \pi^4} \Bigg[396
     \log^2\left(\frac{m_t^2}{Q^2}\right)-1476
@@ -310,7 +362,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    \Delta m_t^{(2),\text{QCD}} &= \left(\Delta
+    \Delta m_t^{(2),\text{QCD}} = \left(\Delta
       m_t^{(1),\text{QCD}}\right)^2 - \frac{g_3^4}{4608 \pi^4}
     \Bigg[396 \log^2\left(\frac{m_t^2}{Q^2}\right)
     - 2028 \log\left(\frac{m_t^2}{Q^2}\right)
@@ -322,7 +374,7 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   .. math::
 
-    m_t(Q) &= M_t +
+    m_t(Q) = M_t +
     \text{Re\;}\Sigma_{t}^{S}(M_t)
     + M_t
     \left[ \text{Re\;}\Sigma_{t}^{L}(M_t) +
@@ -374,9 +426,17 @@ Loop order of contributions to the top pole mass.  0 = full 1-loop, 1
 Beta-function zero threshold (``FlexibleSUSY[14]``)
 ```````````````````````````````````````````````````
 
-Below this threshold, beta-functions are treated as being exactly
-zero.  Setting this threshold to a non-zero value can avoid numerical
-problems / non-convergence problems in models with complex parameters.
+Components of the beta-functions whose absolute value is below this
+threshold are set to exactly zero.  The default is 0, which keeps all
+components.  A non-zero threshold is absolute, whatever the size and the
+mass dimension of the parameter: parameters with smaller beta-functions
+(e.g. small Yukawa couplings) then don't run at all, and a beta-function
+close to the threshold can make the RG integration fail ("RG integration
+failed (too many steps)").  It isn't needed against rounding noise in
+analytically zero entries (e.g. the imaginary parts of complex parameters
+at CP-conserving points): the RG integration measures the error of each
+entry relative to the size of the parameter (complex number or matrix) it
+belongs to.
 
 Calculate observables (``FlexibleSUSY[15]``)
 ````````````````````````````````````````````
@@ -384,7 +444,9 @@ Calculate observables (``FlexibleSUSY[15]``)
 Enable/disable (1/0) the calculation of the observables specified in
 the FlexibleSUSY model file.  See the section on observables in
 `FlexibleSUSY model file`_ for further details about how to select the
-calculation of observables in FlexibleSUSY.
+calculation of observables in FlexibleSUSY.  The setting also switches
+the calculation of the `unitarity constraints
+<observables/unitarity.rst>`__ (block ``FlexibleSUSYUnitarity``) on or off.
 
 Force positive Majorana masses (``FlexibleSUSY[16]``)
 `````````````````````````````````````````````````````
@@ -433,14 +495,16 @@ Using ``FlexibleSUSY[19]``, the renormalization scale at which the full
 model is matched to the Standard Model can be overwritten.  If
 unspecified or set to ``0``, the ``SUSYScale`` is used.
 
-EFT upwards matching loop order (``FlexibleSUSY[20]``)
-``````````````````````````````````````````````````````
+Unused entry (``FlexibleSUSY[20]``)
+```````````````````````````````````
 
-.. note:: Only used if ``FlexibleEFTHiggs == True``
-
-Using ``FlexibleSUSY[20]``, the loop order for the matching of the
-Standard Model to the full BSM model can be selected ("upwards
-matching").  If unspecified, the loop order is set to ``2``.
+This entry was the loop order of the matching of the Standard Model to
+the full BSM model ("upwards matching").  It has no effect, and
+FlexibleSUSY prints a warning if an input file contains it: please
+remove it.  With the two-scale solver, ``FlexibleSUSY[21]`` sets the loop
+order in both directions, because different loop orders would lead to
+large logarithms in the Higgs mass prediction.  The shooting solver
+performs no upwards matching.
 
 EFT downwards matching loop order (``FlexibleSUSY[21]``)
 ````````````````````````````````````````````````````````
@@ -449,23 +513,50 @@ EFT downwards matching loop order (``FlexibleSUSY[21]``)
 
 Using ``FlexibleSUSY[21]``, the loop order for the matching of the BSM
 model to the Standard Model can be selected ("downwards matching").
-If unspecified, the loop order is set to ``1``.
+If unspecified, the loop order is set to ``1``.  With the two-scale
+solver the same loop order is used for the upwards matching.
+
+The loop orders ``2`` and ``3`` are only available with the shooting
+solver, in models with 2- and 3-loop corrections to the Higgs mass
+(``NUHMSSMNoFVHimalayaEFTHiggs``, where 3 loops require Himalaya, and
+``NMSSMEFTHiggs``).  The two-scale solver performs a 1-loop matching for
+all values greater than ``0``.
 
 EFT index of SM-like Higgs (``FlexibleSUSY[22]``)
 `````````````````````````````````````````````````
-
-.. note:: Only used if ``FlexibleEFTHiggs == True``
 
 Using ``FlexibleSUSY[22]``, the user can specify which Higgs in the BSM
 model should be interpreted to be the SM-like one.  If unspecified,
 the index is set to ``0``, i.e. the lightest Higgs eigenstate in the BSM
 model is interpreted as the SM-like Higgs.
 
+The index is used in the matching to the SM if
+``FlexibleEFTHiggs == True``, and in the prediction of the W boson pole
+mass from the Fermi constant (``FSWeakMixingAngleInput =
+FSFermiConstant``).  In the W mass prediction it doesn't count the
+neutral Goldstone boson, which is a member of the Higgs multiplet in
+models with CP violation in the Higgs sector (e.g. MSSMCPV).
+
 Calculate pole masses of BSM particles (``FlexibleSUSY[23]``)
 `````````````````````````````````````````````````````````````
 
 Enable/disable (1/0) the calculation of the pole masses of
 non-Standard Model particles.
+
+If it is disabled, the masses and mixing matrices of these particles
+are left out of the SLHA output (blocks ``MASS``, ``NMIX``, ``USQMIX``,
+...).  The mass of the W boson is always written, and so are the masses
+of the CP-even Higgs bosons (without their mixing matrix) if they are
+calculated for another purpose: in FlexibleEFTHiggs models the mass of
+the SM-like Higgs boson, and in models that predict the W boson mass
+from the Fermi constant (``FSWeakMixingAngleInput = FSFermiConstant``)
+those of the whole Higgs multiplet.  The Mathematica interface returns
+zero for the masses and mixing matrices that weren't calculated, and so
+do blocks defined in ``ExtraSLHAOutputBlocks`` that contain them
+(``Pole[...]``).
+
+.. note:: The setting is enabled automatically if the decays are
+   calculated (``FlexibleDecay[0] = 1``).
 
 Individual threshold corrections (``FlexibleSUSY[24]``)
 ```````````````````````````````````````````````````````
@@ -578,54 +669,21 @@ be used::
 Loop library to use (``FlexibleSUSY[31]``)
 ``````````````````````````````````````````
 
-One can configure ``FlexibleSUSY`` with multiple libraries for one
-loop Passarino-Veltman integrals via the following command::
+Selects the library of Passarino-Veltman loop functions used by the
+whole calculation (spectrum, observables and decays): ``0`` (softsusy),
+``1`` (COLLIER), ``2`` (LoopTools) or ``3`` (fflite).  The libraries 1-3
+are only available if FlexibleSUSY was configured with them
+(``./configure --with-loop-libraries=collier,looptools`` or ``fflite``).
+If the entry is ``-1`` or missing, the environment variable
+``FLEXIBLESUSY_LOOP_LIBRARY`` is used, and softsusy if it isn't set; an
+explicit value wins over the environment variable.
 
-   ./configure --with-loop-libraries=<desired libraries>
+The loop-induced decays (e.g. h -> gamma gamma, h -> g g) are only
+calculated with ``1`` or ``2``.  The `loop libraries documentation`_
+describes the libraries, their configuration, which one to use and how
+to switch between them.
 
-Where ``<desired libraries>`` is a list of comma separated names for desired libraries.
-Currently the following set is available for usage:
-
-======= =========== ============ ============== ============================================
- index   name        library     thread-safety   commentary
-======= =========== ============ ============== ============================================
-  0      softsusy    SOFTSUSY_    yes            default value; always enabled
-  1      collier     COLLIER_     no             optional; see **specific** below
-  2      looptools   LoopTools_   no             optional; see **specific** below
-  3      fflite      FFlite       yes            optional; build in; see **specific** below
-======= =========== ============ ============== ============================================
-
-If the entry ``FlexibleSUSY[31]`` is absent, the loop functions from
-SOFTSUSY are used.  If the entry ``FlexibleSUSY[31]`` is set to
-``-1``, FlexibleSUSY uses the value from the environment variable
-``FLEXIBLESUSY_LOOP_LIBRARY``.
-
-**COLLIER specific**:
-To use the COLLIER_ library and header files from a specific directory configure via::
-
-    COLLIER_DIR=/path/to/COLLIER-x.y.z
-
-     ./configure --with-loop-libraries=collier \
-                 --with-collier-incdir=$COLLIER_DIR/modules \
-                 --with-collier-libdir=$COLLIER_DIR
-
-**LoopTools specific**:
-To use the LoopTools_ library and header files from a specific directory configure via::
-
-    LOOPTOOL_DIR=/path/to/looptools/build
-
-    ./configure --with-loop-libraries=looptools \
-                --with-looptools-incdir=$LOOPTOOLS_DIR \
-                --with-looptools-libdir=$LOOPTOOLS_DIR
-
-As a replacement of ``--with-loop-libraries=<libraries and looptools>`` one can use::
-
-   ./configure --with-loop-libraries=<libraries> --enable-looptools
-
-**fflite specific**:
-To use fflite library one can also (as a replacement of ``--with-loop-libraries=<libraries and fflite>``) use::
-
-    ./configure --with-loop-libraries=<libraries> --enable-fflite
+.. _`loop libraries documentation`: loop_libraries.rst
 
 Anomalous magnetic moments (``FlexibleSUSY[32]``)
 `````````````````````````````````````````````````
@@ -697,6 +755,44 @@ Output blocks
 In FlexibleSUSY the user can define additional SLHA output blocks.
 Please refer to the section on output blocks in `FlexibleSUSY model
 file`_ section for more information.
+
+CKM and PMNS matrices (``VCKM``, ``UPMNS``)
+```````````````````````````````````````````
+
+If quark flavour violation is enabled (``MODSEL[6] = 1`` or ``3``),
+the CKM matrix of the running quark mixing at the output scale is
+written to the SLHA-2 blocks ``VCKM`` and ``IMVCKM`` (real and
+imaginary parts), in the PDG convention.  If lepton flavour violation
+is enabled (``MODSEL[6] = 2`` or ``3``), the PMNS matrix is written to
+``UPMNS`` and ``IMUPMNS``.
+
+The PMNS matrix is :math:`U = Z_{E_L} Z_{\nu}^\dagger`, calculated from
+the running mixing matrices of the charged leptons and the neutrinos at
+the output scale and brought to the PDG convention.  Its rows are the
+charged leptons :math:`e, \mu, \tau` and its columns the neutrino
+mass eigenstates:
+
+- **Order of the columns:** the columns are the neutrino mass
+  eigenstates in the order of their masses, as in ``Block MASS`` and
+  the neutrino mixing block of the model.  For normal ordering this is
+  the PDG labelling :math:`(\nu_1, \nu_2, \nu_3)`.  For inverted
+  ordering (:math:`m_3 < m_1 < m_2`) the columns are
+  :math:`(\nu_3, \nu_1, \nu_2)` in the PDG labelling, so the mixing
+  angles read off ``UPMNS`` with the PDG parametrization are not the
+  PDG angles.  The columns are not reordered, so that they stay
+  consistent with the rest of the output.
+- **Phases:** for Dirac neutrinos the Majorana phases are not physical
+  and are removed.  For Majorana neutrinos the signs of the neutrino
+  fields are chosen such that the Majorana phases lie in
+  :math:`(-\pi, \pi]`.
+- **More than three neutrinos:** SLHA-2 defines the PMNS matrix only
+  for three light neutrinos.  In models whose neutrino mixing matrix
+  is larger than :math:`3\times 3` (e.g. MSSMRHN, BLSM, BLSMlightZp,
+  U1xMSSM3G, GrimusNeufeld, or munuSSM, where the neutrinos mix with
+  the neutralinos), ``UPMNS`` is not calculated and is set to the
+  identity matrix.  The same holds for models without a neutrino
+  mixing matrix.  The full neutrino mixing is written to the neutrino
+  mixing block of the model.
 
 
 References

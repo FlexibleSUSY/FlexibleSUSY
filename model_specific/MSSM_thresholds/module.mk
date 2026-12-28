@@ -12,6 +12,7 @@ LIB_model_specific_MSSM_thresholds_SRC := \
 		$(DIR)/mssm_twoloop_mtau.cpp
 
 LIB_model_specific_MSSM_thresholds_HDR := \
+		$(DIR)/mssm_higgs_doublets.hpp \
 		$(DIR)/mssm_twoloop_as.hpp \
 		$(DIR)/mssm_twoloop_mb.hpp \
 		$(DIR)/mssm_twoloop_mt.hpp \
@@ -68,6 +69,7 @@ endif
 
 $(LIB_model_specific_MSSM_thresholds): $(LIB_model_specific_MSSM_thresholds_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 
 ALLDEP += $(LIB_model_specific_MSSM_thresholds_DEP)

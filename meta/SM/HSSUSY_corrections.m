@@ -33,6 +33,12 @@ xt = At - MuInput/TanBeta;
 yt = At + MuInput*TanBeta;
 xtt = xt^2/Sqrt[Abs[msq2[3,3] msu2[3,3]]];
 
+(* The corrections depend on the signs of M3, xt and xb only through
+   xt/M3 and xb/M3.  In the formulas for a degenerate gluino, where |M3|
+   was replaced by the squark mass or the renormalization scale, xt and
+   xb must therefore be multiplied by the sign of M3. *)
+signM3 = Sign[M3Input];
+
 Ab = AbInput;
 xb = Ab - MuInput*TanBeta;
 yb = Ab + MuInput/TanBeta;
@@ -198,8 +204,8 @@ lambda1Ltau = With[{
 
 (* lambda 2-loop threshold correction O(alpha_s alpha_t^2),
    arXiv:1407.4081, Eq. (36)
-   Valid in the limit M3 = MQ[3,3] = MU[3,3] = MSUSY *)
-lambda2LPhiHSSAlphaTAlphaSDegenerate = With[{ r = xt / SCALE },
+   Valid in the limit |M3| = MQ[3,3] = MU[3,3] = MSUSY *)
+lambda2LPhiHSSAlphaTAlphaSDegenerate = With[{ r = signM3 xt / SCALE },
     (g3^2 Yu[3,3]^4)/(96 Pi^4) (
         -12 r - 6 r^2 + 14 r^3 + 1/2 r^4 - r^5
     )
@@ -228,15 +234,12 @@ lambda2LPhiHSSAlphaTAlphaSMQMUM3Degenerate = With[{
 
 (* lambda 2-loop threshold correction O(alpha_s alpha_t^2),
    arXiv:1407.4081, provided by Pietro Slavich,
-    General expression. *)
-lambda2LPhiHSSAlphaTAlphaSFull = With[{
+    General expression, g = M3^2, x1 = mQ3^2/M3^2, x2 = mU3^2/M3^2. *)
+lambda2LPhiHSSAlphaTAlphaSFunction[g_, x1_, x2_] := With[{
     htSM = Yu[3,3],
     CF = 4/3,
     Nc = 3,
     as = g3^2 / (4 Pi),
-    g = (M3Input)^2,
-    x1 = msq2[3,3]*(1-0.005)/(M3Input*(1+0.001))^2,
-    x2 = msu2[3,3]/(M3Input*(1-0.005))^2,
     q2 = SCALE^2,
     Xt = xt / M3Input
     },    
@@ -302,6 +305,13 @@ lambda2LPhiHSSAlphaTAlphaSFull = With[{
              (-1 + x1)*x1*(-1 + x2)*x2*(-2 + x1 + x2)*PolyLog[2, (-1 + x2)/x2]))/
            ((-1 + x1)*x1*(x1 - x2)^3*(-1 + x2)*x2))
     )
+];
+
+(* The masses are shifted to avoid 0/0 for degenerate masses. *)
+lambda2LPhiHSSAlphaTAlphaSFull = lambda2LPhiHSSAlphaTAlphaSFunction[
+    M3Input^2,
+    msq2[3,3]*(1-0.005)/(M3Input*(1+0.001))^2,
+    msu2[3,3]/(M3Input*(1-0.005))^2
 ];
 
 (* lambda 2-loop threshold correction O(alpha_s alpha_t^2),
@@ -561,14 +571,11 @@ lambda2LHSSAlphaT2 = With[{
 
 
 (* lambda 2-loop threshold correction O(alpha_t^2), computation for generic masses *)
-lambda2LHSSAlphaT2Generic = With[{
+lambda2LHSSAlphaT2Function[Q_, U_, mu2_] := With[{
     k = 1/(4*Pi)^2,
     sbe = Sqrt[TanBeta^2/(1+TanBeta^2)],
     cbe = Sqrt[1/(1+TanBeta^2)],
     Nc = 3, (* number of colors *)
-    Q  = msq2[3,3]*(1+0.02),
-    U  = msu2[3,3]*(1-0.02),
-    mu2 = MuInput^2*(1+0.01),
     q2 = SCALE^2, (* renormalization/matching scale *)
     gt = Yu[3,3], (* SM Yukawa coupling *)
     A0 = mAInput^2*(1-0.01),
@@ -834,6 +841,11 @@ lambda2LHSSAlphaT2Generic = With[{
         (2*(3*mu2^2 - 6*mu2*Q + 2*Q^2 + 2*Q*U - U^2)*PolyLog[2,
            (mu2 - Q)/mu2])/(Q - U)^4 + (2*(-3*mu2^2 + 6*mu2*Q - 2*Q^2 -
            2*Q*U + U^2)*PolyLog[2, 1 - U/mu2])/(Q - U)^4)))/sbe^2) /. { delta[x_,y_,z_] :> TDelta[x,y,z], phi[x_,y_,z_] :> TPhi[x,y,z] }
+];
+
+(* The masses are shifted to avoid 0/0 for degenerate masses. *)
+lambda2LHSSAlphaT2Generic = lambda2LHSSAlphaT2Function[
+    msq2[3,3]*(1+0.02), msu2[3,3]*(1-0.02), MuInput^2*(1+0.01)
 ];
 
 
@@ -2589,6 +2601,7 @@ lambda2LPhiHSSAlphaBAlphaSDegenerate = With[{
     gb = Yd[3,3],
     gtau = Ye[3,3],
     Xb = xb,
+    XbM3 = signM3 xb, (* Xb relative to the sign of M3 *)
     mQ3 = Sqrt[msq2[3,3]],
     mU3 = Sqrt[msu2[3,3]],
     mD3 = Sqrt[msd2[3,3]],
@@ -2613,11 +2626,11 @@ lambda2LPhiHSSAlphaBAlphaSDegenerate = With[{
           deltagbyL4 = - 1/2*(-gt^2*Nc*k*Xtildet/6*TCF[5][xQU]-gb^2*Nc*k*Xtildeb/6*TCF[5][xQD]-gtau^2*k*Xtildetau/6*TCF[5][xLE]);
           (gb/(1-deltagsb-(deltagbyL1+deltagbyL2+deltagbyL3+deltagbyL4)))
     ];
-  g3^2*(ybMSSM[mQ3,mU3,mD3,M3,Mu,TanBeta,Xt,Xb])^4*k^2*((-32*Xb)/Sqrt[MS2] + (16*Xb^2)/MS2 + (16*Xb^3)/(3*MS2^(3/2)) -
-  (4*Xb^4)/(3*MS2^2) + 32*Log[MS2] + (32*Xb*Log[MS2])/Sqrt[MS2] -
-  (32*Xb^2*Log[MS2])/MS2 - (32*Xb^3*Log[MS2])/(3*MS2^(3/2)) - 16*Log[MS2]^2 -
-  32*Log[q2] - (32*Xb*Log[q2])/Sqrt[MS2] + (32*Xb^2*Log[q2])/MS2 +
-  (32*Xb^3*Log[q2])/(3*MS2^(3/2)) + 32*Log[MS2]*Log[q2] - 16*Log[q2]^2)
+  g3^2*(ybMSSM[mQ3,mU3,mD3,M3,Mu,TanBeta,Xt,Xb])^4*k^2*((-32*XbM3)/Sqrt[MS2] + (16*XbM3^2)/MS2 + (16*XbM3^3)/(3*MS2^(3/2)) -
+  (4*XbM3^4)/(3*MS2^2) + 32*Log[MS2] + (32*XbM3*Log[MS2])/Sqrt[MS2] -
+  (32*XbM3^2*Log[MS2])/MS2 - (32*XbM3^3*Log[MS2])/(3*MS2^(3/2)) - 16*Log[MS2]^2 -
+  32*Log[q2] - (32*XbM3*Log[q2])/Sqrt[MS2] + (32*XbM3^2*Log[q2])/MS2 +
+  (32*XbM3^3*Log[q2])/(3*MS2^(3/2)) + 32*Log[MS2]*Log[q2] - 16*Log[q2]^2)
 ];
 
 (* Two loop alphas-alphab corrections, computation for degenerate squark *)
@@ -2691,8 +2704,8 @@ lambda2LDRtoOSAtAs = With[{
     mtilde = SCALE,
     mQ3 = Sqrt[Abs[msq2[3,3]]],
     mU3 = Sqrt[Abs[msu2[3,3]]],
-    Xt = xt,
-    M3 = M3Input
+    Xt = signM3 xt,
+    M3 = Abs[M3Input]
     },
     (
     g3^2 gt^4 With[{\[Delta] = 
@@ -2872,7 +2885,7 @@ lambda2LAtAsYtShift = With[{
     MU32 = msu2[3,3],
     mu2 = MuInput^2,
     M32 = M3Input^2,
-    Xt = xt,
+    Xt = signM3 xt, (* M3 is replaced by Sqrt[M32] below *)
     cosbeta = Cos[ArcTan[TanBeta]],
     sinbeta = Sin[ArcTan[TanBeta]]
     },
@@ -2919,14 +2932,17 @@ lambda2LAtAtYtShift = With[{
 lambda3LAtAsAsYtShiftDeg = With[{
     MR = SCALE,
     MS = Sqrt[msq2[3,3]],
-    Xt = xt
+    Xt = signM3 xt
     },
     1/2 g3^4 Yu[3, 3]^4/(4 Pi)^6 (
     -2*((1/2 + 2*(-4/3 + (4*Xt)/(3*MS) - (4*Log[MS^2/MR^2])/3) - 
     2*Log[MS^2/MR^2])*((-64*Xt)/MS - (32*Xt^2)/MS^2 + (224*Xt^3)/(3*MS^3) + 
     (8*Xt^4)/(3*MS^4) - (16*Xt^5)/(3*MS^5) + 
     ((128*Xt)/MS - (128*Xt^2)/MS^2 - (64*Xt^3)/(3*MS^3) + (16*Xt^4)/(3*MS^4))*
-     Log[MS^2/MR^2] - 96*Log[MS^2/MR^2]^2) + 
+     Log[MS^2/MR^2] - 96*Log[MS^2/MR^2]^2
+    (* 2-loop correction in terms of yt^MSSM *)
+    - 4*((12*Xt^2)/MS^2 - Xt^4/MS^4 + 12*Log[MS^2/MR^2])*
+     (-4/3 + (4*Xt)/(3*MS) - (4*Log[MS^2/MR^2])/3)) +
   ((12*Xt^2)/MS^2 - Xt^4/MS^4 + 12*Log[MS^2/MR^2])*
    (3*(-4/3 + (4*Xt)/(3*MS) - (4*Log[MS^2/MR^2])/3)^2 + 
     2*(-2075/54 + (356*Xt)/(27*MS) + (16*Xt^2)/(9*MS^2) + 
@@ -3382,7 +3398,7 @@ lambda3LATASASDegenerate = With[{
     gt = Yu[3,3],
     MR = SCALE,
     MS = Sqrt[Sqrt[Abs[msq2[3,3] msu2[3,3]]]],
-    Xtt = xt/Sqrt[Sqrt[Abs[msq2[3,3] msu2[3,3]]]]
+    Xtt = signM3 xt/Sqrt[Sqrt[Abs[msq2[3,3] msu2[3,3]]]]
     },
     (1/2)*k^3*(gt^4 g3^4) (
     (* 16/27 Xtt^3 (3568 - 1664 Log[MS^2/MR^2] + 444 Log[MS^2/MR^2]^2 - 2259 Zeta[3]) +  *)
@@ -3390,6 +3406,9 @@ lambda3LATASASDegenerate = With[{
      64/27 Xtt (823 - 200 Log[MS^2/MR^2] + 954 Log[MS^2/MR^2]^2 - 477 Zeta[3]) - 
      4/135 (176 \[Pi]^4 + 960 \[Pi]^2 Log[2]^2 + 9900 Log[MS^2/MR^2]^2 - 24840 Log[MS^2/MR^2]^3 - 
         5 (4577 + 192 Log[2]^4 + 4608 PolyLog[4, 1/2] - 9864 Zeta[3]) + 
-        10 Log[MS^2/MR^2] (-877 + 432 Zeta[3]))
+        10 Log[MS^2/MR^2] (-877 + 432 Zeta[3])) +
+     (* conversion from the H3m to the DR-bar' scheme, arXiv:1807.03509,
+        Eq. (h3mtodrbarprime_degen), up to O(Xtt^2) as the terms above *)
+     32 (1 - Log[MS^2/MR^2]) (6 - 6 Xtt^2)
     ) /. { a:PolyLog[_,_] :> N[a], a:Zeta[__] :> N[a] }
 ];

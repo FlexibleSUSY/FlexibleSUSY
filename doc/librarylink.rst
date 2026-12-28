@@ -216,7 +216,7 @@ Output
       higgs2loopCorrectionAtauAtau -> 1,
       forceOutput -> 0,
       top2loopCorrectionsQCD -> 1,
-      betaZeroThreshold -> 1.*10^-11,
+      betaZeroThreshold -> 0.,
       forcePositiveMasses -> 0,
       poleMassScale -> 0.,
       parameterOutputScale -> 0. }
@@ -471,7 +471,12 @@ for a list of all available observables.
 
 Note: The ``FS<model>CalculateObservables[handle]`` function assumes,
 that the pole mass spectrum has been calculated before, using the
-``FS<model>CalculateSpectrum[handle]`` function.
+``FS<model>CalculateSpectrum[handle]`` function.  If the spectrum has a
+problem (e.g. a tachyon or no convergence), the function gives an error
+and returns ``$Failed``, unless the output is forced
+(``forceOutput -> 1``).  The same holds for
+``FS<model>CalculateUnitarity[handle]`` and
+``FS<model>CalculateDecays[handle]``.
 
 .. code-block:: mathematica
 
@@ -528,6 +533,18 @@ entries ``TwoScaleSolver`` and ``Observables`` list problems of the
 solver (e.g. no convergence) and of the calculation of the
 observables, respectively.
 
+FS<model>CalculateDecays
+````````````````````````
+
+In models with decays, ``FS<model>CalculateDecays[handle]`` calculates
+the decays of the particles.  It needs the pole masses of the SM and BSM
+particles.  If one of them is switched off (``calculateStandardModelMasses
+-> 0`` is the default), the function gives a warning, switches them on in
+the handle and calculates the spectrum a second time; the observables and
+unitarity constraints calculated before are kept.  To avoid the second
+calculation, e.g. in scans, set ``calculateStandardModelMasses -> 1`` in
+``FS<model>OpenHandle[]``.
+
 FS<model>ToSLHA
 ```````````````
 
@@ -535,12 +552,16 @@ The running parameters, the mass spectrum and/or the observables can
 be converted to SLHA format using the ``FS<model>ToSLHA[handle]``
 function.  The function returns a string formatted according to
 [SLHA1_, SLHA2_].  If ``FS<model>CallHiggsTools`` or ``FS<model>CallLilith``
-has been called since the last calculation of the spectrum and of the
-normalized effective couplings, their results are written as well, in
+has been called since the last calculation of the spectrum, of the
+decays and of the normalized effective couplings, their results are written as well, in
 the blocks ``HIGGSSIGNALS``, ``HIGGSBOUNDS`` and ``LILITH``.  Likewise,
 the block ``FlexibleSUSYUnitarity`` is written only if
 ``FS<model>CalculateUnitarity`` has been called since the last
-calculation of the spectrum.
+calculation of the spectrum, and the ``DECAY`` blocks and ``DCINFO`` only if
+``FS<model>CalculateDecays`` has been.  If the spectrum has a problem (e.g. a
+tachyon or no convergence, see ``FS<model>GetProblems``), it is listed in
+the block ``SPINFO``, and the spectrum, the observables and the unitarity
+constraints are only written with ``forceOutput -> 1``.
 
 .. _SLHA1: https://inspirehep.net/record/632863
 .. _SLHA2: https://inspirehep.net/record/777216
@@ -580,13 +601,12 @@ Output: ``spectrum.slha``
         11     1.00000000E+00   # Higgs 2-loop corrections O(alpha_tau^2)
         12     0.00000000E+00   # force output
         13     3.00000000E+00   # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L, 3 = 4L)
-        14     1.00000000E-11   # beta-function zero threshold
+        14     0.00000000E+00   # beta-function zero threshold
         15     1.00000000E+00   # calculate all observables
         16     0.00000000E+00   # force positive majorana masses
         17     0.00000000E+00   # pole mass renormalization scale (0 = SUSY scale)
         18     0.00000000E+00   # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
         19     0.00000000E+00   # EFT matching scale (0 = SUSY scale)
-        20     2.00000000E+00   # EFT loop order for upwards matching
         21     1.00000000E+00   # EFT loop order for downwards matching
         22     0.00000000E+00   # EFT index of SM-like Higgs in the BSM model
         23     1.00000000E+00   # calculate BSM pole masses
@@ -1006,6 +1026,22 @@ Output: ``spectrum.slha``
         47     1.36053226E+03   # SignedAbsSqrt(md2(1,1))
         48     1.36052751E+03   # SignedAbsSqrt(md2(2,2))
         49     1.35170448E+03   # SignedAbsSqrt(md2(3,3))
+
+Errors
+``````
+
+If a function of the interface fails, it returns ``$Failed`` and writes
+the reason as a message ``FS<model><function>::error``, for example if
+an argument isn't a valid handle or if the spectrum hasn't been
+calculated yet:
+
+.. code-block:: mathematica
+
+    FSCMSSMToSLHA[handle]
+    (* FSCMSSMToSLHA::error: No spectrum generator set! ... *)
+
+``FS<model>OpenHandle`` and ``FS<model>Set`` return a
+``LibraryFunctionError`` instead and write the reason to ``stderr``.
 
 Redirecting info messages to a file
 ```````````````````````````````````

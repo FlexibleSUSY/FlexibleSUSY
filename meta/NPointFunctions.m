@@ -228,12 +228,15 @@ Module[{
       npf = GetCache[inFields, outFields, npfDir, metaInfo];
       If[npf =!= Null, Return@npf];
    ];
-   If[FileExistsQ[faModel <> ".mod"] === False,
+   If[!ModelFileIsUpToDate[faModel <> ".mod"],
+      (* so that a failed generation can't leave the old file in use *)
+      If[FileExistsQ[faModel <> ".mod"], DeleteFile[faModel <> ".mod"]];
       kernel = LaunchSubkernel[];
       WriteModelFile@kernel;
       CloseKernels@kernel;
       Utils`AssertOrQuit[FileExistsQ[faModel <> ".mod"], NPointFunction::errModelFile, faModel <> ".mod"];
       WriteNamespaceFile@particleNamespaceFile;
+      WriteModelFileStamp[faModel <> ".mod"];
    ];
 
    kernel = LaunchSubkernel[];
@@ -252,10 +255,11 @@ Module[{
          },
          meta = FlexibleSUSY`$flexiblesusyMetaDir
       },
-      npf = DeleteZeroGenericSum@ParallelEvaluate[
+      npf = DeleteZeroGenericSum@Utils`ParallelEvaluateOrQuit[
          $Path = path;
          Get@FileNameJoin@{meta, "NPointFunctions", "NPointFunction.m"};
          NPointFunction[data, options],
+         "the calculation of the n-point function with FeynArts and FormCalc",
          kernel,
          DistributedContexts -> None
       ];
@@ -280,6 +284,32 @@ Module[{v, getVertex},
 ];
 VerticesForNPointFunction // secure;
 
+With[{makeModelFile = FileNameJoin@{DirectoryName@$InputFileName, "NPointFunctions", "MakeModelFile.m"}},
+(* Identifies what the FeynArts model file is made from: SARAH's version and
+   the contents of the SARAH model files and of MakeModelFile.m. The n-point
+   functions are calculated with the FeynArts model file, so the stamp is part
+   of the name of their cache files, too. *)
+ModelFileStamp[] :=
+Hash[
+   {SA`Version, FileHash[#, "SHA256"]& /@
+      {SARAH`ModelFile, SARAH`ParameterFile, SARAH`ParticleFile, makeModelFile}},
+   "SHA256", "HexString"
+];
+ModelFileStamp // secure;
+];
+
+ModelFileStampName[modelFile_String] := FileNameJoin@{DirectoryName@modelFile, "FSModelFileStamp.m"};
+ModelFileStampName // secure;
+
+WriteModelFileStamp[modelFile_String] := Put[ModelFileStamp[], ModelFileStampName@modelFile];
+WriteModelFileStamp // secure;
+
+ModelFileIsUpToDate[modelFile_String] :=
+With[{stampFile = ModelFileStampName@modelFile},
+   FileExistsQ@modelFile && FileExistsQ@stampFile && Quiet@Get@stampFile === ModelFileStamp[]
+];
+ModelFileIsUpToDate // secure;
+
 With[{dir = DirectoryName@$InputFileName},
 CacheNameForMeta[meta:{__}] :=
 Module[{inFields, outFields, dirMod = "", obsDir},
@@ -287,12 +317,22 @@ Module[{inFields, outFields, dirMod = "", obsDir},
    outFields = meta[[1, 2]];
    opts = SortBy[Cases[meta[[2]], _Rule], First];
    obsDir = FileNameJoin@{dir, "Observables", SymbolName@Head@Utils`FSGetOption[opts, Observable]};
+   (* The newest modification time of the observable's files and of the
+      NPointFunctions code that computes the amplitudes: the time of the
+      directory changes only when files are added or removed, not when a file
+      (e.g. NPointFunctions.m with the settings) is edited. *)
    If[DirectoryQ@obsDir,
-      dirMod = "modtime" <> DateString@FileDate[obsDir, "Modification"];
+      dirMod = "modtime" <> DateString@Max[
+         AbsoluteTime@FileDate[#, "Modification"]& /@ Join[
+            Prepend[FileNames["*", obsDir], obsDir],
+            FileNames["*.m", FileNameJoin@{dir, "NPointFunctions"}],
+            {FileNameJoin@{dir, "NPointFunctions.m"}}
+         ]];
    ];
    StringReplace[
       Utils`StringJoinWithSeparator[
-         Flatten@{inFields, "to", outFields, (#/.x_Symbol :> SymbolName@x)&/@Last/@opts , dirMod},
+         Flatten@{inFields, "to", outFields, (#/.x_Symbol :> SymbolName@x)&/@Last/@opts , dirMod,
+            "model" <> StringTake[ModelFileStamp[], 16]},
          "_",
          ToString
       ] <> ".m",
@@ -303,7 +343,7 @@ CacheNameForMeta // secure;
 ];
 
 WriteCache[new_, dir_, meta_] :=
-Module[{path, file, npfs, iosition},
+Module[{path, file, npfs, position},
    path = FileNameJoin@{dir, CacheNameForMeta@meta};
    If[FileExistsQ@path,
       npfs = Get@path;,
@@ -350,13 +390,14 @@ With[{currentPath = $Path,
    },
    Print["Generating FeynArts model file ..."];
    SetSharedFunction[Print];
-   ParallelEvaluate[
+   Utils`ParallelEvaluateOrQuit[
       $Path = currentPath;
       SetDirectory@currentDir;
       Block[{Print}, (* SARAH's banner *)
          Get@FileNameJoin@{metaDir, "NPointFunctions", "MakeModelFile.m"}
       ];
       NPointFunctions`MakeModelFile[sarahInputDirs,sarahOutputDir, sarahStartArguments, eigenstates];,
+      "the generation of the FeynArts model file",
       kernel,
       DistributedContexts -> None
    ];
@@ -719,7 +760,7 @@ CXXGenericSum // secure;
 CXXGenericSum::errColors = "Color factor is not a number after projection: `1`";
 
 InitializeExternalIndices[npf_?IsNPointFunction] :=
-Module[{extIndices = GetExternalIndices@npf},
+Module[{extIndices = GetExternalIndices@npf, indices},
    indices = Array[
       "std::array<int, 1> i" <> ToString@# <>
          " {this->external_indices("<>ToString[#-1]<>")};\n"&,
@@ -984,9 +1025,6 @@ Module[{sortedCpl, abbr, full, initCpl, initZero},
    initCpl = StringJoin@MapThread[#1<>" = "<>#2<>";\n"&, {abbr, full}];
    initZero = Table["z[" <> ToString[n-1] <> "] = (std::abs(g" <> ToString@n <> ") < std::numeric_limits<double>::epsilon())?0:1;\n", {n, Length@sortedCpl}];
 
-
-   info = {"g"<>ToString@#, ApplyCXXRules@sort[[#,1]], sort[[#,1]],
-      sort[[#,2]]}&;
    {
       "std::complex<double> "<>Utils`StringJoinWithSeparator[abbr, ", "]<>";\nstd::array<int, "<> ToString@Length@sortedCpl <> "> z{};",
       initCpl <> "\n" <> initZero,

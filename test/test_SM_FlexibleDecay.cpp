@@ -265,6 +265,27 @@ BOOST_AUTO_TEST_CASE( test_SM_normalized_effective_couplings )
    BOOST_CHECK_CLOSE(std::real(effc[0].dd.second), 1., 0.002);
    BOOST_CHECK_CLOSE(std::real(effc[0].uu.second), 1., 0.002);
 
+   // the SM reference must not depend on whether the EFFHIGGSCOUPLINGS block
+   // is printed
+   BOOST_REQUIRE(flexibledecay_settings.get(
+                    FlexibleDecay_settings::print_effc_block) != 0);
+   BOOST_CHECK_GT(effc[0].width_sm, 0.);
+   BOOST_CHECK_CLOSE(effc[0].lam, 1., 0.1);
+   {
+      FlexibleDecay_settings fd_settings_no_block = flexibledecay_settings;
+      fd_settings_no_block.set(FlexibleDecay_settings::print_effc_block, 0);
+      SM_decays decays_no_block(m, qedqcd, physical_input,
+                                fd_settings_no_block);
+      decays_no_block.calculate_decays();
+      const auto effc_no_block = get_normalized_effective_couplings(
+         decays_no_block.get_neutral_higgs_effc(), physical_input, qedqcd,
+         settings, fd_settings_no_block);
+      BOOST_REQUIRE_EQUAL(effc_no_block.size(), effc.size());
+      BOOST_CHECK_CLOSE_FRACTION(effc_no_block[0].width_sm, effc[0].width_sm,
+                                 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(effc_no_block[0].lam, effc[0].lam, 1e-12);
+   }
+
    // a repeated calculation must not add up the effective couplings
    const double undetected_width =
       decays.get_neutral_higgs_effc()[0].get_undetected_width();

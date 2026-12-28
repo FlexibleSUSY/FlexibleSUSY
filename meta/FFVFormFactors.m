@@ -126,7 +126,7 @@ IsChargedUnder[field_, vector_?IsVector] :=
   ]
 
 FFVFormFactorsCreateInterfaceFunction[Fj_ -> {Fi_, V_}, topologies_, diagrams_] :=
-   Module[{prototype, definition, templateWrapperDecl, templateWrapperDef,
+   Module[{i, j, prototype, definition, templateWrapperDecl, templateWrapperDef,
            numberOfIndices1 = CXXDiagrams`NumberOfFieldIndices[Fj],
            numberOfIndices2 = CXXDiagrams`NumberOfFieldIndices[Fi],
            numberOfIndices3 = CXXDiagrams`NumberOfFieldIndices[V], temp = {},

@@ -74,6 +74,20 @@ BOOST_AUTO_TEST_CASE(test_infinite_widths)
    BOOST_CHECK_SMALL(decays.get_total_width(), 1e-30);
 }
 
+BOOST_AUTO_TEST_CASE(test_replaced_nan_width)
+{
+   Decays_list decays(25);
+   decays.set_decay(1., {5, -5}, "h -> b bbar");
+   decays.set_decay(std::numeric_limits<double>::quiet_NaN(), {22, 22},
+                    "h -> gamma gamma");
+   // the total width stays NaN, although all partial widths are finite
+   decays.set_decay(0.5, {22, 22}, "h -> gamma gamma");
+   BOOST_CHECK(std::isnan(decays.get_total_width()));
+
+   BOOST_CHECK(decays.remove_non_finite_widths().empty());
+   BOOST_CHECK_CLOSE_FRACTION(decays.get_total_width(), 1.5, 1e-15);
+}
+
 BOOST_AUTO_TEST_CASE(test_finite_widths_unchanged)
 {
    Decays_list decays(25);
