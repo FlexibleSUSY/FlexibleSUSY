@@ -26,8 +26,10 @@ Get["models/CMSSM/CMSSM_librarylink.m"];
 
 (* Create a handle to a model given the input parameters.
    See Options[FSCMSSMOpenHandle] for all default options. *)
+(* The precision goal is much smaller than the tolerance of the tests below, so
+   that the reference values don't depend on details of the solver. *)
 handle = FSCMSSMOpenHandle[
-  fsSettings -> { precisionGoal -> 1.*^-4 },
+  fsSettings -> { precisionGoal -> 1.*^-8 },
   fsSMParameters -> { Mt -> 173.3 },
   fsModelParameters -> {
       m0 -> 125, m12 -> 500, TanBeta -> 10, SignMu -> 1, Azero -> 0 }
@@ -37,5 +39,7 @@ FSCMSSMCalculateSpectrum[handle];
 
 unitarity = FSCMSSMCalculateUnitarity[handle];
 
-TestCloseRel[FlexibleSUSYUnitarity`RenormalizationScale /. unitarity[[1,2]], 866.786, 10^-6];
-TestCloseRel[FlexibleSUSYUnitarity`MaxAbsReEigen /. unitarity[[1,2]], 0.0296142, 10^-6];
+TestCloseRel[FlexibleSUSYUnitarity`RenormalizationScale /. unitarity[[1,2]], 866.80279, 10^-6];
+TestCloseRel[FlexibleSUSYUnitarity`MaxAbsReEigen /. unitarity[[1,2]], 0.029614237, 10^-6];
+
+PrintTestSummary[];
