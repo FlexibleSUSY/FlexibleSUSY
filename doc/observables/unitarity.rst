@@ -9,4 +9,6 @@ Calculation relies on expression provided by SARAH and requires SARAH >= 4.13.0.
 switched on (``FlexibleSUSY[15] = 1``).  In the Mathematica interface they
 are calculated with ``FS<model>CalculateUnitarity[handle]``;
 ``FS<model>ToSLHA[handle]`` then writes the block, whether or not
-``FS<model>CalculateObservables`` was called.
+``FS<model>CalculateObservables`` was called.  For a point with an invalid
+spectrum (e.g. with tachyons) they are only calculated if the output is
+forced (``FlexibleSUSY[12] = 1``, ``forceOutput -> 1``).
