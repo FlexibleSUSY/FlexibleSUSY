@@ -17,24 +17,12 @@
 // ====================================================================
 
 #include "mssm_twoloophiggs.hpp"
-#include "config.h"
 #include "degenerate_masses.hpp"
 #include "mssm_twoloophiggs.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <utility>
-
-#ifdef ENABLE_THREADS
-   #include <mutex>
-   #define LOCK_MUTEX() std::lock_guard<std::mutex> lg(mtx_mssm)
-   namespace flexiblesusy {namespace mssm_twoloophiggs {
-   static std::mutex mtx_mssm; /// protects the common block listderivFS
-   } // namespace mssm_twoloophiggs
-} // namespace flexiblesusy
-#else
-   #define LOCK_MUTEX()
-#endif
 
 namespace flexiblesusy {
 namespace mssm_twoloophiggs {
@@ -159,12 +147,8 @@ Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_at_at_mssm(
 {
    Eigen::Matrix<double, 2, 1> result;
 
-   {
-      LOCK_MUTEX();
-
-      ddstadfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
-                &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result(0), &result(1));
-   }
+   ddstadfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt, &sxb,
+             &cxb, &scale2, &mu, &tanb, &vev2, &result(0), &result(1));
 
    // workaround for intel or Eigen bug causing unexpected behaviour
    // of result.allFinite()
@@ -233,13 +217,9 @@ Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_at_at_mssm_with_tadpoles(
 {
    Eigen::Matrix<double, 2, 2> result;
 
-   {
-      LOCK_MUTEX();
-
-      ddshiggsfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
-                  &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result(0, 0),
-                  &result(0, 1), &result(1, 1));
-   }
+   ddshiggsfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
+               &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result(0, 0),
+               &result(0, 1), &result(1, 1));
 
    result(1,0) = result(0,1);
 
@@ -301,12 +281,8 @@ double self_energy_pseudoscalar_2loop_at_at_mssm_with_tadpoles(
 {
    double result;
 
-   {
-      LOCK_MUTEX();
-
-      ddsoddfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt,
-                &sxb, &cxb, &scale2, &mu, &tanb, &vev2, &result);
-   }
+   ddsoddfs_(&mt2, &mb2, &mA2, &mst12, &mst22, &msb12, &msb22, &sxt, &cxt, &sxb,
+             &cxb, &scale2, &mu, &tanb, &vev2, &result);
 
    return -result;
 }

@@ -524,38 +524,31 @@ c     end of addition by ALEX
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
       double precision D1b,DB1,DB2,Dc2b,DB1B1,DB2B2,Dbb,Dc2bc2b,DB1b
      $     ,DB2b,DB1B2,Dbc2b,DB1c2b,DB2c2b,Dtc2b
       
       double precision Xt,Xb,At,Ab
       
-      call makederivFS(b,t,A0,B1,B2,T1,T2,s2b,c2b,s2t,c2t,
-     $     q,mu,vv,1d0/tanb)
-      
-      D1b = D1t
-      DB1 = DT1
-      DB2 = DT2
-      Dc2b = Dc2t
-      DB1B1 = DT1T1
-      DB2B2 = DT2T2
-      Dbb = Dtt
-      Dc2bc2b = Dc2tc2t
-      DB1b = DT1t
-      DB2b = DT2t
-      DB1B2 = DT1T2
-      Dbc2b = Dtc2t
-      DB1c2b = DT1c2t
-      DB2c2b = DT2c2t
-      Dtc2b = Dbc2t
+c     derivatives with top and bottom exchanged; those from Dtb on (except
+c     for Dtc2b) aren't needed and are overwritten by the second call
 
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
+      call makederivFS(b,t,A0,B1,B2,T1,T2,s2b,c2b,s2t,c2t,
+     $     q,mu,vv,1d0/tanb,
+     $     D1b,DB1,DB2,Dc2b,DB1B1,DB2B2,
+     $     Dbb,Dc2bc2b,DB1b,DB2b,DB1B2,
+     $     Dbc2b,DB1c2b,DB2c2b,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
+     $     DT1B2,DT2B2,Dtc2b,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
+     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
+     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb)
+
+      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,
+     $     q,mu,vv,tanb,
+     $     D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
+     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
+     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
+     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
+     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb)
       
       F1t = Dtt + DT1T1 + DT2T2 + 2d0*(DT1t + DT2t + DT1T2)
      $     +(Dcptpb + Dcptmptt + Dcptptb - 2d0*Dsptmpttsptptb)
@@ -638,8 +631,17 @@ c     end of addition by ALEX
 ***********************************************************************
 *     
       
+c     The derivatives (D1t, ...) are output arguments and not in a common
+c     block, so that the routine can be called from several threads.
+
       subroutine makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,
-     $     q,mu,vv,tanb)
+     $     q,mu,vv,tanb,
+     $     D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
+     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
+     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
+     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
+     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
+     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb)
       
       implicit double precision (t)
       implicit character (a-s,u-z)
@@ -654,13 +656,6 @@ c     end of addition by ALEX
      $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
      $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
      $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
       
       double precision  Logt,Logb,Logmu2,LogA0,LogT1,LogT2,LogB1,LogB2,
      $     phimu2tT1,phimu2tT2,phiB1tmu2,phiB2tmu2,phiT1bmu2,phiT2bmu2,
@@ -3941,319 +3936,6 @@ c     end of addition by ALEX
       return
       end
       
-      
-*     
-***********************************************************************
-*     
-      
-      function F1qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision F1qFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      F1qFS = Dtt + DT1T1 + DT2T2 + 2d0*(DT1t + DT2t + DT1T2)
-     $     +(4d0*Dcptpb + Dcptmptt + Dcptptb - 2d0*Dsptmpttsptptb)
-     $     /4d0/t**2
-      
-      return
-      end
-      
-*     
-***********************************************************************
-*     
-      
-      function F2qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision F2qFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      F2qFS = DT1T1 - DT2T2 + DT1t - DT2t
-     $     -4d0*c2t**2/(T1-T2)*(Dtc2t + DT1c2t + DT2c2t)
-     $     -(Dcptmptt - Dsptmpttsptptb)/s2t**2/t/(T1-T2)
-      
-      return
-      end
-      
-*     
-***********************************************************************
-*     
-      
-      function F3qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision F3qFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      F3qFS = DT1T1 + DT2T2 - 2d0*DT1T2
-     $     - 2d0/(T1-T2)*(DT1-DT2)
-     $     + 16d0*c2t**2/(T1-T2)**2*(c2t**2*Dc2tc2t + 2d0*Dc2t)
-     $     -8d0*c2t**2/(T1-T2)*(DT1c2t-DT2c2t)
-     $     + 4d0/s2t**4.0d0/(T1-T2)**2*(Dcptmptt + Dcpbptt + Dcpttptb)
-      
-      return
-      end
-      
-*     
-***********************************************************************
-*     
-      
-      function F4qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision F4qFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      F4qFS = DT1b + DT1B1 + DT1B2 - DT2b - DT2B1 - DT2B2
-     $     -4d0*c2t**2/(T1-T2)*(DB1c2t + DB2c2t + Dbc2t)
-     $     -(Dcpbptt + Dsptmpttspbmptb - Dspbmptbspbptt)
-     $     /b/s2t**2/(T1-T2)
-      
-      return
-      end
-      
-*     
-***********************************************************************
-*     
-      
-      function F5qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision F5qFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      F5qFS = DT1B1 - DT1B2 - DT2B1 + DT2B2
-     $     + 16d0*c2t**2*c2b**2/(T1-T2)/(B1-B2)*Dc2tc2b
-     $     - 4d0*c2t**2/(T1-T2)*(DB1c2t-DB2c2t)
-     $     - 4d0*c2b**2/(B1-B2)*(DT1c2b-DT2c2b)
-     $     - 4d0/s2b**2/s2t**2/(T1-T2)/(B1-B2)*
-     $     (Dcpttptb-Dsptmpttspbmptb + Dspbmptbspbptt + Dsptmpttsptptb)
-      
-      return
-      end
-      
-*     
-***********************************************************************
-*     
-      
-      function F6qFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision F6qFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      F6qFS = Dtb + DT1b + DT2b + DB1t + DB2t
-     $     + DT1B1 + DT1B2 + DT2B1 + DT2B2
-     $     -(4d0*Dcptpb - Dsptmpttspbmptb)/4d0/b/t 
-      
-      return
-      end
-      
-*     
-***********************************************************************
-*     
-      
-      function FqFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision FqFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      FqFS = DT1 - DT2 - 4d0*c2t**2/(T1-T2)*Dc2t      
-      
-      return
-      end
-      
-*     
-***********************************************************************
-*     
-      
-      function GqFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision GqFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      GqFS = D1t + DT1 + DT2
-      
-      return
-      end
-      
-*     
-***********************************************************************
-*     
-      
-      function FAqFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      implicit none
-      
-      double precision FAqFS
-      double precision t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb
-      double precision Xt,Xb,At,Ab
-      
-      double precision D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,Dtt,Dc2tc2t,DT1t
-     $     ,DT2t,DT1T2,Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1
-     $     ,DT2B1,DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b
-     $     ,Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb
-     $     ,Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      common/listderivFS/D1t,DT1,DT2,Dc2t,DT1T1,DT2T2,
-     $     Dtt,Dc2tc2t,DT1t,DT2t,DT1T2,
-     $     Dtc2t,DT1c2t,DT2c2t,Dtb,DT1b,DT2b,DB1t,DB2t,DT1B1,DT2B1,
-     $     DT1B2,DT2B2,Dbc2t,DB1c2t,DB2c2t,DT1c2b,DT2c2b,Dc2tc2b,
-     $     Dcptpb,Dcpttptb,Dcpbptt,Dcptptb,Dcptmptt,Dcpbmptb,
-     $     Dspbmptbspbptt,Dsptmpttsptptb,Dsptmpttspbmptb
-      
-      Xt = (T1-T2)*s2t/2d0/sqrt(t)    
-      Xb = (B1-B2)*s2b/2d0/sqrt(b)
-      
-      At = Xt - mu/tanb
-      Ab = Xb - mu*tanb
-      
-      call makederivFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb)
-      
-      FAqFS = Dcptpb/Sqrt(b)/Sqrt(t)
-     $     +4d0*(At*Ab - mu**2)**2*Sqrt(t)*Sqrt(b)
-     $     /s2t**2/s2b**2/(T1-T2)**2/(B1-B2)**2*Dcpttptb
-     $     +Sqrt(t)/Sqrt(b)/s2t**2/(T1-T2)**2
-     $     *(At**2*Dcpbptt + mu**2/tanb**2*Dcptmptt)
-     $     +Sqrt(b)/Sqrt(t)/s2b**2/(B1-B2)**2
-     $     *(Ab**2*Dcptptb + mu**2*tanb**2*Dcpbmptb)
-     $     -2d0*mu/s2t/s2b/(T1-T2)/(B1-B2)
-     $     *(At*tanb*Dspbmptbspbptt + Ab/tanb*Dsptmpttsptptb
-     $     + mu*Dsptmpttspbmptb)
-      
-      return
-      end
       
 *     
 ***********************************************************************
