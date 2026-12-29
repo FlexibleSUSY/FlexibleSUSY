@@ -195,3 +195,97 @@ BOOST_AUTO_TEST_CASE( test_lepton_limit_of_quark_result )
       BOOST_CHECK_CLOSE_FRACTION(ta_tau, ta_quark/3, eps);
    }
 }
+
+namespace
+{
+
+/// point of the 2-loop effective potential, without the factor 1/(16 Pi^2)^2
+struct Potential_point {
+   double scale, mt, yt, mb, mh;
+   double at_at, atau_atau;
+};
+
+/**
+ * Contribution of the trilinear Higgs coupling to -Sigma(0) + T/v:
+ * difference of V'' - V'/v with field-dependent and with constant m_h,
+ * from numerical derivatives (40 digits) of the 2-loop effective
+ * potential [hep-ph/0111209] of the gaugeless SM with m_G = 0.  at_at:
+ * quarks with masses mt and mb, atau_atau: lepton with mass mt and
+ * Yukawa coupling yt.  The fourth point has m_h = 2 m_t to 14 digits.
+ */
+const std::array<Potential_point, 6> potential_points{{
+   {173.34, 163.63218384676523, 0.93516212702513601, 2.7227637839558421,
+    124.1313667278574, 1004036.2318475969, 334660.16384072496},
+   {500, 163.63218384676523, 0.93516212702513601, 17.497734255695217, 200,
+    1188533.9434536899, 386380.25989763961},
+   {100, 163.63218384676523, 0.93516212702513601, 120, 400, 11415642.848022391,
+    463035.09304240962},
+   {173.34, 163.63218384676523, 0.93516212702513601, 17.5, 327.26436769353,
+    -950074.90085968633, -346781.92610858741},
+   {173.34, 163.63218384676523, 0.93516212702513601, 17.5, 327.26436,
+    -950074.93065423754, -346781.93258868632},
+   {91, 1.7497734255695216, 0.01, 0.5, 124.1313667278574, 17.277127287672424,
+    5.3239070707275306},
+}};
+
+} // anonymous namespace
+
+BOOST_AUTO_TEST_CASE(test_trilinear_higgs_coupling)
+{
+   const double eps = 1e-9;
+
+   for (const auto& p : potential_points) {
+      // Act
+      const double at_at =
+         (delta_mh_2loop_at_at_sm(0, p.scale, p.mt, p.yt, p.mb, p.mh) +
+          self_energy_higgs_2loop_at_at_sm(0, p.scale, p.mt, p.yt, p.mb, p.mh) -
+          tadpole_higgs_2loop_at_at_sm(p.scale, p.mt, p.yt, p.mb, p.mh)) /
+         twoLoop;
+      const double atau_atau =
+         (delta_mh_2loop_atau_atau_sm(0, p.scale, p.mt, p.yt, p.mh) +
+          self_energy_higgs_2loop_atau_atau_sm(0, p.scale, p.mt, p.yt, p.mh) -
+          tadpole_higgs_2loop_atau_atau_sm(p.scale, p.mt, p.yt, p.mh)) /
+         twoLoop;
+
+      // Assert
+      BOOST_CHECK_CLOSE_FRACTION(at_at, p.at_at, eps);
+      BOOST_CHECK_CLOSE_FRACTION(atau_atau, p.atau_atau, eps);
+   }
+}
+
+BOOST_AUTO_TEST_CASE(test_trilinear_higgs_coupling_massless_higgs)
+{
+   const double mt = 163.63218384676523, yt = 0.93516212702513601;
+   const double mb = 2.7227637839558421, scale = 500;
+
+   BOOST_CHECK_EQUAL(
+      delta_mh_2loop_at_at_sm(0, scale, mt, yt, mb, 0),
+      -self_energy_higgs_2loop_at_at_sm(0, scale, mt, yt, mb, 0) +
+         tadpole_higgs_2loop_at_at_sm(scale, mt, yt, mb, 0));
+}
+
+BOOST_AUTO_TEST_CASE(test_higgs_mass_at_top_threshold)
+{
+   // the functions are smooth at m_h = 2 m_t
+   const double mt = 163.63218384676523, yt = 0.93516212702513601;
+   const double mb = 2.7227637839558421, scale = 173.34;
+   const double d = 1e-5;
+
+   const auto check = [&](auto f) {
+      BOOST_CHECK_CLOSE_FRACTION(
+         f(2 * mt), 0.5 * (f(2 * mt * (1 - d)) + f(2 * mt * (1 + d))), 1e-6);
+   };
+
+   check([&](double mh) {
+      return self_energy_higgs_2loop_at_at_sm(0, scale, mt, yt, mb, mh);
+   });
+   check([&](double mh) {
+      return tadpole_higgs_2loop_at_at_sm(scale, mt, yt, mb, mh);
+   });
+   check([&](double mh) {
+      return delta_mh_2loop_at_at_sm(0, scale, mt, yt, mb, mh);
+   });
+   check([&](double mh) {
+      return delta_mh_2loop_atau_atau_sm(0, scale, mt, yt, mh);
+   });
+}
