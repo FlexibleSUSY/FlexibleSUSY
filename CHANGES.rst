@@ -1064,6 +1064,11 @@ Fixed bugs
   the real part of :math:`M_3`.  In ``HSSUSY`` the 3-loop correction from
   Himalaya failed for ``M3Input < 0``.
 
+* [commit XXXXXXXXX]: FlexibleDecay: in models with BSM down-type quarks
+  in the same field as the SM ones, the top-induced correction to
+  H, A -> q qbar was also applied to the BSM quarks, for which it isn't
+  valid.  No shipped model is affected.
+
 * [commit XXXXXXXXX]: FlexibleDecay:
 
   - The program ``run_decays_<M>.x`` ignored the block
