@@ -69,6 +69,7 @@ BOOST_AUTO_TEST_CASE( test_l_to_lgamma )
 
    // older ways: 1.3147385103144814e-15 (Gamma_total calculated by
    // ourselves), 1.2033365585046252e-15 (PDG Gamma_total, without the
-   // leading QED logarithm)
-   BOOST_CHECK_CLOSE_FRACTION(brMuEGamma, 1.0147303189042152e-15, 1e-4);
+   // leading QED logarithm), 1.0147303189042152e-15 (with the leading QED
+   // logarithm instead of the running of the dipoles in the WET)
+   BOOST_CHECK_CLOSE_FRACTION(brMuEGamma, 1.0189302525337709e-15, 1e-4);
 }
