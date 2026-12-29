@@ -52,6 +52,11 @@ The libraries
 
 Functions that a library doesn't provide return NaN.
 
+At vanishing external momenta (e.g. the box diagrams of ``BrLTo3L`` and
+``LToLConversion``) and real masses, FlexibleSUSY calculates the 3- and
+4-point coefficients for COLLIER and LoopTools itself, in closed form.
+The tensor reductions of the libraries are slow or fail there.
+
 * **softsusy** (0): the functions translated from SOFTSUSY_, always
   available, and the fastest. They suffice for the spectrum: the
   self-energies and tadpoles need A and B, and the vertex and box
@@ -66,10 +71,7 @@ Functions that a library doesn't provide return NaN.
   any momenta and with complex masses. FlexibleSUSY caches the
   coefficients calculated for a set of arguments, so that a function
   needed by many diagrams is calculated once.
-* **LoopTools** (2): the same functions as COLLIER. At vanishing
-  external momenta (the box diagrams of ``BrLTo3L``, ``LToLConversion``)
-  it returns NaN for the 4-point coefficients D_i, D_ij; use COLLIER or
-  softsusy there.
+* **LoopTools** (2): the same functions as COLLIER.
 * **fflite** (3): a thread-safe variant of the FF routines on which
   LoopTools is based, shipped with FlexibleSUSY. It provides the 1- and
   2-point functions with complex masses.

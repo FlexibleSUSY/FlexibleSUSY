@@ -417,6 +417,23 @@ New features
   faster in the MSSMCPV.  The results change only at the level of
   rounding errors.
 
+* Faster and more precise flavour violating observables with COLLIER and
+  LoopTools (``FlexibleSUSY[31] = 1, 2``): the 3- and 4-point loop
+  functions at zero external momenta, which the diagrams of ``BrLTo3L``,
+  ``LToLConversion`` and the other NPointFunctions observables need, are
+  now calculated in closed form instead of by the loop library's tensor
+  reduction.  A spectrum point with all observables and decays is about
+  2.3 (COLLIER) and 2.7 (LoopTools) times faster in the MRSSM2.  COLLIER's
+  values were off by up to 2e-9 for nearly degenerate masses.  With
+  LoopTools, loop functions with two or more massless propagators (for
+  example neutrinos or massless quarks in the loop) were NaN, so that
+  observables of models with such diagrams, e.g. the leptoquark model S3,
+  were NaN; and D0 was wrong when three masses in the loop were equal.
+  With COLLIER, the 4-point function with three massless propagators was
+  0.  These infrared divergent functions are now evaluated in dimensional
+  regularization with the infrared scale equal to the renormalization
+  scale, like the softsusy loop library (see above).
+
 * Faster double off-shell decays of Higgs bosons into W and Z bosons,
   h -> V* V* (``FlexibleDecay[4] = 1, 2``), which are calculated for
   Higgs masses below about twice the W or Z mass: the integral over
@@ -1751,7 +1768,7 @@ Fixed bugs
 * [commit XXXXXXXXX]: With the loop library COLLIER
   (``FlexibleSUSY[31] = 1``), a loop function that COLLIER can't
   calculate, e.g. a 4-point function at vanishing external momenta with
-  three massless propagators, was silently set to 0, because COLLIER
+  three massless propagators and a complex mass, was silently set to 0, because COLLIER
   reports such errors only through a flag that FlexibleSUSY didn't read.
   FlexibleSUSY now reads the flag after each call and prints a warning
   with the arguments of the loop function, once per kind of error.  No

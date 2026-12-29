@@ -48,16 +48,22 @@ std::string capture_cerr(const std::function<void()>& f)
    return captured.str();
 }
 
+/// complex mass: for real masses D at zero momenta is calculated in closed
+/// form, without COLLIER
+constexpr std::complex<double> complex_mass2{2., -0.5};
+
 /// D(0,...,0; 0,0,0,m^2), which COLLIER 1.2 doesn't support (error flag -6)
 std::complex<double> unsupported_D0()
 {
-   return Loop_library::get().D0(0., 0., 0., 0., 0., 0., 0., 0., 0., 2., 1.);
+   return Loop_library::get().D0(0., 0., 0., 0., 0., 0., 0., 0., 0.,
+                                 complex_mass2, 1.);
 }
 
 /// tensor coefficients of the same integral
 void unsupported_D(looplibrary::Dcoeff_t& d)
 {
-   Loop_library::get().D(d, 0., 0., 0., 0., 0., 0., 0., 0., 0., 2., 1.);
+   Loop_library::get().D(d, 0., 0., 0., 0., 0., 0., 0., 0., 0., complex_mass2,
+                         1.);
 }
 
 std::complex<double> regular_C0()
@@ -81,7 +87,7 @@ BOOST_AUTO_TEST_CASE(test_collier_error_reported_once)
 
 #ifndef ENABLE_SILENT
    BOOST_CHECK(warning.find("COLLIER error -6") != std::string::npos);
-   BOOST_CHECK(warning.find("D(0, 0, 0, 0, 0, 0, 0, 0, 0, 2)") !=
+   BOOST_CHECK(warning.find("D(0, 0, 0, 0, 0, 0, 0, 0, 0, 2-0.5i)") !=
                std::string::npos);
 #endif
 

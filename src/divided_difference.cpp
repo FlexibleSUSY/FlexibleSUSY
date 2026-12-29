@@ -41,6 +41,8 @@ int power(Log_kernel k) noexcept
       return 1;
    case Log_kernel::x2_log_x:
       return 2;
+   case Log_kernel::x3_log_x:
+      return 3;
    }
    return 0;
 }
@@ -54,6 +56,8 @@ double kernel(Log_kernel k, double x) noexcept
       return x == 0. ? 0. : x * std::log(x);
    case Log_kernel::x2_log_x:
       return x == 0. ? 0. : x * x * std::log(x);
+   case Log_kernel::x3_log_x:
+      return x == 0. ? 0. : x * x * x * std::log(x);
    }
    return 0.;
 }
@@ -98,16 +102,24 @@ double integer_power(double c, int e) noexcept
 }
 
 /**
- * Scaled Taylor coefficient b_n of x^p log(x) at c > 0 for n = 0, 1, 2,
- * which contains log(c): the coefficient of (x - c)^n is b_n c^(p-n) (the
- * powers of c are applied by the caller, so that none of them under- or
- * overflows).  The coefficients of n >= 3 don't contain log(c) and are
- * given by high_coefficient(); the caller (taylor_sum()) only passes
- * n <= 2 here.
+ * Largest n of the Taylor coefficients given by low_coefficient().  The
+ * coefficients of x^p log(x) with n <= p contain log(c), so it is at least
+ * p.
+ */
+template <Log_kernel K>
+constexpr int max_low_order = K == Log_kernel::x3_log_x ? 3 : 2;
+
+/**
+ * Scaled Taylor coefficient b_n of x^p log(x) at c > 0 for
+ * n <= max_low_order, which can contain log(c): the coefficient of
+ * (x - c)^n is b_n c^(p-n) (the powers of c are applied by the caller, so
+ * that none of them under- or overflows).  The coefficients of larger n
+ * don't contain log(c) and are given by high_coefficient(); the caller
+ * (taylor_sum()) only passes n <= max_low_order here.
  */
 double low_coefficient(Log_kernel k, int n, double log_c) noexcept
 {
-   std::array<double, 3> b{};
+   std::array<double, 4> b{};
    switch (k) {
    case Log_kernel::log_x:
       b = {log_c, 1., -0.5};
@@ -118,11 +130,14 @@ double low_coefficient(Log_kernel k, int n, double log_c) noexcept
    case Log_kernel::x2_log_x:
       b = {log_c, 2. * log_c + 1., log_c + 1.5};
       break;
+   case Log_kernel::x3_log_x:
+      b = {log_c, 3. * log_c + 1., 3. * log_c + 2.5, log_c + 11. / 6.};
+      break;
    }
    return b[n];
 }
 
-/// scaled Taylor coefficient b_n of x^p log(x) for n >= 3, see
+/// scaled Taylor coefficient b_n of x^p log(x) for n > max_low_order, see
 /// low_coefficient()
 template <Log_kernel K>
 constexpr double high_coefficient_exact(int n) noexcept
@@ -132,8 +147,11 @@ constexpr double high_coefficient_exact(int n) noexcept
       return -sgn / n;
    } else if constexpr (K == Log_kernel::x_log_x) {
       return sgn / (n * (n - 1.));
-   } else {
+   } else if constexpr (K == Log_kernel::x2_log_x) {
       return -2. * sgn / (n * (n - 1.) * (n - 2.));
+   } else {
+      static_assert(K == Log_kernel::x3_log_x);
+      return 6. * sgn / (n * (n - 1.) * (n - 2.) * (n - 3.));
    }
 }
 
@@ -142,7 +160,7 @@ constexpr int coefficient_table_size = 160;
 template <Log_kernel K>
 constexpr std::array<double, coefficient_table_size> coefficient_table = [] {
    std::array<double, coefficient_table_size> a{};
-   for (int n = 3; n < coefficient_table_size; n++) {
+   for (int n = max_low_order<K> + 1; n < coefficient_table_size; n++) {
       a[n] = high_coefficient_exact<K>(n);
    }
    return a;
@@ -274,9 +292,9 @@ private:
 /**
  * Sum of the Taylor series sum_m b_{order+m} h_m(u), truncated where the
  * bound C(order + m, m) u_max^m on the h_m falls below 1e-18 (the
- * coefficients b_n with n >= 3 are at most 1 in magnitude, and those with
- * n <= 2, which contain log(c), are always kept).  For coincident nodes
- * (u_max = 0) all higher terms vanish.
+ * coefficients b_n with n > max_low_order are at most 1 in magnitude, and
+ * the others, which can contain log(c), are always kept).  For coincident
+ * nodes (u_max = 0) all higher terms vanish.
  */
 template <Log_kernel K, std::size_t N>
 double taylor_sum(std::span<const double> u, double u_max,
@@ -284,10 +302,10 @@ double taylor_sum(std::span<const double> u, double u_max,
 {
    const int order = static_cast<int>(u.size()) - 1;
    Homogeneous_polynomials<N> h(u);
-   double sum = order <= 2 ? low_coefficient(K, order, log_c)
-                           : high_coefficient<K>(order);
+   double sum = order <= max_low_order<K> ? low_coefficient(K, order, log_c)
+                                          : high_coefficient<K>(order);
    int m = 1;
-   for (; order + m <= 2; m++) {
+   for (; order + m <= max_low_order<K>; m++) {
       sum += low_coefficient(K, order + m, log_c) * h.next();
    }
    double bound = 1.;
@@ -371,6 +389,9 @@ double divided_difference_taylor(Log_kernel k,
    case Log_kernel::x2_log_x:
       sum = taylor_sum<Log_kernel::x2_log_x>(u, u_max, log_c);
       break;
+   case Log_kernel::x3_log_x:
+      sum = taylor_sum<Log_kernel::x3_log_x>(u, u_max, log_c);
+      break;
    }
 
    // the coefficient of (x - c)^n is b_n c^(p-n), and h_m of the x_i - c
@@ -441,6 +462,15 @@ double divided_difference_table(Log_kernel k, std::span<const double> x,
 
 } // anonymous namespace
 
+/**
+ * For divided differences of order > p the nodes are scaled by the largest
+ * one, c, before the divided difference is calculated: x^p log(x) =
+ * c^p (u^p log(u) + log(c) u^p) with u = x/c, and the divided difference
+ * of the polynomial u^p vanishes.  Unscaled, the polynomial part
+ * x^p log(c) is still there in each kernel value, and its rounding errors
+ * are amplified by the recursion (for squared masses of 1 TeV^2 and a
+ * relative spread of 4%, a relative error of 2.5e-9 in D0).
+ */
 double divided_difference(Log_kernel k, std::span<const double> x) noexcept
 {
    const std::size_t n = x.size();
@@ -449,16 +479,100 @@ double divided_difference(Log_kernel k, std::span<const double> x) noexcept
       return 0.;
    }
 
-   // the loop functions need up to 4 nodes
+   // the loop functions need up to 6 nodes
    constexpr std::size_t max_stack_nodes = 8;
 
-   if (n <= max_stack_nodes) {
-      std::array<double, max_stack_nodes> d{};
+   const int order = static_cast<int>(n) - 1;
+   const double c = x[n - 1];
+
+   if (order <= power(k) || !(c > 0.)) {
+      if (n <= max_stack_nodes) {
+         std::array<double, max_stack_nodes> d{};
+         return divided_difference_table(k, x, d);
+      }
+      std::vector<double> d(n);
       return divided_difference_table(k, x, d);
    }
 
+   const auto scaled = [k, c, x, order](std::span<double> u,
+                                        std::span<double> d) {
+      for (std::size_t i = 0; i < x.size(); i++) {
+         u[i] = x[i] / c;
+      }
+      // times c^(p - order), the exponent is small and negative
+      double scale = 1.;
+      for (int e = power(k); e < order; e++) {
+         scale *= c;
+      }
+      return divided_difference_table(k, u, d) / scale;
+   };
+
+   if (n <= max_stack_nodes) {
+      std::array<double, max_stack_nodes> u{};
+      std::array<double, max_stack_nodes> d{};
+      return scaled(std::span<double>(u).first(n), d);
+   }
+
+   std::vector<double> u(n);
    std::vector<double> d(n);
-   return divided_difference_table(k, x, d);
+   return scaled(u, d);
+}
+
+/**
+ * The r zero nodes come first.  With y_1..y_m the non-zero nodes,
+ * F(r, m) = f[0 (r times), y_1, ..., y_m] follows from the recursion
+ * F(r, m) = (F(r - 1, m) - F(r, m - 1))/y_m, starting from
+ * F(0, m) = f[y_1, ..., y_m] and F(r, 0) = f^(r-1)(0)/(r-1)!.
+ */
+double divided_difference_dimreg(Log_kernel k, std::span<const double> x,
+                                 double log_q2) noexcept
+{
+   const std::size_t n = x.size();
+   std::size_t r = 0;
+   while (r < n && x[r] == 0.) {
+      r++;
+   }
+
+   if (r == 0) {
+      return divided_difference(k, x);
+   }
+
+   const auto y = x.subspan(r);
+   const std::size_t m = y.size();
+   const int p = power(k);
+
+   // Taylor coefficient f^(j)(0)/j!
+   const auto taylor_at_zero = [p, log_q2](std::size_t j) {
+      constexpr std::array<double, 4> harmonic{0., 1., 1.5, 11. / 6.};
+      return j == static_cast<std::size_t>(p) ? harmonic.at(p) + log_q2 : 0.;
+   };
+
+   // F(i, l) for i = 0..r, l = 0..m, stored row by row in f (on the stack
+   // for up to 8 nodes, as the loop functions need)
+   constexpr std::size_t max_stack_entries = 25;
+   const std::size_t entries = (r + 1) * (m + 1);
+   std::array<double, max_stack_entries> stack{};
+   std::vector<double> heap;
+   std::span<double> f(stack);
+   if (entries > max_stack_entries) {
+      heap.resize(entries);
+      f = heap;
+   }
+   const auto at = [m](std::size_t i, std::size_t l) {
+      return i * (m + 1) + l;
+   };
+
+   for (std::size_t l = 1; l <= m; l++) {
+      f[at(0, l)] = divided_difference(k, y.first(l));
+   }
+   for (std::size_t i = 1; i <= r; i++) {
+      f[at(i, 0)] = taylor_at_zero(i - 1);
+      for (std::size_t l = 1; l <= m; l++) {
+         f[at(i, l)] = (f[at(i - 1, l)] - f[at(i, l - 1)]) / y[l - 1];
+      }
+   }
+
+   return f[at(r, m)];
 }
 
 } // namespace flexiblesusy

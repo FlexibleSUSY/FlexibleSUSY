@@ -32,6 +32,7 @@ class Looptools : public Loop_library_interface
 {
 private:
    double current_mu2_uv;
+   double delta_uv{0.}; ///< UV divergence Delta, see set_delta_uv()
    void set_mu2_uv(double) noexcept;
 
 public:
