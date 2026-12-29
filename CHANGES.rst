@@ -48,6 +48,15 @@ New features
   at the example point.  The generated decay code of LRLR is 33% smaller.
   Models with a CP-violating Higgs sector (e.g. MSSMCPV) are not affected.
 
+* The built-in 2-loop corrections to the SM Higgs mass of
+  O((alpha_t + alpha_b)^2) and O(alpha_tau^2) (``FlexibleSUSY[10]`` and
+  ``FlexibleSUSY[11]``) now include terms proportional to the squared
+  tree-level Higgs mass, among them the diagrams with the trilinear Higgs
+  coupling.  They are used in the SM, in EFT models such as ``HSSUSY`` and in
+  FlexibleEFTHiggs.  In the SM and in ``HSSUSY`` the 2-loop Higgs mass
+  increases by 0.26 GeV, and varying the renormalization scale between 100 and
+  350 GeV changes it by 0.07 GeV instead of 0.22 GeV.
+
 Fixed bugs
 ----------
 

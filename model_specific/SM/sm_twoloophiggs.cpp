@@ -22,6 +22,7 @@
 #include "threshold_loop_functions.hpp"
 
 #include <cmath>
+#include <numbers>
 
 namespace flexiblesusy {
 namespace sm_twoloophiggs {
@@ -426,6 +427,26 @@ double delta_mh_2loop_ab_as_sm(
 namespace {
 
 /**
+ * \f$\Phi(m_h^2,m_f^2,m_f^2)\f$ of Davydychev and Tausk,
+ * Nucl. Phys. B397 (1993) 23, including the point \f$m_h = 2 m_f\f$,
+ * where phi_xyz() returns 0 instead of the limit \f$2\ln 2\f$.
+ *
+ * @param mh2 squared Higgs mass
+ * @param mf2 squared fermion mass
+ */
+double phi_hff(double mh2, double mf2) noexcept
+{
+   const double z = 0.25 * mh2 / mf2 - 1;
+
+   // Taylor expansion, neglected terms are O(z^2)
+   if (std::abs(z) < 1e-6) {
+      return 2 * std::numbers::ln2 - z * (4 * std::numbers::ln2 - 1) / 3;
+   }
+
+   return threshold_loop_functions::phi_xyz(mh2, mf2, mf2);
+}
+
+/**
  * \f$m_h\f$-dependent part common to the tadpole and self-energy of
  * one quark (\f$N_c = 3\f$) with \f$h\f$ and \f$G^0\f$ exchange.
  * Contains \f$m_h^2 (m_h^2 - c m_f^2) \phi(m_f^2,m_f^2,m_h^2)\f$, with
@@ -451,8 +472,48 @@ double higgs_terms(double mf, double mh, double scale, double c) noexcept
    const double L = std::log(mf2/Q2);
    const double Lh = std::log(mh2/Q2);
 
-   return mh2*(13.5 - 4.5*sqr(L) + 9*L*Lh - 12*Lh)
-      + 4.5*mh2*(mh2 - c*mf2)/mf2*threshold_loop_functions::phi_xyz(mh2, mf2, mf2);
+   return mh2 * (13.5 - 4.5 * sqr(L) + 9 * L * Lh - 12 * Lh) +
+          4.5 * mh2 * (mh2 - c * mf2) / mf2 * phi_hff(mh2, mf2);
+}
+
+/**
+ * Contribution of the diagrams with trilinear Higgs couplings to
+ * \f$-\Sigma(0) + T/v\f$ of one quark (\f$N_c = 3\f$) with \f$h\f$
+ * exchange, without the factor \f$1/(16\pi^2)^2\f$.
+ *
+ * In terms of the 2-loop effective potential \f$V(t,h)\f$
+ * [arxiv:hep-ph/0111209] with \f$t = m_f^2(\phi)\f$ and \f$h =
+ * m_h^2(\phi)\f$ it is
+ * \f$2 t' h' \partial_t\partial_h V + h'^2 \partial_h^2 V\f$ with
+ * \f$h' = 3\lambda v\f$.  The diagrams with \f$\partial_h V\f$ (one
+ * quartic Higgs coupling in \f$\Sigma\f$, one trilinear Higgs
+ * coupling in \f$T\f$) cancel in the sum.  They are included in
+ * neither the self-energy nor the tadpole functions of this file.
+ *
+ * @param yf Yukawa coupling of the fermion
+ * @param mf fermion mass
+ * @param mh Higgs mass
+ * @param scale renormalization scale
+ */
+double trilinear_higgs_terms(double yf, double mf, double mh,
+                             double scale) noexcept
+{
+   // limits m_h -> 0 and m_f -> 0 (with y_f ~ m_f)
+   if (mh == 0 || mf == 0) {
+      return 0;
+   }
+
+   const double mf2 = sqr(mf);
+   const double mh2 = sqr(mh);
+   const double Q2 = sqr(scale);
+   const double r = mh2 / mf2;
+   const double L = std::log(mf2 / Q2);
+   const double Lh = std::log(mh2 / Q2);
+
+   return pow4(yf) * mh2 *
+          (31.5 - 27 * L + 2.25 * (2 - 3 * r) * Lh +
+           6.75 * (4 - r) * L * (L - 2 * Lh) +
+           6.75 * (sqr(r) - 6 * r + 6) * phi_hff(mh2, mf2));
 }
 
 /**
@@ -572,8 +633,8 @@ double self_energy_charged(
  * exchange, with the full dependence on \f$m_t\f$, \f$m_b\f$ and
  * \f$m_h\f$ (MS-bar, Landau gauge, gaugeless limit, \f$m_G = 0\f$,
  * \f$p^2 = 0\f$).  The bottom Yukawa coupling is \f$y_b = y_t
- * m_b/m_t\f$.  Diagrams with the trilinear Higgs coupling are not
- * included.
+ * m_b/m_t\f$.  Diagrams with trilinear or quartic Higgs couplings are
+ * not included, see delta_mh_2loop_at_at_sm().
  *
  * @param p2    squared momentum (not used)
  * @param scale renormalization scale
@@ -627,11 +688,35 @@ double tadpole_higgs_2loop_at_at_sm(
    return result * twoLoop;
 }
 
+/**
+ * Standard Model Higgs 2-loop contribution \f$-\Sigma(0) + T/v\f$,
+ * \f$O((\alpha_b + \alpha_t)^2)\f$.
+ *
+ * Includes the diagrams with trilinear Higgs couplings, which are of
+ * the same order \f$O(\lambda y_t^4)\f$ as the dependence of the other
+ * diagrams on \f$m_h\f$.
+ *
+ * @note Not included at this order: diagrams with a Higgs-Goldstone
+ * coupling \f$hGG\f$, which are infrared divergent for \f$m_G \to
+ * 0\f$ at \f$p^2 = 0\f$, and the momentum dependence.
+ *
+ * @param p2    squared momentum (not used)
+ * @param scale renormalization scale
+ * @param mt MS-bar top mass
+ * @param yt MS-bar Yukawa coupling
+ * @param mb MS-bar bottom mass
+ * @param mh tree-level Higgs mass in the gaugeless limit,
+ *           \f$\sqrt{\lambda} v\f$
+ *
+ * @return real part of 2-loop contribution \f$O((\alpha_b + \alpha_t)^2)\f$
+ */
 double delta_mh_2loop_at_at_sm(
    double p2, double scale, double mt, double yt, double mb, double mh)
 {
-   return - self_energy_higgs_2loop_at_at_sm(p2, scale, mt, yt, mb, mh)
-      + tadpole_higgs_2loop_at_at_sm(scale, mt, yt, mb, mh);
+   return -self_energy_higgs_2loop_at_at_sm(p2, scale, mt, yt, mb, mh) +
+          tadpole_higgs_2loop_at_at_sm(scale, mt, yt, mb, mh) +
+          twoLoop * (trilinear_higgs_terms(yt, mt, mh, scale) +
+                     trilinear_higgs_terms(yt * mb / mt, mb, mh, scale));
 }
 
 /**
@@ -692,11 +777,26 @@ double tadpole_higgs_2loop_atau_atau_sm(
    return result * twoLoop;
 }
 
+/**
+ * Standard Model Higgs 2-loop contribution \f$-\Sigma(0) + T/v\f$,
+ * \f$O(\alpha_\tau^2)\f$, including the diagrams with trilinear Higgs
+ * couplings, see delta_mh_2loop_at_at_sm().
+ *
+ * @param p2    squared momentum (not used)
+ * @param scale renormalization scale
+ * @param mtau MS-bar tau mass
+ * @param ytau MS-bar Yukawa coupling
+ * @param mh tree-level Higgs mass in the gaugeless limit,
+ *           \f$\sqrt{\lambda} v\f$
+ *
+ * @return real part of 2-loop contribution \f$O(\alpha_\tau^2)\f$
+ */
 double delta_mh_2loop_atau_atau_sm(
    double p2, double scale, double mtau, double ytau, double mh)
 {
-   return - self_energy_higgs_2loop_atau_atau_sm(p2, scale, mtau, ytau, mh)
-      + tadpole_higgs_2loop_atau_atau_sm(scale, mtau, ytau, mh);
+   return -self_energy_higgs_2loop_atau_atau_sm(p2, scale, mtau, ytau, mh) +
+          tadpole_higgs_2loop_atau_atau_sm(scale, mtau, ytau, mh) +
+          twoLoop / 3 * trilinear_higgs_terms(ytau, mtau, mh, scale);
 }
 
 namespace {

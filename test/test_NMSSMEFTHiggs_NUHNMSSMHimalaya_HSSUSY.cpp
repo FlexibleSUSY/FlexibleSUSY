@@ -265,7 +265,10 @@ BOOST_AUTO_TEST_CASE( test_EFTHiggs_limits )
    // 2-loop, low MSUSY
    {
       const auto data = calc_Mh(Mt, tb, xt, lambda, kappa, 2);
-      BOOST_CHECK_CLOSE_FRACTION(data.Mh_feft, data.Mh_fo, 5e-3);
+      // The fixed-order NMSSM calculation doesn't contain the
+      // O(lambda yt^4) terms of the SM 2-loop Higgs mass correction,
+      // which are 0.25 GeV here.
+      BOOST_CHECK_CLOSE_FRACTION(data.Mh_feft, data.Mh_fo, 7e-3);
    }
 
    // 3-loop, low MSUSY
@@ -279,8 +282,8 @@ BOOST_AUTO_TEST_CASE( test_EFTHiggs_limits )
       const auto data = calc_Mh(1e4, tb, xt, lambda, kappa, 2);
       // The O(lambda yt^4) terms of the SM 2-loop Higgs mass correction
       // turn the difference between the low-scale yt of FlexibleEFTHiggs
-      // and HSSUSY (2e-4) into a difference in Mh of 1e-6.
-      BOOST_CHECK_CLOSE_FRACTION(data.Mh_feft, data.Mh_eft, 4e-6);
+      // and HSSUSY (2e-4) into a difference in Mh of 4e-6.
+      BOOST_CHECK_CLOSE_FRACTION(data.Mh_feft, data.Mh_eft, 6e-6);
    }
 
    // 3-loop, large MSUSY
