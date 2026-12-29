@@ -76,7 +76,7 @@ bool real_masses(std::array<double, M>& a,
  * With vanishing momenta the Feynman parametrization gives
  * \f$C_{0} = -\int dx\, \Delta^{-1}\f$, \f$C_{i} = \int dx\, x_i
  * \Delta^{-1}\f$, \f$C_{ij} = -\int dx\, x_i x_j \Delta^{-1}\f$ and
- * \f$C_{00} = \frac{1}{4}(\Delta_\text{UV} + \frac{3}{2}) - \frac{1}{2}
+ * \f$C_{00} = \frac{1}{4}\Delta_\text{UV} - \frac{1}{2}
  * \int dx\, \log(\Delta/Q^2)\f$, integrated over the simplex (of area 1/2),
  * with \f$\Delta = \sum_k x_k m_k^2\f$.  By the Hermite-Genocchi formula
  * (see zero_momentum_D()):

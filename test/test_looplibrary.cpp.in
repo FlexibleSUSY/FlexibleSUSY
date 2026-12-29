@@ -22,6 +22,8 @@
 #include <array>
 #include <cmath>
 #include <complex>
+#include <cstddef>
+#include <gsl/gsl_integration.h>
 #include <boost/test/unit_test.hpp>
 #include <boost/test/tools/floating_point_comparison.hpp>
 #include "loop_libraries/loop_library.hpp"
@@ -304,6 +306,188 @@ BOOST_AUTO_TEST_CASE(zero_test_four_point_D) {
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D3(0, 0, 0, 0, 0, 0, 2.5e5, 2.5e5, 2.5e5, 2.25e6, 50).real(), -6.547897100837054e-14, 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D23(0, 0, 0, 0, 0, 0, 1e4, 4e4, 9e4, 1.6e5, 50).real(), 1.20947201789512e-12, 2e-12 );
 #endif
+}
+
+// The known closed-form expressions at vanishing external momenta for
+// different masses (a = m0^2, b = m1^2, ...), as obtained by partial
+// fractions, and Passarino-Veltman's trace relations for C00 and D00:
+//
+//   B0(a,b)     = 1 - (a log(a/Q^2) - b log(b/Q^2))/(a - b)
+//   C0(a,b,c)   = (a b log(a/b) + b c log(b/c) + c a log(c/a))
+//                 /((a - b)(b - c)(c - a))
+//   D0(a,b,c,d) = (C0(a,b,c) - C0(a,b,d))/(c - d)
+//   C00         = (B0(b,c) + a C0(a,b,c))/4 + 1/8
+//   D00         = (C0(b,c,d) + a D0(a,b,c,d))/4
+//
+// They lose precision to cancellations when masses are close, so only well
+// separated masses are used here.
+BOOST_AUTO_TEST_CASE(zero_test_known_expressions) {
+   const double q2 = 50;
+
+   const auto b0 = [q2](double a, double b) {
+      return 1 - (a*std::log(a/q2) - b*std::log(b/q2))/(a - b);
+   };
+   const auto c0 = [](double a, double b, double c) {
+      return (a*b*std::log(a/b) + b*c*std::log(b/c) + c*a*std::log(c/a))
+         /((a - b)*(b - c)*(c - a));
+   };
+   const auto d0 = [c0](double a, double b, double c, double d) {
+      return (c0(a, b, c) - c0(a, b, d))/(c - d);
+   };
+
+   const std::array<std::array<double, 4>, 4> masses{{
+      {1, 3, 7, 20}, {20, 7, 1, 3}, {1e4, 4e4, 9e4, 1.6e5}, {6464, 8315, 3e4, 1e6}
+   }};
+
+   for (const auto& [m02, m12, m22, m32] : masses) {
+      BOOST_TEST_CONTEXT("masses " << m02 << ", " << m12 << ", " << m22 << ", " << m32) {
+         std::array<std::complex<double>, C_N> c{};
+         Loop_library::get().C(c, 0, 0, 0, m02, m12, m22, q2);
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c0].real(), c0(m02, m12, m22), 1e-12 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c00].real(), 0.25*(b0(m12, m22) + m02*c0(m02, m12, m22)) + 0.125, 1e-12 );
+
+         std::array<std::complex<double>, D_N> d{};
+         Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m02, m12, m22, m32, q2);
+         BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d0].real(), d0(m02, m12, m22, m32), 1e-12 );
+         BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d00].real(), 0.25*(c0(m12, m22, m32) + m02*d0(m02, m12, m22, m32)), 1e-12 );
+      }
+   }
+}
+
+// The known limits for equal masses at vanishing external momenta
+BOOST_AUTO_TEST_CASE(zero_test_equal_masses) {
+   const double q2 = 50;
+
+   for (const double m2 : {7., 8315., 1e6}) {
+      BOOST_TEST_CONTEXT("m^2 = " << m2) {
+         std::array<std::complex<double>, C_N> c{};
+         Loop_library::get().C(c, 0, 0, 0, m2, m2, m2, q2);
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c0].real(), -1/(2*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c1].real(), 1/(6*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c2].real(), 1/(6*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c00].real(), -std::log(m2/q2)/4, 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c11].real(), -1/(12*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c12].real(), -1/(24*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c22].real(), -1/(12*m2), 1e-14 );
+
+         const double m4 = m2*m2;
+         std::array<std::complex<double>, D_N> d{};
+         Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m2, m2, m2, m2, q2);
+         BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d0].real(), 1/(6*m4), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d00].real(), -1/(12*m2), 1e-14 );
+         for (const auto i : {looplibrary::d1, looplibrary::d2, looplibrary::d3}) {
+            BOOST_CHECK_CLOSE_FRACTION( d[i].real(), -1/(24*m4), 1e-14 );
+         }
+         for (const auto i : {looplibrary::d11, looplibrary::d22, looplibrary::d33}) {
+            BOOST_CHECK_CLOSE_FRACTION( d[i].real(), 1/(60*m4), 1e-14 );
+         }
+         for (const auto i : {looplibrary::d12, looplibrary::d13, looplibrary::d23}) {
+            BOOST_CHECK_CLOSE_FRACTION( d[i].real(), 1/(120*m4), 1e-14 );
+         }
+      }
+   }
+}
+
+// All coefficients at vanishing external momenta against their definition,
+// the integrals over the Feynman parameters x_i (x_0 + x_1 + ... = 1) with
+// M = sum_i x_i m_i^2:
+//
+//   C0  = - int 1/M,      D0  = int 1/M^2,
+//   Ci  = int x_i/M,      Di  = - int x_i/M^2,
+//   Cij = - int x_i x_j/M,   Dij = int x_i x_j/M^2,
+//   C00 = - 1/2 int log(M/Q^2),   D00 = - 1/2 int 1/M   (Delta_UV = 0)
+//
+// They are calculated numerically (Gauss-Legendre), which is precise for
+// close masses too, where the known expressions for different masses are not.
+BOOST_AUTO_TEST_CASE(zero_test_feynman_integrals) {
+   const double q2 = 50;
+   constexpr std::size_t n_points = 40;
+
+   // nodes and weights on [0, 1]
+   std::array<double, n_points> t{}, w{};
+   {
+      auto* table = gsl_integration_glfixed_table_alloc(n_points);
+      BOOST_REQUIRE(table != nullptr);
+      for (std::size_t i = 0; i < n_points; i++) {
+         gsl_integration_glfixed_point(0, 1, i, &t[i], &w[i], table);
+      }
+      gsl_integration_glfixed_table_free(table);
+   }
+
+   const auto c_integrals = [&t, &w, q2](const std::array<double, 3>& m2) {
+      std::array<double, C_N> c{};
+      for (std::size_t i = 0; i < n_points; i++) {
+         for (std::size_t j = 0; j < n_points; j++) {
+            const double x1 = t[i], x2 = (1 - t[i])*t[j], x0 = 1 - x1 - x2;
+            const double wt = w[i]*w[j]*(1 - t[i]);
+            const double m = x0*m2[0] + x1*m2[1] + x2*m2[2];
+            c[looplibrary::c0] -= wt/m;
+            c[looplibrary::c1] += wt*x1/m;
+            c[looplibrary::c2] += wt*x2/m;
+            c[looplibrary::c00] -= 0.5*wt*std::log(m/q2);
+            c[looplibrary::c11] -= wt*x1*x1/m;
+            c[looplibrary::c12] -= wt*x1*x2/m;
+            c[looplibrary::c22] -= wt*x2*x2/m;
+         }
+      }
+      return c;
+   };
+
+   const auto d_integrals = [&t, &w](const std::array<double, 4>& m2) {
+      std::array<double, D_N> d{};
+      for (std::size_t i = 0; i < n_points; i++) {
+         for (std::size_t j = 0; j < n_points; j++) {
+            for (std::size_t k = 0; k < n_points; k++) {
+               const double r = 1 - t[i], s = r*(1 - t[j]);
+               const double x1 = t[i], x2 = r*t[j], x3 = s*t[k], x0 = s*(1 - t[k]);
+               const double wt = w[i]*w[j]*w[k]*r*s;
+               const double m = x0*m2[0] + x1*m2[1] + x2*m2[2] + x3*m2[3];
+               const double f = wt/(m*m);
+               d[looplibrary::d0] += f;
+               d[looplibrary::d1] -= f*x1;
+               d[looplibrary::d2] -= f*x2;
+               d[looplibrary::d3] -= f*x3;
+               d[looplibrary::d00] -= 0.5*wt/m;
+               d[looplibrary::d11] += f*x1*x1;
+               d[looplibrary::d12] += f*x1*x2;
+               d[looplibrary::d13] += f*x1*x3;
+               d[looplibrary::d22] += f*x2*x2;
+               d[looplibrary::d23] += f*x2*x3;
+               d[looplibrary::d33] += f*x3*x3;
+            }
+         }
+      }
+      return d;
+   };
+
+   const std::array<std::array<double, 4>, 6> masses{{
+      {1, 3, 7, 20},                  // different masses, two orders
+      {20, 7, 1, 3},
+      {1e4, 1.002e4, 1.004e4, 1.006e4}, // nearly degenerate
+      {1e6, 1.1e6, 1.3e6, 1.7e6},       // moderate spread
+      {2.5e5, 2.5e5, 2.5e5, 2.25e6},    // equal masses
+      {8315, 2.5e4, 8315, 2.5e4}
+   }};
+
+   for (const auto& m2 : masses) {
+      BOOST_TEST_CONTEXT("masses " << m2[0] << ", " << m2[1] << ", " << m2[2] << ", " << m2[3]) {
+         std::array<std::complex<double>, C_N> c{};
+         Loop_library::get().C(c, 0, 0, 0, m2[0], m2[1], m2[2], q2);
+         const auto c_num = c_integrals({m2[0], m2[1], m2[2]});
+         for (int i = 0; i < C_N; i++) {
+            BOOST_TEST_INFO("C, coefficient " << i);
+            BOOST_CHECK_CLOSE_FRACTION( c[i].real(), c_num[i], 1e-12 );
+         }
+
+         std::array<std::complex<double>, D_N> d{};
+         Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m2[0], m2[1], m2[2], m2[3], q2);
+         const auto d_num = d_integrals(m2);
+         for (int i = 0; i < D_N; i++) {
+            BOOST_TEST_INFO("D, coefficient " << i);
+            BOOST_CHECK_CLOSE_FRACTION( d[i].real(), d_num[i], 1e-12 );
+         }
+      }
+   }
 }
 
 // IR-divergent 3- and 4-point functions at zero momenta (two or more
