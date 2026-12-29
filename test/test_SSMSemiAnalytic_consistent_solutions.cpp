@@ -314,6 +314,8 @@ BOOST_AUTO_TEST_CASE( test_semi_analytic_to_two_scale )
       Spectrum_generator_settings settings;
       settings.set(Spectrum_generator_settings::precision, precision);
       settings.set(Spectrum_generator_settings::calculate_sm_masses, 1);
+      settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+      settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
 
       SSMSemiAnalytic_spectrum_generator<Semi_analytic> spectrum_generator;
       spectrum_generator.set_settings(settings);
@@ -370,6 +372,8 @@ BOOST_AUTO_TEST_CASE( test_two_scale_to_semi_analytic )
       Spectrum_generator_settings settings;
       settings.set(Spectrum_generator_settings::precision, precision);
       settings.set(Spectrum_generator_settings::calculate_sm_masses, 1);
+      settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+      settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
 
       SSM_spectrum_generator<Two_scale> spectrum_generator;
       spectrum_generator.set_settings(settings);

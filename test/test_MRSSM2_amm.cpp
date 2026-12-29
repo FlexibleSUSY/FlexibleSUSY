@@ -105,6 +105,8 @@ BOOST_AUTO_TEST_CASE( test_amu_chargino_dominance )
 {
    softsusy::QedQcd qedqcd;
    Spectrum_generator_settings settings;
+   settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+   settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
    MRSSM2_input_parameters input;
 
    input.TanBeta = 10;
@@ -153,6 +155,8 @@ BOOST_AUTO_TEST_CASE( test_amu_neutralino_dominance )
 {
    softsusy::QedQcd qedqcd;
    Spectrum_generator_settings settings;
+   settings.set(Spectrum_generator_settings::pole_mass_loop_order, 1);
+   settings.set(Spectrum_generator_settings::ewsb_loop_order, 1);
    MRSSM2_input_parameters input;
 
    input.TanBeta = 10;

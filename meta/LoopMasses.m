@@ -154,7 +154,7 @@ AddMtPoleQCDCorrections[2, expr_] :=
 "\
 double qcd_2l = 0.;
 
-if (pole_mass_loop_order > 1 && TOP_POLE_QCD_CORRECTION > 0) {
+if (TOP_POLE_QCD_CORRECTION > 0) {
 " <> IndentText[FillMt2LStruct[]] <> "
 
    qcd_2l = - mssm_twoloop_mt::dMt_over_mt_2loop(pars);
@@ -164,7 +164,7 @@ if (pole_mass_loop_order > 1 && TOP_POLE_QCD_CORRECTION > 0) {
  "\
 double qcd_2l = 0.;
 
-if (pole_mass_loop_order > 1 && TOP_POLE_QCD_CORRECTION > 0) {
+if (TOP_POLE_QCD_CORRECTION > 0) {
    const double currentScale = get_scale();
    qcd_2l = " <> CConversion`RValueToCFormString[expr] <> ";
 }
@@ -174,7 +174,7 @@ if (pole_mass_loop_order > 1 && TOP_POLE_QCD_CORRECTION > 0) {
 AddMtPoleQCDCorrections[3, expr_] := "\
 double qcd_3l = 0.;
 
-if (pole_mass_loop_order > 2 && TOP_POLE_QCD_CORRECTION > 1) {
+if (TOP_POLE_QCD_CORRECTION > 1) {
    const double currentScale = get_scale();
    qcd_3l = " <> CConversion`RValueToCFormString[expr] <> ";
 }
@@ -183,7 +183,7 @@ if (pole_mass_loop_order > 2 && TOP_POLE_QCD_CORRECTION > 1) {
 AddMtPoleQCDCorrections[4, expr_] := "\
 double qcd_4l = 0.;
 
-if (pole_mass_loop_order > 3 && TOP_POLE_QCD_CORRECTION > 2) {
+if (TOP_POLE_QCD_CORRECTION > 2) {
    const double currentScale = get_scale();
    qcd_4l = " <> CConversion`RValueToCFormString[expr] <> ";
 }
