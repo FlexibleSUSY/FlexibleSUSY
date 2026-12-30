@@ -1,3 +1,4 @@
+(* Wolfram Language *)
 (-2*GS^4*(681 - (168*msb1^6)/(mgl^2 - msb1^2)^3 - 
     (23*msb1^4)/(mgl^2 - msb1^2)^2 + (636*msb1^2)/(mgl^2 - msb1^2) + 
     (670*msb2^2)/(mgl^2 - msb1^2) - (168*msb2^6)/(mgl^2 - msb2^2)^3 - 
