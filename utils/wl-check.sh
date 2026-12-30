@@ -9,6 +9,8 @@
 # Files default to the .m/.wl/.wlt files changed relative to <base> (including
 # uncommitted and untracked ones). Untracked files are checked completely.
 # Reports Fatal and Error findings with confidence >= threshold. Exit code 1 if any.
+# Files that CodeInspector refuses (e.g. too large, such as meta/MSSM/das2.m) are listed as
+# NOT CHECKED; exit code 2 if there are any and no findings.
 # Also reports symbols written in the SARAH` context that SARAH defines in
 # Susyno`LieGroups` (e.g. SARAH`conj, SARAH`i1): such a name creates a new symbol
 # that shadows SARAH's, so patterns with it silently match nothing.
@@ -105,8 +107,16 @@ rows = StringSplit[#, "\t"]& /@ Select[ReadList[Environment["RANGES"], String], 
 byFile = GroupBy[rows, First -> ({ToExpression[#[[2]]], ToExpression[#[[3]]]}&)];
 minConf = ToExpression[Environment["CONF"]];
 n = 0;
+notChecked = 0;
 KeyValueMap[Function[{f, rs},
    Module[{lints = CodeInspector`CodeInspect[File[f]]},
+      (* CodeInspect returns a Failure for files it cannot check, e.g.
+         Failure["FileTooLarge", ...] *)
+      If[!ListQ[lints],
+         notChecked++;
+         WriteString["stdout", f, ": NOT CHECKED: CodeInspect returned ",
+            If[Head[lints] === Failure, First[lints], Head[lints]], "\n"];
+         Return[Null, Module]];
       Scan[Function[l,
          Module[{tag = l[[1]], desc = l[[2]], sev = l[[3]], data = l[[4]], line, col, endLine},
             {line, col} = data[CodeParser`Source][[1]];
@@ -122,8 +132,9 @@ KeyValueMap[Function[{f, rs},
                   " (", data[ConfidenceLevel], "): ",
                   StringReplace[ToString[desc], "``" -> "`"], "\n"]]]],
          lints]]], byFile];
-WriteString["stdout", "wl-check: ", n, " finding(s) in ", Length[byFile], " file(s)\n"];
-Exit[If[n > 0, 1, 0]]' 2>&1
+WriteString["stdout", "wl-check: ", n, " finding(s) in ", Length[byFile] - notChecked, " file(s)",
+   If[notChecked > 0, ", " <> ToString[notChecked] <> " file(s) not checked", ""], "\n"];
+Exit[Which[n > 0, 1, notChecked > 0, 2, True, 0]]' 2>&1
 status=$?
 [ "$n_context" -gt 0 ] && echo "wl-check: $n_context SARAH context finding(s)"
 [ "$status" -ne 0 ] && exit "$status"
