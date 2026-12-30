@@ -1,3 +1,4 @@
+(* Wolfram Language *)
 
 (* Beta function for mass parameter*) 
    

@@ -105,6 +105,7 @@ utils/loop_decays               export-ignore
 
 # reclassify language of some files
 *.m linguist-language=Mathematica
+*.m.in linguist-language=Mathematica
 *.cpp.in linguist-language=C++
 *.hpp.in linguist-language=C++
 *.spc linguist-detectable=false

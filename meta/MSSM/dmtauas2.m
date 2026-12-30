@@ -1,3 +1,4 @@
+(* Wolfram Language *)
 (3*Ab^2*(-mA0^(-2) + 3/mH0^2 + mHp^(-2))*YB^2*YL^2)/4 - 
  (3*(msb1^2/mA0^2 - (3*msb1^2)/mH0^2 - msb1^2/mHp^2 + msb2^2/mA0^2 - 
     (3*msb2^2)/mH0^2 - msb2^2/mHp^2)*YB^2*YL^2)/4 - 

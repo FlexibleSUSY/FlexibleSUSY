@@ -1,3 +1,4 @@
+(* Wolfram Language *)
 (4*GS^4*((-990*cst*mgl*mst1^2*snt)/(-mgl^2 + mst1^2) - 
     (252*cst*mgl*mst2^2*snt)/(-mgl^2 + mst1^2) + 
     (144*cst*mgl*mst1^2*mst2^2*snt)/((-mgl^2 + mst1^2)*(mst1^2 - mst2^2)) - 

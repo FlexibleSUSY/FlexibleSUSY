@@ -1,3 +1,4 @@
+(* Wolfram Language *)
 (-11*GS^4)/8 - (4*GS^4*(-2 + msb1^2/msb2^2 + msb2^2/msb1^2)*snb^2)/9 + 
  (4*GS^4*(-2 + msb1^2/msb2^2 + msb2^2/msb1^2)*snb^4)/9 - 
  (4*GS^4*(-2 + mst1^2/mst2^2 + mst2^2/mst1^2)*snt^2)/9 + 
