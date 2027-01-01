@@ -220,7 +220,8 @@ BOOST_AUTO_TEST_CASE( test_CMSSM_spectrum )
    SoftSusy_tester softSusy_tester;
    BOOST_REQUIRE_NO_THROW(softSusy_tester.test(pp, mxGuess));
 
-   BOOST_CHECK_CLOSE_FRACTION(mssm_tester.get_mx(), softSusy_tester.get_mx(), 0.04);
+   BOOST_CHECK_CLOSE_FRACTION(mssm_tester.get_mx(), softSusy_tester.get_mx(),
+                              0.042);
    BOOST_CHECK_CLOSE_FRACTION(mssm_tester.get_msusy(),
                               softSusy_tester.get_msusy(), 0.0007);
 

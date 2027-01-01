@@ -298,7 +298,7 @@ ExpressWeinbergAngleInTermsOfGaugeCouplings[] :=
     Simplify[ArcCos[Sqrt[UnmixedWMass2[] / UnmixedZMass2[] / RhoZero[]]]];
 
 (*parameters and functions transferred directly to and defined on the C++ level*)
-extPars = {SINTHETAW, RHOHATRATIO, GFERMI, MW, MZ, MT, MTDRBAR, ALPHAS, RHO2, DELTARHAT1LOOP, PIZZTMZ};
+extPars = {SINTHETAW, RHOHATRATIO, GFERMI, MW, MZ, MT, MTDRBAR, ALPHAS, RHO2, HIGGSMASS, DELTARHAT1LOOP, PIZZTMZ};
 Do[Format[extPars[[i]], CForm] = Format[ToString[extPars[[i]]], OutputForm], {i, Length[extPars]}];
 
 (*returns coefficients of 1 and gamma5 in Higgs-top-top vertices*)
@@ -328,15 +328,22 @@ HiggsTopVertices[higgsName_] :=
 
 (*generalizes Higgs dependent part of (C.5) and (C.6) in hep-ph/9606211 analogous to (C.9) and (C.10);
   the coupling of a SM-like Higgs boson times the VEV is the running top mass, so (MT / MTDRBAR)^2
-  normalizes the sum to MT^4*)
+  normalizes the sum to MT^4;
+  HIGGSMASS[i, m] is the pole mass for the SM-like Higgs boson, as in the SM corrections of
+  sm_sin_theta_w::calculate_higher_orders, which subtract this term, and m for the others;
+  the index i counts the Higgs bosons without Goldstone bosons, from 0*)
 HiggsContributions2LoopSM[] :=
-    Module[{higgsVEV = TreeMasses`GetSMVEVExpr[Undefined], higgsDep},
+    Module[{higgsVEV = TreeMasses`GetSMVEVExpr[Undefined], higgsDep, higgsMass, firstHiggs},
            If[higgsVEV === Undefined,
               DisableMuonDecay["the SM-like VEV (SARAH's VEVSM, the parameter with ",
                                "Description -> \"EW-VEV\") is not defined through the VEVs of the model; ",
                                "with several VEVs it needs e.g. DependenceSPheno -> Sqrt[v1^2 + v2^2]"];
               Return[0]];
-           higgsDep = (Abs[#[[2]]]^2 - Abs[#[[3]]]^2) RHO2[FlexibleSUSY`M[#[[1]]]/MT] &;
+           firstHiggs = TreeMasses`GetDimensionStartSkippingGoldstones[SARAH`HiggsBoson];
+           higgsMass[higgs:SARAH`HiggsBoson[i_]] := HIGGSMASS[i - firstHiggs, FlexibleSUSY`M[higgs]];
+           higgsMass[SARAH`HiggsBoson] := HIGGSMASS[0, FlexibleSUSY`M[SARAH`HiggsBoson]];
+           higgsMass[higgs_] := FlexibleSUSY`M[higgs];
+           higgsDep = (Abs[#[[2]]]^2 - Abs[#[[3]]]^2) RHO2[higgsMass[#[[1]]]/MT] &;
            Simplify[3 (GFERMI MT^2 higgsVEV / (8 Pi^2 Sqrt[2] MTDRBAR))^2 *
                     (Plus @@ (higgsDep /@ Join[HiggsTopVertices[SARAH`HiggsBoson],
                                                HiggsTopVertices[SARAH`PseudoScalar]]))]

@@ -335,9 +335,9 @@ New features
   and the leading 3-loop corrections of the Standard Model
   [arXiv:1411.7040].  Before, only the 2-loop corrections of O(alpha
   alpha_s) and O(G_F^2 m_t^4) were included.  In the SM,
-  sin^2(theta_W)(M_Z) now agrees with arXiv:1411.7040 within 1e-5
+  sin^2(theta_W)(M_Z) now agrees with arXiv:1411.7040 to about 1e-5
   (before: 1.5e-4).  g_2 decreases by about 0.03%, and m_h changes by
-  about -15 MeV in the CMSSM, -5 to -15 MeV in the MSSMEFTHiggs, +10
+  -15 to -19 MeV in the CMSSM, -5 to -15 MeV in the MSSMEFTHiggs, +10
   MeV in the SM and +15 to +30 MeV in the THDMII.  The predicted W boson mass changes by less than
   0.1 MeV and still approaches the SM prediction for heavy BSM
   particles.  The corrections are valid for m_t, m_h and alpha_s(M_Z)

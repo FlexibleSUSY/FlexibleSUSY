@@ -272,7 +272,8 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
     :math:`\Delta\hat{r}` of the order
     :math:`O(\alpha_{\text{em}} \alpha_s + y_t^4)` from
     [hep-ph:9606211]_ Eqs. (C.5)-(C.6), where the :math:`O(y_t^4)` term
-    includes all neutral Higgs bosons of the model, and the remaining
+    includes all neutral Higgs bosons of the model (with the pole mass
+    for the SM-like one), and the remaining
     2-loop and the leading 3-loop corrections of the Standard Model from
     the parametrizations in [1411.7040]_.  The latter are functions of
     the input values of :math:`M_t` and :math:`\alpha_s(M_Z)` and of the

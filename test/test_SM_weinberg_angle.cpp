@@ -77,7 +77,7 @@ BOOST_AUTO_TEST_CASE( test_delta_r_hat )
    BOOST_CHECK_SMALL(fs_delta_r_0l, 1.0e-10);
    BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_1l, 0.0096639639254316526, 1.0e-16);
    BOOST_TEST_MESSAGE("2-loop part = " << fs_delta_r_2l - fs_delta_r_1l);
-   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_2l, 0.011175960150182974, 1.0e-16);
+   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_2l, 0.011217327234743444, 1.0e-16);
 }
 
 BOOST_AUTO_TEST_CASE( test_delta_rho_hat )
@@ -120,6 +120,6 @@ BOOST_AUTO_TEST_CASE( test_delta_rho_hat )
    BOOST_CHECK_SMALL(fs_delta_r_0l, 1.0e-10);
    BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_1l, 0.012499773362214084, 1.0e-16);
    BOOST_TEST_MESSAGE("2-loop part = " << fs_delta_r_2l - fs_delta_r_1l);
-   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_2l, 0.010732264135201786, 1.0e-16);
+   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_2l, 0.010691761990413351, 1.0e-16);
 }
 

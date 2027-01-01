@@ -108,6 +108,7 @@ private:
    double D0(double, double, double, double) const noexcept;
    double D27(double, double, double, double) const noexcept;
 
+   double get_higgs_mass(int, double) const;
    sm_sin_theta_w::Higher_orders calculate_higher_orders() const;
 
    double model_self_energy_@VectorZ@(double) const;

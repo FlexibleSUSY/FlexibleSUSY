@@ -3,7 +3,6 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "ew_input.hpp"
 #include "lowe.h"
 #include "sm_sin_theta_w.hpp"
 #include "standard_model.hpp"

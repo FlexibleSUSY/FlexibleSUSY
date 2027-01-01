@@ -432,11 +432,11 @@ double Weinberg_angle::calculate_delta_rho_hat(double sinThetaW) const
       const auto Yu = MODELPARAMETER(Yu);
       const auto Vu = MODELPARAMETER(Vu);
       const auto Uu = MODELPARAMETER(Uu);
-      const auto Mhh = MODELPARAMETER(Mhh);
+      const double mh_pole = parameters.mh_pole;
 
       deltaRhoHat2LoopSM = (6.015223977354103e-6*((64*alphaS*Pi*Sqr(g1)*Sqr(g2)*(-
          2.24 + 1.262*Log(mt/mz) - (2.145*Sqr(mt))/Sqr(mw) - (0.85*Sqr(mz))/Sqr(mt)))
-         /((0.6*Sqr(g1) + Sqr(g2))*Sqr(sinThetaW)) - 5*sm_sin_theta_w::rho_2(Mhh/mt)*Sqr(gfermi)*
+         /((0.6*Sqr(g1) + Sqr(g2))*Sqr(sinThetaW)) - 5*sm_sin_theta_w::rho_2(mh_pole/mt)*Sqr(gfermi)*
          Sqr(mt)*Sqr(mt/model->get_MFu(2))*Sqr(v)*(Sqr(Abs(SUM(j2,0,2,Conj(Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(
          j1,j2))) - SUM(j2,0,2,SUM(j1,0,2,Conj(Yu(j1,j2))*Uu(2,j1))*Vu(2,j2)))) - Sqr
          (Abs(SUM(j2,0,2,Conj(Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(j1,j2))) + SUM(
@@ -493,12 +493,12 @@ double Weinberg_angle::calculate_delta_r_hat(double rhohat_ratio, double sinThet
       const auto Yu = MODELPARAMETER(Yu);
       const auto Vu = MODELPARAMETER(Vu);
       const auto Uu = MODELPARAMETER(Uu);
-      const auto Mhh = MODELPARAMETER(Mhh);
+      const double mh_pole = parameters.mh_pole;
 
       deltaRHat2LoopSM = 6.015223977354103e-6*((64*alphaS*Pi*Sqr(g1)*Sqr(g2)*(-0.224
          + 0.575*Log(mt/mz) + (2.145*Sqr(mt))/Sqr(mz) - (0.144*Sqr(mz))/Sqr(mt)))/((
          0.6*Sqr(g1) + Sqr(g2))*(1 - Sqr(sinThetaW))*Sqr(sinThetaW)) - 5*(-1 +
-         deltaRHat1Loop)*rhohat_ratio*sm_sin_theta_w::rho_2(Mhh/mt)*Sqr(gfermi)*Sqr(mt)*Sqr(mt/model->get_MFu(2))*Sqr(v)*(Sqr(Abs
+         deltaRHat1Loop)*rhohat_ratio*sm_sin_theta_w::rho_2(mh_pole/mt)*Sqr(gfermi)*Sqr(mt)*Sqr(mt/model->get_MFu(2))*Sqr(v)*(Sqr(Abs
          (SUM(j2,0,2,Conj(Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(j1,j2))) - SUM(j2,0,
          2,SUM(j1,0,2,Conj(Yu(j1,j2))*Uu(2,j1))*Vu(2,j2)))) - Sqr(Abs(SUM(j2,0,2,Conj
          (Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(j1,j2))) + SUM(j2,0,2,SUM(j1,0,2,

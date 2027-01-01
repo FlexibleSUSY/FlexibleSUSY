@@ -129,7 +129,7 @@ BOOST_AUTO_TEST_CASE(test_no_ewsb_point)
 {
    const std::string minpar = R"(
 Block MINPAR
-    1   3.7214011474e+03 # m0
+    1   3.7191759840e+03 # m0
     2   3.0000000000e+02 # m12
     3   1.0000000000e+01 # TanBeta
     4   1.0000000000e+00 # SignMu
@@ -150,7 +150,7 @@ BOOST_AUTO_TEST_CASE(test_no_convergence_point)
 {
    const std::string minpar = R"(
 Block MINPAR
-    1   3.3479267614e+03 # m0
+    1   3.3456333780e+03 # m0
     2   3.0000000000e+02 # m12
     3   1.0000000000e+01 # TanBeta
     4   1.0000000000e+00 # SignMu
@@ -173,7 +173,7 @@ BOOST_AUTO_TEST_CASE(test_point_with_two_solutions)
 {
    const std::string minpar = R"(
 Block MINPAR
-    1   3.9862650313e+03 # m0
+    1   3.9836338185e+03 # m0
     2   5.0000000000e+02 # m12
     3   1.0000000000e+01 # TanBeta
     4   1.0000000000e+00 # SignMu

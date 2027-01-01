@@ -48,6 +48,7 @@ namespace flexiblesusy {
 #define GFERMI gfermi
 #define ALPHAS alphaS
 #define RHO2 sm_sin_theta_w::rho_2
+#define HIGGSMASS get_higgs_mass
 #define DELTARHAT1LOOP deltaRHat1Loop
 #define PIZZTMZ pizzt_MZ
 
@@ -240,6 +241,19 @@ double CLASSNAME::calculate_rho_hat_tree() const
    double rhohat_tree = 1.;
 @RhoHatTree@
    return rhohat_tree;
+}
+
+/**
+ * Returns the mass of a neutral Higgs boson for the 2-loop corrections:
+ * the pole mass for the SM-like Higgs boson, as in
+ * calculate_higher_orders(), and the running mass for the others.
+ *
+ * @param index index of the Higgs boson (Goldstone bosons not counted)
+ * @param running_mass running mass of this Higgs boson
+ */
+double CLASSNAME::get_higgs_mass(int index, double running_mass) const
+{
+   return index == parameters.higgs_index ? parameters.mh_pole : running_mass;
 }
 
 /**
