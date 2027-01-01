@@ -56,6 +56,17 @@ int dszhiggsfs_(double* t, double* g, double* T1, double* T2, double* st,
                 double* gs, int* OS, double* S11, double* S22, double* S12);
 
 /**
+ * All two-loop O(a_t^2 + at ab + ab^2) corrections at once: the results of
+ * ddshiggsfs_ (Sij), ddsoddfs_ (dma) and ddstadfs_ (si), which are
+ * described there, in the time of one of these routines.
+ */
+int ddsallfs_(double* t, double* b, double* A0, double* T1, double* T2,
+              double* B1, double* B2, double* st, double* ct, double* sb,
+              double* cb, double* q, double* mu, double* tanb, double* vv,
+              double* S11, double* S12, double* S22, double* dma, double* s1,
+              double* s2);
+
+/**
  * Two-loop O(a_t^2 + at ab + ab^2) corrections to the CP-even Higgs masses
  * Written by P. Slavich (e-mail: slavich@mppmu.mpg.de).
  * Based on A. Dedes, G. Degrassi and P. Slavich, hep-ph/0305127.

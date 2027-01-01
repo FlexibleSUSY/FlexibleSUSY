@@ -408,6 +408,13 @@ New features
   the SM and about 9% faster in the MSSM.  B0 is also more precise now (see
   "Fixed bugs").
 
+* The MSSM 2-loop corrections :math:`O((\alpha_t + \alpha_b)^2)` to the
+  CP-even (CP-odd) Higgs masses, which are also used in the NMSSM, are
+  calculated about 3 (2) times faster: their derivatives of the effective
+  potential are evaluated once instead of once for the self-energy, the
+  CP-odd mass and the tadpoles.  This makes a spectrum point about 2%
+  faster in the CMSSM and NMSSM.  The results don't change.
+
 * Faster loop functions at zero momentum (B0, C0, D0, C00, D00 and the
   derivative of B0 in the softsusy library): their divided differences
   now evaluate each logarithm once instead of once per path of the
