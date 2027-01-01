@@ -83,7 +83,7 @@ private:
    double calculate_delta_vb(double rhohat_ratio, double sinThetaW) const;
    double calculate_delta_vb_sm(double sinThetaW) const;
 
-   static double rho_2(double);
+   static double rho_2(double mh_over_mt);
 };
 
 } // namespace weinberg_angle

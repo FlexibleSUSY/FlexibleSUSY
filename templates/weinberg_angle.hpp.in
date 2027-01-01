@@ -107,7 +107,7 @@ private:
    double D0(double, double, double, double) const noexcept;
    double D27(double, double, double, double) const noexcept;
 
-   static double rho_2(double);
+   static double rho_2(double mh_over_mt);
 
    double model_self_energy_@VectorZ@(double) const;
    double model_self_energy_@VectorW@(double) const;
