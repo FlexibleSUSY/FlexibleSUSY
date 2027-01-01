@@ -8,12 +8,14 @@ BASE_TEMPLATES := \
 		$(DIR)/cxx_qft/vertices_.cpp.in \
 		$(DIR)/cxx_qft/context_base.hpp.in \
 		$(DIR)/cxx_qft/npointfunctions_wilsoncoeffs.hpp.in \
+		$(DIR)/cxx_qft/particle_aliases.hpp.in \
 		$(DIR)/amm.hpp.in \
 		$(DIR)/amm.cpp.in \
 		$(DIR)/decays/decay_table.hpp.in \
 		$(DIR)/decays/decay_table.cpp.in \
 		$(DIR)/decays/decays.hpp.in \
 		$(DIR)/decays/decays.cpp.in \
+		$(DIR)/decays/decay_amplitudes_.cpp.in \
 		$(DIR)/edm.hpp.in \
 		$(DIR)/edm.cpp.in \
 		$(DIR)/FFV_form_factors.hpp.in \
@@ -33,6 +35,7 @@ BASE_TEMPLATES := \
 		$(DIR)/input_parameters.cpp.in \
 		$(DIR)/librarylink.cpp.in \
 		$(DIR)/librarylink.m.in \
+		$(DIR)/LesHouches.in \
 		$(DIR)/low_scale_constraint.hpp.in \
 		$(DIR)/mass_eigenstates.hpp.in \
 		$(DIR)/mass_eigenstates.cpp.in \
@@ -41,12 +44,14 @@ BASE_TEMPLATES := \
 		$(DIR)/mass_eigenstates_decoupling_scheme.cpp.in \
 		$(DIR)/model.hpp.in \
 		$(DIR)/model_slha.hpp.in \
+		$(DIR)/model_slha.cpp.in \
 		$(DIR)/lepton_amm_wrapper.hpp.in \
 		$(DIR)/lepton_amm_wrapper.cpp.in \
 		$(DIR)/observables.hpp.in \
 		$(DIR)/observables.cpp.in \
 		$(DIR)/physical.hpp.in \
 		$(DIR)/physical.cpp.in \
+		$(DIR)/references.tex.in \
 		$(DIR)/plot_rgflow.gnuplot.in \
 		$(DIR)/plot_spectrum.gnuplot.in \
 		$(DIR)/run.cpp.in \
