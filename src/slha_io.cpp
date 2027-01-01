@@ -17,23 +17,26 @@
 // ====================================================================
 
 #include "slha_io.hpp"
+#include "decays/flexibledecay_settings.hpp"
+#include "decays/higgs_constraint_results.hpp"
 #include "error.hpp"
 #include "ew_input.hpp"
 #include "logger.hpp"
 #include "lowe.h"
 #include "numerics2.hpp"
+#include "observables/l_to_l_conversion/settings.hpp"
 #include "physical_input.hpp"
 #include "pmns.hpp"
 #include "slhaea.h"
 #include "spectrum_generator_settings.hpp"
-#include "observables/l_to_l_conversion/settings.hpp"
-#include "decays/flexibledecay_settings.hpp"
 #include "string_conversion.hpp"
 #include "string_format.hpp"
+#include "unitarity.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -169,7 +172,13 @@ void process_sminputs_tuple(softsusy::QedQcd& qedqcd, int key, double value)
 void process_flexiblesusy_tuple(Spectrum_generator_settings& settings,
                                 int key, double value)
 {
-   if (0 <= key && key < static_cast<int>(Spectrum_generator_settings::NUMBER_OF_OPTIONS)) {
+   if (key == Spectrum_generator_settings::unused_20) {
+      WARNING("FlexibleSUSY[20] is no longer used: FlexibleSUSY[21] sets the "
+              "loop order of the EFT matching in both directions.  Please "
+              "remove entry 20 from the block FlexibleSUSY.");
+   } else if (0 <= key &&
+              key < static_cast<int>(
+                       Spectrum_generator_settings::NUMBER_OF_OPTIONS)) {
       settings.set(static_cast<Spectrum_generator_settings::Settings>(key), value);
    } else {
       WARNING("Unrecognized entry in block FlexibleSUSY: " << key);
@@ -269,9 +278,9 @@ void process_upmnsin_tuple(PMNS_parameters& pmns_parameters, int key, double val
    }
 }
 
-int column_major_index(int r, int c, int /* rows */ , int cols)
+int column_major_index(int r, int c, int rows, int /* cols */)
 {
-   return c*cols + r;
+   return c * rows + r;
 }
 
 template <typename T>
@@ -298,13 +307,30 @@ struct real_suffix<double> {
 
 namespace detail {
 
+/**
+ * Reads the scale from a block definition.  Accepts any spacing around the
+ * equal sign ("Q= 1000", "Q=1000", "Q = 1000").
+ */
 bool read_scale(const SLHAea::Line& line, double& scale)
 {
-   if (line.is_block_def() && line.size() > 3 && line[2] == "Q=") {
-      scale = to_double(line[3].c_str());
-      return true;
+   if (!line.is_block_def()) {
+      return false;
    }
-   return false;
+
+   std::string def;
+   for (std::size_t i = 2; i < line.size() && def.size() <= 2; i++) {
+      if (line[i].starts_with('#')) {
+         break;
+      }
+      def += line[i];
+   }
+
+   if (def.size() <= 2 || !def.starts_with("Q=")) {
+      return false;
+   }
+
+   scale = to_double(def.c_str() + 2);
+   return true;
 }
 
 template <typename T>
@@ -322,7 +348,7 @@ double read_matrix_(const SLHAea::Coll& data, const std::string& block_name, T* 
             const int i = to_int(line[0].c_str()) - 1;
             const int k = to_int(line[1].c_str()) - 1;
             if (0 <= i && i < rows && 0 <= k && k < cols) {
-               a[k*cols + i] = to_double(line[2].c_str());
+               a[k * rows + i] = to_double(line[2].c_str());
             }
          }
       }
@@ -762,6 +788,23 @@ double SLHA_io::read_entry(const std::string& block_name, int key) const
 }
 
 /**
+ * Reads a complex entry from a block of real parts and a block of
+ * imaginary parts (e.g. HMIX and IMHMIX).  A missing entry counts as 0.
+ *
+ * @param re_block_name name of the block of real parts
+ * @param im_block_name name of the block of imaginary parts
+ * @param key number of the entry
+ *
+ * @return complex entry
+ */
+std::complex<double>
+SLHA_io::read_complex_entry(const std::string& re_block_name,
+                            const std::string& im_block_name, int key) const
+{
+   return {read_entry(re_block_name, key), read_entry(im_block_name, key)};
+}
+
+/**
  * Reads scale definition from SLHA block.
  *
  * @param block_name block name
@@ -861,8 +904,12 @@ void SLHA_io::set_settings(const Spectrum_generator_settings& settings)
    ss << block_head("FlexibleSUSY", 0.0);
 
    for (int i = 0; i < Spectrum_generator_settings::NUMBER_OF_OPTIONS; i++) {
-      ss << FORMAT_ELEMENT(i, settings.get(static_cast<Spectrum_generator_settings::Settings>(i)),
-                           settings.get_description(static_cast<Spectrum_generator_settings::Settings>(i)));
+      const auto setting =
+         static_cast<Spectrum_generator_settings::Settings>(i);
+      if (!Spectrum_generator_settings::is_unused(setting)) {
+         ss << FORMAT_ELEMENT(i, settings.get(setting),
+                              settings.get_description(setting));
+      }
    }
 
    set_block(ss);
@@ -920,22 +967,33 @@ void SLHA_io::set_sminputs(const softsusy::QedQcd& qedqcd)
    set_block(ss);
 }
 
-void SLHA_io::set_unitarity_infinite_s(
-   Spectrum_generator_settings const& spectrum_generator_settings, UnitarityInfiniteS const& unitarity)
+void SLHA_io::set_unitarity_infinite_s(UnitarityInfiniteS const& unitarity)
 {
-   if (spectrum_generator_settings.get(Spectrum_generator_settings::calculate_observables)) {
-      std::ostringstream block;
-      block << "Block FlexibleSUSYUnitarity Q= " << FORMAT_SCALE(unitarity.renScale) << '\n'
-            << FORMAT_ELEMENT(0, unitarity.allowed, "Tree-level unitarity limits fulfilled or not")
-            << FORMAT_ELEMENT(1, unitarity.maxAbsReEigenval, "max(|re(eigenvalues(a0))|)");
-      set_block(block);
-   }
+   std::ostringstream block;
+   block << "Block FlexibleSUSYUnitarity Q= "
+         << FORMAT_SCALE(unitarity.renScale) << '\n'
+         << FORMAT_ELEMENT(0, unitarity.allowed,
+                           "Tree-level unitarity limits fulfilled or not")
+         << FORMAT_ELEMENT(1, unitarity.maxAbsReEigenval,
+                           "max(|re(eigenvalues(a0))|)");
+   set_block(block);
 }
 
+/**
+ * Writes the SLHA data to a file.
+ *
+ * @param file_name file name
+ * @exception WriteError if the file can't be opened or written
+ */
 void SLHA_io::write_to_file(const std::string& file_name) const
 {
    std::ofstream ofs(file_name);
-   write_to_stream(ofs);
+   ofs << *data;
+   ofs.close(); // flushes, sets failbit on error
+
+   if (!ofs) {
+      throw WriteError("cannot write SLHA file \"" + file_name + "\"");
+   }
 }
 
 void SLHA_io::write_to_stream(std::ostream& ostr) const
@@ -1025,28 +1083,34 @@ void SLHA_io::set_matrix_imag(const std::string& name, const std::complex<double
    set_block(detail::format_matrix_imag(block_head(name, scale), a, symbol, rows, cols));
 }
 
-void SLHA_io::set_hs_or_lilith(std::string const& block_name, const std::size_t ndof, const double chi2, const double chi2SMmin, const double mhSM, const double pval)
+void SLHA_io::set_hs_or_lilith(std::string const& block_name,
+                               SignalResult const& result)
 {
    std::ostringstream ss;
 
    ss << block_head(block_name, 0.0);
-   ss << FORMAT_ELEMENT(1, ndof, "number of degrees of freedom");
-   ss << FORMAT_ELEMENT(2, chi2, "𝜒²");
-   ss << FORMAT_ELEMENT(3, chi2SMmin, "SM 𝜒² for mh = " + std::to_string(mhSM) + " GeV");
-   // SLHA doesn't print nicelly numbers with 3 digit exponent
-   ss << FORMAT_ELEMENT(4, pval > 1e-100 ? pval : 0., "p-value");
+   ss << FORMAT_ELEMENT(1, result.ndof, "number of degrees of freedom");
+   ss << FORMAT_ELEMENT(2, result.chi2BSM, "𝜒²");
+   ss << FORMAT_ELEMENT(3, result.chi2SM,
+                        "SM 𝜒² for mh = " + std::to_string(result.mhRef) +
+                           " GeV");
+   // SLHA doesn't print nicely numbers with 3 digit exponent
+   ss << FORMAT_ELEMENT(4, result.pval1d > 1e-99 ? result.pval1d : 0.,
+                        "p-value (1d)");
+   ss << FORMAT_ELEMENT(5, result.pval2d > 1e-99 ? result.pval2d : 0.,
+                        "p-value (2d)");
 
    set_block(ss);
 }
 
-void SLHA_io::set_higgsbounds(std::vector<std::tuple<int, double, double, std::string>> const& v)
+void SLHA_io::set_higgsbounds(std::vector<HiggsBoundsLimit> const& v)
 {
    std::ostringstream ss;
 
    ss << block_head("HIGGSBOUNDS", 0.0);
    for (auto const& el : v) {
-      ss << FORMAT_MIXING_MATRIX(std::get<0>(el), 1, std::get<1>(el), std::get<3>(el));
-      ss << FORMAT_MIXING_MATRIX(std::get<0>(el), 2, std::get<2>(el), "expRatio");
+      ss << FORMAT_MIXING_MATRIX(el.pdgid, 1, el.obsRatio, el.analysis);
+      ss << FORMAT_MIXING_MATRIX(el.pdgid, 2, el.expRatio, "expRatio");
    }
 
    set_block(ss);
@@ -1072,9 +1136,9 @@ void SLHA_io::set_normalized_effectivecouplings_block(const EffectiveCoupling_li
    ss << "Block NORMALIZEDEFFHIGGSCOUPLINGS\n";
    for (auto const& effC : effCouplings) {
       ss << FORMAT_EFFECTIVECOUPLINGS(effC.pdgid, 0,  0, effC.width_sm, "SM Higgs width for mhSM = m" + effC.particle);
-      if (effC.CP != -1) {
-         DECAY_FERMION_RE(-1, 1, uu);
-         DECAY_FERMION_RE(-2, 2, dd);
+      if (effC.CP != CP_property::odd) {
+         DECAY_FERMION_RE(-1, 1, dd);
+         DECAY_FERMION_RE(-2, 2, uu);
          DECAY_FERMION_RE(-3, 3, ss);
          DECAY_FERMION_RE(-4, 4, cc);
          DECAY_FERMION_RE(-5, 5, bb);
@@ -1101,9 +1165,9 @@ void SLHA_io::set_imnormalized_effectivecouplings_block(const EffectiveCoupling_
    std::ostringstream ss;
    ss << "Block IMNORMALIZEDEFFHIGGSCOUPLINGS\n";
    for (auto const& effC : effCouplings) {
-      if (effC.CP == 1) continue;
-      DECAY_FERMION_IM(-1, 1, uu);
-      DECAY_FERMION_IM(-2, 2, dd);
+      if (effC.CP == CP_property::even) continue;
+      DECAY_FERMION_IM(-1, 1, dd);
+      DECAY_FERMION_IM(-2, 2, uu);
       DECAY_FERMION_IM(-3, 3, ss);
       DECAY_FERMION_IM(-4, 4, cc);
       DECAY_FERMION_IM(-5, 5, bb);

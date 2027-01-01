@@ -54,7 +54,7 @@ input_lowNMSSM="
 Block FlexibleSUSY
     0   1.000000000e-04      # precision goal
     1   0                    # max. iterations (0 = automatic)
-    2   0                    # algorithm (0 = two_scale, 1 = lattice)
+    2   0                    # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic)
     3   1                    # calculate SM pole masses
     4   2                    # pole mass loop order
     5   2                    # EWSB loop order
@@ -71,7 +71,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   0                    # EFT matching scale (0 = SUSY scale)
-   20   2                    # EFT loop order for upwards matching
    21   1                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   1                    # calculate BSM pole masses
@@ -132,7 +131,7 @@ input_NMSSMEFTHiggsTwoScale="
 Block FlexibleSUSY
     0   1.000000000e-04      # precision goal
     1   0                    # max. iterations (0 = automatic)
-    2   0                    # algorithm (0 = two_scale, 1 = lattice)
+    2   0                    # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic)
     3   1                    # calculate SM pole masses
     4   2                    # pole mass loop order
     5   2                    # EWSB loop order
@@ -149,7 +148,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   0                    # EFT matching scale (0 = SUSY scale)
-   20   2                    # EFT loop order for upwards matching
    21   1                    # EFT loop order for downwards matching
    22   1                    # EFT index of SM-like Higgs in the BSM model
 BLOCK SMINPUTS

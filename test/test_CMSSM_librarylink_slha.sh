@@ -101,7 +101,7 @@ for f in "$outputFile1" "$outputFile2" ; do
     rm "$f~"
 done
 
-numdiff --absolute-tolerance=1.0e-12 \
+"$UTILSDIR"/numdiff.sh --absolute-tolerance=1.0e-12 \
         --relative-tolerance=5.0e-7 \
         "$outputFile1" "$outputFile2"
 

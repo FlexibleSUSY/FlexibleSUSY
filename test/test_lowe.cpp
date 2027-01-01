@@ -56,3 +56,19 @@ BOOST_AUTO_TEST_CASE( test_to_recall )
    BOOST_TEST_MESSAGE(lowe_Mz);
    BOOST_TEST_MESSAGE(lowe_Mz_new);
 }
+
+// The pole mass of the bottom quark must not depend on the previously
+// stored value.
+BOOST_AUTO_TEST_CASE(test_pole_mb_is_independent_of_old_value)
+{
+   QedQcd a;
+   QedQcd b;
+   b.setPoleMb(1.);
+
+   a.to(a.displayPoleMZ());
+   b.to(b.displayPoleMZ());
+
+   BOOST_CHECK_CLOSE_FRACTION(a.displayPoleMb(), b.displayPoleMb(), 1e-12);
+   BOOST_CHECK_GT(a.displayPoleMb(), 4.6);
+   BOOST_CHECK_LT(a.displayPoleMb(), 5.1);
+}

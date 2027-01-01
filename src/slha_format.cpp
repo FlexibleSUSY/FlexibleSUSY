@@ -18,6 +18,10 @@
 
 #include "slha_format.hpp"
 
+#include <algorithm>
+#include <cctype>
+#include <string>
+
 namespace flexiblesusy {
 
 /// SLHA line formatter for the MASS block entries
@@ -44,5 +48,14 @@ const char * const wilson_formatter = " %8s %8s   %1d%1d   %1d   %16.8E   # %s\n
 const char * const format_total_width = "%9d   %16.8E   # %s\n";
 /// SLHA line formatter for the EFFECTIVECOUPLINGS block
 const char * const format_effectivecouplings = "%9d   %9d   %9d   %16.8E   # %s\n";
+
+std::string format_slha_message(std::string message)
+{
+   std::replace_if(
+      message.begin(), message.end(),
+      [](char c) { return std::iscntrl(static_cast<unsigned char>(c)) != 0; },
+      ' ');
+   return message;
+}
 
 } // namespace flexiblesusy

@@ -155,6 +155,17 @@ SHOOTING_TEMPLATES := \
 		$(DIR)/standard_model_shooting_low_scale_spectrum_generator.hpp.in \
 		$(DIR)/standard_model_shooting_low_scale_spectrum_generator.cpp.in
 
+# makefile modules filled by the meta code (module.mk.in is filled by
+# createmodel)
+MODULE_MK_TEMPLATES := \
+		$(DIR)/betas.mk.in \
+		$(DIR)/cxx_qft/vertices.mk.in \
+		$(DIR)/decays/FlexibleDecay.mk.in \
+		$(DIR)/FlexibleEFTHiggs.mk.in \
+		$(DIR)/semi_analytic.mk.in \
+		$(DIR)/shooting.mk.in \
+		$(DIR)/two_scale.mk.in
+
 TEMPLATES    := \
 		$(BASE_TEMPLATES) \
 		$(TWO_SCALE_TEMPLATES) \

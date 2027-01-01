@@ -19,9 +19,8 @@
 #ifndef FIXED_POINT_ITERATOR_H
 #define FIXED_POINT_ITERATOR_H
 
-#include <algorithm>
 #include <cmath>
-#include <limits>
+#include <functional>
 #include <string>
 #include <utility>
 #include <Eigen/Core>
@@ -114,8 +113,12 @@ public:
     * precision. The relative difference test used here is carried out
     * by applying \a is_equal_rel() to each element of the vector. If the
     * relative difference is below the precision, it is tested whether
-    * the tadpoles are below the precision. If the tadpoles are larger
-    * than the precision, CONTINUE is returned.
+    * the sum of the absolute values of the tadpoles at \a a is below the
+    * precision. If it is larger than the precision, CONTINUE is
+    * returned, unless \a a and \a b agree within
+    * \a relative_step_tolerance. This is needed when the terms of the
+    * tadpoles are so large that rounding errors keep their sum above
+    * the precision (see also Root_finder).
     *
     * @param a first vector
     * @param b second vector
@@ -127,9 +130,7 @@ public:
          return CONTINUE;
       }
 
-      static const double eps = 10*std::pow(10., -std::numeric_limits<double>::digits10);
-
-      if (is_equal_rel(a, b, eps)) {
+      if (is_equal_rel(a, b, relative_step_tolerance)) {
          return SUCCESS;
       }
 
@@ -137,12 +138,21 @@ public:
    }
 
 private:
+   /// relative step size below which the iteration has converged
+   static constexpr double relative_step_tolerance{1e-10};
+
    double precision;                 ///< precision goal
    const Function_t tadpole_function; ///< function to calculate tadpole
 
+   /// tests whether the sum of the absolute tadpoles is below the precision
    int check_tadpoles(const Vector_t& x) const {
-      const double res = x.cwiseAbs().sum();
-      return res < precision ? SUCCESS : CONTINUE;
+      try {
+         const double res = tadpole_function(x).cwiseAbs().sum();
+         return res < precision ? SUCCESS : CONTINUE;
+      } catch (const flexiblesusy::Error&) {
+         // x is not a solution if the tadpoles can't be calculated there
+         return CONTINUE;
+      }
    }
 };
 
@@ -166,8 +176,6 @@ private:
  * converges slowly.  In this case subsequent steps are very close to
  * each other, but \f$x_n\f$ might not be close to the true fixed
  * point.
- *
- * @todo implement check for no progress towards solution
  */
 template <std::size_t dimension, class Convergence_tester = fixed_point_iterator::Convergence_tester_relative<dimension>>
 class Fixed_point_iterator : public EWSB_solver {
@@ -198,10 +206,7 @@ private:
    int fixed_point_iterator_iterate();
    void print_state(std::size_t) const;
 
-   static bool is_finite(const Vector_t& v) {
-      return std::any_of(v.data(), v.data() + v.size(),
-                         [](double x) { return std::isfinite(x); });
-   }
+   static bool is_finite(const Vector_t& v) { return v.allFinite(); }
 };
 
 /**

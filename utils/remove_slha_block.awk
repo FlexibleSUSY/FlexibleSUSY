@@ -26,10 +26,14 @@ BEGIN {
 
    pattern     = "^block[ \t\n\r\f]*" tolower(block) "([^a-zA-Z0-9_].*)?$";
    not_pattern = "^block[ \t\n\r\f]*.*$";
+   # a decay table (DECAY <pdg> <width>) ends a block, too; with
+   # block=DECAY all decay tables are removed
+   decay_pattern = "^decay([ \t\n\r\f].*)?$";
 
-   if (tolower($0) ~ pattern) {
+   if (tolower($0) ~ pattern ||
+       (tolower(block) == "decay" && tolower($0) ~ decay_pattern)) {
       is_block = 1
-   } else if (tolower($0) ~ not_pattern) {
+   } else if (tolower($0) ~ not_pattern || tolower($0) ~ decay_pattern) {
       is_block = 0
    }
 

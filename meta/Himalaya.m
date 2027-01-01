@@ -41,7 +41,9 @@ HimalayaIsScalar[par_] :=
 
 FillHimalayaInput[inputPars_, struct_:"pars"] :=
     Module[{result = "",
-            inPars = Parameters`DecreaseIndexLiterals[inputPars],
+            (* DecreaseIndexLiterals does not decrease the index of masses, M[X][i] *)
+            inPars = Parameters`DecreaseIndexLiterals[inputPars] /.
+                        FlexibleSUSY`M[p_][i_Integer] :> FlexibleSUSY`M[p][i - 1],
             pars = First /@ Reverse /@ inputPars,
             isScalarAu, isScalarAd, isScalarAe
            },
@@ -79,10 +81,14 @@ pars.Yd = Re(" <> CConversion`RValueToCFormString[Yd /. inPars] <> ");
 pars.Ye = Re(" <> CConversion`RValueToCFormString[Ye /. inPars] <> ");
 pars.M1 = " <> CConversion`RValueToCFormString[M1 /. inPars] <> ";
 pars.M2 = " <> CConversion`RValueToCFormString[M2 /. inPars] <> ";
-pars.MG = " <> CConversion`RValueToCFormString[M3 /. inPars] <> ";
+pars.MG = " <> If[(M3 /. inPars) === FlexibleSUSY`M[SARAH`Gluino],
+        TreeMasses`CallSignedGluinoMass["MODEL->"],
+        CConversion`RValueToCFormString[M3 /. inPars]
+       ] <> ";
 pars.MA = " <> CConversion`RValueToCFormString[mA /. inPars] <> ";
+make_gluino_mass_positive(pars);
 
-const double msbar_scheme = " <> ToString[If[(RenormalizationScheme /. inPars) === DRbar, 0, 1]] <> ";
+const double msbar_scheme = " <> ToString[If[(RenormalizationScheme /. inPars) === FlexibleSUSY`DRbar, 0, 1]] <> ";
 const double lambda_3L_eft = " <> CConversion`RValueToCFormString[Lambda3L /. inPars] <> ";
 const double lambda_3L_uncertainty = " <> CConversion`RValueToCFormString[Lambda3LUncertainty /. inPars] <> ";
 ";

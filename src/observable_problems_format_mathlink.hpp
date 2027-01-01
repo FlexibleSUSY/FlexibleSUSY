@@ -36,6 +36,8 @@ inline void mathlink_format_problems(MLINK link, const Problem_general& problems
 
    if (problems.have_non_perturbative_running())
       MLPutRuleTo(link, "True", "NonPerturbative");
+   if (problems.have_failed_rg_integration())
+      MLPutRuleTo(link, "True", "FailedRGIntegration");
    if (problems.have_thrown())
       MLPutRuleTo(link, "True", "Exceptions");
 }

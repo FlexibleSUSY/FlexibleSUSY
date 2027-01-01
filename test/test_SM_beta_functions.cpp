@@ -8,6 +8,8 @@
 #include "standard_model.hpp"
 #include "wrappers.hpp"
 
+#include <cmath>
+
 using namespace flexiblesusy;
 
 namespace {
@@ -111,4 +113,46 @@ BOOST_AUTO_TEST_CASE( test_SM_beta_functions )
    compare_SM_pars(m.first.calc_beta(3), m.second.calc_beta(3));
    compare_SM_pars(m.first.calc_beta(4), m.second.calc_beta(4));
    compare_SM_pars(m.first.calc_beta(5), m.second.calc_beta(5));
+}
+
+namespace
+{
+
+/// runs a Yukawa coupling of 1e-12, whose beta function is below 1e-11
+template <typename Model>
+void check_tiny_yukawa_runs(Model m)
+{
+   const double yu = 1e-12;
+   const double yc = 1e-6;
+
+   // realistic couplings at M_Z (g1 GUT-normalized), no Landau pole
+   // below 1e16 GeV
+   m.set_scale(91.1876);
+   m.set_g1(0.46);
+   m.set_g2(0.65);
+   m.set_g3(1.22);
+   m.set_Lambdax(0.26);
+   m.set_Yu(2, 2, 0.99);
+   m.set_Yu(0, 0, yu);
+   m.set_Yu(1, 1, yc);
+   m.set_loops(2);
+   m.run_to(1e16, 1e-5);
+
+   // y_c runs noticeably ...
+   BOOST_CHECK_GT(std::abs(m.get_Yu(1, 1) / yc - 1), 0.05);
+   // ... and y_u alike, up to terms of O(y_c^2)
+   BOOST_CHECK_CLOSE_FRACTION(m.get_Yu(0, 0) / m.get_Yu(1, 1), yu / yc, 1e-10);
+}
+
+} // anonymous namespace
+
+// With the default beta-function zero threshold, a parameter with a
+// tiny beta function must run as well (it didn't with the former
+// default threshold 1e-11).
+BOOST_AUTO_TEST_CASE(test_SM_tiny_parameter_runs)
+{
+   const auto m = make_point();
+
+   check_tiny_yukawa_runs(m.first);
+   check_tiny_yukawa_runs(m.second);
 }

@@ -31,7 +31,6 @@ META_MSSM_SRC:= \
 		$(DIR)/MSSM/gamma_SlL.m \
 		$(DIR)/MSSM/gamma_SqL.m \
 		$(DIR)/MSSM/gamma_SuR.m \
-		$(DIR)/MSSM/Mh2_3loop_DR_SQCD.m \
 		$(DIR)/MSSM/das2.m \
 		$(DIR)/MSSM/dmtauas2.m \
 		$(DIR)/MSSM/bquark_2loop_sqcd_decoupling.m \
@@ -52,13 +51,11 @@ META_SM_SRC  := \
 		$(DIR)/SM/beta_lambda.m \
 		$(DIR)/SM/beta_m2.m \
 		$(DIR)/SM/HSSUSY_corrections.m \
-		$(DIR)/SM/HSSUSY_scale_variation.m \
-		$(DIR)/SM/HSSUSY_scale_variation_1L.m \
-		$(DIR)/SM/HSSUSY_scale_variation_2L.m \
-		$(DIR)/SM/HSSUSY_scale_variation_3L.m
+		$(DIR)/SM/HSSUSY_scale_variation.m
 
 META_THDM_SRC:= \
-		$(DIR)/THDM/Thresholds_1L_full.m
+		$(DIR)/THDM/Thresholds_1L_full.m \
+		$(DIR)/THDM/Thresholds_2L_AtAs.m
 
 META_SRC     := \
 		$(DIR)/AMM.m \
@@ -67,9 +64,11 @@ META_SRC     := \
 		$(DIR)/CConversion.m \
 		$(DIR)/Constraint.m \
 		$(DIR)/ConvergenceTester.m \
+		$(DIR)/CPPhases.m \
 		$(DIR)/createVPVZ.m \
 		$(DIR)/CXXDiagrams.m \
 		$(DIR)/Decays.m \
+		$(DIR)/generic_loop_decay_diagram_classes.m \
 		$(DIR)/GM2Calc.m \
 		$(DIR)/NPointFunctions.m \
 		$(wildcard $(DIR)/NPointFunctions/*.m) \
@@ -86,10 +85,10 @@ META_SRC     := \
 		$(DIR)/FSMathLink.m \
 		$(DIR)/FunctionModifiers.m \
 		$(DIR)/Himalaya.m \
-		$(DIR)/LatticeUtils.m \
 		$(DIR)/LoopFunctions.m \
 		$(DIR)/LoopFunctionsZeroMomentum.m \
 		$(DIR)/LoopMasses.m \
+		$(DIR)/ModelFileChecks.m \
 		$(DIR)/Observables.m \
 		$(DIR)/Parameters.m \
 		$(DIR)/Phases.m \

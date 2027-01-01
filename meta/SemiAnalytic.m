@@ -58,9 +58,14 @@ representing the coefficients in the semi-analytic solutions.";
 CreateSemiAnalyticSolutionsDefinitions::usage="";
 CreateLocalBoundaryValuesDefinitions::usage="";
 CreateSemiAnalyticCoefficientGetters::usage="";
-ConstructTrialDatasets::usage="Returns a list of datasets of the form
-{integer id, {pars}, {input values}}";
-InitializeTrialInputValues::usage="";
+ConstructTrialDatasets::usage="Returns a list of datasets, one for each
+group of parameters with the same basis functions, as associations
+<|\"Id\" -> integer id, \"Parameters\" -> {pars}, \"Basis\" -> {basis
+functions}, \"Inputs\" -> {trial values of the boundary values}|>";
+InitializeTrialInputValues::usage="Returns {number of trial points,
+C++ code that initializes their boundary values}.  Points of different
+datasets are merged where that leaves the linear systems for the
+coefficients unchanged.";
 CreateBasisEvaluators::usage="";
 CreateLinearSystemSolvers::usage="";
 CalculateCoefficients::usage="";
@@ -173,7 +178,10 @@ IsBasisParameterSetting[setting_, solutions_List] :=
                         allBasisParameters] =!= {}
           ];
 
-RemoveUnusedSettings[constraints_List] := Select[constraints, IsSemiAnalyticSetting];
+(* keeps the settings of semi-analytic parameters, and the temporary
+   settings, which the boundary conditions may use *)
+RemoveUnusedSettings[constraints_List] :=
+    Select[constraints, (IsSemiAnalyticSetting[#] || MatchQ[#, {FlexibleSUSY`FSTemporary[_], _}])&];
 
 IsBoundaryConstraint[constraint_] :=
     Module[{sortedPars, fixedPars},
@@ -267,7 +275,7 @@ GetBoundaryValueFromSetting[par_, value_] :=
            If[dims =!= {1},
               (* check dimensions are consistent *)
               If[Dimensions[rhs] =!= dims,
-                 Print["Error: dimensions do not match in setting: " {par, value}];
+                 Print["Error: dimensions do not match in setting: ", {par, value}];
                  Quit[1];
                 ];
               numDims = Length[dims];
@@ -276,7 +284,8 @@ GetBoundaryValueFromSetting[par_, value_] :=
                                           Part[rhs, Sequence @@ (Symbol[#]& /@ indices)]],
                                      Evaluate[Sequence @@ (Inner[Function[{idx, bound}, {Symbol[idx], bound}],
                                                                  indices, dims, List])]]];,
-              (* @todo distinguish length 1 vectors from scalars? *)
+              (* scalars, and vectors of length 1, which
+                 Parameters`GetParameterDimensions treats as scalars *)
               result = {Rule[lhs, rhs]};
              ];
            result
@@ -310,7 +319,6 @@ GetBoundaryValueSubstitutions[settings_List] :=
                       {_, _},
                       rules = GetBoundaryValueFromSetting[noTemp[[i,1]], noTemp[[i,2]]];
                       finalRules = Last[(finalRules = Utils`AppendOrReplaceInList[finalRules, #, test])& /@ rules];,
-                      (* @todo intermediate boundary values can be added to a list of extra parameters *)
                       _?IsImplicitConstraint,
                       fixedPars = Select[Constraint`FindFixedParametersFromConstraint[{noTemp[[i]]}], IsSemiAnalyticParameter];
                       finalRules = Last[(finalRules = Utils`AppendOrReplaceInList[finalRules, Rule[#[[1]], #[[2]]], test])&
@@ -334,8 +342,12 @@ SumOverElements[par_] :=
            result
           ];
 
-(* @todo handle cases like TYu = Yu *)
-GetCoefficientAndTerm[monomial_NumericQ, dimZeroPars_List] := {monomial, Null};
+(* Splits a monomial into a coefficient, built from numbers and
+   dimensionless parameters, and a term, built from the dimensionful
+   boundary values.  A monomial without a dimensionful factor (e.g. from
+   a dimensionally inconsistent setting such as {T[Yu], Yu}) has no term
+   (Null) and is rejected by GetSolutionBasis. *)
+GetCoefficientAndTerm[monomial_?NumericQ, dimZeroPars_List] := {monomial, Null};
 
 GetCoefficientAndTerm[monomial_Times, dimZeroPars_List] :=
     Module[{i, operands, coeff = {}, term = {}},
@@ -388,7 +400,9 @@ GetSolutionBasis[pars_List, subs_List, addConjugateTerms_:False] :=
                   If[term =!= Null,
                      basis = Append[basis, term];,
                      Print["Error: cannot interpret settings for parameters ", InputForm[pars]];
-                     Print["   because a boundary value cannot be determined."];
+                     Print["   because a boundary value cannot be determined for the term ",
+                           InputForm[monomials[[i]]], "."];
+                     Print["   Each term must contain a dimensionful boundary value."];
                      Quit[1];
                     ];
                  ];
@@ -482,7 +496,7 @@ GetSemiAnalyticSolutions[settings_List] :=
             diracPars = {}, diracBCs = {}, diracSolns = {}, scalarMasses = {},
             scalarMassesBCs = {}, scalarMassesSolns = {}, softBilinears = {},
             softBilinearsBCs = {}, softBilinearsSolns = {}, softLinears = {},
-            softLinearBCs = {}, softLinearSolns = {}, result = {}},
+            softLinearsBCs = {}, softLinearsSolns = {}, result = {}},
 
            boundaryValSubs = GetBoundaryValueSubstitutions[settings];
 
@@ -681,10 +695,12 @@ ReplaceImplicitConstraints[settings_List] :=
 
 ApplySemiAnalyticBoundaryConditions[settings_List, solutions_List, modelPrefix_String:"model."] :=
     Module[{noMacros, boundaryValues, parameters, i,
-            setBoundaryValues = "", result = ""},
+            setTemporarily, setBoundaryValues = "", result = ""},
            (* replace implicit constraints with placeholder values *)
            noMacros = ReplaceImplicitConstraints[settings];
-           (* @todo handle temporary settings properly *)
+           (* temporary settings are applied first, as in the constraint,
+              so that the boundary values below see the temporary values *)
+           setTemporarily = Constraint`SetTemporarily[noMacros, modelPrefix, "&model"];
            noMacros = DeleteCases[noMacros, {FlexibleSUSY`FSTemporary[_], _}];
            boundaryValues = GetBoundaryValueParameters[solutions];
            parameters = Select[Parameters`FindAllParameters[#[[2]]& /@ noMacros], !MemberQ[boundaryValues, #]&];
@@ -696,11 +712,12 @@ ApplySemiAnalyticBoundaryConditions[settings_List, solutions_List, modelPrefix_S
            setBoundaryValues = ("const auto " <> CConversion`ToValidCSymbolString[#]
                                 <> " = BOUNDARYVALUE(" <> CConversion`ToValidCSymbolString[#] <> ");\n")& /@ boundaryValues;
            (result = result <> ApplySettingLocally[#, modelPrefix])& /@ noMacros;
+           If[setTemporarily =!= "", setTemporarily <> "\n\n", ""] <>
            Parameters`CreateLocalConstRefs[parameters] <> StringJoin[setBoundaryValues] <> result
           ];
 
 ReplacePreprocessorMacros[expr_String, solutions_List] :=
-    Module[{boundaryValues, coeffs, semiAnalyticPars},
+    Module[{boundaryValues, coeffs, semiAnalyticPars, macroRules},
            boundaryValues = CreateBoundaryValue /@ (GetBoundaryValueParameters[solutions]);
            coeffs = Flatten[CreateCoefficients /@ solutions];
            semiAnalyticPars = Join[boundaryValues, coeffs];
@@ -741,7 +758,7 @@ GetSubstitutionsWithIndices[{parameter_, replacement_}, basisPars_, coeffs_] :=
           ];
 
 GetSemiAnalyticEWSBSubstitutions[solution_SemiAnalyticSolution] :=
-    Module[{parameter, basisRules, basisPars, coeffs, replacement, result},
+    Module[{parameter, basisRules, basisPars, coeffs, replacement, result, dim},
            parameter = GetName[solution];
            dim = Parameters`GetParameterDimensions[parameter];
            basisRules = Rule[#, GetBoundaryValueParameterSymbol[#]]& /@ (GetBoundaryValueParameters[solution]);
@@ -800,7 +817,7 @@ HaveEquivalentZeroSet[monomialOne_, monomialTwo_] :=
 RemoveConjugates[expr_] := expr //. (Conjugate | SARAH`Conj | Susyno`LieGroups`conj)[p_] :> p;
 
 GetTrialInputsForSubset[monomials_List, defaultSettings_List] :=
-    Module[{i, j, nEq, pars, equivalentRealTerms, realValues, complexValues, trialValues, evaluateSettings},
+    Module[{i, j, nEq, pars, equivalentRealTerms, realValues, complexValues, trialValues, evaluateSettings, incr},
            pars = DeleteDuplicates[Flatten[GetParametersIncludingIndices /@ monomials]];
            incr = 1 / Length[pars];
            equivalentRealTerms = Gather[monomials, RemoveConjugates[#1] === RemoveConjugates[#2]&];
@@ -870,7 +887,10 @@ ConstructTrialDatasets[solutions_List, trialValues_List:{}] :=
            defaultSettings = GetDefaultSettings[boundaryValues];
            requiredBases = GetRequiredBasisPoints[#, defaultSettings]& /@ solutions;
            datasets = Gather[requiredBases, RequireSameInput];
-           MapIndexed[{First[#2], (#[[1]]) & /@ #1, First[(#[[2]]) & /@ #1]} &, datasets]
+           MapIndexed[With[{pars = (#[[1]]) & /@ #1},
+                           <|"Id" -> First[#2], "Parameters" -> pars,
+                             "Basis" -> GetDatasetBasis[pars, solutions],
+                             "Inputs" -> First[(#[[2]]) & /@ #1]|>]&, datasets]
           ];
 
 InitializeTrialInput[index_, basisValues_List, keys_List, struct_String:"trial_data"] :=
@@ -892,13 +912,78 @@ CollectDatasetIndices[equivalentInputs_List] :=
            {inputValues, indices}
           ];
 
-InitializeTrialInputValues[datasets_List] :=
-    Module[{distinctInputs, numPoints, initialization = ""},
-           distinctInputs = Flatten[With[{index = #[[1]], inputsList = #[[3]]}, {#, index} & /@
+(* separate trial points for each dataset: in each point only the
+   boundary values of one subset of the basis are non-zero *)
+GetSeparateTrialInputs[datasets_List] :=
+    Module[{distinctInputs},
+           distinctInputs = Flatten[With[{index = #["Id"], inputsList = #["Inputs"]}, {#, index} & /@
                                          inputsList] & /@ datasets, 1];
-           distinctInputs = CollectDatasetIndices /@ Gather[distinctInputs, AreEquivalentInputSets[#1[[1]], #2[[1]]]&];
-           initialization = MapIndexed[InitializeTrialInput[First[#2], #1[[1]], #1[[2]]]&, distinctInputs];
-           {Length[distinctInputs], Utils`StringJoinWithSeparator[initialization, "\n"]}
+           CollectDatasetIndices /@ Gather[distinctInputs, AreEquivalentInputSets[#1[[1]], #2[[1]]]&]
+          ];
+
+(* basis functions of a group of parameters with the same basis *)
+GetDatasetBasis[pars_List, solutions_List] :=
+    Flatten[DeleteDuplicates[GetBasis /@ Select[solutions, MemberQ[pars, GetName[#]]&]]];
+
+EvaluateBasisExactly[basis_List, input_List] :=
+    (basis /. ((Rule @@ #)& /@ input)) /. (SARAH`Conj | Susyno`LieGroups`conj | Conjugate)[x_] :> Conjugate[x];
+
+(* Merges two trial points {input, dataset ids}: the merged point takes
+   the non-zero boundary values of both.  It is accepted only if it gives
+   the same basis values as each original point for each of its datasets,
+   so that the linear systems for the coefficients don't change.  Returns
+   $Failed otherwise. *)
+MergeTrialInputs[{inputOne_List, idsOne_List}, {inputTwo_List, idsTwo_List}, bases_Association] :=
+    Module[{conflicts, merged, sameRows},
+           conflicts = MapThread[#1[[2]] =!= 0 && #2[[2]] =!= 0 && #1[[2]] =!= #2[[2]]&, {inputOne, inputTwo}];
+           If[Or @@ conflicts, Return[$Failed]];
+           merged = MapThread[If[#1[[2]] === 0, #2, #1]&, {inputOne, inputTwo}];
+           sameRows[input_, ids_] :=
+               And @@ Flatten[PossibleZeroQ[EvaluateBasisExactly[bases[#], merged] -
+                                             EvaluateBasisExactly[bases[#], input]]& /@ ids];
+           If[sameRows[inputOne, idsOne] && sameRows[inputTwo, idsTwo],
+              {merged, Union[idsOne, idsTwo]},
+              $Failed
+             ]
+          ];
+
+(* Each trial point costs one RG run per calculation of the coefficients.
+   The separate points of different datasets can often be merged into one
+   point (e.g. a point for the soft masses and one for B mu), because the
+   boundary values of one dataset don't enter the basis of the other.
+   Searches for the smallest set of merged points (depth-first search,
+   with a limit on the number of steps). *)
+GetSharedTrialInputs[datasets_List] :=
+    Module[{points, bases, sizes, n, best, bestLength, lowerBound, steps = 0, maxSteps = 100000, search},
+           bases = Association[(#["Id"] -> #["Basis"])& /@ datasets];
+           sizes = Association[(#["Id"] -> Length[#["Inputs"]])& /@ datasets];
+           points = GetSeparateTrialInputs[datasets];
+           (* points of the largest datasets first: points of the same dataset can't be merged *)
+           points = SortBy[points, -Max[sizes /@ #[[2]]]&];
+           n = Length[points];
+           best = points;
+           bestLength = n;
+           lowerBound = Max[Values[sizes]];
+           search[i_, groups_List] :=
+               Module[{j, merged},
+                      steps++;
+                      If[Length[groups] >= bestLength || bestLength <= lowerBound || steps > maxSteps, Return[]];
+                      If[i > n, best = groups; bestLength = Length[groups]; Return[]];
+                      For[j = 1, j <= Length[groups], j++,
+                          merged = MergeTrialInputs[groups[[j]], points[[i]], bases];
+                          If[merged =!= $Failed, search[i + 1, ReplacePart[groups, j -> merged]]];
+                         ];
+                      search[i + 1, Append[groups, points[[i]]]];
+                     ];
+           search[1, {}];
+           best
+          ];
+
+InitializeTrialInputValues[datasets_List] :=
+    Module[{trialInputs, initialization = ""},
+           trialInputs = GetSharedTrialInputs[datasets];
+           initialization = MapIndexed[InitializeTrialInput[First[#2], #1[[1]], #1[[2]]]&, trialInputs];
+           {Length[trialInputs], Utils`StringJoinWithSeparator[initialization, "\n"]}
           ];
 
 CreateBasisEvaluator[name_String, parameters_List, basis_List] :=
@@ -921,21 +1006,18 @@ CreateBasisEvaluator[name_String, parameters_List, basis_List] :=
            result <> IndentText[body] <> "};\n"
           ];
 
-CreateBasisEvaluators[solutions_List] :=
-    Module[{basisSets, bases, evaluators = ""},
-           basisSets = Gather[{GetName[#], GetBasis[#]}& /@ solutions, RequireSameInput];
-           bases = With[{equivalentBases = #}, {#[[1]]& /@ equivalentBases,
-                                                Flatten[DeleteDuplicates[#[[2]]& /@ equivalentBases]]}]& /@ basisSets;
-           evaluators = MapIndexed[CreateBasisEvaluator["basis_" <> ToString[First[#2]], #1[[1]], #1[[2]]]&, bases];
+CreateBasisEvaluators[datasets_List] :=
+    Module[{evaluators},
+           evaluators = CreateBasisEvaluator["basis_" <> ToString[#["Id"]], #["Parameters"], #["Basis"]]& /@ datasets;
            Utils`StringJoinWithSeparator[evaluators, "\n"] <> "\n"
           ];
 
 CreateLinearSystemSolver[dataset_, solutions_List] :=
     Module[{idx, inputs, pars, parTypes, matrixType, basisLengths, basisSize,
             solverName, evaluatorName, result = ""},
-           idx = ToString[dataset[[1]]];
-           pars = dataset[[2]];
-           parTypes = CConversion`GetScalarElementType[Parameters`GetType[#]]& /@ dataset[[2]];
+           idx = ToString[dataset["Id"]];
+           pars = dataset["Parameters"];
+           parTypes = CConversion`GetScalarElementType[Parameters`GetType[#]]& /@ pars;
            If[MemberQ[parTypes, CConversion`ScalarType[CConversion`complexScalarCType]],
               matrixType = "Eigen::MatrixXcd",
               matrixType = "Eigen::MatrixXd"
@@ -963,9 +1045,9 @@ CalculateCoefficients[datasets_List] :=
            For[i = 1, i <= Length[datasets], i++,
                (result = result <> "calculate_"
                          <> CConversion`ToValidCSymbolString[#]
-                         <> "_coefficients(solver_" <> ToString[datasets[[i,1]]]
-                         <> ", datasets[" <> ToString[datasets[[i,1]]]
-                         <> "]);\n")& /@ datasets[[i,2]];
+                         <> "_coefficients(solver_" <> ToString[datasets[[i]]["Id"]]
+                         <> ", datasets[" <> ToString[datasets[[i]]["Id"]]
+                         <> "]);\n")& /@ datasets[[i]]["Parameters"];
               ];
            Return[result];
           ];
@@ -982,7 +1064,7 @@ ExpandSemiAnalyticSolutions[solutions_List] :=
     ExpandSemiAnalyticSolution /@ solutions;
 
 GetSemiAnalyticParameterSubstitutions[solutions_List] :=
-    Module[{boundaryValues, expanded},
+    Module[{boundaryValues, expanded, boundaryValueRules},
            boundaryValueRules = Rule[#, GetBoundaryValueParameterSymbol[#]]& /@ (GetBoundaryValueParameters[solutions]);
            expanded = ExpandSemiAnalyticSolutions[solutions];
            {#[[1]], Parameters`ReplaceAllRespectingSARAHHeads[#[[2]], boundaryValueRules]}& /@ expanded
@@ -1041,7 +1123,7 @@ SaveBoundaryValueParameters[solutions_List] :=
           ];
 
 SetBoundaryValueParameterFromModel[parameter_] :=
-    Module[{parStr = CConversion`ToValidCSymbolString[parameter], value},
+    Module[{parStr = CConversion`ToValidCSymbolString[parameter], macro, value},
            Which[Parameters`IsModelParameter[parameter],
                  macro = "MODELPARAMETER",
                  Parameters`IsInputParameter[parameter],
@@ -1067,7 +1149,7 @@ SetBoundaryValueParametersFromModel[solutions_List, struct_String:"model."] :=
            Return[result];
           ];
 
-SetTreeLevelEWSBSolution[ewsbSolution_, solutions_List, substitutions_List, struct_String:"model."] :=
+SetTreeLevelEWSBSolution[ewsbSolution_, solutions_List, substitutions_List, solutionStruct_String:"solutions.", struct_String:"model."] :=
     Module[{parametersFixedByEWSB, i, par, basisPar, parStr, body = "", result = ""},
            If[ewsbSolution =!= {},
               parametersFixedByEWSB = #[[1]]& /@ ewsbSolution;
@@ -1086,7 +1168,7 @@ SetTreeLevelEWSBSolution[ewsbSolution_, solutions_List, substitutions_List, stru
                   parStr = CConversion`ToValidCSymbolString[par];
                   body = body <> Parameters`SetParameter[par, parStr, struct, None];
                  ];
-              body = body <> "solutions->evaluate_solutions(model);\n";
+              body = body <> solutionStruct <> "evaluate_solutions(model);\n";
               If[substitutions === {},
                  result = result <>
                           "if (is_finite) {\n" <>

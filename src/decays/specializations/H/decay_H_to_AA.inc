@@ -6,6 +6,7 @@ double CLASSNAME::get_partial_width<Higgs, Photon, Photon>(
       const typename field_indices<Photon>::type& out2_idx)
 {
    const auto amp = calculate_amplitude<Higgs, Photon, Photon>(context, in_idx, out1_idx, out2_idx);
+   check_ward_identity<Higgs, Photon, Photon>(amp, in_idx, out1_idx, out2_idx);
    const double mH = context.physical_mass<Higgs>(in_idx);
    static constexpr double ps {1/(8.*Pi)};
    static constexpr double ps_symmetry {0.5};
@@ -31,10 +32,7 @@ double CLASSNAME::get_partial_width<Higgs, Photon, Photon>(
       );
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (flexibledecay_settings.effective_couplings_needed()) {
       neutral_higgs_effc.add_coupling(
          field_as_string<Higgs>(in_idx),
          {22, 22},

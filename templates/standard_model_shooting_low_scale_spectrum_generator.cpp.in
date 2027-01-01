@@ -16,8 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 #include "@ModelName@_shooting_spectrum_generator.hpp"
 #include "@ModelName@_input_parameters.hpp"
 #include "@ModelName@_shooting_ewsb_solver.hpp"
@@ -193,7 +191,7 @@ void @ModelName@_spectrum_generator<Shooting>::run_except(
 
    VERBOSE_MSG("\t[2] shooting solver has finished ...");
 
-   susy_scale = model.get_scale();
+   susy_scale = susy_scale_constraint.get_scale();
 
    const double Mt = qedqcd.displayPoleMt();
 

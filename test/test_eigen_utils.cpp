@@ -22,6 +22,7 @@
 #include <boost/test/unit_test.hpp>
 #include "eigen_utils.hpp"
 #include <complex>
+#include <limits>
 #include <typeinfo>
 
 using namespace flexiblesusy;
@@ -80,6 +81,30 @@ BOOST_AUTO_TEST_CASE(test_is_equal_rel_matrix_small)
 
    BOOST_CHECK(is_equal_rel(v1, v2, 1e-2));
    BOOST_CHECK(!is_equal_rel(v1, v2, 9e-3));
+}
+
+BOOST_AUTO_TEST_CASE(test_is_equal_rel_non_finite)
+{
+   const double nan = std::numeric_limits<double>::quiet_NaN();
+   const double inf = std::numeric_limits<double>::infinity();
+   Eigen::Array<double, 3, 1> v1, v2;
+
+   // NaN is not equal to anything, not even to NaN
+   v1 << 1.0, nan, 3.0;
+   v2 << 1.0, nan, 3.0;
+   BOOST_CHECK(!is_equal_rel(v1, v2, 1e-2));
+
+   v2 << 1.0, 2.0, 3.0;
+   BOOST_CHECK(!is_equal_rel(v1, v2, 1e-2));
+   BOOST_CHECK(!is_equal_rel(v2, v1, 1e-2));
+
+   // infinities can't be compared relatively
+   v1 << 1.0, inf, 3.0;
+   v2 << 1.0, inf, 3.0;
+   BOOST_CHECK(!is_equal_rel(v1, v2, 1e-2));
+
+   v2 << 1.0, 2.0, 3.0;
+   BOOST_CHECK(!is_equal_rel(v1, v2, 1e-2));
 }
 
 BOOST_AUTO_TEST_CASE(test_div_safe_zero)
@@ -269,4 +294,27 @@ BOOST_AUTO_TEST_CASE(test_normalize_to_interval_complex)
    BOOST_CHECK_CLOSE(std::arg(m(0,1)),  1., 1e-15);
    BOOST_CHECK_CLOSE(std::arg(m(1,0)),  1., 1e-15);
    BOOST_CHECK_CLOSE(std::arg(m(1,1)), -1., 1e-15);
+}
+
+BOOST_AUTO_TEST_CASE(test_has_large_imaginary_part)
+{
+   Eigen::Matrix<std::complex<double>, 2, 2> m;
+   m << 4., std::complex<double>(1., 1e-6), std::complex<double>(1., -1e-6), 2.;
+
+   BOOST_CHECK(!has_large_imaginary_part(m, 1e-4));
+   BOOST_CHECK(has_large_imaginary_part(m, 1e-8));
+
+   m(0, 1) = std::complex<double>(1., 1e-3);
+   m(1, 0) = std::conj(m(0, 1));
+   BOOST_CHECK(has_large_imaginary_part(m, 1e-4));
+
+   // real matrices
+   m = m.real().cast<std::complex<double>>();
+   BOOST_CHECK(!has_large_imaginary_part(m, 0.));
+
+   const Eigen::Matrix<double, 2, 2> r = m.real();
+   BOOST_CHECK(!has_large_imaginary_part(r, 0.));
+
+   m.setZero();
+   BOOST_CHECK(!has_large_imaginary_part(m, 0.));
 }

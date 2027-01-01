@@ -9,7 +9,7 @@ lib@ModelName@ = FileNameJoin[{Directory[], "models", "@ModelName@", "@ModelName
 FS@ModelName@GetSettings = LibraryFunctionLoad[lib@ModelName@, "FS@ModelName@GetSettings", LinkObject, LinkObject];
 FS@ModelName@GetSMInputParameters = LibraryFunctionLoad[lib@ModelName@, "FS@ModelName@GetSMInputParameters", LinkObject, LinkObject];
 FS@ModelName@GetInputParameters = LibraryFunctionLoad[lib@ModelName@, "FS@ModelName@GetInputParameters", LinkObject, LinkObject];
-FS@ModelName@GetProblems = LibraryFunctionLoad[lib@ModelName@, "FS@ModelName@GetProblems", LinkObject, LinkObject];
+@loadGetFDSettingsFunction@FS@ModelName@GetProblems = LibraryFunctionLoad[lib@ModelName@, "FS@ModelName@GetProblems", LinkObject, LinkObject];
 FS@ModelName@GetWarnings = LibraryFunctionLoad[lib@ModelName@, "FS@ModelName@GetWarnings", LinkObject, LinkObject];
 FS@ModelName@ToSLHA = LibraryFunctionLoad[lib@ModelName@, "FS@ModelName@ToSLHA", LinkObject, LinkObject];
 
@@ -26,6 +26,13 @@ FS@ModelName@CalculateObservables = LibraryFunctionLoad[lib@ModelName@, "FS@Mode
 @loadCallLilithFunction@
 
 @loadCalculateUnitarityFunction@
+FS@ModelName@GetSettings::error = "`1`";
+FS@ModelName@GetSMInputParameters::error = "`1`";
+FS@ModelName@GetInputParameters::error = "`1`";
+FS@ModelName@GetProblems::error = "`1`";
+FS@ModelName@GetWarnings::error = "`1`";
+FS@ModelName@ToSLHA::error = "`1`";
+
 FS@ModelName@CalculateSpectrum::error = "`1`";
 FS@ModelName@CalculateSpectrum::warning = "`1`";
 
@@ -33,6 +40,7 @@ FS@ModelName@CalculateObservables::error = "`1`";
 FS@ModelName@CalculateObservables::warning = "`1`";
 @calculateDecaysMessages@
 @callLilithMessages@
+@callHiggsToolsMessages@
 @calculateUnitarityMessages@
 FS@ModelName@::info = "`1`";
 FS@ModelName@::nonum = "Error: `1` is not a numeric input value!";
@@ -56,12 +64,11 @@ fsDefaultSettings = {
       higgs2loopCorrectionAtauAtau -> 1, (* FlexibleSUSY[11] *)
       forceOutput -> 0,                  (* FlexibleSUSY[12] *)
       topPoleQCDCorrections -> 3,        (* FlexibleSUSY[13] *)
-      betaZeroThreshold -> 1.*^-11,      (* FlexibleSUSY[14] *)
+      betaZeroThreshold -> 0.,          (* FlexibleSUSY[14] *)
       forcePositiveMasses -> 0,          (* FlexibleSUSY[16] *)
       poleMassScale -> 0,                (* FlexibleSUSY[17] *)
       eftPoleMassScale -> 0,             (* FlexibleSUSY[18] *)
       eftMatchingScale -> 0,             (* FlexibleSUSY[19] *)
-      eftMatchingLoopOrderUp -> 2,       (* FlexibleSUSY[20] *)
       eftMatchingLoopOrderDown -> 1,     (* FlexibleSUSY[21] *)
       eftHiggsIndex -> 0,                (* FlexibleSUSY[22] *)
       calculateBSMMasses -> 1,           (* FlexibleSUSY[23] *)
@@ -146,7 +153,6 @@ FS@ModelName@OpenHandle[OptionsPattern[]] :=
             OptionValue[poleMassScale],
             OptionValue[eftPoleMassScale],
             OptionValue[eftMatchingScale],
-            OptionValue[eftMatchingLoopOrderUp],
             OptionValue[eftMatchingLoopOrderDown],
             OptionValue[eftHiggsIndex],
             OptionValue[calculateBSMMasses],
@@ -200,7 +206,7 @@ FS@ModelName@OpenHandle[OptionsPattern[]] :=
 
 Options[FS@ModelName@Set] = Options[FS@ModelName@OpenHandle];
 
-FS@ModelName@Set[handle_Integer, a___, (fsSettings | fsSMParameters | fsModelParameters) -> s_List, r___] :=
+FS@ModelName@Set[handle_Integer, a___, (fsSettings | fsSMParameters | fsModelParameters @addFDOptions2@) -> s_List, r___] :=
     FS@ModelName@Set[handle, a, Sequence @@ s, r];
 
 FS@ModelName@Set[handle_Integer, p:OptionsPattern[]] :=
@@ -227,7 +233,6 @@ FS@ModelName@Set[handle_Integer, p:OptionsPattern[]] :=
             OptionValue[poleMassScale],
             OptionValue[eftPoleMassScale],
             OptionValue[eftMatchingScale],
-            OptionValue[eftMatchingLoopOrderUp],
             OptionValue[eftMatchingLoopOrderDown],
             OptionValue[eftHiggsIndex],
             OptionValue[calculateBSMMasses],
@@ -280,4 +285,4 @@ FS@ModelName@Set[handle_Integer, p:OptionsPattern[]] :=
         { p } /.
         FS@ModelName@GetSettings[handle] /.
         FS@ModelName@GetSMInputParameters[handle] /.
-        FS@ModelName@GetInputParameters[handle]]];
+        FS@ModelName@GetInputParameters[handle]@getFDSettingsInSet@]];

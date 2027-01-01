@@ -16,8 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 #include "@ModelName@_shooting_high_scale_constraint.hpp"
 #include "@ModelName@_shooting_model.hpp"
 #include "@ModelName@_info.hpp"
@@ -34,13 +32,12 @@
 #include "numerics2.hpp"
 
 #ifdef ENABLE_HIMALAYA
+#include "himalaya_gluino_sign.hpp"
 #include "himalaya/HierarchyCalculator.hpp"
 #include "himalaya/version.hpp"
 #endif
 
 #include <cmath>
-#include <cerrno>
-#include <cstring>
 
 namespace flexiblesusy {
 

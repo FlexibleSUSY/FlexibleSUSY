@@ -6,6 +6,7 @@ double CLASSNAME::get_partial_width<Higgs, Gluon, Gluon>(
       const typename field_indices<Gluon>::type& out2_idx)
 {
    const auto amp = calculate_amplitude<Higgs, Gluon, Gluon>(context, in_idx, out1_idx, out2_idx);
+   check_ward_identity<Higgs, Gluon, Gluon>(amp, in_idx, out1_idx, out2_idx);
    const double mH = context.physical_mass<Higgs>(in_idx);
    static constexpr double ps {1./(8.*Pi)};
    static constexpr double ps_symmetry {1./2.};
@@ -27,8 +28,7 @@ double CLASSNAME::get_partial_width<Higgs, Gluon, Gluon>(
    const double tau = Sqr(mH/(2.*mt));
    // the analytic form o corrections is valid for small tau
    if (flexibledecay_settings.get_decay_corrections().sm > 0 && Nf >= 5 && tau < 0.7) {
-      auto qedqcd_ = qedqcd;
-      qedqcd_.to(mH);
+      const auto& qedqcd_ = get_qedqcd_at(mH);
       // 5-flavour SM alpha_s
       const double alpha_s_5f = qedqcd_.displayAlpha(softsusy::ALPHAS);
 
@@ -136,7 +136,7 @@ double CLASSNAME::get_partial_width<Higgs, Gluon, Gluon>(
          // eq. D10 of 2207.01032 and 23 of 9807241
          const double deltaNNLO_P {
             51959/96. - 363/8.*zeta2 - 495/8.*zeta3 + Nf*(-473/8. + 11/2.*zeta2 + 5/4.*zeta3 + Lt) + Sqr(Nf)*(251/216. - 1/6.*zeta2)
-            + (3405/16. - 73/3*Nf + 7/12.*Sqr(Nf))*LH
+            + (3405/16. - 73/3.*Nf + 7/12.*Sqr(Nf))*LH
             + (363/16. - 11/4.*Nf + 1/12.*Sqr(Nf))*Sqr(LH)
          };
 
@@ -174,10 +174,7 @@ double CLASSNAME::get_partial_width<Higgs, Gluon, Gluon>(
       );
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (flexibledecay_settings.effective_couplings_needed()) {
       neutral_higgs_effc.add_coupling(
          field_as_string<Higgs>(in_idx),
          {21, 21},

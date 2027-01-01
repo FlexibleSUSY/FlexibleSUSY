@@ -41,5 +41,8 @@ BOOST_AUTO_TEST_CASE( test_CMSSM_beta_function_calculation_time )
                  "Softsusy    : " << ss_time << "s\n"
                  "FlexibleSUSY: " << fs_time << "s\n");
 
-   BOOST_CHECK_GT(ss_time, fs_time);
+   // Only a guard against large slowdowns: the ratio depends on the
+   // compiler and its flags (with g++ and Eigen's assertions enabled
+   // FlexibleSUSY is ~1.7 times slower, with clang++ ~4 times faster).
+   BOOST_CHECK_LT(fs_time, 3 * ss_time);
 }

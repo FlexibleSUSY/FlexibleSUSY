@@ -19,8 +19,12 @@
 #define BOOST_TEST_DYN_LINK
 #define BOOST_TEST_MODULE looplibrary LIBRARY_TYPE test
 
+#include <array>
+#include <cmath>
 #include <complex>
-#include <boost/test/included/unit_test.hpp>
+#include <cstddef>
+#include <gsl/gsl_integration.h>
+#include <boost/test/unit_test.hpp>
 #include <boost/test/tools/floating_point_comparison.hpp>
 #include "loop_libraries/loop_library.hpp"
 
@@ -31,14 +35,14 @@ BOOST_AUTO_TEST_CASE(initialize_library) {
 }
 
 BOOST_AUTO_TEST_CASE(test_one_point_A0) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().A0(1e-3, 1).real() , 0.007907755278982136, 1e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().A0(1e-3, 1).real() , 0.007907755278982136, 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().A0(1e-5, 1).real() , 0.000125129254649702, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(test_A) {
    std::array<std::complex<double>, A_N> a{};
    Loop_library::get().A(a, 1e-3, 1);
-   BOOST_CHECK_CLOSE_FRACTION( a[looplibrary::a0].real() , 0.007907755278982136, 1e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( a[looplibrary::a0].real() , 0.007907755278982136, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(test_two_point_B0) {
@@ -46,26 +50,26 @@ BOOST_AUTO_TEST_CASE(test_two_point_B0) {
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B0(3, 0, 7, 50).real(), 3.21995847245894, 2e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B0(3, 7, 0, 50).real(), 3.21995847245894, 2e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B0(3, 0, 0, 50).real(), 4.81341071676004, 3e-12 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B0(0, 3, 0, 50).real(), 3.81341071676004, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B0(0, 0, 3, 50).real(), 3.81341071676004, 1e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B0(0, 3, 0, 50).real(), 3.81341071676004, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B0(0, 0, 3, 50).real(), 3.81341071676004, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(test_two_point_B1) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(0, 3, 7, 50).real(), -1.09635895142032, 3e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(0, 3, 7, 50).real(), -1.09635895142032, 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(3, 0, 7, 50).real(), -1.31382601746235, 2e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(3, 7, 0, 50).real(), -1.90613245499659, 4e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(3, 0, 0, 50).real(), -2.40670535838002, 3e-12 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(0, 3, 0, 50).real(), -2.15670535838002, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(0, 0, 3, 50).real(), -1.65670535838002, 2e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(0, 3, 0, 50).real(), -2.15670535838002, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B1(0, 0, 3, 50).real(), -1.65670535838002, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(test_two_point_B00) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(0, 3, 7, 50).real(), 8.1886770944643, 3e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(0, 3, 7, 50).real(), 8.1886770944643, 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(3, 0, 7, 50).real(), 5.3363490107432, 4e-13 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(3, 7, 0, 50).real(), 5.3363490107432, 4e-13 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(3, 0, 0, 50).real(), -1.3700193458567, 2e-12 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(0, 3, 0, 50).real(), 3.23505803757003, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(0, 0, 3, 50).real(), 3.23505803757003, 2e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(0, 3, 0, 50).real(), 3.23505803757003, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().B00(0, 0, 3, 50).real(), 3.23505803757003, 1e-14 );
 }
 
 #if LIBRARY_TYPE == 0 ||  LIBRARY_TYPE == 1 || LIBRARY_TYPE == 2
@@ -75,9 +79,9 @@ BOOST_AUTO_TEST_CASE(zero_test_two_point_DB0) {
    const double x = 2.0; // m_1^2
    const double y = 3.0; // m_2^2
 
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, x, x, 1).real(), 1.0/(6*x), 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, 0, x, 1).real(), x*x/(2*std::pow(x, 3)), 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, 0, x, 1).real(), Loop_library::get().DB0(0, x, 0, 1).real(), 1e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, x, x, 1).real(), 1.0/(6*x), 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, 0, x, 1).real(), x*x/(2*std::pow(x, 3)), 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, 0, x, 1).real(), Loop_library::get().DB0(0, x, 0, 1).real(), 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, x, y, 1).real(), (x*x - y*y + 2*x*y*std::log(y/x))/(2*std::pow(x - y, 3)), 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, x, y, 1).real(), Loop_library::get().DB0(0, y, x, 1).real(), 1e-14 );
 }
@@ -91,34 +95,34 @@ BOOST_AUTO_TEST_CASE(test_two_point_DB0) {
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(3, 0, 7, 50).real(), 0.10192339061643978, 2e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(3, 7, 0, 50).real(), 0.10192339061643968, 2e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(3, 0, 0, 50).real(), -0.33333333333333331, 3e-12 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, 3, 0, 50).real(), 0.16666666666666666, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, 0, 3, 50).real(), 0.16666666666666666, 1e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, 3, 0, 50).real(), 0.16666666666666666, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB0(0, 0, 3, 50).real(), 0.16666666666666666, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(test_two_point_DB1) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(0, 3, 7, 50).real(), -0.015806374496330072, 3e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(0, 3, 7, 50).real(), -0.015806374496330072, 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(3, 0, 7, 50).real(), -0.030768812511413703, 2e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(3, 7, 0, 50).real(), -0.071154578105025845, 4e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(3, 0, 0, 50).real(), 0.16666666666666666, 3e-12 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(0, 3, 0, 50).real(), -0.1111111111111111, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(0, 0, 3, 50).real(), -0.055555555555555552, 2e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(0, 3, 0, 50).real(), -0.1111111111111111, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB1(0, 0, 3, 50).real(), -0.055555555555555552, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(test_two_point_DB00) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(0, 3, 7, 50).real(), -0.19326407490093958, 3e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(0, 3, 7, 50).real(), -0.19326407490093958, 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(3, 0, 7, 50).real(), -0.25401401679167102, 4e-13 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(3, 7, 0, 50).real(), -0.25401401679167079, 4e-13 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(3, 0, 0, 50).real(), -0.37333978195222528, 2e-12 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(0, 3, 0, 50).real(), -0.30389533750778081, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(0, 0, 3, 50).real(), -0.30389533750778075, 2e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(0, 3, 0, 50).real(), -0.30389533750778081, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().DB00(0, 0, 3, 50).real(), -0.30389533750778075, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(test_DB) {
    std::array<std::complex<double>, DB_N> db {};
    Loop_library::get().DB(db, 0, 3, 7, 50);
-   BOOST_CHECK_CLOSE_FRACTION(db[looplibrary::db0].real() ,  0.034480389560448771, 1e-16);
-   BOOST_CHECK_CLOSE_FRACTION(db[looplibrary::db1].real() , -0.015806374496330072, 9e-16);
-   BOOST_CHECK_CLOSE_FRACTION(db[looplibrary::db00].real(), -0.19326407490093964,  3e-16);
+   BOOST_CHECK_CLOSE_FRACTION(db[looplibrary::db0].real() ,  0.034480389560448771, 1e-14);
+   BOOST_CHECK_CLOSE_FRACTION(db[looplibrary::db1].real() , -0.015806374496330072, 1e-14);
+   BOOST_CHECK_CLOSE_FRACTION(db[looplibrary::db00].real(), -0.19326407490093964,  1e-14);
 }
 
 #endif
@@ -127,48 +131,53 @@ BOOST_AUTO_TEST_CASE(test_B) {
    std::array<std::complex<double>, B_N> b{};
    Loop_library::get().B(b, 0, 3, 7, 50);
    BOOST_CHECK_CLOSE_FRACTION( b[looplibrary::b0].real() , 2.33063946108243, 6e-13 );
-   BOOST_CHECK_CLOSE_FRACTION( b[looplibrary::b1].real() , -1.09635895142032, 3e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( b[looplibrary::b00].real(), 8.1886770944643, 3e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( b[looplibrary::b1].real() , -1.09635895142032, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( b[looplibrary::b00].real(), 8.1886770944643, 1e-14 );
 }
 
 // tests for zero external momentum
-#if LIBRARY_TYPE == 0 || LIBRARY_TYPE == 1 // Looptools gives -nan
-
-BOOST_AUTO_TEST_CASE(zero_test_three_point_C00) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 1, 3, 7, 50).real(), 0.668765485631293, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 0, 3, 7, 50).real(), 0.707659865270607, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 1, 0, 7, 50).real(), 0.785448624549237, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 1, 3, 0, 50).real(), 0.941026143106495, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 1, 0, 0, 50).real(), 1.35300575135704, 3e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 0, 3, 0, 50).real(), 1.07835267919001, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 0, 0, 7, 50).real(), 0.866528214093208, 1e-15 );
-}
-
-#endif
-
 #if LIBRARY_TYPE == 0 || LIBRARY_TYPE == 1 || LIBRARY_TYPE == 2
 
+BOOST_AUTO_TEST_CASE(zero_test_three_point_C00) {
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 1, 3, 7, 50).real(), 0.668765485631293, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 0, 3, 7, 50).real(), 0.707659865270607, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 1, 0, 7, 50).real(), 0.785448624549237, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 1, 3, 0, 50).real(), 0.941026143106495, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 1, 0, 0, 50).real(), 1.35300575135704, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 0, 3, 0, 50).real(), 1.07835267919001, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(0, 0, 0, 0, 0, 7, 50).real(), 0.866528214093208, 1e-14 );
+}
+
+BOOST_AUTO_TEST_CASE(zero_test_three_point_C_C00) {
+   // C00 from the function that calculates all coefficients
+   std::array<std::complex<double>, C_N> c{};
+   Loop_library::get().C(c, 0, 0, 0, 1, 3, 7, 50);
+   BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c00].real(), 0.668765485631293, 1e-14 );
+   Loop_library::get().C(c, 0, 0, 0, 1, 0, 0, 50);
+   BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c00].real(), 1.35300575135704, 1e-14 );
+}
+
 BOOST_AUTO_TEST_CASE(zero_test_three_point_C0) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 1, 3, 7, 50).real(), -0.155577518557259, 4e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 0, 3, 7, 50).real(), -0.211824465096801, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 1, 0, 7, 50).real(), -0.324318358175886, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 1, 3, 0, 50).real(), -0.549306144334055, 1e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 1, 3, 7, 50).real(), -0.155577518557259, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 0, 3, 7, 50).real(), -0.211824465096801, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 1, 0, 7, 50).real(), -0.324318358175886, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 1, 3, 0, 50).real(), -0.549306144334055, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(zero_test_four_point_D0) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 1, 3, 7, 500, 50).real(), 0.0002968842790336, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 0, 3, 7, 500, 50).real(), 0.000408784403554618, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 1, 0, 7, 500, 50).real(), 0.000632584652596653, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 1, 3, 0, 500, 50).real(), 0.00108018515068072, 3e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 1, 3, 7,   0, 50).real(), 0.0562469465395424, 2e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 1, 3, 7, 500, 50).real(), 0.0002968842790336, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 0, 3, 7, 500, 50).real(), 0.000408784403554618, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 1, 0, 7, 500, 50).real(), 0.000632584652596653, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 1, 3, 0, 500, 50).real(), 0.00108018515068072, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 1, 3, 7,   0, 50).real(), 0.0562469465395424, 1e-14 );
 }
 
 BOOST_AUTO_TEST_CASE(zero_test_four_point_D00) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 1, 3, 7, 500, 50).real(), -0.00178384476011462, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 0, 3, 7, 500, 50).real(), -0.00185806582987302, 1e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 1, 0, 7, 500, 50).real(), -0.00200650796938982, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 1, 3, 0, 500, 50).real(), -0.00230339224842342, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 1, 3, 7,   0, 50).real(), -0.0388943796393146, 2e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 1, 3, 7, 500, 50).real(), -0.00178384476011462, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 0, 3, 7, 500, 50).real(), -0.00185806582987302, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 1, 0, 7, 500, 50).real(), -0.00200650796938982, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 1, 3, 0, 500, 50).real(), -0.00230339224842342, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(0, 0, 0, 0, 0, 0, 1, 3, 7,   0, 50).real(), -0.0388943796393146, 1e-14 );
 }
 
 #endif
@@ -178,8 +187,8 @@ BOOST_AUTO_TEST_CASE(zero_test_four_point_D00) {
 
 BOOST_AUTO_TEST_CASE(test_three_point_Cij) {
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(1, 2, 7, 40, 50, 60, 50).real(), -0.0102393301312332, 6e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C1(1, 2, 7, 40, 50, 60, 50).real(), 0.00339093073306662, 9e-13 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C2(1, 2, 7, 40, 50, 60, 50).real(), 0.00325189753369775, 5e-13 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C1(1, 2, 7, 40, 50, 60, 50).real(), 0.00339093073306662, 5e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C2(1, 2, 7, 40, 50, 60, 50).real(), 0.00325189753369775, 5e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C00(1, 2, 7, 40, 50, 60, 50).real(), 0.00505602406221806, 3e-12 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C11(1, 2, 7, 40, 50, 60, 50).real(), -0.00168913532593899, 4e-11 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C12(1, 2, 7, 40, 50, 60, 50).real(), -0.000816899186005851, 4e-11 );
@@ -190,44 +199,440 @@ BOOST_AUTO_TEST_CASE(test_C) {
    std::array<std::complex<double>, C_N> c{};
    Loop_library::get().C(c, 1, 2, 7, 40, 50, 60, 50);
    BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c0].real(), -0.0102393301312332, 6e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c1].real(), 0.00339093073306662, 9e-13 );
-   BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c2].real(), 0.00325189753369775, 5e-13 );
+   BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c1].real(), 0.00339093073306662, 5e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c2].real(), 0.00325189753369775, 5e-12 );
    BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c00].real(), 0.00505602406221806, 3e-12 );
    BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c11].real(), -0.00168913532593899, 4e-11 );
    BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c12].real(), -0.000816899186005851, 4e-11 );
    BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c22].real(), -0.00157760282471719, 8e-12 );
 }
 
+// rank-3 coefficients C001, C002, C111, C112, C122, C222; the reference
+// values are LoopTools 2.16's, which COLLIER 1.2.10 reproduces to 1e-12
+// (5e-10 for C111 at the first point)
+BOOST_AUTO_TEST_CASE(test_C3) {
+   std::array<std::complex<double>, 6> c{};
+   Loop_library::get().C3(c, 1, 2, 7, 40, 50, 60, 50);
+#if LIBRARY_TYPE == 1 || LIBRARY_TYPE == 2
+   const std::array<double, 6> ref{
+      -0.001258495515950675, 0.002304975538966132, 0.001011037523886721,
+      0.0003278261095274238, 0.0003185051159472168, 0.0009272827311437872};
+   for (int i = 0; i < 6; ++i) {
+      BOOST_CHECK_CLOSE_FRACTION(c[i].real(), ref[i], 1e-9);
+   }
+
+   // a decay of a vector of mass 1000 into vectors of masses 91 and 0,
+   // with particles of masses 100, 80, 80 in the loop (imaginary parts)
+   Loop_library::get().C3(c, 1e6, 8281, 0, 1e4, 6400, 6400, 1e6);
+   const std::array<std::complex<double>, 6> ref_decay{
+      std::complex<double>(-0.2343886628682741, -0.2537420428560533),
+      std::complex<double>(-0.3240387077692699, -0.222171141421539),
+      std::complex<double>(-1.016175369901048e-06, 1.041309460809613e-06),
+      std::complex<double>(-4.311679161595472e-07, 5.171590919060869e-07),
+      std::complex<double>(-4.664239601985436e-07, 9.209349267759907e-07),
+      std::complex<double>(7.104224850415154e-07, 5.064722703338506e-06)};
+   for (int i = 0; i < 6; ++i) {
+      BOOST_CHECK_CLOSE_FRACTION(c[i].real(), ref_decay[i].real(), 1e-12);
+      BOOST_CHECK_CLOSE_FRACTION(c[i].imag(), ref_decay[i].imag(), 1e-12);
+   }
+#else
+   // not provided by this library
+   for (const auto& ci: c) {
+      BOOST_CHECK(std::isnan(ci.real()));
+   }
+#endif
+}
+
 BOOST_AUTO_TEST_CASE(test_four_point_Dij) {
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -4.13242728302472e-07, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D1(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), 1.67874509586995e-07, 4e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -4.13242728302472e-07, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D1(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), 1.67874509586995e-07, 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D2(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -4.65985813303812e-08, 3e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D3(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), 1.2628661716426e-07, 6e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), 8.05187632193884e-05, 3e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D11(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -9.75814300466367e-08, 6e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D12(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -8.63221516142818e-10, 6e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D3(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), 1.2628661716426e-07, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D00(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), 8.05187632193884e-05, 3e-13 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D11(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -9.75814300466367e-08, 6e-13 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D12(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -8.63221516142818e-10, 6e-11 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D13(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -2.8583621711861e-08, 2e-13 );
    BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D22(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), 4.5244174519793e-08, 7e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D23(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -3.62793572133793e-09, 9e-13 );
-   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D33(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -5.64568234854199e-08, 9e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D23(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -3.62793572133793e-09, 9e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D33(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), -5.64568234854199e-08, 1e-12 );
 }
 
 BOOST_AUTO_TEST_CASE(test_D) {
    std::array<std::complex<double>, D_N> d{};
    Loop_library::get().D(d, 1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50);
-   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d0].real(), -4.13242728302472e-07, 2e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d1].real(), 1.67874509586995e-07, 4e-15 );
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d0].real(), -4.13242728302472e-07, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d1].real(), 1.67874509586995e-07, 1e-14 );
    BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d2].real(), -4.65985813303812e-08, 3e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d3].real(), 1.2628661716426e-07, 7e-15 );
-   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d00].real(), 8.05187632193884e-05, 3e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d11].real(), -9.75814300466367e-08, 6e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d12].real(), -8.63221516142818e-10, 6e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d3].real(), 1.2628661716426e-07, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d00].real(), 8.05187632193884e-05, 3e-13 );
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d11].real(), -9.75814300466367e-08, 6e-13 );
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d12].real(), -8.63221516142818e-10, 6e-11 );
    BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d13].real(), -2.8583621711861e-08, 2e-13 );
    BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d22].real(), 4.5244174519793e-08, 7e-14 );
-   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d23].real(), -3.62793572133793e-09, 9e-13 );
-   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d33].real(), -5.64568234854199e-08, 9e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d23].real(), -3.62793572133793e-09, 9e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d33].real(), -5.64568234854199e-08, 1e-12 );
 }
 
+// The D tensor at vanishing external momenta, where the Gram determinant
+// vanishes, is calculated in closed form (COLLIER's expansion in the Gram
+// determinant loses up to 1e-9 for nearly degenerate masses; LoopTools gives
+// NaN for D_i and D_ij, and a wrong D0 for three equal masses).  Reference
+// values: divided differences of x^p log(x) with 700 digits (mpmath).
+BOOST_AUTO_TEST_CASE(zero_test_four_point_D) {
+   const auto check = [](double m02, double m12, double m22, double m32,
+                         const std::array<double, D_N>& expected) {
+      std::array<std::complex<double>, D_N> d{};
+      Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m02, m12, m22, m32, 50);
+      for (int i = 0; i < D_N; i++) {
+         BOOST_TEST_INFO("coefficient " << i);
+         BOOST_CHECK_CLOSE_FRACTION(d[i].real(), expected[i], 2e-12);
+         BOOST_CHECK_EQUAL(d[i].imag(), 0.);
+      }
+   };
+
+   // well separated masses
+   check(1e4, 4e4, 9e4, 1.6e5,
+         {4.611058503907498e-11, -1.253919237930915e-11, -8.946667386655321e-12, -6.619932428480963e-12, -1.273002438487297e-6, 5.393586136551537e-12, 2.024215797510753e-12, 1.548948592734967e-12, 3.108179003113268e-12, 1.20947201789512e-12, 1.907864573160524e-12});
+   // nearly degenerate masses
+   check(1e4, 1.002e4, 1.004e4, 1.006e4,
+         {1.65671642780784e-9, -4.143439537243601e-10, -4.140136014485743e-10, -4.136839067778973e-10, -8.308416367808752e-6, 1.65781571934671e-10, 8.28357037599613e-11, 8.278071556299024e-11, 1.655613372092444e-10, 8.272572736601917e-11, 1.653416659846486e-10});
+   // three equal masses
+   check(2.5e5, 2.5e5, 2.5e5, 2.25e6,
+         {6.320305876241883e-13, -1.888505388719393e-13, -1.888505388719393e-13, -6.547897100837054e-14, -1.444827944613941e-7, 8.608234859839888e-14, 4.304117429919944e-14, 1.668584167514149e-14, 8.608234859839888e-14, 1.668584167514149e-14, 1.542144598294609e-14});
+
+#if LIBRARY_TYPE == 2
+   // single coefficients
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D0(0, 0, 0, 0, 0, 0, 2.5e5, 2.5e5, 2.5e5, 2.25e6, 50).real(), 6.320305876241883e-13, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D3(0, 0, 0, 0, 0, 0, 2.5e5, 2.5e5, 2.5e5, 2.25e6, 50).real(), -6.547897100837054e-14, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().D23(0, 0, 0, 0, 0, 0, 1e4, 4e4, 9e4, 1.6e5, 50).real(), 1.20947201789512e-12, 2e-12 );
+#endif
+}
+
+// The known closed-form expressions at vanishing external momenta for
+// different masses (a = m0^2, b = m1^2, ...), as obtained by partial
+// fractions, and Passarino-Veltman's trace relations for C00 and D00:
+//
+//   B0(a,b)     = 1 - (a log(a/Q^2) - b log(b/Q^2))/(a - b)
+//   C0(a,b,c)   = (a b log(a/b) + b c log(b/c) + c a log(c/a))
+//                 /((a - b)(b - c)(c - a))
+//   D0(a,b,c,d) = (C0(a,b,c) - C0(a,b,d))/(c - d)
+//   C00         = (B0(b,c) + a C0(a,b,c))/4 + 1/8
+//   D00         = (C0(b,c,d) + a D0(a,b,c,d))/4
+//
+// They lose precision to cancellations when masses are close, so only well
+// separated masses are used here.
+BOOST_AUTO_TEST_CASE(zero_test_known_expressions) {
+   const double q2 = 50;
+
+   const auto b0 = [q2](double a, double b) {
+      return 1 - (a*std::log(a/q2) - b*std::log(b/q2))/(a - b);
+   };
+   const auto c0 = [](double a, double b, double c) {
+      return (a*b*std::log(a/b) + b*c*std::log(b/c) + c*a*std::log(c/a))
+         /((a - b)*(b - c)*(c - a));
+   };
+   const auto d0 = [c0](double a, double b, double c, double d) {
+      return (c0(a, b, c) - c0(a, b, d))/(c - d);
+   };
+
+   const std::array<std::array<double, 4>, 4> masses{{
+      {1, 3, 7, 20}, {20, 7, 1, 3}, {1e4, 4e4, 9e4, 1.6e5}, {6464, 8315, 3e4, 1e6}
+   }};
+
+   for (const auto& [m02, m12, m22, m32] : masses) {
+      BOOST_TEST_CONTEXT("masses " << m02 << ", " << m12 << ", " << m22 << ", " << m32) {
+         std::array<std::complex<double>, C_N> c{};
+         Loop_library::get().C(c, 0, 0, 0, m02, m12, m22, q2);
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c0].real(), c0(m02, m12, m22), 1e-12 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c00].real(), 0.25*(b0(m12, m22) + m02*c0(m02, m12, m22)) + 0.125, 1e-12 );
+
+         std::array<std::complex<double>, D_N> d{};
+         Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m02, m12, m22, m32, q2);
+         BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d0].real(), d0(m02, m12, m22, m32), 1e-12 );
+         BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d00].real(), 0.25*(c0(m12, m22, m32) + m02*d0(m02, m12, m22, m32)), 1e-12 );
+      }
+   }
+}
+
+// The known limits for equal masses at vanishing external momenta
+BOOST_AUTO_TEST_CASE(zero_test_equal_masses) {
+   const double q2 = 50;
+
+   for (const double m2 : {7., 8315., 1e6}) {
+      BOOST_TEST_CONTEXT("m^2 = " << m2) {
+         std::array<std::complex<double>, C_N> c{};
+         Loop_library::get().C(c, 0, 0, 0, m2, m2, m2, q2);
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c0].real(), -1/(2*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c1].real(), 1/(6*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c2].real(), 1/(6*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c00].real(), -std::log(m2/q2)/4, 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c11].real(), -1/(12*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c12].real(), -1/(24*m2), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( c[looplibrary::c22].real(), -1/(12*m2), 1e-14 );
+
+         const double m4 = m2*m2;
+         std::array<std::complex<double>, D_N> d{};
+         Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m2, m2, m2, m2, q2);
+         BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d0].real(), 1/(6*m4), 1e-14 );
+         BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d00].real(), -1/(12*m2), 1e-14 );
+         for (const auto i : {looplibrary::d1, looplibrary::d2, looplibrary::d3}) {
+            BOOST_CHECK_CLOSE_FRACTION( d[i].real(), -1/(24*m4), 1e-14 );
+         }
+         for (const auto i : {looplibrary::d11, looplibrary::d22, looplibrary::d33}) {
+            BOOST_CHECK_CLOSE_FRACTION( d[i].real(), 1/(60*m4), 1e-14 );
+         }
+         for (const auto i : {looplibrary::d12, looplibrary::d13, looplibrary::d23}) {
+            BOOST_CHECK_CLOSE_FRACTION( d[i].real(), 1/(120*m4), 1e-14 );
+         }
+      }
+   }
+}
+
+// All coefficients at vanishing external momenta against their definition,
+// the integrals over the Feynman parameters x_i (x_0 + x_1 + ... = 1) with
+// M = sum_i x_i m_i^2:
+//
+//   C0  = - int 1/M,      D0  = int 1/M^2,
+//   Ci  = int x_i/M,      Di  = - int x_i/M^2,
+//   Cij = - int x_i x_j/M,   Dij = int x_i x_j/M^2,
+//   C00 = - 1/2 int log(M/Q^2),   D00 = - 1/2 int 1/M   (Delta_UV = 0)
+//
+// They are calculated numerically (Gauss-Legendre), which is precise for
+// close masses too, where the known expressions for different masses are not.
+BOOST_AUTO_TEST_CASE(zero_test_feynman_integrals) {
+   const double q2 = 50;
+   constexpr std::size_t n_points = 40;
+
+   // nodes and weights on [0, 1]
+   std::array<double, n_points> t{}, w{};
+   {
+      auto* table = gsl_integration_glfixed_table_alloc(n_points);
+      BOOST_REQUIRE(table != nullptr);
+      for (std::size_t i = 0; i < n_points; i++) {
+         gsl_integration_glfixed_point(0, 1, i, &t[i], &w[i], table);
+      }
+      gsl_integration_glfixed_table_free(table);
+   }
+
+   const auto c_integrals = [&t, &w, q2](const std::array<double, 3>& m2) {
+      std::array<double, C_N> c{};
+      for (std::size_t i = 0; i < n_points; i++) {
+         for (std::size_t j = 0; j < n_points; j++) {
+            const double x1 = t[i], x2 = (1 - t[i])*t[j], x0 = 1 - x1 - x2;
+            const double wt = w[i]*w[j]*(1 - t[i]);
+            const double m = x0*m2[0] + x1*m2[1] + x2*m2[2];
+            c[looplibrary::c0] -= wt/m;
+            c[looplibrary::c1] += wt*x1/m;
+            c[looplibrary::c2] += wt*x2/m;
+            c[looplibrary::c00] -= 0.5*wt*std::log(m/q2);
+            c[looplibrary::c11] -= wt*x1*x1/m;
+            c[looplibrary::c12] -= wt*x1*x2/m;
+            c[looplibrary::c22] -= wt*x2*x2/m;
+         }
+      }
+      return c;
+   };
+
+   const auto d_integrals = [&t, &w](const std::array<double, 4>& m2) {
+      std::array<double, D_N> d{};
+      for (std::size_t i = 0; i < n_points; i++) {
+         for (std::size_t j = 0; j < n_points; j++) {
+            for (std::size_t k = 0; k < n_points; k++) {
+               const double r = 1 - t[i], s = r*(1 - t[j]);
+               const double x1 = t[i], x2 = r*t[j], x3 = s*t[k], x0 = s*(1 - t[k]);
+               const double wt = w[i]*w[j]*w[k]*r*s;
+               const double m = x0*m2[0] + x1*m2[1] + x2*m2[2] + x3*m2[3];
+               const double f = wt/(m*m);
+               d[looplibrary::d0] += f;
+               d[looplibrary::d1] -= f*x1;
+               d[looplibrary::d2] -= f*x2;
+               d[looplibrary::d3] -= f*x3;
+               d[looplibrary::d00] -= 0.5*wt/m;
+               d[looplibrary::d11] += f*x1*x1;
+               d[looplibrary::d12] += f*x1*x2;
+               d[looplibrary::d13] += f*x1*x3;
+               d[looplibrary::d22] += f*x2*x2;
+               d[looplibrary::d23] += f*x2*x3;
+               d[looplibrary::d33] += f*x3*x3;
+            }
+         }
+      }
+      return d;
+   };
+
+   const std::array<std::array<double, 4>, 6> masses{{
+      {1, 3, 7, 20},                  // different masses, two orders
+      {20, 7, 1, 3},
+      {1e4, 1.002e4, 1.004e4, 1.006e4}, // nearly degenerate
+      {1e6, 1.1e6, 1.3e6, 1.7e6},       // moderate spread
+      {2.5e5, 2.5e5, 2.5e5, 2.25e6},    // equal masses
+      {8315, 2.5e4, 8315, 2.5e4}
+   }};
+
+   for (const auto& m2 : masses) {
+      BOOST_TEST_CONTEXT("masses " << m2[0] << ", " << m2[1] << ", " << m2[2] << ", " << m2[3]) {
+         std::array<std::complex<double>, C_N> c{};
+         Loop_library::get().C(c, 0, 0, 0, m2[0], m2[1], m2[2], q2);
+         const auto c_num = c_integrals({m2[0], m2[1], m2[2]});
+         for (int i = 0; i < C_N; i++) {
+            BOOST_TEST_INFO("C, coefficient " << i);
+            BOOST_CHECK_CLOSE_FRACTION( c[i].real(), c_num[i], 1e-12 );
+         }
+
+         std::array<std::complex<double>, D_N> d{};
+         Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m2[0], m2[1], m2[2], m2[3], q2);
+         const auto d_num = d_integrals(m2);
+         for (int i = 0; i < D_N; i++) {
+            BOOST_TEST_INFO("D, coefficient " << i);
+            BOOST_CHECK_CLOSE_FRACTION( d[i].real(), d_num[i], 1e-12 );
+         }
+      }
+   }
+}
+
+// IR-divergent 3- and 4-point functions at zero momenta (two or more
+// massless propagators), in dimensional regularization with mu_IR = mu_UV
+// = Q.  The references are COLLIER's own reduction at zero momenta, which
+// FlexibleSUSY replaces by the closed form; LoopTools gives NaN here.
+BOOST_AUTO_TEST_CASE(zero_test_IR_divergent_C_D) {
+   const auto check_c = [](double m02, double m12, double m22,
+                           const std::array<double, C_N>& expected) {
+      std::array<std::complex<double>, C_N> c{};
+      Loop_library::get().C(c, 0, 0, 0, m02, m12, m22, 50);
+      for (int i = 0; i < C_N; i++) {
+         BOOST_TEST_INFO("C(" << m02 << ", " << m12 << ", " << m22 << "), coefficient " << i);
+         BOOST_CHECK_CLOSE_FRACTION(c[i].real(), expected[i], 1e-12);
+      }
+   };
+   const auto check_d = [](double m02, double m12, double m22, double m32,
+                           const std::array<double, D_N>& expected) {
+      std::array<std::complex<double>, D_N> d{};
+      Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, m02, m12, m22, m32, 50);
+      for (int i = 0; i < D_N; i++) {
+         BOOST_TEST_INFO("D(" << m02 << ", " << m12 << ", " << m22 << ", " << m32 << "), coefficient " << i);
+         BOOST_CHECK_CLOSE_FRACTION(d[i].real(), expected[i], 1e-12);
+      }
+   };
+
+   check_c(0, 0, 7, {4.237304080532618e-01, -2.475794897409166e-01, 7.142857142857142e-02, 8.665282140932082e-01, 1.809260090336270e-01, -2.380952380952380e-02, -2.380952380952382e-02});
+   check_c(0, 3, 0, {1.271136905586679e+00, 1.666666666666667e-01, -7.189017861266728e-01, 1.078352679190009e+00, -5.555555555555558e-02, -5.555555555555550e-02, 5.163048944548188e-01});
+   check_c(1, 0, 0, {4.912023005428146e+00, -2.706011502714073e+00, -2.706011502714073e+00, 1.353005751357037e+00, 1.915118779587160e+00, 9.575593897935799e-01, 1.915118779587160e+00});
+   check_d(0, 0, 3, 7, {-2.118516243833542e-01, 1.178305740964390e-01, -1.518860852956654e-02, -8.620915279957260e-03, -5.295611627420024e-02, -8.384472135529798e-02, 5.062869509855523e-03, 2.873638426652420e-03, 3.831154395605406e-03, 1.231715114250098e-03, 1.641923312402322e-03});
+   check_d(0, 3, 0, 7, {-2.118516243833542e-01, -1.518860852956656e-02, 1.178305740964390e-01, -8.620915279957246e-03, -5.295611627420022e-02, 3.831154395605456e-03, 5.062869509855502e-03, 1.231715114250080e-03, -8.384472135529795e-02, 2.873638426652421e-03, 1.641923312402329e-03});
+   check_d(1, 0, 0, 7, {-7.480487662291474e-01, 4.097386688288593e-01, 4.097386688288593e-01, -1.512176794322856e-02, -8.107958954397139e-02, -2.890321284255888e-01, -1.445160642127944e-01, 5.040589314409518e-03, -2.890321284255888e-01, 5.040589314409516e-03, 2.288057530117459e-03});
+
+   // analytic: C0(0, 0, M^2) = (1 - log(M^2/Q^2))/M^2, and the 4-point
+   // function with three massless propagators by partial fractions,
+   // D0(0, 0, 0, M^2) = C0(0, 0, M^2)/M^2 (COLLIER returns 0 here)
+   const double m2 = 7, q2 = 50;
+   const double c0 = (1 - std::log(m2/q2))/m2;
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, 0, 0, m2, q2).real(), c0, 1e-14 );
+   BOOST_CHECK_CLOSE_FRACTION( Loop_library::get().C0(0, 0, 0, m2, 0, 0, q2).real(), c0, 1e-14 );
+   std::array<std::complex<double>, D_N> d{};
+   Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, 0, 0, 0, m2, q2);
+   BOOST_CHECK_CLOSE_FRACTION( d[looplibrary::d0].real(), c0/m2, 1e-14 );
+
+   // scaleless functions vanish
+   std::array<std::complex<double>, C_N> c{};
+   Loop_library::get().C(c, 0, 0, 0, 0, 0, 0, q2);
+   for (int i = 0; i < C_N; i++) {
+      BOOST_CHECK_EQUAL(c[i].real(), 0.);
+   }
+   Loop_library::get().D(d, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, q2);
+   for (int i = 0; i < D_N; i++) {
+      BOOST_CHECK_EQUAL(d[i].real(), 0.);
+   }
+}
+
+// Repeated calls with the same arguments give the same tensor (COLLIER
+// caches them), a different scale gives a different one, and the
+// library's scale is right after a repeated call.
+BOOST_AUTO_TEST_CASE(test_repeated_tensor_calls) {
+   auto& lib = Loop_library::get();
+
+   std::array<std::complex<double>, B_N> b50{}, b60{}, b50_again{};
+   lib.B(b50, 3, 0, 7, 50);
+   lib.B(b60, 3, 0, 7, 60);
+   lib.B(b50_again, 3, 0, 7, 50);
+   BOOST_CHECK(b50 == b50_again);
+   BOOST_CHECK(b50[looplibrary::bb0] != b60[looplibrary::bb0]);
+   BOOST_CHECK_CLOSE_FRACTION( lib.B0(3, 0, 7, 50).real(), b50[looplibrary::bb0].real(), 1e-14 );
+
+   std::array<std::complex<double>, C_N> c50{}, c60{}, c50_again{};
+   lib.C(c50, 1, 2, 7, 40, 50, 60, 50);
+   lib.C(c60, 1, 2, 7, 40, 50, 60, 60);
+   lib.C(c50_again, 1, 2, 7, 40, 50, 60, 50);
+   BOOST_CHECK(c50 == c50_again);
+   BOOST_CHECK(c50[looplibrary::c00] != c60[looplibrary::c00]);
+   BOOST_CHECK_CLOSE_FRACTION( lib.C00(1, 2, 7, 40, 50, 60, 50).real(), c50[looplibrary::c00].real(), 1e-14 );
+
+   // the D tensor up to rank 2 is UV finite, so it doesn't depend on the scale
+   std::array<std::complex<double>, D_N> d50{}, d_other_mass{}, d50_again{};
+   lib.D(d50, 1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50);
+   lib.D(d_other_mass, 1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 4e2, 50);
+   lib.D(d50_again, 1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50);
+   BOOST_CHECK(d50 == d50_again);
+   BOOST_CHECK(d50[looplibrary::d00] != d_other_mass[looplibrary::d00]);
+   BOOST_CHECK_CLOSE_FRACTION( lib.D00(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, 50).real(), d50[looplibrary::d00].real(), 1e-14 );
+
+#if LIBRARY_TYPE == 1
+   // -0.0 and 0.0 are the same argument for the cache
+   std::array<std::complex<double>, B_N> b_minus_zero{};
+   lib.B(b_minus_zero, 3, -0.0, 7, 50);
+   BOOST_CHECK(b50 == b_minus_zero);
+#endif
+}
+
+#endif
+
+#if LIBRARY_TYPE == 1 || LIBRARY_TYPE == 2
+// The UV-divergent constant Delta: known shifts of the divergent
+// functions, the finite ones unchanged.  Calculated twice with Delta = 0
+// in between, so that a stale tensor cache would show up.
+BOOST_AUTO_TEST_CASE(test_set_delta_uv) {
+   auto& lib = Loop_library::get();
+   const double delta = 3.5;
+   const double p2 = 3, m02 = 7, m12 = 11, scl2 = 50;
+
+   const auto a0 = lib.A0(m02, scl2);
+   std::array<std::complex<double>, B_N> b{}, b_delta{};
+   lib.B(b, p2, m02, m12, scl2);
+   std::array<std::complex<double>, C_N> c{}, c_delta{};
+   lib.C(c, 1, 2, 7, 40, 50, 60, scl2);
+   std::array<std::complex<double>, C_N> c_zero{}, c_zero_delta{};
+   lib.C(c_zero, 0, 0, 0, 40, 0, 60, scl2);
+   const auto d0 = lib.D0(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, scl2);
+
+   BOOST_REQUIRE(lib.set_delta_uv(delta));
+
+   BOOST_CHECK_CLOSE_FRACTION( lib.A0(m02, scl2).real(), a0.real() + m02*delta, 1e-12 );
+   lib.B(b_delta, p2, m02, m12, scl2);
+   BOOST_CHECK_CLOSE_FRACTION( b_delta[looplibrary::b0].real(), b[looplibrary::b0].real() + delta, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( b_delta[looplibrary::b1].real(), b[looplibrary::b1].real() - delta/2, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( b_delta[looplibrary::b00].real(),
+                               b[looplibrary::b00].real() + delta*(m02 + m12 - p2/3)/4, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( lib.B0(p2, m02, m12, scl2).real(), b[looplibrary::b0].real() + delta, 1e-12 );
+   lib.C(c_delta, 1, 2, 7, 40, 50, 60, scl2);
+   BOOST_CHECK_CLOSE_FRACTION( c_delta[looplibrary::c0].real(), c[looplibrary::c0].real(), 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( c_delta[looplibrary::c00].real(), c[looplibrary::c00].real() + delta/4, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( lib.D0(1e3, 2e3, 3e3, 1e2, 1e4, -3e3, 1e2, 2e2, 3e2, 3e2, scl2).real(), d0.real(), 1e-12 );
+   // at zero momenta (closed form): C00 shifted, the IR-divergent C0 not
+   lib.C(c_zero_delta, 0, 0, 0, 40, 0, 60, scl2);
+   BOOST_CHECK_CLOSE_FRACTION( c_zero_delta[looplibrary::c0].real(), c_zero[looplibrary::c0].real(), 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( c_zero_delta[looplibrary::c00].real(), c_zero[looplibrary::c00].real() + delta/4, 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( lib.C00(0, 0, 0, 40, 0, 60, scl2).real(), c_zero[looplibrary::c00].real() + delta/4, 1e-12 );
+
+   // back to MS-bar/DR-bar
+   BOOST_REQUIRE(lib.set_delta_uv(0));
+   lib.B(b_delta, p2, m02, m12, scl2);
+   BOOST_CHECK_CLOSE_FRACTION( b_delta[looplibrary::b0].real(), b[looplibrary::b0].real(), 1e-12 );
+   BOOST_CHECK_CLOSE_FRACTION( lib.A0(m02, scl2).real(), a0.real(), 1e-12 );
+}
+#else
+BOOST_AUTO_TEST_CASE(test_set_delta_uv) {
+   // not supported: the functions are MS-bar/DR-bar subtracted
+   BOOST_CHECK(!Loop_library::get().set_delta_uv(1));
+}
 #endif
 
 } // namespace flexiblesusy

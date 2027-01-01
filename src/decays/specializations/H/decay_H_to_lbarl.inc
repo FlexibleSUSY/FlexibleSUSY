@@ -11,7 +11,7 @@ double CLASSNAME::get_partial_width<Higgs, bar<ChargedLepton>::type, ChargedLept
    const auto HLLbarVertexDR_S = 0.5*(HLLbarVertexDR.left() + HLLbarVertexDR.right());
    const auto HLLbarVertexDR_P = 0.5*(HLLbarVertexDR.right() - HLLbarVertexDR.left());
 
-   if (is_zero(HLLbarVertexDR_S) && is_zero(HLLbarVertexDR_S)) {
+   if (is_zero(HLLbarVertexDR_S) && is_zero(HLLbarVertexDR_P)) {
       return 0.;
    }
 
@@ -43,23 +43,23 @@ double CLASSNAME::get_partial_width<Higgs, bar<ChargedLepton>::type, ChargedLept
       res_P *= 1. + get_alpha(context)/Pi*17./4.;
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (is_effective_coupling_channel<ChargedLepton>(indexOut1, indexOut2,
+                                                    true) &&
+       flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*ps*2*Sqr(mHOS);
+      // for lepton flavour violating final states add_coupling uses only
+      // the partial width (last argument), not the coupling
       neutral_higgs_effc.add_coupling(
          field_as_string<Higgs>(indexIn),
-            {
-               boost::hana::unpack(bar<ChargedLepton>::pdgids, _to_array<bar<ChargedLepton>::numberOfGenerations>).at(indexOut1.at(0)),
-               boost::hana::unpack(ChargedLepton::pdgids, _to_array<ChargedLepton::numberOfGenerations>).at(indexOut2.at(0))
-            },
-         std::pair<std::string, std::complex<double>> {
-            field_as_string<Higgs>(indexIn) + "-" + field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" + field_as_string<ChargedLepton>(indexOut2),
-            std::sqrt(res_S/(remove_normalization*betaOS2_S)) + 1i*std::sqrt(res_P/(remove_normalization*betaOS2_P))
-         },
-         res_S + res_P
-      );
+         {bar<ChargedLepton>::pdgids.at(indexOut1.at(0)),
+          ChargedLepton::pdgids.at(indexOut2.at(0))},
+         std::pair<std::string, std::complex<double>>{
+            field_as_string<Higgs>(indexIn) + "-" +
+               field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" +
+               field_as_string<ChargedLepton>(indexOut2),
+            std::sqrt(res_S / (remove_normalization * betaOS2_S)) +
+               1i * std::sqrt(res_P / (remove_normalization * betaOS2_P))},
+         res_S + res_P);
    }
 
    return res_S + res_P;

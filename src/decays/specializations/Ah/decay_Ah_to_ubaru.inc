@@ -21,7 +21,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
    static constexpr double color_factor = squared_color_generator<PseudoscalarHiggs, bar<UpTypeQuark>::type, UpTypeQuark>();
 
    // flavour-violating decay
-   if(!boost::range::equal(indexOut1, indexOut2)) {
+   if (indexOut1 != indexOut2) {
       const double muqOS1 = context.physical_mass<UpTypeQuark>(indexOut1);
       const double muqOS2 = context.physical_mass<UpTypeQuark>(indexOut2);
       if (mAhOS > muqOS1 + muqOS2 && (!is_zero(AhQQbarVertexDR.left()) || !is_zero(AhQQbarVertexDR.right()))) {
@@ -79,8 +79,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
             double Y_conversion = 1.;
             switch (Nf) {
                case 5: {
-                  auto qedqcd_ = qedqcd;
-                  qedqcd_.to(mAhOS);
+                  const auto& qedqcd_ = get_qedqcd_at(mAhOS);
                   alpha_s_red = qedqcd_.displayAlpha(softsusy::ALPHAS)/Pi;
                   Y_conversion = Sqr(qedqcd_.displayUpQuarkRunningMass(indexOut1.at(0))/muqDR);
                   break;
@@ -111,7 +110,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
 
             double deltaqq_QCDxQED_DR = 0.;
             double deltaPhi2_P = 0.;
-            if (static_cast<int>(flexibledecay_settings.get(FlexibleDecay_settings::include_higher_order_corrections)) > 1) {
+            if (flexibledecay_settings.get_decay_corrections().sm > 1) {
                deltaqq_QCDxQED_DR =
                   deltaqq_QCDxQED*Sqr(UpTypeQuark::electricCharge)*alpha_red*alpha_s_red;
                if ((indexOut1.at(0) < 2 || indexOut2.at(0) < 2)) {
@@ -124,7 +123,7 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
                   const auto CSuu = AhQQbarVertexDR_P/context.mass<UpTypeQuark>(indexOut1);
                   if (!is_zero(CSuu)) {
                      const auto Ahttbar_P = 0.5*(Ahttbar.right() - Ahttbar.left());
-                     const auto CStu = Ahttbar_P/context.mass<Fu>({2});
+                     const auto CStu = Ahttbar_P/context.mass<UpTypeQuark>({2});
                      deltaPhi2_P = Sqr(alpha_s_red) * std::real(CStu/CSuu) * (23/6. - lt + 1.0/6.0*Sqr(lq));
                   }
                }
@@ -144,24 +143,24 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<UpTypeQuark>::type, U
       result = (1-4.*xOS)*result_DR + 4*xOS*result_OS;
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (is_effective_coupling_channel<UpTypeQuark>(indexOut1, indexOut2,
+                                                  false) &&
+       flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*phase_spaceOS*2*Sqr(mAhOS);
-      neutral_higgs_effc.add_coupling(field_as_string<PseudoscalarHiggs>(indexIn),
-         {
-            boost::hana::unpack(bar<UpTypeQuark>::pdgids, _to_array<bar<UpTypeQuark>::numberOfGenerations>).at(indexOut1.at(0)),
-            boost::hana::unpack(UpTypeQuark::pdgids, _to_array<UpTypeQuark::numberOfGenerations>).at(indexOut2.at(0))
-         },
-         std::pair<std::string, std::complex<double>> {
-            field_as_string<PseudoscalarHiggs>(indexIn) + "-" + field_as_string<bar<UpTypeQuark>::type>(indexOut1) + "-" + field_as_string<UpTypeQuark>(indexOut2),
-            // if the decay is not kinematically allowed return the tree-level coupling,
-            // otherwise a sqrt of a partial width
-            4.*std::max(xDR, xOS) > 1. ? std::imag(AhQQbarVertexDR_P)*1i : std::sqrt(result/remove_normalization)*1i
-         },
-         result
-         );
+      neutral_higgs_effc.add_coupling(
+         field_as_string<PseudoscalarHiggs>(indexIn),
+         {bar<UpTypeQuark>::pdgids.at(indexOut1.at(0)),
+          UpTypeQuark::pdgids.at(indexOut2.at(0))},
+         std::pair<std::string, std::complex<double>>{
+            field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
+               field_as_string<bar<UpTypeQuark>::type>(indexOut1) + "-" +
+               field_as_string<UpTypeQuark>(indexOut2),
+            // if the decay is not kinematically allowed return the tree-level
+            // coupling, otherwise a sqrt of a partial width
+            4. * std::max(xDR, xOS) > 1.
+               ? std::imag(AhQQbarVertexDR_P) * 1i
+               : std::sqrt(result / remove_normalization) * 1i},
+         result);
    }
 
    return result;

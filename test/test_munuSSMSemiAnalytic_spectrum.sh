@@ -5,23 +5,27 @@
 # the same.
 
 BASEDIR=$(dirname $0)
+# shellcheck source=test.sh
+. "$BASEDIR/test.sh"
 UTILSDIR=${BASEDIR}/../utils
 remove_block="$UTILSDIR/remove_slha_block.awk"
 
 semi_analytic_model="munuSSMSemiAnalytic"
 two_scale_model="munuSSM"
 
-semi_analytic_slha="$BASEDIR/../model_files/${semi_analytic_model}/LesHouches.in.${semi_analytic_model}"
+# Sneutrino VEVs of 10 GeV: at realistic values (MeV and below) the
+# lepton-flavour violating parameters are too close to the rounding errors
+# to be compared.
+slha_input="$BASEDIR/data/munuSSM/large_sneutrino_vevs.in"
+
 semi_analytic_input="$BASEDIR/test_${semi_analytic_model}_spectrum.in.spc"
 semi_analytic_output="$BASEDIR/test_${semi_analytic_model}_spectrum.out.spc"
-two_scale_slha="$BASEDIR/../model_files/${two_scale_model}/LesHouches.in.${two_scale_model}"
 two_scale_input="$BASEDIR/test_${semi_analytic_model}_spectrum_${two_scale_model}.in.spc"
 two_scale_output="$BASEDIR/test_${semi_analytic_model}_spectrum_${two_scale_model}.out.spc"
 rel_error="1.7e-2"
 
 sed_cmd=`command -v sed`
 awk_cmd=`command -v awk`
-numdiff_cmd=`command -v numdiff`
 semi_analytic_exe="$BASEDIR/../models/${semi_analytic_model}/run_${semi_analytic_model}.x"
 two_scale_exe="$BASEDIR/../models/${two_scale_model}/run_${two_scale_model}.x"
 
@@ -32,11 +36,6 @@ fi
 
 if [ -z "$awk_cmd" ]; then
     echo "Error: awk command not found"
-    exit 1
-fi
-
-if [ -z "$numdiff_cmd" ]; then
-    echo "Error: numdiff command not found"
     exit 1
 fi
 
@@ -62,14 +61,17 @@ remove_mixing_and_input_blocks() {
         | $awk_cmd -f "$remove_block" -v block=YVIN \
         | $awk_cmd -f "$remove_block" -v block=SPINFO \
         | $awk_cmd -f "$remove_block" -v block=MODSEL \
-        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY
+        | $awk_cmd -f "$remove_block" -v block=FlexibleSUSY \
+        | $awk_cmd -f "$remove_block" -v block=FlexibleDecay \
+        | $awk_cmd -f "$remove_block" -v block=EFFHIGGSCOUPLINGS \
+        | $awk_cmd -f "$remove_block" -v block=DCINFO \
+        | $awk_cmd -f "$remove_block" -v block=DECAY
 }
 
 # generate point using each solver
-cp "$semi_analytic_slha" "$semi_analytic_input"
+cp "$slha_input" "$semi_analytic_input"
 echo -n "running semi-analytic solver ..."
-$semi_analytic_exe --slha-input-file="$semi_analytic_input" \
-                   --slha-output-file="$semi_analytic_output"
+run_sg "$semi_analytic_exe" "$semi_analytic_input" "$semi_analytic_output" || exit 1
 echo "done"
 echo "$semi_analytic_model SLHA input file: $semi_analytic_input"
 echo "$semi_analytic_model SLHA output file: $semi_analytic_output"
@@ -79,10 +81,9 @@ if test ! -r "${semi_analytic_output}"; then
     exit 1
 fi
 
-cp "$two_scale_slha" "$two_scale_input"
+cp "$slha_input" "$two_scale_input"
 echo -n "running two-scale solver ..."
-$two_scale_exe --slha-input-file="$two_scale_input" \
-               --slha-output-file="$two_scale_output"
+run_sg "$two_scale_exe" "$two_scale_input" "$two_scale_output" || exit 1
 echo "done"
 echo "$two_scale_model SLHA input file: $two_scale_input"
 echo "$two_scale_model SLHA output file: $two_scale_output"
@@ -108,25 +109,9 @@ echo ""
 echo "comparing files $semi_analytic_output and $two_scale_output ..."
 echo "required relative agreement: $rel_error"
 
-diff=`$numdiff_cmd\
- --absolute-tolerance=1.0e-12\
- --relative-tolerance=$rel_error\
- "$semi_analytic_output" "$two_scale_output"`
-
-diff_without_comments=`echo $diff | $sed_cmd -e '/^ *#/d' | $sed_cmd -e '/^+++/d'`
-
 exit_code=0
 
-if [ -n "$diff_without_comments" ]; then
-    echo "Error: difference between $semi_analytic_output and  $two_scale_output larger than $rel_error"
-    echo "$diff"
-    echo ""
-    echo "Test result: FAIL"
-    exit_code=1
-else
-    echo "$diff"
-    echo ""
-    echo "Test result: OK"
-fi
+check_files_close 1.0e-12 "$rel_error" \
+                  "$semi_analytic_output" "$two_scale_output" || exit_code=1
 
 exit $exit_code

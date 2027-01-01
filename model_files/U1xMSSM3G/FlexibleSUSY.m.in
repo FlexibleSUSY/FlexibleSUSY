@@ -128,6 +128,11 @@ vDRbar  = AbsSqrt[
     (eDRbar*(g2^2 + (gYDRbar + gX1)*gYDRbar)*Cos[ThetaWp] -
       g2*(g1X GUTNormalization[g1] + gX)*gYDRbar*Sin[ThetaWp])^2];
 
+(* The weak mixing angle can't be calculated from G_F (Delta r):
+   FlexibleSUSY's Delta r supports only the 3 light neutrinos of the SM,
+   this model has 6 neutrino mass eigenstates. *)
+FSWeakMixingAngleInput = FSMassW;
+
 LowScaleInput = {
     (* do not rotate g1, because it is set to gY *)
     (* {FSTemporary[g1], g1T}, *)

@@ -16,8 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 #ifndef @ModelName@_SHOOTING_LOW_SCALE_CONSTRAINT_H
 #define @ModelName@_SHOOTING_LOW_SCALE_CONSTRAINT_H
 
@@ -26,6 +24,8 @@
 #include "single_scale_constraint.hpp"
 #include "lowe.h"
 #include <Eigen/Core>
+
+#include <optional>
 
 namespace flexiblesusy {
 
@@ -74,7 +74,10 @@ private:
    double new_g1{0.}, new_g2{0.}, new_g3{0.};
    int higgs_idx{0};
 
-   double calculate_theta_w();
+   /// self_energy_Z_mz_pole: real part of the 1-loop Z self-energy at
+   /// p = M_Z(pole), if calculated for mZ_run (shared with the weak
+   /// mixing angle)
+   double calculate_theta_w(std::optional<double> self_energy_Z_mz_pole);
    void calculate_threshold_corrections();
    void calculate_DRbar_gauge_couplings();
    void calculate_DRbar_yukawa_couplings();

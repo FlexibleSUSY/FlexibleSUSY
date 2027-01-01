@@ -60,7 +60,11 @@ create[manyObservables:{__FlexibleSUSYObservable`LToLConversion}] := {
    StringRiffle[#[[All, 2]], "\n\n"],
    StringRiffle[#[[All, 3]], "\n\n"],
    StringRiffle[#[[All, 4]], "\n\n"]
-}&[create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _]]];
+}&[create/@DeleteDuplicates[manyObservables /. Rule[_Integer, _Integer] -> Rule[_, _] /.
+   (* the nucleus is an argument of the generated C++ functions, so several
+      nuclei share them *)
+   FlexibleSUSYObservable`LToLConversion[lep_, r_, _, con_, loopN_] :>
+      FlexibleSUSYObservable`LToLConversion[lep, r, _, con, loopN]]];
 
 create[obs:FlexibleSUSYObservable`LToLConversion[in_, __, con_, loopN_]] :=
 Module[{npfVertices, npfDefinition, calculateDefinition, prototype},
@@ -84,13 +88,13 @@ Module[{npfVertices, npfDefinition, calculateDefinition, prototype},
          }
       ]&,
       {
-         prototype <> " {
+         StringReplace[prototype, " = true" -> ""] <> " {
          return forge_conversion<
             fields::@L@, fields::@U@, fields::@D@, fields::@Ph@,
             @photon_penguin@,
             npointfunctions::@classU@,
             npointfunctions::@classD@
-         >(in, out, n, model, parameters, qedqcd);\n}",
+         >(in, out, n, model, parameters, qedqcd, run_to_msusy);\n}",
          npfDefinition
       }
    ];
@@ -128,6 +132,10 @@ Module[{npfU, npfD, fields, keep, dim6, codeU, codeD, parsed},
       LoopTools`C0i[i_, Repeated[_, {3}], mm__] :> LoopTools`C0i[i, Sequence@@Array[0&, 3], mm],
       LoopTools`D0i[i_, Repeated[_, {6}], mm__] :> LoopTools`D0i[i, Sequence@@Array[0&, 6], mm]
    };
+   (* vector boson propagator at q^2 = 0 also in the penguins with a
+      self-energy on an external leg (see BrDLToDL) *)
+   {npfU, npfD} = {npfU, npfD} /.
+      Plus[Power[m_[_[{_}]], 2], Times[-1, Power[m_[v_NPointFunctions`GenericV], 2]]] :> -m[v]^2;
 
    fields[SARAH`UpQuark] = Flatten@NPointFunctions`GetProcess@npfU;
    fields[SARAH`DownQuark] = Flatten@NPointFunctions`GetProcess@npfD;

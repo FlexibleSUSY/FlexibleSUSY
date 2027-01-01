@@ -26,13 +26,14 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <ostream>
 
 namespace flexiblesusy {
 namespace mssm_twoloop_mtau {
 
 namespace {
-   const Real Pi = 3.1415926535897932384626433832795l;
+   const Real Pi = std::numbers::pi_v<Real>;
 
    template <typename T> T power2(T x)  noexcept { return x*x; }
    template <typename T> T power3(T x)  noexcept { return x*x*x; }

@@ -14,8 +14,7 @@ EXAMPLES_EXE := \
 
 STANDALONE_DIR := \
 		$(DIR)/standalone-model \
-		$(DIR)/standalone-rge \
-		$(DIR)/tower
+		$(DIR)/standalone-rge
 
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) clean-$(MODNAME)-dep \
 		clean-$(MODNAME)-lib clean-$(MODNAME)-obj distclean-$(MODNAME)

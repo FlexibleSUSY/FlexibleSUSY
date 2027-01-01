@@ -36,23 +36,22 @@ double CLASSNAME::get_partial_width<PseudoscalarHiggs, bar<ChargedLepton>::type,
       res *= 1. + get_alpha(context)/Pi*17./4.;
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (is_effective_coupling_channel<ChargedLepton>(indexOut1, indexOut2,
+                                                    true) &&
+       flexibledecay_settings.effective_couplings_needed()) {
       const double remove_normalization = flux*ps*2*Sqr(mAhOS);
+      // for lepton flavour violating final states add_coupling uses only
+      // the partial width (last argument), not the coupling
       neutral_higgs_effc.add_coupling(
-            field_as_string<PseudoscalarHiggs>(indexIn),
-            {
-               boost::hana::unpack(bar<ChargedLepton>::pdgids, _to_array<bar<ChargedLepton>::numberOfGenerations>).at(indexOut1.at(0)),
-               boost::hana::unpack(ChargedLepton::pdgids, _to_array<ChargedLepton::numberOfGenerations>).at(indexOut2.at(0))
-            },
-         std::pair<std::string, std::complex<double>> {
-            field_as_string<PseudoscalarHiggs>(indexIn) + "-" + field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" + field_as_string<ChargedLepton>(indexOut2),
-            1i*std::sqrt(res/(remove_normalization*betaOS2_P))
-         },
-         res
-      );
+         field_as_string<PseudoscalarHiggs>(indexIn),
+         {bar<ChargedLepton>::pdgids.at(indexOut1.at(0)),
+          ChargedLepton::pdgids.at(indexOut2.at(0))},
+         std::pair<std::string, std::complex<double>>{
+            field_as_string<PseudoscalarHiggs>(indexIn) + "-" +
+               field_as_string<bar<ChargedLepton>::type>(indexOut1) + "-" +
+               field_as_string<ChargedLepton>(indexOut2),
+            1i * std::sqrt(res / (remove_normalization * betaOS2_P))},
+         res);
    }
 
    return res;

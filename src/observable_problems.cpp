@@ -18,6 +18,8 @@
 
 #include "observable_problems.hpp"
 
+#include <string>
+
 namespace flexiblesusy {
 
 namespace observable_problems {
@@ -38,6 +40,8 @@ unsigned Problem_general::number_of_problems() const
 {
    unsigned count = 0;
    if (have_non_perturbative_running()) count++;
+   if (have_failed_rg_integration())
+      count++;
    if (have_thrown()) count++;
    return count;
 }
@@ -58,7 +62,30 @@ double Problem_general::get_non_perturbative_running_scale() const
    return non_perturbative_running_to_scale;
 }
 
-void Problem_general::flag_thrown(const char* msg)
+void Problem_general::flag_failed_rg_integration(const std::string& reason,
+                                                 double scale)
+{
+   failed_rg_integration = true;
+   failed_rg_integration_reason = reason;
+   failed_rg_integration_scale = scale;
+}
+
+bool Problem_general::have_failed_rg_integration() const
+{
+   return failed_rg_integration;
+}
+
+const std::string& Problem_general::get_failed_rg_integration_reason() const
+{
+   return failed_rg_integration_reason;
+}
+
+double Problem_general::get_failed_rg_integration_scale() const
+{
+   return failed_rg_integration_scale;
+}
+
+void Problem_general::flag_thrown(const std::string& msg)
 {
    thrown = true;
    thrown_msg = msg;
@@ -69,7 +96,7 @@ bool Problem_general::have_thrown() const
    return thrown;
 }
 
-const char* Problem_general::get_thrown_message() const
+const std::string& Problem_general::get_thrown_message() const
 {
    return thrown_msg;
 }

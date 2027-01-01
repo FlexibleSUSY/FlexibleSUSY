@@ -211,4 +211,80 @@ Mhh4 = CalcMh[handle];
 
 TestNonEquality[Mhh1, Mhh4];
 
+Print["Testing that Set[] keeps the FlexibleDecay settings"];
+
+handle = FSCMSSMOpenHandle[
+    fsSettings -> settings,
+    fsSMParameters -> smInputs,
+    fsModelParameters -> {
+        m0 -> 125, m12 -> 500, TanBeta -> 10, SignMu -> 1, Azero -> 0 },
+    fdSettings -> { minBRtoPrint -> 0.001, offShellVV -> 0 }
+];
+
+TestEquality[minBRtoPrint /. FSCMSSMGetFDSettings[handle], 0.001];
+TestEquality[offShellVV /. FSCMSSMGetFDSettings[handle], 0];
+TestEquality[usePoleHiggsMixings /. FSCMSSMGetFDSettings[handle], 1];
+
+FSCMSSMSet[handle, TanBeta -> 20];
+
+TestEquality[TanBeta /. FSCMSSMGetInputParameters[handle], 20.];
+TestEquality[minBRtoPrint /. FSCMSSMGetFDSettings[handle], 0.001];
+TestEquality[offShellVV /. FSCMSSMGetFDSettings[handle], 0];
+
+FSCMSSMSet[handle, fdSettings -> { offShellVV -> 2 }];
+
+TestEquality[offShellVV /. FSCMSSMGetFDSettings[handle], 2];
+TestEquality[minBRtoPrint /. FSCMSSMGetFDSettings[handle], 0.001];
+TestEquality[TanBeta /. FSCMSSMGetInputParameters[handle], 20.];
+
+FSCMSSMCloseHandle[handle];
+
+Print["Testing that ToSLHA[] writes the unitarity constraints only if they were calculated"];
+
+handle = FSCMSSMOpenHandle[
+    fsSettings -> settings,
+    fsSMParameters -> smInputs,
+    fsModelParameters -> {
+        m0 -> 1000, m12 -> 500, TanBeta -> 10, SignMu -> 1, Azero -> 0 }
+];
+
+FSCMSSMCalculateSpectrum[handle];
+FSCMSSMCalculateObservables[handle];
+
+TestEquality[StringFreeQ[FSCMSSMToSLHA[handle], "FlexibleSUSYUnitarity"], True];
+
+unitarity = FSCMSSMCalculateUnitarity[handle];
+unitaritySLHA = ReadSLHAString[FSCMSSMToSLHA[handle],
+                               {{unitarityAllowed , {0}, {FlexibleSUSYUnitarity, 0}},
+                                {unitarityMaxEigen, {0}, {FlexibleSUSYUnitarity, 1}}}];
+
+TestEquality[FlexibleSUSYUnitarity`Allowed /. (CMSSM /. unitarity), 1];
+TestEquality[unitarityAllowed /. unitaritySLHA, 1.];
+TestCloseRel[unitarityMaxEigen /. unitaritySLHA, FlexibleSUSYUnitarity`MaxAbsReEigen /. (CMSSM /. unitarity), 1*^-8];
+
+(* a new spectrum discards the unitarity constraints of the previous one *)
+FSCMSSMCalculateSpectrum[handle];
+FSCMSSMCalculateObservables[handle];
+
+TestEquality[StringFreeQ[FSCMSSMToSLHA[handle], "FlexibleSUSYUnitarity"], True];
+
+(* FSCMSSMCalculateDecays calculates the spectrum again, as the SM pole masses
+   are switched off (settings), and keeps the observables and the unitarity
+   constraints *)
+FSCMSSMCalculateUnitarity[handle];
+keptQuantities = {
+    {amuSLHA          , {0}, {FlexibleSUSYLowEnergy, 21}},
+    {unitarityMaxEigen, {0}, {FlexibleSUSYUnitarity, 1}}
+};
+beforeDecays = ReadSLHAString[FSCMSSMToSLHA[handle], keptQuantities];
+Quiet[FSCMSSMCalculateDecays[handle]];
+afterDecays = ReadSLHAString[FSCMSSMToSLHA[handle], keptQuantities];
+
+TestEquality[calculateStandardModelMasses /. FSCMSSMGetSettings[handle], 1];
+TestEquality[(amuSLHA /. beforeDecays) > 0, True];
+TestEquality[(unitarityMaxEigen /. beforeDecays) > 0, True];
+TestEquality[afterDecays, beforeDecays];
+
+FSCMSSMCloseHandle[handle];
+
 PrintTestSummary[];

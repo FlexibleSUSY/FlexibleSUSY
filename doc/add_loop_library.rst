@@ -73,6 +73,12 @@ later in this manual to include this information.
   knowledge about used names. For example, ``.hpp`` file require extremely few
   modification thanks to ``boost/preprocessor`` macros.
 
+* Optionally override ``C3(C3coeff_t&, ...)``, which returns the rank-3
+  coefficients C001, C002, C111, C112, C122, C222 of the three-point
+  function. The 1-loop decays of vectors into two vectors need them. The
+  default implementation returns NaN, which is fine for a library that
+  isn't used for loop-induced decays (only COLLIER and LoopTools are).
+
 Make configure routines
 ```````````````````````
 
@@ -140,8 +146,7 @@ Open ``configure`` file and there do the following steps:
     -e "s|@<NEWLIBRARY>FLAGS@|$<NEWLIBRARY>FLAGS|"     \
 
   This will go to (inside ``config/`` subdirectory) ``flexiblesusy-config.in``
-  (``Makefile.standalone.in``, ``Makefile.customized-betas.in``,
-  ``Makefile.tower.in`` go to null) and to
+  (``Makefile.standalone.in`` goes to null) and to
   ``Makefile.in``, which is the most important one.
 
 * Add before ``< $CONFIGHDR_TMPL > $CONFIGHDR``::
@@ -203,9 +208,6 @@ itself more directly.
   add to places where ENABLE of other libraries present::
 
     $(ENABLE_<NEWLIBRARY>)
-
-* For file ``config/Makefile.tower.in`` repeat instructions for ``Makefile.standalone.in``.
-* For file ``config/Makefile.customized-betas.in`` repeat instructions for ``Makefile.standalone.in``.
 
 Note: file ``config/flexiblesusy-config.in`` could be be but was not modified by the
 author of this manual.

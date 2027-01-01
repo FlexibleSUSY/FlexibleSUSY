@@ -20,6 +20,7 @@
 #include <cmath>
 #include <complex>
 #include <iostream>
+#include <random>
 #include "linalg2.hpp"
 #include "config.h"
 
@@ -27,13 +28,9 @@
 #define BOOST_TEST_MODULE test_linalg2
 
 #include <boost/test/unit_test.hpp>
-#include <boost/mpl/pair.hpp>
+// BOOST_AUTO_TEST_CASE_TEMPLATE takes a variadic type list (std::tuple)
+// only since Boost 1.67, so the type lists are Boost.MPL lists.
 #include <boost/mpl/list.hpp>
-#include <boost/mpl/int.hpp>
-#include <boost/mpl/range_c.hpp>
-#include <boost/mpl/fold.hpp>
-#include <boost/mpl/push_front.hpp>
-#include <boost/mpl/placeholders.hpp>
 
 using namespace std;
 using namespace Eigen;
@@ -485,50 +482,44 @@ BOOST_AUTO_TEST_CASE_TEMPLATE
 #endif // TEST_LINALG2_PART6
 
 #ifdef TEST_LINALG2_PART7
-using namespace boost::mpl::placeholders;
+typedef boost::mpl::list<Test_fs<long double, long double, 6>,
+                         Test_fs<long double, complex<long double>, 6>,
+                         Test_fs<double, double, 6>,
+                         Test_fs<double, complex<double>, 6>>
+   fs_diagonalize_hermitian_tests;
 
-typedef boost::mpl::fold<
-    boost::mpl::range_c<int, 0, 10>,
-    boost::mpl::list<>,
-    boost::mpl::push_front<
-      boost::mpl::push_front<
-        boost::mpl::push_front<
-          boost::mpl::push_front<
-	      _1,
-	      boost::mpl::pair<Test_fs<double, complex<double>, 6>, _2> >,
-	    boost::mpl::pair<Test_fs<double, double, 6>, _2> >,
-	  boost::mpl::pair<Test_fs<long double, complex<long double>, 6>,_2> >,
-	boost::mpl::pair<Test_fs<long double, long double, 6>, _2> >
->::type fs_diagonalize_hermitian_tests;
-
-BOOST_AUTO_TEST_CASE_TEMPLATE
-(test_fs_diagonalize_hermitian, P, fs_diagonalize_hermitian_tests)
+BOOST_AUTO_TEST_CASE_TEMPLATE(test_fs_diagonalize_hermitian, T,
+                              fs_diagonalize_hermitian_tests)
 {
-    typedef typename P::first T;
     typedef typename T::R R;
     typedef typename T::S S;
     const size_t N = T::N;
     const R eps = numeric_limits<R>::epsilon();
 
-    Matrix<S, N, N> m = Matrix<S, N, N>::Random();
-    m = ((m + m.adjoint())/2).eval();
-    Array<R, N, 1> w;
-    Matrix<S, N, N> z;
+    // random matrices: repeat the check
+    for (int n = 0; n < 10; n++) {
+       Matrix<S, N, N> m = Matrix<S, N, N>::Random();
+       m = ((m + m.adjoint()) / 2).eval();
+       Array<R, N, 1> w;
+       Matrix<S, N, N> z;
 
-    fs_diagonalize_hermitian(m, w, z); // following SARAH convention
-    Matrix<S, N, N> diag = z * m * z.adjoint();
+       fs_diagonalize_hermitian(m, w, z); // following SARAH convention
+       Matrix<S, N, N> diag = z * m * z.adjoint();
 
-    for (size_t i = 0; i < N; i++)
-	for (size_t j = 0; j < N; j++)
-	    BOOST_CHECK_SMALL(abs(diag(i,j) - (i==j ? w(i) : 0)), 50000*eps);
+       for (size_t i = 0; i < N; i++)
+          for (size_t j = 0; j < N; j++)
+             BOOST_CHECK_SMALL(abs(diag(i, j) - (i == j ? w(i) : 0)),
+                               50000 * eps);
 
-    for (size_t i = 0; i < N-1; i++)
-	BOOST_CHECK(abs(w[i]) <= abs(w[i+1]));
+       for (size_t i = 0; i < N - 1; i++)
+          BOOST_CHECK(abs(w[i]) <= abs(w[i + 1]));
 
-    fs_diagonalize_hermitian(m, w);
-    for (size_t i = 0; i < N; i++)
-	for (size_t j = 0; j < N; j++)
-	    BOOST_CHECK_SMALL(abs(diag(i,j) - (i==j ? w(i) : 0)), 50000*eps);
+       fs_diagonalize_hermitian(m, w);
+       for (size_t i = 0; i < N; i++)
+          for (size_t j = 0; j < N; j++)
+             BOOST_CHECK_SMALL(abs(diag(i, j) - (i == j ? w(i) : 0)),
+                               50000 * eps);
+    }
 }
 #endif // TEST_LINALG2_PART7
 
@@ -719,7 +710,7 @@ BOOST_AUTO_TEST_CASE(test_calculate_majorana_singlet_mass)
    mass = calculate_majorana_singlet_mass(-100., phase);
    BOOST_CHECK_EQUAL(mass, 100.);
    BOOST_CHECK_SMALL(phase.real(), 1e-15);
-   BOOST_CHECK_EQUAL(phase.imag(), 1.);
+   BOOST_CHECK_EQUAL(phase.imag(), -1.);
 
    mass = calculate_majorana_singlet_mass(std::complex<double>(100.,0.), phase);
    BOOST_CHECK_EQUAL(mass, 100.);
@@ -729,12 +720,19 @@ BOOST_AUTO_TEST_CASE(test_calculate_majorana_singlet_mass)
    mass = calculate_majorana_singlet_mass(std::complex<double>(-100.,0.), phase);
    BOOST_CHECK_EQUAL(mass, 100.);
    BOOST_CHECK_SMALL(phase.real(), 1e-15);
-   BOOST_CHECK_EQUAL(phase.imag(), 1.);
+   BOOST_CHECK_EQUAL(phase.imag(), -1.);
 
    mass = calculate_majorana_singlet_mass(std::complex<double>(1.,1.), phase);
    BOOST_CHECK_EQUAL(mass, std::sqrt(2.));
    BOOST_CHECK_EQUAL(std::abs(phase), 1.);
-   BOOST_CHECK_CLOSE(std::arg(phase), 0.5 * Pi/4., 1e-13);
+   BOOST_CHECK_CLOSE(std::arg(phase), -0.5 * Pi / 4., 1e-13);
+
+   // the phase makes the mass term real and positive: phase^2 M = |M|
+   // (SARAH: fG -> phase Glu in -1/2 M fG fG)
+   const std::complex<double> M(-30., 70.);
+   mass = calculate_majorana_singlet_mass(M, phase);
+   BOOST_CHECK_CLOSE((phase * phase * M).real(), mass, 1e-13);
+   BOOST_CHECK_SMALL((phase * phase * M).imag(), 1e-13);
 }
 
 BOOST_AUTO_TEST_CASE(test_calculate_dirac_singlet_mass)
@@ -785,6 +783,81 @@ BOOST_AUTO_TEST_CASE(test_diagonalize_symmetric_errbd)
    Array<double, 4, 1> u_errbd;
    fs_diagonalize_symmetric_errbd(m, s, &u, &s_errbd, &u_errbd);
    BOOST_CHECK(u.isUnitary());
+}
+
+// The Takagi factorization uses the square root of a unitary matrix.  For
+// real matrices this matrix has a degenerate eigenvalue -1, which rounding
+// errors spread over both sides of the branch cut of the square root.
+template<int N>
+void check_symmetric_reconstruction(const Matrix<complex<double>, N, N>& m)
+{
+   Array<double, N, 1> s;
+   Matrix<complex<double>, N, N> u;
+   diagonalize_symmetric(m, s, u);
+
+   const double du =
+      (u * u.adjoint() - Matrix<complex<double>, N, N>::Identity())
+         .cwiseAbs()
+         .maxCoeff();
+   const double dm = (u * s.matrix().asDiagonal() * u.transpose() - m)
+                        .cwiseAbs()
+                        .maxCoeff();
+   BOOST_REQUIRE_SMALL(du, 1e-13);
+   BOOST_REQUIRE_SMALL(dm, 1e-11 * s(0));
+}
+
+BOOST_AUTO_TEST_CASE(test_diagonalize_symmetric_real_in_complex)
+{
+   std::mt19937 generator(1); // fixed seed: reproducible test
+   std::uniform_real_distribution<double> distribution(-1., 1.);
+   const auto random = [&] { return distribution(generator); };
+
+   for (int n = 0; n < 20000; n++) {
+      // two Dirac fermions: pairs of equal singular values
+      Matrix<complex<double>, 4, 4> dirac =
+         Matrix<complex<double>, 4, 4>::Zero();
+      for (int i = 0; i < 2; i++) {
+         for (int k = 2; k < 4; k++) {
+            dirac(i, k) = dirac(k, i) = random();
+         }
+      }
+      check_symmetric_reconstruction(dirac);
+
+      // Majorana fermions
+      Matrix<complex<double>, 4, 4> majorana;
+      for (int i = 0; i < 4; i++) {
+         for (int k = i; k < 4; k++) {
+            majorana(i, k) = majorana(k, i) = random();
+         }
+      }
+      check_symmetric_reconstruction(majorana);
+   }
+}
+
+BOOST_AUTO_TEST_CASE(test_max_deviation_up_to_row_phases)
+{
+   const double c = std::cos(0.5), s = std::sin(0.5);
+   Eigen::Matrix<double, 2, 2> a;
+   a << c, s, -s, c;
+
+   // rows with other signs: no deviation
+   Eigen::Matrix<double, 2, 2> b;
+   b << -c, -s, -s, c;
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(a, b), 1e-15);
+
+   // angle with the wrong sign: deviation 2 sin(0.5)
+   Eigen::Matrix<double, 2, 2> wrong;
+   wrong << c, -s, s, c;
+   BOOST_CHECK_CLOSE_FRACTION(max_deviation_up_to_row_phases(a, wrong), 2 * s,
+                              1e-14);
+
+   // complex rows with arbitrary phases
+   const std::complex<double> z1 = std::polar(1., 0.3),
+                              z2 = std::polar(1., -2.1);
+   Eigen::Matrix<std::complex<double>, 2, 2> ac;
+   ac << z1 * c, z1 * s, -z2 * s, z2 * c;
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(ac, a), 1e-15);
+   BOOST_CHECK_SMALL(max_deviation_up_to_row_phases(a, ac), 1e-15);
 }
 
 #endif // TEST_LINALG2_PART8

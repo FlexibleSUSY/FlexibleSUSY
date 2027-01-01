@@ -21,6 +21,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <cctype>
 #include <cmath>
 #include <complex>
@@ -28,7 +29,6 @@
 #include <Eigen/Core>
 #include <Eigen/SVD>
 #include <Eigen/Eigenvalues>
-#include <unsupported/Eigen/MatrixFunctions>
 
 namespace flexiblesusy {
 
@@ -475,6 +475,61 @@ void diagonalize_hermitian
     diagonalize_hermitian_errbd(m, w, 0, &w_errbd);
 }
 
+/**
+ * Returns a square root of the N-by-N unitary matrix z, which is unitary too
+ * and which is symmetric if z is symmetric.
+ *
+ * The square root is a function of z (and so inherits its symmetry) only if
+ * equal eigenvalues get the same root.  With the principal root this fails
+ * for a degenerate eigenvalue -1, which rounding errors spread over both
+ * sides of the branch cut, with roots +i and -i.  The branch cut is therefore
+ * moved away from the negative real axis, past all eigenvalues close to it.
+ *
+ * If z is not unitary, all elements of the returned matrix are NaN.
+ */
+template <class Real, int N>
+Eigen::Matrix<std::complex<Real>, N, N>
+sqrt_unitary(const Eigen::Matrix<std::complex<Real>, N, N>& z)
+{
+   // minimum distance of the eigenvalue phases above the branch cut from it;
+   // the cut can always be placed if N*min_distance < 2*pi
+   constexpr Real min_distance = static_cast<Real>(0.01);
+   constexpr Real pi = std::numbers::pi_v<Real>;
+   static_assert(N * min_distance < 2 * pi);
+
+   if (!z.isUnitary()) {
+      // the singular value decomposition failed (NaN or infinity in the
+      // matrix): return NaN, so that the failure is not hidden
+      return Eigen::Matrix<std::complex<Real>, N, N>::Constant(
+         std::numeric_limits<Real>::quiet_NaN());
+   }
+
+   // the Schur form of a unitary (normal) matrix is diagonal
+   const Eigen::ComplexSchur<Eigen::Matrix<std::complex<Real>, N, N>> schur(z);
+   Eigen::Array<Real, N, 1> phases;
+   for (int i = 0; i < N; i++) {
+      phases(i) = std::arg(schur.matrixT()(i, i));
+   }
+
+   Real cut = -pi;
+   for (int i = 0; i < N; i++) {
+      // each pass moves the cut past at least one eigenvalue, if necessary
+      for (int k = 0; k < N; k++) {
+         if (phases(k) > cut && phases(k) - cut < min_distance) {
+            cut = phases(k);
+         }
+      }
+   }
+
+   Eigen::Matrix<std::complex<Real>, N, 1> roots;
+   for (int i = 0; i < N; i++) {
+      const Real phase = phases(i) <= cut ? phases(i) + 2 * pi : phases(i);
+      roots(i) = std::complex<Real>(std::cos(phase / 2), std::sin(phase / 2));
+   }
+
+   return schur.matrixU() * roots.asDiagonal() * schur.matrixU().adjoint();
+}
+
 template<class Real, int N>
 void diagonalize_symmetric_errbd
 (const Eigen::Matrix<std::complex<Real>, N, N>& m,
@@ -489,25 +544,10 @@ void diagonalize_symmetric_errbd
    }
    Eigen::Matrix<std::complex<Real>, N, N> vh;
    svd_errbd(m, s, u, &vh, s_errbd, u_errbd);
-   // see Eq. (5) of https://doi.org/10.1016/j.amc.2014.01.170
+   // u * sqrt(Z) with Z = u^+ v^*, see Eq. (5) of
+   // https://doi.org/10.1016/j.amc.2014.01.170
    Eigen::Matrix<std::complex<Real>, N, N> const Z = u->adjoint() * vh.transpose();
-   Eigen::Matrix<std::complex<Real>, N, N> Zsqrt = Z.sqrt().eval();
-   if (!Zsqrt.isUnitary()) {
-      // The formula assumes that sqrt of a unitary matrix is also unitary.
-      // This is not always true when using Eigen's build in sqrt function
-      // so we use a more generic matrixFunction in those cases.
-      // n-th derivative of sqrt(x)
-      const auto sqrtfn =
-         [](std::complex<Real> x, int n) {
-            static constexpr Real Pi = 3.141592653589793238462643383279503L;
-            return std::sqrt(Pi*x)/(2*std::tgamma(static_cast<Real>(1.5)-n)*std::pow(x, n));
-         };
-      Zsqrt = Z.matrixFunction(sqrtfn).eval();
-      if (!Zsqrt.isUnitary()) {
-         std::runtime_error("Zsqrt matrix must be unitary");
-      }
-   }
-   *u *= Zsqrt;
+   *u *= sqrt_unitary<Real, N>(Z);
 }
 
 /**
@@ -1512,13 +1552,17 @@ double calculate_singlet_mass(T value) noexcept
 }
 
 /**
- * Calculates the mass of a Majoran fermion singlet from a (possibly
+ * Calculates the mass of a Majorana fermion singlet from a (possibly
  * complex) numerical value by taking the magnitude of the value.
  *
- * The phase is set to exp(i theta/2), where theta is the phase angle
- * of the complex value.  If the value is pure real, then the phase
- * will be set to 1.  If the value is purely imaginary, then the phase
- * will be set to \f$e^{i \pi/2}\f$.
+ * The phase is set to exp(-i theta/2), where theta is the phase angle
+ * of the complex value M.  SARAH replaces the gauge eigenstate by
+ * phase times the mass eigenstate (e.g. fG -> PhaseGlu Glu), so the
+ * mass term -1/2 M fG fG becomes -1/2 M phase^2 Glu Glu, which is real
+ * and positive for phase^2 = exp(-i theta).  This is the same
+ * convention as Z^* M Z^dagger = diag for mixing Majorana fermions,
+ * with phase = Z^*.  If the value is real and positive (negative),
+ * the phase is 1 (-i).
  *
  * @param value numerical value
  * @param[out] phase phase
@@ -1527,7 +1571,7 @@ double calculate_singlet_mass(T value) noexcept
 template <typename T>
 double calculate_majorana_singlet_mass(T value, std::complex<double>& phase)
 {
-   phase = std::polar(1., 0.5 * std::arg(std::complex<double>(value)));
+   phase = std::polar(1., -0.5 * std::arg(std::complex<double>(value)));
    return std::abs(value);
 }
 
@@ -1549,6 +1593,38 @@ double calculate_dirac_singlet_mass(T value, std::complex<double>& phase)
 {
    phase = std::polar(1., std::arg(std::complex<double>(value)));
    return std::abs(value);
+}
+
+/**
+ * Returns the largest deviation max_{ij} |a(i,j) - z_i b(i,j)| between
+ * the rows of two matrices, where the phase z_i (|z_i| = 1; a sign for
+ * real matrices) of each row is chosen to align row i of b with row i
+ * of a.  Used to compare a mixing matrix, whose rows (eigenvectors)
+ * have arbitrary phases, with the same matrix built from mixing angles.
+ *
+ * @param a matrix
+ * @param b matrix of the same dimensions
+ * @return largest deviation
+ */
+template <class DerivedA, class DerivedB>
+double max_deviation_up_to_row_phases(const Eigen::MatrixBase<DerivedA>& a,
+                                      const Eigen::MatrixBase<DerivedB>& b)
+{
+   const auto ac = a.template cast<std::complex<double>>().eval();
+   const auto bc = b.template cast<std::complex<double>>().eval();
+   double deviation = 0.;
+
+   for (Eigen::Index i = 0; i < ac.rows(); ++i) {
+      // overlap = sum_j conj(b(i,j)) a(i,j)
+      const std::complex<double> overlap = bc.row(i).dot(ac.row(i));
+      const double abs_overlap = std::abs(overlap);
+      const std::complex<double> phase =
+         abs_overlap > 0. ? overlap / abs_overlap : std::complex<double>(1.);
+      deviation = std::max(
+         deviation, (ac.row(i) - phase * bc.row(i)).cwiseAbs().maxCoeff());
+   }
+
+   return deviation;
 }
 
 } // namespace flexiblesusy

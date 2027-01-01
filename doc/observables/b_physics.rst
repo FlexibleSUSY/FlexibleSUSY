@@ -13,7 +13,7 @@ As an example, below is the corresponding part from ``MRSSM2CKM``
 
     ExtraSLHAOutputBlocks = {
         {FlexibleSUSYLowEnergy, {
-                {21, FlexibleSUSYObservable`aMuon},
+                {21, FlexibleSUSYObservable`AMM[Fe[2]]},
                 {23, FlexibleSUSYObservable`EDM[Fe[1]]},
                 {24, FlexibleSUSYObservable`EDM[Fe[2]]},
                 {25, FlexibleSUSYObservable`EDM[Fe[3]]},

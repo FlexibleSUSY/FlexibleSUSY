@@ -19,12 +19,13 @@
 #ifndef SPECTRUM_GENERATOR_SETTINGS_H
 #define SPECTRUM_GENERATOR_SETTINGS_H
 
-#include "threshold_corrections.hpp"
 #include "loop_corrections.hpp"
+#include "threshold_corrections.hpp"
+#include <Eigen/Core>
 #include <array>
 #include <iosfwd>
 #include <string>
-#include <Eigen/Core>
+#include <vector>
 
 namespace flexiblesusy {
 
@@ -59,8 +60,8 @@ public:
       pole_mass_scale,       ///< [17] renormalization scale at which the pole masses are calculated
       eft_pole_mass_scale,   ///< [18] renormalization scale at which the pole masses are calculated in the EFT
       eft_matching_scale,    ///< [19] renormalization scale at which the EFT is matched to the full model
-      eft_matching_loop_order_up, ///< [20] loop order at which the gauge and Yukawa couplings of the full model are calculated from the EFT ones (upwards matching)
-      eft_matching_loop_order_down, ///< [21] loop order at which lambda of the SM is calculated from the full model parameters at the matching scale (downwards matching)
+      unused_20,             ///< [20] unused (was the loop order of the upwards matching), keeps the numbers of the following settings
+      eft_matching_loop_order_down, ///< [21] loop order of the matching between the full model and the SM (both directions)
       eft_higgs_index,       ///< [22] index of SM-Higgs in Higgs multiplet
       calculate_bsm_masses,  ///< [23] calculate BSM pole masses
       threshold_corrections, ///< [24] individual threshold correction loop orders
@@ -75,7 +76,13 @@ public:
       NUMBER_OF_OPTIONS      ///< number of possible options
    };
 
+   /// number of settings that are kept only for the numbering
+   static constexpr int NUMBER_OF_UNUSED_OPTIONS = 1;
+
    using Settings_t = Eigen::Array<double,NUMBER_OF_OPTIONS,1>;
+
+   /// returns true for settings that are kept only for the numbering
+   static constexpr bool is_unused(Settings o) { return o == unused_20; }
 
    Spectrum_generator_settings();
 
@@ -96,6 +103,37 @@ private:
 };
 
 std::ostream& operator<<(std::ostream&, const Spectrum_generator_settings&);
+
+/**
+ * @brief Loop orders of the Higgs self-energies and tadpoles of a model
+ *
+ * Index L of the arrays is the loop order (index 0 is unused).  The
+ * default describes a model with all orders up to max_loop_order and
+ * separate tadpoles.
+ */
+struct Higgs_loop_orders {
+   static constexpr int max_loop_order = 4;
+   using Orders = std::array<bool, max_loop_order + 1>;
+
+   /// highest loop order of the tadpoles in the EWSB conditions
+   int max_tadpole_order{max_loop_order};
+   /// self_energy[L]: the L-loop Higgs self-energy is available
+   Orders self_energy{{true, true, true, true, true}};
+   /// contains_tadpoles[L]: the L-loop Higgs mass correction contains the
+   /// L-loop tadpoles (e.g. the SM 2-, 3- and 4-loop corrections), so it
+   /// needs no tadpoles in the EWSB conditions
+   Orders contains_tadpoles{};
+};
+
+/// returns warnings about inconsistent combinations of settings
+std::vector<std::string>
+get_inconsistency_warnings(const Spectrum_generator_settings&,
+                           const Higgs_loop_orders& = Higgs_loop_orders{});
+
+/// prints each warning of get_inconsistency_warnings() once per process
+void warn_about_inconsistent_settings(
+   const Spectrum_generator_settings&,
+   const Higgs_loop_orders& = Higgs_loop_orders{});
 
 } // namespace flexiblesusy
 

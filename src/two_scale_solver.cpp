@@ -18,6 +18,7 @@
 
 #include "two_scale_solver.hpp"
 
+#include "betafunction.hpp"
 #include "convergence_tester.hpp"
 #include "error.hpp"
 #include "initial_guesser.hpp"
@@ -28,6 +29,10 @@
 #include "two_scale_running_precision.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <vector>
+
+#include <Eigen/Core>
 
 /**
  * @file two_scale_solver.cpp
@@ -75,6 +80,14 @@ void RGFlow<Two_scale>::add(Single_scale_matching* mc, Model* m1, Model* m2)
  * conditions.  The iteration stops if either the maximum number of
  * iterations is reached or the precision goal is achieved (defined by
  * the convergence_tester).
+ *
+ * If the iteration doesn't converge, the solver starts again from the
+ * initial guess with a damped iteration, x <- x + a (g(x) - x), where
+ * g(x) are the parameters after one iteration starting from x.  This
+ * converges to solutions that are fixed points of the undamped
+ * iteration, but repulsive (the undamped iteration oscillates around
+ * them), e.g. close to the boundary of electroweak symmetry breaking.
+ * Points at which the undamped iteration converges are not affected.
  */
 void RGFlow<Two_scale>::solve()
 {
@@ -87,20 +100,129 @@ void RGFlow<Two_scale>::solve()
    initial_guess();
 
    iteration = 0;
-   bool accuracy_reached = false;
 
-   while (iteration < max_iterations && !accuracy_reached) {
+   if (iterate(max_iterations)) {
+      VERBOSE_MSG("convergence reached after " << iteration << " iterations");
+      return;
+   }
+
+   const auto damped_models =
+      damped_fallback ? get_damped_models() : std::vector<Beta_function*>{};
+
+   if (!damped_models.empty()) {
+      VERBOSE_MSG("no convergence after "
+                  << iteration << " iterations, starting a damped iteration");
+      convergence_tester->restart();
+      initial_guess();
+      if (iterate_damped(damped_max_iterations_factor * max_iterations,
+                         damped_models)) {
+         VERBOSE_MSG("convergence reached after " << iteration
+                                                  << " iterations");
+         return;
+      }
+   }
+
+   throw NoConvergenceError(max_iterations);
+}
+
+/**
+ * Runs at most max_it undamped iterations.
+ *
+ * @param max_it maximum number of iterations
+ * @return true if the accuracy goal has been reached
+ */
+bool RGFlow<Two_scale>::iterate(int max_it)
+{
+   for (int it = 0; it < max_it; ++it) {
       update_running_precision();
       clear_problems();
       run_sliders();
-      accuracy_reached = accuracy_goal_reached();
+      const bool accuracy_reached = accuracy_goal_reached();
       ++iteration;
+      if (accuracy_reached)
+         return true;
    }
 
-   if (!accuracy_reached)
-      throw NoConvergenceError(max_iterations);
+   return false;
+}
 
-   VERBOSE_MSG("convergence reached after " << iteration << " iterations");
+/**
+ * Runs at most max_it damped iterations, x <- x + a (g(x) - x).
+ *
+ * After each damping step the convergence tester is called once more
+ * (its result is ignored), so that it stores the damped state.  The
+ * test after the next iteration then compares g(x) with x, i.e. it
+ * tests the residual of the undamped map, not the damped step.
+ *
+ * @param max_it maximum number of iterations
+ * @param models models whose parameters are damped
+ * @return true if the accuracy goal has been reached
+ */
+bool RGFlow<Two_scale>::iterate_damped(
+   int max_it, const std::vector<Beta_function*>& models)
+{
+   std::vector<Eigen::ArrayXd> x(models.size());
+
+   for (int it = 0; it < max_it; ++it) {
+      update_running_precision();
+      clear_problems();
+      run_sliders();
+      const bool accuracy_reached = accuracy_goal_reached();
+      ++iteration;
+      if (accuracy_reached)
+         return true;
+
+      for (std::size_t i = 0; i < models.size(); ++i) {
+         const Eigen::ArrayXd g = models[i]->get();
+         if (it == 0) {
+            x[i] = g;
+         } else {
+            x[i] += damping_factor * (g - x[i]);
+            models[i]->set(x[i]);
+         }
+      }
+
+      // store the damped state in the convergence tester
+      static_cast<void>(accuracy_goal_reached());
+   }
+
+   return false;
+}
+
+/**
+ * Returns the models of all sliders (each once), if all of them
+ * provide their parameters as a vector (Beta_function), otherwise an
+ * empty vector (no damped iteration possible).
+ */
+std::vector<Beta_function*> RGFlow<Two_scale>::get_damped_models() const
+{
+   std::vector<Model*> models;
+
+   for (const auto& s : sliders)
+      s->collect_models(models);
+
+   std::vector<Beta_function*> result;
+
+   for (auto* m : models) {
+      auto* bf = dynamic_cast<Beta_function*>(m);
+      if (bf == nullptr)
+         return {};
+      if (std::find(result.cbegin(), result.cend(), bf) == result.cend())
+         result.push_back(bf);
+   }
+
+   return result;
+}
+
+/**
+ * Enables or disables the damped second attempt after a failed
+ * iteration.
+ *
+ * @param enable true to enable, false to disable
+ */
+void RGFlow<Two_scale>::set_damped_fallback(bool enable)
+{
+   damped_fallback = enable;
 }
 
 /**
@@ -149,10 +271,7 @@ void RGFlow<Two_scale>::run_sliders()
  *
  * @return RG running precision
  */
-double RGFlow<Two_scale>::get_precision()
-{
-   return running_precision;
-}
+double RGFlow<Two_scale>::get_precision() const { return running_precision; }
 
 /**
  * Recalculates the precision of the RG running using the user defined
@@ -263,6 +382,7 @@ void RGFlow<Two_scale>::reset()
    running_precision_calculator = nullptr;
    running_precision = 1.0e-3;
    scale = 0;
+   damped_fallback = true;
 }
 
 /**
@@ -321,6 +441,12 @@ void RGFlow<Two_scale>::Constraint_slider::set_precision(double p) {
    model->set_precision(p);
 }
 
+void RGFlow<Two_scale>::Constraint_slider::collect_models(
+   std::vector<Model*>& models)
+{
+   models.push_back(model);
+}
+
 void RGFlow<Two_scale>::Matching_slider::clear_problems() {
    m1->clear_problems();
    m2->clear_problems();
@@ -346,6 +472,13 @@ void RGFlow<Two_scale>::Matching_slider::slide() {
 void RGFlow<Two_scale>::Matching_slider::set_precision(double p) {
    m1->set_precision(p);
    m2->set_precision(p);
+}
+
+void RGFlow<Two_scale>::Matching_slider::collect_models(
+   std::vector<Model*>& models)
+{
+   models.push_back(m1);
+   models.push_back(m2);
 }
 
 } // namespace flexiblesusy

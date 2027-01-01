@@ -23,6 +23,7 @@
 #include <cmath>
 #include <complex>
 #include <limits>
+#include <numbers>
 #include <numeric>
 #include <sstream>
 #include <string>
@@ -42,10 +43,10 @@ namespace flexiblesusy {
 
 // Constants ///////////////////////////////////////////////////////////
 
-static constexpr double Pi             = 3.141592653589793;
-static constexpr double oneOver16Pi    = 0.019894367886486917; // 1/(16 Pi)
+static constexpr double Pi             = std::numbers::pi;
+static constexpr double oneOver16Pi    = 1/(16*Pi);
 static constexpr double oneOver16PiSqr = 6.332573977646110963e-03;
-static constexpr double oneOver4Pi     = 0.079577471545947668; // 1/(4 Pi)
+static constexpr double oneOver4Pi     = 1/(4*Pi);
 static constexpr double oneLoop        = 6.332573977646110963e-03;
 static constexpr double twoLoop        = 4.010149318236068752e-05;
 static constexpr double threeLoop      = 2.539456721913701978e-07;
@@ -203,7 +204,7 @@ double Csc(double x) noexcept;
 
 // Delta ///////////////////////////////////////////////////////////////
 
-int Delta(int i, int j) noexcept;
+constexpr int Delta(int i, int j) noexcept { return i == j; }
 
 // Flag a pre-defined problem //////////////////////////////////////////
 
@@ -215,7 +216,12 @@ int Delta(int i, int j) noexcept;
 
 // IsClose /////////////////////////////////////////////////////////////
 
-bool IsClose(double, double, double eps = std::numeric_limits<double>::epsilon()) noexcept;
+inline bool
+IsClose(double a, double b,
+        double eps = std::numeric_limits<double>::epsilon()) noexcept
+{
+   return std::abs(a - b) < eps;
+}
 
 // IsCloseRel //////////////////////////////////////////////////////////
 
@@ -223,8 +229,12 @@ bool IsCloseRel(double, double, double eps = std::numeric_limits<double>::epsilo
 
 // IsFinite ////////////////////////////////////////////////////////////
 
-bool IsFinite(double) noexcept;
-bool IsFinite(const std::complex<double>&) noexcept;
+inline bool IsFinite(double x) noexcept { return std::isfinite(x); }
+
+inline bool IsFinite(const std::complex<double>& x) noexcept
+{
+   return std::isfinite(x.real()) && std::isfinite(x.imag());
+}
 
 template <class Derived>
 bool IsFinite(const Eigen::DenseBase<Derived>& m)
@@ -247,7 +257,7 @@ bool IsFinite(const Eigen::DenseBase<Derived>& m)
 
 // KroneckerDelta //////////////////////////////////////////////////////
 
-int KroneckerDelta(int, int) noexcept;
+constexpr int KroneckerDelta(int i, int j) noexcept { return i == j; }
 
 // Diag ////////////////////////////////////////////////////////////////
 
@@ -389,6 +399,11 @@ double MaxRelDiff(double, double) noexcept;
 
 double MaxRelDiff(const std::complex<double>&, const std::complex<double>&) noexcept;
 
+/**
+ * Largest relative difference of the elements of two matrices or
+ * vectors, or NaN if one of the differences is NaN (so that a
+ * convergence test of the form MaxRelDiff(a,b) < eps fails).
+ */
 template <class Derived>
 auto MaxRelDiff(const Eigen::PlainObjectBase<Derived>& a,
                 const Eigen::PlainObjectBase<Derived>& b)
@@ -403,17 +418,68 @@ auto MaxRelDiff(const Eigen::PlainObjectBase<Derived>& a,
    Scalar_t max = 0;
 
    for (Eigen::Index i = 0; i < a.size(); i++) {
-      max = std::max(max, MaxRelDiff(a.data()[i], b.data()[i]));
+      const Scalar_t diff = MaxRelDiff(a.data()[i], b.data()[i]);
+      if (std::isnan(diff)) {
+         return diff;
+      }
+      max = std::max(max, diff);
    }
 
    return max;
 }
 
+/**
+ * Largest element of a non-empty range of numbers, or NaN if one of
+ * them is NaN.  (std::max_element ignores a NaN, unless it's the first
+ * element.)
+ */
+template <class Range>
+double MaxOrNaN(const Range& range) noexcept
+{
+   double max = -std::numeric_limits<double>::infinity();
+
+   for (const double x : range) {
+      if (std::isnan(x)) {
+         return x;
+      }
+      max = std::max(max, x);
+   }
+
+   return max;
+}
+
+/**
+ * Relative difference of two matrices or vectors in the Frobenius
+ * norm, |a - b| / max(|a|, |b|), or 0 if both vanish.  Unlike
+ * MaxRelDiff() it isn't sensitive to the rounding noise of entries
+ * that are much smaller than the largest one (e.g. off-diagonal
+ * entries of Yukawa matrices).
+ */
+template <class DerivedA, class DerivedB>
+double RelDiffNorm(const Eigen::MatrixBase<DerivedA>& a,
+                   const Eigen::MatrixBase<DerivedB>& b)
+{
+   if (a.rows() != b.rows() || a.cols() != b.cols()) {
+      throw SetupError("RelDiffNorm: Matrices/Vectors have different size!");
+   }
+
+   const double norm = std::max(a.norm(), b.norm());
+
+   if (norm == 0.) {
+      return 0.;
+   }
+
+   return (a - b).norm() / norm;
+}
+
 // MaxAbsValue /////////////////////////////////////////////////////////
 
-double MaxAbsValue(double x) noexcept;
+inline double MaxAbsValue(double x) noexcept { return Abs(x); }
 
-double MaxAbsValue(const std::complex<double>& x) noexcept;
+inline double MaxAbsValue(const std::complex<double>& x) noexcept
+{
+   return Abs(x);
+}
 
 template <class Derived>
 auto MaxAbsValue(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.cwiseAbs().maxCoeff())
@@ -429,45 +495,50 @@ auto MaxAbsValue(const Eigen::ArrayBase<Derived>& x) noexcept -> decltype(x.cwis
 
 // Max /////////////////////////////////////////////////////////////////
 
-template<typename T>
-T Max(T&&t) noexcept
+template <typename T>
+T Max(const T& t) noexcept
 {
-   return std::forward<T>(t);
+   return t;
 }
 
-template<typename T0, typename T1, typename... Ts>
-typename std::common_type<T0, T1, Ts...>::type Max(T0&& val1, T1&& val2, Ts&&... vs) noexcept
+template <typename T0, typename T1, typename... Ts>
+std::common_type_t<T0, T1, Ts...> Max(const T0& val1, const T1& val2, const Ts&... vs) noexcept
 {
    if (val2 < val1)
-      return Max(val1, std::forward<Ts>(vs)...);
+      return Max(val1, vs...);
    else
-      return Max(val2, std::forward<Ts>(vs)...);
+      return Max(val2, vs...);
 }
 
-template<typename T>
-T Min(T&&t) noexcept
+template <typename T>
+T Min(const T& t) noexcept
 {
-   return std::forward<T>(t);
+   return t;
 }
 
-template<typename T0, typename T1, typename... Ts>
-typename std::common_type<T0, T1, Ts...>::type Min(T0&& val1, T1&& val2, Ts&&... vs) noexcept
+template <typename T0, typename T1, typename... Ts>
+std::common_type_t<T0, T1, Ts...> Min(const T0& val1, const T1& val2, const Ts&... vs) noexcept
 {
    if (val2 < val1)
-      return Min(val2, std::forward<Ts>(vs)...);
+      return Min(val2, vs...);
    else
-      return Min(val1, std::forward<Ts>(vs)...);
+      return Min(val1, vs...);
 }
 
 // Sign /////////////////////////////////////////////////////////////////
 
-int Sign(double x) noexcept;
-int Sign(int x) noexcept;
+constexpr int Sign(double x) noexcept { return (x >= 0.0 ? 1 : -1); }
+constexpr int Sign(int x) noexcept { return (x >= 0 ? 1 : -1); }
 
 // PolyLog /////////////////////////////////////////////////////////////
 
-/// real polylogarithm
-double PolyLog(int, double) noexcept;
+/**
+ * Real part of the polylogarithm Li_n(x).  Li_n(x) is real except for
+ * n >= 1 and x > 1, where the imaginary part is dropped (as by Li2, Li3
+ * and Li4); use the complex overload to get it.  Poles: x = 1 for
+ * n <= 1 (Li_1(1) = inf).
+ */
+double PolyLog(int n, double x) noexcept;
 
 /// complex polylogarithm
 std::complex<double> PolyLog(int, const std::complex<double>&) noexcept;
@@ -554,9 +625,9 @@ constexpr T Quad(T a) noexcept
 
 // Re //////////////////////////////////////////////////////////////////
 
-double Re(double) noexcept;
+constexpr double Re(double x) noexcept { return x; }
 
-double Re(const std::complex<double>&) noexcept;
+constexpr double Re(const std::complex<double>& x) noexcept { return x.real(); }
 
 template<class Derived>
 auto Re(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.real().eval())
@@ -566,9 +637,9 @@ auto Re(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.real().eval(
 
 // Im //////////////////////////////////////////////////////////////////
 
-double Im(double) noexcept;
+constexpr double Im(double /* x */) noexcept { return 0.; }
 
-double Im(const std::complex<double>&) noexcept;
+constexpr double Im(const std::complex<double>& x) noexcept { return x.imag(); }
 
 template<class Derived>
 auto Im(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.imag().eval())
@@ -576,22 +647,12 @@ auto Im(const Eigen::MatrixBase<Derived>& x) noexcept -> decltype(x.imag().eval(
    return x.imag().eval();
 }
 
-// RelDiff /////////////////////////////////////////////////////////////
-
-template <typename T>
-T RelDiff(T a, T b, T eps = std::numeric_limits<T>::epsilon()) noexcept
-{
-   const T max = std::max(a, b);
-
-   if (std::abs(max) < eps)
-      return T();
-
-   return (a - b) / max;
-}
-
 // Round ///////////////////////////////////////////////////////////////
 
-int Round(double a) noexcept;
+constexpr int Round(double a) noexcept
+{
+   return static_cast<int>(a >= 0. ? a + 0.5 : a - 0.5);
+}
 
 // SignedAbsSqrt ///////////////////////////////////////////////////////
 
@@ -756,10 +817,13 @@ std::string ToString(const std::complex<double>&);
 // Total ///////////////////////////////////////////////////////////////
 
 /// sum of all arguments
-double Total(double) noexcept;
+constexpr double Total(double a) noexcept { return a; }
 
 /// sum of all arguments
-std::complex<double> Total(const std::complex<double>&) noexcept;
+constexpr std::complex<double> Total(const std::complex<double>& a) noexcept
+{
+   return a;
+}
 
 /// sum of elements
 template <typename Derived>

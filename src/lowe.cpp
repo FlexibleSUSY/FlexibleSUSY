@@ -119,7 +119,7 @@ Eigen::ArrayXd QedQcd::get() const
    Eigen::ArrayXd y(a.size() + mf.size());
    y(0) = a(0);
    y(1) = a(1);
-   for (int i = 0; i < mf.size(); i++) {
+   for (Eigen::Index i = 0; i < mf.size(); i++) {
       y(i + 2) = mf(i);
    }
    return y;
@@ -129,7 +129,7 @@ void QedQcd::set(const Eigen::ArrayXd& y)
 {
    a(0) = y(0);
    a(1) = y(1);
-   for (int i = 0; i < mf.size(); i++) {
+   for (Eigen::Index i = 0; i < mf.size(); i++) {
       mf(i) = y(i + 2);
    }
 }
@@ -140,7 +140,7 @@ Eigen::ArrayXd QedQcd::beta() const
    dydx(0) = qedBeta();
    dydx(1) = qcdBeta();
    const auto y = massBeta();
-   for (int i = 0; i < y.size(); i++) {
+   for (Eigen::Index i = 0; i < y.size(); i++) {
       dydx(i + 2) = y(i);
    }
    return dydx;
@@ -361,7 +361,7 @@ Eigen::Array<double,9,1> QedQcd::massBeta() const {
 
   // switch off relevant beta functions
   if (get_thresholds() > 0) {
-     for(int i = 0; i < x.size(); i++) {
+     for (Eigen::Index i = 0; i < x.size(); i++) {
         if (get_scale() < mf(i)) {
            x(i) = 0.0;
         }
@@ -384,24 +384,26 @@ double QedQcd::extractPoleMb(double alphasMb)
        + flexiblesusy::to_string(get_scale()) + " instead of mb(mb)");
   }
 
-  // Following is the MSbar correction from QCD, hep-ph/9912391
+  // Following is the MSbar correction from QCD, hep-ph/9912391.  The effect
+  // of the light quark masses m_i is 1.0414 * 4/3 * sum_i m_i/mb(mb).
   double delta = 0.0;
 
   if (get_loops() > 0) {
      delta = delta + 4.0 / 3.0 * alphasMb / flexiblesusy::Pi;
   }
   if (get_loops() > 1) {
-     delta = delta + sqr(alphasMb / flexiblesusy::Pi) *
-        (9.2778 + (displayMass(mUp) + displayMass(mDown) + displayMass(mCharm) +
-                   displayMass(mStrange)) / mbPole);
+     delta =
+        delta + sqr(alphasMb / flexiblesusy::Pi) *
+                   (9.2778 + 1.0414 * 4.0 / 3.0 *
+                                (displayMass(mUp) + displayMass(mDown) +
+                                 displayMass(mCharm) + displayMass(mStrange)) /
+                                displayMass(mBottom));
   }
   if (get_loops() > 2) {
      delta = delta + 94.4182 * alphasMb / flexiblesusy::Pi * sqr(alphasMb / flexiblesusy::Pi);
   }
 
-  const double mbPole = displayMass(mBottom) * (1.0 + delta);
-
-  return mbPole;
+  return displayMass(mBottom) * (1.0 + delta);
 }
 
 /// Takes QedQcd object created at MZ and spits it out at MZ

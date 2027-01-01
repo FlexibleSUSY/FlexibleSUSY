@@ -6,6 +6,7 @@ double CLASSNAME::get_partial_width<Higgs, Photon, ZBoson>(
       const typename field_indices<ZBoson>::type& out2_idx)
 {
    const auto amp = calculate_amplitude<Higgs, Photon, ZBoson>(context, in_idx, out1_idx, out2_idx);
+   check_ward_identity<Higgs, Photon, ZBoson>(amp, in_idx, out1_idx, out2_idx);
    const double mH = context.physical_mass<Higgs>(in_idx);
    const double mZ = qedqcd.displayPoleMZ();
    const double ps = 1./(8.*Pi) * std::sqrt(KallenLambda(1., 0., Sqr(mZ/mH)));
@@ -31,10 +32,7 @@ double CLASSNAME::get_partial_width<Higgs, Photon, ZBoson>(
       );
    }
 
-   if (flexibledecay_settings.get(FlexibleDecay_settings::call_higgstools) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::call_lilith) != 0 ||
-       flexibledecay_settings.get(FlexibleDecay_settings::calculate_normalized_effc) != 0
-   ) {
+   if (flexibledecay_settings.effective_couplings_needed()) {
       neutral_higgs_effc.add_coupling(
          field_as_string<Higgs>(in_idx),
          {22, 23},

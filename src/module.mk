@@ -22,8 +22,13 @@ LIBFLEXI_SRC := \
 		$(DIR)/decays/flexibledecay_settings.cpp \
 		$(DIR)/decays/one_loop_decay_diagrams.cpp \
 		$(DIR)/decays/decay_corrections.cpp \
+		$(DIR)/decays/three_body_decays.cpp \
+		$(DIR)/decays/three_body_decays_FFFF.cpp \
+		$(DIR)/decays/three_body_decays_SFFS.cpp \
+		$(DIR)/decays/three_body_decays_SFFV.cpp \
 		$(DIR)/eta.cpp \
 		$(DIR)/factorial.cpp \
+		$(DIR)/divided_difference.cpp \
 		$(DIR)/ffv_loop_functions.cpp \
 		$(DIR)/global_thread_pool.cpp \
 		$(DIR)/gm2calc_interface.cpp \
@@ -45,6 +50,7 @@ LIBFLEXI_SRC := \
 		$(DIR)/mixings.cpp \
 		$(DIR)/model.cpp \
 		$(wildcard $(DIR)/observables/*/*.cpp) \
+		$(DIR)/newton_fd.cpp \
 		$(DIR)/numerics.cpp \
 		$(DIR)/numerics2.cpp \
 		$(DIR)/observables.cpp \
@@ -64,13 +70,13 @@ LIBFLEXI_SRC := \
 		$(DIR)/string_utils.cpp \
 		$(DIR)/threshold_corrections.cpp \
 		$(DIR)/threshold_loop_functions.cpp \
+		$(DIR)/unitarity.cpp \
 		$(DIR)/wrappers.cpp \
 		$(DIR)/zeta.cpp
 
 LIBFLEXI_HDR := \
 		$(DIR)/always_false.hpp \
 		$(DIR)/amm_loop_functions.hpp \
-		$(DIR)/array_view.hpp \
 		$(DIR)/basic_rk_integrator.hpp \
 		$(DIR)/betafunction.hpp \
 		$(DIR)/build_info.hpp \
@@ -80,7 +86,6 @@ LIBFLEXI_HDR := \
 		$(DIR)/ckm.hpp \
 		$(DIR)/Cl2.hpp \
 		$(DIR)/command_line_options.hpp \
-		$(DIR)/complex.hpp \
 		$(DIR)/composite_convergence_tester.hpp \
 		$(DIR)/composite_root_finder.hpp \
 		$(DIR)/compound_constraint.hpp \
@@ -90,15 +95,23 @@ LIBFLEXI_HDR := \
 		$(DIR)/convergence_tester_drbar.hpp \
 		$(DIR)/coupling_monitor.hpp \
 		$(DIR)/cxx_qft/fields.hpp \
+		$(DIR)/cxx_qft/two_particle_states.hpp \
 		$(DIR)/cxx_qft/vertices.hpp \
 		$(DIR)/database.hpp \
 		$(DIR)/decays/decay.hpp \
+		$(DIR)/decays/decay_channel.hpp \
+		$(DIR)/decays/decay_table_row.hpp \
 		$(DIR)/decays/decay_amplitudes.hpp \
 		$(DIR)/decays/decay_functions.hpp \
-		$(DIR)/decays/decay_problems.hpp \
+		$(DIR)/decays/flexibledecay_problems.hpp \
 		$(DIR)/decays/flexibledecay_settings.hpp \
+		$(DIR)/decays/higgs_constraint_results.hpp \
 		$(DIR)/decays/one_loop_decay_diagrams.hpp \
+		$(DIR)/decays/qedqcd_at_scale_cache.hpp \
 		$(DIR)/decays/decay_corrections.hpp \
+		$(DIR)/decays/three_body_decays.hpp \
+		$(wildcard $(DIR)/decays/specializations/*/*.inc) \
+		$(DIR)/degenerate_masses.hpp \
 		$(DIR)/derivative.hpp \
 		$(DIR)/eigen_utils.hpp \
 		$(DIR)/eigen_tensor.hpp \
@@ -107,8 +120,8 @@ LIBFLEXI_HDR := \
 		$(DIR)/ew_input.hpp \
 		$(DIR)/ewsb_solver.hpp \
 		$(DIR)/factorial.hpp \
+		$(DIR)/divided_difference.hpp \
 		$(DIR)/ffv_loop_functions.hpp \
-		$(DIR)/find_if.hpp \
 		$(DIR)/fixed_point_iterator.hpp \
 		$(DIR)/for_each.hpp \
 		$(DIR)/functors.hpp \
@@ -120,6 +133,9 @@ LIBFLEXI_HDR := \
 		$(DIR)/gsl_utils.hpp \
 		$(DIR)/gsl_vector.hpp \
 		$(DIR)/harmonic.hpp \
+		$(DIR)/himalaya_gluino_sign.hpp \
+		$(DIR)/horner.hpp \
+		$(DIR)/index_table.hpp \
 		$(DIR)/loop_corrections.hpp \
 		$(DIR)/if.hpp \
 		$(DIR)/initial_guesser.hpp \
@@ -130,6 +146,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/Li5.hpp \
 		$(DIR)/Li6.hpp \
 		$(DIR)/linalg2.hpp \
+		$(DIR)/log.hpp \
 		$(DIR)/logger.hpp \
 		$(DIR)/lowe.h \
 		$(DIR)/loop_libraries/library_softsusy.hpp \
@@ -139,6 +156,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/model.hpp \
 		$(DIR)/multiindex.hpp \
 		$(wildcard $(DIR)/observables/*/*.hpp) \
+		$(DIR)/newton_fd.hpp \
 		$(DIR)/names.hpp \
 		$(DIR)/numerics.h \
 		$(DIR)/numerics2.hpp \
@@ -172,6 +190,7 @@ LIBFLEXI_HDR := \
 		$(DIR)/thread_pool.hpp \
 		$(DIR)/threshold_corrections.hpp \
 		$(DIR)/threshold_loop_functions.hpp \
+		$(DIR)/type_list.hpp \
 		$(DIR)/unitarity.hpp \
 		$(DIR)/which.hpp \
 		$(DIR)/wrappers.hpp \
@@ -199,12 +218,6 @@ LIBFLEXI_HDR += \
 		$(DIR)/two_scale_solver.hpp
 endif
 
-LIBFLEXI_SRC += \
-		$(DIR)/decays/experimental_constraints.cpp
-
-LIBFLEXI_HDR += \
-		$(DIR)/decays/experimental_constraints.hpp
-
 ifneq ($(findstring shooting,$(SOLVERS)),)
 LIBFLEXI_HDR += \
 		$(DIR)/shooting_solver.hpp
@@ -214,7 +227,23 @@ endif
 LIBFLEXI_SRC := $(sort $(LIBFLEXI_SRC))
 LIBFLEXI_HDR := $(sort $(LIBFLEXI_HDR))
 
+# Files that are only compiled if a loop library is enabled.  install-src
+# exports them always, so that the exported package can be configured with
+# any loop library.
+LIBFLEXI_OPTIONAL := \
+		$(DIR)/fortran_utils.cpp \
+		$(DIR)/fortran_utils.hpp \
+		$(DIR)/libfortran_utils.f90 \
+		$(DIR)/loop_libraries/libcollier_wrapper.cpp \
+		$(DIR)/loop_libraries/library_collier.cpp \
+		$(DIR)/loop_libraries/library_collier.hpp \
+		$(DIR)/loop_libraries/library_fflite.cpp \
+		$(DIR)/loop_libraries/library_fflite.hpp \
+		$(DIR)/loop_libraries/library_looptools.cpp \
+		$(DIR)/loop_libraries/library_looptools.hpp
+
 LIBAUX := ''
+LIBAUX_SRC := ''
 LIBAUX_AUTOGEN := ''
 
 # files which allow some useful things with fortran functions ##########
@@ -228,11 +257,16 @@ LIBFLEXI_HDR += \
 
 FUTI := $(DIR)/libfortran_utils
 
-$(DIR)/fortran_utils.hpp $(DIR)/fortran_utils.cpp : $(FUTI).a
-
 $(FUTI).a : $(FUTI).o
 	$(Q)$(MSG)
+	$(Q)rm -f $@
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(FUTI).o
+
+# configure puts the absolute path of the library into FUTILIBS, a
+# prerequisite of executables.  Make it an alias of the relative name,
+# so that make, including `make -n', sees that the executables are out
+# of date when the library is rebuilt.
+$(ABSBASEDIR)/$(FUTI).a : $(FUTI).a ;
 
 $(FUTI).o : $(FUTI).f90
 	$(Q)$(MSG)
@@ -244,17 +278,22 @@ $(FUTI).mod : $(FUTI).f90 $(FUTI).o
 LIBAUX += \
 	$(FUTI).a
 
+LIBAUX_SRC += \
+	$(FUTI).f90
+
 endif
 
 # loop library #########################################################
 LOOP_DIR := $(DIR)/loop_libraries
 
 LOOP_SRC := \
-		$(LOOP_DIR)/loop_library.cpp
+		$(LOOP_DIR)/loop_library.cpp \
+		$(LOOP_DIR)/zero_momentum.cpp
 
 LOOP_HDR := \
 		$(LOOP_DIR)/loop_library.hpp \
-		$(LOOP_DIR)/loop_library_interface.hpp
+		$(LOOP_DIR)/loop_library_interface.hpp \
+		$(LOOP_DIR)/zero_momentum.hpp
 
 LIBFLEXI_SRC += $(LOOP_SRC)
 LIBFLEXI_HDR += $(LOOP_HDR)
@@ -281,11 +320,13 @@ LIBFLEXI_HDR += \
 
 COLLWRAP := $(LOOP_DIR)/libcollier_wrapper
 
-$(LOOP_HDR) $(LOOP_SRC) : $(COLLWRAP).a
-
-$(COLLWRAP).a : $(COLLWRAP).o $(COLLWRAP).mod
+$(COLLWRAP).a : $(COLLWRAP).o
 	$(Q)$(MSG)
+	$(Q)rm -f $@
 	$(Q)$(MODULE_MAKE_LIB_CMD) $@ $(COLLWRAP).o
+
+# alias of the absolute path in LOOPFUNCLIBS (see FUTI above)
+$(ABSBASEDIR)/$(COLLWRAP).a : $(COLLWRAP).a ;
 
 $(COLLWRAP).o : $(COLLWRAP).f90
 	$(Q)$(MSG)
@@ -296,10 +337,15 @@ $(COLLWRAP).mod :  $(COLLWRAP).f90 $(COLLWRAP).o
 
 $(COLLWRAP).f90 : $(COLLWRAP).cpp
 	$(Q)$(MSG)
-	$(Q)$(CXX) -E $< | tr '@' '\n' > $@
+	$(Q)rm -f $@; \
+	$(CXX) -E $< > $@.E && tr '@' '\n' < $@.E > $@.tmp && mv -f $@.tmp $@; \
+	status=$$?; rm -f $@.E $@.tmp; exit $$status
 
 LIBAUX += \
 	$(COLLWRAP).a
+
+LIBAUX_SRC += \
+	$(COLLWRAP).cpp
 
 LIBAUX_AUTOGEN += \
 	$(COLLWRAP).f90
@@ -320,8 +366,6 @@ LIBFLEXI_DEP := \
 
 LIBFLEXI     := $(DIR)/libflexisusy$(MODULE_LIBEXT)
 
-LIBFLEXI_INSTALL_DIR := $(INSTALL_DIR)/$(DIR)
-
 .PHONY:         all-$(MODNAME) clean-$(MODNAME) clean-$(MODNAME)-dep \
 		clean-$(MODNAME)-lib clean-$(MODNAME)-obj distclean-$(MODNAME) \
 		clean-$(MODNAME)-autogen
@@ -331,10 +375,7 @@ all-$(MODNAME): $(LIBFLEXI)
 
 ifneq ($(INSTALL_DIR),)
 install-src::
-		$(Q)install -d $(LIBFLEXI_INSTALL_DIR)
-		$(Q)install -m u=rw,g=r,o=r $(LIBFLEXI_SRC) $(LIBFLEXI_INSTALL_DIR)
-		$(Q)install -m u=rw,g=r,o=r $(LIBFLEXI_HDR) $(LIBFLEXI_INSTALL_DIR)
-		$(Q)install -m u=rw,g=r,o=r $(LIBFLEXI_MK) $(LIBFLEXI_INSTALL_DIR)
+		$(Q)$(INSTALL_FILES) $(INSTALL_DIR) u=rw,g=r,o=r $(sort $(LIBFLEXI_SRC) $(LIBFLEXI_HDR) $(LIBFLEXI_OPTIONAL)) $(LIBFLEXI_MK)
 endif
 
 clean-$(MODNAME)-dep:
@@ -360,7 +401,7 @@ clean::         clean-$(MODNAME)
 
 distclean::     distclean-$(MODNAME)
 
-$(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(GSLFLAGS) $(EIGENFLAGS) $(BOOSTFLAGS) $(HIGGSTOOLSFLAGS) $(LILITHFLAGS) $(PYTHONFLAGS) $(SQLITEFLAGS) $(GM2CALCFLAGS) $(TSILFLAGS)
+$(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(GSLFLAGS) $(EIGENFLAGS) $(BOOSTFLAGS) $(SQLITEFLAGS) $(GM2CALCFLAGS) $(TSILFLAGS)
 
 ifneq (,$(findstring yes,$(ENABLE_LOOPTOOLS)$(ENABLE_FFLITE)))
 $(LIBFLEXI_DEP) $(LIBFLEXI_OBJ): CPPFLAGS += $(LOOPFUNCFLAGS)
@@ -369,12 +410,18 @@ endif
 ifeq ($(ENABLE_SHARED_LIBS),yes)
 $(LIBFLEXI): $(LIBFLEXI_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^ $(GSLLIBS) $(FLIBS) $(SQLITELIBS) $(GM2CALCLIBS) $(THREADLIBS)
 else
 $(LIBFLEXI): $(LIBFLEXI_OBJ)
 		@$(MSG)
+		$(Q)rm -f $@
 		$(Q)$(MODULE_MAKE_LIB_CMD) $@ $^
 endif
 
 ALLDEP += $(LIBFLEXI_DEP)
 ALLLIB += $(LIBFLEXI)
+
+# The Fortran libraries are only needed for linking (every link rule has
+# them as prerequisites), so they are compiled after the code generation.
+ALLLIB += $(filter %.a,$(LIBAUX))

@@ -32,6 +32,7 @@ class Looptools : public Loop_library_interface
 {
 private:
    double current_mu2_uv;
+   double delta_uv{0.}; ///< UV divergence Delta, see set_delta_uv()
    void set_mu2_uv(double) noexcept;
 
 public:
@@ -46,6 +47,8 @@ public:
    void DB(DBcoeff_t&, DB_ARGS) noexcept override;
    void C(Ccoeff_t&, C_ARGS) noexcept override;
    void D(Dcoeff_t&, D_ARGS) noexcept override;
+   void C3(C3coeff_t&, C_ARGS) noexcept override;
+   bool set_delta_uv(double delta) noexcept override;
    ~Looptools() noexcept override {};
 };
 } // namespace looplibrary

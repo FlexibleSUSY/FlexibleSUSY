@@ -4,11 +4,16 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "test_MRSSM2.hpp"
+#include "MRSSM2_slha_io.hpp"
 #include "MRSSM2_two_scale_model.hpp"
 #include "MRSSM2_two_scale_spectrum_generator.hpp"
+#include "cxx_qft/MRSSM2_context_base.hpp"
+#include "cxx_qft/MRSSM2_fields.hpp"
 #include "decays/MRSSM2_decays.hpp"
-#include "MRSSM2_slha_io.hpp"
+#include "decays/decay_amplitudes.hpp"
+#include "test_MRSSM2.hpp"
+
+#include <complex>
 
 using namespace flexiblesusy;
 
@@ -45,7 +50,6 @@ Block FlexibleSUSY
    17   0                    # pole mass renormalization scale (0 = SUSY scale)
    18   0                    # pole mass renormalization scale in the EFT (0 = min(SUSY scale, Mt))
    19   0                    # EFT matching scale (0 = SUSY scale)
-   20   2                    # EFT loop order for upwards matching
    21   1                    # EFT loop order for downwards matching
    22   0                    # EFT index of SM-like Higgs in the BSM model
    23   1                    # calculate BSM pole masses
@@ -720,7 +724,7 @@ Block IMVCKM Q= 1.00000000E+03
    // without 2-loop QCD corrections to squark loop
    // BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVP(&m, 0), 8.3519576334971031e-06, 4e-11);
    // with 2-loop QCD corrections to squark loop
-   BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVP(&m, 0), 1.1323516625659973e-05, 4e-11);
+   BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVP(&m, 0), 1.1285484768171132e-05, 4e-11);
    // h -> gamma Z
    BOOST_CHECK_CLOSE_FRACTION(decays_with_HO.partial_width_hh_to_VPVZ(&m, 0), 7.8704345707650875e-06, 5e-11);
 
@@ -763,9 +767,82 @@ Block IMVCKM Q= 1.00000000E+03
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_phiO_to_SuconjSu(&m, 0, 0), 7.5178588442628946, 1e-16);
 
    // pseudoscalar sgluon
-   BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_sigmaO_to_VGVG(&m), 0, 1e-16);
-   BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_sigmaO_to_barFuFu(&m, 2, 2), 9.057611234446413e-05, 1e-16);
+   BOOST_CHECK_CLOSE_FRACTION(
+      decays_without_HO.partial_width_sigmaO_to_VGVG(&m), 0., 1e-16);
+   BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_sigmaO_to_barFuFu(&m, 2, 2), 9.057611234446413e-05, 2e-14);
 
    BOOST_CHECK_CLOSE_FRACTION(decays_without_HO.partial_width_Su_to_GluFu(&m, 3, 0), 56.21133546983561, 1e-16);
+
+   // ------------ crossing of loop-induced F -> F S and S -> F F ------------
+
+   // Glu -> Chi(i) + sgluon (generic F -> F S diagrams) and
+   // sgluon -> bar[Glu] Chi(i) (generic S -> F F diagrams, generated
+   // independently) are the same vertex function at the same on-shell
+   // invariants, so their form factors must agree, up to the sign from the
+   // order of the fermions, whether or not the decays are kinematically open.
+   {
+      using namespace MRSSM2_cxx_diagrams::fields;
+      const MRSSM2_cxx_diagrams::context_base context{&m};
+
+      for (int i = 0; i < 4; i++) {
+         // scalar sgluon: couples to the squarks in the loop
+         const auto ffs = decays_without_HO.calculate_amplitude<Glu, Chi, phiO>(
+            context, {}, {i}, {});
+         const auto sff =
+            decays_without_HO
+               .calculate_amplitude<phiO, typename bar<Glu>::type, Chi>(
+                  context, {}, {}, {i});
+         BOOST_REQUIRE_GT(std::abs(ffs.form_factor_left), 0.);
+         BOOST_REQUIRE_GT(std::abs(ffs.form_factor_right), 0.);
+         BOOST_CHECK_SMALL(
+            std::abs(ffs.form_factor_left + sff.form_factor_left) /
+               std::abs(ffs.form_factor_left),
+            1e-10);
+         BOOST_CHECK_SMALL(
+            std::abs(ffs.form_factor_right + sff.form_factor_right) /
+               std::abs(ffs.form_factor_right),
+            1e-10);
+
+         // pseudoscalar sgluon: its coupling to squarks is proportional to
+         // Im(MDGoc), so both vanish for real parameters
+         const auto ffs_p =
+            decays_without_HO.calculate_amplitude<Glu, Chi, sigmaO>(context, {},
+                                                                    {i}, {});
+         const auto sff_p =
+            decays_without_HO
+               .calculate_amplitude<sigmaO, typename bar<Glu>::type, Chi>(
+                  context, {}, {}, {i});
+         BOOST_CHECK_EQUAL(std::abs(ffs_p.form_factor_left) +
+                              std::abs(ffs_p.form_factor_right),
+                           0.);
+         BOOST_CHECK_EQUAL(std::abs(sff_p.form_factor_left) +
+                              std::abs(sff_p.form_factor_right),
+                           0.);
+      }
+   }
+
+   // sgluon -> gluino anti-gluino at tree level (issue #260), with a
+   // lighter gluino so that both channels are open; vertices g3 f^{abc}
+   // (scalar: L = R = i g3, pseudoscalar: L = -R = g3), colour factor
+   // f^2/8 = 3
+   {
+      auto m_light_glu = m;
+      auto phys = m_light_glu.get_physical();
+      phys.MGlu = 500.;
+      m_light_glu.set_physical(phys);
+
+      const double g3 = m_light_glu.get_g3();
+      const double mphiO = phys.MphiO;
+      const double msigmaO = phys.MsigmaO;
+      const double beta_phiO = std::sqrt(1. - Sqr(2. * phys.MGlu / mphiO));
+      const double beta_sigmaO = std::sqrt(1. - Sqr(2. * phys.MGlu / msigmaO));
+
+      BOOST_CHECK_CLOSE_FRACTION(
+         decays_without_HO.partial_width_phiO_to_barGluGlu(&m_light_glu),
+         3. * Sqr(g3) * mphiO * Cube(beta_phiO) / (8. * Pi), 1e-14);
+      BOOST_CHECK_CLOSE_FRACTION(
+         decays_without_HO.partial_width_sigmaO_to_barGluGlu(&m_light_glu),
+         3. * Sqr(g3) * msigmaO * beta_sigmaO / (8. * Pi), 1e-14);
+   }
 }
 

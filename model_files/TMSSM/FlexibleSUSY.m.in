@@ -7,6 +7,8 @@ FSEigenstates = SARAH`EWSB;
 MINPAR = { {1, m0},
            {2, m12},
            {3, TanBeta},
+           (* sign of mu_eff = mu + lambda vT/2, not of mu: it selects
+              the root of the quadratic EWSB eq. in TreeLevelEWSBSolution *)
            {4, Sign[\[Mu]]},
            {5, Azero},
            {6, MTinput} };

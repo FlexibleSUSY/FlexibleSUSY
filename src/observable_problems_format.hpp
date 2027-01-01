@@ -40,8 +40,17 @@ void copy_problem_strings(const Problem_general& p, OutputIterator oi)
          + " GeV";
       oi++;
    }
+   if (p.have_failed_rg_integration()) {
+      oi = "all observables: RG integration failed (" +
+           p.get_failed_rg_integration_reason() +
+           ") at Q = " + to_string(p.get_failed_rg_integration_scale()) +
+           " GeV";
+      oi++;
+   }
    if (p.have_thrown()) {
-      oi = "all observables: unknown exception thrown";
+      const auto& msg = p.get_thrown_message();
+      oi = "all observables: " +
+           (msg.empty() ? std::string("unknown exception thrown") : msg);
       oi++;
    }
 }

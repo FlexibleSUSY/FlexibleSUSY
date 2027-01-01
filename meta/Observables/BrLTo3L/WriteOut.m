@@ -1,14 +1,17 @@
 WriteOut`WriteObservable[
    blockName_,
-   obs:FlexibleSUSYObservable`BrLTo3L[_, iI_ -> {iO_, iA_, iA_}, contr_, loopN_]
+   obs:FlexibleSUSYObservable`BrLTo3L[lep_, iI_ -> {iO_, iA_, iA_}, contr_, loopN_]
 ] :=
 Switch[blockName,
    "FlexibleSUSYLowEnergy",
       "Re(observables." <> Observables`GetObservableName@obs <> "(0))",
    "FWCOEF"|"IMFWCOEF",
-      Module[{c1, c2, type},
-         c1 = StringJoin[{iO, iI} /. {0 -> "11", 1 -> "13", 2 -> "15"}];
-         c2 = StringJoin[{iA, iA} /. {0 -> "11", 1 -> "13", 2 -> "15"}];
+      Module[{c1, c2, type, pdg},
+         (* the FLHA code of a lepton is its PDG code; the generation
+            indices are 1-based here *)
+         pdg[i_] := ToString@Abs@Parameters`GetPDGCodesForParticle[lep][[i]];
+         c1 = pdg[iO] <> pdg[iI];
+         c2 = pdg[iA] <> pdg[iA];
          type = blockName /. {"FWCOEF"->"Re", "IMFWCOEF"->"Im"};
          StringReplace[
             {
@@ -27,7 +30,7 @@ Switch[blockName,
             },
             {
                "c1" -> c1, "c2" -> c2,
-               "contr" -> SymbolName@contr, "loopN" -> ToString@loopN,
+               "contr" -> StringRiffle[SymbolName /@ Flatten@{contr}, "+"], "loopN" -> ToString@loopN,
                "obs" -> type<>"(observables."<>Observables`GetObservableName@obs<>")"
             }
          ]

@@ -86,12 +86,21 @@ LowScale = LowEnergyConstant[MZ];
 
 LowScaleFirstGuess = LowEnergyConstant[MZ];
 
+(* The weak mixing angle can't be calculated from G_F (Delta r):
+   FlexibleSUSY's Delta r supports only the 3 light neutrinos of the SM;
+   in this model they mix with the neutralinos (8 neutral fermions). *)
+FSWeakMixingAngleInput = FSMassW;
+
+(* The left-handed sneutrino VEVs contribute to the Z mass:
+   MZ^2 = (gY^2 + g2^2) (vd^2 + vu^2 + vL.vL) / 4.
+   Ye neglects the mixing of the leptons with the charginos, which
+   changes the lepton masses by a relative O(vL^2/vd^2, Yv^2/lambda^2). *)
 LowScaleInput = {
    {Yu, Automatic},
    {Yd, Automatic},
    {Ye, Tp[Sqrt[2] downLeptonsDRbar / vd]},
-   {vd, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Cos[ArcTan[TanBeta]]},
-   {vu, 2 MZDRbar / Sqrt[GUTNormalization[g1]^2 g1^2 + g2^2] Sin[ArcTan[TanBeta]]}
+   {vd, Sqrt[4 MZDRbar^2 / (GUTNormalization[g1]^2 g1^2 + g2^2) - vL[1]^2 - vL[2]^2 - vL[3]^2] Cos[ArcTan[TanBeta]]},
+   {vu, Sqrt[4 MZDRbar^2 / (GUTNormalization[g1]^2 g1^2 + g2^2) - vL[1]^2 - vL[2]^2 - vL[3]^2] Sin[ArcTan[TanBeta]]}
 };
 
 InitialGuessAtLowScale = {

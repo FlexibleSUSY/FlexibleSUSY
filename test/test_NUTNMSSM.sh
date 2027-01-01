@@ -22,7 +22,9 @@ do
 
     expected=0
     # BP2 should fail due to tree-level hh tachyon
-    if test "$point" = "BP1" -o "$point" = "BP2"; then
+    # (BP1 is valid with the perturbativity threshold 4 pi of the
+    # NUTNMSSM, see issue #325)
+    if test "$point" = "BP2"; then
         expected=1
     fi
 

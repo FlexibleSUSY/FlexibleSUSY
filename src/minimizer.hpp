@@ -19,9 +19,11 @@
 #ifndef MINIMIZER_H
 #define MINIMIZER_H
 
-#include <utility>
 #include <Eigen/Core>
 #include <gsl/gsl_vector.h>
+#include <cmath>
+#include <limits>
+#include <utility>
 
 #include "error.hpp"
 #include "ewsb_solver.hpp"
@@ -184,6 +186,11 @@ double Minimizer<dimension>::gsl_function(const gsl_vector* x, void* params)
    try {
       result = (*fun)(arg);
    } catch (const flexiblesusy::Error&) {
+   }
+
+   // GSL's default error handler aborts on a non-finite value
+   if (!std::isfinite(result)) {
+      result = std::numeric_limits<double>::max();
    }
 
    return result;

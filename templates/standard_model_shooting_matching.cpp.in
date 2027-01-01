@@ -16,8 +16,6 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
-// File generated at @DateAndTime@
-
 #include "@ModelName@_standard_model_matching.hpp"
 #include "wrappers.hpp"
 #include "single_scale_matching.hpp"

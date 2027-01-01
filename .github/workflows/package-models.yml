@@ -25,7 +25,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Activate Wolfram Engine
         env:
@@ -59,6 +59,8 @@ jobs:
              --number-of-jobs=2 \
              --directory=release/$FS_TAG \
              --with-models=$models \
+             --with-gm2calc-incdir=$FS_DEPENDENCIES_DIR/GM2Calc/include \
+             --with-gm2calc-libdir=$FS_DEPENDENCIES_DIR/GM2Calc/lib64 \
              --with-himalaya-incdir=$FS_DEPENDENCIES_DIR/Himalaya/include \
              --with-himalaya-libdir=$FS_DEPENDENCIES_DIR/Himalaya/lib64 \
              --with-tsil-incdir=$FS_DEPENDENCIES_DIR/tsil \
@@ -71,13 +73,13 @@ jobs:
            ./release/generate-slha-output.sh --directory=release/${FS_TAG}-slha
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
            name: models-artifacts_${{ matrix.part }}
            path: ${{ github.workspace }}/release/${{ env.FS_TAG }}
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
            name: slha-output-artifacts_${{ matrix.part }}
            path: ${{ github.workspace }}/release/${{ env.FS_TAG }}-slha
@@ -89,17 +91,17 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
            repository:  FlexibleSUSY/FlexibleSUSY-generated
            token: ${{ secrets.PAT }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
            name: models-artifacts_1
            path: /tmp/models-artifacts
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
            name: models-artifacts_2
            path: /tmp/models-artifacts
@@ -123,17 +125,17 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
            repository:  FlexibleSUSY/FlexibleSUSY-slha
            token: ${{ secrets.PAT }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
            name: slha-output-artifacts_1
            path: /tmp/slha-output-artifacts
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
            name: slha-output-artifacts_2
            path: /tmp/slha-output-artifacts
@@ -157,14 +159,14 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
            name: models-artifacts_1
            path: /tmp/models-artifacts
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
            name: models-artifacts_2
            path: /tmp/models-artifacts

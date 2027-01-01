@@ -1,7 +1,7 @@
 Block FlexibleSUSY
     0   1.000000000e-04      # precision goal
     1   0                    # max. iterations (0 = automatic)
-    2   0                    # algorithm (0 = two_scale, 1 = lattice)
+    2   0                    # algorithm (0 = all, 1 = two_scale, 2 = semi_analytic)
     3   0                    # calculate SM pole masses
     4   1                    # pole mass loop order
     5   1                    # EWSB loop order
@@ -13,6 +13,8 @@ Block FlexibleSUSY
    11   1                    # Higgs 2-loop corrections O(alpha_tau^2)
    12   0                    # force output
    13   1                    # Top pole mass QCD corrections (0 = 1L, 1 = 2L, 2 = 3L)
+Block FlexibleDecay          # decays would set FlexibleSUSY[3] = 1
+    0   0                    # calculate decays (0 = no, 1 = yes)
 Block SOFTSUSY               # SOFTSUSY specific inputs
     1   1.000000000e-04      # tolerance
     2   2                    # up-quark mixing (=1) or down (=2)
