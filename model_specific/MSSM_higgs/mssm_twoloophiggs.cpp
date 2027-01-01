@@ -221,6 +221,51 @@ auto evaluate_near_squark_poles(double mt2, double mb2, const Squark_mixing& m,
    return (15 * even(1) - 6 * even(2) + even(3)) / 20;
 }
 
+/// 2-loop O((at + ab)^2) corrections, which depend on the same derivatives
+/// of the effective potential
+struct Corrections_at_at {
+   Eigen::Matrix<double, 2, 2> scalar; ///< CP-even self-energy, with tadpoles
+   double pseudoscalar = 0;            ///< CP-odd self-energy, with tadpoles
+   Eigen::Matrix<double, 2, 1> tadpoles;
+};
+
+/// Pietro Slavich implementation
+Corrections_at_at
+calculate_2loop_at_at_mssm(double mt2, double mb2, double mA2, double mst12,
+                           double mst22, double msb12, double msb22, double sxt,
+                           double cxt, double sxb, double cxb, double scale2,
+                           double mu, double tanb, double vev2)
+{
+   using Results = Eigen::Matrix<double, 6, 1>;
+
+   // one vector, as evaluate_near_squark_poles() needs linear combinations
+   const Results r = evaluate_near_squark_poles(
+      mt2, mb2, {mst12, mst22, msb12, msb22, sxt, cxt, sxb, cxb},
+      [&](Squark_mixing m) {
+         Results result;
+
+         ddsallfs_(&mt2, &mb2, &mA2, &m.mst12, &m.mst22, &m.msb12, &m.msb22,
+                   &m.sxt, &m.cxt, &m.sxb, &m.cxb, &scale2, &mu, &tanb, &vev2,
+                   &result(0), &result(1), &result(2), &result(3), &result(4),
+                   &result(5));
+
+         // workaround for intel or Eigen bug causing unexpected behaviour
+         // of result.allFinite()
+         if (!std::isfinite(result(4)) || !std::isfinite(result(5))) {
+            result.tail<2>().setZero();
+         }
+
+         return Results(-result);
+      });
+
+   Corrections_at_at corrections;
+   corrections.scalar << r(0), r(1), r(1), r(2);
+   corrections.pseudoscalar = r(3);
+   corrections.tadpoles = r.tail<2>();
+
+   return corrections;
+}
+
 } // anonymous namespace
 
 Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_at_as_mssm(
@@ -249,23 +294,9 @@ Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_at_at_mssm(
    double sxt, double cxt, double sxb, double cxb,
    double scale2, double mu, double tanb, double vev2)
 {
-   return evaluate_near_squark_poles(
-      mt2, mb2, {mst12, mst22, msb12, msb22, sxt, cxt, sxb, cxb},
-      [&](Squark_mixing m) {
-         Eigen::Matrix<double, 2, 1> result;
-
-         ddstadfs_(&mt2, &mb2, &mA2, &m.mst12, &m.mst22, &m.msb12, &m.msb22,
-                   &m.sxt, &m.cxt, &m.sxb, &m.cxb, &scale2, &mu, &tanb, &vev2,
-                   &result(0), &result(1));
-
-         // workaround for intel or Eigen bug causing unexpected behaviour
-         // of result.allFinite()
-         if (!std::isfinite(result(0)) || !std::isfinite(result(1))) {
-            result.setZero();
-         }
-
-         return Eigen::Matrix<double, 2, 1>(-result);
-      });
+   return calculate_2loop_at_at_mssm(mt2, mb2, mA2, mst12, mst22, msb12, msb22,
+                                     sxt, cxt, sxb, cxb, scale2, mu, tanb, vev2)
+      .tadpoles;
 }
 
 Eigen::Matrix<double, 2, 1> tadpole_higgs_2loop_ab_as_mssm(
@@ -324,19 +355,9 @@ Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_at_at_mssm_with_tadpoles(
    double sxt, double cxt, double sxb, double cxb,
    double scale2, double mu, double tanb, double vev2)
 {
-   return evaluate_near_squark_poles(
-      mt2, mb2, {mst12, mst22, msb12, msb22, sxt, cxt, sxb, cxb},
-      [&](Squark_mixing m) {
-         Eigen::Matrix<double, 2, 2> result;
-
-         ddshiggsfs_(&mt2, &mb2, &mA2, &m.mst12, &m.mst22, &m.msb12, &m.msb22,
-                     &m.sxt, &m.cxt, &m.sxb, &m.cxb, &scale2, &mu, &tanb, &vev2,
-                     &result(0, 0), &result(0, 1), &result(1, 1));
-
-         result(1, 0) = result(0, 1);
-
-         return Eigen::Matrix<double, 2, 2>(-result);
-      });
+   return calculate_2loop_at_at_mssm(mt2, mb2, mA2, mst12, mst22, msb12, msb22,
+                                     sxt, cxt, sxb, cxb, scale2, mu, tanb, vev2)
+      .scalar;
 }
 
 Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_ab_as_mssm_with_tadpoles(
@@ -392,17 +413,9 @@ double self_energy_pseudoscalar_2loop_at_at_mssm_with_tadpoles(
    double sxt, double cxt, double sxb, double cxb,
    double scale2, double mu, double tanb, double vev2)
 {
-   return evaluate_near_squark_poles(
-      mt2, mb2, {mst12, mst22, msb12, msb22, sxt, cxt, sxb, cxb},
-      [&](Squark_mixing m) {
-         double result = 0;
-
-         ddsoddfs_(&mt2, &mb2, &mA2, &m.mst12, &m.mst22, &m.msb12, &m.msb22,
-                   &m.sxt, &m.cxt, &m.sxb, &m.cxb, &scale2, &mu, &tanb, &vev2,
-                   &result);
-
-         return -result;
-      });
+   return calculate_2loop_at_at_mssm(mt2, mb2, mA2, mst12, mst22, msb12, msb22,
+                                     sxt, cxt, sxb, cxb, scale2, mu, tanb, vev2)
+      .pseudoscalar;
 }
 
 double self_energy_pseudoscalar_2loop_ab_as_mssm_with_tadpoles(
@@ -488,24 +501,13 @@ Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_at_at_mssm(
    double sxt, double cxt, double sxb, double cxb,
    double scale2, double mu, double tanb, double vev2)
 {
-   const Eigen::Matrix<double, 2, 2> result =
-      self_energy_higgs_2loop_at_at_mssm_with_tadpoles(
-         mt2, mb2, mA2, mst12, mst22, msb12, msb22,
-         sxt, cxt, sxb, cxb, scale2, mu, tanb, vev2);
+   const auto corrections =
+      calculate_2loop_at_at_mssm(mt2, mb2, mA2, mst12, mst22, msb12, msb22, sxt,
+                                 cxt, sxb, cxb, scale2, mu, tanb, vev2);
 
-   const double dMA = self_energy_pseudoscalar_2loop_at_at_mssm_with_tadpoles(
-      mt2, mb2, mA2, mst12, mst22, msb12, msb22,
-      sxt, cxt, sxb, cxb, scale2, mu, tanb, vev2);
-
-   const Eigen::Matrix<double, 2, 1> tadpoles =
-      tadpole_higgs_2loop_at_at_mssm(
-         mt2, mb2, mA2, mst12, mst22, msb12, msb22,
-         sxt, cxt, sxb, cxb, scale2, mu, tanb, vev2);
-
-   const Eigen::Matrix<double, 2, 2> tM =
-      subtract_mssm_tadpoles_scalar(dMA, tadpoles, tanb);
-
-   return result + tM;
+   return corrections.scalar +
+          subtract_mssm_tadpoles_scalar(corrections.pseudoscalar,
+                                        corrections.tadpoles, tanb);
 }
 
 Eigen::Matrix<double, 2, 2> self_energy_higgs_2loop_ab_as_mssm(
@@ -602,16 +604,12 @@ Eigen::Matrix<double, 2, 2> self_energy_pseudoscalar_2loop_at_at_mssm(
    double sxt, double cxt, double sxb, double cxb,
    double scale2, double mu, double tanb, double vev2)
 {
-   const double se = self_energy_pseudoscalar_2loop_at_at_mssm_with_tadpoles(
-      mt2, mb2, mA2, mst12, mst22, msb12, msb22,
-      sxt, cxt, sxb, cxb, scale2, mu, tanb, vev2);
+   const auto corrections =
+      calculate_2loop_at_at_mssm(mt2, mb2, mA2, mst12, mst22, msb12, msb22, sxt,
+                                 cxt, sxb, cxb, scale2, mu, tanb, vev2);
 
-   const Eigen::Matrix<double, 2, 1> tadpoles =
-      tadpole_higgs_2loop_at_at_mssm(
-         mt2, mb2, mA2, mst12, mst22, msb12, msb22,
-         sxt, cxt, sxb, cxb, scale2, mu, tanb, vev2);
-
-   return subtract_mssm_tadpoles_pseudoscalar(se, tadpoles, tanb);
+   return subtract_mssm_tadpoles_pseudoscalar(corrections.pseudoscalar,
+                                              corrections.tadpoles, tanb);
 }
 
 Eigen::Matrix<double, 2, 2> self_energy_pseudoscalar_2loop_ab_as_mssm(

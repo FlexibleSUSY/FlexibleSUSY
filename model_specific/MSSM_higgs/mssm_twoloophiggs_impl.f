@@ -28,14 +28,17 @@ c     in term of the "resummed" bottom Yukawa coupling.
 c     
 c     
       
-      subroutine DDSHiggsFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
-     $     S11,S12,S22) 
-     $ bind(C, name="ddshiggsfs_")
+c     All corrections from one evaluation of the derivatives of the
+c     effective potential, which take almost all of the run time.
+
+      subroutine DDSallFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+     $     S11,S12,S22,DMA,S1,S2)
+     $ bind(C, name="ddsallfs_")
       
       implicit none
       
       double precision t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,S11
-     $     ,S12,S22
+     $     ,S12,S22,DMA,S1,S2
       double precision c2t,s2t,c2b,s2b,At,Ab,Xt,Xb,mt,mb,cbe,sbe,ht,hb
      $     ,pi,k
       double precision F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb
@@ -187,9 +190,41 @@ c     end of addition by ALEX
      $     + .5d0*ht**2*At**2*s2t**2*F3t
      $     + 2d0*ht*hb*mt*mu*s2b*F4b + hb*ht*mu*At*s2b*s2t*F5
       
+      DMA = -(ht**2*mu*At/(T1-T2)*Ft + hb**2*mu*Ab/(B1-B2)*Fb
+     $     + 2d0*ht*hb*FAp)/sbe/cbe
+      
+      S1 = mt*mu/tanb*s2t*Ft + mb*Ab*s2b*Fb + 2d0*mb**2*Gb
+      S2 = mb*mu*tanb*s2b*Fb + mt*At*s2t*Ft + 2d0*mt**2*Gt
+      
       S11 = k*S11
       S12 = k*S12
       S22 = k*S22
+      DMA = k*DMA
+      S1 = k*S1/(vv*cbe**2)
+      S2 = k*S2/(vv*sbe**2)
+      
+      return
+      end
+      
+      
+*     
+***********************************************************************
+*     
+      
+c     Interfaces for a part of the corrections, used by the tests (also by
+c     test/SOFTSUSY).  Each call costs as much as one of DDSallFS.
+
+      subroutine DDSHiggsFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+     $     S11,S12,S22)
+     $ bind(C, name="ddshiggsfs_")
+      
+      implicit none
+      
+      double precision t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv
+      double precision S11,S12,S22,DMA,S1,S2
+      
+      call DDSallFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+     $     S11,S12,S22,DMA,S1,S2)
       
       return
       end
@@ -200,151 +235,16 @@ c     end of addition by ALEX
 *     
       
       subroutine DDSoddFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
-     $     DMA) 
+     $     DMA)
      $ bind(C, name="ddsoddfs_")
       
       implicit none
       
-      double precision t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,DMA
-      double precision c2t,s2t,c2b,s2b,At,Ab,Xt,Xb,mt,mb,cbe,sbe,ht,hb
-     $     ,pi,k
-      double precision F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb
-     $     ,FAp
-      double precision, parameter :: eps_st = 1d-5
-      double precision, parameter :: eps_t1 = 1d-5
-      double precision, parameter :: eps_sb = 1d-8
-c     the routines are numerically unstable for |cos theta_b| < 1d-7
-      double precision, parameter :: eps_cb = 1d-5
-      double precision, parameter :: eps_b1 = 1d-5
-      double precision, parameter :: eps_b1t1 = 1d-6
-      double precision, parameter :: eps_b1t2 = 1d-7
-      double precision, parameter :: eps_b2t1 = 1d-8
-      double precision, parameter :: eps_b2t2 = 1d-9
+      double precision t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv
+      double precision S11,S12,S22,DMA,S1,S2
       
-      pi = 3.14159265897d0
-      
-      mt = dsqrt(t)
-      mb = dsqrt(b)
-      
-c     ADDED by ALEX: guards against NANs when sin(2 theta) is zero,
-c     i.e. when sin theta or cos theta is zero.  The signs of
-c     sin theta and cos theta are kept.
-      if (dabs(st).lt.eps_st) then
-         st = sign(eps_st, st)
-         ct = sign(sqrt(1.d0-st*st), ct)
-      else if (dabs(ct).lt.eps_st) then
-         ct = sign(eps_st, ct)
-         st = sign(sqrt(1.d0-ct*ct), st)
-      else if (dabs(ct).lt.dabs(st)) then
-c     1 - st**2 would lose the digits of a small ct
-         st = sign(sqrt(1.d0-ct*ct), st)
-      else
-         ct = sign(sqrt(1.d0-st*st), ct)
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when T1 == T2
-      if (dabs((T1-T2)/T1).lt.eps_t1) then
-         if (T1.gt.T2) then
-            T1 = T2 / (1d0 - eps_t1)
-         else
-            T1 = T2 / (1d0 + eps_t1)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when sin(2 theta) is zero,
-c     i.e. when sin theta or cos theta is zero.  The signs of
-c     sin theta and cos theta are kept.
-      if (dabs(sb).lt.eps_sb) then
-         sb = sign(eps_sb, sb)
-         cb = sign(sqrt(1.d0-sb*sb), cb)
-      else if (dabs(cb).lt.eps_cb) then
-         cb = sign(eps_cb, cb)
-         sb = sign(sqrt(1.d0-cb*cb), sb)
-      else if (dabs(cb).lt.dabs(sb)) then
-c     1 - sb**2 would lose the digits of a small cb
-         sb = sign(sqrt(1.d0-cb*cb), sb)
-      else
-         cb = sign(sqrt(1.d0-sb*sb), cb)
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B1 == B2
-      if (dabs((B1-B2)/B1).lt.eps_b1) then
-         if (B1.gt.B2) then
-            B1 = B2 / (1d0 - eps_b1)
-         else
-            B1 = B2 / (1d0 + eps_b1)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B1 == T1
-      if (dabs((B1-T1)/B1).lt.eps_b1t1) then
-         if (B1.gt.T1) then
-            B1 = T1 / (1d0 - eps_b1t1)
-         else
-            B1 = T1 / (1d0 + eps_b1t1)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B1 == T2
-      if (dabs((B1-T2)/B1).lt.eps_b1t2) then
-         if (B1.gt.T2) then
-            B1 = T2 / (1d0 - eps_b1t2)
-         else
-            B1 = T2 / (1d0 + eps_b1t2)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B2 == T1
-      if (dabs((B2-T1)/B2).lt.eps_b2t1) then
-         if (B2.gt.T1) then
-            B2 = T1 / (1d0 - eps_b2t1)
-         else
-            B2 = T1 / (1d0 + eps_b2t1)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B2 == T2
-      if (dabs((B2-T2)/B2).lt.eps_b2t2) then
-         if (B2.gt.T2) then
-            B2 = T2 / (1d0 - eps_b2t2)
-         else
-            B2 = T2 / (1d0 + eps_b2t2)
-         endif
-      endif
-c     end of addition by ALEX
-
-      s2t = 2d0*ct*st
-      s2b = 2d0*cb*sb
-      c2t = ct**2 - st**2
-      c2b = cb**2 - sb**2
-      
-      Xt = (T1-T2)*s2t/2d0/mt    
-      Xb = (B1-B2)*s2b/2d0/mb    
-      At = Xt - mu/tanb           
-      Ab = Xb - mu*tanb           
-      
-      sbe = dsin(datan(tanb))
-      cbe = dcos(datan(tanb))
-      
-      ht = dsqrt(2d0/vv)*mt/sbe
-      hb = dsqrt(2d0/vv)*mb/cbe
-      
-      k = 3d0/(16d0*Pi**2)**2 
-      
-      call makefuncsFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
-     $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp)
-      
-      DMA = -(ht**2*mu*At/(T1-T2)*Ft + hb**2*mu*Ab/(B1-B2)*Fb
-     $     + 2d0*ht*hb*FAp)/sbe/cbe
-      
-      DMA = k*DMA
+      call DDSallFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+     $     S11,S12,S22,DMA,S1,S2)
       
       return
       end
@@ -355,155 +255,20 @@ c     end of addition by ALEX
 *     
       
       subroutine DDStadFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
-     $     S1,S2) 
+     $     S1,S2)
      $ bind(C, name="ddstadfs_")
       
       implicit none
       
       double precision t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv
-      double precision c2t,s2t,c2b,s2b,At,Ab,Xt,Xb,mt,mb,cbe,sbe,pi,k
-      double precision F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb
-     $     ,FAp
-      double precision v1,v2,S1,S2
-      double precision, parameter :: eps_st = 1d-10
-      double precision, parameter :: eps_t1 = 1d-8
-      double precision, parameter :: eps_sb = 1d-10
-c     the routines are numerically unstable for |cos theta_b| < 1d-7
-      double precision, parameter :: eps_cb = 1d-5
-      double precision, parameter :: eps_b1 = 1d-8
-      double precision, parameter :: eps_b1t1 = 1d-6
-      double precision, parameter :: eps_b1t2 = 1d-7
-      double precision, parameter :: eps_b2t1 = 1d-8
-      double precision, parameter :: eps_b2t2 = 1d-9
+      double precision S11,S12,S22,DMA,S1,S2
       
-      pi = 3.14159265897d0
-      
-      mt = dsqrt(t)
-      mb = dsqrt(b)
-
-c     ADDED by ALEX: guards against NANs when sin(2 theta) is zero,
-c     i.e. when sin theta or cos theta is zero.  The signs of
-c     sin theta and cos theta are kept.
-      if (dabs(st).lt.eps_st) then
-         st = sign(eps_st, st)
-         ct = sign(sqrt(1.d0-st*st), ct)
-      else if (dabs(ct).lt.eps_st) then
-         ct = sign(eps_st, ct)
-         st = sign(sqrt(1.d0-ct*ct), st)
-      else if (dabs(ct).lt.dabs(st)) then
-c     1 - st**2 would lose the digits of a small ct
-         st = sign(sqrt(1.d0-ct*ct), st)
-      else
-         ct = sign(sqrt(1.d0-st*st), ct)
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when T1 == T2
-      if (dabs((T1-T2)/T1).lt.eps_t1) then
-         if (T1.gt.T2) then
-            T1 = T2 / (1d0 - eps_t1)
-         else
-            T1 = T2 / (1d0 + eps_t1)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when sin(2 theta) is zero,
-c     i.e. when sin theta or cos theta is zero.  The signs of
-c     sin theta and cos theta are kept.
-      if (dabs(sb).lt.eps_sb) then
-         sb = sign(eps_sb, sb)
-         cb = sign(sqrt(1.d0-sb*sb), cb)
-      else if (dabs(cb).lt.eps_cb) then
-         cb = sign(eps_cb, cb)
-         sb = sign(sqrt(1.d0-cb*cb), sb)
-      else if (dabs(cb).lt.dabs(sb)) then
-c     1 - sb**2 would lose the digits of a small cb
-         sb = sign(sqrt(1.d0-cb*cb), sb)
-      else
-         cb = sign(sqrt(1.d0-sb*sb), cb)
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B1 == B2
-      if (dabs((B1-B2)/B1).lt.eps_b1) then
-         if (B1.gt.B2) then
-            B1 = B2 / (1d0 - eps_b1)
-         else
-            B1 = B2 / (1d0 + eps_b1)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B1 == T1
-      if (dabs((B1-T1)/B1).lt.eps_b1t1) then
-         if (B1.gt.T1) then
-            B1 = T1 / (1d0 - eps_b1t1)
-         else
-            B1 = T1 / (1d0 + eps_b1t1)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B1 == T2
-      if (dabs((B1-T2)/B1).lt.eps_b1t2) then
-         if (B1.gt.T2) then
-            B1 = T2 / (1d0 - eps_b1t2)
-         else
-            B1 = T2 / (1d0 + eps_b1t2)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B2 == T1
-      if (dabs((B2-T1)/B2).lt.eps_b2t1) then
-         if (B2.gt.T1) then
-            B2 = T1 / (1d0 - eps_b2t1)
-         else
-            B2 = T1 / (1d0 + eps_b2t1)
-         endif
-      endif
-c     end of addition by ALEX
-
-c     ADDED by ALEX: guards against NANs when B2 == T2
-      if (dabs((B2-T2)/B2).lt.eps_b2t2) then
-         if (B2.gt.T2) then
-            B2 = T2 / (1d0 - eps_b2t2)
-         else
-            B2 = T2 / (1d0 + eps_b2t2)
-         endif
-      endif
-c     end of addition by ALEX
-      
-      s2t = 2d0*ct*st
-      s2b = 2d0*cb*sb
-      c2t = ct**2 - st**2
-      c2b = cb**2 - sb**2
-      
-      Xt = (T1-T2)*s2t/2d0/mt    
-      Xb = (B1-B2)*s2b/2d0/mb    
-      At = Xt - mu/tanb           
-      Ab = Xb - mu*tanb           
-      
-      sbe = dsin(datan(tanb))
-      cbe = dcos(datan(tanb))
-      
-      k = 3d0/(16d0*Pi**2)**2 
-      
-      call makefuncsFS(t,b,A0,T1,T2,B1,B2,s2t,c2t,s2b,c2b,q,mu,vv,tanb,
-     $     F1t,F2t,F3t,F4t,F1b,F2b,F3b,F4b,F5,F6,Ft,Fb,Gt,Gb,FAp)
-      
-      v1 = Sqrt(vv)*cbe
-      v2 = Sqrt(vv)*sbe
-      
-      S1 = mt*mu/tanb*s2t*Ft + mb*Ab*s2b*Fb + 2d0*mb**2*Gb
-      S2 = mb*mu*tanb*s2b*Fb + mt*At*s2t*Ft + 2d0*mt**2*Gt
-      
-      S1 = k*S1/v1**2
-      S2 = k*S2/v2**2
+      call DDSallFS(t,b,A0,T1,T2,B1,B2,st,ct,sb,cb,q,mu,tanb,vv,
+     $     S11,S12,S22,DMA,S1,S2)
       
       return
       end
+      
       
 *     
 ***********************************************************************
