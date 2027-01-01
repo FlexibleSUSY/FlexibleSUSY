@@ -51,7 +51,9 @@ META_SM_SRC  := \
 		$(DIR)/SM/beta_lambda.m \
 		$(DIR)/SM/beta_m2.m \
 		$(DIR)/SM/HSSUSY_corrections.m \
-		$(DIR)/SM/HSSUSY_scale_variation.m
+		$(DIR)/SM/HSSUSY_scale_variation.m \
+		$(DIR)/SM/mf_3loop_qcd.m \
+		$(DIR)/SM/mt_4loop_qcd.m
 
 META_THDM_SRC:= \
 		$(DIR)/THDM/Thresholds_1L_full.m \
@@ -62,6 +64,7 @@ META_SRC     := \
 		$(DIR)/AnomalousDimension.m \
 		$(DIR)/BetaFunction.m \
 		$(DIR)/CConversion.m \
+		$(DIR)/ColorMath.m \
 		$(DIR)/Constraint.m \
 		$(DIR)/ConvergenceTester.m \
 		$(DIR)/CPPhases.m \
@@ -99,6 +102,7 @@ META_SRC     := \
 		$(DIR)/TestSuite.m \
 		$(DIR)/TextFormatting.m \
 		$(DIR)/TerminalFormatting.m \
+		$(DIR)/ThreeBodyDecays.m \
 		$(DIR)/ThreeLoopMSSM.m \
 		$(DIR)/ThreeLoopQCD.m \
 		$(DIR)/ThreeLoopSM.m \
