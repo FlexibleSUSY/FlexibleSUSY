@@ -23,13 +23,13 @@
 #include "numerics.h"
 #include "numerics2.hpp"
 #include "sm_mw.hpp"
+#include "sm_sin_theta_w.hpp"
 #include "wrappers.hpp"
 #include "sum.hpp"
 #include "loop_libraries/loop_library.hpp"
 
 #include <cmath>
 #include <complex>
-#include <limits>
 
 #define WARN_IF_ZERO(p,fun)                     \
    if (is_zero(p))                              \
@@ -46,8 +46,6 @@
 namespace flexiblesusy {
 
 namespace {
-
-double sqr(double x) noexcept { return x*x; }
 
 double calculate_G_fermi(double alpha_em, double mz_pole, double sin_2_cos_2, double delta_rhat) noexcept
 {
@@ -287,53 +285,6 @@ double Weinberg_angle::calculate_delta_vb(double rhohat_ratio, double sinThetaW)
 }
 
 /**
- * Calculates \f$\rho^{(2)}\f$ as given in Eqs. (C.7)-(C.8) from
- * hep-ph/9606211.
- *
- * The expansions given there are in terms of the squared mass ratio
- * \f$r = (m_h/m_t)^2\f$, although hep-ph/9606211 writes
- * \f$\rho^{(2)}(m_h/m_t)\f$; compare with hep-ph/9205238, which gives the
- * expansion for a heavy Higgs boson in terms of \f$m_t^2/m_h^2\f$.
- *
- * @param mh_over_mt ratio of Higgs mass over top quark mass
- *
- * @return \f$\rho^{(2)}\f$
- */
-double Weinberg_angle::rho_2(double mh_over_mt)
-{
-   const double Pi2 = Pi * Pi;
-
-   if (mh_over_mt <= std::numeric_limits<double>::epsilon()) {
-#if defined(ENABLE_VERBOSE) || defined(ENABLE_DEBUG)
-      WARNING("rho_2: invalid ratio m_h/m_t = " << mh_over_mt);
-      WARNING("-> setting 2-loop corrections ~ xt^2 to 0");
-#endif
-      return 0.;
-   }
-
-   const double r = sqr(mh_over_mt);
-   const double logr = std::log(r);
-
-   if (mh_over_mt <= 1.9) {
-      const double r2 = sqr(r);
-      return 19.0 - 16.5 * r + 43.0 * r2 / 12.0 + 7.0 / 120.0 * r2 * r -
-             Pi * sqrt(r) * (4.0 - 1.5 * r + 3.0 / 32.0 * r2 + r2 * r / 256.0) -
-             Pi2 * (2.0 - 2.0 * r + 0.5 * r2) - logr * (3.0 * r - 0.5 * r2);
-   } else {
-      const double rm1 = 1.0 / r, rm2 = sqr(rm1), rm3 = rm2 * rm1,
-         rm4 = rm3 * rm1, rm5 = rm4 * rm1;
-      return sqr(logr) * (1.5 - 9.0 * rm1 - 15.0 * rm2 - 48.0 * rm3 -
-                          168.0 * rm4 - 612.0 * rm5) -
-             logr * (13.5 + 4.0 * rm1 - 125.0 / 4.0 * rm2 - 558.0 / 5.0 * rm3 -
-                     8307.0 / 20.0 * rm4 - 109321.0 / 70.0 * rm5) +
-             Pi2 * (1.0 - 4.0 * rm1 - 5.0 * rm2 - 16.0 * rm3 - 56.0 * rm4 -
-                    204.0 * rm5) +
-             49.0 / 4.0 + 2.0 / 3.0 * rm1 + 1613.0 / 48.0 * rm2 + 87.57 * rm3 +
-             341959.0 / 1200.0 * rm4 + 9737663.0 / 9800.0 * rm5;
-   }
-}
-
-/**
  * Calculates 1-loop transverse Z boson self-energy
  * including the correction from usage of pole instead of DRbar top-quark mass.
  *
@@ -434,6 +385,19 @@ double Weinberg_angle::calculate_self_energy_VWp_top(double p, double mt) const
 }
 
 /**
+ * Returns the higher-order SM corrections beyond Eqs. (C.5) and (C.6) of
+ * hep-ph/9606211.  They depend on SM input parameters only.
+ */
+sm_sin_theta_w::Higher_orders Weinberg_angle::calculate_higher_orders() const
+{
+   return sm_sin_theta_w::calculate_higher_orders(
+      {.mt_pole = parameters.mt_pole,
+       .mh_pole = parameters.mh_pole,
+       .alpha_s_mt = parameters.alpha_s,
+       .alpha_s_mz = parameters.alpha_s_mz});
+}
+
+/**
  * Calculates the \f$\Delta\hat{\rho}\f$ corrections as defined in
  * Eqs. (C.4), (C.6) from hep-ph/9606211 but with the dependency on
  * rhohat eliminated.
@@ -468,20 +432,24 @@ double Weinberg_angle::calculate_delta_rho_hat(double sinThetaW) const
       const auto Yu = MODELPARAMETER(Yu);
       const auto Vu = MODELPARAMETER(Vu);
       const auto Uu = MODELPARAMETER(Uu);
-      const auto Mhh = MODELPARAMETER(Mhh);
+      const double mh_pole = parameters.mh_pole;
 
       deltaRhoHat2LoopSM = (6.015223977354103e-6*((64*alphaS*Pi*Sqr(g1)*Sqr(g2)*(-
          2.24 + 1.262*Log(mt/mz) - (2.145*Sqr(mt))/Sqr(mw) - (0.85*Sqr(mz))/Sqr(mt)))
-         /((0.6*Sqr(g1) + Sqr(g2))*Sqr(sinThetaW)) - 5*rho_2(Mhh/mt)*Sqr(gfermi)*Sqr(
-         mt)*Sqr(v)*(Sqr(Abs(SUM(j2,0,2,Conj(Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(
+         /((0.6*Sqr(g1) + Sqr(g2))*Sqr(sinThetaW)) - 5*sm_sin_theta_w::rho_2(mh_pole/mt)*Sqr(gfermi)*
+         Sqr(mt)*Sqr(mt/model->get_MFu(2))*Sqr(v)*(Sqr(Abs(SUM(j2,0,2,Conj(Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(
          j1,j2))) - SUM(j2,0,2,SUM(j1,0,2,Conj(Yu(j1,j2))*Uu(2,j1))*Vu(2,j2)))) - Sqr
          (Abs(SUM(j2,0,2,Conj(Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(j1,j2))) + SUM(
          j2,0,2,SUM(j1,0,2,Conj(Yu(j1,j2))*Uu(2,j1))*Vu(2,j2)))))))/(1 + pizzt_MZ/Sqr(
          mz));   }
 
+   const double deltaRhoHatHigherOrders = number_of_loops > 1 ?
+      calculate_higher_orders().delta_rho_hat / (1 + pizzt_MZ / Sqr(mz)) : 0.;
+
    const double deltaRhoHat2LoopSMreal = std::real(deltaRhoHat2LoopSM);
 
-   const double deltaRhoHat = deltaRhoHat1Loop + deltaRhoHat2LoopSMreal;
+   const double deltaRhoHat = deltaRhoHat1Loop + deltaRhoHat2LoopSMreal +
+      deltaRhoHatHigherOrders;
 
    return deltaRhoHat;
 }
@@ -525,20 +493,24 @@ double Weinberg_angle::calculate_delta_r_hat(double rhohat_ratio, double sinThet
       const auto Yu = MODELPARAMETER(Yu);
       const auto Vu = MODELPARAMETER(Vu);
       const auto Uu = MODELPARAMETER(Uu);
-      const auto Mhh = MODELPARAMETER(Mhh);
+      const double mh_pole = parameters.mh_pole;
 
       deltaRHat2LoopSM = 6.015223977354103e-6*((64*alphaS*Pi*Sqr(g1)*Sqr(g2)*(-0.224
          + 0.575*Log(mt/mz) + (2.145*Sqr(mt))/Sqr(mz) - (0.144*Sqr(mz))/Sqr(mt)))/((
          0.6*Sqr(g1) + Sqr(g2))*(1 - Sqr(sinThetaW))*Sqr(sinThetaW)) - 5*(-1 +
-         deltaRHat1Loop)*rhohat_ratio*rho_2(Mhh/mt)*Sqr(gfermi)*Sqr(mt)*Sqr(v)*(Sqr(Abs
+         deltaRHat1Loop)*rhohat_ratio*sm_sin_theta_w::rho_2(mh_pole/mt)*Sqr(gfermi)*Sqr(mt)*Sqr(mt/model->get_MFu(2))*Sqr(v)*(Sqr(Abs
          (SUM(j2,0,2,Conj(Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(j1,j2))) - SUM(j2,0,
          2,SUM(j1,0,2,Conj(Yu(j1,j2))*Uu(2,j1))*Vu(2,j2)))) - Sqr(Abs(SUM(j2,0,2,Conj
          (Vu(2,j2))*SUM(j1,0,2,Conj(Uu(2,j1))*Yu(j1,j2))) + SUM(j2,0,2,SUM(j1,0,2,
          Conj(Yu(j1,j2))*Uu(2,j1))*Vu(2,j2))))));   }
 
+   const double deltaRHatHigherOrders = number_of_loops > 1 ?
+      calculate_higher_orders().delta_r_hat * (1 - deltaRHat1Loop) : 0.;
+
    const double deltaRHat2LoopSMreal = std::real(deltaRHat2LoopSM);
 
-   const double deltaRHat = deltaRHat1Loop + deltaRHat2LoopSMreal;
+   const double deltaRHat = deltaRHat1Loop + deltaRHat2LoopSMreal +
+      deltaRHatHigherOrders;
 
    return deltaRHat;
 }

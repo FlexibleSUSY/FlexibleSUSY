@@ -22,6 +22,7 @@
 
 #include "@ModelName@_mass_eigenstates.hpp"
 #include "ew_input.hpp"
+#include "sm_sin_theta_w.hpp"
 #include <complex>
 #include <optional>
 #include <utility>
@@ -107,7 +108,8 @@ private:
    double D0(double, double, double, double) const noexcept;
    double D27(double, double, double, double) const noexcept;
 
-   static double rho_2(double mh_over_mt);
+   double get_higgs_mass(int, double) const;
+   sm_sin_theta_w::Higher_orders calculate_higher_orders() const;
 
    double model_self_energy_@VectorZ@(double) const;
    double model_self_energy_@VectorW@(double) const;

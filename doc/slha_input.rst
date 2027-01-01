@@ -266,11 +266,23 @@ model parameters :math:`\alpha_{\text{em}}`, :math:`\alpha_s`,
 
   If the threshold correction loop order is set to ``2``, the weak
   mixing angle is calculated at the 1-loop level, as above, and the
-  following 2-loop correction is taken into account:
+  following higher-order corrections are taken into account:
 
-  - (i): 2-loop corrections to :math:`\Delta r` of the order
+  - (i): 2-loop corrections to :math:`\Delta\hat{\rho}` and
+    :math:`\Delta\hat{r}` of the order
     :math:`O(\alpha_{\text{em}} \alpha_s + y_t^4)` from
-    [hep-ph:9606211]_ Eqs. (C.5)-(C.6).
+    [hep-ph:9606211]_ Eqs. (C.5)-(C.6), where the :math:`O(y_t^4)` term
+    includes all neutral Higgs bosons of the model (with the pole mass
+    for the SM-like one), and the remaining
+    2-loop and the leading 3-loop corrections of the Standard Model from
+    the parametrizations in [1411.7040]_.  The latter are functions of
+    the input values of :math:`M_t` and :math:`\alpha_s(M_Z)` and of the
+    pole mass of the SM-like Higgs boson.  They are valid for
+    :math:`Q_{\text{low}} = M_Z` and for SM parameters near their
+    measured values; outside of :math:`165 < M_t/\text{GeV} < 180`,
+    :math:`100 < M_h/\text{GeV} < 150` and
+    :math:`0.11 < \alpha_s(M_Z) < 0.13` the values at the boundary are
+    used.
 
 - :math:`y_e(Q_{\text{low}})`, :math:`y_\mu(Q_{\text{low}})`,
   :math:`y_\tau(Q_{\text{low}})`: If the threshold correction loop order
@@ -805,6 +817,7 @@ References
 
 .. [1708.05720] `Eur.Phys.J. C77 (2017) no.12, 814 <https://inspirehep.net/record/1617767>`_ [`arxiv:1708.05720 <https://arxiv.org/abs/1708.05720>`_]
 .. [1005.5709] `JHEP 1008 (2010) 104 <https://inspirehep.net/record/856612>`_ [`arxiv:1005.5709 <https://arxiv.org/abs/1005.5709>`_]
+.. [1411.7040] `JHEP 1505 (2015) 154 <https://inspirehep.net/record/1330308>`_ [`arxiv:1411.7040 <https://arxiv.org/abs/1411.7040>`_]
 .. [hep-ph:9606211] `Nucl.Phys. B491 (1997) 3-67 <https://inspirehep.net/record/419242>`_ [`arxiv:hep-ph/9606211 <https://arxiv.org/abs/hep-ph/9606211>`_]
 .. [hep-ph:9803493] `Nucl.Phys. B539 (1999) 671-690 <https://inspirehep.net/record/468752>`_ [`arxiv:hep-ph/9803493 <https://arxiv.org/abs/hep-ph/9803493>`_]
 .. [hep-ph:9911434] `Nucl.Phys. B573 (2000) 617-651 <https://inspirehep.net/record/510551>`_ [`arxiv:hep-ph/9911434 <https://arxiv.org/abs/hep-ph/9911434>`_]

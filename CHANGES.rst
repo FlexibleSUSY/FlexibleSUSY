@@ -330,6 +330,19 @@ New features
   ``<Model>_mass_eigenstates.cpp`` is about 30% larger and takes about
   50% longer to compile.
 
+* More precise weak mixing angle: with ``FlexibleSUSY[7] = 2`` the
+  calculation from the Fermi constant now includes the complete 2-loop
+  and the leading 3-loop corrections of the Standard Model
+  [arXiv:1411.7040].  Before, only the 2-loop corrections of O(alpha
+  alpha_s) and O(G_F^2 m_t^4) were included.  In the SM,
+  sin^2(theta_W)(M_Z) now agrees with arXiv:1411.7040 to about 1e-5
+  (before: 1.5e-4).  g_2 decreases by about 0.03%, and m_h changes by
+  -15 to -19 MeV in the CMSSM, -5 to -15 MeV in the MSSMEFTHiggs, +10
+  MeV in the SM and +15 to +30 MeV in the THDMII.  The predicted W boson mass changes by less than
+  0.1 MeV and still approaches the SM prediction for heavy BSM
+  particles.  The corrections are valid for m_t, m_h and alpha_s(M_Z)
+  near their measured values (see ``doc/slha_input.rst``).
+
 * Faster calculation of the weak mixing angle: the BSM box, vertex and
   external wave-function corrections to the muon decay (Δr), which
   depend on the model but not on the iterated sin(theta_W), are now

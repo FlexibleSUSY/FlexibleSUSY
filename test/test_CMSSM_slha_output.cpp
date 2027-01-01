@@ -108,18 +108,25 @@ void compare_block_gauge(const SLHAea::Coll& coll1, const SLHAea::Coll& coll2)
    BOOST_REQUIRE(coll1.find("gauge") != coll1.end());
    BOOST_REQUIRE(coll2.find("gauge") != coll2.end());
 
+   // SOFTSUSY's sin(theta_W) doesn't contain the higher-order SM corrections
+   // from arXiv:1411.7040, which change g2 by -3e-4
+
    // scale
-   BOOST_CHECK_CLOSE_FRACTION(SLHAea::to<double>(coll1.at("gauge").at("Block").at(3)),
-                              SLHAea::to<double>(coll2.at("gauge").at("Block").at(3)), 6e-4);
+   BOOST_CHECK_CLOSE_FRACTION(
+      SLHAea::to<double>(coll1.at("gauge").at("Block").at(3)),
+      SLHAea::to<double>(coll2.at("gauge").at("Block").at(3)), 7e-4);
 
-   BOOST_CHECK_CLOSE_FRACTION(SLHAea::to<double>(coll1.at("gauge").at("1").at(1)),
-                              SLHAea::to<double>(coll2.at("gauge").at("1").at(1)), 1.0e-4);
+   BOOST_CHECK_CLOSE_FRACTION(
+      SLHAea::to<double>(coll1.at("gauge").at("1").at(1)),
+      SLHAea::to<double>(coll2.at("gauge").at("1").at(1)), 1.2e-4);
 
-   BOOST_CHECK_CLOSE_FRACTION(SLHAea::to<double>(coll1.at("gauge").at("2").at(1)),
-                              SLHAea::to<double>(coll2.at("gauge").at("2").at(1)), 0.0003);
+   BOOST_CHECK_CLOSE_FRACTION(
+      SLHAea::to<double>(coll1.at("gauge").at("2").at(1)),
+      SLHAea::to<double>(coll2.at("gauge").at("2").at(1)), 4e-4);
 
-   BOOST_CHECK_CLOSE_FRACTION(SLHAea::to<double>(coll1.at("gauge").at("3").at(1)),
-                              SLHAea::to<double>(coll2.at("gauge").at("3").at(1)), 3e-5);
+   BOOST_CHECK_CLOSE_FRACTION(
+      SLHAea::to<double>(coll1.at("gauge").at("3").at(1)),
+      SLHAea::to<double>(coll2.at("gauge").at("3").at(1)), 4e-5);
 }
 
 void compare_slha_files(const std::string& file1, const std::string& file2)

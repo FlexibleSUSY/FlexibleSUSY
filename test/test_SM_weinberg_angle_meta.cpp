@@ -15,31 +15,6 @@
 using namespace flexiblesusy;
 using namespace weinberg_angle;
 
-BOOST_AUTO_TEST_CASE( test_rho_2 )
-{
-   double r;
-
-   r = 0.1;
-   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(r),
-                                 SM_weinberg_angle::rho_2(r), 1.0e-10);
-
-   r = 1.8;
-   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(r),
-                                 SM_weinberg_angle::rho_2(r), 1.0e-10);
-
-   r = 1.9;
-   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(r),
-                                 SM_weinberg_angle::rho_2(r), 1.0e-10);
-
-   r = 2.0;
-   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(r),
-                                 SM_weinberg_angle::rho_2(r), 1.0e-10);
-
-   r = 2.1;
-   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(r),
-                                 SM_weinberg_angle::rho_2(r), 1.0e-10);
-}
-
 BOOST_AUTO_TEST_CASE( test_delta_vb )
 {
    SM_input_parameters input;
@@ -64,12 +39,16 @@ BOOST_AUTO_TEST_CASE( test_delta_vb )
    parameters.mz_pole = Electroweak_constants::MZ;
    parameters.mt_pole = 165.0;
    parameters.alpha_s = 0.1176;
+   parameters.alpha_s_mz = 0.1184;
+   parameters.mh_pole = 125.15;
    SM_weinberg_angle::Parameters SM_parameters;
    SM_parameters.fermi_constant = Electroweak_constants::gfermi;
    SM_parameters.mw_pole = Electroweak_constants::MW;
    SM_parameters.mz_pole = Electroweak_constants::MZ;
    SM_parameters.mt_pole = 165.0;
    SM_parameters.alpha_s = 0.1176;
+   SM_parameters.alpha_s_mz = 0.1184;
+   SM_parameters.mh_pole = 125.15;
 
    Weinberg_angle wein_sm(&sm, parameters);
    SM_weinberg_angle wein_SM(&SM, SM_parameters);
@@ -105,12 +84,16 @@ BOOST_AUTO_TEST_CASE( test_delta_r )
    parameters.mz_pole = Electroweak_constants::MZ;
    parameters.mt_pole = 165.0;
    parameters.alpha_s = 0.1176;
+   parameters.alpha_s_mz = 0.1184;
+   parameters.mh_pole = 125.15;
    SM_weinberg_angle::Parameters SM_parameters;
    SM_parameters.fermi_constant = Electroweak_constants::gfermi;
    SM_parameters.mw_pole = Electroweak_constants::MW;
    SM_parameters.mz_pole = Electroweak_constants::MZ;
    SM_parameters.mt_pole = 165.0;
    SM_parameters.alpha_s = 0.1176;
+   SM_parameters.alpha_s_mz = 0.1184;
+   SM_parameters.mh_pole = 125.15;
 
    Weinberg_angle wein_sm(&sm, parameters);
    SM_weinberg_angle wein_SM(&SM, SM_parameters);
@@ -156,6 +139,8 @@ BOOST_AUTO_TEST_CASE( test_sin_theta )
    parameters.mz_pole = Electroweak_constants::MZ;
    parameters.mt_pole = 165.0;
    parameters.alpha_s = 0.1176;
+   parameters.alpha_s_mz = 0.1184;
+   parameters.mh_pole = 125.15;
    Weinberg_angle wein_sm(&sm, parameters);
    wein_sm.set_number_of_iterations(maxTries);
    wein_sm.set_precision_goal(tol);
@@ -168,6 +153,8 @@ BOOST_AUTO_TEST_CASE( test_sin_theta )
    SM_parameters.mz_pole = Electroweak_constants::MZ;
    SM_parameters.mt_pole = 165.0;
    SM_parameters.alpha_s = 0.1176;
+   SM_parameters.alpha_s_mz = 0.1184;
+   SM_parameters.mh_pole = 125.15;
    SM_weinberg_angle wein_SM(&SM, SM_parameters);
    wein_SM.set_number_of_iterations(maxTries);
    wein_SM.set_precision_goal(tol);
