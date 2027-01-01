@@ -47,7 +47,7 @@ namespace flexiblesusy {
 #define RHOHATRATIO rhohat_ratio
 #define GFERMI gfermi
 #define ALPHAS alphaS
-#define RHO2 rho_2
+#define RHO2 sm_sin_theta_w::rho_2
 #define DELTARHAT1LOOP deltaRHat1Loop
 #define PIZZTMZ pizzt_MZ
 
@@ -243,6 +243,19 @@ double CLASSNAME::calculate_rho_hat_tree() const
 }
 
 /**
+ * Returns the higher-order SM corrections beyond Eqs. (C.5) and (C.6) of
+ * hep-ph/9606211.  They depend on SM input parameters only.
+ */
+sm_sin_theta_w::Higher_orders CLASSNAME::calculate_higher_orders() const
+{
+   return sm_sin_theta_w::calculate_higher_orders(
+      {.mt_pole = parameters.mt_pole,
+       .mh_pole = parameters.mh_pole,
+       .alpha_s_mt = parameters.alpha_s,
+       .alpha_s_mz = parameters.alpha_s_mz});
+}
+
+/**
  * Calculates the \f$\Delta\hat{\rho}\f$ corrections as defined in
  * Eqs. (C.4), (C.6) from hep-ph/9606211 but with the dependency on
  * rhohat eliminated.
@@ -262,6 +275,7 @@ double CLASSNAME::calculate_delta_rho_hat(double sinThetaW) const
    const double deltaRhoHat1Loop = number_of_loops > 0 ?
       1 - (1 + piwwt_MW / Sqr(mw_pole)) / (1 + pizzt_MZ / Sqr(mz_pole)) : 0.;
 
+   [[maybe_unused]] const double mt_drbar = @GetTopMass@;
    std::complex<double> deltaRhoHat2LoopSM(0., 0.);
 
    if (number_of_loops > 1) {
@@ -274,17 +288,23 @@ double CLASSNAME::calculate_delta_rho_hat(double sinThetaW) const
 #define MW mw_pole
 #define MZ mz_pole
 #define MT mt_pole
+#define MTDRBAR mt_drbar
 
 @DeltaRhoHat2LoopSM@
 
 #undef MW
 #undef MZ
 #undef MT
+#undef MTDRBAR
    }
+
+   const double deltaRhoHatHigherOrders = number_of_loops > 1 ?
+      calculate_higher_orders().delta_rho_hat / (1 + pizzt_MZ / Sqr(mz_pole)) : 0.;
 
    const double deltaRhoHat2LoopSMreal = std::real(deltaRhoHat2LoopSM);
 
-   const double deltaRhoHat = deltaRhoHat1Loop + deltaRhoHat2LoopSMreal;
+   const double deltaRhoHat = deltaRhoHat1Loop + deltaRhoHat2LoopSMreal +
+      deltaRhoHatHigherOrders;
 
    return deltaRhoHat;
 }
@@ -313,6 +333,7 @@ double CLASSNAME::calculate_delta_r_hat(double rhohat_ratio, double sinThetaW) c
    const double deltaRHat1Loop = number_of_loops > 0 ?
       rhohat_ratio * piwwt_0 / Sqr(mw_pole) - pizzt_MZ / Sqr(mz_pole) + dvb : 0.;
 
+   [[maybe_unused]] const double mt_drbar = @GetTopMass@;
    std::complex<double> deltaRHat2LoopSM(0., 0.);
 
    if (number_of_loops > 1) {
@@ -325,17 +346,23 @@ double CLASSNAME::calculate_delta_r_hat(double rhohat_ratio, double sinThetaW) c
 #define MW mw_pole
 #define MZ mz_pole
 #define MT mt_pole
+#define MTDRBAR mt_drbar
 
 @DeltaRHat2LoopSM@
 
 #undef MW
 #undef MZ
 #undef MT
+#undef MTDRBAR
    }
+
+   const double deltaRHatHigherOrders = number_of_loops > 1 ?
+      calculate_higher_orders().delta_r_hat * (1 - deltaRHat1Loop) : 0.;
 
    const double deltaRHat2LoopSMreal = std::real(deltaRHat2LoopSM);
 
-   const double deltaRHat = deltaRHat1Loop + deltaRHat2LoopSMreal;
+   const double deltaRHat = deltaRHat1Loop + deltaRHat2LoopSMreal +
+      deltaRHatHigherOrders;
 
    return deltaRHat;
 }
@@ -491,53 +518,6 @@ double CLASSNAME::D0(double m12, double m22, double m32, double m42) const noexc
 double CLASSNAME::D27(double m12, double m22, double m32, double m42) const noexcept
 {
    return softsusy::d27(std::sqrt(m12), std::sqrt(m22), std::sqrt(m32), std::sqrt(m42));
-}
-
-/**
- * Calculates \f$\rho^{(2)}\f$ as given in Eqs. (C.7)-(C.8) from
- * hep-ph/9606211.
- *
- * The expansions given there are in terms of the squared mass ratio
- * \f$r = (m_h/m_t)^2\f$, although hep-ph/9606211 writes
- * \f$\rho^{(2)}(m_h/m_t)\f$; compare with hep-ph/9205238, which gives the
- * expansion for a heavy Higgs boson in terms of \f$m_t^2/m_h^2\f$.
- *
- * @param mh_over_mt ratio of Higgs mass over top quark mass
- *
- * @return \f$\rho^{(2)}\f$
- */
-double CLASSNAME::rho_2(double mh_over_mt)
-{
-   const double Pi2 = Pi * Pi;
-
-   if (mh_over_mt <= std::numeric_limits<double>::epsilon()) {
-#if defined(ENABLE_VERBOSE) || defined(ENABLE_DEBUG)
-      WARNING("rho_2: invalid ratio m_h/m_t = " << mh_over_mt);
-      WARNING("-> setting 2-loop corrections ~ xt^2 to 0");
-#endif
-      return 0.;
-   }
-
-   const double r = Sqr(mh_over_mt);
-   const double logr = Log(r);
-
-   if (mh_over_mt <= 1.9) {
-      const double r2 = Sqr(r);
-      return 19.0 - 16.5 * r + 43.0 / 12.0 * r2 + 7.0 / 120.0 * r2 * r -
-         Pi * Sqrt(r) * (4.0 - 1.5 * r + 3.0 / 32.0 * r2 + r2 * r / 256.0) -
-         Pi2 * (2.0 - 2.0 * r + 0.5 * r2) - logr * (3.0 * r - 0.5 * r2);
-   } else {
-      const double rm1 = 1.0 / r, rm2 = Sqr(rm1), rm3 = rm2 * rm1,
-         rm4 = rm3 * rm1, rm5 = rm4 * rm1;
-      return Sqr(logr) * (1.5 - 9.0 * rm1 - 15.0 * rm2 - 48.0 * rm3 -
-                            168.0 * rm4 - 612.0 * rm5) -
-         logr * (13.5 + 4.0 * rm1 - 125.0 / 4.0 * rm2 - 558.0 / 5.0 * rm3 -
-                   8307.0 / 20.0 * rm4 - 109321.0 / 70.0 * rm5) +
-         Pi2 * (1.0 - 4.0 * rm1 - 5.0 * rm2 - 16.0 * rm3 -
-                56.0 * rm4 - 204.0 * rm5) +
-         49.0 / 4.0 + 2.0 / 3.0 * rm1 + 1613.0 / 48.0 * rm2 + 87.57 * rm3 +
-         341959.0 / 1200.0 * rm4 + 9737663.0 / 9800.0 * rm5;
-   }
 }
 
 /**

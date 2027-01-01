@@ -298,7 +298,7 @@ ExpressWeinbergAngleInTermsOfGaugeCouplings[] :=
     Simplify[ArcCos[Sqrt[UnmixedWMass2[] / UnmixedZMass2[] / RhoZero[]]]];
 
 (*parameters and functions transferred directly to and defined on the C++ level*)
-extPars = {SINTHETAW, RHOHATRATIO, GFERMI, MW, MZ, MT, ALPHAS, RHO2, DELTARHAT1LOOP, PIZZTMZ};
+extPars = {SINTHETAW, RHOHATRATIO, GFERMI, MW, MZ, MT, MTDRBAR, ALPHAS, RHO2, DELTARHAT1LOOP, PIZZTMZ};
 Do[Format[extPars[[i]], CForm] = Format[ToString[extPars[[i]]], OutputForm], {i, Length[extPars]}];
 
 (*returns coefficients of 1 and gamma5 in Higgs-top-top vertices*)
@@ -326,7 +326,9 @@ HiggsTopVertices[higgsName_] :=
            higgsVertices
           ];
 
-(*generalizes Higgs dependent part of (C.5) and (C.6) in hep-ph/9606211 analogous to (C.9) and (C.10)*)
+(*generalizes Higgs dependent part of (C.5) and (C.6) in hep-ph/9606211 analogous to (C.9) and (C.10);
+  the coupling of a SM-like Higgs boson times the VEV is the running top mass, so (MT / MTDRBAR)^2
+  normalizes the sum to MT^4*)
 HiggsContributions2LoopSM[] :=
     Module[{higgsVEV = TreeMasses`GetSMVEVExpr[Undefined], higgsDep},
            If[higgsVEV === Undefined,
@@ -335,7 +337,7 @@ HiggsContributions2LoopSM[] :=
                                "with several VEVs it needs e.g. DependenceSPheno -> Sqrt[v1^2 + v2^2]"];
               Return[0]];
            higgsDep = (Abs[#[[2]]]^2 - Abs[#[[3]]]^2) RHO2[FlexibleSUSY`M[#[[1]]]/MT] &;
-           Simplify[3 (GFERMI MT higgsVEV / (8 Pi^2 Sqrt[2]))^2 *
+           Simplify[3 (GFERMI MT^2 higgsVEV / (8 Pi^2 Sqrt[2] MTDRBAR))^2 *
                     (Plus @@ (higgsDep /@ Join[HiggsTopVertices[SARAH`HiggsBoson],
                                                HiggsTopVertices[SARAH`PseudoScalar]]))]
           ];

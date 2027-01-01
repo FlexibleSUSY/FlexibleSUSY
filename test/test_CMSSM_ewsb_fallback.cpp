@@ -22,7 +22,10 @@
  * alone ends with "no ewsb" (mu of about 1 GeV) or doesn't converge,
  * although a solution exists.  The solution (mu = 100 GeV) is known
  * from the semi-analytic solver (CMSSMSemiAnalytic), which solves the
- * EWSB equations in a different way.  The fallback, a Newton search
+ * EWSB equations in a different way and calculates m0 from mu.  The
+ * values of m0 must be updated if the gauge or Yukawa couplings change,
+ * e.g. by more precise threshold corrections: at these points a change
+ * of g2 by 2e-5 moves mu by about 1 GeV.  The fallback, a Newton search
  * on the EWSB output parameters around the iteration, must find it.
  */
 
@@ -126,7 +129,7 @@ BOOST_AUTO_TEST_CASE(test_no_ewsb_point)
 {
    const std::string minpar = R"(
 Block MINPAR
-    1   3.7566594203e+03 # m0
+    1   3.7214011474e+03 # m0
     2   3.0000000000e+02 # m12
     3   1.0000000000e+01 # TanBeta
     4   1.0000000000e+00 # SignMu
@@ -147,7 +150,7 @@ BOOST_AUTO_TEST_CASE(test_no_convergence_point)
 {
    const std::string minpar = R"(
 Block MINPAR
-    1   3.3852078075e+03 # m0
+    1   3.3479267614e+03 # m0
     2   3.0000000000e+02 # m12
     3   1.0000000000e+01 # TanBeta
     4   1.0000000000e+00 # SignMu
@@ -170,7 +173,7 @@ BOOST_AUTO_TEST_CASE(test_point_with_two_solutions)
 {
    const std::string minpar = R"(
 Block MINPAR
-    1   4.0275676531e+03 # m0
+    1   3.9862650313e+03 # m0
     2   5.0000000000e+02 # m12
     3   1.0000000000e+01 # TanBeta
     4   1.0000000000e+00 # SignMu

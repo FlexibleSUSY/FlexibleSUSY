@@ -19,8 +19,9 @@
 #ifndef WEINBERG_ANGLE_H
 #define WEINBERG_ANGLE_H
 
-#include "standard_model.hpp"
 #include "ew_input.hpp"
+#include "sm_sin_theta_w.hpp"
+#include "standard_model.hpp"
 
 #include <Eigen/Core>
 
@@ -83,7 +84,7 @@ private:
    double calculate_delta_vb(double rhohat_ratio, double sinThetaW) const;
    double calculate_delta_vb_sm(double sinThetaW) const;
 
-   static double rho_2(double mh_over_mt);
+   sm_sin_theta_w::Higher_orders calculate_higher_orders() const;
 };
 
 } // namespace weinberg_angle

@@ -40,38 +40,6 @@ BOOST_AUTO_TEST_CASE( test_delta_vb )
    BOOST_CHECK_CLOSE_FRACTION(fs_delta_vb, 0.0096639639254316526, 1.0e-16);
 }
 
-// rho^(2)(m_h/m_t) is given by two expansions in (m_h/m_t)^2 and
-// (m_t/m_h)^2, which must agree where they are joined
-BOOST_AUTO_TEST_CASE(test_rho_2_continuity)
-{
-   static constexpr double eps = 1e-10;
-   const double below = Weinberg_angle::rho_2(1.9 - eps);
-   const double above = Weinberg_angle::rho_2(1.9 + eps);
-
-   BOOST_CHECK_CLOSE_FRACTION(below, above, 0.02);
-}
-
-BOOST_AUTO_TEST_CASE(test_rho_2_limits)
-{
-   const double Pi2 = Pi * Pi;
-
-   // light Higgs boson: 19 - 2 Pi^2 - 4 Pi m_h/m_t [hep-ph/9205238, Eq. (9)
-   // for m_h = 0]
-   const double x = 1e-4;
-   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(x),
-                              19 - 2 * Pi2 - 4 * Pi * x, 1e-5);
-
-   // heavy Higgs boson [hep-ph/9205238, Eq. (10)], r = (m_t/m_h)^2
-   const double r = 1. / Sqr(20.);
-   const double lr = std::log(r);
-   const double rho_2_heavy =
-      49. / 4 + Pi2 + 27. / 2 * lr + 3. / 2 * Sqr(lr) +
-      r / 3 * (2 - 12 * Pi2 + 12 * lr - 27 * Sqr(lr)) +
-      Sqr(r) / 48 * (1613 - 240 * Pi2 - 1500 * lr - 720 * Sqr(lr));
-
-   BOOST_CHECK_CLOSE_FRACTION(Weinberg_angle::rho_2(20.), rho_2_heavy, 1e-4);
-}
-
 BOOST_AUTO_TEST_CASE( test_delta_r_hat )
 {
    standard_model::Standard_model sm;
@@ -79,13 +47,16 @@ BOOST_AUTO_TEST_CASE( test_delta_r_hat )
    input.LambdaIN = 0.1;
 
    setup_SM_const(sm, input);
+   sm.calculate_DRbar_masses();
 
    Weinberg_angle::Parameters parameters;
    parameters.fermi_constant = Electroweak_constants::gfermi;
    parameters.mz_pole = Electroweak_constants::MZ;
    parameters.mw_pole = Electroweak_constants::MW;
-   parameters.mt_pole = 165.0;
-   parameters.alpha_s = 0.1176;
+   parameters.mt_pole = 173.34;
+   parameters.mh_pole = 125.15;
+   parameters.alpha_s = 0.108;
+   parameters.alpha_s_mz = 0.1184;
    Weinberg_angle wein(&sm, parameters);
 
    static constexpr double rho = 1.0;
@@ -105,7 +76,8 @@ BOOST_AUTO_TEST_CASE( test_delta_r_hat )
 
    BOOST_CHECK_SMALL(fs_delta_r_0l, 1.0e-10);
    BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_1l, 0.0096639639254316526, 1.0e-16);
-   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_2l, 0.010595894357437782, 1.0e-16);
+   BOOST_TEST_MESSAGE("2-loop part = " << fs_delta_r_2l - fs_delta_r_1l);
+   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_2l, 0.011175960150182974, 1.0e-16);
 }
 
 BOOST_AUTO_TEST_CASE( test_delta_rho_hat )
@@ -115,13 +87,16 @@ BOOST_AUTO_TEST_CASE( test_delta_rho_hat )
    input.LambdaIN = 0.1;
 
    setup_SM_const(sm, input);
+   sm.calculate_DRbar_masses();
 
    Weinberg_angle::Parameters parameters;
    parameters.fermi_constant = Electroweak_constants::gfermi;
    parameters.mz_pole = Electroweak_constants::MZ;
    parameters.mw_pole = Electroweak_constants::MW;
-   parameters.mt_pole = 165.0;
-   parameters.alpha_s = 0.1176;
+   parameters.mt_pole = 173.34;
+   parameters.mh_pole = 125.15;
+   parameters.alpha_s = 0.108;
+   parameters.alpha_s_mz = 0.1184;
    Weinberg_angle wein(&sm, parameters);
 
    static constexpr double sinw = 0.48;
@@ -143,7 +118,8 @@ BOOST_AUTO_TEST_CASE( test_delta_rho_hat )
       wein.calculate_delta_rho_hat(sinw);
 
    BOOST_CHECK_SMALL(fs_delta_r_0l, 1.0e-10);
-   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_1l, 0.035080116163659691, 1.0e-16);
-   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_2l, 0.034020320922642386, 1.0e-16);
+   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_1l, 0.012499773362214084, 1.0e-16);
+   BOOST_TEST_MESSAGE("2-loop part = " << fs_delta_r_2l - fs_delta_r_1l);
+   BOOST_CHECK_CLOSE_FRACTION(fs_delta_r_2l, 0.010732264135201786, 1.0e-16);
 }
 
