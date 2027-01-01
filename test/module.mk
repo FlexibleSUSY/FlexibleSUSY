@@ -1355,6 +1355,22 @@ $(DIR)/test_MSSM_br_l_to_3l.sh.xml: $(EXEMSSM_EXE)
 
 $(DIR)/test_CMSSMCKM_CMSSM_top_pole_mass.sh.xml: $(EXECMSSM_EXE) $(EXECMSSMCKM_EXE)
 
+# Mathematica tests that load other files outside of meta/
+$(DIR)/test_FFV_form_factors_analytic.m.xml: \
+	$(DIR)/FFV_form_factors_analytic.m $(DIR)/FFV_form_factors_PackageX.m
+$(DIR)/test_HSSUSY_uncertainty.m.xml: \
+	model_files/HSSUSY/HSSUSY_uncertainty_estimate.m
+$(DIR)/test_MSSMEFTHiggs_uncertainty.m.xml: \
+	model_files/MSSMEFTHiggs/MSSMEFTHiggs_uncertainty_estimate.m
+$(DIR)/test_NUHMSSMNoFVHimalaya_uncertainty.m.xml: \
+	model_files/NUHMSSMNoFVHimalaya/NUHMSSMNoFVHimalaya_uncertainty_estimate.m
+$(DIR)/test_THDM_threshold_corrections.m.xml: \
+	$(DIR)/model_files/THDMIIMSSMBC3G/FlexibleSUSY.m.in \
+	model_files/HTHDMIIMSSMBC/FlexibleSUSY.m.in \
+	model_files/HGTHDMIIMSSMBC/FlexibleSUSY.m.in
+$(DIR)/test_THDM_threshold_corrections_gauge.m.xml: \
+	$(DIR)/model_files/THDMIIMSSMBC3G/FlexibleSUSY.m.in
+
 $(DIR)/test_run_all_spectrum_generators.sh.xml: allexec
 
 # Tests that run spectrum generators (models/<M>/run_<M>.x) or load
@@ -1402,6 +1418,7 @@ $(DIR)/test_MSSMNoFVEFTHiggs.sh.xml: $(EXEMSSMNoFVEFTHiggs_EXE) $(EXEMSSMEFTHigg
 $(DIR)/test_munuSSMSemiAnalytic_spectrum.sh.xml: $(EXEmunuSSMSemiAnalytic_EXE) $(EXEmunuSSM_EXE)
 $(DIR)/test_NMSSM_slha_output.x.xml: $(EXENMSSM_EXE)
 $(DIR)/test_NMSSMEFTHiggsTwoScale.sh.xml: $(EXENMSSMEFTHiggsTwoScale_EXE) $(EXElowNMSSM_EXE)
+$(DIR)/test_NUHMSSMEFTHiggs.sh.xml: $(EXENUHMSSMEFTHiggs_EXE) $(EXENUHMSSM_EXE)
 $(DIR)/test_NUHMSSMaltEFTHiggs.sh.xml: $(EXENUHMSSMaltEFTHiggs_EXE) $(EXENUHMSSMalt_EXE)
 $(DIR)/test_NUTNMSSM.sh.xml: $(EXENUTNMSSM_EXE)
 $(DIR)/test_SM_decays_without_loop_library.sh.xml: $(EXESM_EXE)
@@ -1530,7 +1547,7 @@ ifeq ($(ENABLE_COLLIER),yes)
 
 $(DIR)/test_MRSSM2_l_to_l_conversion.o $(DIR)/test_MRSSM2_l_to_l_conversion.d: CPPFLAGS += $(MODtest_INC) $(BOOSTFLAGS) $(EIGENFLAGS)
 $(DIR)/test_MRSSM2_l_to_l_conversion.x: $(LIBMRSSM2) $(LIBSOFTSUSY) $(MODtest_LIB) $(LIBTEST) $(LIBFLEXI) $(filter-out -%,$(LOOPFUNCLIBS)) $(FUTILIBS)
-$(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC) $(METACODE_STAMP_MRSSM2)
+$(DIR)/test_MRSSM2_l_to_l_conversion.cpp : $(DIR)/test_MRSSM2_l_to_l_conversion.meta $(DIR)/FFMassiveVFormFactors.meta $(DIR)/test_MRSSM2_FFMassiveV_form_factors.hpp.in $(DIR)/test_MRSSM2_l_to_l_conversion.cpp.in $(META_SRC) $(METACODE_STAMP_MRSSM2)
 	@$(MSG_GENERATE)
 	@$(CREATE_TEST_META_SRC)
 
