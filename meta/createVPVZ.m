@@ -92,6 +92,11 @@ AddLoopVectorDiff[particles_, corrections_] :=
 IsPhotonVertexOfDifferentFields[field1_, field2_] :=
     getType[field1] === getType[field2] && getBlank[field1] =!= getBlank[field2];
 
+(* The charge must be known to be zero: a field without a numeric charge
+   counts as charged, so that no contribution is lost. *)
+IsElectricallyNeutral[field_] :=
+    With[{f = getBlank[field]}, AntiField[f] === f || getElectricCharge[f] === 0];
+
 GetVPVZSelfEnergy:=Module[{temp, temp2, particles, i, j, k, part, temploop, 
   loopCorrection, correction},
  particles = {VectorP, VectorZ};
@@ -112,6 +117,10 @@ GetVPVZSelfEnergy:=Module[{temp, temp2, particles, i, j, k, part, temploop,
     simplify them to 0.  Vertices with a scalar and a vector boson
     (Goldstone-W) come from the VEVs and remain. *)
  temp = Select[temp, !IsPhotonVertexOfDifferentFields[Internal[1] /. #[[2]], Internal[2] /. #[[2]]]&];
+
+ (* The photon doesn't couple to neutral fields, including h-Z, but SARAH
+    doesn't always simplify these couplings to 0 (e.g. in left-right models) *)
+ temp = Select[temp, !(IsElectricallyNeutral[Internal[1] /. #[[2]]] && IsElectricallyNeutral[Internal[2] /. #[[2]]])&];
 
  If[temp =!= {},
   temp2 = {};
@@ -136,6 +145,7 @@ GetVPVZSelfEnergy:=Module[{temp, temp2, particles, i, j, k, part, temploop,
  (* Then get the data for the 4-vertices*)
  temp = InsFields[{{C[particles[[1]], AntiField[particles[[2]]], 
       AntiField[FieldToInsert[1]], FieldToInsert[1]]}, {Internal[1] -> FieldToInsert[1], External[1] -> particles[[1]], External[2] -> particles[[2]], Index[1] -> gO1, Index[2] -> gO2, Index[3] -> gI1}}];
+ temp = Select[temp, !IsElectricallyNeutral[Internal[1] /. #[[2]]]&];
  If[temp =!= {},
   For[k = 1, k <= Length[temp], k++, 
    temp2 = Join[
