@@ -68,6 +68,7 @@ META_SRC     := \
 		$(DIR)/Constraint.m \
 		$(DIR)/ConvergenceTester.m \
 		$(DIR)/CPPhases.m \
+		$(DIR)/createVPVZ.m \
 		$(DIR)/CXXDiagrams.m \
 		$(DIR)/Decays.m \
 		$(DIR)/generic_loop_decay_diagram_classes.m \

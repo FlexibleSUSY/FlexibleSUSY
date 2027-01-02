@@ -249,7 +249,36 @@ BOOST_AUTO_TEST_CASE( test_SM_Zgamma_self_energy )
 
    const double p = 100.;
 
-   BOOST_CHECK_CLOSE_FRACTION(m.self_energy_VPVZ_1loop(p).real(), 126.16413171469556, 4e-12);
+   BOOST_CHECK_CLOSE_FRACTION(m.self_energy_VPVZ_1loop(p).real(), -16.552455949730099150, 3e-11);
    BOOST_CHECK_SMALL(m.self_energy_VPVZ_1loop(p).imag(), 0.);
 }
 
+// Standard_model and the generated SM have different conventions for the
+// arguments of their loop functions (masses and squared masses)
+BOOST_AUTO_TEST_CASE(test_SM_Zgamma_self_energy_vs_Standard_model)
+{
+   SM_input_parameters input;
+   input.LambdaIN = 0.25;
+   SM<Two_scale> m;
+   setup_SM_const(m, input);
+   m.calculate_DRbar_masses();
+
+   standard_model::Standard_model sm;
+   sm.set_scale(m.get_scale());
+   sm.set_loops(1);
+   sm.set_g1(m.get_g1());
+   sm.set_g2(m.get_g2());
+   sm.set_g3(m.get_g3());
+   sm.set_v(m.get_v());
+   sm.set_Yu(m.get_Yu());
+   sm.set_Yd(m.get_Yd());
+   sm.set_Ye(m.get_Ye());
+   sm.set_Lambdax(m.get_Lambdax());
+   sm.set_mu2(m.get_mu2());
+   sm.calculate_DRbar_masses();
+
+   for (const double p : {0., 50., 100., 500.}) {
+      BOOST_CHECK_CLOSE_FRACTION(sm.self_energy_VPVZ_1loop(p).real(),
+                                 m.self_energy_VPVZ_1loop(p).real(), 1e-10);
+   }
+}
