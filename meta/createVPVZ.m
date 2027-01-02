@@ -104,11 +104,13 @@ GetVPVZSelfEnergy:=Module[{temp, temp2, particles, i, j, k, part, temploop,
      External[2] -> particles[[2]], Index[1] -> gO1, Index[2] -> gO2, 
      Index[3] -> gI1, Index[4] -> gI2}}];
  
- (* The electromagnetic U(1) is unbroken, so the photon couples a mass
-    eigenstate only to itself: its vertices with two different fields of the
-    same spin (e.g. W_L-W_R in left-right models) are zero, although SARAH
-    doesn't simplify them to 0.  Vertices with a scalar and a vector boson
-    (Goldstone-W) remain. *)
+ (* At tree level the photon couples through the generator Q of the unbroken
+    U(1)_em, which is proportional to the unit matrix among the fields of
+    equal charge (only these can mix), so the coupling stays diagonal in the
+    mass eigenstates: vertices with two different fields of the same spin
+    (e.g. W_L-W_R in left-right models) are zero, although SARAH doesn't
+    simplify them to 0.  Vertices with a scalar and a vector boson
+    (Goldstone-W) come from the VEVs and remain. *)
  temp = Select[temp, !IsPhotonVertexOfDifferentFields[Internal[1] /. #[[2]], Internal[2] /. #[[2]]]&];
 
  If[temp =!= {},
